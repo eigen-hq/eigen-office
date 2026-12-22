@@ -1,29 +1,37 @@
+import type { ReactNode } from 'react';
 import { useAgentAvatars } from '@/features/workspaces';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
 
 /**
- * An agent's own picture on shadcn's avatar, in its sizes, in the style its workspace picked
- * (`workspaceId`, else the active one). No badge at its corner (the user, 2026-12-19).
+ * An agent's picture on shadcn's avatar, in its sizes: the one its owner gave it, else drawn by its
+ * id in the style its workspace picked (`workspaceId`, else the active one). `children` in its
+ * place: one still being cut (`CropPanel`'s preview). No badge at its corner (the user, 2026-12-19).
  */
 export function AgentAvatar({
   id,
   size = 'sm',
   className,
   workspaceId,
+  children,
 }: {
   id: string;
   size?: 'sm' | 'default' | 'lg';
   className?: string;
   workspaceId?: string;
+  children?: ReactNode;
 }) {
   const avatarOf = useAgentAvatars(workspaceId);
   const src = avatarOf(id);
   return (
     <Avatar size={size} className={cn(SQUARE_AVATAR, className)}>
-      {/* Its load state is the picture's: a new picture starts over. */}
-      <AvatarImage key={src} src={src} alt="" draggable={false} />
+      {children ? (
+        <span className="size-full overflow-hidden rounded-[25%]">{children}</span>
+      ) : (
+        // Its load state is the picture's: a new picture starts over.
+        <AvatarImage key={src} src={src} alt="" draggable={false} />
+      )}
     </Avatar>
   );
 }

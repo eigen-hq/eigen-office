@@ -40,8 +40,9 @@ export async function personIcon(author: Author | null | undefined): Promise<str
   return personPicture(author.id) ?? asPng(authorPicture(author)).catch(() => LOGO);
 }
 
-/** {@link personIcon} for an agent, in its workspace's style. */
-export const agentIcon = (
+/** {@link personIcon} for an agent: its own picture, else in its workspace's style. */
+export const agentIcon = async (
   agentId: string,
   style: AgentAvatarStyle = DEFAULT_AGENT_AVATARS,
-): Promise<string> => asPng(generatedAgentAvatar(agentId, style)).catch(() => LOGO);
+): Promise<string> =>
+  personPicture(agentId) ?? asPng(generatedAgentAvatar(agentId, style)).catch(() => LOGO);

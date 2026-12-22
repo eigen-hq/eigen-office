@@ -65,6 +65,12 @@ export function checkUpload(bytes: Uint8Array): void {
     throw badRequest('Das geht nicht als Bild – bitte ein Foto als JPEG, PNG oder WebP.');
 }
 
+/** An upload as it is kept: its middle square, drawn anew – refused when it is no picture. */
+export async function squarePicture(bytes: Uint8Array): Promise<Uint8Array> {
+  checkUpload(bytes);
+  return squareJpeg(bytes, 'Das Bild ließ sich nicht lesen.');
+}
+
 /** The person's picture as a link, `null` without one. */
 export const pictureUrl = (key: string | null): string | null => (key ? fileUrl(key) : null);
 
@@ -74,8 +80,7 @@ export async function setUserPicture(
   userId: string,
   bytes: Uint8Array,
 ): Promise<string> {
-  checkUpload(bytes);
-  const drawn = await squareJpeg(bytes, 'Das Bild ließ sich nicht lesen.');
+  const drawn = await squarePicture(bytes);
   const key = pictureKey(userId);
   await deps.storage.put(key, drawn);
   const [before] = await deps.db

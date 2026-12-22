@@ -698,6 +698,12 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   (`lib/people-pictures.ts`, by `PeoplePicturesSync` at the router root, hourly – links run out
   after 6–12 h); `Avatar` and `LiveCursor` look the author's id up there (type `owner` only). No
   router hook or query in `Avatar`: it stands inside `CallProvider`.
+- An agent's own picture (its owner's to set: „Bild“ in its ⋯ menu, or in its profile;
+  `services/agent-pictures.ts`): a `head_covers` row `agent:<id>` without `userId`, the file under
+  `workspaces/<id>/agents/` – gone with the agent (an area's next one may get the same id) or the
+  workspace. It comes with `GET /people/pictures` into the same store; only `useAgentAvatars`,
+  `agentIcon` and `pushIcon` choose between it and the one drawn by the id. `CropPanel` must be
+  mounted before it opens (`useAgentPicture`): mounted open beside `?profil=`, it closes at once.
 - „Profibild mit KI“ only where one of the person's workspaces (as admin/member) has an image key
   whose model takes a photo (`takesImageReferences`: FLUX Kontext, FLUX.2, gpt-image) –
   `pictureWorkspace`, `MePicture.ai`. Camera, photo, wish („Professionelles Bild“) and result stay

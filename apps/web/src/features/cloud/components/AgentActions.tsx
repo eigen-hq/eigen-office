@@ -8,6 +8,7 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
+import { useAgentPicture } from '../hooks/useAgentPicture';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
@@ -249,7 +250,7 @@ export function AgentTitleInput({
 }
 
 /**
- * The ⋯ menu of an agent's tile or row: „Umbenennen“ and who
+ * The ⋯ menu of an agent's tile or row: „Umbenennen“, its picture and who
  * sees it, for its owner, and „Löschen“ for who may. The same actions open at `contextAt` for a right click.
  * Nothing for who can do neither – the list it stands in says whose it is.
  */
@@ -271,9 +272,17 @@ export function AgentActions({
   const ui = useCloud();
   const [deleting, setDeleting] = useState(false);
   const share = useAgentShare(agent);
+  const picture = useAgentPicture(ui.workspace.id, ui.notify);
   const actions: MenuAction[] = [
     ...(agent.mine
-      ? [{ label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: onRename } satisfies MenuAction]
+      ? [
+          {
+            label: 'Umbenennen',
+            icon: <PencilSimpleIcon />,
+            onSelect: onRename,
+          } satisfies MenuAction,
+          ...picture.actionsFor(agent.id),
+        ]
       : []),
     ...share.actions,
     ...(agent.canDelete
@@ -309,6 +318,7 @@ export function AgentActions({
         />
       )}
       {share.dialog}
+      {agent.mine && picture.parts}
     </>
   );
 }

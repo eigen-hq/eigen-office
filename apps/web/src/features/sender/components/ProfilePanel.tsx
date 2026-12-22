@@ -11,7 +11,10 @@ import {
   CLOUD_THREAD_PARAM,
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
-import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
+import { AgentAuto, AgentAvatar, AgentDesk, AgentWays, useAgentPicture } from '@/features/cloud';
+import { useOwnPictures } from '@/lib/people-pictures';
+import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
@@ -170,8 +173,17 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
   );
 }
 
-/** An agent: its picture, then how it works on its own, how it works and its desk. */
-function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void }) {
+/** An agent: its picture (its owner changes it), then how it works on its own, how it works, its desk. */
+function AgentBody({
+  agentId,
+  picture,
+  onClose,
+}: {
+  agentId: string;
+  picture: ReturnType<typeof useAgentPicture>;
+  onClose: () => void;
+}) {
+  const own = useOwnPictures()[agentId];
   const ui = useSender();
   const found = useCloudAgent(ui.workspace.id, agentId);
   const agent = found.data;
@@ -181,7 +193,21 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
       <div className={BODY}>
         {agent ? (
           <>
-            <AgentAvatar id={agent.id} size="default" />
+            <div className="flex flex-wrap items-center gap-2">
+              <AgentAvatar id={agent.id} size="default" />
+              {agent.mine && (
+                <Button variant="outline" onPress={() => picture.choose(agent.id)}>
+                  <UploadSimpleIcon data-icon="inline-start" />
+                  {own ? 'Ersetzen' : 'Hochladen'}
+                </Button>
+              )}
+              {agent.mine && own && (
+                <Button variant="ghost" onPress={() => picture.remove(agent.id)}>
+                  <TrashIcon data-icon="inline-start" />
+                  Löschen
+                </Button>
+              )}
+            </div>
             <AgentAuto agent={agent} />
             <AgentWays agent={agent} />
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
@@ -207,7 +233,10 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
  * beside the chat had them. Esc or ✕ closes it.
  */
 export function ProfilePanel() {
+  const ui = useSender();
   const { shown, close } = useShownProfile();
+  // Here, not in the profile: cutting it takes the profile's place.
+  const picture = useAgentPicture(ui.workspace.id, ui.notify);
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!shown || event.key !== 'Escape' || event.defaultPrevented) return;
     if (isTextTarget(event.target) || overlayOpen()) return;
@@ -218,18 +247,22 @@ export function ProfilePanel() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  if (!shown) return <PanelPresence />;
   return (
-    <PanelPresence>
-      <SidePanel aria-label="Profil" onClose={close}>
-        {shown.kind === 'agent' ? (
-          <AgentBody key={shown.id} agentId={shown.id} onClose={close} />
-        ) : shown.kind === 'contact' ? (
-          <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
-        ) : (
-          <PersonBody key={shown.id} userId={shown.id} onClose={close} />
+    <>
+      <PanelPresence>
+        {shown && (
+          <SidePanel aria-label="Profil" onClose={close}>
+            {shown.kind === 'agent' ? (
+              <AgentBody key={shown.id} agentId={shown.id} picture={picture} onClose={close} />
+            ) : shown.kind === 'contact' ? (
+              <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
+            ) : (
+              <PersonBody key={shown.id} userId={shown.id} onClose={close} />
+            )}
+          </SidePanel>
         )}
-      </SidePanel>
-    </PanelPresence>
+      </PanelPresence>
+      {picture.parts}
+    </>
   );
 }

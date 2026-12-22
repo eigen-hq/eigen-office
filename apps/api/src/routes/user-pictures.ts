@@ -9,6 +9,7 @@ import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { badRequest, fileTooLarge } from '../http/errors';
 import { assertWithinLimit } from '../http/rate-limit';
+import { agentPictures, deleteAgentPicture, setAgentPicture } from '../services/agent-pictures';
 import {
   deleteUserPicture,
   MAX_PICTURE_BYTES,
@@ -46,8 +47,8 @@ async function mePicture(deps: AppDeps, userId: string): Promise<MePicture> {
 
 /**
  * One's own picture (Konto › Profil) – uploaded, or made by the image model from a photo
- * („Profibild mit KI“, shown first, kept with a `PUT`) – and the pictures of the people one sees,
- * which every avatar shows (`GET /people/pictures`).
+ * („Profibild mit KI“, shown first, kept with a `PUT`) – the one of one's agent, and the pictures
+ * of the people and agents one sees, which every avatar shows (`GET /people/pictures`).
  */
 export function userPicturesRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
@@ -97,9 +98,31 @@ export function userPicturesRoutes(deps: AppDeps) {
           'Cache-Control': 'no-store',
         });
       })
+      .put('/cloud/agents/:agentId/picture', viewer, sized, async (c) => {
+        requireOwner(c.var.viewer);
+        const userId = c.var.viewer.author.id;
+        assertWithinLimit(
+          c,
+          aiLimits(deps).pictureUploads.hit(userId),
+          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        );
+        const { bytes } = await sentPicture(c);
+        const url = await setAgentPicture(deps, userId, c.req.param('agentId'), bytes);
+        return c.json<{ url: string }>({ url });
+      })
+      .delete('/cloud/agents/:agentId/picture', viewer, async (c) => {
+        requireOwner(c.var.viewer);
+        await deleteAgentPicture(deps, c.var.viewer.author.id, c.req.param('agentId'));
+        return c.body(null, 204);
+      })
       .get('/people/pictures', viewer, async (c) =>
         c.json<PeoplePictures>(
-          c.var.viewer.kind === 'owner' ? await peoplePictures(deps, c.var.viewer.author.id) : {},
+          c.var.viewer.kind === 'owner'
+            ? {
+                ...(await agentPictures(deps, c.var.viewer.author.id)),
+                ...(await peoplePictures(deps, c.var.viewer.author.id)),
+              }
+            : {},
         ),
       )
   );

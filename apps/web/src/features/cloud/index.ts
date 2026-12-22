@@ -18,6 +18,7 @@ export {
 } from './lib/computer';
 /** Parts Sender's agent conversations share with Cloud's agent page. */
 export { AgentAvatar } from './components/AgentAvatar';
+export { useAgentPicture } from './hooks/useAgentPicture';
 export { AgentChat } from './components/AgentChat';
 export { CallEntry } from './components/CallRecord';
 export { AgentComposer } from './components/AgentComposer';

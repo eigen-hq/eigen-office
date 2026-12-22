@@ -28,7 +28,7 @@ const TALLEST = 1.5;
 const headOf = (accountId: string) => `mail:${accountId}`;
 const coverKey = (userId: string) => `users/${userId}/mail-covers/${crypto.randomUUID()}.jpg`;
 /** What a row keeps: its blob, and whether the head's band of it is dark. */
-interface Kept {
+export interface Kept {
   key?: string;
   dark?: boolean;
   /** One of the app's own banners instead (`setMailboxPreset`): no blob of ours. */
@@ -41,7 +41,7 @@ const presetOf = (cover: unknown): string | null => {
   return typeof preset === 'string' && PRESET.test(preset) ? preset : null;
 };
 /** The blob a row keeps; `null`: none, or one from before (the pages' covers had other shapes). */
-const keyOf = (cover: unknown): string | null =>
+export const keyOf = (cover: unknown): string | null =>
   cover && typeof cover === 'object' && typeof (cover as { key?: unknown }).key === 'string'
     ? (cover as { key: string }).key
     : null;
@@ -217,7 +217,7 @@ export async function listCovers(
 }
 
 /** `kept` as the head's picture; the blob of the one before goes. */
-async function keepCover(deps: AppDeps, at: CoverHead, kept: Kept): Promise<void> {
+export async function keepCover(deps: AppDeps, at: CoverHead, kept: Kept): Promise<void> {
   const [before] = await deps.db
     .select({ cover: headCovers.cover })
     .from(headCovers)

@@ -6,6 +6,7 @@ import type {
   CloudAgentSummary,
   CloudArea,
   CloudHome,
+  PeoplePictures,
   SenderEvent,
   SenderHome,
   Todo,
@@ -22,10 +23,12 @@ import {
   taskToolsOf,
   todoPriorityOf,
 } from '@slider/shared';
+import { createCanvas } from '@napi-rs/canvas';
 import JSZip from 'jszip';
 import {
   cloudAgentAsks,
   cloudAgents,
+  headCovers,
   todoComments,
   todoMilestones,
   todoProjects,
@@ -367,6 +370,39 @@ describe('To-dos', () => {
     // In the side bars called as its area too.
     const bars = await ok<SenderHome>(send('GET', `/workspaces/${ctx.workspaceId}/sender`));
     expect(bars.agents.find((one) => one.id === ofSales.id)?.title).toBe(sales.name);
+    // A picture of its own, set by its owner: who sees the agent sees it, a private one's only its
+    // owner; replaced or deleted, or its agent gone, the file goes.
+    const png = new Uint8Array(await createCanvas(40, 80).encode('png'));
+    const putPicture = (id: string, bytes = png, cookie?: string) => {
+      const body = new FormData();
+      body.append('file', new File([bytes], 'bild.png'));
+      return ctx.request(`/api/cloud/agents/${id}/picture`, { method: 'PUT', body, cookie });
+    };
+    const pictures = (cookie?: string) =>
+      ok<PeoplePictures>(send('GET', '/people/pictures', undefined, cookie));
+    const blobs = async () =>
+      (await ctx.deps.db.select().from(headCovers))
+        .filter((row) => row.head.startsWith('agent:'))
+        .map((row) => (row.cover as { key: string }).key);
+    expect((await putPicture(ofSales.id, png, vera.cookie)).status).toBe(403);
+    expect((await putPicture(ofSales.id, new TextEncoder().encode('kein Bild'))).status).toBe(400);
+    const { url } = await ok<{ url: string }>(putPicture(ofSales.id));
+    expect((await ctx.request(url)).headers.get('content-type')).toBe('image/jpeg');
+    const [first] = await blobs();
+    const alone = await ok<CloudAgentDetail>(
+      send('POST', `/workspaces/${ctx.workspaceId}/cloud/agents/own`),
+    );
+    await ok(putPicture(alone.id));
+    expect(Object.keys(await pictures()).sort()).toEqual([alone.id, ofSales.id].sort());
+    expect(Object.keys(await pictures(vera.cookie))).toEqual([ofSales.id]);
+    await ok(putPicture(ofSales.id));
+    expect(await ctx.deps.storage.get(first!)).toBeNull();
+    const kept = await blobs();
+    await ok(send('DELETE', `/cloud/agents/${ofSales.id}/picture`), 204);
+    await ok(send('DELETE', `/cloud/agents/${alone.id}`), 204);
+    expect(await blobs()).toEqual([]);
+    for (const key of kept) expect(await ctx.deps.storage.get(key)).toBeNull();
+    expect(await pictures()).toEqual({});
     // „Neuer Agent“: one's own, plainly „Agent“, in its area, given it – nothing runs.
     told.length = 0;
     const fresh = await ok<Todo>(send('POST', `/todos/${plan2.id}/agent`), 201);

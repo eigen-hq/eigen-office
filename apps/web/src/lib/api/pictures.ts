@@ -11,7 +11,7 @@ const pictureKeys = {
 /** The links run out after hours (`/files/…`): asked again well before. */
 const PEOPLE_REFRESH_MS = 60 * 60_000;
 
-/** The pictures of the people one sees, by user id – for every avatar (`PeoplePicturesSync`). */
+/** The own pictures of the people and agents one sees, by id – for avatars (`PeoplePicturesSync`). */
 export const usePeoplePictures = (enabled: boolean) =>
   useQuery({
     queryKey: pictureKeys.people,
@@ -60,6 +60,29 @@ export function useDeletePicture() {
         before ? { ...before, url: null } : before,
       );
       void queryClient.invalidateQueries({ queryKey: pictureKeys.people });
+    },
+  });
+}
+
+/** An agent's own picture – `null`: back to the one drawn by its id; every avatar follows at once. */
+export function useAgentPictureChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ agentId, picture }: { agentId: string; picture: Blob | null }) => {
+      const path = `/cloud/agents/${agentId}/picture`;
+      if (picture)
+        return (await apiRequest<{ url: string }>(path, { method: 'PUT', body: form(picture) }))
+          .url;
+      await apiRequest<void>(path, { method: 'DELETE' });
+      return null;
+    },
+    onSuccess: async (url, { agentId }) => {
+      // One asked for before the change does not put the old one back.
+      await queryClient.cancelQueries({ queryKey: pictureKeys.people });
+      queryClient.setQueryData<PeoplePictures>(pictureKeys.people, (before = {}) => {
+        const { [agentId]: _old, ...others } = before;
+        return url ? { ...others, [agentId]: url } : others;
+      });
     },
   });
 }

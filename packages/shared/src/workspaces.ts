@@ -129,7 +129,10 @@ export interface MePicture {
   ai: boolean;
 }
 
-/** `GET /people/pictures`: the pictures of the people one sees, by user id (`/files/…` links). */
+/**
+ * `GET /people/pictures`: the own pictures of the people and agents one sees, by their id
+ * (`/files/…` links).
+ */
 export type PeoplePictures = Record<string, string>;
 
 // ── Usage ───────────────────────────────────────────────────────────────────

@@ -181,6 +181,7 @@ import {
   runMemoryTool,
 } from './agent-memory';
 import { areaAgentId, ownAgentId } from './agent-ids';
+import { dropAgentPicture } from './agent-pictures';
 import { instructionsPrompt } from './own-agent';
 import { HELPER_TOOL, HELPERS_AT_ONCE, HELPERS_PER_RUN, runHelper } from './agent-helpers';
 import {
@@ -965,7 +966,7 @@ const titleOf = (text: string) => {
  * while they see that area, its owner too (out of it, they no longer read what the area's people
  * did with it); in none, the workspace's.
  */
-const seesAgent = (ctx: CloudCtx, userId: string, row: CloudAgentRow) =>
+export const seesAgent = (ctx: CloudCtx, userId: string, row: CloudAgentRow) =>
   (row.userId === userId && !row.shared) ||
   ((row.userId === userId || row.shared) &&
     (!row.areaId || Boolean(ctx.areas.get(row.areaId)?.access)));
@@ -992,7 +993,11 @@ export async function agentFor(
 }
 
 /** The agent, for the person who gave its order. */
-async function ownAgent(deps: AppDeps, userId: string, agentId: string): Promise<CloudAgentRow> {
+export async function ownAgent(
+  deps: AppDeps,
+  userId: string,
+  agentId: string,
+): Promise<CloudAgentRow> {
   const row = await agentFor(deps, userId, agentId);
   if (row.userId !== userId) throw forbidden(NOT_YOURS);
   return row;
@@ -4306,6 +4311,7 @@ async function dropAgent(deps: AppDeps, row: CloudAgentRow) {
   const files = await dropAgentChats(deps.db, eq(senderChannels.agentId, row.id));
   await deps.db.delete(cloudAgents).where(eq(cloudAgents.id, row.id));
   await deleteAttachments(deps, files);
+  await dropAgentPicture(deps, row);
   await announceAgent(deps, row);
 }
 

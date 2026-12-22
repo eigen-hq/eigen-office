@@ -93,6 +93,7 @@ import {
 } from './cloud-agents';
 import { workspaceAiConnection } from './integration-keys';
 import { pinnedAtOf } from './sender-pins';
+import { agentPictureUrl } from './agent-pictures';
 import { agentAvatarUrl, personAvatarUrl } from './drawn-avatars';
 import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
@@ -690,6 +691,18 @@ async function visibleChannels(deps: Deps, ctx: CloudCtx, userId: string, worksp
       ),
   ]);
   return { areas, inAreas, own: mine.map((each) => each.channel) };
+}
+
+/** The agents in the conversations one sees: they write there, whoever's they are. */
+export async function agentsMet(
+  deps: Deps,
+  ctx: CloudCtx,
+  userId: string,
+  workspaceId: string,
+): Promise<Set<string>> {
+  const { inAreas, own } = await visibleChannels(deps, ctx, userId, workspaceId);
+  const agents = await agentsOf(deps.db, [...inAreas, ...own]);
+  return new Set([...agents.values()].flat().map((agent) => agent.id));
 }
 
 /** How many of the newest messages one sees a search looks through, and how many it gives. */
@@ -1339,8 +1352,8 @@ async function append(
 
 /**
  * The avatar of who wrote, as an open tab's notification shows it (`lib/notification-icon.ts`):
- * the picture a person chose, else the one seeded by their name; an agent's in the workspace's
- * style. `null` – the AI, a deleted account – leaves the app's mark.
+ * the picture a person chose, else the one seeded by their name; an agent's own, else in the
+ * workspace's style. `null` – the AI, a deleted account – leaves the app's mark.
  */
 async function pushIcon(
   deps: PushDeps,
@@ -1349,6 +1362,8 @@ async function pushIcon(
 ): Promise<string | null> {
   if (ai) return null;
   if (agent) {
+    const own = await agentPictureUrl(deps, { id: agent.id, workspaceId });
+    if (own) return own;
     const [workspace] = await deps.db
       .select({ style: workspaces.agentAvatars })
       .from(workspaces)

@@ -2,11 +2,11 @@ import { useSyncExternalStore } from 'react';
 import type { PeoplePictures } from '@slider/shared';
 
 /*
- * The pictures people chose for themselves (Konto › Profil), by user id – what every `Avatar`
- * shows instead of the one seeded by the name. A module store, not a query or a context: avatars
- * stand outside the router and the query's provider too (calls, `CallProvider`), and comments
- * keep their author as a snapshot, so the picture is looked up by id where it is drawn.
- * Filled by `PeoplePicturesSync` while someone is signed in.
+ * The pictures people chose for themselves (Konto › Profil) and for their agents, by their id –
+ * what every avatar shows instead of the one seeded by the name or the agent's id. A module store,
+ * not a query or a context: avatars stand outside the router and the query's provider too (calls,
+ * `CallProvider`), and comments keep their author as a snapshot, so the picture is looked up by id
+ * where it is drawn. Filled by `PeoplePicturesSync` while someone is signed in.
  */
 
 let pictures: PeoplePictures = {};
@@ -26,7 +26,15 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** The picture `userId` chose, read once (a notification); drawn on a page: the hook below. */
+/** All of them, for who draws several (`useAgentAvatars`). */
+export const useOwnPictures = (): PeoplePictures =>
+  useSyncExternalStore(
+    subscribe,
+    () => pictures,
+    () => pictures,
+  );
+
+/** The own picture of a person or an agent, read once (a notification); on a page: the hook below. */
 export const personPicture = (userId: string): string | undefined => pictures[userId];
 
 /** The picture `userId` chose, `undefined` without one (or without an id). */
