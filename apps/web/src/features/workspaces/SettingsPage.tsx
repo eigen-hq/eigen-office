@@ -3,48 +3,21 @@ import { Navigate, useLocation, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { useAccount } from '@/features/auth';
-import { AgentAvatarsSection } from './components/AgentAvatarsSection';
-import { AiSection } from './components/AiSection';
-import { CloudUsage } from './components/CloudUsage';
-import { MembersSection } from './components/MembersSection';
-import { UsageSection } from './components/UsageSection';
-import { GeneralSection } from './components/WorkspaceSections';
-import { SETTING_GROUPS, SETTING_ICONS } from '@/components/setting-rows';
 import { WorkspaceMark } from './components/WorkspaceMark';
+import { WorkspaceRows } from './components/WorkspaceRows';
 import { useWorkspace } from './hooks/useWorkspace';
-import { showToast } from '@/lib/toast';
-import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { workspaceGroups } from './workspace-groups';
 
-/** The page's sections, in order, for the nav at the side – `id` and title are the groups' (`SettingGroup`). */
-const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Nutzung', icon: SETTING_ICONS.nutzung },
-  general: { id: 'allgemein', title: 'Allgemein', icon: SETTING_ICONS.allgemein },
-  files: { id: 'dateien', title: 'Dateien', icon: SETTING_ICONS.dateien },
-  agents: { id: 'agenten', title: 'Agenten', icon: SETTING_ICONS.agenten },
-  ai: { id: 'ki', title: 'KI', icon: SETTING_ICONS.ki },
-  members: { id: 'mitglieder', title: 'Mitglieder', icon: SETTING_ICONS.mitglieder },
-} as const satisfies Record<string, { id: string; title: string; icon: PhosphorIcon }>;
-type SectionKey = keyof typeof SECTIONS;
-/**
- * On eigen-platform the cell gives what these are about – its usage – and its one workspace's
- * members are its people: none of them here.
- */
-const NOT_ON_PLATFORM: readonly SectionKey[] = ['usage', 'members'];
 /**
  * `/w/:workspaceId/einstellungen` – usage (BER-151), name and logo, Cloud's files, the agents'
  * look, the AI's name and call notes, members and their roles. Who belongs and who is admin is
  * the company login's to say – nobody invites, leaves or deletes the workspace here. What the AI,
  * speech and pictures run on is the platform's: no keys or models here. `#<section>` scrolls to
- * that section.
+ * that section. The same opens as a side panel behind the workspace's logo (`WorkspacePanel`).
  */
 export function Component() {
   const workspace = useWorkspace();
-  const { user, platform } = useAccount();
-  // What this page shows, in order – the side nav lists the same.
-  const shown = (Object.keys(SECTIONS) as SectionKey[]).filter(
-    (key) => !(platform && NOT_ON_PLATFORM.includes(key)),
-  );
-  const show = (key: SectionKey) => shown.includes(key);
+  const { platform } = useAccount();
   const { hash } = useLocation();
   const { tab } = useParams();
 
@@ -61,11 +34,10 @@ export function Component() {
   // Tabs there were once – Cloud's files, the integrations (keys gone, the AI's name here): the
   // section that took their place, else the page.
   if (tab !== undefined) {
-    const section =
-      tab === 'office' ? SECTIONS.files : tab === 'integrationen' ? SECTIONS.ai : null;
+    const section = tab === 'office' ? 'dateien' : tab === 'integrationen' ? 'ki' : null;
     return (
       <Navigate
-        to={`${routes.workspaceSettings(workspace.id)}${section ? `#${section.id}` : ''}`}
+        to={`${routes.workspaceSettings(workspace.id)}${section ? `#${section}` : ''}`}
         replace
       />
     );
@@ -78,18 +50,9 @@ export function Component() {
       leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />}
       back="app"
       header="none"
-      nav={shown.map((key) => SECTIONS[key])}
+      nav={workspaceGroups(platform)}
     >
-      <div className={SETTING_GROUPS}>
-        {show('usage') && <UsageSection workspace={workspace} />}
-        <GeneralSection key={workspace.id} workspace={workspace} onNotify={showToast} />
-        <CloudUsage workspaceId={workspace.id} admin={workspace.role === 'admin'} />
-        <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
-        <AiSection workspace={workspace} onNotify={showToast} />
-        {show('members') && (
-          <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
-        )}
-      </div>
+      <WorkspaceRows workspace={workspace} />
     </SettingsLayout>
   );
 }

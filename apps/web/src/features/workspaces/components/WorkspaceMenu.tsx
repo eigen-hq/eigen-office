@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { useAuthProviders, useMe } from '@/lib/api';
+import { useLocation } from 'react-router';
+import { useAuthProviders, useCloudOverview, useMe, useMembers, useWorkspaceAi } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
@@ -8,15 +8,18 @@ import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { MenuPanel } from '@/components/menu-panel';
-import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { CaretDownIcon, GearSixIcon } from '@phosphor-icons/react';
+import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { awaited, usePanelContent } from '@/hooks/use-panel-content';
+import { CaretDownIcon } from '@phosphor-icons/react';
+
+const load = () => import('./WorkspaceTabs').then((module) => module.WorkspaceTabs);
 
 /**
  * The workspace one is in, by its logo alone (its name stands in the panel, the user 2026-12-15) –
  * as Slack's top left. It opens the side panel at the right, as the account (the user, 2026-12-22):
- * the workspace, its settings, and the other workspaces one goes to, each another Eigen Office (one
- * installation, one workspace: another one lies at its own address), a click away; „Workspace
- * beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new
+ * the workspace with all of its settings, as „Einstellungen“ in theirs, and at its foot the other
+ * workspaces one goes to, each another Eigen Office (one installation, one workspace: another one
+ * lies at its own address), a click away; „Workspace beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new
  * one is a new installation (the user, 2026-12-15).
  */
 export function WorkspaceMenu() {
@@ -74,8 +77,21 @@ export function WorkspacePanel({
   onClose: () => void;
 }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const current = useMenuWorkspace();
+  const platform = useMe().data?.limits?.platform ?? false;
+  // What its rows show, asked for as it opens – only what this person sees.
+  const id = current?.id ?? '';
+  const asks = open && !!current && !current.blocked;
+  const asksMembers = asks && !platform;
+  const asksFiles = asks && current.role === 'admin';
+  const ai = useWorkspaceAi(id, asks);
+  const members = useMembers(id, asksMembers);
+  const files = useCloudOverview(id, asksFiles);
+  const { Content, panel } = usePanelContent(
+    open,
+    load,
+    !(asks && awaited(ai)) && !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
+  );
   if (!current) return null;
   // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone
   // or tablet (the user, 2026-12-16: „Adresse weg“). The pages between them (Konto,
@@ -87,22 +103,16 @@ export function WorkspacePanel({
 
   return (
     <MenuPanel
-      open={open}
+      {...panel}
       onClose={onClose}
       mark={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
       title={current.name}
       description={showHost ? installationHost(window.location.origin) : 'Workspace'}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain p-2">
-        <SidebarMenuButton
-          onPress={() => {
-            onClose();
-            void navigate(routes.workspaceSettings(current.id));
-          }}
-        >
-          <GearSixIcon />
-          <span>Workspace-Einstellungen</span>
-        </SidebarMenuButton>
+      {/* Blocked by the instance's admin: nothing of it to see, only the ways to others. */}
+      {Content && !current.blocked && <Content workspace={current} />}
+      <div className="flex shrink-0 flex-col gap-1 px-2 pb-2">
+        {!current.blocked && <DropdownMenuSeparator />}
         <InstallationRows close={onClose} />
       </div>
     </MenuPanel>

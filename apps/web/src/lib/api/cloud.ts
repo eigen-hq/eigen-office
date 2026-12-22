@@ -159,10 +159,11 @@ export const useCloudPeople = (workspaceId: string, enabled = true) =>
     staleTime: 60_000,
   });
 
-export const useCloudOverview = (workspaceId: string) =>
+export const useCloudOverview = (workspaceId: string, shown = true) =>
   useQuery({
     queryKey: cloudKeys.overview(workspaceId),
     queryFn: () => api.get<CloudOverview>(`${base(workspaceId)}/overview`),
+    enabled: shown,
   });
 
 /** What a link shows to someone outside. */

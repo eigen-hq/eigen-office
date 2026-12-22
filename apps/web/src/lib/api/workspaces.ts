@@ -30,10 +30,11 @@ export function useRenameWorkspace(workspaceId: string) {
 }
 
 /** What the workspace's AI is called and whether an agent writes along in its calls. */
-export const useWorkspaceAi = (workspaceId: string) =>
+export const useWorkspaceAi = (workspaceId: string, shown = true) =>
   useQuery({
     queryKey: workspaceKeys.ai(workspaceId),
     queryFn: () => api.get<WorkspaceAi>(`/workspaces/${workspaceId}/ai`),
+    enabled: shown,
   });
 
 /** Admins only: names the AI, turns call notes on or off. */
@@ -113,10 +114,11 @@ export function useWorkspaceLogo(workspaceId: string) {
 
 // ── Members ─────────────────────────────────────────────────────────────────
 
-export const useMembers = (workspaceId: string) =>
+export const useMembers = (workspaceId: string, shown = true) =>
   useQuery({
     queryKey: workspaceKeys.members(workspaceId),
     queryFn: () => api.get<WorkspaceMember[]>(`/workspaces/${workspaceId}/members`),
+    enabled: shown,
   });
 
 /** A person of the workspace for a direct chat's „Profil“: since when, areas, how to reach them. */
