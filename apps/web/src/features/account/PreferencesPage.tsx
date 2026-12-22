@@ -11,7 +11,7 @@ import {
   PhoneIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import { PreferenceCards } from './components/PreferenceCards';
+import { PreferenceRows } from './components/PreferenceRows';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
@@ -43,7 +43,7 @@ export function Component() {
       back="app"
       nav={NAV}
     >
-      <PreferenceCards />
+      <PreferenceRows />
     </SettingsLayout>
   );
 }

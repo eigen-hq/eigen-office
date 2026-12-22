@@ -4,11 +4,15 @@ import { useUpdateMe } from '@/lib/api';
 import {
   AppMark,
   cloudBridge,
+  SIDEBAR_KEY,
+  SIDEBAR_STATES,
+  useStoredChoice,
   type AppName,
   type AppWhere,
   type CloudApps,
   type PlacedApp,
 } from '@/features/cloud';
+import { APP_NAMES } from '@/lib/apps';
 import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
@@ -16,17 +20,9 @@ import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Switch } from '@/components/ui/switch';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from '@/components/ui/field';
+import { SettingGroup, SettingRow } from '@/components/setting-rows';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 
@@ -49,21 +45,14 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
   };
 
   return (
-    <Field>
-      <FieldContent>
-        <FieldTitle id={labelId}>Deine Farbe</FieldTitle>
-        <FieldDescription>
-          Für deine Markierungen, Linien und Zeichnungen – alle sehen sie so.
-        </FieldDescription>
-      </FieldContent>
+    <SettingRow label="Deine Farbe" labelId={labelId}>
       <ColorSwatches
         value={shown}
         onChange={pick}
         labelledBy={labelId}
         disabled={updateMe.isPending}
-        className="flex-wrap"
       />
-    </Field>
+    </SettingRow>
   );
 }
 
@@ -84,21 +73,14 @@ export function ViewDefaultChoice() {
     writeString(VIEW_DEFAULT_KEY, next);
   };
   return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldTitle>Liste oder Kacheln</FieldTitle>
-        <FieldDescription>
-          Wie sich jede Seite öffnet, in diesem Browser – automatisch so, wie du sie dort zuletzt
-          hattest
-        </FieldDescription>
-      </FieldContent>
+    <SettingRow label="Liste oder Kacheln">
       <SegmentedControl
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
         value={choice}
         onChange={pick}
       />
-    </Field>
+    </SettingRow>
   );
 }
 
@@ -120,21 +102,14 @@ export function PageAlignChoice() {
     storePageAlign(next);
   };
   return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldTitle>Seiten im breiten Fenster</FieldTitle>
-        <FieldDescription>
-          In der Mitte des Fensters, sodass der Text beim Ein- und Ausklappen der Seitenleiste
-          stehen bleibt, in der Mitte der Fläche daneben oder links – in diesem Browser
-        </FieldDescription>
-      </FieldContent>
+    <SettingRow label="Seiten ausrichten">
       <SegmentedControl
-        label="Seiten im breiten Fenster"
+        label="Seiten ausrichten"
         segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
         onChange={pick}
       />
-    </Field>
+    </SettingRow>
   );
 }
 
@@ -143,20 +118,9 @@ export function KeyHintsChoice() {
   const switchId = useId();
   const on = useKeyHints();
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={switchId}>Tastaturkürzel anzeigen</FieldLabel>
-        <FieldDescription id={`${switchId}-description`}>
-          Hinweise wie ⌘F oder ⇧⌘F, wenn man über Felder und Knöpfe fährt – in diesem Browser
-        </FieldDescription>
-      </FieldContent>
-      <Switch
-        id={switchId}
-        isSelected={on}
-        onChange={storeKeyHints}
-        aria-describedby={`${switchId}-description`}
-      />
-    </Field>
+    <SettingRow label="Tastaturkürzel anzeigen" controlId={switchId}>
+      <Switch id={switchId} isSelected={on} onChange={storeKeyHints} />
+    </SettingRow>
   );
 }
 
@@ -171,34 +135,45 @@ const MOTION_SEGMENTS = [
 export function MotionChoice() {
   const ms = useMotionMs();
   return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldTitle>Animationsdauer</FieldTitle>
-        <FieldDescription>
-          Wie lange Zeilen ein- und ausfahren, Listen und die Seitenleiste gleiten – in diesem
-          Browser
-        </FieldDescription>
-      </FieldContent>
+    <SettingRow label="Animationsdauer">
       <SegmentedControl
         label="Animationsdauer"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
         onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
       />
-    </Field>
+    </SettingRow>
+  );
+}
+
+const SIDEBAR_SEGMENTS = [
+  { value: 'open', label: 'Ausgeklappt' },
+  { value: 'icons', label: 'Eingeklappt' },
+] as const satisfies readonly { value: (typeof SIDEBAR_STATES)[number]; label: string }[];
+
+/** The side bar with names or as icons alone – one for both apps, as its own button sets it. */
+export function SidebarChoice() {
+  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
+  return (
+    <SettingRow label="Seitenleiste">
+      <SegmentedControl
+        label="Seitenleiste"
+        segments={SIDEBAR_SEGMENTS}
+        value={sidebar}
+        onChange={setSidebar}
+      />
+    </SettingRow>
   );
 }
 
 // ── Apps ────────────────────────────────────────────────────────────────────
 
-const APP_ROWS: { app: PlacedApp & AppName; name: string; what: string }[] = [
-  { app: 'sender', name: 'Sender', what: 'Nachrichten' },
-];
+const PLACED_APPS: readonly (PlacedApp & AppName)[] = ['sender'];
 
 /**
- * Cloud's app only: where each app's pages open – in Cloud, a tab of that window with the whole
- * app in it, or in the app of its own, where that is installed (desktop/cloud/main.mjs keeps
- * it, per computer). Without the app there is nothing to pick: its pages open in Cloud.
+ * Workspace's desktop app only: where Sender's pages open – a tab of that window with the whole
+ * app in it, or its own app, where that is installed (desktop/cloud/main.mjs keeps it, per
+ * computer). Without the app there is nothing to pick: its pages open in Workspace.
  */
 export function AppsSection() {
   const [apps, setApps] = useState<CloudApps | null>(null);
@@ -226,51 +201,41 @@ export function AppsSection() {
       .catch(() => undefined);
   };
   return (
-    <Card id="apps" role="region" aria-label="Apps" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Apps
-        </CardTitle>
-        <CardDescription>
-          Wo sich Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was
-          die App kann. Gilt für diesen Computer.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <FieldGroup>
-          {APP_ROWS.flatMap(({ app, name, what }) => {
-            const placed = apps[app];
-            // An older Cloud app does not place this one yet: nothing to pick.
-            if (!placed) return [];
-            return [
-              <Field key={app} orientation="responsive">
-                <FieldContent>
-                  <FieldTitle>
-                    <AppMark app={app} width={18} />
-                    {what}
-                  </FieldTitle>
-                  <FieldDescription>
-                    {placed.installed
-                      ? `In Cloud oder in ${name}`
-                      : `Öffnen sich in Cloud, ${name} ist nicht installiert`}
-                  </FieldDescription>
-                </FieldContent>
-                {placed.installed && (
-                  <SegmentedControl<AppWhere>
-                    label={`${what} öffnen`}
-                    segments={[
-                      { value: 'tab', label: 'In Cloud' },
-                      { value: 'own', label: `In ${name}` },
-                    ]}
-                    value={placed.where}
-                    onChange={(where) => pick(app, where)}
-                  />
-                )}
-              </Field>,
-            ];
-          })}
-        </FieldGroup>
-      </CardContent>
-    </Card>
+    <SettingGroup id="apps" title="Apps">
+      {PLACED_APPS.flatMap((app) => {
+        const placed = apps[app];
+        // An older desktop app does not place this one yet: nothing to pick.
+        if (!placed) return [];
+        const name = APP_NAMES[app];
+        const label = `${name} öffnen`;
+        return [
+          <SettingRow
+            key={app}
+            label={
+              <>
+                <AppMark app={app} width={16} />
+                {label}
+              </>
+            }
+          >
+            {placed.installed ? (
+              <SegmentedControl<AppWhere>
+                label={label}
+                segments={[
+                  { value: 'tab', label: `In ${APP_NAMES.cloud}` },
+                  { value: 'own', label: 'Als eigene App' },
+                ]}
+                value={placed.where}
+                onChange={(where) => pick(app, where)}
+              />
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                In {APP_NAMES.cloud}, die App ist nicht installiert
+              </span>
+            )}
+          </SettingRow>,
+        ];
+      })}
+    </SettingGroup>
   );
 }

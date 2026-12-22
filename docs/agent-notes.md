@@ -1080,8 +1080,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. shadcn's
   `Sheet` (the account, the workspace, „Einstellungen“ from the side bar, „X löschen?“, a crop) is modal
   but looks and behaves the same (2026-12-22): a card 8px from the window, nothing darkened, at the
-  right the page gives way (`data-cloud-panel`). „Einstellungen“ is one content (`PreferenceCards`) in
-  two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`.
+  right the page gives way (`data-cloud-panel`). „Einstellungen“ is one content (`PreferenceRows`) in
+  two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
+  (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards, no descriptions – a hint row
+  only where name and choices do not say what follows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).

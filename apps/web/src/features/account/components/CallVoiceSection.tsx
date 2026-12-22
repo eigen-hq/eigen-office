@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
 import {
   Select,
@@ -18,17 +18,9 @@ import {
 } from '../call-voice-choices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldSeparator,
-  FieldTitle,
-} from '@/components/ui/field';
+import { FieldError } from '@/components/ui/field';
+import { SettingGroup, SettingRow } from '@/components/setting-rows';
 import { type ShowToast } from '@/lib/toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { InfoIcon, PlayIcon, SquareIcon } from '@phosphor-icons/react';
 
 /**
@@ -68,8 +60,8 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   if (voices.isError) rows = <FieldError>{voices.error.message}</FieldError>;
   else if (voices.data && languages.length === 0)
     rows = (
-      <p className="flex gap-1.5 text-xs text-muted-foreground">
-        <InfoIcon className="size-3.5 shrink-0" />
+      <p className="flex min-h-8 items-center gap-2 px-2 text-sm text-muted-foreground">
+        <InfoIcon className="size-4 shrink-0" />
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );
@@ -80,12 +72,8 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       label: [each.name, genderLabel(each.gender)].filter(Boolean).join(' | '),
     }));
     rows = (
-      <FieldGroup>
-        <Row
-          id={languageId}
-          label="Sprache"
-          hint="Im Anruf sprechen alle Deutsch – mit ihrem Akzent."
-        >
+      <>
+        <SettingRow labelId={languageId} label="Akzent der Agenten">
           <Select
             aria-labelledby={languageId}
             className="min-w-0"
@@ -111,9 +99,8 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               </SelectGroup>
             </SelectContent>
           </Select>
-        </Row>
-        <FieldSeparator />
-        <Row id={voiceId} label="Stimme" hint="Gilt ab dem nächsten Anruf.">
+        </SettingRow>
+        <SettingRow labelId={voiceId} label="Stimme der Agenten">
           <div className="flex min-w-0 items-center gap-2">
             <Select
               aria-labelledby={voiceId}
@@ -154,8 +141,6 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
                 if (sample.playing) sample.stop();
                 else if (current) sample.play(current);
               }}
-              size="lg"
-              className="shrink-0"
             >
               {sample.loading ? (
                 <Spinner data-icon="inline-start" />
@@ -167,10 +152,9 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               {sample.playing ? 'Stopp' : 'Anhören'}
             </Button>
           </div>
-        </Row>
-        {speaker && speaker.moods.length > 1 && <FieldSeparator />}
+        </SettingRow>
         {speaker && speaker.moods.length > 1 && (
-          <Row id={moodId} label="Stimmung" hint="Dieselbe Stimme, anders gestimmt.">
+          <SettingRow labelId={moodId} label="Stimmung">
             <Select
               aria-labelledby={moodId}
               className="min-w-0"
@@ -190,48 +174,16 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
                 </SelectGroup>
               </SelectContent>
             </Select>
-          </Row>
+          </SettingRow>
         )}
-      </FieldGroup>
+      </>
     );
   }
 
   return (
-    <Card id="anrufe" role="region" aria-label="Anrufe" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Anrufe
-        </CardTitle>
-        <CardDescription>
-          Wenn du einen Agent anrufst oder in einen Anruf holst, spricht er mit deiner Stimme – für
-          alle im Anruf.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">{rows}</CardContent>
-    </Card>
-  );
-}
-
-/** A settings row as shadcn's field: its name and a quiet line under it, the control beside. */
-function Row({
-  id,
-  label,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  children: ReactNode;
-}) {
-  return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldTitle id={id}>{label}</FieldTitle>
-        <FieldDescription>{hint}</FieldDescription>
-      </FieldContent>
-      {children}
-    </Field>
+    <SettingGroup id="anrufe" title="Anrufe">
+      {rows}
+    </SettingGroup>
   );
 }
 

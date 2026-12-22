@@ -1,6 +1,6 @@
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
-import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/ui/field';
+import { SettingRow } from '@/components/setting-rows';
 import { DesktopIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 
 /**
@@ -17,17 +17,13 @@ const MODES: readonly Segment<ThemePreference>[] = [
 export function ThemeChoice() {
   const [preference, setPreference] = useThemePreference();
   return (
-    <Field orientation="responsive">
-      <FieldContent>
-        <FieldTitle>Hell oder dunkel</FieldTitle>
-        <FieldDescription>System folgt der Einstellung deines Geräts</FieldDescription>
-      </FieldContent>
+    <SettingRow label="Hell oder dunkel">
       <SegmentedControl
         label="Hell oder dunkel"
         segments={MODES}
         value={preference}
         onChange={setPreference}
       />
-    </Field>
+    </SettingRow>
   );
 }

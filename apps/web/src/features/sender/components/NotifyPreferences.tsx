@@ -2,15 +2,7 @@ import { useId } from 'react';
 import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from '@/components/ui/field';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { SettingGroup, SettingRow } from '@/components/setting-rows';
 
 /**
  * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click) or silence
@@ -20,63 +12,34 @@ export function NotifyPreferences() {
   const switchId = useId();
   const { state, muted, setMuted } = useNotifyPrefs();
   return (
-    <Card
-      id="benachrichtigungen"
-      role="region"
-      aria-label="Benachrichtigungen"
-      className="scroll-mt-4"
-    >
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Benachrichtigungen
-        </CardTitle>
-        <CardDescription>{`${ABOUT} Gilt für diesen Browser.`}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <FieldGroup>
-          {state === 'on' && (
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor={switchId}>Am Computer melden</FieldLabel>
-                <FieldDescription id={`${switchId}-description`}>
-                  Nachrichten aus anderen Chats als dem offenen, Erwähnungen und Anrufe; Nachrichten
-                  auch, wenn Sender geschlossen ist
-                </FieldDescription>
-              </FieldContent>
-              <Switch
-                id={switchId}
-                isSelected={!muted}
-                onChange={(on) => setMuted(!on)}
-                aria-describedby={`${switchId}-description`}
-              />
-            </Field>
-          )}
-          {state === 'ask' && (
-            <Field orientation="responsive">
-              <FieldContent>
-                <FieldTitle>Am Computer melden</FieldTitle>
-                <FieldDescription>
-                  Noch nicht erlaubt – der Browser fragt nach einem Klick
-                </FieldDescription>
-              </FieldContent>
-              <Button onPress={() => void askToNotify()}>Einschalten</Button>
-            </Field>
-          )}
-          {state === 'off' && (
-            <Field>
-              <FieldContent>
-                <FieldTitle>Im Browser blockiert</FieldTitle>
-                <FieldDescription>
-                  Erlaube sie über das Symbol links in der Adressleiste (Website-Einstellungen).
-                </FieldDescription>
-              </FieldContent>
-            </Field>
-          )}
-          {state === 'none' && (
-            <FieldDescription>Dieser Browser zeigt keine Benachrichtigungen.</FieldDescription>
-          )}
-        </FieldGroup>
-      </CardContent>
-    </Card>
+    <SettingGroup id="benachrichtigungen" title="Benachrichtigungen">
+      {state === 'on' && (
+        <SettingRow
+          label="Am Computer melden"
+          controlId={switchId}
+          hint={ABOUT}
+          hintId={`${switchId}-hint`}
+        >
+          <Switch
+            id={switchId}
+            isSelected={!muted}
+            onChange={(on) => setMuted(!on)}
+            aria-describedby={`${switchId}-hint`}
+          />
+        </SettingRow>
+      )}
+      {state === 'ask' && (
+        <SettingRow label="Am Computer melden" hint={ABOUT}>
+          <Button onPress={() => void askToNotify()}>Einschalten</Button>
+        </SettingRow>
+      )}
+      {state === 'off' && (
+        <SettingRow
+          label="Im Browser blockiert"
+          hint="Erlaubt werden sie über das Symbol links in der Adressleiste."
+        />
+      )}
+      {state === 'none' && <SettingRow label="Dieser Browser zeigt keine Benachrichtigungen" />}
+    </SettingGroup>
   );
 }

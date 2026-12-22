@@ -5,7 +5,7 @@ export { plainEventCalendar } from './lib/event-calendar';
 export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
-export { appFor, FILE_KINDS } from './lib/kinds';
+export { appFor, FILE_KINDS, SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
 export { pageTitle } from './lib/pages';
 export { FileIcon } from './components/FileIcon';
 export {

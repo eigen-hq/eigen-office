@@ -2,16 +2,7 @@ import type { MailSyncMinutes } from '@slider/shared';
 import { useMailSync, useSetMailSync } from '@/lib/api';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
-import { PRODUCT_NAME } from '@slider/shared';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldSeparator,
-  FieldTitle,
-} from '@/components/ui/field';
+import { SettingGroup, SettingRow } from '@/components/setting-rows';
 
 const PICTURE_SEGMENTS = [
   { value: 'ask', label: 'Nachfragen' },
@@ -36,7 +27,8 @@ const SYNC_SEGMENTS = [
 
 /**
  * „Post“ in `/einstellungen`: whether an open mail's pictures from outside load at once, how
- * long a mail waits before it goes, how often mail is fetched. Kept in this browser.
+ * long a mail waits before it goes, how often mail is fetched (the account's; the
+ * other two are kept in this browser).
  */
 export function MailPreferences() {
   const [look, setLook] = useMailListLook();
@@ -44,67 +36,36 @@ export function MailPreferences() {
   const setSync = useSetMailSync();
   const syncValue = sync ? (String(sync.minutes) as `${MailSyncMinutes}`) : null;
   return (
-    <Card id="mail" role="region" aria-label="Post" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Post
-        </CardTitle>
-        <CardDescription>
-          So zeigen sich Mails und ihre Liste, in Sender und in Cloud. Gilt für diesen Browser.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        {/* shadcn's fields, a separator between them. */}
-        <FieldGroup>
-          <Field orientation="responsive">
-            <FieldContent>
-              <FieldTitle>Bilder von außen</FieldTitle>
-              <FieldDescription>
-                Laden verrät dem Absender, dass du die Mail geöffnet hast
-              </FieldDescription>
-            </FieldContent>
-            <SegmentedControl
-              label="Bilder von außen"
-              segments={PICTURE_SEGMENTS}
-              value={look.pictures}
-              onChange={(pictures) => setLook({ pictures })}
-            />
-          </Field>
-          <FieldSeparator />
-          <Field orientation="responsive">
-            <FieldContent>
-              <FieldTitle>Senden verzögern</FieldTitle>
-              <FieldDescription>
-                So lange liegt eine Mail im Postausgang – bis dahin holst du sie zurück
-              </FieldDescription>
-            </FieldContent>
-            <SegmentedControl
-              label="Senden verzögern"
-              segments={DELAY_SEGMENTS}
-              value={String(look.delay) as `${MailDelay}`}
-              onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
-            />
-          </Field>
-          {syncValue && <FieldSeparator />}
-          {syncValue && (
-            <Field orientation="responsive">
-              <FieldContent>
-                <FieldTitle>Abrufen</FieldTitle>
-                <FieldDescription>
-                  So oft holt {PRODUCT_NAME} neue Mails – die Liste herunterziehen holt sie
-                  jederzeit. Gilt für alle deine Postfächer
-                </FieldDescription>
-              </FieldContent>
-              <SegmentedControl
-                label="Abrufen"
-                segments={SYNC_SEGMENTS}
-                value={syncValue}
-                onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
-              />
-            </Field>
-          )}
-        </FieldGroup>
-      </CardContent>
-    </Card>
+    <SettingGroup id="mail" title="Post">
+      <SettingRow
+        label="Bilder von außen"
+        hint="Laden verrät dem Absender, dass du die Mail geöffnet hast."
+      >
+        <SegmentedControl
+          label="Bilder von außen"
+          segments={PICTURE_SEGMENTS}
+          value={look.pictures}
+          onChange={(pictures) => setLook({ pictures })}
+        />
+      </SettingRow>
+      <SettingRow label="Senden verzögern">
+        <SegmentedControl
+          label="Senden verzögern"
+          segments={DELAY_SEGMENTS}
+          value={String(look.delay) as `${MailDelay}`}
+          onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
+        />
+      </SettingRow>
+      {syncValue && (
+        <SettingRow label="Mails abrufen">
+          <SegmentedControl
+            label="Mails abrufen"
+            segments={SYNC_SEGMENTS}
+            value={syncValue}
+            onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
+          />
+        </SettingRow>
+      )}
+    </SettingGroup>
   );
 }
