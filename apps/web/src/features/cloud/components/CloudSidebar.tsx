@@ -61,9 +61,10 @@ import {
   TreeLink,
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { withOwnArea } from '../lib/areas';
+import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
@@ -238,6 +239,7 @@ function BarRow({
 /** A place at the top of the bar („Agenten“, „Dateien“ …): a row of the places' tree. */
 function NavRow({
   to,
+  href = to,
   icon,
   count,
   onNodes,
@@ -246,6 +248,8 @@ function NavRow({
   children,
 }: {
   to: string;
+  /** Where a click goes, if not to the place's own address. */
+  href?: string;
   icon: BarIcon;
   count?: number;
   /** With it the row is a place to drop what is dragged in the page. */
@@ -260,7 +264,7 @@ function NavRow({
   return (
     <TreeItem
       id={to}
-      href={to}
+      href={href}
       textValue={children}
       className={barItemClass(folded, wiping)}
       row={({ isCurrent }) => (
@@ -580,6 +584,14 @@ export function CloudSidebar({
   const conversationRoute = barRow
     ? null
     : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
+  // Wide, „Gemeinschaft“ leads straight to its first area, as its own page passes on to it
+  // (`AreasPage`): by way of that page the area already open was taken down and made anew – its
+  // pictures flickered (the user, 2026-12-22).
+  const besideColumn = useMediaQuery(COMMUNITY_QUERY);
+  const firstArea = besideColumn ? listedAreas(home?.areas ?? [])[0] : undefined;
+  const communityHref = firstArea
+    ? routes.cloudArea(workspace.id, firstArea.id)
+    : routes.cloudAreas(workspace.id);
   // The areas are not in the bar, „Gemeinschaft“ alone (as Slack's): it stands for each of them.
   const placeShown = areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
   const pinRoute = currentOf(
@@ -667,7 +679,12 @@ export function CloudSidebar({
                       label: 'Gemeinschaft',
                       icon: UsersFourIcon,
                       row: (
-                        <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon} community>
+                        <NavRow
+                          to={routes.cloudAreas(workspace.id)}
+                          href={communityHref}
+                          icon={UsersFourIcon}
+                          community
+                        >
                           Gemeinschaft
                         </NavRow>
                       ),
