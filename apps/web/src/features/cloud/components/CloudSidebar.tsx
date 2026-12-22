@@ -675,6 +675,7 @@ export function CloudSidebar({
                     {
                       id: 'todos',
                       route: routes.cloudTodos(workspace.id),
+                      count: myTodos,
                       label: 'Aufgaben',
                       icon: ListChecksIcon,
                       shown: !inSender,
@@ -751,6 +752,7 @@ export function CloudSidebar({
                       // Mail from outside – a colleague's lands in the chat with them.
                       id: 'mail',
                       route: routes.cloudMail(workspace.id),
+                      count: inboxCount,
                       label: 'Post',
                       icon: MailboxIcon,
                       available: !!sender,
@@ -768,6 +770,7 @@ export function CloudSidebar({
                       // What was written in any chat and not sent – across areas, groups and people.
                       id: 'drafts',
                       route: routes.cloudDrafts(workspace.id),
+                      count: drafts.length,
                       label: 'Entwürfe',
                       icon: PencilSimpleIcon,
                       available: !!sender,

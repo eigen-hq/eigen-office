@@ -15,7 +15,7 @@ import {
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
 import { Fold, MovingGridListItem, useGlideOpen, WipePart } from '@/components/motion';
-import { Tree } from '@/components/ui/tree';
+import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
 import { cn } from '@/lib/utils';
@@ -38,6 +38,8 @@ interface SideBarPlace {
   icon: BarIcon;
   /** Where its row goes – the one of `selectedRoute` keeps its ground under „Anpassen“. */
   route: string;
+  /** Its row's count, kept under „Anpassen“ too – what glides in moves it aside. */
+  count?: number | undefined;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
@@ -68,8 +70,8 @@ function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
 
 const NOTHING_KEPT: KeptSideBarPlaces = [];
 
-/** The switch (24px), the gap (4px) and the handle (32px) at a row's end. */
-const CONTROLS_WIDTH = 60;
+/** The switch (24px), the gap its press area reaches over (12px), the handle (32px) at a row's end. */
+const CONTROLS_WIDTH = 68;
 
 /**
  * The places at the top of Sender's and Cloud's side bar, as one wants them (the user,
@@ -217,7 +219,7 @@ export function SideBarPlaces({
                     current && '[&_svg]:text-current',
                   )}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
+                  <div className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
                     <place.icon className={cn(sideBarIcon, current && 'text-current')} />
                     <FieldLabel
                       htmlFor={`${switchId}-${place.id}`}
@@ -225,11 +227,12 @@ export function SideBarPlaces({
                     >
                       <span className="truncate text-sm">{place.label}</span>
                     </FieldLabel>
+                    <TreeCount count={place.count ?? 0} />
                   </div>
                   <div
                     style={controls.style}
                     className={cn(
-                      'flex items-center gap-1',
+                      'flex items-center gap-3',
                       controls.className,
                       !customizing && 'overflow-x-clip',
                       current && 'theme-invert',
