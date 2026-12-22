@@ -70,7 +70,11 @@ export function SideBarHead({
           aria-label="Apps"
           aria-expanded={!!apps}
           onPress={onApps}
-          className={folded ? 'w-8' : 'text-foreground'}
+          // No ground under the pointer, only its cursor (the user, 2026-12-22).
+          className={cn(
+            'hover:bg-transparent active:bg-transparent aria-expanded:hover:bg-transparent',
+            folded ? 'w-8' : 'text-foreground',
+          )}
         >
           <SuiteLogo app={app} folded={folded} />
         </SidebarMenuButton>
