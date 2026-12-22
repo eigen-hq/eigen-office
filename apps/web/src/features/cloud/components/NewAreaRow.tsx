@@ -10,7 +10,7 @@ import { rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
-import { freeAreaColor } from './AreaColorPicker';
+import { freeAreaColor } from '@/components/area-color-picker';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
 

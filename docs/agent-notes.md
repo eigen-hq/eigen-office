@@ -2735,7 +2735,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   after all – stays here; colours
   (palette accents or `#rrggbb`) are always here alone. So every own mail calendar has
   `canManage`. The list under „Einstellungen“ (`CalendarList`) offers its „…“ on right click too: „Umbenennen“ in
-  place, „Farbe …“ (`AreaColorPicker` in a dialog, as a folder's) for private sub-calendars and
+  place, „Farbe …“ (`AreaColorPicker`, `components/area-color-picker.tsx`, in a dialog, as a folder's) for private sub-calendars and
   mail calendars only – an area's sub-calendars stay renamable but uncoloured in the UI (the API
   and the AI's `update_calendar` still colour them). The list and the panel's `CalendarPicker`
   stand all calendars side by side, none indented (2026-11-26, the user: „unter calender ergibt
@@ -2860,10 +2860,26 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   the page. It reads `/me` only from the cache (`skipToken`) – it never asks itself and never
   sends a signed-out page to the login; popups (`window.opener`) skip it. Outside the router, so no
   router hook in its tree (`useAgentAvatars` → `useSearchParams` blanked the app on every call in
-  1.6.8–1.6.9; agent pictures there by `useWorkspaceAgentAvatars`). The incoming card and
-  the dock stand bottom right, 72 px up (Sender's composer stays free); „Vergrößern“ fills the
-  window, a shared screen shows large first. Ring and ringback are made by WebAudio
+  1.6.8–1.6.9; agent pictures there by `useWorkspaceAgentAvatars`). Ring and
+  ringback are made by WebAudio
   (`lib/sounds.ts`), a system notification when the window has no focus and may.
+- Where a call shows (the user, 2026-12-22): **small** over „Neue Gruppe“ / „Neuer Bereich“ in the
+  list's column, eight rows high (`min-h-71`); on a page without that column at the foot of the
+  unfolded side bar; the bar folded, it **floats** in a window of its own. **Large** it lies over
+  the page's content only (side bar and column stay usable, the page under it is `inert`); Esc or
+  another page makes it small. The pages say where (`CallPlace` in `ColumnFrame` and
+  `CloudSidebar`, `CallPagePlace` in `CommunityLayout`), `CallProvider` puts the dock there with a
+  portal – it knows no route. The ringing card stands in the same place, else bottom right, 72 px
+  up. The own window is Document Picture-in-Picture (`useCallWindow`): the browser opens it only
+  right after a click or a key; where there is none (Safari, Firefox, the Claude pane) or it is
+  refused, a card floats over the page, pulled anywhere (`FloatingCall`). Opened by itself it goes
+  once the call has a place again; closing it never hangs up. The voices (`CallAudio`) are drawn
+  by the provider, apart from the dock: moving it must not cut the sound.
+- Testing calls alone: `bun run dev:callers` – Lena Wolf, Max Kern and Max Muster (other names as
+  arguments) answer every call in a headless browser, camera on, microphone off, and hang up once
+  only they are left. They act by the header `x-dev-person: <user id>`, which `resolveViewer` takes
+  only with the dev login, from this machine, never in production or the desktop app. An area's
+  call rings nobody: add them with „Hinzufügen“.
 - Into another app's window (the user's call 2026-11-25: switching apps in the installed
   web app left the call behind; since 2026-11-29 only desktop apps are one app each): in a desktop app of one app, `windowForApp` opens the other app in a
   window of its own – it sets `opener = null` (an opener makes `CallProvider` skip the
@@ -2913,8 +2929,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its
   call card under the panel.
 - The AI's side panel and the agent page's call card (`CallBoxes`, „Anrufen“ in the panel's head)
-  are gone (panel 2026-12-15, the rest 2026-12-18): a call shows in the corner's dock only, or
-  window-wide („Vergrößern“). No hosts, no panel place, no „Schweben lassen“ in `CallProvider`.
+  are gone (panel 2026-12-15, the rest 2026-12-18): no panel place
+  for a call; where it shows: „Where a call shows“ above.
 - Media, two transports behind one `Transport` (`lib/mesh.ts`; `CallClient` picks by
   `CallJoined.sfu`, the UI is the same): **LiveKit** (`lib/sfu.ts`, the user's decision
   2026-11-22) when the server has one (`CALL_DOMAIN` or `LIVEKIT_URL`, `config.calls.sfu`), up to

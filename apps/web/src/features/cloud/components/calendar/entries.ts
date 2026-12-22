@@ -1,5 +1,5 @@
 import type { Calendar, CalendarEvent, CloudAreaColor, Todo } from '@slider/shared';
-import { areaColor } from '../AreaDot';
+import { areaColor } from '@/lib/accent';
 import {
   addMonths,
   at,

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { CloudAreaColor, CloudNode } from '@slider/shared';
-import { AreaColorPicker } from './AreaColorPicker';
+import { AreaColorPicker } from '@/components/area-color-picker';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**

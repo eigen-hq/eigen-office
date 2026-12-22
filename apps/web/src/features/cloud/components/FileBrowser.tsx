@@ -48,7 +48,7 @@ import {
 } from '../lib/kinds';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
-import { areaColor } from './AreaDot';
+import { areaColor } from '@/lib/accent';
 import { AreaMark } from './AreaMark';
 import { Fetching } from './Fetching';
 import { FileIcon } from './FileIcon';

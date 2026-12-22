@@ -22,7 +22,7 @@ import {
 } from '@/lib/api';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import { AreaColorPicker } from '../AreaColorPicker';
+import { AreaColorPicker } from '@/components/area-color-picker';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf, TODOS } from './entries';
 import { useCloud } from '../../hooks/useCloud';

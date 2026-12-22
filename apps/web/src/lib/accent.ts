@@ -1,5 +1,10 @@
 import type { CSSProperties } from 'react';
-import type { AccentColor, AuthorColor } from '@slider/shared';
+import {
+  ACCENT_COLORS,
+  type AccentColor,
+  type AuthorColor,
+  type CloudAreaColor,
+} from '@slider/shared';
 
 /*
  * Variable names are spelled out literally (not built from a template string) so Tailwind sees
@@ -32,6 +37,16 @@ const RING: Record<AuthorColor, string> = {
 
 /** CSS colour for a reviewer's pins, lines and drawings (BER-99). */
 export const accentColor = (color: AuthorColor): string => ACCENT[color];
+
+const isAccent = (color: CloudAreaColor): color is AccentColor =>
+  (ACCENT_COLORS as readonly string[]).includes(color);
+
+/**
+ * A colour as CSS (a folder's, a calendar's, words'): an accent follows the theme, one's own colour
+ * is itself. Areas have none of their own (the user, 2026-12-21): `AreaMark` shows theirs.
+ */
+export const areaColor = (color: CloudAreaColor): string =>
+  isAccent(color) ? accentColor(color) : color;
 
 /** Softer pastel used for avatar rings and presence. */
 export const ringColor = (color: AuthorColor): string => RING[color];

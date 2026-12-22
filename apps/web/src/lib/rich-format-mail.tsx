@@ -20,8 +20,8 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
-import { AreaColorPicker } from '@/features/cloud/components/AreaColorPicker';
-import { areaColor } from '@/features/cloud/components/AreaDot';
+import { AreaColorPicker } from '@/components/area-color-picker';
+import { areaColor } from '@/lib/accent';
 import {
   CaretDownIcon,
   CheckIcon,

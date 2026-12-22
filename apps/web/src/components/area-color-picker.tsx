@@ -6,10 +6,9 @@ import {
   type AccentColor,
   type CloudAreaColor,
 } from '@slider/shared';
-import { ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
+import { ACCENT_COLOR_NAMES, areaColor, onAccentClass } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { usePickAgain } from '@/hooks/use-pick-again';
-import { areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';

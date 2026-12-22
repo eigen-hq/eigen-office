@@ -6,7 +6,7 @@ import { routes } from '@/lib/routes';
 import { Composer } from '@/features/sender';
 import { useCloud } from '../hooks/useCloud';
 import { withOwnArea } from '../lib/areas';
-import { freeAreaColor } from './AreaColorPicker';
+import { freeAreaColor } from '@/components/area-color-picker';
 
 /**
  * „Neuer Bereich“: the field on the page's picture a new area's name is typed into – as „Aufgaben“'s
