@@ -237,8 +237,7 @@ const SENDER_PAGE = /^\/(sender|w\/[^/]+\/nachrichten(\/.*)?)\/?$/;
  * sign-in) and the ones before an account (login, sign-up, joining, legal):
  * they keep the app one came from.
  */
-const BETWEEN_PAGE =
-  /^\/(desktop-anmelden|login|datenschutz|impressum)?\/?$/;
+const BETWEEN_PAGE = /^\/(desktop-anmelden|login|datenschutz|impressum)?\/?$/;
 /**
  * The app is Sender only: a page of another app reached in it (an agent in Cloud, a file a
  * message names) opens in the browser, where one moves between the apps.

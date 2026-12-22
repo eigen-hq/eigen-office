@@ -4,12 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import {
-  HOSTED_URL,
-  MAX_MEDIA_BYTES,
-  PRODUCT_NAME,
-  type CallIceServer,
-} from '@slider/shared';
+import { HOSTED_URL, MAX_MEDIA_BYTES, PRODUCT_NAME, type CallIceServer } from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
 import type { S3Config } from './storage/s3-client';
 
