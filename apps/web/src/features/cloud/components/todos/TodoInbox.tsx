@@ -50,11 +50,7 @@ import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
-import {
-  highlightedCardClass,
-  highlightedRowClass,
-  selectedRowClass,
-} from '@/lib/selection-classes';
+import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
@@ -676,7 +672,6 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
           <TodoBoard
             todos={list}
             statuses={inbox.statuses}
-            openId={panel.id}
             onOpen={openTodo}
             add={addable ? (status, title) => addTodo(title, { status }) : undefined}
           />
@@ -833,14 +828,12 @@ const TODO_DRAG = 'application/x-eigen-todo';
 function TodoBoard({
   todos,
   statuses,
-  openId,
   onOpen,
   add,
 }: {
   todos: readonly Todo[];
   statuses: readonly TodoStatus[];
-  /** The one open beside the page; a card's press or Enter opens it. */
-  openId: string | null;
+  /** A card's press or Enter opens it beside the page. */
   onOpen: (id: string) => void;
   add: ((status: TodoStatus, title: string) => void) | undefined;
 }) {
@@ -864,7 +857,6 @@ function TodoBoard({
           column="triage"
           todos={waiting}
           onMove={move}
-          openId={openId}
           onOpen={onOpen}
           add={undefined}
         />
@@ -875,7 +867,6 @@ function TodoBoard({
           column={status}
           todos={todos.filter((todo) => !todo.triage && todo.status === status)}
           onMove={move}
-          openId={openId}
           onOpen={onOpen}
           add={add && isOpenTodo(status) ? (title) => add(status, title) : undefined}
         />
@@ -888,7 +879,6 @@ function BoardColumn({
   column,
   todos,
   onMove,
-  openId,
   onOpen,
   add,
 }: {
@@ -896,7 +886,6 @@ function BoardColumn({
   column: TodoStatus | 'triage';
   todos: readonly Todo[];
   onMove: (id: string, status: TodoStatus) => void;
-  openId: string | null;
   onOpen: (id: string) => void;
   add: ((title: string) => void) | undefined;
 }) {
@@ -962,14 +951,17 @@ function BoardColumn({
         onAction={(key) => onOpen(String(key))}
         className="flex min-h-26 flex-1 flex-col gap-1 overflow-y-auto rounded-xl data-drop-target:ring-2 data-drop-target:ring-primary"
       >
-        {(todo) => <BoardCard todo={todo} open={openId === todo.id} />}
+        {(todo) => <BoardCard todo={todo} />}
       </GridList>
     </section>
   );
 }
 
-/** One to-do on the board: its status and number, its title, where it stands, who has it. */
-function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
+/**
+ * One to-do on the board: its status and number, its title, where it stands, who has it. No mark
+ * while it is open beside the page (the user, 2026-12-22).
+ */
+function BoardCard({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const change = useChange(todo);
   const { onContextMenu, ...contextMenu } = useContextMenuAt();
@@ -994,10 +986,7 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
         size="xs"
         // Its three rows level with the side bar's (the user, 2026-12-21): each a row high, 4px apart,
         // nothing above or below them – Item's own room and its clear 1px line would shift them off the grid.
-        className={cn(
-          'h-full content-start gap-y-1 border-0 py-0 text-foreground',
-          shownBeside && highlightedCardClass,
-        )}
+        className="h-full content-start gap-y-1 border-0 py-0 text-foreground"
       >
         <ItemHeader className="h-8">
           <span className="flex min-w-0 items-center gap-1">
