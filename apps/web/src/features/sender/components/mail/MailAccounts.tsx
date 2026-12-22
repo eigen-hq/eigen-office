@@ -54,7 +54,7 @@ import { MailRules } from './MailRules';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
-import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import {
   AccountCalendars,
@@ -1379,7 +1379,8 @@ function MailboxDetails({
                 ? [
                     {
                       label: 'Kalender entfernen',
-                      icon: <CalendarBlankIcon />,
+                      icon: <TrashIcon />,
+                      tone: 'danger' as const,
                       onSelect: onRemoveCalendars,
                     },
                   ]
@@ -1578,7 +1579,7 @@ export function MailAccounts() {
                   <GridList
                     aria-label="Postfächer"
                     className={pageRowsClass}
-                    onAction={(key) => setOpen(open?.id === key ? null : String(key))}
+                    onAction={(key) => setOpen(openId === key ? null : String(key))}
                   >
                     {list.map((account) => {
                       const isOpen = account.id === open?.id;
@@ -1613,57 +1614,64 @@ export function MailAccounts() {
                         />
                       );
                     })}
-                  </GridList>
-                  {connections.map((connection) => (
-                    <div
-                      key={connection.accountId}
-                      className={cn('flex h-12 items-center gap-3', PAGE_ROW_INSET)}
-                    >
-                      <Avatar className={cn(SQUARE_AVATAR, 'opacity-50')}>
-                        <AvatarFallback>
-                          {initialsOf(connection.label || connection.address)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex min-w-0 flex-1 flex-col text-muted-foreground">
-                        <span className="truncate text-sm font-medium">
-                          {connection.label || connection.address}
-                        </span>
-                        <span className="truncate text-xs">
-                          {[
-                            connection.label ? connection.address : null,
-                            'Postfach nicht verbunden',
-                            'Auch Kalender',
-                          ]
-                            .filter(Boolean)
-                            .join(' | ')}
-                        </span>
-                      </div>
-                      {/* Its mailbox can be added here by its password alone. */}
-                      {connection.signIn === 'password' && (
-                        <Button
-                          variant="outline"
-                          isPending={
-                            addMailbox.isPending && addMailbox.variables === connection.accountId
-                          }
-                          onPress={() => addMailboxOf(connection)}
+                    {connections.map((connection) => {
+                      const isOpen = connection.accountId === openId;
+                      return (
+                        <GridListItem
+                          key={connection.accountId}
+                          id={connection.accountId}
+                          textValue={connection.label || connection.address}
+                          className={cn(
+                            pageRowClass,
+                            'flex h-12 cursor-pointer gap-3',
+                            isOpen && openRowClass,
+                          )}
                         >
-                          {addMailbox.isPending &&
-                            addMailbox.variables === connection.accountId && (
-                              <Spinner data-icon="inline-start" />
+                          <Avatar className={cn(SQUARE_AVATAR, !isOpen && 'opacity-50')}>
+                            <AvatarFallback>
+                              {initialsOf(connection.label || connection.address)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div
+                            className={cn(
+                              'flex min-w-0 flex-1 flex-col',
+                              !isOpen && 'text-muted-foreground',
                             )}
-                          Verbinden
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Kalender von ${connection.label || connection.address} verwalten`}
-                        onPress={() => setOpen(connection.accountId)}
-                      >
-                        <CalendarBlankIcon />
-                      </Button>
-                    </div>
-                  ))}
+                          >
+                            <span className="truncate text-sm font-medium">
+                              {connection.label || connection.address}
+                            </span>
+                            <span className="truncate text-xs">
+                              {[
+                                connection.label ? connection.address : null,
+                                'Postfach nicht verbunden',
+                                'Auch Kalender',
+                              ]
+                                .filter(Boolean)
+                                .join(' | ')}
+                            </span>
+                          </div>
+                          {/* Its mailbox can be added here by its password alone. */}
+                          {connection.signIn === 'password' && (
+                            <Button
+                              variant={isOpen ? 'ghost' : 'outline'}
+                              isPending={
+                                addMailbox.isPending &&
+                                addMailbox.variables === connection.accountId
+                              }
+                              onPress={() => addMailboxOf(connection)}
+                            >
+                              {addMailbox.isPending &&
+                                addMailbox.variables === connection.accountId && (
+                                  <Spinner data-icon="inline-start" />
+                                )}
+                              Verbinden
+                            </Button>
+                          )}
+                        </GridListItem>
+                      );
+                    })}
+                  </GridList>
                 </div>
               </div>
             )}

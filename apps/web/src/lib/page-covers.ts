@@ -22,8 +22,8 @@ export const PAGE_COVERS = {
   notes: banner('zettel'),
   /** A shelf of ring binders. */
   files: banner('ordner'),
-  /** The week as a toy train – unless one picked another (`CALENDAR_COVERS`). */
-  calendar: banner('wochenzug'),
+  /** A tree for each month – unless one picked another (`CALENDAR_COVERS`). */
+  calendar: banner('jahreszeiten'),
   /** A letter with wings. */
   mail: banner('luftpost'),
   /** A sheet folded into a paper plane, not sent off yet. */
@@ -33,11 +33,12 @@ export const PAGE_COVERS = {
 } satisfies Record<string, MailboxCover>;
 
 /**
- * The calendar's pictures to pick from (the user, 2026-12-22): playful – the week as a toy train –,
- * plain – a year of days, the past filled, today red –, painted – a tree for each month, in oil.
+ * The calendar's pictures to pick from (the user, 2026-12-22), its default first: painted – a tree
+ * for each month, in oil –, plain – a year of days, the past filled, today red –, playful – the week
+ * as a toy train.
  */
 export const CALENDAR_COVERS = [
-  { preset: 'wochenzug-tag', label: 'Wochenzug' },
-  { preset: 'jahresplan-tag', label: 'Jahresplan' },
   { preset: 'jahreszeiten-tag', label: 'Jahreszeiten' },
+  { preset: 'jahresplan-tag', label: 'Jahresplan' },
+  { preset: 'wochenzug-tag', label: 'Wochenzug' },
 ] as const;
