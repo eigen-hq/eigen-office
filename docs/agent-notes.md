@@ -910,7 +910,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   hidden (the selection box then never draws). A headless Chrome with the session cookie copied
   over CDP sees the app.
 - Cloud lives under `/w/:id/dateien…` below `WorkspaceLayout` and `AppHeader` (the header's chevron switches – at an app's start the whole logo does; in Cloud the logo is Cloud's).
-  Figma: file „Cloud“ (`30AIOgC5Q3JZo8pEBYQLra`), page „Prototyp“ C01–C21. Built of it: Zuletzt,
+  Figma: file „Workspace“ (`30AIOgC5Q3JZo8pEBYQLra`), rebuilt from the app 2026-12-22 (pages as in Sender's
+  file, see there; the old „Prototyp“ C01–C21 is only in its version history). Built of that: Zuletzt,
   Bereich, Details, Teilen, Suche, App-Wechsler, Aktivität, Geteilt, Gelöscht, Speicher,
   Bereiche. Not built (kept in mind): Umzug from another cloud, mobile, notifications („Für dich“). Cloud is the
   workspace's, rights come from role and area alone: `viewer`/`reviewer` look everywhere and have
@@ -2137,10 +2138,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `workspace_members` rows into `<DATA_DIR>/db`; then direct/groups through the routes. In
   Playwright, wait for the new conversation's header before typing – a fill right after a click
   lands as a draft in the previous one.
-- Figma: file `tlERLeHU3vecdI3gsNNalR`, pages as every product file has them (Cover · Konzept ·
-  Foundations · Komponenten · Prototyp): cover 14:133 (1920 × 1080, built like Cloud's 36:2 – logo,
-  family pill, title, text, chips left; a glimpse of the product right; the pages in the foot),
-  components 3:2, screen „S01 Kanal“ 4:12. The MCP cannot set a file's thumbnail
+- Figma: file `tlERLeHU3vecdI3gsNNalR`, rebuilt from the app 2026-12-22, same pages as „Workspace“:
+  Titel · Übersicht · Grundlagen · Bausteine · Screens (Hell, Dunkel, Mobil) · Präsentation ·
+  Motion. The screens show an invented agency („Studio Nord“), the side bar is one component. The MCP cannot set a file's thumbnail
   (`setFileThumbnailNodeAsync` is refused) – the first page's frame shows, or set it by hand.
 - Brand guide: file „Brand“ (`jQ3zukYpHoXENoX5tneZ99`), page „Brand Guide“, table „02 Produkte“
   (24:96) – one row per product. Sender's row (67:96) holds the app icon as layers one can change
