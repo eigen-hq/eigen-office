@@ -8,16 +8,16 @@ import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { MenuPanel } from '@/components/menu-panel';
-import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { SettingGroup } from '@/components/settings';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
 import { CaretDownIcon } from '@phosphor-icons/react';
 
-const load = () => import('./WorkspaceTabs').then((module) => module.WorkspaceTabs);
+const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRows);
 
 /**
  * The workspace one is in, by its logo alone (its name stands in the panel, the user 2026-12-15) –
  * as Slack's top left. It opens the side panel at the right, as the account (the user, 2026-12-22):
- * the workspace with all of its settings, as „Einstellungen“ in theirs, and at its foot the other
+ * the workspace with all of its settings, as „Einstellungen“ in theirs, and last the other
  * workspaces one goes to, each another Eigen Office (one installation, one workspace: another one
  * lies at its own address), a click away; „Workspace beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new
  * one is a new installation (the user, 2026-12-15).
@@ -97,21 +97,31 @@ export function WorkspacePanel({
     !pathname.startsWith(routes.cloudApp(current.id)) &&
     !pathname.startsWith(routes.messages(current.id));
 
+  const others = desktop ? null : <InstallationRows close={onClose} />;
+
   return (
     <MenuPanel
       {...panel}
       onClose={onClose}
-      mark={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
-      title={current.name}
-      description={showHost ? installationHost(window.location.origin) : 'Workspace'}
+      // Blocked by the instance's admin: nothing of it to see, only its name and the ways to others.
+      mark={current.blocked && <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
+      title={current.blocked ? current.name : 'Workspace'}
     >
-      {/* Blocked by the instance's admin: nothing of it to see, only the ways to others. */}
-      {Content && !current.blocked && <Content workspace={current} />}
-      {!desktop && (
-        <div className="flex shrink-0 flex-col gap-1 px-2 pb-2">
-          {!current.blocked && <DropdownMenuSeparator />}
-          <InstallationRows close={onClose} />
-        </div>
+      {current.blocked ? (
+        <div className="flex flex-col gap-1 px-2 pb-2">{others}</div>
+      ) : (
+        Content && (
+          <Content
+            workspace={current}
+            host={showHost ? installationHost(window.location.origin) : null}
+          >
+            {others && (
+              <SettingGroup id="andere" title="Andere Workspaces">
+                {others}
+              </SettingGroup>
+            )}
+          </Content>
+        )
       )}
     </MenuPanel>
   );

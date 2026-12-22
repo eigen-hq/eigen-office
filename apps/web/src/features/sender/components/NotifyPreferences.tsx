@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { askToNotify, NOTIFY_ABOUT as ABOUT, tryNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { SettingGroup, SettingRow } from '@/components/setting-rows';
+import { SettingGroup, SettingRow } from '@/components/settings';
 
 /**
  * Sender's notifications in „Einstellungen“: allow them (browsers ask only at a click) or silence
@@ -21,7 +21,7 @@ export function NotifyPreferences() {
           hintId={`${switchId}-hint`}
         >
           {!muted && (
-            <Button variant="outline" onPress={tryNotify}>
+            <Button variant="ghost" onPress={tryNotify}>
               Ausprobieren
             </Button>
           )}

@@ -11,7 +11,7 @@ import { generatedAgentAvatar } from '@slider/shared/avatars';
 import { useSetAgentAvatars, useUpdateWorkspaceAi, useWorkspaceAi } from '@/lib/api';
 import { PictureRow } from '@/components/picture-row';
 import { FieldError } from '@/components/ui/field';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
 import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/lib/toast';
@@ -29,9 +29,9 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
   return (
     <SettingGroup id="ki" title="KI">
       {ai.isError ? (
-        <FieldError>{ai.error.message}</FieldError>
+        <FieldError className="px-2">{ai.error.message}</FieldError>
       ) : (
-        <SettingRow label="Name der KI" hint="So heißt sie in Chats und Kommentaren.">
+        <SettingRow label="Name der KI" words="Name der KI Chats Kommentare">
           {ai.data &&
             (editable ? (
               <SettingTextField
@@ -71,7 +71,7 @@ const STYLE_LABELS: Record<AgentAvatarStyle, string> = {
 };
 
 /** Agents of the preview: the same ones in each style, so the styles compare. */
-const PREVIEW_SEEDS = ['vorschau-1', 'vorschau-2'];
+const PREVIEW_SEEDS = ['vorschau-1', 'vorschau-2', 'vorschau-3'];
 
 /**
  * The pictures the workspace's agents get, everywhere they are drawn: a style, kept at once – a
@@ -94,7 +94,7 @@ function AgentPictures({ workspace, onNotify }: { workspace: Workspace; onNotify
         value: style,
         label: STYLE_LABELS[style],
         picture: (
-          <span className="flex size-full items-center justify-center gap-2 bg-muted">
+          <span className="flex size-full items-center justify-center gap-2 bg-foreground/5">
             {PREVIEW_SEEDS.map((seed) => (
               <img
                 key={seed}
@@ -135,7 +135,7 @@ function CallNotesToggle({
     <SettingRow
       label="Notizen in Anrufen"
       controlId={switchId}
-      hint="Ein Agent schreibt in jedem Anruf mit – alle darin sehen es an einem Zeichen."
+      hint="Ein Agent schreibt mit, alle im Anruf sehen es."
       hintId={`${switchId}-hint`}
     >
       <Switch

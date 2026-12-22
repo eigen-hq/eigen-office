@@ -1,30 +1,61 @@
+import type { ReactNode } from 'react';
 import type { Workspace } from '@slider/shared';
 import { useAccount } from '@/features/auth';
 import { showToast } from '@/lib/toast';
-import { SETTING_GROUPS } from '@/components/setting-rows';
-import { workspaceGroups } from '../workspace-groups';
+import { SettingView } from '@/components/settings';
+import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { AiSection } from './AiSection';
 import { CloudUsage } from './CloudUsage';
 import { EmojiSection } from './EmojiSection';
 import { MembersSection } from './MembersSection';
-import { GeneralSection } from './WorkspaceSections';
+import { WorkspaceHero } from './WorkspaceSections';
 
 /**
- * All of a workspace's settings, group by group in rows, in the side panel behind its
- * logo (`WorkspacePanel`).
+ * All of a workspace's settings in the side panel behind its logo (`WorkspacePanel`). Members and
+ * emoji are lists without an end: views of their own. On eigen-platform the workspace's members are
+ * its people and its usage is told there: no members here, the numbers only for admins.
  */
-export function WorkspaceRows({ workspace }: { workspace: Workspace }) {
+export function WorkspaceRows({
+  workspace,
+  host,
+  children,
+}: {
+  workspace: Workspace;
+  host: string | null;
+  /** The panel's own, last: the other workspaces. */
+  children?: ReactNode;
+}) {
   const { user, platform } = useAccount();
-  const groups = workspaceGroups(platform, workspace.role).map((group) => group.id);
+  const members = !platform;
+  const usage = !platform || workspace.role === 'admin';
   return (
-    <div className={SETTING_GROUPS}>
-      <GeneralSection workspace={workspace} onNotify={showToast} />
-      {groups.includes('mitglieder') && (
-        <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
+    <SettingPanel
+      label="Workspace durchsuchen"
+      views={[
+        { id: 'allgemein', title: 'Allgemein' },
+        ...(members ? [{ id: 'mitglieder', title: 'Mitglieder' }] : []),
+        { id: 'emoji', title: 'Emoji' },
+        ...(usage ? [{ id: 'nutzung', title: 'Speicher' }] : []),
+      ]}
+    >
+      <SettingView id="allgemein">
+        <WorkspaceHero workspace={workspace} host={host} onNotify={showToast} />
+        <AiSection workspace={workspace} onNotify={showToast} />
+        {children}
+      </SettingView>
+      {members && (
+        <SettingView id="mitglieder">
+          <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
+        </SettingView>
       )}
-      <AiSection workspace={workspace} onNotify={showToast} />
-      <EmojiSection workspace={workspace} onNotify={showToast} />
-      {groups.includes('nutzung') && <CloudUsage workspace={workspace} />}
-    </div>
+      <SettingView id="emoji">
+        <EmojiSection workspace={workspace} onNotify={showToast} />
+      </SettingView>
+      {usage && (
+        <SettingView id="nutzung">
+          <CloudUsage workspace={workspace} />
+        </SettingView>
+      )}
+    </SettingPanel>
   );
 }

@@ -3,7 +3,7 @@ import { awaited, usePanelContent } from '@/hooks/use-panel-content';
 import { useCallVoice, useMailSync } from '@/lib/api';
 
 const load = () =>
-  import('@/features/account/components/PreferenceTabs').then((module) => module.PreferenceTabs);
+  import('@/features/account/components/PreferenceRows').then((module) => module.PreferenceRows);
 
 /**
  * „Einstellungen“ beside the page one is on – there is no page of them (the user, 2026-12-22). Its

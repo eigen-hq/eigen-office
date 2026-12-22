@@ -1,28 +1,24 @@
+import { useId } from 'react';
 import type { MailSyncMinutes } from '@slider/shared';
 import { useMailSync, useSetMailSync } from '@/lib/api';
-import { ValueChoice } from '@/components/value-choice';
-import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
-import { SettingGroup, SettingRow } from '@/components/setting-rows';
+import { useMailListLook, type MailDelay } from '../../hooks/useMailListLook';
+import { SettingGroup, SettingRow, SettingSelect } from '@/components/settings';
+import { Switch } from '@/components/ui/switch';
 
-const PICTURE_SEGMENTS = [
-  { value: 'ask', label: 'Nachfragen' },
-  { value: 'always', label: 'Immer laden' },
-] as const satisfies readonly { value: MailPictures; label: string }[];
-
-const DELAY_SEGMENTS = [
+const DELAYS = [
   { value: '0', label: 'Nie' },
-  { value: '10', label: '10 Sek.' },
-  { value: '30', label: '30 Sek.' },
-  { value: '60', label: '1 Min.' },
-  { value: '300', label: '5 Min.' },
+  { value: '10', label: '10 Sekunden' },
+  { value: '30', label: '30 Sekunden' },
+  { value: '60', label: '1 Minute' },
+  { value: '300', label: '5 Minuten' },
 ] as const satisfies readonly { value: `${MailDelay}`; label: string }[];
 
-const SYNC_SEGMENTS = [
-  { value: '1', label: '1 Min.' },
-  { value: '5', label: '5 Min.' },
-  { value: '15', label: '15 Min.' },
-  { value: '60', label: '1 Std.' },
-  { value: '0', label: 'Von Hand' },
+const SYNCS = [
+  { value: '1', label: 'Jede Minute' },
+  { value: '5', label: 'Alle 5 Minuten' },
+  { value: '15', label: 'Alle 15 Minuten' },
+  { value: '60', label: 'Jede Stunde' },
+  { value: '0', label: 'Nur von Hand' },
 ] as const satisfies readonly { value: `${MailSyncMinutes}`; label: string }[];
 
 /**
@@ -31,6 +27,7 @@ const SYNC_SEGMENTS = [
  * other two are kept in this browser).
  */
 export function MailPreferences() {
+  const picturesId = useId();
   const [look, setLook] = useMailListLook();
   const sync = useMailSync().data;
   const setSync = useSetMailSync();
@@ -38,33 +35,36 @@ export function MailPreferences() {
   return (
     <SettingGroup id="mail" title="Post">
       <SettingRow
-        label="Bilder von außen"
-        hint="Laden verrät dem Absender, dass du die Mail geöffnet hast."
+        label="Bilder gleich laden"
+        words="Bilder von außen laden nachfragen"
+        controlId={picturesId}
+        hint="Verrät dem Absender, dass du die Mail geöffnet hast."
+        hintId={`${picturesId}-hint`}
       >
-        <ValueChoice
-          label="Bilder von außen"
-          segments={PICTURE_SEGMENTS}
-          value={look.pictures}
-          onChange={(pictures) => setLook({ pictures })}
+        <Switch
+          id={picturesId}
+          aria-describedby={`${picturesId}-hint`}
+          isSelected={look.pictures === 'always'}
+          onChange={(on) => setLook({ pictures: on ? 'always' : 'ask' })}
         />
       </SettingRow>
       <SettingRow
         label="Mail zurückholen"
         words="Mail zurückholen Senden verzögern rückgängig"
-        hint="So lange wartet eine Mail nach „Senden“ noch und lässt sich zurückholen."
+        hint="So lange geht das noch nach „Senden“."
       >
-        <ValueChoice
+        <SettingSelect
           label="Mail zurückholen"
-          segments={DELAY_SEGMENTS}
+          options={DELAYS}
           value={String(look.delay) as `${MailDelay}`}
           onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
         />
       </SettingRow>
       {syncValue && (
         <SettingRow label="Mails abrufen">
-          <ValueChoice
+          <SettingSelect
             label="Mails abrufen"
-            segments={SYNC_SEGMENTS}
+            options={SYNCS}
             value={syncValue}
             onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
           />

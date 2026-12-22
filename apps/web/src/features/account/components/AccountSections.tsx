@@ -6,7 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
-import { SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingRow, SettingValue } from '@/components/settings';
 
 /**
  * The desktop app has no login of its own (BER-201): its account is the one on its Slider server,
@@ -55,7 +55,7 @@ export function CloudLoginRows() {
         )}
       </SettingRow>
       {startCloud.isError && !choosing && <FieldError>{startCloud.error.message}</FieldError>}
-      <SettingRow label="Anderer Server">
+      <SettingRow label="Anderer Server" wrap>
         {choosing ? (
           <form onSubmit={submit}>
             <TextField

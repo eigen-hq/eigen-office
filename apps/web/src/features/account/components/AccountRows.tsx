@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { useAccount } from '@/features/auth';
 import { useAuthProviders } from '@/lib/api';
 import { showToast } from '@/lib/toast';
-import { SETTING_GROUPS, SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { CloudLoginRows } from './AccountSections';
 import { ContactFields } from './ContactFields';
 import { ExportDataRow } from './DataSections';
@@ -9,32 +11,39 @@ import { LinkedAccountsSection } from './LinkedAccountsSection';
 import { ProfilePicture } from './ProfilePicture';
 
 /**
- * All of „Konto & Anmeldung“, group by group in rows as „Einstellungen“ (the user, 2026-12-22), in
- * the side panel behind one's picture (`AccountPanel`).
+ * All of „Konto“ in the side panel behind one's picture (`AccountPanel`): who one is, how the others
+ * reach one, what is linked, how one signs in – and out (`children`).
  */
-export function AccountRows() {
+export function AccountRows({
+  name,
+  detail,
+  children,
+}: {
+  name: string;
+  detail: string;
+  /** Its last rows, the panel's own: signing out. */
+  children?: ReactNode;
+}) {
   const { user, viewer } = useAccount();
   // The desktop app signs in to its Slider server, not to this local one (BER-201).
   const desktop = useAuthProviders().data?.desktop ?? false;
   return (
-    <div className={SETTING_GROUPS}>
-      <SettingGroup id="profil" title="Profil">
-        <ProfilePicture author={viewer.author} onNotify={showToast} />
-        <ContactFields phone={user.phone} birthday={user.birthday} />
-      </SettingGroup>
+    <SettingPanel label="Konto durchsuchen">
+      <ProfilePicture author={viewer.author} name={name} detail={detail} onNotify={showToast} />
+      <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />
-      <SettingGroup id="anmeldung" title="Anmeldung und Daten">
-        {/* Name and address themselves stand in the panel's head. */}
+      <SettingGroup id="anmeldung" title="Anmeldung">
         {desktop ? (
           // This local server has no login: the app's account is the one on its server.
           <CloudLoginRows />
         ) : (
-          <SettingRow label="Name, E-Mail und Passwort ändern" hint="Dort endet auch der Zugang.">
+          <SettingRow label="Name, E-Mail und Passwort">
             <SettingValue>In eurer Firmen-Anmeldung</SettingValue>
           </SettingRow>
         )}
         <ExportDataRow />
+        {children}
       </SettingGroup>
-    </div>
+    </SettingPanel>
   );
 }

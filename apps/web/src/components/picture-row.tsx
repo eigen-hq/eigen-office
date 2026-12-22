@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { SettingRow } from '@/components/setting-rows';
+import { useSettingHit } from '@/components/settings';
+import { FieldTitle } from '@/components/ui/field';
 import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
 
 interface PictureOption<T extends string> {
@@ -8,7 +9,10 @@ interface PictureOption<T extends string> {
   picture: ReactNode;
 }
 
-/** One setting (`SettingRow`) whose choices are pictures: its name in the first of their three rows. */
+/**
+ * One setting whose choices are pictures, over the panel's whole width: its name in a row, the
+ * pictures two rows high, their names in the last.
+ */
 export function PictureRow<T extends string>({
   label,
   words,
@@ -24,19 +28,30 @@ export function PictureRow<T extends string>({
   onChange: (value: T) => void;
 }) {
   const id = useId();
+  if (!useSettingHit([label, words, ...options.map((option) => option.label)].join(' ')))
+    return null;
   return (
-    <SettingRow
-      label={label}
-      labelId={id}
-      words={[label, words, ...options.map((option) => option.label)].join(' ')}
-    >
-      <PictureGroup aria-labelledby={id} value={value} onChange={(next) => onChange(next as T)}>
+    <div data-setting-row="" className="flex flex-col gap-1 px-2">
+      <FieldTitle id={id} className="h-8 font-normal">
+        {label}
+      </FieldTitle>
+      <PictureGroup
+        aria-labelledby={id}
+        value={value}
+        onChange={(next) => onChange(next as T)}
+        className="gap-3"
+      >
         {options.map((option) => (
-          <PictureGroupItem key={option.value} value={option.value} picture={option.picture}>
+          <PictureGroupItem
+            key={option.value}
+            value={option.value}
+            picture={option.picture}
+            className="w-auto min-w-0 flex-1"
+          >
             {option.label}
           </PictureGroupItem>
         ))}
       </PictureGroup>
-    </SettingRow>
+    </div>
   );
 }

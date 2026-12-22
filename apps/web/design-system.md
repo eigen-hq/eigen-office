@@ -72,10 +72,15 @@ default look pleased), views, filters, folders and sections `SegmentedControl` (
 the page's tools and link bar (`InkPalette`, `WebLinkBar`) and the recorder's picture source, whose
 disabled choices say why on hover (`ValueChoice` takes none).
 
+**The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
+„Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in
+`components/settings.tsx` (open groups, values at the right edge without a frame, a select instead of `ValueChoice`
+where the choices are long) – only there, nowhere else in the app.
+
 **A look is picked by its picture** (the user, 2026-12-22: the settings made for who sets them): light or
 dark, the side bar, rows or tiles – `PictureGroup` (`ui/picture-group`, React Aria's radio group; shadcn has
-none) with the app in small (`AppPicture`), drawn as the other settings stand. Two rows of picture, its name in
-the third. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
+none) with the app in small (`AppPicture`), drawn as the other settings stand. The setting's name over them, two rows
+of picture, each one's name under it. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
 
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
@@ -98,7 +103,7 @@ is a node (`<TrashIcon />`). No own icon component, no name table, no own drawin
 
 ```
 app/            router, App, RouteError, NotFoundPage — only wiring; nothing imports app/
-shell/          AppHeader, CenteredMessage, layouts/ (SectionTabs, CenteredLayout,
+shell/          AppHeader, CenteredMessage, layouts/ (SettingPanel, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
 components/     app pieces built from ui/ (SegmentedControl, ValueChoice, ConfirmDialog …);
                 never imports features or shell/

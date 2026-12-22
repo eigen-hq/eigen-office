@@ -7,7 +7,7 @@ import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { MotionSample } from '@/components/motion';
 import { PictureRow } from '@/components/picture-row';
-import { SettingRow } from '@/components/setting-rows';
+import { SettingRow } from '@/components/settings';
 import { ValueChoice } from '@/components/value-choice';
 import { AppPicture } from './AppPicture';
 
@@ -90,16 +90,18 @@ const MOTION_SEGMENTS = [
 export function MotionChoice({ color }: { color: AccentColor }) {
   const ms = useMotionMs();
   return (
-    <SettingRow label="Animationsdauer" words="Animationsdauer Animationen Bewegung Tempo schnell">
-      <div className="flex min-w-0 items-center gap-4">
-        <MotionSample color={color} />
-        <ValueChoice
-          label="Animationsdauer"
-          segments={MOTION_SEGMENTS}
-          value={`${ms}`}
-          onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
-        />
-      </div>
+    <SettingRow
+      label="Animationsdauer"
+      words="Animationsdauer Animationen Bewegung Tempo schnell"
+      wrap
+    >
+      <MotionSample color={color} />
+      <ValueChoice
+        label="Animationsdauer"
+        segments={MOTION_SEGMENTS}
+        value={`${ms}`}
+        onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
+      />
     </SettingRow>
   );
 }

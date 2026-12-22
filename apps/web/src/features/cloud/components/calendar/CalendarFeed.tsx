@@ -5,7 +5,7 @@ import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
-import { SettingRow } from '@/components/setting-rows';
+import { SettingRow } from '@/components/settings';
 import { ArrowClockwiseIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;

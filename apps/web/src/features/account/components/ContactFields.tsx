@@ -4,9 +4,16 @@ import { birthdayText } from '@/features/sender';
 import { useUpdateMe } from '@/lib/api';
 import { FieldError } from '@/components/ui/field';
 import { DateField, DateFieldGroup, DateInput } from '@/components/ui/date-field';
-import { SettingRow, SettingValue } from '@/components/setting-rows';
+import {
+  SETTING_EDGE,
+  SETTING_TRIGGER,
+  SettingGroup,
+  SettingRow,
+  SettingValue,
+} from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
 import { dayValue } from '@/lib/date-values';
+import { PencilSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * Konto › Profil: phone and birthday – how the others reach one, shown in a direct chat's
@@ -22,21 +29,25 @@ export function ContactFields({
 }) {
   const { mutateAsync: update } = useUpdateMe();
   return (
-    <>
-      <SettingRow label="Telefon" hint="Steht für die anderen im „Profil“ eines Chats mit dir.">
+    <SettingGroup
+      id="kontakt"
+      title="Kontakt"
+      note="Sehen die anderen in deinem Profil, den Geburtstag ohne Jahr."
+    >
+      <SettingRow label="Telefon">
         <SettingTextField
           label="Telefon"
           saved={phone ?? ''}
           type="tel"
           autoComplete="tel"
-          placeholder="+49 30 1234567"
+          placeholder="Nummer hinzufügen"
           maxLength={USER_PHONE_MAX}
           check={(value) => userPhoneSchema.safeParse(value).error?.issues[0]?.message ?? null}
           onSave={(value) => update({ phone: value || null })}
         />
       </SettingRow>
       <Birthday saved={birthday ?? ''} />
-    </>
+    </SettingGroup>
   );
 }
 
@@ -53,12 +64,13 @@ function Birthday({ saved }: { saved: string }) {
   };
   const message = problem ?? error?.message ?? null;
   return (
-    <SettingRow
-      label="Geburtstag"
-      hint="Steht für die anderen im „Profil“ eines Chats mit dir, ohne das Jahr."
-    >
+    <SettingRow label="Geburtstag">
       <div className="flex min-w-0 items-center gap-2">
-        {value && !problem && <SettingValue>{`Andere sehen: ${birthdayText(value)}`}</SettingValue>}
+        {value && !problem && (
+          <span className="max-sm:hidden">
+            <SettingValue>{`Andere sehen ${birthdayText(value)}`}</SettingValue>
+          </span>
+        )}
         <DateField
           aria-label="Geburtstag"
           value={dayValue(value)}
@@ -68,10 +80,11 @@ function Birthday({ saved }: { saved: string }) {
           onKeyDown={(event) => {
             if (event.key === 'Enter') save();
           }}
-          className="w-auto"
+          className={SETTING_EDGE}
         >
-          <DateFieldGroup>
+          <DateFieldGroup className={`px-2 ${SETTING_TRIGGER}`}>
             <DateInput />
+            <PencilSimpleIcon className="pointer-events-none size-4 text-muted-foreground" />
           </DateFieldGroup>
           <FieldError>{message}</FieldError>
         </DateField>

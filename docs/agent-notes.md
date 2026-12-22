@@ -1158,24 +1158,22 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   ones (`shell/PreferencesPanel.tsx`, lazily `PreferenceRows`), one's account (`AccountPanel`), the workspace's
   (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
   (`/mail/postfaecher`). From anywhere: `openSettings(panel, section?)` (`lib/settings-panel.ts`), never an address.
-  A new setting goes into one of the panels, in a group of its own where needed. Their tabs follow the scrolling
-  (`shell/layouts/SectionTabs.tsx`). Over each of the three a page's search
-  (`SettingTabs`: `ViewSearch first`) in the panel's head, left of the caret (`MenuPanel`'s `PathEndProvider`, 2026-12-22):
-  `SettingSearch` hands the words down, a `SettingRow` shows where its name, hint or group's name match (`words` where
-  the name is not plain text), a group without a hit goes, with its tab. Its settings are rows
-  (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
-  a group's name flush with its rows, folded by a press on it (caret at its end, open at first, not remembered); its
-  icon (`SETTING_ICONS`) only in the tabs; no descriptions – a hint row
-  only where name and choices do not say what follows. The workspace's settings (`WorkspaceRows`)
-  are the same rows. The side bar's state is both apps' („Darstellung“).
+  A new setting goes into one of the panels, in a group of its own where needed. The three were redone
+  on 2026-12-22 (the user: forget all rules but the row grid): `shell/layouts/SettingPanel.tsx` with the parts in
+  `components/settings.tsx`. No cards or lines (tried, the user did not like them), no folding, no ⓘ, no icons:
+  a strong name over each group (`SettingGroup`), one row free between groups, every value at one right edge
+  without a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
+  (`SettingAction`). A row is 32px, 4px apart; with a hint under its name (`hint`, only where name and choices do not
+  say what follows) two rows. Tabs only in the workspace's, as real views (`SettingView`: members and emoji can be
+  long); the others are one page. The search in the head (`ViewSearch first`) goes over all views: a `SettingRow` shows
+  where its name, hint or group's name match (`words` where the name is not plain text), a group without a hit goes.
+  The side bar's state is both apps' („Darstellung“).
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
-  the app (`AppPicture` in `ui/picture-group`, three rows high, drawn as the other settings stand), else a sample
-  beside it (`MotionSample`, a file's name with or without its ending, „Ausprobieren“ → `tryNotify`, „Anhören“);
-  a single voice is said, not offered in a select. The account's and the workspace's the same way: what one sets
-  first, facts and numbers last, each said once (name and address only in the head); a text is kept as its field is
-  left (`SettingTextField`, no „Speichern“); one's picture and the logo stand two rows high with their buttons
-  beside them (`SettingPicture`); what a role may do is read where it is picked, no group of its own; the storage's
-  rows are `CloudOverview.storage` (its parts add up), every bar a share of the whole. The overview's other sums
+  the app (`AppPicture` in `ui/picture-group`), else a sample beside it (`MotionSample`, a file's name with or without
+  its ending, „Einschalten“/„Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
+  Account and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
+  once; a text is kept as its field is left (no „Speichern“); a role is picked in the member's row; the storage's
+  rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's other sums
   count something else (dev data, 2026-12-22: `totals.bytes` 2.4 MB = `cloud_versions`, `byArea` 24 MB = the nodes' own
   `size_bytes`, `storage.usedBytes` 3.3 GB = all blobs, former presentations included): never beside each other as one.
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).

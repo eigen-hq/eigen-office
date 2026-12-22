@@ -1,36 +1,35 @@
-import type { ReactNode } from 'react';
 import type { Workspace } from '@slider/shared';
+import { areaColor } from '@/lib/accent';
 import { formatFileSize, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useCloudOverview } from '@/lib/api';
 import { FieldError } from '@/components/ui/field';
 import { Link } from '@/components/ui/link';
-import { Progress } from '@/components/ui/progress';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { cn } from '@/lib/utils';
 
 /**
- * „Speicher“: what the workspace takes, and for admins what of it is what, then which area's files
- * – the largest first, every bar its share of the whole. What takes nothing is
- * left out; what is open to others is said even when nothing is.
+ * „Speicher“: what the workspace takes, and for admins what of it is what – one bar in its parts –,
+ * which area's files are the largest, and what is open to others, said even when nothing is.
  */
 export function CloudUsage({ workspace }: { workspace: Workspace }) {
+  if (workspace.role === 'admin') return <Evaluation workspaceId={workspace.id} />;
   return (
-    <SettingGroup id="nutzung" title="Speicher">
-      {workspace.role === 'admin' ? (
-        <Evaluation workspaceId={workspace.id} />
-      ) : (
-        <SettingRow label="Belegt">
-          <SettingValue>{formatFileSize(workspace.usage.storageBytes)}</SettingValue>
-        </SettingRow>
-      )}
+    <SettingGroup id="nutzung" title="Speicher" named={false}>
+      <SettingRow label="Belegt">
+        <SettingValue>{formatFileSize(workspace.usage.storageBytes)}</SettingValue>
+      </SettingRow>
     </SettingGroup>
   );
 }
 
+/** The bar's parts, the largest darkest. */
+const SHADES = ['bg-foreground', 'bg-foreground/60', 'bg-foreground/35', 'bg-foreground/15'];
+
 function Evaluation({ workspaceId }: { workspaceId: string }) {
   const overview = useCloudOverview(workspaceId);
-  if (overview.isError) return <FieldError>{overview.error.message}</FieldError>;
-  // The rows stand from the start, their numbers come into them.
+  if (overview.isError) return <FieldError className="px-2">{overview.error.message}</FieldError>;
+  // The row stands from the start, its number comes into it.
   if (!overview.data) return <SettingRow label="Belegt" />;
   const { storage, totals, byArea } = overview.data;
   const parts = [
@@ -42,64 +41,88 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
     .filter((part) => part.bytes > 0)
     .sort((a, b) => b.bytes - a.bytes);
   const areas = byArea.filter((area) => area.files > 0).sort((a, b) => b.bytes - a.bytes);
-  const whole = Math.max(1, storage.usedBytes);
-  const open = [
-    totals.links > 0 && pluralize(totals.links, 'Link nach außen', 'Links nach außen'),
-    totals.shares > 0 && pluralize(totals.shares, 'Freigabe', 'Freigaben'),
-  ].filter(Boolean);
   return (
     <>
-      <SettingRow label="Belegt">
-        <SettingValue>{formatFileSize(storage.usedBytes)}</SettingValue>
-      </SettingRow>
-      {parts.map((part) => (
-        <SizeRow key={part.name} name={part.name} bytes={part.bytes} share={part.bytes / whole} />
-      ))}
-      {areas.map((area) => (
-        <SizeRow
-          key={area.areaId ?? 'own'}
-          name={area.areaId ? `Bereich ${area.name}` : area.name}
+      <SettingGroup id="nutzung" title="Speicher" named={false}>
+        <SettingRow
+          words="Speicher Belegt"
           label={
-            area.areaId ? (
-              <Link href={routes.cloudAreaFiles(workspaceId, area.areaId)} className="truncate">
-                {`Bereich ${area.name}`}
-              </Link>
-            ) : undefined
+            <span className="text-xl font-semibold">
+              {formatFileSize(storage.usedBytes)}{' '}
+              <span className="text-sm font-normal text-muted-foreground">belegt</span>
+            </span>
           }
-          files={area.files}
-          bytes={area.bytes}
-          share={area.bytes / whole}
         />
-      ))}
-      <SettingRow label="Geteilt" words="Geteilt Links nach außen Freigaben">
-        <SettingValue>{open.length > 0 ? open.join(' | ') : 'Nichts'}</SettingValue>
-      </SettingRow>
+        {parts.length > 0 && (
+          <div aria-hidden className="flex h-8 items-center gap-0.5 px-2">
+            {parts.map((part, index) => (
+              <span
+                key={part.name}
+                className={cn(
+                  'h-2 min-w-1 first:rounded-l-full last:rounded-r-full',
+                  SHADES[index],
+                )}
+                style={{ flexGrow: part.bytes, flexBasis: 0 }}
+              />
+            ))}
+          </div>
+        )}
+        {parts.map((part, index) => (
+          <SettingRow
+            key={part.name}
+            words={part.name}
+            label={
+              <>
+                <span aria-hidden className={cn('size-2 rounded-full', SHADES[index])} />
+                {part.name}
+              </>
+            }
+          >
+            <SettingValue>{formatFileSize(part.bytes)}</SettingValue>
+          </SettingRow>
+        ))}
+      </SettingGroup>
+      {areas.length > 0 && (
+        <SettingGroup id="nutzung-bereiche" title="Dateien nach Bereich">
+          {areas.map((area) => (
+            <SettingRow
+              key={area.areaId ?? 'own'}
+              words={area.name}
+              label={
+                <>
+                  <span
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full bg-foreground/35"
+                    style={area.color ? { background: areaColor(area.color) } : undefined}
+                  />
+                  {area.areaId ? (
+                    <Link
+                      href={routes.cloudAreaFiles(workspaceId, area.areaId)}
+                      className="truncate"
+                    >
+                      {area.name}
+                    </Link>
+                  ) : (
+                    <span className="truncate">{area.name}</span>
+                  )}
+                </>
+              }
+            >
+              <SettingValue>
+                {pluralize(area.files, 'Datei', 'Dateien')} | {formatFileSize(area.bytes)}
+              </SettingValue>
+            </SettingRow>
+          ))}
+        </SettingGroup>
+      )}
+      <SettingGroup id="nutzung-geteilt" title="Geteilt">
+        <SettingRow label="Links nach außen">
+          <SettingValue>{totals.links || 'Keine'}</SettingValue>
+        </SettingRow>
+        <SettingRow label="Freigaben">
+          <SettingValue>{totals.shares || 'Keine'}</SettingValue>
+        </SettingRow>
+      </SettingGroup>
     </>
-  );
-}
-
-/** What something takes, and beside it its share as a bar – where the row has room for it. */
-function SizeRow({
-  name,
-  label,
-  files,
-  bytes,
-  share,
-}: {
-  name: string;
-  /** Instead of the name alone: the way there. */
-  label?: ReactNode;
-  files?: number;
-  bytes: number;
-  share: number;
-}) {
-  return (
-    <SettingRow label={label ?? <span className="truncate">{name}</span>} words={name}>
-      <SettingValue>
-        {files !== undefined && `${pluralize(files, 'Datei', 'Dateien')} | `}
-        {formatFileSize(bytes)}
-      </SettingValue>
-      <Progress aria-label={name} value={share * 100} className="w-24 max-sm:hidden" />
-    </SettingRow>
   );
 }

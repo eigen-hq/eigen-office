@@ -14,7 +14,13 @@ import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import {
+  SETTING_EDGE,
+  SETTING_TRIGGER,
+  SettingGroup,
+  SettingRow,
+  SettingValue,
+} from '@/components/settings';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -33,15 +39,14 @@ export function MembersSection({
   const list = members.data ?? [];
 
   return (
-    <SettingGroup id="mitglieder" title="Mitglieder">
-      <SettingRow
-        label="Wer dazugehört"
-        hint="Dort wird man aufgenommen und entfernt, und dort steht auch, wer Admin ist."
-      >
-        <SettingValue>Legt eure Firmen-Anmeldung fest</SettingValue>
-      </SettingRow>
+    <SettingGroup
+      id="mitglieder"
+      title="Mitglieder"
+      named={false}
+      note="Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest."
+    >
       {members.isLoadingError ? (
-        <FieldError>{members.error.message}</FieldError>
+        <FieldError className="px-2">{members.error.message}</FieldError>
       ) : (
         <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
           {list.map((member) => (
@@ -98,11 +103,12 @@ function MemberRow({
         label={
           <>
             <UserAvatar author={{ ...member, type: 'owner' }} />
-            <span className="truncate">
+            {/* The name whole where it can be, the address gives way first. */}
+            <span className="max-w-full min-w-0 shrink-0 truncate">
               {member.name}
-              {self && <span className="font-normal text-muted-foreground"> (du)</span>}
+              {self && <span className="text-muted-foreground"> (du)</span>}
             </span>
-            <span className="truncate font-normal text-muted-foreground max-sm:hidden">
+            <span className="min-w-0 truncate text-muted-foreground max-sm:hidden">
               {member.email}
             </span>
           </>
@@ -111,11 +117,12 @@ function MemberRow({
         {roles.length > 0 ? (
           <Select
             aria-label={`Rolle von ${member.name}`}
+            className={SETTING_EDGE}
             isDisabled={updateRole.isPending}
             value={shown}
             onChange={(key) => pickRole(key as WorkspaceRole)}
           >
-            <SelectTrigger>
+            <SelectTrigger className={SETTING_TRIGGER}>
               <SelectValue>{() => ROLE_LABELS[shown]}</SelectValue>
             </SelectTrigger>
             {/* What each may do is read where it is picked. */}

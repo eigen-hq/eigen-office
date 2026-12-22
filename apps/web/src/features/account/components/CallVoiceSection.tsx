@@ -1,20 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { genderLabel, moodLabel, placeOf, sameMood, voiceChoices } from '../call-voice-choices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingSelect, SettingValue } from '@/components/settings';
 import { type ShowToast } from '@/lib/toast';
-import { InfoIcon, PlayIcon, SquareIcon } from '@phosphor-icons/react';
+import { PlayIcon, SquareIcon } from '@phosphor-icons/react';
 
 /**
  * „Anrufe“ in „Einstellungen“: the voice agents speak with where you call them or bring them into
@@ -26,8 +18,6 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   const voices = useCallVoice();
   const pick = usePickCallVoice();
   const sample = useSample(onNotify);
-  const voiceId = useId();
-  const moodId = useId();
 
   const list = voices.data?.voices;
   const speakers = useMemo(() => voiceChoices(list ?? []), [list]);
@@ -43,92 +33,63 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   };
 
   let rows;
-  if (voices.isError) rows = <FieldError>{voices.error.message}</FieldError>;
+  if (voices.isError) rows = <FieldError className="px-2">{voices.error.message}</FieldError>;
   else if (voices.data && speakers.length === 0)
     rows = (
-      <p className="flex min-h-8 items-center gap-2 text-sm text-muted-foreground">
-        <InfoIcon className="size-4 shrink-0" />
+      <p className="flex min-h-8 items-center px-2 text-sm text-muted-foreground">
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );
   else {
     rows = (
       <>
-        <SettingRow labelId={voiceId} label="Stimme der Agenten">
-          <div className="flex min-w-0 items-center gap-2">
-            {/* One speaker alone (the usual: the one German preset) is no choice: said, not offered. */}
-            {speakers.length === 1 ? (
-              <SettingValue>{speakerLabel(speakers[0]!)}</SettingValue>
+        <SettingRow label="Stimme der Agenten">
+          <Button
+            variant="ghost"
+            isPending={sample.loading}
+            isDisabled={!current}
+            onPress={() => {
+              if (sample.playing) sample.stop();
+              else if (current) sample.play(current);
+            }}
+          >
+            {sample.loading ? (
+              <Spinner data-icon="inline-start" />
+            ) : sample.playing ? (
+              <SquareIcon data-icon="inline-start" />
             ) : (
-              <Select
-                aria-labelledby={voiceId}
-                className="min-w-0"
-                isDisabled={!voices.data}
+              <PlayIcon data-icon="inline-start" />
+            )}
+            {sample.playing ? 'Stopp' : 'Anhören'}
+          </Button>
+          {/* One speaker alone (the usual: the one German preset) is no choice: said, not offered. */}
+          {speakers.length === 1 ? (
+            <SettingValue>{speakerLabel(speakers[0]!)}</SettingValue>
+          ) : (
+            speakers.length > 1 && (
+              <SettingSelect
+                label="Stimme der Agenten"
+                options={speakers.map((each) => ({ value: each.key, label: speakerLabel(each) }))}
                 value={speaker?.key ?? ''}
                 onChange={(key) => {
                   const next = speakers.find((each) => each.key === key);
                   if (next) choose(sameMood(next, place?.mood ?? null).id);
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {voices.data ? (
-                      speakers.map((each) => (
-                        <SelectItem key={each.key} id={each.key}>
-                          {speakerLabel(each)}
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <SelectItem id="">Wird geladen …</SelectItem>
-                    )}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-            <Button
-              variant="outline"
-              isPending={sample.loading}
-              isDisabled={!current}
-              onPress={() => {
-                if (sample.playing) sample.stop();
-                else if (current) sample.play(current);
-              }}
-            >
-              {sample.loading ? (
-                <Spinner data-icon="inline-start" />
-              ) : sample.playing ? (
-                <SquareIcon data-icon="inline-start" />
-              ) : (
-                <PlayIcon data-icon="inline-start" />
-              )}
-              {sample.playing ? 'Stopp' : 'Anhören'}
-            </Button>
-          </div>
+              />
+            )
+          )}
         </SettingRow>
         {speaker && speaker.moods.length > 1 && (
-          <SettingRow labelId={moodId} label="Stimmung">
-            <Select
-              aria-labelledby={moodId}
-              className="min-w-0"
+          <SettingRow label="Stimmung">
+            <SettingSelect
+              label="Stimmung"
+              options={speaker.moods.map((each) => ({
+                value: each.id,
+                label: moodLabel(each.mood),
+              }))}
               value={current}
-              onChange={(key) => choose(key as typeof current)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {speaker.moods.map((each) => (
-                    <SelectItem key={each.id} id={each.id}>
-                      {moodLabel(each.mood)}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+              onChange={choose}
+            />
           </SettingRow>
         )}
       </>

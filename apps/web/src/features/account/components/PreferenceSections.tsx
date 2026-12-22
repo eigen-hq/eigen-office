@@ -11,7 +11,7 @@ import {
 } from '@/features/cloud';
 import { APP_NAMES } from '@/lib/apps';
 import { ValueChoice } from '@/components/value-choice';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
 

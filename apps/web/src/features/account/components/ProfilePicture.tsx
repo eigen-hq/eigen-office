@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SettingPicture, SettingRow } from '@/components/setting-rows';
+import { SettingHero } from '@/components/settings';
 import {
   ArrowClockwiseIcon,
   CameraIcon,
@@ -81,13 +81,24 @@ type Step =
   | { kind: 'made'; photo: Blob; made: Blob };
 
 /**
- * One's own picture (Konto › Profil), a row, shown wherever one's avatar is: „Hochladen“ (its
+ * Who one is, at the top of „Konto“, with one's own picture – shown wherever one's avatar is: „Hochladen“ (its
  * square chosen in the side panel first, `CropPanel` – as a photo picked for the AI), or
  * „Profibild mit KI“ – the camera opens in the page, the photo goes to the image model with a wish
  * („Professionelles Bild“), the portrait shows beside it and is kept only with „Übernehmen“. The
  * AI only where a workspace's image model goes after a photo (`MePicture.ai`).
  */
-export function ProfilePicture({ author, onNotify }: { author: Author; onNotify: ShowToast }) {
+export function ProfilePicture({
+  author,
+  name,
+  detail,
+  onNotify,
+}: {
+  author: Author;
+  name: string;
+  /** Under the name: the address one is signed in with. */
+  detail: string;
+  onNotify: ShowToast;
+}) {
   const own = useMePicture();
   const setPicture = useSetPicture();
   const deletePicture = useDeletePicture();
@@ -150,40 +161,50 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
 
   return (
     <>
-      <SettingRow label="Bild" hint="Die anderen sehen es an deinen Kommentaren und Nachrichten.">
-        <SettingPicture src={url ?? authorPicture(author)}>
-          <FileTrigger
-            accept={['image/*']}
-            onFiles={([file]) => void picked(file, (square) => keep(square))}
+      <SettingHero
+        words={`Profil Bild Avatar Foto Name E-Mail ${name} ${detail}`}
+        src={url ?? authorPicture(author)}
+        onPicture={busy ? undefined : () => uploadButton.current?.click()}
+        name={<span className="truncate">{name}</span>}
+        line={detail}
+      >
+        <FileTrigger
+          accept={['image/*']}
+          onFiles={([file]) => void picked(file, (square) => keep(square))}
+        >
+          <Button
+            ref={uploadButton}
+            variant="outline"
+            isPending={setPicture.isPending && step === null}
+            isDisabled={busy}
           >
-            <Button
-              ref={uploadButton}
-              variant="outline"
-              isPending={setPicture.isPending && step === null}
-              isDisabled={busy}
-            >
-              {setPicture.isPending && step === null ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <UploadSimpleIcon data-icon="inline-start" />
-              )}
-              {url ? 'Ersetzen' : 'Hochladen'}
-            </Button>
-          </FileTrigger>
-          {own.data?.ai && step === null && (
-            <Button variant="outline" isDisabled={busy} onPress={() => setStep({ kind: 'camera' })}>
-              <SparkleIcon data-icon="inline-start" />
-              Profibild mit KI
-            </Button>
-          )}
-          {url && (
-            <Button variant="ghost" isDisabled={busy} onPress={() => setDeleting(true)}>
-              <TrashIcon data-icon="inline-start" />
-              Löschen
-            </Button>
-          )}
-        </SettingPicture>
-      </SettingRow>
+            {setPicture.isPending && step === null ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <UploadSimpleIcon data-icon="inline-start" />
+            )}
+            {url ? 'Bild ersetzen' : 'Bild hochladen'}
+          </Button>
+        </FileTrigger>
+        {own.data?.ai && step === null && (
+          <Button variant="ghost" isDisabled={busy} onPress={() => setStep({ kind: 'camera' })}>
+            <SparkleIcon data-icon="inline-start" />
+            Mit KI
+          </Button>
+        )}
+        {url && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Bild löschen"
+            title="Bild löschen"
+            isDisabled={busy}
+            onPress={() => setDeleting(true)}
+          >
+            <TrashIcon />
+          </Button>
+        )}
+      </SettingHero>
 
       <CropPanel
         title="Bild zuschneiden"
@@ -231,7 +252,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
       )}
 
       {(step?.kind === 'photo' || step?.kind === 'making') && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 px-2">
           <div className="flex flex-wrap items-start gap-4">
             <Square blob={step.photo} label="Dein Foto" />
             {step.kind === 'making' && (
@@ -281,7 +302,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
       )}
 
       {step?.kind === 'made' && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 px-2">
           <div className="flex flex-wrap items-start gap-4">
             <Square blob={step.photo} label="Dein Foto" />
             <Square blob={step.made} label="Profibild" />
@@ -403,7 +424,7 @@ function CameraShot({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 px-2">
       <div className="relative size-64 overflow-hidden rounded-xl bg-muted">
         <video
           ref={video}

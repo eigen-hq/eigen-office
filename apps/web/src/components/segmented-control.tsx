@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const list = useRef<HTMLDivElement>(null);
   // Wider than its room the row scrolls: the picked one stays in sight, also when picked from
-  // elsewhere (`SectionTabs`, by scrolling). Only the row itself moves – `scrollIntoView` would
+  // elsewhere (`openSettings`). Only the row itself moves – `scrollIntoView` would
   // take the page along.
   useLayoutEffect(() => {
     const row = list.current;

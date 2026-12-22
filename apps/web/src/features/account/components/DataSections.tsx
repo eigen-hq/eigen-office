@@ -1,7 +1,6 @@
 import { ACCOUNT_EXPORT_URL } from '@/lib/api';
-import { PRODUCT_NAME } from '@slider/shared';
 import { buttonVariants } from '@/components/ui/button';
-import { SettingRow } from '@/components/setting-rows';
+import { SETTING_ACTION, useSettingHit } from '@/components/settings';
 import { cn } from '@/lib/utils';
 import { DownloadSimpleIcon } from '@phosphor-icons/react';
 
@@ -10,16 +9,21 @@ import { DownloadSimpleIcon } from '@phosphor-icons/react';
  * themselves. The account itself – and deleting it – is the platform's.
  */
 export function ExportDataRow() {
+  if (!useSettingHit('Kopie deiner Daten als ZIP herunterladen Export')) return null;
   return (
-    <SettingRow
-      label="Kopie deiner Daten als ZIP"
-      hint={`Alles, was ${PRODUCT_NAME} über dich speichert: Profil, Anmeldewege, deine Dateien, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}
+    // A link that looks like a row: the browser downloads the ZIP itself.
+    <a
+      data-setting-row=""
+      href={ACCOUNT_EXPORT_URL}
+      download
+      title="Profil, Dateien, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen"
+      className={cn(buttonVariants({ variant: 'ghost' }), SETTING_ACTION)}
     >
-      {/* A link that looks like a button: the browser downloads the ZIP itself. */}
-      <a href={ACCOUNT_EXPORT_URL} download className={cn(buttonVariants({ variant: 'outline' }))}>
-        <DownloadSimpleIcon data-icon="inline-start" />
-        Herunterladen
-      </a>
-    </SettingRow>
+      Kopie deiner Daten herunterladen
+      <span className="flex items-center gap-2 text-muted-foreground">
+        ZIP
+        <DownloadSimpleIcon />
+      </span>
+    </a>
   );
 }

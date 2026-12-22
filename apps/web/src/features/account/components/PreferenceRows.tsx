@@ -4,7 +4,8 @@ import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { SETTING_GROUPS, SettingGroup, SettingRow } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
 import { CallVoiceSection } from './CallVoiceSection';
@@ -21,7 +22,7 @@ export function PreferenceRows() {
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
   return (
-    <div className={SETTING_GROUPS}>
+    <SettingPanel label="Einstellungen durchsuchen">
       <SettingGroup id="darstellung" title="Darstellung">
         <ColorPicker color={user.color} onNotify={showToast} />
         <ThemeChoice color={user.color} />
@@ -34,24 +35,18 @@ export function PreferenceRows() {
       <FilesPreferences onNotify={showToast} />
       <CallVoiceSection onNotify={showToast} />
       <AppsSection />
-      <SettingGroup id="version" title="Version">
-        <SettingRow
-          words="Version"
-          label={
-            <span>
-              {running ? `Version ${running}` : 'Entwicklungsversion'}
-              {newer && <span className="text-muted-foreground"> | Version {newer} ist da</span>}
-            </span>
-          }
-        >
-          {newer && (
-            <Button onPress={() => window.location.reload()}>
-              <ArrowClockwiseIcon data-icon="inline-start" />
-              Neu laden
-            </Button>
-          )}
-        </SettingRow>
-      </SettingGroup>
-    </div>
+      <SettingRow label="Version">
+        <SettingValue>
+          {running ?? 'Entwicklung'}
+          {newer && ` | ${newer} ist da`}
+        </SettingValue>
+        {newer && (
+          <Button onPress={() => window.location.reload()}>
+            <ArrowClockwiseIcon data-icon="inline-start" />
+            Neu laden
+          </Button>
+        )}
+      </SettingRow>
+    </SettingPanel>
   );
 }

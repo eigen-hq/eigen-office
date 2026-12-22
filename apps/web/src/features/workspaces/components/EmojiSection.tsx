@@ -8,14 +8,14 @@ import {
 } from '@slider/shared';
 import { useAddWorkspaceEmoji, useDeleteWorkspaceEmoji, useWorkspaceEmoji } from '@/lib/api';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, useSettingHit } from '@/components/settings';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
 import { TextField } from '@/components/ui/text-field';
 import { type ShowToast } from '@/lib/toast';
-import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { EMOJI_PICTURES } from '../lib/emoji-pictures';
 import { atLeast } from '../lib/roles';
 
@@ -35,65 +35,48 @@ export function EmojiSection({
   const [deleting, setDeleting] = useState<WorkspaceEmoji | null>(null);
 
   return (
-    <SettingGroup id="emoji" title="Emoji">
-      {atLeast(workspace.role, 'member') && (
-        <SettingRow
-          label="Eigenes Emoji"
-          hint="Ein Bild für alle im Workspace, in Nachrichten und als Reaktion. Ein bewegtes GIF steht still."
-        >
-          {picked ? (
-            <NewEmoji
-              workspaceId={workspace.id}
-              {...picked}
-              onClose={() => {
-                URL.revokeObjectURL(picked.preview);
-                setPicked(null);
-              }}
-              onNotify={onNotify}
-            />
-          ) : (
-            <FileTrigger
-              accept={EMOJI_PICTURES}
-              onFiles={([file]) =>
-                file && setPicked({ picture: file, preview: URL.createObjectURL(file) })
-              }
-            >
-              <Button variant="outline">
-                <UploadSimpleIcon data-icon="inline-start" />
-                Hochladen
-              </Button>
-            </FileTrigger>
-          )}
+    <SettingGroup
+      id="emoji"
+      title="Emoji"
+      named={false}
+      note="Für Nachrichten und Reaktionen. Bewegte GIFs stehen still."
+    >
+      {picked && (
+        <SettingRow label="Neu">
+          <NewEmoji
+            workspaceId={workspace.id}
+            {...picked}
+            onClose={() => {
+              URL.revokeObjectURL(picked.preview);
+              setPicked(null);
+            }}
+            onNotify={onNotify}
+          />
         </SettingRow>
       )}
-      {list.isLoadingError && <FieldError>{list.error.message}</FieldError>}
-      {list.data?.map((emoji) => (
-        <SettingRow
-          key={emoji.name}
-          words={emoji.name}
-          label={
-            <>
-              <img src={emoji.url} alt="" draggable={false} className="size-5 object-contain" />
-              <span className="truncate">{`:${emoji.name}:`}</span>
-            </>
-          }
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            {emoji.by && <SettingValue>{emoji.by}</SettingValue>}
-            {emoji.canDelete && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`:${emoji.name}: löschen`}
-                title="Löschen"
-                onPress={() => setDeleting(emoji)}
-              >
-                <TrashIcon />
-              </Button>
-            )}
-          </div>
-        </SettingRow>
-      ))}
+      {list.isLoadingError && <FieldError className="px-2">{list.error.message}</FieldError>}
+      <div className={EMOJI_TILES}>
+        {atLeast(workspace.role, 'member') && !picked && (
+          <FileTrigger
+            accept={EMOJI_PICTURES}
+            onFiles={([file]) =>
+              file && setPicked({ picture: file, preview: URL.createObjectURL(file) })
+            }
+          >
+            <Button
+              variant="ghost"
+              aria-label="Eigenes Emoji hochladen"
+              className={`${EMOJI_TILE} font-normal text-muted-foreground`}
+            >
+              <PlusIcon className="size-8" />
+              <span>Hochladen</span>
+            </Button>
+          </FileTrigger>
+        )}
+        {list.data?.map((emoji) => (
+          <EmojiTile key={emoji.name} emoji={emoji} onDelete={() => setDeleting(emoji)} />
+        ))}
+      </div>
       {deleting && (
         <DeleteEmoji
           workspaceId={workspace.id}
@@ -103,6 +86,38 @@ export function EmojiSection({
         />
       )}
     </SettingGroup>
+  );
+}
+
+/** Tiles two rows high, on the row grid, as many beside each other as there is room for. */
+const EMOJI_TILES = 'grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1';
+const EMOJI_TILE = 'relative flex h-17 min-w-0 flex-col items-center justify-center gap-1 px-2';
+
+/** One of them: its picture over its name; deleting waits in its corner. */
+function EmojiTile({ emoji, onDelete }: { emoji: WorkspaceEmoji; onDelete: () => void }) {
+  if (!useSettingHit(emoji.name)) return null;
+  const name = `:${emoji.name}:`;
+  return (
+    <div
+      data-setting-row=""
+      title={emoji.by ? `${name} von ${emoji.by}` : name}
+      className={`group ${EMOJI_TILE}`}
+    >
+      <img src={emoji.url} alt="" draggable={false} className="size-8 object-contain" />
+      <span className="max-w-full truncate text-sm text-muted-foreground">{name}</span>
+      {emoji.canDelete && (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`${name} löschen`}
+          title="Löschen"
+          className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+          onPress={onDelete}
+        >
+          <TrashIcon />
+        </Button>
+      )}
+    </div>
   );
 }
 

@@ -4,14 +4,13 @@ import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
-import { Button } from '@/components/ui/button';
-import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { SettingAction, SettingGroup, SettingRow, SettingValue } from '@/components/settings';
+import { CaretRightIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * „Verknüpfte Konten“ in „Konto & Anmeldung“: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
- * Both are kept at the mailbox, in Post › Postfächer – „Verwalten“ leads there, a menu where it is
+ * Both are kept at the mailbox, in Post › Postfächer – the row leads there, a menu where it is
  * linked in several workspaces.
  */
 
@@ -69,35 +68,39 @@ export function LinkedAccountsSection() {
   };
   return (
     <SettingGroup id="konten" title="Verknüpfte Konten">
-      {linked.map((row) => (
-        <SettingRow
-          key={row.key}
-          words={row.address}
-          label={
-            <>
-              <span className="truncate">{row.address}</span>
-              {row.mailboxes.some((one) => one.signedOut) && (
-                <Badge variant="outline">Nicht verbunden</Badge>
-              )}
-            </>
-          }
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <SettingValue>{usesLine(row, severalWorkspaces)}</SettingValue>
-            {row.mailboxes.length === 1 ? (
-              <Button
-                variant="outline"
-                aria-label={`${row.address} in Post verwalten`}
-                onPress={() => row.mailboxes.forEach(manage)}
-              >
-                Verwalten
-              </Button>
-            ) : (
-              <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+      {linked.map((row) => {
+        const name = (
+          <>
+            <span className="truncate">{row.address}</span>
+            {row.mailboxes.some((one) => one.signedOut) && (
+              <Badge variant="outline">Nicht verbunden</Badge>
             )}
-          </div>
-        </SettingRow>
-      ))}
+          </>
+        );
+        const uses = usesLine(row, severalWorkspaces);
+        const only = row.mailboxes.length === 1 ? row.mailboxes[0] : undefined;
+        return only ? (
+          <SettingAction
+            key={row.key}
+            words={row.address}
+            aria-label={`${row.address} in Post verwalten`}
+            onPress={() => manage(only)}
+            end={
+              <>
+                {uses}
+                <CaretRightIcon />
+              </>
+            }
+          >
+            {name}
+          </SettingAction>
+        ) : (
+          <SettingRow key={row.key} words={row.address} label={name}>
+            <SettingValue>{uses}</SettingValue>
+            <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+          </SettingRow>
+        );
+      })}
     </SettingGroup>
   );
 }

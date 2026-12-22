@@ -16,47 +16,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SettingGroup, SettingPicture, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingHero } from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
 import { CropIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
-
-export function GeneralSection({
-  workspace,
-  onNotify,
-}: {
-  workspace: Workspace;
-  onNotify: ShowToast;
-}) {
-  const { mutateAsync: rename } = useRenameWorkspace(workspace.id);
-  const editable = canRenameWorkspace(workspace.role);
-
-  return (
-    <SettingGroup id="allgemein" title="Allgemein">
-      <SettingRow label="Logo">
-        <Logo workspace={workspace} editable={editable} onNotify={onNotify} />
-      </SettingRow>
-      <SettingRow label="Name">
-        {editable ? (
-          <SettingTextField
-            key={workspace.id}
-            label="Name des Workspace"
-            saved={workspace.name}
-            maxLength={80}
-            check={(name) =>
-              workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
-            }
-            onSave={rename}
-          />
-        ) : (
-          <SettingValue>{workspace.name}</SettingValue>
-        )}
-      </SettingRow>
-      <SettingRow label="Deine Rolle" hint={ROLE_HINTS[workspace.role]}>
-        <SettingValue>{ROLE_LABELS[workspace.role]}</SettingValue>
-      </SettingRow>
-    </SettingGroup>
-  );
-}
 
 /** A picked picture past this is refused before it is read (the cut logo itself: 1 MB). */
 const LOGO_PICK_MAX_BYTES = 20 * 1024 * 1024;
@@ -64,19 +26,22 @@ const LOGO_PICK_MAX_BYTES = 20 * 1024 * 1024;
 const LOGO_SIDE = 512;
 
 /**
- * Logo: PNG, JPEG or WebP, cut to a square in the side panel right after it is picked
- * (`CropPanel`) – „Zuschneiden“ cuts the one there again. Shown square in the header and the
- * switcher.
+ * Which workspace this is, at the panel's top: logo, name – typed right there –, one's role in it.
+ * The logo: PNG, JPEG or WebP, cut to a square in the side panel right after it is picked
+ * (`CropPanel`) – „Zuschneiden“ cuts the one there again.
  */
-function Logo({
+export function WorkspaceHero({
   workspace,
-  editable,
+  host,
   onNotify,
 }: {
   workspace: Workspace;
-  editable: boolean;
+  /** Its address, where the page beside it does not say it. */
+  host: string | null;
   onNotify: ShowToast;
 }) {
+  const { mutateAsync: rename } = useRenameWorkspace(workspace.id);
+  const editable = canRenameWorkspace(workspace.role);
   const uploadRef = useRef<HTMLButtonElement>(null);
   const logo = useWorkspaceLogo(workspace.id);
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
@@ -121,9 +86,35 @@ function Logo({
   const removing = logo.isPending && logo.variables === null;
   // As `WorkspaceMark`: the logo, else the picture that goes with the name.
   const src = workspace.logoUrl || generatedLandscape(workspace.name);
-  if (!editable) return <SettingPicture src={src} />;
+  const hero = {
+    words: `Logo Bild Name Deine Rolle ${workspace.name} ${ROLE_LABELS[workspace.role]}`,
+    src,
+    line: (
+      <span title={ROLE_HINTS[workspace.role]}>
+        {[host, `Du bist ${ROLE_LABELS[workspace.role]}`].filter(Boolean).join(' | ')}
+      </span>
+    ),
+  };
+  if (!editable)
+    return <SettingHero {...hero} name={<span className="truncate">{workspace.name}</span>} />;
   return (
-    <SettingPicture src={src}>
+    <SettingHero
+      {...hero}
+      onPicture={logo.isPending || cutting ? undefined : () => uploadRef.current?.click()}
+      name={
+        <SettingTextField
+          key={workspace.id}
+          title
+          label="Name des Workspace"
+          saved={workspace.name}
+          maxLength={80}
+          check={(name) =>
+            workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
+          }
+          onSave={rename}
+        />
+      }
+    >
       <FileTrigger
         accept={WORKSPACE_LOGO_TYPES}
         onFiles={([file]) => {
@@ -139,12 +130,15 @@ function Logo({
           ) : (
             <UploadSimpleIcon data-icon="inline-start" />
           )}
-          {workspace.logoUrl ? 'Ersetzen' : 'Hochladen'}
+          {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
         </Button>
       </FileTrigger>
       {workspace.logoUrl && (
         <Button
           variant="ghost"
+          size="icon"
+          aria-label="Logo zuschneiden"
+          title="Logo zuschneiden"
           isDisabled={logo.isPending || cutting !== null}
           onPress={() => {
             const url = workspace.logoUrl;
@@ -157,20 +151,21 @@ function Logo({
               .then(cut, fail);
           }}
         >
-          <CropIcon data-icon="inline-start" />
-          Zuschneiden
+          <CropIcon />
         </Button>
       )}
       {workspace.logoUrl && (
         <Button
           variant="ghost"
+          size="icon"
+          aria-label="Logo löschen"
+          title="Logo löschen"
           isPending={removing}
           // While cutting a press beside the panel takes the crop: not both at once.
           isDisabled={cutting !== null}
           onPress={() => setDeleting(true)}
         >
-          {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
-          Löschen
+          {removing ? <Spinner /> : <TrashIcon />}
         </Button>
       )}
       <CropPanel
@@ -207,6 +202,6 @@ function Logo({
           }}
         />
       )}
-    </SettingPicture>
+    </SettingHero>
   );
 }
