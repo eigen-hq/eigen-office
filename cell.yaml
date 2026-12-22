@@ -32,7 +32,7 @@ kind: App
 metadata:
   name: office
   annotations:
-    cell.internal/description: Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.
+    cell.internal/description: Files, chat, tasks, notes, calendar and mail for the whole team, with agents that help in all of it.
     cell.internal/category: Files and documents
 spec:
   title: Eigen Office

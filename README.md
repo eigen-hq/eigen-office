@@ -3,18 +3,12 @@
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
 account and one AI, on [eigen-platform](https://github.com/eigen-hq/eigen-platform).
 
-- **Slider** – presentations everyone gets a say in. Link a deck from a plain link
-  or upload a `.pptx`; your team pins comments, frames, arrows and drawings to the exact spot on
-  a slide, replies and ticks them off. Edit the slides in the browser and let the AI turn the
-  comments into the next version.
-- **Cloud** – files and folders, your own and your team's areas, shared inside and outside.
-- **Writer** – documents written together.
-- **Reader** – PDFs and forms filled in together.
-- **Sender** – conversations and mail.
-- **Pages** – a team's pages, with drawings and handwriting the AI reads.
+- **Workspace** – a team's areas with their files, chat, to-dos and agents: files and folders shared
+  inside the team, tasks as list, board or timeline, notes and pages with drawings and handwriting,
+  a library of fonts, slides, colours and icons, and agents that work in all of it.
+- **Sender** – conversations, calls, calendar and mail.
 
-Collect research beside the work and ask about it, work offline in the desktop apps, and connect
-Claude or ChatGPT over MCP.
+Connect Claude or ChatGPT over MCP.
 
 ## Run it
 
@@ -24,10 +18,9 @@ it yourself, host the platform – there is no standalone server setup.
 
 ## Desktop apps
 
-Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
-deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
-works offline, keeps presentations on your computer and can sign in to the hosted office or your
-cell's („Server ändern“ on the account page).
+Eigen Office, Cloud and Sender for Mac and Linux live in [`desktop/`](desktop) (`bun run desktop`
+starts the first). While in development a release brings the server's image only; the last built
+apps are on [release 0.1.3](https://github.com/eigen-hq/eigen-office/releases/tag/v0.1.3).
 
 ## Develop
 
@@ -41,9 +34,7 @@ bun run seed       # optional: demo workspace (wipes the local database)
 ```
 
 Locally you are signed in as the dev owner (`AUTH_DEV_LOGIN`); copy `.env.example` to `.env` for
-keys and other settings. Slide
-pictures and PDFs come from a Chrome on the server (`scripts/render-chrome.sh` installs it, else
-Playwright's headless shell is used); without it decks show a built-in preview.
+keys and other settings.
 
 | Command             | What it does                                     |
 | ------------------- | ------------------------------------------------ |
