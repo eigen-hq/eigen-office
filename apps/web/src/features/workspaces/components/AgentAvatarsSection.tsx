@@ -1,7 +1,8 @@
 import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
-import { SegmentedControl, type Segment } from '@/components/segmented-control';
+import type { Segment } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { type ShowToast } from '@/lib/toast';
 
@@ -53,7 +54,7 @@ export function AgentAvatarsSection({
     <SettingGroup id="agenten" title="Agenten">
       <SettingRow label="Bilder der Agenten">
         {workspace.role === 'admin' ? (
-          <SegmentedControl
+          <ValueChoice
             label="Bilder der Agenten"
             segments={segments}
             value={picked}

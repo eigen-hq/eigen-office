@@ -80,8 +80,10 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   (sent away, done in the background), or one thing to do about it („Rückgängig“).
 - Focus in popovers, dialogs, menus and lists comes from React Aria (through shadcn's files); rows of choices
   have one always picked with its panel shown.
-- Rows of choices (filters, tabs, segments, grid/list) are always `SegmentedControl` – one look
-  everywhere, nothing special – shadcn's tabs as they come, no variant of their own.
+- Rows of choices come in two kinds (the user, 2026-12-22), each one look everywhere, as shadcn ships it:
+  what switches the view (views, filters, folders, sections, grid/list) is `SegmentedControl` – shadcn's
+  tabs; what sets a value (a setting, a form's choice) is `ValueChoice` – shadcn's toggle group, outline.
+  On/off is a `Switch`.
 - Movements (folding open/closed, rows sliding, the list changing folder) come only from
   `components/motion.tsx` – `Fold`, `FoldMark`, `MovingGridListItem`, `useMotionTiming`; never an own
   `motion.div`, `animate()`, duration or curve at a place. Missing a kind: add it there

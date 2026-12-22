@@ -1,6 +1,6 @@
 import type { MailSyncMinutes } from '@slider/shared';
 import { useMailSync, useSetMailSync } from '@/lib/api';
-import { SegmentedControl } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
 import { SettingGroup, SettingRow } from '@/components/setting-rows';
 
@@ -41,7 +41,7 @@ export function MailPreferences() {
         label="Bilder von außen"
         hint="Laden verrät dem Absender, dass du die Mail geöffnet hast."
       >
-        <SegmentedControl
+        <ValueChoice
           label="Bilder von außen"
           segments={PICTURE_SEGMENTS}
           value={look.pictures}
@@ -49,7 +49,7 @@ export function MailPreferences() {
         />
       </SettingRow>
       <SettingRow label="Senden verzögern">
-        <SegmentedControl
+        <ValueChoice
           label="Senden verzögern"
           segments={DELAY_SEGMENTS}
           value={String(look.delay) as `${MailDelay}`}
@@ -58,7 +58,7 @@ export function MailPreferences() {
       </SettingRow>
       {syncValue && (
         <SettingRow label="Mails abrufen">
-          <SegmentedControl
+          <ValueChoice
             label="Mails abrufen"
             segments={SYNC_SEGMENTS}
             value={syncValue}

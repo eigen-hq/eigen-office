@@ -53,6 +53,13 @@ take it out again.
 (inverted in dark) with inverted text on shadcn's grey list. Re-adding `tabs` with `npx shadcn add`
 undoes it.
 
+**Setting a value is not switching the view** (the user, 2026-12-22): settings and choices in forms are
+`ValueChoice` (`components/value-choice.tsx`: shadcn's `toggle-group`, `outline`, `spacing={0}`, one
+always picked; the arrow keys move the focus, Space or ↵ picks), views, filters, folders and sections
+`SegmentedControl` (`tabs`). Still tabs: the page's tools and link bar (`InkPalette`, `WebLinkBar`)
+and the recorder's picture source, whose disabled choices say why on hover (`toggle` takes no hover
+while disabled).
+
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
 `font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay
@@ -76,7 +83,7 @@ is a node (`<TrashIcon />`). No own icon component, no name table, no own drawin
 app/            router, App, RouteError, NotFoundPage — only wiring; nothing imports app/
 shell/          AppHeader, CenteredMessage, layouts/ (SettingsLayout, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
-components/     app pieces built from ui/ (SegmentedControl, ConfirmDialog, ActionMenu …);
+components/     app pieces built from ui/ (SegmentedControl, ValueChoice, ConfirmDialog …);
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box …)

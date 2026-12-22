@@ -45,7 +45,7 @@ import { dayValue } from '@/lib/date-values';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SegmentedControl } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from 'react-aria-components';
@@ -509,7 +509,7 @@ function AutoRuleDetails({
         </div>
         <div className={ROW}>
           <Mark label="Für" icon={FunnelSimpleIcon} />
-          <SegmentedControl
+          <ValueChoice
             label="Für welche Mails"
             value={match}
             onChange={(next) => {
@@ -568,7 +568,7 @@ function AutoRuleDetails({
                 behind the info at its end. */}
             <div className={ROW}>
               <Mark label="Wieder antworten" icon={ClockCounterClockwiseIcon} />
-              <SegmentedControl
+              <ValueChoice
                 label="Wieder antworten nach"
                 value={String(againDays)}
                 onChange={(next) => {

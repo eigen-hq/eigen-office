@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { SegmentedControl } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 import {
   Select,
   SelectContent,
@@ -95,13 +95,7 @@ export function AgentRepeat({
               seinem Schreibtisch – von dort nimmst du es zurück.
             </p>
           </div>
-          <SegmentedControl
-            label="Rhythmus"
-            segments={RHYTHMS}
-            value={every}
-            onChange={setEvery}
-            className="self-start"
-          />
+          <ValueChoice label="Rhythmus" segments={RHYTHMS} value={every} onChange={setEvery} />
           <div className="flex items-end gap-2">
             {every === 'week' && (
               <Select

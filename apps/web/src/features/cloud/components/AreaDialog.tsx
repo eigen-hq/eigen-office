@@ -5,7 +5,7 @@ import { isWorkspaceOwn } from '../lib/areas';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SegmentedControl } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 
 /**
  * „Zugriff …“ (the user, 2026-12-21): who sees an area – everyone in the workspace or only its
@@ -51,7 +51,7 @@ export function AreaDialog({
         {area.parentId && (
           <Field>
             <FieldLabel>Wer ihn sieht</FieldLabel>
-            <SegmentedControl
+            <ValueChoice
               label="Wer den Bereich sieht"
               value={visibility}
               onChange={setVisibility}

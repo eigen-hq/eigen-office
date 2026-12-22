@@ -1,5 +1,6 @@
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import { SegmentedControl, type Segment } from '@/components/segmented-control';
+import type { Segment } from '@/components/segmented-control';
+import { ValueChoice } from '@/components/value-choice';
 import { SettingRow } from '@/components/setting-rows';
 import { DesktopIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 
@@ -18,7 +19,7 @@ export function ThemeChoice() {
   const [preference, setPreference] = useThemePreference();
   return (
     <SettingRow label="Hell oder dunkel">
-      <SegmentedControl
+      <ValueChoice
         label="Hell oder dunkel"
         segments={MODES}
         value={preference}
