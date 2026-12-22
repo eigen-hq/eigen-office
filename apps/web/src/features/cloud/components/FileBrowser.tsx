@@ -58,7 +58,8 @@ import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { AvatarGroup } from '@/components/ui/avatar';
-import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
+import type { useColumnSearch } from '@/hooks/use-column-search';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -105,8 +106,8 @@ interface BrowserProps {
   aside?: ((node: CloudNode) => ReactNode) | undefined;
   /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
   areas?: readonly CloudArea[] | undefined;
-  /** As rows, a header over the columns (`FilesHeader`): a click sorts by one, a second turns it round. */
-  sorting?: ListSorting | undefined;
+  /** As rows, a header over the columns (`FilesHeader`): its buttons sort, its names search. */
+  heads?: ListHeads | undefined;
   /**
    * As tiles, the first row left free – where rows have their header, the first tile stands
    * where the first row does. Off in a column of its own (beside an open note).
@@ -116,10 +117,15 @@ interface BrowserProps {
   into?: CloudTarget | null | undefined;
 }
 
-interface ListSorting {
+/** The rows' columns one can search in, by their head (`useColumnSearch`): empty, none. */
+export const NO_FILE_COLUMNS = { name: '', place: '', person: '' };
+type FileColumn = keyof typeof NO_FILE_COLUMNS;
+
+interface ListHeads {
   sort: CloudSort;
   turn: SortTurn;
   onSort: (sort: CloudSort) => void;
+  search: ReturnType<typeof useColumnSearch<FileColumn>>;
 }
 
 // ── A list of files, however it is drawn ────────────────────────────────────
@@ -722,11 +728,8 @@ function Where({ node }: { node: CloudNode }) {
   const ui = useCloud();
   const location = node.location;
   if (!location) return null;
-  const folders = location.folders.map((folder) => folder.name);
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
-  const own = node.areaId === null && node.owner.id === ui.userId;
-  // Reached only through a share: where it lies is its owner's business.
-  const top = location.areaName ?? (own ? node.owner.name : null);
+  const own = isOwnFile(node, ui.userId);
   const root = ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false;
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
@@ -738,15 +741,33 @@ function Where({ node }: { node: CloudNode }) {
       ) : (
         own && <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
       )}
-      <span className="truncate">
-        {top ? [top, ...folders].join(' › ') : `Von ${node.owner.name}`}
-      </span>
+      <span className="truncate">{whereWords(node, ui.userId)}</span>
     </span>
   );
 }
 
+const isOwnFile = (node: CloudNode, userId: string) =>
+  node.areaId === null && node.owner.id === userId;
+
+/** Where it lies, in words: its area or whose it is, then its folders. */
+function whereWords(node: CloudNode, userId: string): string {
+  if (!node.location) return '';
+  // Reached only through a share: where it lies is its owner's business.
+  const top = node.location.areaName ?? (isOwnFile(node, userId) ? node.owner.name : null);
+  if (!top) return `Von ${node.owner.name}`;
+  return [top, ...node.location.folders.map((folder) => folder.name)].join(' › ');
+}
+
+const personOf = (node: CloudNode) => (node.deleted ? node.deleted.by : node.updatedBy);
+
+/** What a row says in a column searched in. */
+export function fileColumnText(node: CloudNode, name: FileColumn, userId: string): string {
+  if (name === 'name') return node.name;
+  return name === 'place' ? whereWords(node, userId) : personOf(node).name;
+}
+
 function Person({ node }: { node: CloudNode }) {
-  const author = node.deleted ? node.deleted.by : node.updatedBy;
+  const author = personOf(node);
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
       <UserAvatar author={author} size="sm" nativeTitle={false} />
@@ -847,20 +868,21 @@ function FileRow({
 }
 
 /**
- * Over the rows: what each column is (`ListHeader`) – a click sorts by it, a second the other way
- * round. In the rows' grid and hidden where their columns are. In „Papierkorb“ as its rows say it:
+ * Over the rows: what each column is (`ListHeader`) – its name searches in it, the button beside
+ * sorts by it, again the other way round. In the rows' grid and hidden where their columns are. In „Papierkorb“ as its rows say it:
  * when and by whom deleted, how long it stays (not sorted by: that is when it was deleted).
  */
-function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting }) {
+function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
   const sort = (by: CloudSort) => ({
-    on: sorting.sort === by,
-    reversed: sorting.turn === 'reversed',
-    onSort: () => sorting.onSort(by),
+    on: heads.sort === by,
+    reversed: heads.turn === 'reversed',
+    onSort: () => heads.onSort(by),
   });
+  const { column } = heads.search;
   const trash = mode === 'trash';
   return (
     <ListHeader className={cn('grid gap-x-3', ROW_GRID[mode])}>
-      <ColumnLabel label="Name" sort={sort('name')} afterMark />
+      <ColumnLabel label="Name" search={column('name')} sort={sort('name')} afterMark />
       <span aria-hidden />
       <ColumnLabel
         label={trash ? 'Gelöscht' : mode === 'recent' ? 'Zuletzt' : 'Geändert'}
@@ -868,10 +890,16 @@ function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSortin
         className="@max-xl:hidden"
       />
       {saysWhere(mode) ? (
-        <ColumnLabel label="Ort" sort={sort('place')} className="@max-4xl:hidden" />
+        <ColumnLabel
+          label="Ort"
+          search={column('place')}
+          sort={sort('place')}
+          className="@max-4xl:hidden"
+        />
       ) : (
         <ColumnLabel
           label={trash ? 'Gelöscht von' : 'Person'}
+          search={column('person')}
           sort={sort('person')}
           className="@max-4xl:hidden"
         />
@@ -879,7 +907,7 @@ function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSortin
       {trash ? (
         <ColumnLabel label="Bleibt" className="justify-end @max-4xl:hidden" />
       ) : (
-        <ColumnLabel label="Größe" sort={sort('size')} className="justify-end @max-4xl:hidden" />
+        <ColumnLabel label="Größe" sort={sort('size')} atEnd className="@max-4xl:hidden" />
       )}
       <span aria-hidden />
     </ListHeader>
@@ -1264,7 +1292,7 @@ export function FileBrowser({
   notes,
   aside,
   areas = [],
-  sorting,
+  heads,
   headRoom = true,
   into,
 }: BrowserProps) {
@@ -1300,16 +1328,17 @@ export function FileBrowser({
       )}
     </GridList>
   );
+  const none = nodes.length === 0 && areas.length === 0;
   return (
     <div className="flex flex-col gap-5">
-      {(nodes.length > 0 || areas.length > 0) &&
+      {(!none || heads?.search.searching) &&
         (tiles ? (
           grid(cn(TILE_GRID, headRoom && TILES_HEAD_ROOM))
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
-            {sorting && <FilesHeader mode={mode} sorting={sorting} />}
-            {grid(pageRowsClass)}
+            {heads && <FilesHeader mode={mode} heads={heads} />}
+            {none ? <NoColumnHits /> : grid(pageRowsClass)}
           </div>
         ))}
     </div>

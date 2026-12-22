@@ -16,6 +16,7 @@ import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
+import { useColumnSearch } from '@/hooks/use-column-search';
 import { Fold } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,14 @@ import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
-import { NoteCards, NoteCardsSkeleton, NoteList, type NoteSort } from './components/NoteList';
+import {
+  NO_NOTE_COLUMNS,
+  NoteCards,
+  NoteCardsSkeleton,
+  noteColumnText,
+  NoteList,
+  type NoteSort,
+} from './components/NoteList';
 import { PlaceTitle } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
@@ -213,6 +221,12 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
     [notes, query, sort, turn],
   );
   const [view, setView] = useNoteView();
+  // As rows also searched in by the header's names, as Post's and the to-dos'.
+  const columnSearch = useColumnSearch(NO_NOTE_COLUMNS, at.current);
+  const shown =
+    view === 'list'
+      ? columnSearch.within(found, (note, name) => noteColumnText(note, name, ui))
+      : found;
   const [adding, setAdding] = useState(false);
   const cover = useScopeCover(at.current);
   const off = !ownFiles && at.scope === OWN_SCOPE;
@@ -224,7 +238,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
       cover={cover}
       crumbs={[{ label: 'Notizen' }]}
       barRow={routes.cloudNotes(workspace.id)}
-      nodes={found}
+      nodes={shown}
       toolbar={
         // The row under the title, as „Aufgaben“'s (`TodoToolbar`).
         <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
@@ -292,17 +306,18 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
               />
             ) : view === 'list' ? (
               <NoteList
-                notes={found}
+                notes={shown}
                 selection={selection}
                 sort={sort}
                 turn={turn}
+                search={columnSearch}
                 onSort={(next) => {
                   setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
                   setSort(next);
                 }}
               />
             ) : (
-              <NoteCards notes={found} selection={selection} />
+              <NoteCards notes={shown} selection={selection} />
             )}
           </div>
         )

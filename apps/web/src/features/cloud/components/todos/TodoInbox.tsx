@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   isOpenTodo,
-  searchFold,
   TODO_STATUS_LABELS,
   type CloudArea,
   type Todo,
@@ -62,6 +61,7 @@ import { askAt } from '@/lib/asked-at';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
+import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/sender';
@@ -122,36 +122,19 @@ const LIST_ORDER = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as con
 
 /** The list's columns one can search in, by their head (as Post's, `ColumnLabel`): empty, none. */
 const NO_TODO_COLUMNS = { number: '', title: '', text: '', place: '', project: '', who: '' };
-type TodoColumns = typeof NO_TODO_COLUMNS;
 
-/** Of these to-dos, those whose every searched column holds its words – each where it stands. */
-function todosInColumns(
-  todos: readonly Todo[],
-  columns: TodoColumns,
+/** What a to-do says in a column searched in. */
+function todoColumnText(
+  todo: Todo,
+  name: keyof typeof NO_TODO_COLUMNS,
   placeName: (todo: Todo) => string,
-): readonly Todo[] {
-  const asked = (Object.keys(columns) as (keyof TodoColumns)[])
-    .map((name) => [name, searchFold(columns[name].trim()).split(/\s+/).filter(Boolean)] as const)
-    .filter(([, words]) => words.length > 0);
-  if (asked.length === 0) return todos;
-  const textOf = (todo: Todo, name: keyof TodoColumns) =>
-    name === 'number'
-      ? `#${todo.number}`
-      : name === 'title'
-        ? todo.title
-        : name === 'text'
-          ? todo.description
-          : name === 'place'
-            ? placeName(todo)
-            : name === 'project'
-              ? (todo.project?.name ?? '')
-              : (todo.assignee?.name ?? todo.assigneeAgent?.title ?? '');
-  return todos.filter((todo) =>
-    asked.every(([name, words]) => {
-      const hay = searchFold(textOf(todo, name));
-      return words.every((word) => hay.includes(word));
-    }),
-  );
+): string {
+  if (name === 'number') return `#${todo.number}`;
+  if (name === 'title') return todo.title;
+  if (name === 'text') return todo.description;
+  if (name === 'place') return placeName(todo);
+  if (name === 'project') return todo.project?.name ?? '';
+  return todo.assignee?.name ?? todo.assigneeAgent?.title ?? '';
 }
 /** Shown until the filter says otherwise: the open ones. */
 const OPEN: readonly TodoStatus[] = FLOW.filter((status) => isOpenTodo(status));
@@ -661,16 +644,12 @@ export function TodoInbox({
     todo.triage ? inbox.triage : inbox.statuses.includes(todo.status),
   );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
-  const [typed, setTyped] = useState(NO_TODO_COLUMNS);
-  const typeColumn = (name: keyof TodoColumns) => ({
-    value: typed[name],
-    onChange: (value: string) => setTyped((was) => ({ ...was, [name]: value })),
-  });
+  const { column: typeColumn, within } = useColumnSearch(NO_TODO_COLUMNS);
   const placeName = (todo: Todo) =>
     ui.home?.areas.find((each) => each.id === todo.areaId)?.name ?? ui.ownFiles.name;
-  const list = todosInColumns(todosSaying(shown, inbox.query), typed, placeName).toSorted((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt),
-  );
+  const list = within(todosSaying(shown, inbox.query), (todo, name) =>
+    todoColumnText(todo, name, placeName),
+  ).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
   // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
   // New from outside (an agent made it, someone made it for another) waits in the „Eingang“ on

@@ -11,7 +11,7 @@ import {
   AgentsNoHits,
   agentsSaying,
   AgentViews,
-  useAgentOrder,
+  useAgentHeads,
   useAgentView,
 } from './AgentList';
 import { AgentOrder, NewAgentButton, useAgentOrdering } from './AgentOrder';
@@ -33,8 +33,9 @@ export function useAreaAgents(area: CloudArea | null) {
     : [];
   // The page's own field (⌘F), as on „Agenten“.
   const [query, setQuery] = useState('');
-  const { ordered, sortBy } = useAgentOrder(agentsSaying(list, query));
-  return { agents, list, query, setQuery, found: ordered, sortBy };
+  const [view, setView] = useAgentView();
+  const { found, heads } = useAgentHeads(agentsSaying(list, query), view, area?.id ?? '');
+  return { agents, list, query, setQuery, view, setView, found, heads };
 }
 
 /**
@@ -46,7 +47,7 @@ export function useAreaAgents(area: CloudArea | null) {
  */
 export function AreaAgents({
   area,
-  shown: { agents, list, query, setQuery, found, sortBy },
+  shown: { agents, list, query, setQuery, view, setView, found, heads },
   selection,
   bar,
 }: {
@@ -58,7 +59,6 @@ export function AreaAgents({
 }) {
   const ui = useCloud();
   const ordering = useAgentOrdering(area);
-  const [view, setView] = useAgentView();
   const orders =
     canCreateDecks(ui.workspace.role) && (area.root || cloudAccessAtLeast(area.access, 'edit'));
   return (
@@ -110,7 +110,7 @@ export function AreaAgents({
                       : 'Hier steht, was Agenten in diesem Bereich erledigt haben.'
                 }
               />
-            ) : found.length === 0 ? (
+            ) : found.length === 0 && !heads.searching ? (
               <AgentsNoHits query={query} />
             ) : (
               <AgentList
@@ -118,7 +118,7 @@ export function AreaAgents({
                 agents={found}
                 view={view}
                 selection={selection}
-                sortBy={sortBy}
+                heads={heads}
               />
             )}
           </section>

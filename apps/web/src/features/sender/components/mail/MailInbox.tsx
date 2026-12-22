@@ -641,7 +641,7 @@ export function MailInbox({
       )}
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
+        <ColumnLabel label="Datum" sort={byDate} atEnd />
         <span aria-hidden className="w-7 shrink-0" />
       </span>
     </ListHeader>

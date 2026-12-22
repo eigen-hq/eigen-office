@@ -9,7 +9,7 @@ import {
   AgentsNoHits,
   agentsSaying,
   AgentViews,
-  useAgentOrder,
+  useAgentHeads,
   useAgentView,
 } from './components/AgentList';
 import { AgentOrder, NewAgentButton, useAgentOrdering } from './components/AgentOrder';
@@ -60,7 +60,7 @@ export function Component() {
   const [view, setView] = useAgentView();
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
-  const { ordered: found, sortBy } = useAgentOrder(agentsSaying(shown, query));
+  const { found, heads } = useAgentHeads(agentsSaying(shown, query), view, current);
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
   const { picks, dialog } = useAgentPicks(found);
   // Who looks or comments reads what agents did; giving one work is for members and admins, in an
@@ -121,7 +121,7 @@ export function Component() {
                   : 'Hier steht, was Agenten erledigt haben.'
               }
             />
-          ) : found.length === 0 ? (
+          ) : found.length === 0 && !heads.searching ? (
             <AgentsNoHits query={query} />
           ) : (
             <AgentList
@@ -131,7 +131,7 @@ export function Component() {
               // Any may stand in an area: which, is said on each.
               showArea={current === ALL_SCOPE || current === OWN_SCOPE}
               selection={selection}
-              sortBy={sortBy}
+              heads={heads}
             />
           )}
           {dialog}

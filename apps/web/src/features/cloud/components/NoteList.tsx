@@ -1,6 +1,7 @@
 import type { CloudNode } from '@slider/shared';
 import { ActionMenu } from '@/components/action-menu';
-import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
+import type { useColumnSearch } from '@/hooks/use-column-search';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import {
   Item,
@@ -29,8 +30,24 @@ import { AreaMark } from './AreaMark';
 import { Marks, NodeName, useFileList, useItem, type CloudItems } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
 
-/** What the notes' list sorts by, at a click on its column's name. */
+/** What the notes' list sorts by, at the button beside its column's name. */
 export type NoteSort = 'changed' | 'name';
+
+/** The columns one can search in, by their head (`useColumnSearch`): empty, none. */
+export const NO_NOTE_COLUMNS = { title: '', text: '', place: '', person: '' };
+type NoteColumn = keyof typeof NO_NOTE_COLUMNS;
+
+/** What a note's row says in a column searched in. */
+export function noteColumnText(
+  note: CloudNode,
+  name: NoteColumn,
+  ui: ReturnType<typeof useCloud>,
+): string {
+  if (name === 'title') return note.name;
+  if (name === 'text') return note.excerpt ?? '';
+  if (name === 'person') return note.updatedBy.name;
+  return ui.home?.areas.find((each) => each.id === note.areaId)?.name ?? ui.ownFiles.name;
+}
 
 /** Narrow (a panel open beside it), the title keeps its room: person, place, then the words go. */
 const COLUMNS = {
@@ -52,12 +69,14 @@ export function NoteList({
   sort,
   turn,
   onSort,
+  search: { column },
 }: {
   notes: readonly CloudNode[];
   selection: CloudItems;
   sort: NoteSort;
   turn: SortTurn;
   onSort: (sort: NoteSort) => void;
+  search: ReturnType<typeof useColumnSearch<NoteColumn>>;
 }) {
   const list = useFileList(notes, selection);
   const sortBy = (by: NoteSort) => ({
@@ -68,20 +87,29 @@ export function NoteList({
   return (
     <div className="@container">
       <ListHeader className="flex gap-3" inset={PLAIN_ROW_INSET}>
-        <ColumnLabel label="Titel" sort={sortBy('name')} className={COLUMNS.title} />
-        <ColumnLabel label="Text" className={COLUMNS.text} />
-        <ColumnLabel label="Ort" className={COLUMNS.place} />
-        <ColumnLabel label="Person" className={COLUMNS.person} />
+        <ColumnLabel
+          label="Titel"
+          search={column('title')}
+          sort={sortBy('name')}
+          className={COLUMNS.title}
+        />
+        <ColumnLabel label="Text" search={column('text')} className={COLUMNS.text} />
+        <ColumnLabel label="Ort" search={column('place')} className={COLUMNS.place} />
+        <ColumnLabel label="Person" search={column('person')} className={COLUMNS.person} />
         <span className={cn('flex items-center justify-end gap-2', COLUMNS.date)}>
-          <ColumnLabel label="Geändert" sort={sortBy('changed')} className="@max-lg:hidden" />
+          <ColumnLabel label="Geändert" sort={sortBy('changed')} atEnd className="@max-lg:hidden" />
           <span aria-hidden className="w-8 shrink-0" />
         </span>
       </ListHeader>
-      <GridList aria-label="Notizen" {...list} className={pageRowsClass}>
-        {notes.map((note) => (
-          <NoteRow key={note.id} note={note} selection={selection} />
-        ))}
-      </GridList>
+      {notes.length === 0 ? (
+        <NoColumnHits />
+      ) : (
+        <GridList aria-label="Notizen" {...list} className={pageRowsClass}>
+          {notes.map((note) => (
+            <NoteRow key={note.id} note={note} selection={selection} />
+          ))}
+        </GridList>
+      )}
     </div>
   );
 }

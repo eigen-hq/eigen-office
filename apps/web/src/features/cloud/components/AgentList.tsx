@@ -23,6 +23,7 @@ import {
   ItemHeader,
   ItemTitle,
 } from '@/components/ui/item';
+import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import {
@@ -44,7 +45,7 @@ import type { CloudItems } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
-import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   ArrowCounterClockwiseIcon,
@@ -140,17 +141,19 @@ const COLUMNS = {
 };
 
 /** Where an agent stands: its area, the workspace it is given to, else one's own place. */
-function AgentPlace({ agent }: { agent: CloudAgentSummary }) {
-  const ui = useCloud();
+function placeOf(agent: CloudAgentSummary, ui: ReturnType<typeof useCloud>) {
   const area = ui.home?.areas.find((each) =>
     agent.areaId ? each.id === agent.areaId : agent.shared && each.root,
   );
+  return { area, name: area?.name ?? (agent.shared ? ui.workspace.name : ui.ownFiles.name) };
+}
+
+function AgentPlace({ agent }: { agent: CloudAgentSummary }) {
+  const { area, name } = placeOf(agent, useCloud());
   return (
     <>
       {area ? <AreaMark area={area} /> : <MeAvatar />}
-      <span className="truncate">
-        {area ? area.name : agent.shared ? ui.workspace.name : ui.ownFiles.name}
-      </span>
+      <span className="truncate">{name}</span>
     </>
   );
 }
@@ -369,8 +372,36 @@ export function AgentViews({
 const AGENT_SORTS = ['changed', 'name'] as const;
 type AgentSort = (typeof AGENT_SORTS)[number];
 
-/** The agents in the order picked at the list's header: the last at work first unless changed. */
-export function useAgentOrder(agents: readonly CloudAgentSummary[]) {
+/** The rows' columns one can search in, by their head (`useColumnSearch`): empty, none. */
+const NO_AGENT_COLUMNS = { name: '', answer: '', place: '', person: '', state: '' };
+
+/** What an agent's row says in a column searched in. */
+function agentColumnText(
+  agent: CloudAgentSummary,
+  name: keyof typeof NO_AGENT_COLUMNS,
+  ui: ReturnType<typeof useCloud>,
+): string {
+  if (name === 'name') return agent.title;
+  if (name === 'answer')
+    return agent.desk.length > 0
+      ? agent.desk.map((file) => file.name).join(' ')
+      : (agent.summary ?? '');
+  if (name === 'place') return placeOf(agent, ui).name;
+  if (name === 'person') return agent.mine ? `Du ${agent.owner.name}` : agent.owner.name;
+  return agentState(agent);
+}
+
+/**
+ * The agents as the list's header says: in the order picked there, the last at work first unless
+ * changed – and, as rows, those its columns searched in hold (typed anew at another `place`).
+ */
+export function useAgentHeads(
+  agents: readonly CloudAgentSummary[],
+  view: AgentView,
+  place: string,
+) {
+  const ui = useCloud();
+  const search = useColumnSearch(NO_AGENT_COLUMNS, place);
   const [sort, setSort] = useStoredChoice('slider.cloud.sort:agents', AGENT_SORTS, 'changed');
   const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:agents', SORT_TURNS, 'as-is');
   const ordered = [...agents].sort((a, b) =>
@@ -387,7 +418,12 @@ export function useAgentOrder(agents: readonly CloudAgentSummary[]) {
       setSort(by);
     },
   });
-  return { ordered, sortBy };
+  const found =
+    view === 'list'
+      ? search.within(ordered, (agent, name) => agentColumnText(agent, name, ui))
+      : ordered;
+  const searching = view === 'list' && search.searching;
+  return { found, heads: { sortBy, column: search.column, searching } };
 }
 
 export function AgentListSkeleton({ view = 'tiles' }: { view?: AgentView }) {
@@ -407,7 +443,7 @@ export function AgentList({
   showArea = false,
   hrefOf,
   selection,
-  sortBy,
+  heads,
 }: {
   /** What the list is called („Meine Agenten“). */
   label: string;
@@ -419,8 +455,8 @@ export function AgentList({
   hrefOf?: (agentId: string) => string;
   /** Picked as files are, where the page picks them (`CloudPage`'s `picks`). */
   selection?: CloudItems;
-  /** As rows, what its header sorts by (`useAgentOrder`). */
-  sortBy?: ReturnType<typeof useAgentOrder>['sortBy'];
+  /** As rows, what its header sorts by and searches in (`useAgentHeads`). */
+  heads?: ReturnType<typeof useAgentHeads>['heads'];
 }) {
   const ui = useCloud();
   const navigate = useNavigate();
@@ -446,17 +482,30 @@ export function AgentList({
   return (
     <div className="@container">
       <ListHeader className="flex gap-3">
-        <ColumnLabel label="Name" sort={sortBy?.('name')} afterMark className={COLUMNS.name} />
-        <ColumnLabel label="Ergebnis" className={COLUMNS.answer} />
-        {showArea && <ColumnLabel label="Ort" className={COLUMNS.place} />}
-        <ColumnLabel label="Person" className={COLUMNS.person} />
-        <ColumnLabel label="Status" className={COLUMNS.state} />
+        <ColumnLabel
+          label="Name"
+          search={heads?.column('name')}
+          sort={heads?.sortBy('name')}
+          afterMark
+          className={COLUMNS.name}
+        />
+        <ColumnLabel label="Ergebnis" search={heads?.column('answer')} className={COLUMNS.answer} />
+        {showArea && (
+          <ColumnLabel label="Ort" search={heads?.column('place')} className={COLUMNS.place} />
+        )}
+        <ColumnLabel label="Person" search={heads?.column('person')} className={COLUMNS.person} />
+        <ColumnLabel label="Status" search={heads?.column('state')} className={COLUMNS.state} />
         <span className={cn('flex items-center justify-end gap-2', COLUMNS.date)}>
-          <ColumnLabel label="Geändert" sort={sortBy?.('changed')} className="@max-lg:hidden" />
+          <ColumnLabel
+            label="Geändert"
+            sort={heads?.sortBy('changed')}
+            atEnd
+            className="@max-lg:hidden"
+          />
           <span aria-hidden className="w-8 shrink-0" />
         </span>
       </ListHeader>
-      {list}
+      {agents.length === 0 ? <NoColumnHits /> : list}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { cloudAccessAtLeast, searchFold, type CloudArea, type CloudNode } from '
 import { cloudListQuery, useCloudList, type CloudPlace } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { useColumnSearch } from '@/hooks/use-column-search';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
 import { useAreaHead } from './components/AreaViews';
@@ -14,7 +15,13 @@ import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
-import { FileBrowser, FileBrowserSkeleton, TILES_HEAD_ROOM } from './components/FileBrowser';
+import {
+  FileBrowser,
+  FileBrowserSkeleton,
+  fileColumnText,
+  NO_FILE_COLUMNS,
+  TILES_HEAD_ROOM,
+} from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { PlaceTitle } from './components/PlaceTitle';
@@ -170,7 +177,7 @@ function Place({
     listed ? 'changed' : 'name',
   );
   const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn${kept}`, SORT_TURNS, 'as-is');
-  // The list's header: a column clicked sorts by it, clicked again the other way round.
+  // The list's header: a column's button sorts by it, pressed again the other way round.
   const sortBy = (next: CloudSort) => {
     setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
     setSort(next);
@@ -183,6 +190,11 @@ function Place({
   // One view for every place: stepping through folders keeps the one picked, no flip to what a
   // folder had last (the user, 2026-12-16).
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
+  const asColumns = view === 'columns' && !listed;
+  // The header's names searched in (the user, 2026-12-22), as Post's and the to-dos' – only as
+  // rows: elsewhere no header says why something is missing.
+  const columnSearch = useColumnSearch(NO_FILE_COLUMNS, `${areaId}:${across}:${list}`);
+  const asRows = view !== 'tiles' && !asColumns;
 
   const data = listing.data;
   // A list across folders says no area: the page's own.
@@ -293,7 +305,10 @@ function Place({
   const named = needle ? all.filter((node) => searchFold(node.name).includes(needle)) : all;
   const shown = sortNodes(filterNodes(named, filter), sort, turn);
   // Filtered by kind, folders step aside: the chips ask for files.
-  const visible = filter === 'all' ? shown : shown.filter((node) => node.kind === 'file');
+  const ofKind = filter === 'all' ? shown : shown.filter((node) => node.kind === 'file');
+  const visible = asRows
+    ? columnSearch.within(ofKind, (node, name) => fileColumnText(node, name, ui.userId))
+    : ofKind;
 
   // As columns: the folders opened one after the other, each one's content beside it. Folders
   // stay whatever the filter – they are the way on.
@@ -306,13 +321,15 @@ function Place({
       sort,
       turn,
     );
-  const asColumns = view === 'columns' && !listed;
   // The areas under it stand first among its files as folders – the way on, as in the side bar;
   // filtered by kind they step aside as folders do, a search finds them by name.
-  const areasShown =
+  const areasFound =
     filter === 'all'
       ? under.filter((each) => !needle || searchFold(each.name).includes(needle))
       : [];
+  const areasShown = asRows
+    ? columnSearch.within(areasFound, (each, name) => (name === 'name' ? each.name : ''))
+    : areasFound;
   const opened = useQueries({
     queries: (asColumns ? trail : []).map((id) =>
       cloudListQuery(workspace.id, { scope: 'folder', folder: id, area: areaId }),
@@ -400,7 +417,7 @@ function Place({
           }
           filter={filter}
           onFilterChange={setFilter}
-          // As rows, the header over them sorts instead (`FileBrowser`'s `sorting`).
+          // As rows, the header over them sorts instead (`FileBrowser`'s `heads`).
           {...(view === 'tiles' || asColumns ? { sort, onSortChange: pickSort } : {})}
           view={view}
           onViewChange={setView}
@@ -470,7 +487,7 @@ function Place({
                 )
               }
             />
-          ) : needle && named.length === 0 && areasShown.length === 0 ? (
+          ) : needle && named.length === 0 && areasFound.length === 0 ? (
             <Empty
               icon={MagnifyingGlassIcon}
               title={`Keine Treffer für „${query.trim()}“`}
@@ -491,7 +508,7 @@ function Place({
                 ])
               }
             />
-          ) : visible.length === 0 && areasShown.length === 0 ? (
+          ) : ofKind.length === 0 && areasFound.length === 0 ? (
             <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
               <FunnelIcon className="size-4 shrink-0" />
               Hier liegt nichts von dieser Art.
@@ -510,7 +527,7 @@ function Place({
               view={view}
               selection={selection}
               aside={filing}
-              sorting={{ sort, turn, onSort: sortBy }}
+              heads={{ sort, turn, onSort: sortBy, search: columnSearch }}
               areas={areasShown}
               into={target}
             />
