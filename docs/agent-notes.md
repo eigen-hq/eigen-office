@@ -1145,7 +1145,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   handles, till 2026-12-16). Opening only adds the words to the right – change both or neither. „Aktuell“ is a row as
   every other; the picked row, whichever, stands on the ink (`bg-primary`: black, white in the dark,
   its words and counts in `on-ink`) – no row has a look of its own (2026-12-17).
-- The side bar folding (228 ⇄ 36 px, `sideBarNav`) moves the page, it does not resize it: the
+- The side bar folding (256 ⇄ 36 px, `sideBarNav`) moves the page, it does not resize it: the
   column takes its new width at once and its margin eases with the bar (`--bar-at`/`--bar-to`,
   `side-bar-folded`, index.css), so it reaches past the screen (`#root` clips) or short of it for
   300 ms. `useSideBarMoves` fits the toolbar in that frame with `--morph-duration: 0s`

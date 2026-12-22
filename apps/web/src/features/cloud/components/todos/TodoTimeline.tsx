@@ -79,7 +79,8 @@ const ROW = 32;
 const GROUP_GAP = 40;
 /** The names' width as one pulls it, kept in this browser; before that, and how far it goes (px). */
 const NAMES_WIDTH_KEY = 'slider.todos.timelineNamesWidth';
-const NAMES_WIDTH = 336;
+// As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
+const NAMES_WIDTH = 256;
 const NAMES_MIN = 192;
 /** What the days keep at least beside them, the gap between the two included (px). */
 const DAYS_MIN = 10 * DAY;

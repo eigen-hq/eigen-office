@@ -234,8 +234,8 @@ function openRows(
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
 /** Before it is pulled (or double-clicked back). */
-// As wide as the side bar open (`w-57`, 228px – the user, 2026-12-21).
-const COLUMN_WIDTH = 228;
+// As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
+const COLUMN_WIDTH = 256;
 const COLUMN_MIN = 192;
 const COLUMN_MAX = 480;
 

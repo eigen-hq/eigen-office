@@ -27,7 +27,7 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
 /**
  * The bar itself: its width, open and folded – gliding between them as shadcn's sidebar does
  * (its `transition-[width] ease-linear`), as long as the app's movements take (`useMotionMs`,
- * the user, 2026-12-21). What the open bar shows stays laid out at the open width (`*:min-w-57`)
+ * the user, 2026-12-21). What the open bar shows stays laid out at the open width (`*:min-w-64`)
  * all the way and is cut at its edge (`overflow-x-clip`, shadcn's container cuts so too): opening,
  * it is uncovered as the bar widens; folding, covered as it narrows, and only then the icons
  * alone (`useFoldLook`) – nothing jumps on the way (the user, 2026-12-21: the bar „springt“,
@@ -36,13 +36,13 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
 export const sideBarNav = (folded: boolean, look: boolean = folded) =>
   cn(
     // A container (`@container`): its rows are cut at its width as it glides (`sideBarEdge`).
-    'relative @container flex w-57 shrink-0 flex-col gap-1 overflow-x-clip',
+    'relative @container flex w-64 shrink-0 flex-col gap-1 overflow-x-clip',
     // Seitenleiste: its width glides (`GLIDE_CLASS`, timed by `useGlide`).
     GLIDE_CLASS,
     folded && 'bar-beside:w-8',
     // Open, or still folding: its parts at the open width, a row's count or chevron at its end
     // from the start, not a moment over its icon (the user, 2026-12-19).
-    !look && '*:min-w-57',
+    !look && '*:min-w-64',
   );
 
 /**
