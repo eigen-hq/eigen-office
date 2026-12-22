@@ -42,25 +42,28 @@ export function useDotsEnd(ref: RefObject<HTMLElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
-/** Where the dots start after the page's left edge: a column of names before it (`useDotsStart`). */
-let dotsStart: HTMLElement | null = null;
+/**
+ * Where the dots start after the page's left edge: the columns of names before it (`useDotsStart`),
+ * the one furthest right counts – an area's timeline stands beside the list of „Gemeinschaft“.
+ */
+const dotsStarts = new Set<HTMLElement>();
 
 /**
  * The dots start where this element ends, fading in after it as at the page's other edges – none
- * behind it (the list of „Gemeinschaft“, the user, 2026-12-21). `on`: while it is there.
+ * behind it (the list of „Gemeinschaft“, the names of the to-dos' timeline). `on`: while it is there.
  */
 export function useDotsStart(ref: RefObject<HTMLElement | null>, on: boolean) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!on || !element) return;
-    dotsStart = element;
+    dotsStarts.add(element);
     redrawAll();
     // Pulled by the handle, the column changes its width.
     const resize = new ResizeObserver(redrawAll);
     resize.observe(element);
     return () => {
       resize.disconnect();
-      if (dotsStart === element) dotsStart = null;
+      dotsStarts.delete(element);
       redrawAll();
     };
   }, [ref, on]);
@@ -106,10 +109,10 @@ export function PageDots({
           : null;
       const end = at === null ? width : Math.max(0, Math.min(width, at - box.left));
       // After a column of names (`useDotsStart`), else the page's left edge.
-      const start =
-        !field && dotsStart?.isConnected
-          ? Math.max(0, Math.min(end, dotsStart.getBoundingClientRect().right - box.left))
-          : 0;
+      const starts = field
+        ? []
+        : [...dotsStarts].map((column) => column.getBoundingClientRect().right - box.left);
+      const start = Math.max(0, Math.min(end, Math.max(0, ...starts)));
       const height = Math.min(box.height, window.innerHeight);
       // How far down the layer the window's top stands: the part the canvas shows.
       const offset = Math.max(0, Math.min(-box.top, box.height - height));

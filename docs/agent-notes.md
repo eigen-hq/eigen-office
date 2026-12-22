@@ -498,7 +498,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (`milestone`, found or made). The timeline („Zeitplan“, `TodoTimeline.tsx`) draws a bar from
   `startOn` to `dueOn` (either alone is one day); a drag counts from where it was grabbed
   (`Drag.origin`) – from the moved span it ran away.
-  Drawn straight on the page like list and board (2026-12-21): two panes, names and days, only the
+  Drawn straight on the page like list and board (2026-12-21): two panes, names and days, a 16px gap
+  with `BarHandle` between them (width kept, dots only behind the days: `useDotsStart`), only the
   days scroll sideways and carry the head's `scrollLeft`; lines on the 36px grid (`ROW`, `LINE`,
   `GROUP_GAP` – `middles` counts the links' heights by them, change both together).
 - To-do projects (`todo_projects`, migrations 0181/0182, user's call 2026-11-24): a place's plans

@@ -31,10 +31,13 @@ import { highlightedRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { useDotsStart } from '@/components/page-dots';
+import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
 import { at, iso, plus, todayNoon } from '../calendar/days';
+import { useKeptWidth } from '../AgentAside';
 import { TodoActions } from './TodoActions';
 import { LIST_FOOT_ROOM } from '../CloudPage';
 import { StatusPicker, useChange } from './TodoList';
@@ -74,6 +77,12 @@ const LINE = 36;
 /** A line itself (a list row's `h-8`), and one empty line between groups, as the list's (px). */
 const ROW = 32;
 const GROUP_GAP = 40;
+/** The names' width as one pulls it, kept in this browser; before that, and how far it goes (px). */
+const NAMES_WIDTH_KEY = 'slider.todos.timelineNamesWidth';
+const NAMES_WIDTH = 336;
+const NAMES_MIN = 192;
+/** What the days keep at least beside them, the gap between the two included (px). */
+const DAYS_MIN = 10 * DAY;
 /** A bar's gap to its line's edge, above and below (px): shadcn's xs button (24px) in the 36px line. */
 const BAR_INSET = 6;
 /** Room a bar's words need beside them in it: its padding, and the avatar at its start (px). */
@@ -149,8 +158,9 @@ interface Lift {
   over: string | null;
   /** The line it would go before there; `null`: last. */
   before: string | null;
-  /** The names' left edge on the screen – where its name follows the pointer. */
+  /** The names' left edge on the screen and their width – where its name follows the pointer. */
   left: number;
+  width: number;
 }
 
 /**
@@ -163,7 +173,7 @@ interface Lift {
  *
  * Laid out as the list and the board: straight on the page, no frame, its head standing still, its
  * lines the list's rows on the 36px grid. Two panes side by side – the names, and the days, which
- * alone scroll sideways –, so neither needs a ground of its own over the page's dots.
+ * alone scroll sideways –, a gap with a handle between them; the page's dots only behind the days.
  */
 export function TodoTimeline({
   todos,
@@ -189,7 +199,11 @@ export function TodoTimeline({
   const update = useUpdateTodo(ui.workspace.id);
   const moveMilestone = useUpdateMilestone(ui.workspace.id);
   const narrow = useMediaQuery('(max-width: 639px)');
-  const names = narrow ? 168 : 336;
+  const [namesWidth, setNamesWidth] = useKeptWidth(NAMES_WIDTH_KEY);
+  // Never so wide that the days are gone (a small window, a to-do open beside).
+  const names = narrow
+    ? '168px'
+    : `clamp(${NAMES_MIN}px, ${namesWidth ?? NAMES_WIDTH}px, calc(100% - ${DAYS_MIN}px))`;
   const today = todayNoon();
   const { from, count } = rangeOf(todos, milestones, today);
   const xOf = (day: string) => between(from, at(day)) * DAY;
@@ -197,6 +211,9 @@ export function TodoTimeline({
   const scroller = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const daysHead = useRef<HTMLDivElement>(null);
+  const namesColumn = useRef<HTMLDivElement>(null);
+  // No dots behind the names: they start with the days (the user, 2026-12-22).
+  useDotsStart(namesColumn, true);
   // The line under the pointer: lit in both panes.
   const [hovered, setHovered] = useState<string | null>(null);
   // Folding: the lines between bars step out until the rows stand again.
@@ -375,7 +392,8 @@ export function TodoTimeline({
   };
   const startLift = (todo: Todo, from: number, y: number) => {
     const left = box.current?.getBoundingClientRect().left ?? 0;
-    setLift({ id: todo.id, y: from, dy: y - from, left, ...placeAt(y, todo) });
+    const width = namesColumn.current?.offsetWidth ?? 0;
+    setLift({ id: todo.id, y: from, dy: y - from, left, width, ...placeAt(y, todo) });
   };
   const moveLift = (event: PointerEvent) => {
     const todo = lift && byId.get(lift.id);
@@ -456,7 +474,7 @@ export function TodoTimeline({
       if (!lift) return;
       if (touched && Math.abs(lift.dy) <= HOLD_SLOP) {
         setLift(null);
-        setMenu({ todo, at: { x: lift.left + names / 2, y: lift.y } });
+        setMenu({ todo, at: { x: lift.left + lift.width / 2, y: lift.y } });
         return;
       }
       endLift();
@@ -593,14 +611,14 @@ export function TodoTimeline({
       aria-label="Zeitplan"
       // Its drags are its own (bars, diamonds, lines drawn on): never the page's selection box.
       data-own-drag
-      className="flex min-h-0 flex-1 flex-col"
+      className="relative flex min-h-0 flex-1 flex-col"
     >
       {/* The line lifted: its name under the pointer, over the place it would go. */}
       {lift && lifting && (
         <div
           aria-hidden
           className={cn(pageRowClass, 'pointer-events-none fixed z-50 flex gap-3 bg-muted')}
-          style={{ top: lift.y + lift.dy - ROW / 2, left: lift.left, width: names }}
+          style={{ top: lift.y + lift.dy - ROW / 2, left: lift.left, width: lift.width }}
         >
           <span className={rowMarkClass}>
             <StatusMark status={lifting.status} triage={lifting.triage} />
@@ -613,7 +631,7 @@ export function TodoTimeline({
       )}
       {/* One row, as the list's column names: it stands still while the lines scroll under it. */}
       <div className="flex shrink-0">
-        <div className="shrink-0" style={{ width: names }}>
+        <div className="mr-4 shrink-0" style={{ width: names }}>
           <ListHeader className="flex gap-3">
             <ColumnLabel label="Nr." afterMark className="w-19 shrink-0 max-sm:hidden" />
             <ColumnLabel label="Titel" className="min-w-0 flex-1" />
@@ -665,11 +683,29 @@ export function TodoTimeline({
           </div>
         </div>
       </div>
+      {/* In the gap between the names and the days, as between „Gemeinschaft“'s list and its page:
+          beside the head too, standing still while the lines scroll. */}
+      {!narrow && (
+        <div className="absolute inset-y-0 z-10 flex" style={{ left: names }}>
+          <BarHandle
+            axis="x"
+            before
+            even
+            label="Breite der Liste"
+            target={namesColumn}
+            min={NAMES_MIN}
+            max={() => Math.max(NAMES_MIN, (box.current?.clientWidth ?? 0) - DAYS_MIN)}
+            onSize={setNamesWidth}
+            onReset={() => setNamesWidth(null)}
+          />
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain">
         <div className="flex min-h-full">
           {/* The names: the list's rows, their status picked where it stands. */}
           <div
-            className={cn('flex shrink-0 flex-col gap-1', LIST_FOOT_ROOM)}
+            ref={namesColumn}
+            className={cn('mr-4 flex shrink-0 flex-col gap-1', LIST_FOOT_ROOM)}
             style={{ width: names }}
           >
             {newIn && <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />}
@@ -684,7 +720,7 @@ export function TodoTimeline({
                     role="group"
                     aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
                     className={cn(
-                      'relative flex flex-col gap-1 rounded-l-md',
+                      'relative flex flex-col gap-1 rounded-md',
                       isTarget(group.key) && 'bg-accent',
                     )}
                     ref={(part) => {
@@ -1130,7 +1166,7 @@ function NameLine({
       data-line={todo.id}
       className={cn(
         pageRowClass,
-        'flex shrink-0 gap-0.5 rounded-r-none',
+        'flex shrink-0 gap-0.5',
         // Its mark where the bar may be scrolled away: red, or held up.
         early ? 'bg-destructive/15' : marked && !open && 'bg-accent-blue/10',
         className,
