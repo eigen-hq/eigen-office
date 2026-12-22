@@ -19,6 +19,5 @@ export * from './sender';
 export * from './sender-start';
 export * from './mail';
 export * from './todos';
-export * from './app-tasks';
 export * from './calendar';
 export * from './attachments';

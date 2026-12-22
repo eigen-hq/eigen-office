@@ -478,11 +478,11 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   names come as `<app>_tasks_list` (`taskToolsOf`). Office offers its to-dos in it too
   (`services/task-contract-tools.ts`, in `APP_TOOLS`, not in the agents' or panel's lists – they
   have `list_todos`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Other apps' tasks
-  are read into „Aufgaben“ (overview „Alle“, one group per app under one's own, only in the list
-  views) by `services/app-tasks.ts` (`GET /app-tasks`, `PATCH /app-tasks/:app/:id` with the
+  are read by `services/app-tasks.ts` (`GET /app-tasks`, `PATCH /app-tasks/:app/:id` with the
   progress and `ifUpdated`) through `services/app-tools.ts` (`access.appTools`, E-529): live,
-  kept nowhere, browser sign-in only; an app that fails says so in its group; Office's own
-  (granted to itself) are left out by the origin their links point to, not by the app's name. Nothing shows until
+  kept nowhere, browser sign-in only; an app that fails is named with its error; Office's own
+  (granted to itself) are left out by the origin their links point to, not by the app's name. No page
+  shows them (the groups in „Aufgaben“ went with the old list, 2026-12-22); nothing comes until
   the cell sets `APP_TOOLS_URL` (eigen-platform#606) and an app speaks the contract (#604).
 - `Waiting.foreign`: words sent as the person that are not theirs – a to-do's order
   (`sendAgentOnTodo`; area members write to-dos, mails bring them) and an app's `message_agent`.

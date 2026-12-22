@@ -322,9 +322,8 @@ function NewNoteButton({ onPress, className }: { onPress: () => void; className?
 }
 
 /**
- * The field over the notes, as the to-dos' (`QuickAdd`): Enter makes the note as typed, ⌘↵ or
- * the spark – or a recording sent alone – has the AI write it; files, a video or a voice message
- * go with it. Made, it opens – where one still is on the notes; else a toast leads to it. Esc
+ * The field over the notes: Enter makes the note as typed, ⌘↵ or the spark – or a recording sent
+ * alone – has the AI write it; files, a video or a voice message go with it. Made, it opens – where one still is on the notes; else a toast leads to it. Esc
  * closes it while nothing is written.
  */
 function NoteField({
