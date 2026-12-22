@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
+import { searchFold } from '@slider/shared';
+import { Fold } from '@/components/motion';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import {
   BellIcon,
+  CaretRightIcon,
   ChartBarIcon,
   DotsSixIcon,
   FoldersIcon,
@@ -17,14 +21,17 @@ import {
   UsersFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { pageRowClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 
 /*
  * „Einstellungen“ as rows (the user, 2026-12-22): on the row grid as every list – 32px, 4px apart,
- * no cards, no lines (design-system.md): the icon at a group's name and the room hold it together.
+ * no cards, no lines (design-system.md): a group's name and the room hold it together.
  */
 
 /**
- * Each group's icon – at its name, and where the groups are listed (`SectionNav`, `SectionTabs`).
+ * Each group's icon where the groups are listed (`SectionNav`, `SectionTabs`) – not at its name: the
+ * rows under it had an empty column there (the user, 2026-12-22).
  * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“, „Agenten“ …).
  */
 export const SETTING_ICONS = {
@@ -46,9 +53,23 @@ export const SETTING_ICONS = {
   rollen: KeyIcon,
 } as const satisfies Record<string, PhosphorIcon>;
 
+/** What the settings are searched for, folded (`searchFold`); empty: all of them show. */
+const SettingSearchContext = createContext('');
+
+/** The settings in it show only where they match `query`, their groups open. */
+export function SettingSearch({ query, children }: { query: string; children: ReactNode }) {
+  return <SettingSearchContext value={searchFold(query.trim())}>{children}</SettingSearchContext>;
+}
+
+export const useSettingSearch = () => use(SettingSearchContext);
+
+/** The name of the group a row stands in: searched for it, all its rows show. */
+const SettingGroupContext = createContext('');
+
 /**
- * A group of settings: its icon and name one row high, its rows under it, level with the name; one
- * row free to the next group (`SETTING_GROUPS`). `id` is what the page's side nav and `#…` go to.
+ * A group of settings: its name one row high, its rows under it, flush with the name; one row free
+ * to the next group (`SETTING_GROUPS`). A press on the name folds it, the caret at its end (the
+ * user, 2026-12-22); open at first. `id` is what the page's side nav and `#…` go to.
  */
 export function SettingGroup({
   id,
@@ -59,14 +80,42 @@ export function SettingGroup({
   title: string;
   children: ReactNode;
 }) {
-  const Icon = SETTING_ICONS[id];
+  const [shut, setShut] = useState(false);
+  const search = useSettingSearch();
+  // Searched: open, whatever is folded – a hit is seen.
+  const open = !shut || search !== '';
   return (
-    <section id={id} aria-label={title} className="flex scroll-mt-4 flex-col gap-1">
-      <h2 className="flex h-8 items-center gap-2 px-2 text-sm font-medium">
-        <Icon className="size-4 shrink-0" />
-        {title}
-      </h2>
-      <div className="flex flex-col gap-1 pr-2 pl-8">{children}</div>
+    <section
+      id={id}
+      aria-label={title}
+      className={cn(
+        'flex scroll-mt-4 flex-col gap-1',
+        // Neither its name nor one of its rows is meant.
+        !searchFold(title).includes(search) && 'not-has-data-setting-row:hidden',
+      )}
+    >
+      <Collapsible
+        isExpanded={open}
+        isDisabled={search !== ''}
+        onExpandedChange={(next) => setShut(!next)}
+        // Searched, there is nothing to fold: no caret, no ground under the pointer.
+        className={cn(search === '' ? pageRowClass : 'h-8', 'flex px-2')}
+      >
+        {/* As shadcn's `FieldLegend`: a step above its rows' names. */}
+        <h2 className="flex h-full min-w-0 flex-1 text-base font-medium">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none">
+            <span className="truncate">{title}</span>
+            {search === '' && (
+              <CaretRightIcon
+                className={cn('ml-auto size-4 shrink-0 text-muted-foreground', open && 'rotate-90')}
+              />
+            )}
+          </CollapsibleTrigger>
+        </h2>
+      </Collapsible>
+      <Fold open={open} className="flex flex-col gap-1 px-2">
+        <SettingGroupContext value={title}>{children}</SettingGroupContext>
+      </Fold>
     </section>
   );
 }
@@ -77,10 +126,11 @@ export const SETTING_GROUPS = 'flex flex-col gap-10';
 /**
  * One setting, one row: its name and, at the row's end, what one picks or switches. Without the
  * room for both, the control stands in the next row. `hint` only where the name and the choices do
- * not say what follows from it.
+ * not say what follows from it. Searched, it shows where its name, its hint or its group's name match.
  */
 export function SettingRow({
   label,
+  words = typeof label === 'string' ? label : '',
   labelId,
   controlId,
   hint,
@@ -88,6 +138,8 @@ export function SettingRow({
   children,
 }: {
   label: ReactNode;
+  /** Its name in words, for the search, where `label` is not just text. */
+  words?: string;
   /** The name's id, for a control named by it (`aria-labelledby`). */
   labelId?: string;
   /** The switch the name belongs to: a press on the name turns it. */
@@ -96,8 +148,11 @@ export function SettingRow({
   hintId?: string;
   children?: ReactNode;
 }) {
+  const search = useSettingSearch();
+  const group = use(SettingGroupContext);
+  if (![words, hint ?? '', group].some((text) => searchFold(text).includes(search))) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div data-setting-row="" className="flex flex-col gap-1">
       <Field orientation="horizontal" className="min-h-8 flex-wrap gap-x-4 gap-y-1">
         {controlId ? (
           <FieldLabel htmlFor={controlId} className="min-h-8 items-center">

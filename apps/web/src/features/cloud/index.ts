@@ -2,6 +2,7 @@
 export { AppLogo, AppSwitcher, SuiteLogo } from './components/AppSwitcher';
 export { DateButton } from './components/calendar/DateButton';
 export { plainEventCalendar } from './lib/event-calendar';
+export { ColumnSearch } from './components/ColumnSearch';
 export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';

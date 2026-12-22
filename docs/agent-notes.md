@@ -1092,9 +1092,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
   „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx` – there under tabs that follow the scrolling
-  (`shell/layouts/SectionTabs.tsx`, as `SectionNav` beside a page). Its settings are rows
+  (`shell/layouts/SectionTabs.tsx`, as `SectionNav` beside a page). Over both a search (`PreferenceSearch`, 2026-12-22):
+  `SettingSearch` hands the words down, a `SettingRow` shows where its name, hint or group's name match (`words` where
+  the name is not plain text), a group without a hit goes, with its tab. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
-  each group's icon at its name (`SETTING_ICONS`), no descriptions – a hint row
+  a group's name flush with its rows, folded by a press on it (caret at its end, open at first, not remembered); its
+  icon (`SETTING_ICONS`) only in the tabs and the side nav; no descriptions – a hint row
   only where name and choices do not say what follows. The workspace's settings (`features/workspaces/SettingsPage.tsx`)
   are the same rows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).

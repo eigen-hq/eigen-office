@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useSettingSearch } from '@/components/setting-rows';
 
-/** The sections whose group is on the page – watched, as groups come and go with their data. */
+/**
+ * The sections whose group is on the page – watched, as groups come and go with their data and with
+ * what is searched for.
+ */
 export function useShownSections<T extends { id: string }>(sections: readonly T[]): readonly T[] {
   const key = sections.map((section) => section.id).join(' ');
+  const search = useSettingSearch();
   const [present, setPresent] = useState<string | null>(null);
   useEffect(() => {
     let frame = 0;
@@ -12,7 +17,11 @@ export function useShownSections<T extends { id: string }>(sections: readonly T[
         key
           .split(' ')
           // An empty group: its section shows only to others (`empty:hidden`).
-          .filter((id) => id && document.getElementById(id)?.firstElementChild)
+          // Searched for something else, it is there but not drawn.
+          .filter((id) => {
+            const group = id ? document.getElementById(id) : null;
+            return group?.firstElementChild && group.getClientRects().length > 0;
+          })
           .join(' '),
       );
     };
@@ -25,7 +34,7 @@ export function useShownSections<T extends { id: string }>(sections: readonly T[
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [key]);
+  }, [key, search]);
   // Before the first look: all of them.
   if (present === null) return sections;
   const ids = present.split(' ');

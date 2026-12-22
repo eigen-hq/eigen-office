@@ -198,6 +198,7 @@ export function AppsSection() {
         return [
           <SettingRow
             key={app}
+            words={label}
             label={
               <>
                 <AppMark app={app} width={16} />

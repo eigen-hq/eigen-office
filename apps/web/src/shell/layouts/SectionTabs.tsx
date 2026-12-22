@@ -6,8 +6,8 @@ import { useShownSections } from './useShownSections';
 
 /**
  * A side panel's groups with a table of contents over them (the user, 2026-12-22), as `SectionNav`
- * at a page's side: the tabs stay in the panel's second row, right under its title, the groups
- * scroll under them. The one being read is picked as one scrolls, a pick scrolls to its group. Every
+ * at a page's side: the tabs stay in a row over the groups, which scroll
+ * under them. The one being read is picked as one scrolls, a pick scrolls to its group. Every
  * tab shows its name (the user, 2026-12-22); with no room for all of them the row scrolls sideways.
  */
 export function SectionTabs({
@@ -29,8 +29,8 @@ export function SectionTabs({
 
   return (
     <>
-      <div className="flex px-2">
-        {current && (
+      {current && (
+        <div className="flex px-2">
           <SegmentedControl
             label="Abschnitte"
             segments={shown.map(({ id, title, icon }) => ({
@@ -41,8 +41,8 @@ export function SectionTabs({
             value={current.id}
             onChange={go}
           />
-        )}
-      </div>
+        </div>
+      )}
       {/* `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height. */}
       <div
         ref={box}
