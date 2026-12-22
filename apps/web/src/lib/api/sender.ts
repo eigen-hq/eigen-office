@@ -1118,6 +1118,7 @@ export function useSenderLive(
         down = false;
         // Back after a gap: what was said meanwhile comes by asking.
         void queryClient.invalidateQueries({ queryKey: senderKeys.all(workspaceId) });
+        void emojiChanged(queryClient, workspaceId);
       });
       stream.addEventListener('sender', (message) => {
         onEvent(JSON.parse((message as MessageEvent<string>).data) as SenderEvent);
