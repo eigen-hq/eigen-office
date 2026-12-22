@@ -37,6 +37,7 @@ import {
   conversationOf,
   useChatActions,
   useChatPath,
+  withoutAgents,
   type Chat,
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
@@ -191,17 +192,15 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
  */
 function ChatItem({ chat, to }: { chat: Chat; to: string }) {
   const menu = useRowMenu();
-  const { actions, dialog } = useChatActions(chat, to);
+  const actions = useChatActions(chat, to);
   const name = chatName(chat);
   const conversation = conversationOf(chat);
   const label = `Aktionen für „${name}“`;
   const about =
     'snippet' in chat
       ? chat.snippet
-      : 'title' in chat
-        ? chat.owner.name
-        : chat.topic ||
-          (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
+      : chat.topic ||
+        (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
   return (
     // Written in, it goes to the top: it slides there, as Post's rows (the user, 2026-12-21).
     <MovingGridListItem
@@ -237,7 +236,6 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
       {menu.at && (
         <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
       )}
-      {dialog}
     </MovingGridListItem>
   );
 }
@@ -283,7 +281,7 @@ export function Component() {
   const sender = useSenderOrNull();
   const threads = useMailThreads(ui.workspace.id).data;
   const chatPath = useChatPath();
-  const chats = withMailChats(chatsOf(sender?.home), threads).filter(
+  const chats = withoutAgents(withMailChats(chatsOf(sender?.home), threads)).filter(
     (chat) => !unwritten(chat) && (!fold || searchFold(chatName(chat)).includes(fold)),
   );
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
@@ -374,7 +372,7 @@ export function Component() {
                 message={
                   fold
                     ? 'Kein Chat heißt so.'
-                    : 'Hier stehen die Chats mit Personen, Gruppen und Agenten außerhalb der Bereiche.'
+                    : 'Hier stehen die Chats mit Personen und Gruppen außerhalb der Bereiche.'
                 }
               />
             ) : (

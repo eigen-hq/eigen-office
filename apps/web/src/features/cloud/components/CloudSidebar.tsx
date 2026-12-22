@@ -1,18 +1,13 @@
 import { TodayIcon } from '@/components/today-icon';
 import { use, useEffect, useState, type DragEvent, type HTMLAttributes } from 'react';
 import { SideBarApps } from './AppSwitcher';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   ALL_MAILBOXES,
-  cloudReference,
   type CloudNode,
   type CloudPin,
-  type SenderAgent,
   type MailThreadSummary,
-  type SenderChannel,
 } from '@slider/shared';
-import { handToChat } from '@/features/attachments';
-import { atLeast } from '@/features/workspaces';
 import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
 import {
@@ -43,7 +38,6 @@ import {
   chatsOf,
   isMailChat,
   mailGroupName,
-  MutedMark,
   PinnedMark,
   ROW_MENU_CLASS,
   useRowMenu,
@@ -72,9 +66,9 @@ import {
   ChatSign,
   chatName,
   conversationOf,
+  withoutAgents,
   useChatActions,
   useChatPath,
-  type Chat,
 } from './ChatActions';
 import { isMine } from './todos/order';
 import { ActionContextMenu } from '@/components/action-menu';
@@ -390,80 +384,48 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
 }
 
 /**
- * A person, group or agent one writes with – Sender's „Direkt“, under the areas. Its menu (right
- * click, long press) pins it to the top of the chats or lets it go. Files dragged onto it – from
- * the page or the computer – open the chat with them on the message being written.
+ * A mail a colleague is on, under the places. Its menu (right click, long press) pins it to the top
+ * of them or lets it go.
  */
-function ChatItem({
-  chat,
-  to,
-}: {
-  chat: SenderChannel | SenderAgent | MailThreadSummary;
-  to: string;
-}) {
+function ChatItem({ chat, to }: { chat: MailThreadSummary; to: string }) {
   const folded = use(Folded);
   const { wiping } = useFrameWipe();
-  const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
-  const unread = (conversation?.muted ? 0 : chat.unread) > 0 || Boolean(conversation?.mentioned);
   return (
     <TreeItem
       id={chat.id}
       href={to}
-      textValue={isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name}
+      textValue={mailGroupName(chat)}
       className={barItemClass(folded, wiping, (state) =>
-        cn(unread && !state.isCurrent && 'font-semibold text-foreground', ROW_MENU_CLASS),
+        cn(chat.unread > 0 && !state.isCurrent && 'font-semibold text-foreground', ROW_MENU_CLASS),
       )}
       row={({ isCurrent }) => <ChatRow chat={chat} to={to} isCurrent={isCurrent} />}
     />
   );
 }
 
-function ChatRow({ chat, to, isCurrent }: { chat: Chat; to: string; isCurrent: boolean }) {
-  const ui = useCloud();
+function ChatRow({
+  chat,
+  to,
+  isCurrent,
+}: {
+  chat: MailThreadSummary;
+  to: string;
+  isCurrent: boolean;
+}) {
   const folded = use(Folded);
   const menu = useRowMenu();
-  const { actions, dialog } = useChatActions(chat, to);
+  const actions = useChatActions(chat, to);
   const mark = <ChatSign chat={chat} className={sideBarIcon} />;
   const name = chatName(chat);
-  const conversation = conversationOf(chat);
-  const navigate = useNavigate();
-  // Only where one may write: a viewer's agent (members and admins write, as the server's
-  // `canWrite`) or a read-only conversation refuses the drop instead of holding it for nobody.
-  const handTo = isMailChat(chat)
-    ? null
-    : 'title' in chat
-      ? atLeast(ui.workspace.role, 'member')
-        ? `agent:${chat.id}`
-        : null
-      : chat.canWrite
-        ? `channel:${chat.id}`
-        : null;
-  const drop = useRowDrop({
-    enabled: !!handTo,
-    onNodes: (nodes) => {
-      if (!handTo) return;
-      handToChat(handTo, { refs: nodes.map(cloudReference) });
-      void navigate(to);
-    },
-    onFiles: (data) => {
-      if (!handTo) return;
-      handToChat(handTo, { files: [...data.files] });
-      void navigate(to);
-    },
-  });
-  const mentioned = Boolean(conversation?.mentioned);
-  // Muted: its count goes, an „@“ still shows – as in Sender's bar.
-  const count = conversation?.muted ? 0 : chat.unread;
   return (
     <>
-      <BarRow isCurrent={isCurrent} drop={drop} title={name} {...menu.captureProps}>
+      <BarRow isCurrent={isCurrent} title={name} {...menu.captureProps}>
         <TreeLink className={barLinkClass} aria-label={folded ? name : undefined}>
           <SideBarMark>{mark}</SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
-          {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}
           <span className={cn('flex', folded && foldedHide)}>
-            <Unread count={count} mentioned={mentioned} />
+            <Unread count={chat.unread} mentioned={false} />
           </span>
         </TreeLink>
       </BarRow>
@@ -475,7 +437,6 @@ function ChatRow({ chat, to, isCurrent }: { chat: Chat; to: string; isCurrent: b
           onClose={menu.close}
         />
       )}
-      {dialog}
     </>
   );
 }
@@ -513,10 +474,10 @@ export function CloudSidebar({
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
   const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
-  // People and groups are „Gemeinschaft“'s, listed in its column (the user, 2026-12-21); agents
-  // and mails a colleague is on stay here.
-  const all = withMailChats(chatsOf(sender?.home), threads);
-  const chats = all.filter((chat) => conversationOf(chat) === null);
+  // People and groups are „Gemeinschaft“'s, listed in its column (the user, 2026-12-21), agents
+  // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
+  const all = withoutAgents(withMailChats(chatsOf(sender?.home), threads));
+  const chats = all.filter(isMailChat);
   const drafts = useWorkspaceDrafts();
   // What is one's to do: one's own and an area's given to one – open.
   const todos = useTodos(ui.workspace.id).data ?? [];
@@ -823,8 +784,8 @@ export function CloudSidebar({
                   </>
                 )}
               </div>
-              {/* Agents and mails a colleague is on, set apart by a free row as the areas are from the
-              places; the chats with people are „Gemeinschaft“'s. */}
+              {/* Mails a colleague is on, set apart by a free row as the areas are from the places; the
+              chats with people are „Gemeinschaft“'s, the agents on „Agenten“. */}
               {sender && chats.length > 0 && (
                 <>
                   <div className="h-8 shrink-0" />

@@ -51,7 +51,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { readString, writeString } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
-import { ChatSign, chatName, conversationOf, useChatPath } from './ChatActions';
+import { ChatSign, chatName, conversationOf, useChatPath, withoutAgents } from './ChatActions';
 import { useKeptWidth } from './AgentAside';
 import { CoverPicture } from './CloudPage';
 import { ColumnSearch } from './ColumnSearch';
@@ -324,7 +324,7 @@ export function CommunityColumn({
   const sender = useSenderOrNull();
   const threads = useMailThreads(ui.workspace.id).data;
   const chatPath = useChatPath();
-  const chats = withMailChats(chatsOf(sender?.home), threads).filter(
+  const chats = withoutAgents(withMailChats(chatsOf(sender?.home), threads)).filter(
     (chat) => conversationOf(chat) !== null && !unwritten(chat),
   );
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
