@@ -321,6 +321,8 @@ export function Composer({
   // own – the field stays as it was. Only its discard or the camera button close it (a press
   // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
   const [filming, setFilming] = useState(false);
+  // A take runs or stands there: closing the recorder deletes it.
+  const [filmed, setFilmed] = useState(false);
   const closeVoice = () => {
     setVoice(false);
     setMemo(null);
@@ -500,6 +502,7 @@ export function Composer({
     setFilming(false);
     focusField();
   };
+  const closeFilm = filmed ? 'Videonachricht löschen' : 'Videoaufnahme schließen';
   // „Senden“ while it records: the take ends, and goes once it is there.
   const sendWhenFilmed = useRef(false);
   const deliver = (
@@ -864,7 +867,7 @@ export function Composer({
       )}
       {canMemo && !voice && !crowded && (
         <Button
-          aria-label={filming ? 'Videoaufnahme schließen' : 'Videonachricht aufnehmen'}
+          aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
           size="icon-sm"
           onPointerDown={(event) => event.preventDefault()}
           onPress={() => {
@@ -872,11 +875,7 @@ export function Composer({
             if (filming) focusField();
           }}
           variant="ghost"
-          title={
-            filming
-              ? 'Videoaufnahme schließen'
-              : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'
-          }
+          title={filming ? closeFilm : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'}
           aria-pressed={filming}
           className="aria-pressed:bg-muted aria-pressed:text-foreground"
         >
@@ -1059,11 +1058,14 @@ export function Composer({
                   kind="video"
                   autoFocus
                   onChange={(take) => {
+                    setFilmed(!!take);
                     if (take && sendWhenFilmed.current) putVideo(take.blob);
                   }}
                   // A new take begins: only its own „Senden“ sends it.
                   onRecordingChange={(running) => {
-                    if (running) sendWhenFilmed.current = false;
+                    if (!running) return;
+                    setFilmed(true);
+                    sendWhenFilmed.current = false;
                   }}
                   onDiscard={() => setFilming(false)}
                   onSend={
