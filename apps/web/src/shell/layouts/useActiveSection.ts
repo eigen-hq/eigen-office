@@ -23,6 +23,8 @@ export function useActiveSection(ids: readonly string[], box?: RefObject<HTMLEle
     const root = box?.current;
     const target = root ?? window;
     let frame = 0;
+    // Other groups than at the click (searched for, the search emptied): what is read counts again.
+    clicked.current = false;
     const measure = () => {
       frame = 0;
       if (clicked.current) return;
