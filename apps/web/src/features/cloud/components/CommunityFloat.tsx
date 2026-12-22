@@ -109,8 +109,8 @@ function usePointerGone(card: HTMLElement | null, ms: number, onGone: () => void
  * Around „Gemeinschaft“'s link in the side bar: shadcn's hover card, without a look of its own – only
  * the areas show, each on its own ground (the user, 2026-12-22). They stand where the column beside
  * the page has them, the page around them free. The list unfolds from the top once the pointer has
- * rested on the link for half the movements' time (`useMotionMs`), and folds back up once the pointer
- * has been on neither for all of it (the user, 2026-12-22); the unfolding itself takes all of it.
+ * rested on the link for the movements' time (`useMotionMs`), and folds back up once the pointer has
+ * been on neither for as long; the unfolding itself takes as long too (the user, 2026-12-22).
  */
 export function CommunityFloatCard({ children }: { children: ReactNode }) {
   const float = useCommunityFloat();
@@ -124,7 +124,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
   usePointerGone(peek && !float?.held ? card : null, ms, close);
   return (
     <HoverCardTrigger
-      delay={ms / 2}
+      delay={ms}
       closeDelay={ms}
       isDisabled={!on}
       isOpen={open}
