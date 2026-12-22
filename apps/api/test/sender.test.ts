@@ -54,6 +54,7 @@ import {
   type Viewer,
   emojiNameOf,
   ownEmojiPattern,
+  type WorkspaceColor,
   type WorkspaceEmoji,
 } from '@slider/shared';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
@@ -5516,6 +5517,28 @@ describe('Sender – the workspace’s messages', () => {
     expect((await emojiGone(anna.cookie)).status).toBe(403);
     expect((await emojiGone(ben.cookie)).status).toBe(204);
     expect(await emojiOf(ben.cookie)).toEqual([]);
+    // Its brand colours the same way: members add, who added one (or an admin) names and deletes it.
+    const colorsAt = `/workspaces/${ctx.workspaceId}/colors`;
+    const putColor = async (color: string, name: string, cookie: string) =>
+      (await send('PUT', `${colorsAt}/${color}`, { name }, cookie)).status;
+    const colorsOf = (cookie: string) =>
+      ok<WorkspaceColor[]>(send('GET', colorsAt, undefined, cookie));
+    const statuses = [
+      await putColor('FF5500', 'Orange', ben.cookie),
+      await putColor('ff5500', 'Markenorange', ben.cookie),
+      await putColor('ff5500', 'Fremd', anna.cookie),
+      await putColor('rot', 'Rot', ben.cookie),
+      await putColor('112233', ' ', ben.cookie),
+      await putColor('112233', 'Nacht', vera.cookie),
+    ];
+    expect(statuses).toEqual([204, 204, 403, 400, 400, 403]);
+    const orange = { color: '#ff5500', name: 'Markenorange' };
+    expect(await colorsOf(ben.cookie)).toEqual([{ ...orange, canEdit: true }]);
+    expect(await colorsOf(vera.cookie)).toEqual([{ ...orange, canEdit: false }]);
+    const colorGone = async (cookie: string) =>
+      (await send('DELETE', `${colorsAt}/ff5500`, undefined, cookie)).status;
+    expect([await colorGone(anna.cookie), await colorGone(ben.cookie)]).toEqual([403, 204]);
+    expect(await colorsOf(anna.cookie)).toEqual([]);
     expect(
       (await page(pushChat.id, anna.cookie)).messages.find((each) => each.id === reactMsg.id)
         ?.reactions,

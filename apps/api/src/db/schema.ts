@@ -3487,6 +3487,24 @@ export const workspaceEmoji = pgTable(
 );
 
 /**
+ * A workspace's brand colours (migration 0230), „Bibliothek“ › „Farben“: a value (`#rrggbb`) and
+ * its name (`services/workspace-colors.ts`).
+ */
+export const workspaceColors = pgTable(
+  'workspace_colors',
+  {
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    color: text('color').notNull(),
+    name: text('name').notNull(),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.color] })],
+);
+
+/**
  * A page head's picture (migration 0208): since 2026-12-19 only one's mailboxes' (`mail:<id>`,
  * `services/mailbox-covers.ts`), `cover` `{ key }` – a blob we drew. The pages' went 2026-12-18.
  */

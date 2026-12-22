@@ -51,4 +51,5 @@ export * from './calendar';
 export * from './attachments';
 export * from './health';
 export * from './brand';
+export * from './workspace-colors';
 export * from './markup';
