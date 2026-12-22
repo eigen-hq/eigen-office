@@ -25,6 +25,8 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/odp/package.json packages/odp/
 COPY packages/odt/package.json packages/odt/
+COPY packages/mail-labels/package.json packages/mail-labels/
+COPY packages/mail-parts/package.json packages/mail-parts/
 
 # ── Build the web app (tsc + Vite run on Node, like in CI) ───────────────────────────────────
 FROM --platform=$BUILDPLATFORM oven/bun:${BUN_VERSION}-slim AS web
@@ -36,6 +38,7 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/odp packages/odp
 COPY packages/odt packages/odt
+COPY packages/mail-parts packages/mail-parts
 COPY apps/web apps/web
 RUN cd apps/web && bun run build
 
@@ -75,6 +78,10 @@ COPY packages/odp/src packages/odp/src
 COPY packages/odp/tsconfig.json packages/odp/
 COPY packages/odt/src packages/odt/src
 COPY packages/odt/tsconfig.json packages/odt/
+COPY packages/mail-labels/src packages/mail-labels/src
+COPY packages/mail-labels/tsconfig.json packages/mail-labels/
+COPY packages/mail-parts/src packages/mail-parts/src
+COPY packages/mail-parts/tsconfig.json packages/mail-parts/
 COPY apps/api/tsconfig.json apps/api/
 COPY apps/api/drizzle apps/api/drizzle
 COPY apps/api/src apps/api/src
