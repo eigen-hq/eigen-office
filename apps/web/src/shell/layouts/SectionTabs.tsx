@@ -7,9 +7,8 @@ import { useShownSections } from './useShownSections';
 /**
  * A side panel's groups with a table of contents over them (the user, 2026-12-22), as `SectionNav`
  * at a page's side: the tabs stay in the panel's second row, right under its title, the groups
- * scroll under them. The one being read is picked as one scrolls, a pick scrolls to its group. Only
- * the picked one shows its name – all of them have no room in a panel; the others are the icons at
- * their groups' names.
+ * scroll under them. The one being read is picked as one scrolls, a pick scrolls to its group. Every
+ * tab shows its name (the user, 2026-12-22); with no room for all of them the row scrolls sideways.
  */
 export function SectionTabs({
   sections,
@@ -38,7 +37,6 @@ export function SectionTabs({
               value: id,
               label: title,
               icon,
-              iconOnly: id !== current.id,
             }))}
             value={current.id}
             onChange={go}

@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -63,6 +63,20 @@ export function SegmentedControl<T extends string>({
   className,
   ...data
 }: SegmentedControlProps<T>) {
+  const list = useRef<HTMLDivElement>(null);
+  // Wider than its room the row scrolls: the picked one stays in sight, also when picked from
+  // elsewhere (`SectionTabs`, by scrolling). Only the row itself moves – `scrollIntoView` would
+  // take the page along.
+  useLayoutEffect(() => {
+    const row = list.current;
+    const picked = row?.querySelector('[data-selected]');
+    if (!row || !picked) return;
+    const room = row.getBoundingClientRect();
+    const tab = picked.getBoundingClientRect();
+    if (tab.left < room.left) row.scrollLeft -= room.left - tab.left;
+    else if (tab.right > room.right) row.scrollLeft += tab.right - room.right;
+  }, [value]);
+
   return (
     <Tabs
       className="contents"
@@ -71,6 +85,7 @@ export function SegmentedControl<T extends string>({
       disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
     >
       <TabsList
+        ref={list}
         // shadcn's line tabs: the picked one underlined (the user, 2026-12-19).
         variant="line"
         aria-label={label}
