@@ -303,8 +303,8 @@ const AHEAD_PX = 600;
  * not swept through the server again.
  */
 const searchedOnServer = new Map<string, number>();
-/** The date and the row's menu, the same width in the head and each row: „17. Dez 26 08:25“. */
-const DATE_COLUMN = 'w-40 shrink-0';
+/** The date and the row's two buttons, the same width in the head and each row: „17. Dez 26 08:25“. */
+const DATE_COLUMN = 'w-44 shrink-0';
 
 /**
  * The columns keep their places, nothing of our own hides one (the user, 2026-12-20): narrower,
@@ -639,11 +639,8 @@ export function MailInbox({
       ) : (
         <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       )}
-      {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
-      <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Datum" sort={byDate} atEnd />
-        <span aria-hidden className="w-7 shrink-0" />
-      </span>
+      {/* As wide as the rows' date and buttons (`DATE_COLUMN`): every name stands over its column. */}
+      <ColumnLabel label="Datum" sort={byDate} className={cn('ml-auto', DATE_COLUMN)} />
     </ListHeader>
   );
   const listedShown = pinnedFirst(
@@ -1284,14 +1281,14 @@ export function MailInbox({
                       <span
                         {...itemControlProps}
                         className={cn(
-                          'relative ml-auto flex items-center justify-end gap-2',
+                          'relative ml-auto flex items-center gap-2',
                           DATE_COLUMN,
                           COLUMNS.date,
                         )}
                       >
                         <span
                           className={cn(
-                            'text-xs whitespace-nowrap tabular-nums',
+                            'mr-auto text-xs whitespace-nowrap tabular-nums',
                             isOpen
                               ? tone
                               : unread

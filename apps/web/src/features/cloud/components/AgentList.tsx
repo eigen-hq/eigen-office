@@ -89,7 +89,7 @@ export const AGENT_COLUMNS = {
   text: 'flex min-w-0 flex-1 items-center text-sm @max-2xl:hidden',
   from: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
   state: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-lg:w-auto',
-  date: 'w-28 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
+  date: 'w-28 shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
 /** At a row's end: its call, its menu, its fold – each in its place, also where one is missing. */
 export function RowEnd({
@@ -321,12 +321,7 @@ export function AgentTableHead({ heads }: { heads: AgentHeads }) {
       <ColumnLabel label="Inhalt" search={heads.column('text')} className={AGENT_COLUMNS.text} />
       <ColumnLabel label="Mit" search={heads.column('from')} className={AGENT_COLUMNS.from} />
       <ColumnLabel label="Status" search={heads.column('state')} className={AGENT_COLUMNS.state} />
-      <ColumnLabel
-        label="Geändert"
-        sort={heads.sortBy('changed')}
-        atEnd
-        className={AGENT_COLUMNS.date}
-      />
+      <ColumnLabel label="Geändert" sort={heads.sortBy('changed')} className={AGENT_COLUMNS.date} />
       <RowEnd />
     </ListHeader>
   );

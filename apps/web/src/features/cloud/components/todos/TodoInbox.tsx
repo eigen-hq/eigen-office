@@ -876,9 +876,8 @@ export function TodoInbox({
       <ColumnLabel label="Projekt" search={typeColumn('project')} className={COLUMNS.project} />
       <ColumnLabel label="Zuständig" search={typeColumn('who')} className={COLUMNS.who} />
       <ColumnLabel label="Fällig" className={COLUMNS.due} />
-      <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Geändert" className="justify-end @max-lg:hidden" />
-        <span aria-hidden className="w-8 shrink-0" />
+      <span className={cn('ml-auto', DATE_COLUMN)}>
+        <ColumnLabel label="Geändert" className="@max-lg:hidden" />
       </span>
     </ListHeader>
   );
@@ -1235,9 +1234,9 @@ function TodoInboxRow({
       </span>
       <span
         {...itemControlProps}
-        className={cn('relative ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}
+        className={cn('relative ml-auto flex items-center gap-2', DATE_COLUMN)}
       >
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
+        <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
           {dateTimeOf(todo.updatedAt)}
         </span>
         <span className="flex w-8 shrink-0 justify-center">

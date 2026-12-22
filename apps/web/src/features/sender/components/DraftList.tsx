@@ -173,9 +173,8 @@ export function DraftList({
           <ColumnLabel label="Text" afterMark className={COLUMNS.text} />
           <ColumnLabel label="Name" className={COLUMNS.name} />
           <ColumnLabel label="Ort" className={COLUMNS.place} />
-          <span className={cn('flex items-center justify-end gap-2', COLUMNS.date)}>
-            <ColumnLabel label="Geändert" atEnd className="@max-lg:hidden" />
-            <span aria-hidden className="w-8 shrink-0" />
+          <span className={COLUMNS.date}>
+            <ColumnLabel label="Geändert" className="@max-lg:hidden" />
           </span>
         </ListHeader>
         {/* Rows as every page's (`pageRowClass`, `pageRowsClass`): what kind it is, what was
@@ -214,11 +213,8 @@ export function DraftList({
               >
                 <DraftArea place={place} />
               </span>
-              <span
-                {...itemControlProps}
-                className={cn('flex items-center justify-end gap-2', COLUMNS.date)}
-              >
-                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
+              <span {...itemControlProps} className={cn('flex items-center gap-2', COLUMNS.date)}>
+                <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
                   {dateTimeOf(draft.at)}
                 </span>
                 <span className="flex w-8 shrink-0 justify-center">{menuOf(key, title)}</span>

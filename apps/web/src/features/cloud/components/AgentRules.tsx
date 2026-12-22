@@ -97,7 +97,7 @@ const RULE_COLUMNS = {
   when: 'flex w-72 min-w-0 items-center text-sm text-muted-foreground @max-4xl:w-40',
   agent: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-2xl:hidden',
   state: 'flex w-24 shrink-0 items-center text-sm text-muted-foreground @max-4xl:hidden',
-  next: 'w-28 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden',
+  next: 'w-28 shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden',
   end: 'flex w-8 shrink-0 justify-center',
 };
 
@@ -145,7 +145,6 @@ export function AgentRules({ shown }: { shown: ReturnType<typeof useAgentRules> 
         <ColumnLabel
           label="Nächstes Mal"
           sort={heads.sortBy('changed')}
-          atEnd
           className={RULE_COLUMNS.next}
         />
         <span className={RULE_COLUMNS.end} />

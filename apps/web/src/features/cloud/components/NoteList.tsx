@@ -99,9 +99,8 @@ export function NoteList({
         <ColumnLabel label="Text" search={column('text')} className={COLUMNS.text} />
         <ColumnLabel label="Ort" search={column('place')} className={COLUMNS.place} />
         <ColumnLabel label="Person" search={column('person')} className={COLUMNS.person} />
-        <span className={cn('flex items-center justify-end gap-2', COLUMNS.date)}>
-          <ColumnLabel label="Geändert" sort={sortBy('changed')} atEnd className="@max-lg:hidden" />
-          <span aria-hidden className="w-8 shrink-0" />
+        <span className={COLUMNS.date}>
+          <ColumnLabel label="Geändert" sort={sortBy('changed')} className="@max-lg:hidden" />
         </span>
       </ListHeader>
       {notes.length === 0 ? (
@@ -162,11 +161,8 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
         <UserAvatar author={note.updatedBy} size="sm" nativeTitle={false} />
         <span className="truncate">{note.updatedBy.name}</span>
       </span>
-      <span
-        {...itemControlProps}
-        className={cn('flex items-center justify-end gap-2', COLUMNS.date)}
-      >
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
+      <span {...itemControlProps} className={cn('flex items-center gap-2', COLUMNS.date)}>
+        <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
           {dateTimeOf(note.updatedAt)}
         </span>
         <span className="flex w-8 shrink-0 justify-center">
