@@ -528,7 +528,7 @@ export function useGlide() {
 const PANEL_FROM = {
   left: '[--panel-x:calc(-100%-0.5rem)] [--panel-y:0rem]',
   bottom: '[--panel-x:0rem] [--panel-y:100%]',
-  sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:calc(100%+0.5rem)] md:[--panel-y:0rem]',
+  sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:100%] md:[--panel-y:0rem]',
 };
 
 /** A panel's time and curve, and those of what gives way to it: they move as one. */
@@ -542,7 +542,7 @@ function usePanelTiming(): CSSProperties {
 
 /**
  * Hereingleiten: a panel coming in from its edge and going back out there, all of it, without a
- * fade: at the right it goes exactly as far as the head's buttons beside it (`panel-beside`), so it
+ * fade: at the right it goes exactly as far as the head's buttons beside it (`mr-panel`), so it
  * pushes them along (the user, 2026-12-22: 40px and a fade beside buttons going 524px looked like
  * two movements). Out there it has no shadow, which would reach back into the window. What moves is
  * how far out it is (`--panel-out`, index.css), not `translate` itself: that one the browser draws

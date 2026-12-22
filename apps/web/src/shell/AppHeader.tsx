@@ -143,9 +143,9 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         // Over what stands close under it (Cloud's path) only while one of its menus or the
         // search's hits are open. The sides are as wide as the wider one (`--header-side`): the
         // middle stays in the middle. A side panel
-        // in Cloud takes the whole height: the header steps aside for it (`panel-beside`), so 16 stay as at
+        // in Cloud takes the whole height: the header steps aside for it (`w-panel`), so 16 stay as at
         // the window's edge.
-        'relative z-10 grid h-[60px] has-[[aria-expanded=true]]:z-30 shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 sm:gap-6 beside-panel:pr-[calc(var(--spacing-panel-beside)+1rem)]',
+        'relative z-10 grid h-[60px] has-[[aria-expanded=true]]:z-30 shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 sm:gap-6 beside-panel:pr-[calc(var(--spacing-panel)+1rem)]',
       )}
     >
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">

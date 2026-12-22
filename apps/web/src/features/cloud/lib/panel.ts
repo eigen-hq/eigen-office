@@ -2,7 +2,7 @@ import { useStepAside } from '@/components/motion';
 
 /**
  * For a page's head, its path and tool rows, the open mail's head: beside a panel
- * (`data-cloud-panel`, as wide as `w-panel` and 8px from the edge) their buttons move left, clear of
+ * (`data-cloud-panel`, as wide as `w-panel`) their buttons move left, clear of
  * it. Nothing else does: the page, its picture and what it shows stay where they are and lie on
  * under the panel's glass (the user, 2026-12-22) – scrolled sideways, what lies there comes out
  * (`useRoomBesidePanel`). From `lg`: on a narrower window no room would be
@@ -10,7 +10,7 @@ import { useStepAside } from '@/components/motion';
  */
 export function useGiveWayToPanel() {
   const { className, style } = useStepAside();
-  return { className: `${className} beside-panel:mr-panel-beside`, style };
+  return { className: `${className} beside-panel:mr-panel`, style };
 }
 
 /**
@@ -22,7 +22,7 @@ export function useGiveWayToPanel() {
 export function useRoomBesidePanel() {
   const { className, style } = useStepAside();
   return {
-    className: `${className} pointer-events-none absolute top-0 left-full h-px w-0 beside-panel:w-[calc(var(--spacing-panel-beside)+1rem)]`,
+    className: `${className} pointer-events-none absolute top-0 left-full h-px w-0 beside-panel:w-[calc(var(--spacing-panel)+1rem)]`,
     style,
   };
 }

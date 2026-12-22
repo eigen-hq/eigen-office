@@ -12,11 +12,10 @@
 @custom-variant data-focus-visible (&[data-focus-visible]:not([data-ring-off]));
 
 /* The side panels' width (`SidePanel`): 30% of the window, at least twice the
-   side bar's (`w-64`), at most four times, never past the window; `beside`: what a page's head gives way
-   by, the panel and its 8px from the edge (the user, 2026-12-22). */
+   side bar's (`w-64`), at most four times, never past the window – and what a page's head gives way
+   by: the panel stands at the window's edge (the user, 2026-12-22). */
 @theme {
-  --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw - 1rem);
-  --spacing-panel-beside: calc(var(--spacing-panel) + 0.5rem);
+  --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
 }
 
 /* In a page's head (`CloudPage`, `PAGE_HEADER`) and a side panel's: there shadcn's ghost button and

@@ -1150,9 +1150,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   room right of `CloudPage`'s content, out of the flow – nothing gets narrower), from over any scroller in it;
   `CalendarStrip` takes the wheel itself and moves the page first, then turns the days.
   The panel's width is `w-panel`: 30% of the window, 32–64rem. No opacity
-  transition on what a panel stands in: under a fading parent `backdrop-filter` only shows at the end. Its
-  corners are `rounded-2xl` (the user, 2026-12-22; cards and dialogs `rounded-xl`) and so are the page's picture's – it lies right over
-  that one's corner: change both together.
+  transition on what a panel stands in: under a fading parent `backdrop-filter` only shows at the end. It
+  stands flush with the window's right edge and its whole height, `rounded-2xl` only at the left (the user,
+  2026-12-22), its first row 8px down (`pt-2`), level with the page's.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
   „Einstellungen“ too (`PreferencesPanel`): code and answers are fetched as the side bar comes, and it waits for
   them (`MenuPanel loading`). No `React.lazy` in a panel: it shows nothing at first even once fetched, so the panel

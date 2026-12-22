@@ -5,8 +5,8 @@ import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
 /**
- * Side panel over the page (a file's details, a call, cropping a picture): a card at the right edge
- * from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
+ * Side panel over the page (a file's details, a call, cropping a picture): at the right edge, as high
+ * as the window, from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
  * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out.
  * At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
  */
@@ -18,7 +18,7 @@ export function SidePanel({
   ...props
 }: ComponentPropsWithRef<'aside'> & {
   /**
-   * `left`: the same card at the left edge, at every width (a menu that slides in). `bottom`: the
+   * `left`: a card at the left edge, at every width (a menu that slides in). `bottom`: the
    * phone's sheet at every width, half as high (centred, at most 720 px) – where the page needs its
    * whole width and the upper half stays the page's.
    */
@@ -50,10 +50,10 @@ export function SidePanel({
             : cn(
                 // Phone: bottom sheet.
                 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl',
-                // Tablet and up: a card at the right edge (`w-panel`), 8px
-                // from the window all round, as the side bar on the left; its left edge where the
-                // page's head gives way (`mr-panel-beside`).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-panel md:rounded-2xl',
+                // Tablet and up: flush with the window's right edge and its whole height, round only
+                // at the left (the user, 2026-12-22); as wide as the page's head gives way
+                // (`mr-panel`). Its first row 8px down, level with the page's.
+                'md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-panel md:rounded-l-2xl md:rounded-r-none md:pt-2',
               ),
         slide.className,
         className,
