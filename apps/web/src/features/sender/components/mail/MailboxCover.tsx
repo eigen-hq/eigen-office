@@ -6,11 +6,11 @@ import { useMailboxCovers, useSetMailboxCover } from '@/lib/api';
 import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** Where one picked none (and on „Alle“): the clouds of the hour (the user, 2026-12-20). */
+/** Where one picked none (and on „Alle“): the pencil (the user, 2026-12-22). */
 export const DEFAULT_COVER: MailboxCover = {
-  url: '/covers/wolken-tag-abend-hell.webp',
+  url: '/covers/stift-tag-abend-hell.webp',
   dark: null,
-  preset: 'wolken-tag',
+  preset: 'stift-tag',
 };
 
 /** The mailbox's own picture, if one was picked – `null`: none, or „Alle“. */

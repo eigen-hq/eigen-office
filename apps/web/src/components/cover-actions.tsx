@@ -11,10 +11,11 @@ import { bannerUrl } from '@/lib/cover-banner';
  * long as the head, in the light of the hour – morning to night, light and dark (`bannerUrl`).
  * First the posters – one colour, its grain, one long thing in the middle –, then the art styles;
  * none looks like a photograph (the user, 2026-12-22). Those no longer offered (Wolken, Berge,
- * Meer, Gräser, Aquarell, Regen, Seide, the fixed colourings) still show where one picked them.
+ * Meer, Gräser, Aquarell, Regen, Seide, Holzschnitt, Papierschnitt, the fixed colourings) still
+ * show where one picked them.
  * Kept by name (`MailboxCover.preset`), not as an upload.
  */
-const BANNERS: { preset: string; label: string; divider?: boolean }[] = [
+const BANNERS: { preset: string; label: string }[] = [
   { preset: 'concorde-tag', label: 'Concorde' },
   { preset: 'zeppelin-tag', label: 'Zeppelin' },
   { preset: 'rakete-tag', label: 'Rakete' },
@@ -27,12 +28,10 @@ const BANNERS: { preset: string; label: string; divider?: boolean }[] = [
   { preset: 'dackel-tag', label: 'Dackel' },
   { preset: 'stift-tag', label: 'Bleistift' },
   { preset: 'bruecke-tag', label: 'Hängebrücke' },
-  { preset: 'stern-tag', label: 'Sternenhimmel', divider: true },
+  { preset: 'stern-tag', label: 'Sternenhimmel' },
   { preset: 'mohn-tag', label: 'Mohnfeld' },
   { preset: 'seerosen-tag', label: 'Seerosen' },
-  { preset: 'welle-tag', label: 'Holzschnitt' },
   { preset: 'tusche-tag', label: 'Tusche' },
-  { preset: 'papier-tag', label: 'Papierschnitt' },
   { preset: 'blatt-tag', label: 'Scherenschnitt' },
   { preset: 'glas-tag', label: 'Buntglas' },
   { preset: 'riso-tag', label: 'Risografie' },
@@ -93,7 +92,6 @@ export function useCoverActions(
           ...BANNERS.map((banner) => ({
             label: banner.label,
             key: banner.preset,
-            divider: banner.divider,
             icon: <BannerPreview preset={banner.preset} />,
             // Going through them by keys or pointer shows each over the head at once (the user,
             // 2026-12-20); leaving them, the picture one has.
