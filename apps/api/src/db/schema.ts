@@ -2567,7 +2567,7 @@ export const senderReactions = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    /** The emoji itself (`isEmoji`). */
+    /** The emoji itself (`isEmoji`), or one of the workspace's own as `:name:`. */
     kind: text('kind').notNull(),
     createdAt: createdAt(),
   },
@@ -3516,6 +3516,24 @@ export const calendarFeeds = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
+);
+
+/**
+ * A workspace's own emoji (migration 0227), written `:name:` in messages and as a reaction; the
+ * picture a PNG we drew (`services/workspace-emoji.ts`).
+ */
+export const workspaceEmoji = pgTable(
+  'workspace_emoji',
+  {
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    key: text('key').notNull(),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.name] })],
 );
 
 /**

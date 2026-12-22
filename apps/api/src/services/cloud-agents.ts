@@ -591,7 +591,10 @@ const SENDER_TOOLS: Anthropic.Beta.BetaTool[] = [
       type: 'object',
       properties: {
         message: { type: 'string' },
-        reaction: { type: ['string', 'null'], description: 'A single emoji, e.g. 👍' },
+        reaction: {
+          type: ['string', 'null'],
+          description: "A single emoji, e.g. 👍, or one of the workspace's own as :name:",
+        },
       },
       required: ['message', 'reaction'],
     },

@@ -29,6 +29,7 @@ import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
 import { userPicturesRoutes } from './routes/user-pictures';
+import { workspaceEmojiRoutes } from './routes/workspace-emoji';
 import { workspacesRoutes } from './routes/workspaces';
 import { foldersRoutes } from './routes/folders';
 import { cloudRoutes } from './routes/cloud';
@@ -132,6 +133,7 @@ export function createApp(appDeps: AppDeps) {
   const api = new Hono()
     .route('/', meRoutes(deps))
     .route('/', userPicturesRoutes(deps))
+    .route('/', workspaceEmojiRoutes(deps))
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))

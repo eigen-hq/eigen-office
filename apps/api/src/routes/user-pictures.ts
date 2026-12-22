@@ -22,13 +22,14 @@ import {
 
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
-const sized = bodyLimit({
+/** A picture sent as a form: no larger than one may be. */
+export const sizedPicture = bodyLimit({
   maxSize: MAX_PICTURE_BYTES + MULTIPART_OVERHEAD_BYTES,
   onError: (c) => c.json(fileTooLarge(MAX_PICTURE_BYTES).toBody(), 413),
 });
 
 /** The picture in the form's field `file`, and the form. */
-async function sentPicture(c: Context) {
+export async function sentPicture(c: Context) {
   const body = await c.req.parseBody().catch(() => {
     throw badRequest('Das Bild konnte nicht gelesen werden.');
   });
@@ -58,7 +59,7 @@ export function userPicturesRoutes(deps: AppDeps) {
         requireOwner(c.var.viewer);
         return c.json<MePicture>(await mePicture(deps, c.var.viewer.author.id));
       })
-      .put('/me/picture', viewer, sized, async (c) => {
+      .put('/me/picture', viewer, sizedPicture, async (c) => {
         requireOwner(c.var.viewer);
         assertWithinLimit(
           c,
@@ -75,7 +76,7 @@ export function userPicturesRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       /** A portrait made from the photo in `file` after the wish in `wish` – a JPEG, not yet kept. */
-      .post('/me/picture/professional', viewer, sized, async (c) => {
+      .post('/me/picture/professional', viewer, sizedPicture, async (c) => {
         requireOwner(c.var.viewer);
         const userId = c.var.viewer.author.id;
         // The photo is decoded whole as an upload is: one budget for both. Asked first – a hit
@@ -98,7 +99,7 @@ export function userPicturesRoutes(deps: AppDeps) {
           'Cache-Control': 'no-store',
         });
       })
-      .put('/cloud/agents/:agentId/picture', viewer, sized, async (c) => {
+      .put('/cloud/agents/:agentId/picture', viewer, sizedPicture, async (c) => {
         requireOwner(c.var.viewer);
         const userId = c.var.viewer.author.id;
         assertWithinLimit(

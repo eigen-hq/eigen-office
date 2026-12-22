@@ -6,7 +6,7 @@ import {
   randomBytes,
 } from 'node:crypto';
 import { createServer, type AddressInfo } from 'node:net';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { ImapFlow } from 'imapflow';
 import { createTransport } from 'nodemailer';
 import type Anthropic from '@anthropic-ai/sdk';
@@ -53,6 +53,9 @@ import {
   mailThreadKind,
   mentionsIn,
   type Viewer,
+  emojiNameOf,
+  ownEmojiPattern,
+  type WorkspaceEmoji,
 } from '@slider/shared';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import {
@@ -5435,6 +5438,54 @@ describe('Sender – the workspace’s messages', () => {
           .status,
         kind,
       ).toBe(400);
+
+    // The workspace's own emoji: a member adds a picture under a name, drawn small with its
+    // see-through parts; `:name:` reacts, unknown ones not. Whoever added it (or an admin) deletes
+    // it, the reactions made with it go; who is not in the workspace sees none.
+    const emojiAt = `/workspaces/${ctx.workspaceId}/emoji`;
+    const addEmoji = async (name: string, cookie: string, bytes?: Uint8Array) => {
+      const body = new FormData();
+      const picture = bytes ?? new Uint8Array(await createCanvas(40, 20).encode('png'));
+      body.append('file', new File([picture.slice()], 'a.png'));
+      const path = `/api${emojiAt}/${encodeURIComponent(name)}`;
+      return (await ctx.request(path, { method: 'PUT', body, cookie })).status;
+    };
+    expect(await addEmoji('grün-licht', ben.cookie)).toBe(204);
+    expect(await addEmoji('grün-licht', anna.cookie)).toBe(400);
+    expect(await addEmoji('Groß', ben.cookie)).toBe(400);
+    expect(await addEmoji('notiz', ben.cookie, new TextEncoder().encode('kein Bild'))).toBe(400);
+    expect(await addEmoji('vera', vera.cookie)).toBe(403);
+    const emojiOf = (cookie: string) =>
+      ok<WorkspaceEmoji[]>(send('GET', emojiAt, undefined, cookie));
+    const [annasView] = await emojiOf(anna.cookie);
+    expect(annasView).toMatchObject({ name: 'grün-licht', by: 'Ben Krüger', canDelete: false });
+    expect((await emojiOf(ben.cookie))[0]?.canDelete).toBe(true);
+    const servedEmoji = await ctx.request(annasView!.url, { cookie: anna.cookie });
+    expect(servedEmoji.headers.get('content-type')).toBe('image/png');
+    const drawnEmoji = await loadImage(new Uint8Array(await servedEmoji.arrayBuffer()));
+    expect([drawnEmoji.width, drawnEmoji.height]).toEqual([128, 128]);
+    const ownKind = async (kind: string) =>
+      (await send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind }, ben.cookie)).status;
+    expect(await ownKind(':gibts-nicht:')).toBe(400);
+    expect(await ownKind(':grün-licht:')).toBe(200);
+    const emojiGone = (cookie: string) =>
+      send('DELETE', `${emojiAt}/${encodeURIComponent('grün-licht')}`, undefined, cookie);
+    expect((await emojiGone(anna.cookie)).status).toBe(403);
+    expect((await emojiGone(ben.cookie)).status).toBe(204);
+    expect(await emojiOf(ben.cookie)).toEqual([]);
+    expect(
+      (await page(pushChat.id, anna.cookie)).messages.find((each) => each.id === reactMsg.id)
+        ?.reactions,
+    ).toEqual([{ kind: '❤️', author: expect.objectContaining({ id: anna.user.id }) }]);
+    expect(
+      ['Ja :party: https://a.de/x:ok:y 10:30:15 :a::b-1:', ':xx::yy:'].map((text) =>
+        [...text.matchAll(ownEmojiPattern())].map((match) => match[1]),
+      ),
+    ).toEqual([
+      ['party', 'ok', 'b-1'],
+      ['xx', 'yy'],
+    ]);
+    expect(emojiNameOf('Grünes Licht (2).PNG')).toBe('grünes-licht-2-png');
 
     // „Anpinnen“: above the conversation for everyone in it, whoever may write pins and lets go;
     // deleted, it is no longer there.

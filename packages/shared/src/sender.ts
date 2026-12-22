@@ -172,7 +172,7 @@ export interface SenderHome {
 
 /** Someone's emoji on a message. */
 export interface SenderReaction {
-  /** The emoji itself ({@link isEmoji}). */
+  /** The emoji itself ({@link isEmoji}), or one of the workspace's own as `:name:`. */
   kind: string;
   author: AccountAuthor;
 }
@@ -285,6 +285,8 @@ export type SenderEvent =
   /** The workspace's AI works on an answer here (`on`) or stopped (answered, failed). */
   | { type: 'thinking'; channelId: string; on: boolean }
   | { type: 'channels' }
+  /** The workspace's own emoji changed: fetched anew. */
+  | { type: 'emoji' }
   | { type: 'agent'; agentId: string }
   /** Mail conversations changed (a mail came, one was read): the list is fetched anew. */
   | { type: 'mail'; threadId: string | null }
@@ -444,8 +446,51 @@ export function emojiCount(text: string): number {
   return parts.every(isEmoji) ? parts.length : 0;
 }
 
+/*
+ * The workspace's own emoji: pictures its members add, written `:name:` – in a message's text and
+ * as a reaction. Without one of that name (deleted) the words stand as written.
+ */
+
+/** One of the workspace's own emoji. */
+export interface WorkspaceEmoji {
+  name: string;
+  /** A link that runs out after hours: the list is asked again before. */
+  url: string;
+  /** Who added it; `null`: the account is gone. */
+  by: string | null;
+  /** The caller may delete it: their own, or as admin. */
+  canDelete: boolean;
+}
+
+export const MAX_WORKSPACE_EMOJI = 200;
+export const MAX_EMOJI_NAME = 32;
+const EMOJI_NAME = '(?=[0-9-]*\\p{Ll})[\\p{Ll}0-9-]{2,32}';
+
+/** Small letters, digits and „-“, at least one letter (`10:30:15` holds none). */
+export const isEmojiName = (name: string): boolean => new RegExp(`^${EMOJI_NAME}$`, 'u').test(name);
+
+/** What someone typed (or a file's name) as an emoji's name – maybe still too short. */
+export const emojiNameOf = (typed: string): string =>
+  typed
+    .normalize('NFC')
+    .toLocaleLowerCase('de')
+    .replace(/[^\p{Ll}0-9]+/gu, '-')
+    .slice(0, MAX_EMOJI_NAME)
+    .replace(/^-+|-+$/g, '');
+
+/** `:name:` in a text, the name as its group – only a known name is one of the workspace's own. */
+export const ownEmojiPattern = (): RegExp => new RegExp(`:(${EMOJI_NAME}):`, 'gu');
+
+/** The name in a reaction that is one of the workspace's own (`:name:`), else `null`. */
+export function ownEmojiName(kind: string): string | null {
+  const name = kind.length > 2 && kind.startsWith(':') && kind.endsWith(':') && kind.slice(1, -1);
+  return name && isEmojiName(name) ? name : null;
+}
+
 /** One's reaction on a message, any emoji, or none (`null`): another replaces it. */
-export const senderReactionSchema = z.string().refine(isEmoji, 'Das ist kein Emoji.');
+export const senderReactionSchema = z
+  .string()
+  .refine((kind) => isEmoji(kind) || ownEmojiName(kind) !== null, 'Das ist kein Emoji.');
 export const senderReactSchema = z.object({ kind: senderReactionSchema.nullable() });
 
 /** „Anpinnen“ / „Lösen“ on a message. */

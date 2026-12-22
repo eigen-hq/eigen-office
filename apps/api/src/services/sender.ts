@@ -21,6 +21,7 @@ import {
   channelName,
   mentionsAll,
   mentionsIn,
+  ownEmojiName,
   CONVERSATION_AGENT_TAG,
   agentsTagged,
   callableHere,
@@ -58,6 +59,7 @@ import {
   senderMessages,
   senderReactions,
   users,
+  workspaceEmoji,
   workspaceMembers,
   workspaces,
   type CloudAgentRow,
@@ -2175,8 +2177,8 @@ export async function pinMessage(
 }
 
 /**
- * A reaction of the caller on a message (any emoji), or none (`null`) – one each, another
- * replaces it. Who may write in the conversation; everyone there sees it at once.
+ * A reaction of the caller on a message (any emoji, the workspace's own too), or none (`null`) –
+ * one each, another replaces it. Who may write in the conversation; everyone there sees it at once.
  */
 export async function reactToMessage(
   deps: AppDeps,
@@ -2185,6 +2187,14 @@ export async function reactToMessage(
   kind: string | null,
 ): Promise<SenderMessage> {
   const { message, row } = await messageToMark(deps, userId, messageId);
+  const own = kind && ownEmojiName(kind);
+  if (own) {
+    const [there] = await deps.db
+      .select({ name: workspaceEmoji.name })
+      .from(workspaceEmoji)
+      .where(and(eq(workspaceEmoji.workspaceId, row.workspaceId), eq(workspaceEmoji.name, own)));
+    if (!there) throw badRequest('Dieses Emoji gibt es hier nicht (mehr).');
+  }
   if (kind) {
     await deps.db
       .insert(senderReactions)
