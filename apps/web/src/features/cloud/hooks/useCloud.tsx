@@ -25,6 +25,7 @@ import {
   type CloudNode,
   type Workspace,
 } from '@slider/shared';
+import { APP_NAMES } from '@/lib/apps';
 import {
   useCloudHome,
   useCopyCloudNodes,
@@ -865,7 +866,7 @@ export function CloudProvider({
             icon: <CloudIcon />,
             onSelect: () =>
               void here.free?.(workspace.id, first.id).then((freed) => {
-                if (freed) showToast(`${first.name} liegt nur noch in der Cloud`);
+                if (freed) showToast(`${first.name} liegt nur noch in ${APP_NAMES.cloud}`);
                 else
                   showToast(
                     'Die Datei wird gerade verwendet und bleibt auf dem Computer',

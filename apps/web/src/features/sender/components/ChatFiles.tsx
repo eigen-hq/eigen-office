@@ -10,6 +10,7 @@ import {
 } from '@slider/shared';
 import { attachmentUrl, useChatFiles, usePlaceChatFile } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
+import { APP_NAMES } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
@@ -130,7 +131,7 @@ export function ChatFiles({
           const actions: MenuAction[] = pointed
             ? [
                 {
-                  label: 'In Cloud öffnen',
+                  label: `In ${APP_NAMES.cloud} öffnen`,
                   icon: <ArrowSquareOutIcon />,
                   onSelect: () => window.open(routes.inCloud(open)),
                 },
@@ -139,7 +140,7 @@ export function ChatFiles({
                 ...(one.node
                   ? [
                       {
-                        label: 'In Cloud öffnen',
+                        label: `In ${APP_NAMES.cloud} öffnen`,
                         icon: <ArrowSquareOutIcon />,
                         onSelect: () =>
                           window.open(routes.inCloud(routes.cloudFile(workspaceId, one.node!.id))),
@@ -149,7 +150,7 @@ export function ChatFiles({
                 ...(channelId
                   ? [
                       {
-                        label: one.node ? 'Verschieben …' : 'In Cloud ablegen …',
+                        label: one.node ? 'Verschieben …' : `In ${APP_NAMES.cloud} ablegen …`,
                         icon: <FolderUserIcon />,
                         onSelect: () => setPicking(one),
                       } satisfies MenuAction,
@@ -222,7 +223,7 @@ export function ChatFiles({
                         <span aria-hidden>|</span>
                         <Link
                           to={routes.cloudFile(workspaceId, one.node.id)}
-                          title={`In Cloud: ${one.node.place}`}
+                          title={`In ${APP_NAMES.cloud}: ${one.node.place}`}
                           className="truncate"
                         >
                           {one.node.place}

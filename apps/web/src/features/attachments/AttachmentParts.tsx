@@ -16,6 +16,7 @@ import { attachmentUrl } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
+import { APP_NAMES } from '@/lib/apps';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { PageStrip } from '@/components/page-strip';
@@ -27,13 +28,7 @@ import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
-import {
-  FilesIcon,
-  FolderIcon,
-  ImageIcon,
-  PaperclipIcon,
-  XIcon,
-} from '@phosphor-icons/react';
+import { FilesIcon, FolderIcon, ImageIcon, PaperclipIcon, XIcon } from '@phosphor-icons/react';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
@@ -142,7 +137,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
                   <ChipIcon className="relative size-3 shrink-0" />
                   <span
                     className="relative truncate"
-                    title={pointed ? `${one.name} – aus Cloud` : one.name}
+                    title={pointed ? `${one.name} – aus ${APP_NAMES.cloud}` : one.name}
                   >
                     {one.name}
                   </span>
@@ -221,7 +216,7 @@ export function SentAttachments({
         <Badge
           variant="secondary"
           className="max-w-full min-w-0 shrink"
-          title={inCloud ? `${one.name} in Cloud öffnen` : `${one.name} laden`}
+          title={inCloud ? `${one.name} in ${APP_NAMES.cloud} öffnen` : `${one.name} laden`}
           render={(props) =>
             inCloud ? (
               <Link to={referenceRoute(workspace.id, one)} {...props} />

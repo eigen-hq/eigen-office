@@ -24,7 +24,7 @@ export function ExportDataSection() {
         <CardTitle role="heading" aria-level={2}>
           Deine Daten
         </CardTitle>
-        <CardDescription>{`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Dateien in der Cloud, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}</CardDescription>
+        <CardDescription>{`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Dateien, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}</CardDescription>
         <CardAction>
           <DownloadLink href={ACCOUNT_EXPORT_URL} label="Daten herunterladen" />
         </CardAction>
