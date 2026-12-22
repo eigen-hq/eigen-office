@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
   createAppTokenInputSchema,
   MAX_APP_NAME,
@@ -18,33 +18,13 @@ import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
-import { Spinner } from '@/components/ui/spinner';
-import { Empty } from '@/components/ui/empty';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardAction,
-  CardContent,
-} from '@/components/ui/card';
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-  ItemSeparator,
-} from '@/components/ui/item';
+import { SettingGroup, SettingHint, SettingRow, SettingValue } from '@/components/setting-rows';
 import {
   CheckCircleIcon,
   CopyIcon,
   KeyIcon,
-  LinkSimpleIcon,
   SparkleIcon,
   TrashIcon,
   XIcon,
@@ -86,7 +66,6 @@ function CopyField({
         />
       </InputGroup>
       <Button
-        size="lg"
         variant="outline"
         aria-label={`${label}: ${COPY_LABELS[state]}`}
         onPress={() => void copy(value)}
@@ -106,89 +85,74 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
   const data = connections.data;
 
   return (
-    <Card id="ki-apps" role="region" aria-label="KI-Apps" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          KI-Apps
-        </CardTitle>
-        <CardDescription>
-          Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und
-          löschen Dateien und Dokumente, teilen sie und ändern, wer sie sehen darf. Sie verbinden
-          sich über MCP.
-        </CardDescription>
-        <CardAction>
-          <Button variant="outline" onPress={() => setCreating(true)}>
-            Token erstellen
-            <KeyIcon data-icon="inline-end" />
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        {connections.isPending ? (
-          <Empty aria-busy>
-            <Spinner />
-          </Empty>
-        ) : connections.isError ? (
-          <FieldError>{connections.error.message}</FieldError>
-        ) : (
+    <SettingGroup id="ki-apps" title="KI-Apps">
+      <SettingHint>
+        Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen
+        Dateien und Dokumente, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über
+        MCP.
+      </SettingHint>
+      {connections.isError ? (
+        <FieldError>{connections.error.message}</FieldError>
+      ) : (
+        data && (
           <>
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xs text-muted-foreground">Adresse für KI-Apps</h3>
-              <CopyField label="MCP-Adresse" icon={LinkSimpleIcon} value={data!.mcpUrl} />
-              <McpSteps mcpUrl={data!.mcpUrl} oauth={data!.oauth} />
-            </div>
-
+            <SettingRow label="Adresse">
+              <div className="w-3/4">
+                <CopyField label="MCP-Adresse" value={data.mcpUrl} />
+              </div>
+            </SettingRow>
+            <McpSteps mcpUrl={data.mcpUrl} oauth={data.oauth} />
+            <SettingRow label="Token" hint="Für Apps, die sich nicht selbst anmelden.">
+              <Button variant="outline" onPress={() => setCreating(true)}>
+                <KeyIcon data-icon="inline-start" />
+                Token erstellen
+              </Button>
+            </SettingRow>
             {created && (
               <CreatedToken
                 created={created}
-                mcpUrl={data!.mcpUrl}
+                mcpUrl={data.mcpUrl}
                 onDismiss={() => setCreated(null)}
               />
             )}
-
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xs text-muted-foreground">Verbunden</h3>
-              {data!.connections.length === 0 ? (
-                <Alert>
-                  <AlertDescription>Noch keine KI-App verbunden.</AlertDescription>
-                </Alert>
-              ) : (
-                <ItemGroup>
-                  {data!.connections.map((connection, index) => (
-                    <Fragment key={connection.id}>
-                      {index > 0 && <ItemSeparator />}
-                      <ConnectionRow
-                        connection={connection}
-                        onRemove={() => setRemoving(connection)}
-                      />
-                    </Fragment>
-                  ))}
-                </ItemGroup>
-              )}
-            </div>
+            {data.connections.length === 0 ? (
+              <SettingRow label="Verbunden">
+                <SettingValue>Noch keine KI-App</SettingValue>
+              </SettingRow>
+            ) : (
+              <div role="list" aria-label="Verbunden" className="flex flex-col gap-1">
+                {data.connections.map((connection) => (
+                  <ConnectionRow
+                    key={connection.id}
+                    connection={connection}
+                    onRemove={() => setRemoving(connection)}
+                  />
+                ))}
+              </div>
+            )}
           </>
-        )}
-        {creating && (
-          <CreateTokenDialog
-            onClose={() => setCreating(false)}
-            onCreated={(token) => {
-              setCreating(false);
-              setCreated(token);
-            }}
-          />
-        )}
-        {removing && (
-          <RemoveDialog
-            connection={removing}
-            onClose={() => setRemoving(null)}
-            onNotify={onNotify}
-            onRemoved={() => {
-              if (created?.connection.id === removing.id) setCreated(null);
-            }}
-          />
-        )}
-      </CardContent>
-    </Card>
+        )
+      )}
+      {creating && (
+        <CreateTokenDialog
+          onClose={() => setCreating(false)}
+          onCreated={(token) => {
+            setCreating(false);
+            setCreated(token);
+          }}
+        />
+      )}
+      {removing && (
+        <RemoveDialog
+          connection={removing}
+          onClose={() => setRemoving(null)}
+          onNotify={onNotify}
+          onRemoved={() => {
+            if (created?.connection.id === removing.id) setCreated(null);
+          }}
+        />
+      )}
+    </SettingGroup>
   );
 }
 
@@ -197,13 +161,13 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
  */
 function McpSteps({ mcpUrl, oauth }: { mcpUrl: string; oauth: boolean }) {
   return (
-    <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground">
+    <ul className="flex list-disc flex-col gap-1 pl-5 text-sm wrap-anywhere text-muted-foreground">
       {oauth ? (
         <>
           <li>
             <strong className="font-medium text-foreground">Claude und ChatGPT:</strong> in den
             Einstellungen unter „Konnektoren“ einen eigenen Konnektor mit dieser Adresse hinzufügen.
-            {PRODUCT_NAME} fragt dann, ob die App darf.
+            {` ${PRODUCT_NAME} fragt dann, ob die App darf.`}
           </li>
           <li>
             <strong className="font-medium text-foreground">Claude Code:</strong>{' '}
@@ -232,44 +196,35 @@ function ConnectionRow({
   onRemove: () => void;
 }) {
   return (
-    <Item role="listitem" size="sm" className="flex-nowrap">
-      <ItemMedia variant="icon">
-        {connection.kind === 'token' ? <KeyIcon /> : <SparkleIcon />}
-      </ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle className="max-w-full min-w-0">
-          <span className="truncate">{connection.name}</span>
-          <Badge variant="secondary">{connection.workspaceName ?? 'Alle Workspaces'}</Badge>
-        </ItemTitle>
-        <ItemDescription className="line-clamp-none truncate">
+    <div role="listitem">
+      <SettingRow
+        words={connection.name}
+        hint={`${connection.kind === 'token' ? 'Token erstellt' : 'Verbunden'}: ${formatDateTime(connection.createdAt)}`}
+        label={
           <>
-            {connection.kind === 'token' ? 'Token erstellt' : 'Verbunden'}{' '}
-            <span title={formatDateTime(connection.createdAt)}>
-              {formatRelativeTime(connection.createdAt)}
-            </span>
-            {' | '}
-            {connection.lastUsedAt ? (
-              <>
-                Zuletzt verwendet{' '}
-                <span title={formatDateTime(connection.lastUsedAt)}>
-                  {formatRelativeTime(connection.lastUsedAt)}
-                </span>
-              </>
-            ) : (
-              'Noch nie verwendet'
-            )}
+            {connection.kind === 'token' ? <KeyIcon /> : <SparkleIcon />}
+            <span className="truncate">{connection.name}</span>
+            <Badge variant="secondary">{connection.workspaceName ?? 'Alle Workspaces'}</Badge>
           </>
-        </ItemDescription>
-      </ItemContent>
-      <ItemActions>
+        }
+      >
+        <SettingValue>
+          {connection.lastUsedAt ? (
+            <span title={formatDateTime(connection.lastUsedAt)}>
+              Zuletzt {formatRelativeTime(connection.lastUsedAt)}
+            </span>
+          ) : (
+            'Noch nie verwendet'
+          )}
+        </SettingValue>
         <ActionMenu
           label={`Aktionen für „${connection.name}“`}
           actions={[
             { label: 'Entfernen', icon: <TrashIcon />, tone: 'danger', onSelect: onRemove },
           ]}
         />
-      </ItemActions>
-    </Item>
+      </SettingRow>
+    </div>
   );
 }
 

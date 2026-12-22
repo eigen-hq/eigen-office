@@ -19,7 +19,7 @@ export function SectionTabs({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const shown = useShownSections(sections);
+  const shown = useShownSections(sections, box);
   const { active, go } = useActiveSection(
     shown.map((section) => section.id),
     box,

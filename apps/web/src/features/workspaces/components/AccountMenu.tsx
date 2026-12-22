@@ -4,23 +4,27 @@ import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
-import { useMe, useStartCloudSignIn } from '@/lib/api';
+import { useAppConnections, useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MenuPanel } from '@/components/menu-panel';
 import { FieldError } from '@/components/ui/field';
+import { awaited, usePanelContent } from '@/hooks/use-panel-content';
 import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
-import { GearSixIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react';
+import { GearSixIcon, SignOutIcon } from '@phosphor-icons/react';
+
+const load = () =>
+  import('@/features/account/components/AccountTabs').then((module) => module.AccountTabs);
 
 /**
- * The account's panel behind one's picture: who is signed in, „Konto & Anmeldung“, at the foot
- * signing out – no more (the user, 2026-12-22): the theme and the notifications are the settings'.
- * In the header (phones, the settings' own pages), where no settings button stands beside it, also
- * „Einstellungen“. No „Papierkorb“: it stands where the deleted things lay (the user,
- * 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
+ * The account's panel behind one's picture: who is signed in and all of „Konto & Anmeldung“ in it, as
+ * „Einstellungen“ in theirs (the user, 2026-12-22), at the foot signing out – the theme and the
+ * notifications are the settings'. In the header (phones, the settings' own pages), where no settings
+ * button stands beside it, also „Einstellungen“. No „Papierkorb“: it stands where the deleted things
+ * lay (the user, 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
  * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
  * any left unsent would go with it, so it asks first.
  */
@@ -81,7 +85,14 @@ export function AccountPanel({
     busy: signingOut,
     logoutFailed,
   } = useSignOut();
-  const startCloud = useStartCloudSignIn();
+  const picture = useMePicture(open);
+  const linked = useLinkedMailAccounts(open);
+  const apps = useAppConnections(open);
+  const { Content, panel } = usePanelContent(
+    open,
+    load,
+    !awaited(picture) && !awaited(linked) && !awaited(apps),
+  );
   const navigate = useNavigate();
   // On another account than this browser was on before: said once, whoever changed it.
   const email = me?.user?.email;
@@ -90,11 +101,12 @@ export function AccountPanel({
   }, [email]);
   const user = me?.user;
   if (!user) return null;
+  const trouble = desktop && cloudAccount ? syncTrouble(cloud.data?.sync ?? null) : null;
 
   return (
     <>
       <MenuPanel
-        open={open}
+        {...panel}
         onClose={close}
         mark={<UserAvatar author={me.viewer.author} nativeTitle={false} />}
         title={cloudAccount?.name ?? user.name}
@@ -106,97 +118,46 @@ export function AccountPanel({
               : 'Nicht angemeldet'
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-          {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
-          <Menu
-            className="outline-hidden"
-            aria-label="Konto"
-            onAction={(key) => {
-              close();
-              if (key === 'account') void navigate(routes.account());
-              else if (key === 'preferences') void navigate(routes.preferences());
-            }}
-          >
-            <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
-              <UserIcon />
-              Konto & Anmeldung
-            </DropdownMenuItem>
-            {!row && (
-              <DropdownMenuItem id="preferences" textValue="Einstellungen">
-                <GearSixIcon />
-                Einstellungen
-              </DropdownMenuItem>
+        {Content && <Content />}
+        {/* Signing out stands at the panel's foot (the user, 2026-12-16). In the app signed out,
+            „Anmelden“ is among the rows. */}
+        {(!row || !desktop || cloudAccount) && (
+          <div className="flex shrink-0 flex-col px-2 pb-2">
+            <DropdownMenuSeparator />
+            {trouble && (
+              <p className="px-3 pt-0.5 pb-1.5 text-xs text-muted-foreground">{trouble}</p>
             )}
-          </Menu>
-          {/* Signing out stands at the panel's foot (the user, 2026-12-16). */}
-          <div className="mt-auto pt-2">
-            {desktop && (
-              <>
-                <DropdownMenuSeparator />
-                {cloudAccount ? (
-                  <>
-                    {syncTrouble(cloud.data?.sync ?? null) && (
-                      <p className="px-3 pt-0.5 pb-1.5 text-xs text-muted-foreground">
-                        {syncTrouble(cloud.data?.sync ?? null)}
-                      </p>
-                    )}
-                    <Menu
-                      className="outline-hidden"
-                      aria-label="Abmelden"
-                      onAction={() => {
-                        close();
-                        askCloudSignOut();
-                      }}
-                    >
-                      <DropdownMenuItem id="out" textValue="Abmelden">
-                        <SignOutIcon />
-                        Abmelden
-                      </DropdownMenuItem>
-                    </Menu>
-                  </>
-                ) : (
-                  <Menu
-                    className="outline-hidden"
-                    aria-label="Anmelden"
-                    onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
-                  >
-                    <DropdownMenuItem id="in" textValue="Anmelden">
-                      <UserIcon />
-                      {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
-                      <span className="flex min-w-0 flex-col">
-                        <span>Anmelden</span>
-                        {cloud.data && (
-                          <span className="truncate text-xs text-muted-foreground">
-                            {new URL(cloud.data.server).host}
-                          </span>
-                        )}
-                      </span>
-                    </DropdownMenuItem>
-                  </Menu>
-                )}
-                {startCloud.isError && <FieldError>{startCloud.error.message}</FieldError>}
-              </>
-            )}
-            {!desktop && (
-              <>
-                <DropdownMenuSeparator />
-                <Menu
-                  className="outline-hidden"
-                  aria-label="Abmelden"
-                  onAction={() => signOutAll(close)}
-                >
-                  <DropdownMenuItem id="out" textValue="Abmelden">
-                    {signingOut ? <Spinner /> : <SignOutIcon />}
-                    Abmelden
-                  </DropdownMenuItem>
-                </Menu>
-                {logoutFailed && (
-                  <FieldError>Abmelden hat nicht geklappt. Bitte erneut versuchen.</FieldError>
-                )}
-              </>
+            <Menu
+              className="outline-hidden"
+              aria-label="Konto"
+              onAction={(key) => {
+                if (key === 'preferences') {
+                  close();
+                  void navigate(routes.preferences());
+                } else if (desktop) {
+                  close();
+                  askCloudSignOut();
+                } else signOutAll(close);
+              }}
+            >
+              {!row && (
+                <DropdownMenuItem id="preferences" textValue="Einstellungen">
+                  <GearSixIcon />
+                  Einstellungen
+                </DropdownMenuItem>
+              )}
+              {(!desktop || cloudAccount) && (
+                <DropdownMenuItem id="out" textValue="Abmelden">
+                  {signingOut ? <Spinner /> : <SignOutIcon />}
+                  Abmelden
+                </DropdownMenuItem>
+              )}
+            </Menu>
+            {logoutFailed && (
+              <FieldError>Abmelden hat nicht geklappt. Bitte erneut versuchen.</FieldError>
             )}
           </div>
-        </div>
+        )}
       </MenuPanel>
       {signOutDialog}
     </>

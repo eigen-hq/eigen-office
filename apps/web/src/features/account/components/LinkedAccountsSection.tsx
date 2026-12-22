@@ -1,21 +1,10 @@
-import { Fragment } from 'react';
 import { useNavigate } from 'react-router';
 import type { LinkedMailAccount, MailSignIn } from '@slider/shared';
 import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-  ItemSeparator,
-} from '@/components/ui/item';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { CalendarBlankIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
@@ -87,41 +76,24 @@ export function LinkedAccountsSection() {
     ];
   };
   return (
-    <Card role="region" aria-label="Verknüpfte Konten" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Verknüpfte Konten
-        </CardTitle>
-        <CardDescription>
-          Wofür jedes deiner Konten bei einem Mail-Server hier verknüpft ist.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <ItemGroup>
-          {linked.map((row, index) => (
-            <Fragment key={row.key}>
-              {index > 0 && <ItemSeparator />}
-              <Item role="listitem" size="sm" className="flex-nowrap">
-                <ItemMedia variant="icon">
-                  <EnvelopeSimpleIcon />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="max-w-full min-w-0">
-                    <span className="truncate">{row.address}</span>
-                    {row.mailboxes.some((one) => one.signedOut) ? (
-                      <Badge variant="outline">Nicht verbunden</Badge>
-                    ) : null}
-                  </ItemTitle>
-                  <ItemDescription className="line-clamp-none truncate">{`${signInLabel(row.signIn)} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
-                </ItemActions>
-              </Item>
-            </Fragment>
-          ))}
-        </ItemGroup>
-      </CardContent>
-    </Card>
+    <SettingGroup id="konten" title="Verknüpfte Konten">
+      {linked.map((row) => (
+        <SettingRow
+          key={row.key}
+          words={row.address}
+          label={
+            <>
+              <span className="truncate">{row.address}</span>
+              {row.mailboxes.some((one) => one.signedOut) && (
+                <Badge variant="outline">Nicht verbunden</Badge>
+              )}
+            </>
+          }
+        >
+          <SettingValue>{`${signInLabel(row.signIn)} | ${usesLine(row, severalWorkspaces)}`}</SettingValue>
+          <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+        </SettingRow>
+      ))}
+    </SettingGroup>
   );
 }

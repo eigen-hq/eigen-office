@@ -550,10 +550,11 @@ export function useAddMailboxToCalendars(workspaceId: string) {
 }
 
 /** One's accounts at mail providers in every workspace and what each is linked for (Konto). */
-export const useLinkedMailAccounts = () =>
+export const useLinkedMailAccounts = (shown = true) =>
   useQuery({
     queryKey: ['me', 'mail-accounts'] as const,
     queryFn: () => api.get<LinkedMailAccount[]>('/me/mail-accounts'),
+    enabled: shown,
   });
 
 /**

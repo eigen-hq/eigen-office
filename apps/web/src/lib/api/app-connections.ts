@@ -9,10 +9,12 @@ import { api } from '../api-client';
 import { workspaceKeys } from './keys';
 
 /** „KI-Apps“ on `/konto`: the MCP address and the apps let into the account. */
-export const useAppConnections = () =>
+/** Not `shown` yet: not asked for. */
+export const useAppConnections = (shown = true) =>
   useQuery({
     queryKey: workspaceKeys.appConnections,
     queryFn: () => api.get<AppConnections>('/connections'),
+    enabled: shown,
   });
 
 /** „Token erstellen“: the token comes back once. */

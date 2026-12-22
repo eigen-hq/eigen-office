@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { SettingRow } from '@/components/setting-rows';
 import { UserAvatar } from '@/components/user-avatar';
 import {
   ArrowClockwiseIcon,
@@ -72,7 +73,7 @@ function cameraRefusal(error: unknown): string {
 const message = (error: unknown) =>
   error instanceof Error && error.message ? error.message : 'Das ging nicht.';
 
-/** „Profibild mit KI“ in the page: camera, the photo with a wish, the portrait – taken or not. */
+/** „Profibild mit KI“ under the row: camera, the photo with a wish, the portrait – taken or not. */
 type Step =
   | { kind: 'camera' }
   | { kind: 'photo'; photo: Blob }
@@ -80,8 +81,8 @@ type Step =
   | { kind: 'made'; photo: Blob; made: Blob };
 
 /**
- * One's own picture (Konto › Profil), shown wherever one's avatar is: „Bild hochladen“ (its square
- * chosen in the side panel first, `CropPanel` – as a photo picked for the AI), or
+ * One's own picture (Konto › Profil), a row, shown wherever one's avatar is: „Hochladen“ (its
+ * square chosen in the side panel first, `CropPanel` – as a photo picked for the AI), or
  * „Profibild mit KI“ – the camera opens in the page, the photo goes to the image model with a wish
  * („Professionelles Bild“), the portrait shows beside it and is kept only with „Übernehmen“. The
  * AI only where a workspace's image model goes after a photo (`MePicture.ai`).
@@ -148,10 +149,10 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   const busy = setPicture.isPending || deletePicture.isPending;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
-        <UserAvatar author={author} size="lg" picture={url} />
-        <div className="flex flex-wrap gap-2">
+    <>
+      <SettingRow label="Bild" hint="Die anderen sehen es an deinen Kommentaren und Nachrichten.">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <UserAvatar author={author} size="default" picture={url} />
           <FileTrigger
             accept={['image/*']}
             onFiles={([file]) => void picked(file, (square) => keep(square))}
@@ -167,7 +168,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               ) : (
                 <UploadSimpleIcon data-icon="inline-start" />
               )}
-              Bild hochladen
+              {url ? 'Ersetzen' : 'Hochladen'}
             </Button>
           </FileTrigger>
           {own.data?.ai && step === null && (
@@ -183,7 +184,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
             </Button>
           )}
         </div>
-      </div>
+      </SettingRow>
 
       <CropPanel
         title="Bild zuschneiden"
@@ -326,7 +327,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           onConfirm={() => deletePicture.mutate(undefined, { onSuccess: () => setDeleting(false) })}
         />
       )}
-    </div>
+    </>
   );
 }
 

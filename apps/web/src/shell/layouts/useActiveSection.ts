@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { sectionElement } from './section-element';
 
 /** A group counts as read once its top passed this share of the window's height. */
 const READ_LINE = 0.3;
@@ -29,7 +30,7 @@ export function useActiveSection(ids: readonly string[], box?: RefObject<HTMLEle
       frame = 0;
       if (clicked.current) return;
       const elements = ids
-        .map((id) => document.getElementById(id))
+        .map((id) => sectionElement(id, box))
         .filter((element): element is HTMLElement => element !== null);
       if (elements.length === 0) return;
       if (root) {
@@ -91,11 +92,14 @@ export function useActiveSection(ids: readonly string[], box?: RefObject<HTMLEle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const go = useCallback((id: string) => {
-    clicked.current = true;
-    setState({ active: id, progress: 0 });
-    document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, []);
+  const go = useCallback(
+    (id: string) => {
+      clicked.current = true;
+      setState({ active: id, progress: 0 });
+      sectionElement(id, box)?.scrollIntoView({ block: 'start' });
+    },
+    [box],
+  );
 
   return { ...state, go };
 }

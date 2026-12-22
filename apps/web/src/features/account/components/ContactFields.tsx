@@ -3,9 +3,9 @@ import { USER_PHONE_MAX, userBirthdaySchema, userPhoneSchema } from '@slider/sha
 import { useUpdateMe } from '@/lib/api';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { FieldDescription, FieldError } from '@/components/ui/field';
+import { FieldError } from '@/components/ui/field';
 import { DateField, DateFieldGroup, DateInput } from '@/components/ui/date-field';
+import { SettingRow } from '@/components/setting-rows';
 import { dayValue } from '@/lib/date-values';
 
 /**
@@ -28,6 +28,7 @@ export function ContactFields({
         type="tel"
         autoComplete="tel"
         placeholder="+49 30 1234567"
+        hint="Telefon und Geburtstag stehen im „Profil“ eines Chats mit dir, wenn du sie einträgst."
         maxLength={USER_PHONE_MAX}
         check={(value) => userPhoneSchema.safeParse(value)}
       />
@@ -55,7 +56,7 @@ function ContactField({
   label: string;
   saved: string;
   check: (value: string) => { success: boolean; error?: { issues: { message: string }[] } };
-  hint?: string;
+  hint: string;
   /** `date`: a day typed in its parts (`DateField`), kept as `2026-11-25`. */
   type: 'tel' | 'date';
   autoComplete?: string;
@@ -77,37 +78,38 @@ function ContactField({
     mutate({ [field]: next || null }, { onSuccess: () => setDraft(null) });
   };
   const message = problem ?? error?.message ?? null;
-  if (input.type === 'date')
-    return (
-      <DateField
-        value={dayValue(value)}
-        onChange={(day) => setDraft(day ? day.toString() : '')}
-        isInvalid={!!message}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') save();
-        }}
-      >
-        <Label>{label}</Label>
-        <DateFieldGroup>
-          <DateInput />
-        </DateFieldGroup>
-        {hint && <FieldDescription>{hint}</FieldDescription>}
-        <FieldError>{message}</FieldError>
-      </DateField>
-    );
+  const onKeyDown = (event: { key: string }) => {
+    if (event.key === 'Enter') save();
+  };
   return (
-    <TextField value={value} onChange={setDraft} isInvalid={!!message}>
-      <Label>{label}</Label>
-      <Input
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') save();
-        }}
-        {...input}
-      />
-      {hint && <FieldDescription>{hint}</FieldDescription>}
-      <FieldError>{message}</FieldError>
-    </TextField>
+    <SettingRow label={label} hint={hint}>
+      {input.type === 'date' ? (
+        <DateField
+          aria-label={label}
+          value={dayValue(value)}
+          onChange={(day) => setDraft(day ? day.toString() : '')}
+          isInvalid={!!message}
+          onBlur={save}
+          onKeyDown={onKeyDown}
+          className="w-auto"
+        >
+          <DateFieldGroup>
+            <DateInput />
+          </DateFieldGroup>
+          <FieldError>{message}</FieldError>
+        </DateField>
+      ) : (
+        <TextField
+          aria-label={label}
+          value={value}
+          onChange={setDraft}
+          isInvalid={!!message}
+          className="w-auto"
+        >
+          <Input onBlur={save} onKeyDown={onKeyDown} {...input} />
+          <FieldError>{message}</FieldError>
+        </TextField>
+      )}
+    </SettingRow>
   );
 }

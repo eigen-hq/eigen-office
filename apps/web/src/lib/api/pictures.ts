@@ -22,10 +22,11 @@ export const usePeoplePictures = (enabled: boolean) =>
   });
 
 /** One's own picture, and whether „Profibild mit KI“ is there. */
-export const useMePicture = () =>
+export const useMePicture = (shown = true) =>
   useQuery({
     queryKey: pictureKeys.own,
     queryFn: () => apiRequest<MePicture>('/me/picture'),
+    enabled: shown,
     staleTime: 60_000,
   });
 
