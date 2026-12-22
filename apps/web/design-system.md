@@ -11,7 +11,7 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 `SidebarMenuAction`).
 
 **Everything stands on the row grid** (the user, 2026-12-21): rows of 32px, 4px apart – a 36px step
-from the top, the side bar's. A column beside the page (Gemeinschaft's list) or a page's list: its head
+from the top, the side bar's. A column beside the page (Bereiche's list) or a page's list: its head
 (tabs, its buttons) is one row of it, its first row 4px under it (`gap-1`), so each row is level with one
 of the side bar's. A head with more room under it than between the rows breaks the grid.
 
@@ -39,7 +39,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Hereingleiten** – a `SidePanel` from its edge and back there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Hervorgleiten** – a column over the page from behind the side bar and back there, as long as a
-  side panel takes („Gemeinschaft“ over an area that fills the page): `useSlideFromBar`.
+  side panel takes („Bereiche“ over an area that fills the page): `useSlideFromBar`.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
   every `SidePanel` (its `onClose`).
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe

@@ -53,7 +53,7 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
  */
 /**
- * Beside a list of places (Gemeinschaft's column) the sheet stands on the title's edge, as the list
+ * Beside a list of places (Bereiche's column) the sheet stands on the title's edge, as the list
  * beside it (`left`, the user, 2026-12-21). `null`: in the middle of the window.
  */
 export const PageAlignHere = createContext<'left' | null>(null);

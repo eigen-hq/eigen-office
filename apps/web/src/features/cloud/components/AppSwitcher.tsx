@@ -74,7 +74,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
       name: APP_NAMES.cloud,
       note: 'Dateien',
       mark: mark(<AppMark app="cloud" width={20} />),
-      // „Gemeinschaft“ first (the user, 2026-12-22).
+      // „Bereiche“ first (the user, 2026-12-22).
       to: routes.cloudAppAreas(workspaceId),
       stage: 'Beta',
     },

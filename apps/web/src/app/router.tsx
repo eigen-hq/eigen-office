@@ -73,6 +73,7 @@ const cloudPages: RouteObject[] = [
     lazy: () => import('@/features/cloud/NewMailboxPage'),
   },
   { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
+  { path: 'team', lazy: () => import('@/features/cloud/TeamPage') },
   {
     // The list – wide, with the open agent's chat beside it, as Post.
     path: 'agenten',
@@ -142,7 +143,7 @@ export const router = createBrowserRouter([
                 // Cloud – the workspace's files, with a side bar of its own.
                 path: 'dateien',
                 lazy: () => import('@/features/cloud/CloudLayout'),
-                // „Gemeinschaft“'s column beside an area's and a chat's pages (the user, 2026-12-21).
+                // „Bereiche“'s column beside an area's pages, „Team“'s beside a chat's (the user, 2026-12-21).
                 children: [
                   {
                     lazy: () => import('@/features/cloud/CommunityLayout'),
@@ -155,7 +156,7 @@ export const router = createBrowserRouter([
                 // 2026-12-16: „eine und dieselbe App“); its old addresses lead on.
                 path: 'nachrichten',
                 lazy: () => import('@/features/cloud/CloudLayout'),
-                // „Gemeinschaft“'s column as in Cloud (the user, 2026-12-22).
+                // Their columns as in Cloud (the user, 2026-12-22).
                 children: [
                   {
                     lazy: () => import('@/features/cloud/CommunityLayout'),

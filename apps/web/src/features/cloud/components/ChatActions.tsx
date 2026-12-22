@@ -24,13 +24,13 @@ export type Chat = SenderChannel | MailThreadSummary;
 export const withoutAgents = (chats: readonly (Chat | SenderAgent)[]) =>
   chats.filter((chat): chat is Chat => isMailChat(chat) || !('title' in chat));
 
-/** Its name, as the side bar and „Bereiche › Chats“ show it. */
+/** Its name, as the side bar and „Team“ show it. */
 export const chatName = (chat: Chat) => (isMailChat(chat) ? mailGroupName(chat) : chat.name);
 
 /** The conversation itself – not a mail. */
 export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
 
-/** Where a chat opens – the same from the side bar and from „Bereiche › Chats“. */
+/** Where a chat opens – the same from the side bar and from „Team“. */
 export function useChatPath() {
   const sender = useSenderOrNull();
   return (chat: Chat) =>
@@ -49,7 +49,7 @@ export function ChatSign({ chat, className }: { chat: Chat; className?: string }
 
 /**
  * What can be done with a chat – pin it, unread, mute: one menu wherever it is
- * listed (the side bar, „Bereiche › Chats“).
+ * listed (the side bar, „Team“).
  */
 export function useChatActions(chat: Chat, to: string): MenuAction[] {
   const ui = useCloud();

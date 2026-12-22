@@ -1,20 +1,12 @@
 import { use, useEffect, useState } from 'react';
 import { hasAreaAccess } from './components/AreaDialog';
 import { AreaNameInput } from './components/NewAreaRow';
-import { Navigate, parsePath, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, parsePath, useNavigate } from 'react-router';
 import { searchFold, type CloudArea } from '@slider/shared';
-import { useMailThreads } from '@/lib/api';
 import { formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './CommunityLayout';
-import {
-  chatsOf,
-  peopleWithoutChat,
-  Unread,
-  useSenderOrNull,
-  withMailChats,
-} from '@/features/sender';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowsClass } from '@/lib/page-row';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -27,25 +19,13 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { ViewSearch } from '@/features/workspaces';
-import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { NewAreaField } from './components/NewAreaField';
 import { AreaMark } from './components/AreaMark';
-import {
-  ChatSign,
-  chatName,
-  conversationOf,
-  useChatActions,
-  useChatPath,
-  withoutAgents,
-  type Chat,
-} from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
-import { MovingGridListItem } from '@/components/motion';
-import { PeopleWithoutChat, unwritten, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
-import { useLastInCommunity } from './hooks/useCommunity';
+import { useLastArea } from './hooks/useCommunity';
 import { lastPageState } from './hooks/useLastPages';
 import { PageBefore } from './hooks/useOpenedFrom';
 import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
@@ -53,7 +33,6 @@ import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  ChatsCircleIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -61,14 +40,6 @@ import {
   TrashIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
-
-/** The page's tabs, as Post's folders: the areas, beside them the chats outside them. */
-const TABS = [
-  { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
-  // „Team“ (the user, 2026-12-21): the workspace's people and groups – not „Kontakte“.
-  { value: 'chats', label: 'Team', icon: ChatsCircleIcon },
-] as const;
-type Tab = (typeof TABS)[number]['value'];
 
 /** What can be done with an area, for whoever manages it – the same in both views. */
 function areaActions(
@@ -189,60 +160,6 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
   );
 }
 
-/**
- * A chat in „Chats“, as an area's row: its sign and name, under them its topic or latest words;
- * when it was last written and its menu at the end – the side bar's menu.
- */
-function ChatItem({ chat, to }: { chat: Chat; to: string }) {
-  const menu = useRowMenu();
-  const actions = useChatActions(chat, to);
-  const name = chatName(chat);
-  const conversation = conversationOf(chat);
-  const label = `Aktionen für „${name}“`;
-  const about =
-    'snippet' in chat
-      ? chat.snippet
-      : chat.topic ||
-        (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
-  return (
-    // Written in, it goes to the top: it slides there, as Post's rows (the user, 2026-12-21).
-    <MovingGridListItem
-      id={chat.id}
-      textValue={name}
-      {...menu.props}
-      className={cn('group/chat cursor-pointer data-focus-visible:ring-0', ROW_MENU_CLASS)}
-    >
-      <Item
-        size="sm"
-        className="flex-nowrap group-data-focus-visible/chat:bg-muted group-data-hovered/chat:bg-muted"
-      >
-        <ItemMedia>
-          <ChatSign chat={chat} className="size-4 shrink-0" />
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="max-w-full min-w-0">
-            <span className="truncate">{name}</span>
-          </ItemTitle>
-          {about && <ItemDescription className="line-clamp-none truncate">{about}</ItemDescription>}
-        </ItemContent>
-        <ItemActions {...itemControlProps}>
-          <Unread
-            count={conversation?.muted ? 0 : chat.unread}
-            mentioned={Boolean(conversation?.mentioned)}
-          />
-          <span className="text-xs whitespace-nowrap text-muted-foreground">
-            {formatRelativeTime(chat.updatedAt)}
-          </span>
-          <ActionMenu label={label} actions={actions} />
-        </ItemActions>
-      </Item>
-      {menu.at && (
-        <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
-      )}
-    </MovingGridListItem>
-  );
-}
-
 /** The areas named so, with those they lie under – the tree stays in one piece. */
 function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
   const byId = new Map(areas.map((area) => [area.id, area]));
@@ -273,41 +190,16 @@ export function Component() {
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
   const fold = searchFold(query.trim());
-  // The tab in the address: back and a reload keep it (`?tab=chats`).
-  const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'chats' ? 'chats' : 'areas';
-  const setTab = (next: Tab) => {
-    setQuery('');
-    setParams(next === 'areas' ? {} : { tab: next }, { replace: true });
-  };
-  // The chats outside the areas, as the side bar lists them – the search keeps those named so.
-  const sender = useSenderOrNull();
-  const threads = useMailThreads(ui.workspace.id).data;
-  const chatPath = useChatPath();
-  const chats = withoutAgents(withMailChats(chatsOf(sender?.home), threads)).filter(
-    (chat) => !unwritten(chat) && (!fold || searchFold(chatName(chat)).includes(fold)),
-  );
-  // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
-  const people = peopleWithoutChat(sender?.home, { written: true }).filter(
-    (person) => !fold || searchFold(person.name).includes(fold),
-  );
-  const chatWith = useChatWithPerson();
   const named = fold ? areasNamed(areas, fold) : areas;
   const shows = Boolean(ui.home) && areas.length > 0;
   // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, at
   // first the workspace's own (the user, 2026-12-21), in Sender too (2026-12-22). Narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const first = listedAreas(areas)[0];
-  // On to where one was last (the user, 2026-12-22) – not back to what was just left for here (a
-  // group one is no longer in), nor to a chat with a new area to type: its column shows no areas.
-  const lastPage = useLastInCommunity();
+  // On to where one was last (the user, 2026-12-22) – not back to what was just left for here.
+  const lastPage = useLastArea();
   const left = use(PageBefore)?.pathname;
-  const last =
-    lastPage &&
-    parsePath(lastPage.to).pathname !== left &&
-    !(ui.areaDraft && !/\/bereich\//.test(lastPage.to))
-      ? lastPage
-      : null;
+  const last = lastPage && parsePath(lastPage.to).pathname !== left ? lastPage : null;
   const passing = wide && Boolean(first);
   // Passed on to an area (the column beside it lists the areas): the draft goes with it, typed there.
   useEffect(() => (passing ? undefined : endAreaDraft), [passing, endAreaDraft]);
@@ -319,58 +211,37 @@ export function Component() {
     );
   return (
     <CloudPage
-      docTitle="Gemeinschaft"
-      // Its own name as the title, as Post's – the tabs under it say what (the user, 2026-12-21).
-      title="Gemeinschaft"
-      crumbs={[{ label: 'Gemeinschaft' }]}
+      docTitle="Bereiche"
+      title="Bereiche"
+      crumbs={[{ label: 'Bereiche' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}
       // The list scrolls in itself, as Post's (the user, 2026-12-21); the net takes the room too.
       fill
-      // As Post's head (the user, 2026-12-21): the tabs – „Bereiche“, „Chats“ – on the left as its
-      // folders, the search and what is made here on the right; „Neuer Bereich“'s field over them
-      // while one is typed.
+      // The search and what is made here on the right; „Neuer Bereich“'s field over them while one
+      // is typed.
       toolbar={
         <div className="flex flex-col gap-3">
-          {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
+          {ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
           <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-            <SegmentedControl
-              label="Bereiche oder Team"
-              segments={TABS}
-              value={tab}
-              onChange={setTab}
-            />
-            <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+            <div className="flex flex-1 items-center justify-end gap-2 max-sm:contents">
               {words !== '' && (
                 <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
-                  {tab === 'chats'
-                    ? chats.length === 0 && people.length === 0
-                      ? 'Kein Chat gefunden'
-                      : pluralize(chats.length + people.length, 'Chat', 'Chats')
-                    : named.length === 0
-                      ? 'Kein Bereich gefunden'
-                      : pluralize(named.length, 'Bereich', 'Bereiche')}
+                  {named.length === 0
+                    ? 'Kein Bereich gefunden'
+                    : pluralize(named.length, 'Bereich', 'Bereiche')}
                 </span>
               )}
               <ViewSearch
-                label={tab === 'chats' ? 'Team durchsuchen' : 'Bereiche durchsuchen'}
+                label="Bereiche durchsuchen"
                 value={query}
                 onChange={setQuery}
                 fill
                 className="max-sm:order-last"
               />
-              {tab === 'areas' && ui.home?.canCreateAreas && (
+              {ui.home?.canCreateAreas && (
                 <Button className="shrink-0" onPress={() => ui.newArea()}>
                   <span className="max-sm:sr-only">Neuer Bereich</span>
-                  <PlusIcon data-icon="inline-end" />
-                </Button>
-              )}
-              {tab === 'chats' && sender && (
-                <Button
-                  className="shrink-0"
-                  onPress={() => void navigate(sender.newPath('gruppe'))}
-                >
-                  <span className="max-sm:sr-only">Neue Gruppe</span>
                   <PlusIcon data-icon="inline-end" />
                 </Button>
               )}
@@ -381,34 +252,7 @@ export function Component() {
     >
       {() => (
         <>
-          {tab === 'chats' ? (
-            chats.length === 0 && people.length === 0 ? (
-              <Empty
-                icon={ChatsCircleIcon}
-                title={fold ? 'Kein Chat gefunden' : 'Noch kein Chat'}
-                message={
-                  fold
-                    ? 'Kein Chat heißt so.'
-                    : 'Hier stehen die Chats mit Personen und Gruppen außerhalb der Bereiche.'
-                }
-              />
-            ) : (
-              <GridList
-                aria-label="Chats"
-                onAction={(id) => {
-                  if (chatWith(id)) return;
-                  const chat = chats.find((each) => each.id === String(id));
-                  if (chat) void navigate(chatPath(chat));
-                }}
-                className={cn('w-full overflow-y-auto', pageRowsClass)}
-              >
-                {chats.map((chat) => (
-                  <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
-                ))}
-                <PeopleWithoutChat people={people} />
-              </GridList>
-            )
-          ) : !ui.home ? (
+          {!ui.home ? (
             <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
               {[0, 1, 2].map((card) => (
                 <Skeleton key={card} className="h-56" />

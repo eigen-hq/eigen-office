@@ -151,7 +151,7 @@ export const canHaveAreasUnder = (areas: readonly CloudArea[], area: CloudArea) 
   (area.root ? cloudAccessAtLeast(area.access, 'edit') : area.access === 'manage') &&
   areasAbove(areas, area).length + 1 < CLOUD_AREA_MAX_DEPTH;
 
-/** Wide enough for „Gemeinschaft“'s column beside the page; narrower, it is the list alone. */
+/** Wide enough for „Bereiche“'s and „Team“'s column beside the page; narrower, it is the list alone. */
 export const COMMUNITY_QUERY = '(min-width: 1024px)';
 
 /**

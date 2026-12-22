@@ -65,7 +65,7 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   const here = page.url();
   await answer.hover();
   await answer.getByRole('button', { name: 'Reagieren' }).click();
-  await page.getByRole('link', { name: 'Eigenes Emoji hinzufügen' }).click();
+  await page.getByRole('button', { name: 'Eigenes Emoji hinzufügen' }).click();
   const own = page.getByRole('region', { name: 'Emoji' });
   await own.locator('input[type=file]').setInputFiles({
     name: 'Grünes Licht.png',
@@ -161,8 +161,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
 
   // Sender's own address leads to its bar's first place, „Kontakte“ (no „Aktuell“ any more). Sender
   // is Cloud's side bar with its own places on (Kontakte, Post, Entwürfe – no Agenten, Aufgaben,
-  // Dateien or Notizen); „Gemeinschaft“ is Cloud's – the column beside an area –, an area's tabs
-  // only its chat and „Dateien“, the files sent there.
+  // Dateien or Notizen); „Bereiche“ and „Team“ are Cloud's – a column beside an area or a chat –, an
+  // area's tabs only its chat and „Dateien“, the files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
   await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
   const bar = page.getByRole('navigation', { name: 'Sender' });
@@ -170,12 +170,12 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveCount(0);
-  // The areas: one entry „Gemeinschaft“ in the bar, the column lists them, the workspace's own open.
-  await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
+  // The areas: one entry „Bereiche“ in the bar, the column lists them, the workspace's own open.
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
   await expect(
     page
-      .getByRole('complementary', { name: 'Gemeinschaft' })
+      .getByRole('complementary', { name: 'Bereiche' })
       .getByRole('grid', { name: 'Bereiche' })
       // The first row is the line before a section, of no height.
       .getByRole('row')
@@ -187,16 +187,33 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
   // The workspace's chat: the files dropped on it above, none of the area's others.
   await expect(page.getByText('Aufbauplan.txt').first()).toBeVisible();
-  // Left for another place, „Gemeinschaft“ opens where one was last (the user, 2026-12-22); pressed
+  // Left for another place, „Bereiche“ opens where one was last (the user, 2026-12-22); pressed
   // there, its start.
   await bar.getByRole('link', { name: 'Kontakte' }).click();
   await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
-  await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
-  await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
 
-  // Agents are not in the side bar nor in „Gemeinschaft“ (the user, 2026-12-22): „Agenten“ lists
+  // „Team“ is a row of its own (the user, 2026-12-22): its column lists the people, one pressed opens
+  // the chat; it and „Bereiche“ each go back to where one was last in it.
+  await bar.getByRole('link', { name: 'Team', exact: true }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/team$/);
+  const team = page.getByRole('complementary', { name: 'Team' });
+  await team
+    .getByRole('grid', { name: 'Team' })
+    .getByRole('row', { name: /\(du\)|Dev/ })
+    .click();
+  await expect(page).toHaveURL(/\/nachrichten\/chat\/[^/]+$/);
+  await expect(bar.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
+  await expect(team).toHaveCount(0);
+  await bar.getByRole('link', { name: 'Team', exact: true }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/chat\/[^/]+$/);
+
+  // Agents are not in the side bar nor in „Team“ (the user, 2026-12-22): „Agenten“ lists
   // them, one opened stands beside the list with its chat.
   const made = await page.request.post(`/api/workspaces/${workspace!.id}/cloud/agents/own`);
   // An agent needs an AI connection (409 `ai_not_configured` without one, as in CI): this part

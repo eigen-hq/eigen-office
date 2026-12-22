@@ -29,7 +29,7 @@ export const unwritten = (chat: Chat) => {
 /**
  * The people of the workspace one has not written with yet (the user, 2026-12-21): under the chats,
  * below a line that says so – one row high, as a row. A click starts the chat, which then stands
- * among the others. In the chats' `GridList` (Gemeinschaft's column, „Bereiche › Chats“).
+ * among the others. In the chats' `GridList` („Team“'s column and page).
  */
 export function PeopleWithoutChat({
   people,

@@ -10,42 +10,59 @@ import { useStoredChoice } from './useStoredChoice';
 const areaIn = (path: string) => /\/bereich\/([^/?]+)/.exec(path)?.[1];
 const chatIn = (path: string) => /\/chat\/([^/?]+)/.exec(path)?.[1];
 
-/**
- * Where one was last in „Gemeinschaft“ (the user, 2026-12-22): the area with its tab, or the chat.
- * `null`: nowhere yet, or it is gone – an area deleted, a group left.
- */
-export function useLastInCommunity(): LastPage | null {
-  const ui = useCloud();
-  const sender = useSenderOrNull();
-  const list = routes.cloudAreas(ui.workspace.id);
+/** The last page in „Bereiche“ or „Team“ – not the list itself where that only passes on. */
+function useLastBeside(list: string): LastPage | null {
   const last = useLastPages()[list];
   // The list is a page of its own only in a narrow window.
   const beside = useMediaQuery(COMMUNITY_QUERY);
-  if (!last || (beside && parsePath(last.to).pathname === list)) return null;
+  return !last || (beside && parsePath(last.to).pathname === list) ? null : last;
+}
+
+/**
+ * Where one was last in „Bereiche“ (the user, 2026-12-22): the area with its tab. `null`: nowhere
+ * yet, or it is gone – or a chat, from when „Team“ was a tab there.
+ */
+export function useLastArea(): LastPage | null {
+  const ui = useCloud();
+  const last = useLastBeside(routes.cloudAreas(ui.workspace.id));
+  if (!last) return null;
   const areaId = areaIn(last.to);
-  if (areaId) {
-    const areas = withOwnArea(ui.home);
-    return !areas || areas.some((area) => area.id === areaId) ? last : null;
-  }
-  const chatId = chatIn(last.to);
+  if (!areaId) return chatIn(last.to) ? null : last;
+  const areas = withOwnArea(ui.home);
+  return !areas || areas.some((area) => area.id === areaId) ? last : null;
+}
+
+/** Where one was last in „Team“: the chat. `null`: nowhere yet, or it is gone – a group left. */
+export function useLastChat(): LastPage | null {
+  const ui = useCloud();
+  const sender = useSenderOrNull();
+  const last = useLastBeside(routes.cloudTeam(ui.workspace.id));
+  const chatId = last && chatIn(last.to);
   return !chatId || !sender?.home || sender.channel(chatId) ? last : null;
 }
 
-/** What of „Gemeinschaft“ the address opens: an area (its tabs, a folder in it) or a chat. */
+/**
+ * Which column stands beside the page by its address, and what of it is open: „Bereiche“'s with an
+ * area (its tabs, a folder in it), „Team“'s with a chat. `null`: neither.
+ */
 export function useCommunityOpen(): {
+  list: 'areas' | 'team' | null;
   areaId: string | null;
   chatId: string | null;
-  shown: boolean;
 } {
   const ui = useCloud();
   const { pathname } = useLocation();
-  const area = areaIn(pathname) ?? areaIn(ui.barRow ?? '');
-  const chat = chatIn(pathname);
-  const list = /\/bereiche\/?$/.test(pathname);
+  const area = areaIn(pathname) ?? areaIn(ui.barRow ?? '') ?? null;
+  const chat = area ? null : (chatIn(pathname) ?? null);
   return {
-    areaId: area ?? null,
-    chatId: chat && !area ? chat : null,
-    shown: Boolean(area || chat || list),
+    list:
+      area || /\/bereiche\/?$/.test(pathname)
+        ? 'areas'
+        : chat || /\/team\/?$/.test(pathname)
+          ? 'team'
+          : null,
+    areaId: area,
+    chatId: chat,
   };
 }
 
@@ -53,14 +70,14 @@ export function useCommunityOpen(): {
 const WIDE_PAGES = /\/(bereich\/[^/]+(\/(dateien|aufgaben|agenten))?|ordner\/[^/]+)\/?$/;
 
 /**
- * An area over the whole page, „Gemeinschaft“'s column gone (the user, 2026-12-22) – one choice for
- * all areas, kept in this browser. `null` where there is none: its chat (the column stays beside
- * it) – so never in Sender, whose areas are their chats –, a window too narrow for the column, every
- * other page. „Gemeinschaft“'s own address counts where it passes on to such a page (`AreasPage`) – as if
+ * An area over the whole page, „Bereiche“'s column gone (the user, 2026-12-22) – one choice for all
+ * areas, kept in this browser. `null` where there is none: its chat (the column stays beside it) – so
+ * never in Sender, whose areas are their chats –, a window too narrow for the column, every other
+ * page. „Bereiche“'s own address counts where it passes on to such a page (`AreasPage`) – as if
  * beside, the column stood there a moment and glided away (the user, 2026-12-22: „flackert“).
  */
 export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
-  const { areaId, chatId, shown } = useCommunityOpen();
+  const { list, areaId } = useCommunityOpen();
   const { pathname } = useLocation();
   const beside = useMediaQuery(COMMUNITY_QUERY);
   const [width, setWidth] = useStoredChoice(
@@ -68,9 +85,9 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
     ['beside', 'wide'] as const,
     'beside',
   );
-  const last = useLastInCommunity();
+  const last = useLastArea();
   const passing =
-    shown && !areaId && !chatId && (!last || WIDE_PAGES.test(parsePath(last.to).pathname ?? ''));
+    list === 'areas' && !areaId && (!last || WIDE_PAGES.test(parsePath(last.to).pathname ?? ''));
   if (isSenderPath(pathname) || !beside || !(passing || (areaId && WIDE_PAGES.test(pathname))))
     return null;
   const wide = width === 'wide';

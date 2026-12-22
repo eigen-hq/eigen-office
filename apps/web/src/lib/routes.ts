@@ -27,7 +27,7 @@ export const routes = {
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
   cloudApp: (workspaceId: string) => `/w/${workspaceId}/dateien`,
-  /** Cloud's „Gemeinschaft“, from wherever one is: where the app menu opens Cloud. */
+  /** Cloud's „Bereiche“, from wherever one is: where the app menu opens Cloud. */
   cloudAppAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
   /** A page's address in Cloud, made where one is – Sender's turned into Cloud's („In Cloud öffnen“). */
   inCloud: (path: string) => path.replace(/^\/w\/([^/]+)\/nachrichten(?=\/|\?|$)/, '/w/$1/dateien'),
@@ -116,8 +116,10 @@ export const routes = {
   cloudAgentCall: (workspaceId: string, agentId: string, callId: string) =>
     `${place(workspaceId)}/agenten/${agentId}/anruf/${callId}`,
   cloudContacts: (workspaceId: string) => `${place(workspaceId)}/kontakte`,
-  /** Every area with its people. */
+  /** „Bereiche“: every area with its people. */
   cloudAreas: (workspaceId: string) => `${place(workspaceId)}/bereiche`,
+  /** „Team“: the chats with the workspace's people and groups. */
+  cloudTeam: (workspaceId: string) => `${place(workspaceId)}/team`,
   /** Sender – where the installed app starts: on to the messages of the workspace last open. */
   senderStart: () => '/sender',
   /** Sender: Cloud's pages under `/nachrichten`, Sender's defaults on them (`SENDER_PLACE`). */

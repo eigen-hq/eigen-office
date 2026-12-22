@@ -58,8 +58,9 @@ import {
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { useLastInCommunity } from '../hooks/useCommunity';
-import { lastPageState, useKeepLastPage, useLastPages } from '../hooks/useLastPages';
+import { useLastArea, useLastChat } from '../hooks/useCommunity';
+import { lastPageState, useKeepLastPage, useLastPages, type LastPage } from '../hooks/useLastPages';
+import { useTeam } from '../hooks/useTeam';
 import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
@@ -85,6 +86,7 @@ import {
   PushPinIcon,
   UsersFourIcon,
   UserIcon,
+  ChatsCircleIcon,
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 
@@ -241,7 +243,7 @@ function NavRow({
   count,
   onNodes,
   onFiles,
-  community = false,
+  areas = false,
   children,
 }: {
   to: string;
@@ -253,8 +255,8 @@ function NavRow({
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
-  /** „Gemeinschaft“: its column floats beside the row while an area fills the page. */
-  community?: boolean;
+  /** „Bereiche“: its column floats beside the row while an area fills the page. */
+  areas?: boolean;
   children: string;
 }) {
   const folded = use(Folded);
@@ -273,7 +275,7 @@ function NavRow({
           count={count}
           onNodes={onNodes}
           onFiles={onFiles}
-          community={community}
+          areas={areas}
           label={children}
         />
       )}
@@ -287,7 +289,7 @@ function NavRowBody({
   count,
   onNodes,
   onFiles,
-  community,
+  areas,
   label,
 }: {
   isCurrent: boolean;
@@ -295,16 +297,16 @@ function NavRowBody({
   count?: number;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
-  community: boolean;
+  areas: boolean;
   label: string;
 }) {
   const drop = useRowDrop({ enabled: !!onNodes, onNodes: onNodes ?? (() => {}), onFiles });
   const folded = use(Folded);
-  const floating = !!useCommunityFloat()?.on && community;
+  const floating = !!useCommunityFloat()?.on && areas;
   const link = (
     <TreeLink
-      // „Gemeinschaft“'s fills its row, padding and all: the pointer anywhere on it brings the column.
-      className={cn(barLinkClass, community && '-m-2 p-2')}
+      // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
+      className={cn(barLinkClass, areas && '-m-2 p-2')}
       aria-label={folded ? label : undefined}
     >
       <Icon className={sideBarIcon} />
@@ -314,7 +316,7 @@ function NavRowBody({
   );
   return (
     <BarRow isCurrent={isCurrent} drop={drop} title={floating ? undefined : label}>
-      {community ? <CommunityFloatCard>{link}</CommunityFloatCard> : link}
+      {areas ? <CommunityFloatCard>{link}</CommunityFloatCard> : link}
     </BarRow>
   );
 }
@@ -479,7 +481,7 @@ export function CloudSidebar({
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
   const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
-  // People and groups are „Gemeinschaft“'s, listed in its column (the user, 2026-12-21), agents
+  // People and groups are „Team“'s, listed in its column (the user, 2026-12-21), agents
   // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
   const all = withoutAgents(withMailChats(chatsOf(sender?.home), threads));
   const chats = all.filter(isMailChat);
@@ -516,7 +518,7 @@ export function CloudSidebar({
   // starts from it.
   const [leaving, setLeaving] = useState(from);
   const app = useCurrentApp();
-  // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
+  // One's own too („Mein Bereich“): opened from „Bereiche“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
   // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
@@ -530,6 +532,7 @@ export function CloudSidebar({
     routes.cloudMail(workspace.id),
     routes.cloudDrafts(workspace.id),
     routes.cloudAreas(workspace.id),
+    routes.cloudTeam(workspace.id),
   ];
   // The row alone, without the tab it is open at (a note's `notizen?von=…`).
   const barRow = ui.barRow?.split('?')[0] ?? null;
@@ -547,34 +550,48 @@ export function CloudSidebar({
       : null
     : currentOf(areaRoutes, pathname);
   const chatPath = useChatPath();
-  // A chat with people opens beside „Gemeinschaft“'s column: that row stands for it.
+  // A chat with people opens beside „Team“'s column: that row stands for it.
   const conversationRoute = barRow
     ? null
     : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
-  // Wide, „Gemeinschaft“'s start is straight its first area, as its own page passes on to it
-  // (`AreasPage`): by way of that page the area already open was taken down and made anew – its
+  // Wide, „Bereiche“'s start is straight its first area, „Team“'s its latest chat, as their own
+  // pages pass on to it (`AreasPage`, `TeamPage`): by way of that page the area already open was taken down and made anew – its
   // pictures flickered (the user, 2026-12-22).
   const besideColumn = useMediaQuery(COMMUNITY_QUERY);
   const firstArea = besideColumn ? listedAreas(home?.areas ?? [])[0] : undefined;
-  const communityHref = firstArea
+  const areasHref = firstArea
     ? routes.cloudArea(workspace.id, firstArea.id)
     : routes.cloudAreas(workspace.id);
-  // The areas are not in the bar, „Gemeinschaft“ alone (as Slack's): it stands for each of them.
-  const placeShown = areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
+  const team = useTeam();
+  const firstChat = besideColumn ? team.chats[0] : undefined;
+  const teamHref = firstChat ? chatPath(firstChat) : routes.cloudTeam(workspace.id);
+  // Neither areas nor chats are in the bar, „Bereiche“ and „Team“ alone (as Slack's): they stand for
+  // each of them.
+  const placeShown = areaRoute
+    ? routes.cloudAreas(workspace.id)
+    : conversationRoute
+      ? routes.cloudTeam(workspace.id)
+      : placeRoute;
   // A place opens where one was last in it (the user, 2026-12-22): the chat, the mailbox, the
   // folder … The one open now leads to its start – so does one whose last page is this one, though
   // it lies nowhere (any more): a folder deleted meanwhile.
-  // Wide, „Gemeinschaft“'s own address only passes on (`AreasPage`): not a page one was on.
-  const passing = besideColumn && pathname === routes.cloudAreas(workspace.id);
+  // Wide, their own addresses only pass on (`AreasPage`, `TeamPage`): not a page one was on.
+  const passing =
+    besideColumn &&
+    (pathname === routes.cloudAreas(workspace.id) || pathname === routes.cloudTeam(workspace.id));
   useKeepLastPage(passing ? null : placeShown);
   const lastPages = useLastPages();
-  const lastInCommunity = useLastInCommunity();
+  // These two know whether the area or chat is still there, and where they start.
+  const lists: Record<string, { last: LastPage | null; start: string }> = {
+    [routes.cloudAreas(workspace.id)]: { last: useLastArea(), start: areasHref },
+    [routes.cloudTeam(workspace.id)]: { last: useLastChat(), start: teamHref },
+  };
   const way = (to: string): { to: string; href: string; routerOptions?: NavigateOptions } => {
-    const community = to === routes.cloudAreas(workspace.id);
-    const last = community ? lastInCommunity : lastPages[to];
+    const list = lists[to];
+    const last = list ? list.last : lastPages[to];
     return last && to !== placeShown && parsePath(last.to).pathname !== pathname
       ? { to, href: last.to, routerOptions: { state: lastPageState(last) } }
-      : { to, href: community ? communityHref : to };
+      : { to, href: list ? list.start : to };
   };
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
@@ -660,17 +677,36 @@ export function CloudSidebar({
                       // for them, folded or not – no area of its own in it.
                       id: 'areas',
                       route: routes.cloudAreas(workspace.id),
-                      // „Gemeinschaft“ (the user, 2026-12-21: „People“, then „Gemeinschaft“): the areas and the chats.
-                      label: 'Gemeinschaft',
+                      label: 'Bereiche',
                       icon: UsersFourIcon,
                       href: way(routes.cloudAreas(workspace.id)).href,
                       row: (
                         <NavRow
                           {...way(routes.cloudAreas(workspace.id))}
                           icon={UsersFourIcon}
-                          community
+                          areas
                         >
-                          Gemeinschaft
+                          Bereiche
+                        </NavRow>
+                      ),
+                    },
+                    {
+                      // The chats with people and groups, and how much in them is unread – a row of
+                      // its own, no longer a tab beside the areas (the user, 2026-12-22).
+                      id: 'team',
+                      route: routes.cloudTeam(workspace.id),
+                      count: team.unread,
+                      label: 'Team',
+                      icon: ChatsCircleIcon,
+                      href: way(routes.cloudTeam(workspace.id)).href,
+                      available: !!sender,
+                      row: (
+                        <NavRow
+                          {...way(routes.cloudTeam(workspace.id))}
+                          icon={ChatsCircleIcon}
+                          count={team.unread}
+                        >
+                          Team
                         </NavRow>
                       ),
                     },
@@ -809,7 +845,7 @@ export function CloudSidebar({
                 )}
               </div>
               {/* Mails a colleague is on, set apart by a free row as the areas are from the places; the
-              chats with people are „Gemeinschaft“'s, the agents on „Agenten“. */}
+              chats with people are „Team“'s, the agents on „Agenten“. */}
               {sender && chats.length > 0 && (
                 <>
                   <div className="h-8 shrink-0" />

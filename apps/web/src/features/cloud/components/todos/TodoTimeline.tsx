@@ -719,7 +719,7 @@ export function TodoTimeline({
           </div>
         </div>
       </div>
-      {/* In the gap between the names and the days, as between „Gemeinschaft“'s list and its page:
+      {/* In the gap between the names and the days, as between „Bereiche“'s list and its page:
           beside the head too, standing still while the lines scroll. */}
       {!narrow && (
         <div className="absolute inset-y-0 z-10 flex" style={{ left: names }}>

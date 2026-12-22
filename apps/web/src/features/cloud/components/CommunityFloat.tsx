@@ -15,11 +15,12 @@ import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { cn } from '@/lib/utils';
 import { useCommunityOpen } from '../hooks/useCommunity';
 import { AreaContextMenu } from './AreaSettings';
-import { CommunityColumn, useAreaMenu, useColumnWidth } from './CommunityColumn';
+import { AreasColumn, useAreaMenu } from './AreasColumn';
+import { useColumnWidth } from './ColumnFrame';
 
 /*
- * „Gemeinschaft“'s column floating over an area that fills the page (the user, 2026-12-22): it
- * comes as the pointer rests on „Gemeinschaft“ in the side bar and goes as it leaves both. The bar
+ * „Bereiche“'s column floating over an area that fills the page (the user, 2026-12-22): it
+ * comes as the pointer rests on „Bereiche“ in the side bar and goes as it leaves both. The bar
  * holds the card; what is in it stands here, not in the page: that one may be left while the card is
  * still on its way out, and an empty glass slid away (the user, 2026-12-22).
  */
@@ -77,13 +78,7 @@ function FloatingColumn() {
     <>
       {slot &&
         createPortal(
-          <CommunityColumn
-            floating
-            width={width}
-            areaId={areaId}
-            chatId={null}
-            menuProps={menu.propsFor}
-          />,
+          <AreasColumn floating width={width} areaId={areaId} menuProps={menu.propsFor} />,
           slot,
         )}
       {/* Not in the column: it is gone before a picture's picker opened here is done. */}
@@ -120,7 +115,7 @@ function inUse(card: HTMLElement): boolean {
 }
 
 /**
- * The pointer neither on „Gemeinschaft“ nor on the column for `ms`: `onGone`. React Aria alone keeps
+ * The pointer neither on „Bereiche“ nor on the column for `ms`: `onGone`. React Aria alone keeps
  * the card open anywhere between the two, and as high as the window that is half the side bar (the
  * user, 2026-12-22: it stayed for ever). Only a pointer that moves counts – opened by the keyboard
  * the card stays.
@@ -158,7 +153,7 @@ function usePointerGone(card: HTMLElement | null, ms: number, onGone: () => void
 }
 
 /**
- * Around „Gemeinschaft“'s link in the side bar: shadcn's hover card, as high as the window, its
+ * Around „Bereiche“'s link in the side bar: shadcn's hover card, as high as the window, its
  * column flush with the bar, so its rows stand where the column's do. Of the side panels' look
  * (`panel-glass`) only the clear, blurred ground – in the page's colour, as the bar's – and the round
  * corners, here at the right: no shadow, no line (the user, 2026-12-22). It slides out from behind
@@ -200,7 +195,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
       {children}
       <UNSAFE_PortalProvider getContainer={() => float?.place ?? null}>
         <HoverCard
-          aria-label="Gemeinschaft"
+          aria-label="Bereiche"
           // Back within half a second React Aria shows it at once: it slides every time – but gives way
           // to the column beside the page without a movement.
           shouldSkipAnimation={beside}

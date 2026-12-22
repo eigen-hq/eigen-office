@@ -44,13 +44,13 @@ export function useDotsEnd(ref: RefObject<HTMLElement | null>, on: boolean) {
 
 /**
  * Where the dots start after the page's left edge: the columns of names before it (`useDotsStart`),
- * the one furthest right counts – an area's timeline stands beside the list of „Gemeinschaft“.
+ * the one furthest right counts – an area's timeline stands beside the list of „Bereiche“.
  */
 const dotsStarts = new Set<HTMLElement>();
 
 /**
  * The dots start where this element ends, fading in after it as at the page's other edges – none
- * behind it (the list of „Gemeinschaft“, the names of the to-dos' timeline). `on`: while it is there.
+ * behind it (the list of „Bereiche“, the names of the to-dos' timeline). `on`: while it is there.
  */
 export function useDotsStart(ref: RefObject<HTMLElement | null>, on: boolean) {
   useLayoutEffect(() => {

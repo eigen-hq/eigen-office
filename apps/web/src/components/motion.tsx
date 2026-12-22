@@ -38,8 +38,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
- * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`), one
- *   tab's list for another („Bereiche | Team“, `PageSwitch`).
+ * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`).
  * - Wischen: a part comes in from one side and goes out to the other (`useWipe`); a part shown or
  *   not, only sideways, never folding (`Wipe`); two lists in one place, only what is in their rows
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
@@ -191,7 +190,7 @@ function useFold(
  * Aufklappen of a block among others in a column (a reply's draft, a group's rows): open, its
  * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
  * open at its first show, it unfolds from the top – a page's list as the page opens (Aufgaben,
- * Post, Gemeinschaft, the user 2026-12-21). `onClosed`: once it has gone to no height.
+ * Post, Bereiche, the user 2026-12-21). `onClosed`: once it has gone to no height.
  */
 export function Fold({
   open,
@@ -689,7 +688,7 @@ export function useGlide() {
 }
 
 /**
- * Seitenleiste, for a column beside the page shown or not („Gemeinschaft“'s, as an area takes the
+ * Seitenleiste, for a column beside the page shown or not („Bereiche“'s, as an area takes the
  * whole page): its width glides to none and back, as the bar's; what is in it stays laid out and is
  * covered or uncovered at its edge. `there`: to be drawn – shown, or still on its way out. At rest
  * it follows its `width` at once (pulled by a handle).
@@ -1378,46 +1377,6 @@ export const PAGE_SLIDE: Variants = {
   center: { x: 0, opacity: 1 },
   exit: (way: number) => ({ x: way * -64, opacity: way ? 0 : 1 }),
 };
-
-/**
- * Seite wechseln of one tab's list for another (the user, 2026-12-21: „seitlich reinwischen“, as
- * Post's folders): the new one wipes in from its side (`way`, `PAGE_SLIDE`), the old one out to the
- * other, in Post's time (`pageSlide`). The first one just stands there. Both stay in its own box,
- * cut at its sides – the one going out stands apart while it goes and would else lie over what is
- * beside (the side bar, the user 2026-12-21); a row's focus ring keeps its room (`-mx-1 px-1`).
- */
-export function PageSwitch({
-  at,
-  way,
-  className,
-  children,
-}: {
-  /** Which one shows: another, and they switch. */
-  at: string;
-  way: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  const { pageSlide } = useMotionTiming();
-  return (
-    <div className="relative -mx-1 overflow-x-clip px-1">
-      <AnimatePresence initial={false} custom={way} mode="popLayout">
-        <motion.div
-          key={at}
-          custom={way}
-          variants={PAGE_SLIDE}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          {...pageSlide}
-          className={className}
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  );
-}
 
 /**
  * Wischen of a part shown or not (the folded side bar's profile, workspace and settings): it comes

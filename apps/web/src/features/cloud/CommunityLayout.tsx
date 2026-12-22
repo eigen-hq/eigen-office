@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Outlet } from 'react-router';
 import { PageAlignHere } from '@/features/pages';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -6,9 +6,11 @@ import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
-import { CommunityColumn, useAreaMenu, useColumnWidth } from './components/CommunityColumn';
+import { AreasColumn, useAreaMenu } from './components/AreasColumn';
+import { useColumnWidth } from './components/ColumnFrame';
 import { useCommunityFloat } from './components/CommunityFloat';
 import { GroupDraftProvider, NewGroupPage, useGroupDraft } from './components/GroupDraft';
+import { TeamColumn } from './components/TeamColumn';
 import { useGlideOpen } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
 import { useAreaWide, useCommunityOpen } from './hooks/useCommunity';
@@ -21,9 +23,9 @@ const COLUMN_MIN = 192;
 const COLUMN_MAX = 480;
 
 /**
- * „Gemeinschaft“ (the user, 2026-12-21): a column at the page's left – its tabs „Bereiche“ and
- * „Chats“ in the first row, the names under them – and the area or chat open beside it, each its
- * own page with its head. Every other page as it is.
+ * Around „Bereiche“ and „Team“ (the user, 2026-12-21; two pages since 2026-12-22): a column at the
+ * page's left with the areas or the chats, and the one open beside it, each its own page with its
+ * head. Every other page as it is.
  */
 export function Component() {
   return (
@@ -43,7 +45,8 @@ function Community() {
   // (`CommunityFloat`). What is typed or picked in it – an area's name, a new group's people –
   // brings it back beside the page meanwhile.
   const floats = !!areaWide?.wide && !ui.areaDraft && !ui.areaNaming && !draft;
-  const shown = open.shown && wide;
+  const list = wide ? open.list : null;
+  const shown = !!list;
   const beside = shown && !floats;
   const [width, setWidth] = useColumnWidth();
   const menu = useAreaMenu();
@@ -56,16 +59,25 @@ function Community() {
       setBeside?.(false);
     };
   }, [setOn, setBeside, floats, beside]);
-  const column = {
-    width,
-    areaId: open.areaId,
-    chatId: open.chatId,
-    menuProps: menu.propsFor,
-  };
   return (
     <>
       <div className={cn(shown && 'flex')}>
-        {shown && <ColumnBeside open={beside} column={column} onWidth={setWidth} />}
+        {shown && (
+          <ColumnBeside open={beside} width={width} onWidth={setWidth}>
+            {(column) =>
+              list === 'team' ? (
+                <TeamColumn {...column} width={width} chatId={open.chatId} />
+              ) : (
+                <AreasColumn
+                  {...column}
+                  width={width}
+                  areaId={open.areaId}
+                  menuProps={menu.propsFor}
+                />
+              )
+            }
+          </ColumnBeside>
+        )}
         <div className={cn(shown && 'min-w-0 flex-1')}>
           {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
           <PageAlignHere.Provider value={beside ? 'left' : null}>
@@ -84,16 +96,19 @@ const HANDLE_ROOM = 16;
 /** The column beside the page with its handle, gliding away as an area takes the whole page. */
 function ColumnBeside({
   open,
-  column,
+  width,
   onWidth,
+  children,
 }: {
   open: boolean;
-  column: Omit<ComponentProps<typeof CommunityColumn>, 'ref' | 'floating' | 'appear'>;
+  width: number;
   onWidth: (width: number | null) => void;
+  /** The column: „Bereiche“'s or „Team“'s. */
+  children: (column: { ref: Ref<HTMLElement>; appear: boolean }) => ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const columnRef = useRef<HTMLElement>(null);
-  const glide = useGlideOpen(open, column.width + HANDLE_ROOM);
+  const glide = useGlideOpen(open, width + HANDLE_ROOM);
   // Its list unfolds as the page opens; gliding back it is uncovered as it stands.
   const [was, setWas] = useState({ open, turned: false });
   if (was.open !== open) setWas({ open, turned: true });
@@ -102,7 +117,7 @@ function ColumnBeside({
   if (!glide.there) return null;
   return (
     <div ref={boxRef} inert={!open} className={cn('flex', glide.className)} style={glide.style}>
-      <CommunityColumn ref={columnRef} appear={!was.turned} {...column} />
+      {children({ ref: columnRef, appear: !was.turned })}
       {/* Between the names and the page, as between Post's list and a mail. */}
       <BarHandle
         axis="x"

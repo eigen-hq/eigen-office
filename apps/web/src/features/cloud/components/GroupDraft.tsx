@@ -15,7 +15,7 @@ import { CloudPage } from './CloudPage';
 import { ColumnSearch } from './ColumnSearch';
 
 /*
- * „Neue Gruppe“ in „Gemeinschaft“'s column (the user, 2026-12-21): the column's search finds
+ * „Neue Gruppe“ in „Team“'s column (the user, 2026-12-21): the column's search finds
  * people, the people get a checkbox – those picked above the line, the others under it – and
  * beside it the new group's page: its sign, its name typed where a chat's name stands. „Erstellen“
  * (or Enter in the name) makes it; one person alone opens the chat with them. Esc, or going

@@ -744,7 +744,7 @@ export const initialsOf = (text: string) => {
 };
 
 /**
- * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): two of the
+ * A mailbox in „Postfächer“ as an area in „Bereiche“'s list (the user, 2026-12-21): two of the
  * page's rows high, its picture in them as over its head (`CoverPicture`), running out downwards;
  * in the second row its mark, its name, after it muted its address and how it does, its menu.
  */
