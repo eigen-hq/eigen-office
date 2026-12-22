@@ -276,7 +276,7 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     seed: 49,
     colors: pair(
       'cda9ec dfc4f6 ffd76a e6dcf2 b9a6d3 8a72b0 2c2145 ff7a66 fffdf8 f8f3fc',
-      '43285f 543574 f6cb5c cfc2e0 a08cbe 71599a 120b1f f9735f f8f1e6 0f0a14',
+      '62408a 75509f f6cb5c cfc2e0 a08cbe 71599a 120b1f f9735f f8f1e6 0f0a14',
     ),
   },
   telefon: {
@@ -290,7 +290,7 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     seed: 53,
     colors: pair(
       'e8c79b f2dcb8 ffd35a 8cc7bd 4f8fa8 2f5f78 2a2430 e4553f fffaf0 fbf5ea',
-      '4a3222 5c402c f5c84f 7dbab0 5b9ab2 2c5a72 120d10 ea5f48 f8efdd 100c09',
+      '6e4a31 825c3f f5c84f 7dbab0 5b9ab2 2c5a72 120d10 ea5f48 f8efdd 100c09',
     ),
   },
   jahresplan: {
