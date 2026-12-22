@@ -822,7 +822,11 @@ export async function senderHome(
   );
   const senderAgents: SenderAgent[] = agents.map((agent) => ({
     id: agent.id,
-    title: agent.title,
+    // One that stands for an area is called as it, as „Agenten“ does – not „Agent“ for each.
+    title:
+      (agent.standing && agent.standing !== 'own' && !agent.named && agent.areaId
+        ? ctx.areas.get(agent.areaId)?.row.name
+        : null) || agent.title,
     owner: agent.owner,
     areaId: agent.areaId,
     shared: agent.shared,

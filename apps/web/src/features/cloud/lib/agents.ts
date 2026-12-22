@@ -72,7 +72,7 @@ export function agentPlaces(
       standing,
       area,
       agent,
-      agentId: agent?.id ?? home?.agentIds[area?.id ?? OWN_PLACE] ?? area?.id ?? OWN_PLACE,
+      agentId: agent?.id ?? home?.agentIds?.[area?.id ?? OWN_PLACE] ?? area?.id ?? OWN_PLACE,
       name: agent ? agentName(agent, areas, workspaceName) : fallback,
       at: area ? { areaId: area.id } : 'own',
       orders: makes && (!area || cloudAccessAtLeast(area.access, 'edit')),

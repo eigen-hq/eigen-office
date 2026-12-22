@@ -15,7 +15,7 @@ export interface DraftEntry {
   draft: Draft;
   place: DraftPlace;
   /**
-   * The row's name: the conversation, the agent (and its chat), the mail, „Neuer Agent“ (and its
+   * The row's name: the conversation, the agent (and its chat), the mail, „Neuer Auftrag“ (and its
    * area), „Neue Mail“ (and its subject).
    */
   name: string;
@@ -66,7 +66,7 @@ export function useWorkspaceDrafts(): DraftEntry[] {
         key,
         draft,
         place: { kind: 'agent-new', areaId },
-        name: areaId && target.area ? `Neuer Agent | ${target.area}` : 'Neuer Agent',
+        name: areaId && target.area ? `Neuer Auftrag | ${target.area}` : 'Neuer Auftrag',
       });
     } else if (target.kind === 'mail-new') {
       const subject = target.subject.trim();

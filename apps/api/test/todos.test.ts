@@ -7,6 +7,7 @@ import type {
   CloudArea,
   CloudHome,
   SenderEvent,
+  SenderHome,
   Todo,
   TodoActivity,
   TodoMilestone,
@@ -363,6 +364,9 @@ describe('To-dos', () => {
     // Known before it was made (its picture is drawn by it).
     const home = await ok<CloudHome>(send('GET', `/workspaces/${ctx.workspaceId}/cloud`));
     expect(home.agentIds[sales.id]).toBe(ofSales.id);
+    // In the side bars called as its area too.
+    const bars = await ok<SenderHome>(send('GET', `/workspaces/${ctx.workspaceId}/sender`));
+    expect(bars.agents.find((one) => one.id === ofSales.id)?.title).toBe(sales.name);
     // „Neuer Agent“: one's own, plainly „Agent“, in its area, given it – nothing runs.
     told.length = 0;
     const fresh = await ok<Todo>(send('POST', `/todos/${plan2.id}/agent`), 201);
