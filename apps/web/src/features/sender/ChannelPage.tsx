@@ -24,6 +24,7 @@ import {
   useLeaveSenderGroup,
   useDiscardFailedSend,
   useFailedSends,
+  usePinSenderMessage,
   usePostSenderMessage,
   useReactSenderMessage,
   useReadSenderChannel,
@@ -49,6 +50,7 @@ import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { MessageList } from './components/MessageList';
+import { PinnedLines } from './components/PinnedLines';
 import { ReplyQuote } from './components/ReplyQuote';
 import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
@@ -224,6 +226,7 @@ export function Conversation({
   const edit = useEditSenderMessage(workspaceId, channelId);
   const remove = useDeleteSenderMessage(workspaceId, channelId);
   const react = useReactSenderMessage(workspaceId, channelId, ui.me);
+  const pin = usePinSenderMessage(workspaceId, channelId, ui.me);
   const update = useUpdateSenderChannel(workspaceId, channelId);
   const removeAgent = useRemoveSenderAgent(workspaceId, channelId);
   const cloudAgents = useCloudAgents(workspaceId);
@@ -237,6 +240,8 @@ export function Conversation({
   const [forwarding, setForwarding] = useState<{ message: SenderMessage; text: string } | null>(
     null,
   );
+  // A pinned one clicked: gone to, its older messages loaded first.
+  const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<'name' | 'topic' | null>(null);
   const [adding, setAdding] = useState(false);
@@ -282,6 +287,7 @@ export function Conversation({
     setRenaming(null);
     setAdding(false);
     setSearch('');
+    setGoingTo(null);
   }
   // Opened from the side bar's search: its words searched here, once per visit.
   const location = useLocation();
@@ -295,9 +301,11 @@ export function Conversation({
   // Searched, its older messages come in too: the search looks through the whole conversation.
   const searching = search.trim() !== '';
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const missing = Boolean(goingTo && !messages.some((each) => each.id === goingTo.id));
+  const wanted = searching || missing;
   useEffect(() => {
-    if (searching && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [searching, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (wanted && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [wanted, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const { setOpenChannel } = ui;
   useEffect(() => {
@@ -582,8 +590,20 @@ export function Conversation({
             />
           ) : (
             <>
+              <PinnedLines
+                pins={page?.pins ?? []}
+                aiName={ui.workspace.aiName}
+                onShow={(message) => {
+                  setSearch('');
+                  setGoingTo({ id: message.id });
+                }}
+                onUnpin={
+                  channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
+                }
+              />
               <div className="flex min-h-0 flex-1 flex-col">
                 <MessageList
+                  show={missing ? null : goingTo}
                   conversationId={channelId}
                   messages={messages}
                   aiName={ui.workspace.aiName}
@@ -618,6 +638,11 @@ export function Conversation({
                   onDiscard={(message) => discard(message.id)}
                   onReply={channel.canWrite ? reply : undefined}
                   onForward={(message, text) => setForwarding({ message, text })}
+                  onPin={
+                    channel.canWrite
+                      ? (message) => pin.mutate(message, { onError: fail })
+                      : undefined
+                  }
                   readBy={(message) =>
                     readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')
                   }

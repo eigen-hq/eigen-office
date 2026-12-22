@@ -1576,6 +1576,13 @@
       "when": 1804161600000,
       "tag": "0224_sender_forwarded",
       "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1804248000000,
+      "tag": "0225_sender_message_pins",
+      "breakpoints": true
     }
   ]
 }

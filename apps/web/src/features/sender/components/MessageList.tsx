@@ -58,6 +58,7 @@ import {
   CopyIcon,
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
+  PushPinIcon,
   SmileyIcon,
   TrashIcon,
   WarningCircleIcon,
@@ -369,6 +370,7 @@ export function MessageList({
   onReact,
   onReply,
   onForward,
+  onPin,
   readBy,
   below,
   callHref,
@@ -382,6 +384,7 @@ export function MessageList({
   aiName,
   focusId,
   picked,
+  show,
   answering,
 }: {
   conversationId: string;
@@ -396,6 +399,8 @@ export function MessageList({
    * user, 2026-12-20). Left out, the own ones stand out.
    */
   picked?: string | null;
+  /** One to go to now (a pinned one clicked): a new object each time, once it is loaded. */
+  show?: { id: string } | null;
   /** Answering this one (Post's mails as a chat): all others step back (the user, 2026-12-20). */
   answering?: string | null;
   /** What was read when it opened: the „Neu“ line stands after it. */
@@ -428,6 +433,8 @@ export function MessageList({
   onReply?: (message: SenderMessage) => void;
   /** „Weiterleiten“: its words as they read, into another conversation. */
   onForward?: (message: SenderMessage, text: string) => void;
+  /** „Anpinnen“ / „Lösen“, for everyone in the conversation. */
+  onPin?: (message: SenderMessage) => void;
   /** Who has read up to a message: said under one's last one (`null`: nobody yet). */
   readBy?: (message: SenderMessage) => { text: string; title: string } | null;
   /** Under a message's text – a mail's attachments. */
@@ -515,29 +522,39 @@ export function MessageList({
 
   // Another message to stand at, the list open already: moved to, smoothly (at once where one
   // asked for less motion) – no longer held at its end.
+  const goTo = (id: string | null | undefined) => {
+    const there = id ? listRef.current?.querySelector(`[data-message="${CSS.escape(id)}"]`) : null;
+    const list = listRef.current;
+    if (!there || !list) return;
+    pinned.current = false;
+    // Far away (its older messages just loaded): at once – on a long way there the list, still
+    // near its end, would be held there again.
+    const far =
+      Math.abs(there.getBoundingClientRect().top - list.getBoundingClientRect().top) >
+      2 * list.clientHeight;
+    there.scrollIntoView({
+      block: 'center',
+      behavior:
+        far || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  };
   const focusedBefore = useRef(focusId);
   useEffect(() => {
     if (focusedBefore.current === focusId) return;
     focusedBefore.current = focusId;
-    const focused = focusId
-      ? listRef.current?.querySelector(`[data-message="${CSS.escape(focusId)}"]`)
-      : null;
-    if (!focused) return;
-    pinned.current = false;
-    focused.scrollIntoView({
-      block: 'center',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    });
+    goTo(focusId);
   }, [focusId]);
+  useEffect(() => goTo(show?.id), [show]);
 
-  // What grows once it came – a picture, a document's pages, a link's card – keeps a list that
-  // stood at its end there.
+  // What grows once it came – a picture, a document's pages, a link's card –, and less room for the
+  // list itself (the field grows, pinned ones unfold) keep a list that stood at its end there.
   useEffect(() => {
     const list = listRef.current;
     if (!list || inline || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       if (pinned.current) list.scrollTop = list.scrollHeight;
     });
+    observer.observe(list);
     for (const child of list.children) observer.observe(child);
     return () => observer.disconnect();
   }, [messages.length, inline]);
@@ -603,6 +620,15 @@ export function MessageList({
               label: 'Weiterleiten …',
               icon: <ArrowBendUpRightIcon />,
               onSelect: () => onForward(message, words),
+            },
+          ]
+        : []),
+      ...(reactable && onPin
+        ? [
+            {
+              label: message.pinned ? 'Lösen' : 'Anpinnen',
+              icon: <PushPinIcon />,
+              onSelect: () => onPin(message),
             },
           ]
         : []),
@@ -751,6 +777,15 @@ export function MessageList({
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
                 Weitergeleitet
+              </p>
+            )}
+            {message.pinned && !message.deleted && editing !== message.id && (
+              <p
+                className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                title={stampOf(message.pinned.at)}
+              >
+                <PushPinIcon className="size-3.5 shrink-0" />
+                {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
               </p>
             )}
             {message.replyTo && !message.deleted && editing !== message.id && (

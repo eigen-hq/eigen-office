@@ -15,6 +15,7 @@ import {
   useEditSenderMessage,
   useMe,
   useMessageCloudAgent,
+  usePinSenderMessage,
   usePlaceAgentMessage,
   useReactSenderMessage,
   useStopCloudAgent,
@@ -27,6 +28,8 @@ import { AnswerBody } from './chat/ChatPanel';
 import {
   ForwardDialog,
   MessageList,
+  PinnedLines,
+  pinnedOf,
   quoteOf,
   ReplyQuote,
   TypingLine,
@@ -166,6 +169,14 @@ export function AgentChat({
     ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' },
     place,
   );
+  const pin = usePinSenderMessage(
+    ui.workspaceId,
+    chatId,
+    ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' },
+    place,
+  );
+  // A pinned one clicked: gone to.
+  const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [replying, setReplying] = useState<SenderMessage | null>(null);
@@ -280,8 +291,17 @@ export function AgentChat({
       className={cn('relative flex min-w-0 flex-col gap-3', !inline && 'min-h-0 flex-1')}
     >
       {drop.over && <FileDropHint />}
+      <PinnedLines
+        pins={pinnedOf(messages)}
+        onShow={(each) => {
+          search?.clear();
+          setGoingTo({ id: each.id });
+        }}
+        onUnpin={canWrite ? (each) => pin.mutate(each, { onError: fail }) : undefined}
+      />
       {ui.me && (
         <MessageList
+          show={goingTo}
           conversationId={chatId}
           messages={messages}
           readSeq={readSeq}
@@ -304,6 +324,7 @@ export function AgentChat({
           }
           onReply={canWrite ? reply : undefined}
           onForward={(each, text) => setForwarding({ message: each, text })}
+          onPin={canWrite ? (each) => pin.mutate(each, { onError: fail }) : undefined}
           callHref={ui.callHref}
           search={search}
           writing={(each) => byId.get(each.id)?.state === 'answering'}

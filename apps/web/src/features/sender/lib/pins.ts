@@ -1,4 +1,10 @@
-import type { MailThreadSummary, SenderAgent, SenderChannel, SenderPinKind } from '@slider/shared';
+import type {
+  MailThreadSummary,
+  SenderAgent,
+  SenderChannel,
+  SenderMessage,
+  SenderPinKind,
+} from '@slider/shared';
 
 /**
  * „Anpinnen“ (as Cloud's folders): pinned ones first, the latest pinned on
@@ -14,3 +20,10 @@ export function pinnedFirst<T extends { pinnedAt?: string | null }>(list: readon
 /** What a chat is, to pin it: a conversation, an agent or a mail conversation (`isMailChat`). */
 export const pinKindOf = (chat: SenderChannel | SenderAgent | MailThreadSummary): SenderPinKind =>
   'snippet' in chat ? 'mail' : 'title' in chat ? 'agent' : 'channel';
+
+const latestFirst = (a: SenderMessage, b: SenderMessage) =>
+  (b.pinned?.at ?? '').localeCompare(a.pinned?.at ?? '');
+
+/** The pinned ones among a chat's messages (an agent's chat has them all), the latest first. */
+export const pinnedOf = (messages: readonly SenderMessage[]) =>
+  messages.filter((each) => each.pinned && !each.deleted).sort(latestFirst);

@@ -1891,8 +1891,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
   „Gelesen“ under one's last message: `SenderMessagePage.reads` + the live event `read`.
   „Weiterleiten“ (`POST /sender/messages/:id/forward`, `sender_messages.forwarded`, 0224): files
-  are copied, names in it call nobody, same workspace only. Not there yet: threads, polls, pinned
-  messages, GIFs (need an outside API – the user: later).
+  are copied, names in it call nobody, same workspace only. „Anpinnen“
+  (`PUT /sender/messages/:id/pin`, `sender_messages.pinned_at/by`, 0225; not `/sender/pins`, which
+  pins conversations in the side bar): for everyone there, by whoever may write, agent chats too;
+  `PinnedLines` over the messages, all of them with the latest page (`SenderMessagePage.pins`),
+  a click loads the older pages up to it. Not there yet: threads, polls, GIFs (need an outside
+  API – the user: later).
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the

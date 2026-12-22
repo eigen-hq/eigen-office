@@ -2498,6 +2498,9 @@ export const senderMessages = pgTable(
     }),
     /** „Weiterleiten“: passed on from another conversation. */
     forwarded: boolean('forwarded').notNull().default(false),
+    /** „Anpinnen“: stands above the conversation for everyone in it. */
+    pinnedAt: timestamptz('pinned_at'),
+    pinnedBy: text('pinned_by').references(() => users.id, { onDelete: 'set null' }),
     /** An agent's answer in a chat with it: how it ended (`null`: anything else). */
     state: text('state').$type<ChatAnswerState>(),
     error: text('error'),

@@ -924,6 +924,13 @@ function messageDto(
     deleted: Boolean(row.deletedAt),
     call: row.callId ? (calls.get(row.callId) ?? null) : null,
     ...(row.forwarded && !row.deletedAt && { forwarded: true }),
+    ...(row.pinnedAt &&
+      !row.deletedAt && {
+        pinned: {
+          at: row.pinnedAt.toISOString(),
+          by: (row.pinnedBy && people.get(row.pinnedBy)?.name) || null,
+        },
+      }),
   };
 }
 
@@ -1044,6 +1051,9 @@ async function readsOf(db: Executor, row: SenderChannelRow, userId: string) {
   );
 }
 
+/** At most so many pinned messages stand above a conversation. */
+const MAX_PINS_SHOWN = 50;
+
 /** A page of a conversation's messages, the latest last (`before`: older than that seq). */
 export async function listMessages(
   deps: AppDeps,
@@ -1065,8 +1075,23 @@ export async function listMessages(
     .limit(SENDER_PAGE + 1);
   const more = rows.length > SENDER_PAGE;
   const page = rows.slice(0, SENDER_PAGE).reverse();
+  const pinned =
+    before === undefined
+      ? await deps.db
+          .select()
+          .from(senderMessages)
+          .where(
+            and(
+              eq(senderMessages.channelId, row.id),
+              isNotNull(senderMessages.pinnedAt),
+              isNull(senderMessages.deletedAt),
+            ),
+          )
+          .orderBy(desc(senderMessages.pinnedAt))
+          .limit(MAX_PINS_SHOWN)
+      : [];
   const people = await peopleOf(deps.db, row.workspaceId);
-  const agents = await agentTitles(deps.db, page);
+  const agents = await agentTitles(deps.db, [...page, ...pinned]);
   const calls = await callBriefs(
     deps,
     page.flatMap((each) => (each.callId ? [each.callId] : [])),
@@ -1084,6 +1109,7 @@ export async function listMessages(
   return {
     channel: await oneChannel(deps, ctx, userId, row),
     messages: await fullDtos(deps.db, people, agents, calls, page),
+    pins: await fullDtos(deps.db, people, agents, new Map(), pinned),
     more,
     readSeq: since,
     reads: await readsOf(deps.db, row, userId),
@@ -1763,7 +1789,14 @@ export async function deleteAgentMessage(
   const { message, row } = await agentsMessage(deps, agent, messageId);
   const [updated] = await deps.db
     .update(senderMessages)
-    .set({ text: '', attachments: [], mentions: [], deletedAt: deps.clock.now() })
+    .set({
+      text: '',
+      attachments: [],
+      mentions: [],
+      pinnedAt: null,
+      pinnedBy: null,
+      deletedAt: deps.clock.now(),
+    })
     .where(eq(senderMessages.id, message.id))
     .returning();
   if (!updated) throw messageNotFound();
@@ -1900,6 +1933,54 @@ export async function editMessage(
   return dto;
 }
 
+/** A message the caller may react to or pin: who may write in its conversation. No call's entry. */
+async function messageToMark(deps: Deps, userId: string, messageId: string) {
+  const [message] = await deps.db
+    .select()
+    .from(senderMessages)
+    .where(eq(senderMessages.id, messageId));
+  if (!message || message.deletedAt || message.callId) throw messageNotFound();
+  const { row, ctx } = await seen(deps, userId, message.channelId, true);
+  if (inArea(row) && ctx.role === 'viewer') throw forbidden(READS_ALONG);
+  // In an agent's chat members and admins write; others read along (`canWrite`).
+  if (row.kind === 'agent' && !atLeast(ctx.role, 'member'))
+    throw forbidden('Hier schreiben Mitglieder und Admins des Workspace.');
+  return { message, row };
+}
+
+/**
+ * „Anpinnen“: the message stands above its conversation for everyone there, until „Lösen“ – by
+ * anyone who may write in it. Pinned again, it keeps who pinned it first.
+ */
+export async function pinMessage(
+  deps: AppDeps,
+  userId: string,
+  messageId: string,
+  pinned: boolean,
+): Promise<SenderMessage> {
+  const { message, row } = await messageToMark(deps, userId, messageId);
+  const [updated] =
+    pinned === Boolean(message.pinnedAt)
+      ? [message]
+      : await deps.db
+          .update(senderMessages)
+          .set(
+            pinned
+              ? { pinnedAt: deps.clock.now(), pinnedBy: userId }
+              : { pinnedAt: null, pinnedBy: null },
+          )
+          .where(and(eq(senderMessages.id, message.id), isNull(senderMessages.deletedAt)))
+          .returning();
+  if (!updated) throw messageNotFound();
+  const people = await peopleOf(deps.db, row.workspaceId);
+  const [dto] = await fullDtos(deps.db, people, await agentTitles(deps.db, [updated]), new Map(), [
+    updated,
+  ]);
+  if (!dto) throw messageNotFound();
+  await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
+  return dto;
+}
+
 /**
  * A reaction of the caller on a message (any emoji), or none (`null`) – one each, another
  * replaces it. Who may write in the conversation; everyone there sees it at once.
@@ -1910,17 +1991,7 @@ export async function reactToMessage(
   messageId: string,
   kind: string | null,
 ): Promise<SenderMessage> {
-  const [message] = await deps.db
-    .select()
-    .from(senderMessages)
-    .where(eq(senderMessages.id, messageId));
-  // A call's entry takes none.
-  if (!message || message.deletedAt || message.callId) throw messageNotFound();
-  const { row, ctx } = await seen(deps, userId, message.channelId, true);
-  if (inArea(row) && ctx.role === 'viewer') throw forbidden(READS_ALONG);
-  // In an agent's chat members and admins write; others read along (`canWrite`).
-  if (row.kind === 'agent' && !atLeast(ctx.role, 'member'))
-    throw forbidden('Hier schreiben Mitglieder und Admins des Workspace.');
+  const { message, row } = await messageToMark(deps, userId, messageId);
   if (kind) {
     await deps.db
       .insert(senderReactions)
@@ -1951,7 +2022,14 @@ export async function deleteMessage(
   const { message, row } = await ownMessage(deps, userId, messageId, true);
   const [updated] = await deps.db
     .update(senderMessages)
-    .set({ text: '', attachments: [], mentions: [], deletedAt: deps.clock.now() })
+    .set({
+      text: '',
+      attachments: [],
+      mentions: [],
+      pinnedAt: null,
+      pinnedBy: null,
+      deletedAt: deps.clock.now(),
+    })
     .where(eq(senderMessages.id, message.id))
     .returning();
   if (!updated) throw messageNotFound();

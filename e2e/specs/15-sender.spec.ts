@@ -53,12 +53,21 @@ test('Sender: a message is formatted, answered with its quote, found from the he
     'Alle Emoji',
     'Antworten',
     'Weiterleiten …',
+    'Anpinnen',
     'Kopieren',
     'Bearbeiten',
     'Löschen',
   ]);
   await page.getByRole('menuitem', { name: 'Herz' }).click();
   await expect(answer.getByRole('button', { name: /❤️/ })).toBeVisible();
+  // „Anpinnen“: a line above the conversation, for everyone, until „Lösen“.
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Anpinnen' }).click();
+  const pins = page.getByRole('region', { name: 'Angepinnte Nachrichten' });
+  await expect(pins).toContainText('Ich bringe die Kabel mit');
+  await expect(answer).toContainText('Angepinnt von');
+  await pins.getByRole('button', { name: 'Lösen' }).click();
+  await expect(pins).toBeHidden();
 
   // „Später senden“ (right click on „Senden“): above the field until sent, not in the
   // conversation; „Bearbeiten“ puts it back into the field.

@@ -5434,6 +5434,29 @@ describe('Sender – the workspace’s messages', () => {
         kind,
       ).toBe(400);
 
+    // „Anpinnen“: above the conversation for everyone in it, whoever may write pins and lets go;
+    // deleted, it is no longer there.
+    const pinMsg = (id: string, pinned: boolean, cookie?: string) =>
+      send('PUT', `/sender/messages/${id}/pin`, { pinned }, cookie);
+    const pinSecond = await write(pushChat.id, 'Auch wichtig', ben.cookie);
+    expect((await ok<SenderMessage>(pinMsg(reactMsg.id, true, ben.cookie))).pinned?.by).toBe(
+      ben.user.name,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await ok(pinMsg(pinSecond.id, true, anna.cookie));
+    // Pinned again: who pinned it first stays.
+    expect((await ok<SenderMessage>(pinMsg(reactMsg.id, true, anna.cookie))).pinned?.by).toBe(
+      ben.user.name,
+    );
+    const pinsNow = async () => (await page(pushChat.id, anna.cookie)).pins.map((each) => each.id);
+    expect(await pinsNow()).toEqual([pinSecond.id, reactMsg.id]);
+    await ok(pinMsg(reactMsg.id, false, anna.cookie));
+    expect(await pinsNow()).toEqual([pinSecond.id]);
+    await ok(send('DELETE', `/sender/messages/${pinSecond.id}`, undefined, ben.cookie));
+    expect(await pinsNow()).toEqual([]);
+    expect((await pinMsg(pinSecond.id, true, ben.cookie)).status).toBe(404);
+    expect([403, 404]).toContain((await pinMsg(reactMsg.id, true, vera.cookie)).status);
+
     // „Antworten“: the answered message quoted above (same conversation only); gone with it.
     const replyAnswer = await ok<SenderMessage>(
       send(

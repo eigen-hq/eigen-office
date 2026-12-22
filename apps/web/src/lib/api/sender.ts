@@ -147,6 +147,15 @@ export const messagesOf = (
   data: InfiniteData<SenderMessagePage, unknown> | undefined,
 ): SenderMessage[] => (data ? [...data.pages].reverse().flatMap((page) => page.messages) : []);
 
+/** The pinned ones with this one as it is now: in, changed or out – the latest pinned first. */
+function withPin(pins: SenderMessage[], message: SenderMessage): SenderMessage[] {
+  const others = pins.filter((each) => each.id !== message.id);
+  if (!message.pinned || message.deleted) return others.length === pins.length ? pins : others;
+  return [...others, message].sort((a, b) =>
+    (b.pinned?.at ?? '').localeCompare(a.pinned?.at ?? ''),
+  );
+}
+
 /** Puts a message into the open conversation – a new one at the end, a known one in its place. */
 function placeMessage(
   queryClient: QueryClient,
@@ -158,8 +167,9 @@ function placeMessage(
   queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) => {
     if (!data) return data;
     let found = false;
-    const pages = data.pages.map((page) => ({
+    const pages = data.pages.map((page, index) => ({
       ...page,
+      ...(index === 0 && { pins: withPin(page.pins, message) }),
       messages: page.messages.map((each) => {
         if (each.id !== message.id && each.id !== replaces) return each;
         found = true;
@@ -169,6 +179,9 @@ function placeMessage(
     if (!found) {
       const [latest, ...older] = pages;
       if (!latest) return data;
+      // One of the older ones not loaded yet (pinned, reacted to): it comes with them.
+      const oldest = pages.at(-1);
+      if (oldest?.more && message.seq < (oldest.messages[0]?.seq ?? 0)) return { ...data, pages };
       // Already there by the stream while one's own came back: once only.
       return {
         ...data,
@@ -448,6 +461,28 @@ export function useReactSenderMessage(
     },
     onSuccess: (message) => put(message),
     onError: (_error, { before }) => put(before),
+  });
+}
+
+/** „Anpinnen“ / „Lösen“ on a message, for everyone there: shown at once, put back if refused. */
+export function usePinSenderMessage(
+  workspaceId: string,
+  channelId: string,
+  me: AccountAuthor,
+  place?: PlaceMessage,
+) {
+  const put = usePlace(workspaceId, channelId, place);
+  return useMutation({
+    mutationFn: (before: SenderMessage) =>
+      api.put<SenderMessage>(`/sender/messages/${before.id}/pin`, { pinned: !before.pinned }),
+    onMutate: (before) =>
+      put({
+        ...before,
+        pinned: before.pinned ? undefined : { at: new Date().toISOString(), by: me.name },
+      }),
+    // `pinned` named even where it is gone: an agent's chat merges it into what stands there.
+    onSuccess: (message) => put({ ...message, pinned: message.pinned }),
+    onError: (_error, before) => put({ ...before, pinned: before.pinned }),
   });
 }
 

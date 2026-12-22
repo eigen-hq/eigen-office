@@ -10,6 +10,7 @@ import {
   senderForwardSchema,
   pushSubscriptionSchema,
   senderMuteSchema,
+  senderPinMessageSchema,
   senderReactSchema,
   senderPinSchema,
   senderPostSchema,
@@ -38,6 +39,7 @@ import {
   leaveGroup,
   listMessages,
   openDirect,
+  pinMessage,
   postMessage,
   removeChannelAgent,
   muteChannel,
@@ -339,6 +341,12 @@ export function senderRoutes(deps: AppDeps) {
         const { kind } = await readJson(c, senderReactSchema);
         limitWrites(c, me(c).id);
         return c.json(await reactToMessage(deps, me(c).id, c.req.param('messageId'), kind));
+      })
+      /** „Anpinnen“ / „Lösen“: above its conversation, for everyone there. */
+      .put('/sender/messages/:messageId/pin', viewer, async (c) => {
+        const { pinned } = await readJson(c, senderPinMessageSchema);
+        limitWrites(c, me(c).id);
+        return c.json(await pinMessage(deps, me(c).id, c.req.param('messageId'), pinned));
       })
       /** „Weiterleiten“ into another conversation. */
       .post('/sender/messages/:messageId/forward', viewer, async (c) => {

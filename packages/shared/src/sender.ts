@@ -202,6 +202,14 @@ export interface SenderMessage {
   replyTo?: SenderReplyQuote | null;
   /** Passed on from another conversation („Weiterleiten“): said above its words. */
   forwarded?: boolean;
+  /** „Anpinnen“: stands above the conversation for everyone in it – since when, by whom. */
+  pinned?: SenderMessagePin;
+}
+
+export interface SenderMessagePin {
+  at: string;
+  /** Who pinned it; `null` when the person is gone. */
+  by: string | null;
 }
 
 /** A message found by the side bar's search, in any conversation one sees (newest first). */
@@ -235,6 +243,8 @@ export interface SenderMessagePage {
   readSeq: number;
   /** Up to where the others here have read, by their id: „Gelesen“ under one's last message. */
   reads: Record<string, number>;
+  /** The pinned ones, the latest pinned first – with the latest page alone, however old they are. */
+  pins: SenderMessage[];
 }
 
 /** What the live stream of a workspace's Sender says. */
@@ -407,6 +417,9 @@ export function emojiCount(text: string): number {
 /** One's reaction on a message, any emoji, or none (`null`): another replaces it. */
 export const senderReactionSchema = z.string().refine(isEmoji, 'Das ist kein Emoji.');
 export const senderReactSchema = z.object({ kind: senderReactionSchema.nullable() });
+
+/** „Anpinnen“ / „Lösen“ on a message. */
+export const senderPinMessageSchema = z.object({ pinned: z.boolean() });
 
 /** The people whose name a text carries after „@“ – the first name will do. */
 export function mentionsIn(text: string, people: Iterable<AccountAuthor>): string[] {
