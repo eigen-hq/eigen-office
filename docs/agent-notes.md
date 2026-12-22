@@ -1828,6 +1828,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `sender.ts` pushes only to who has no `senderLive` stream in the workspace (an open tab tells by
   itself), same rule as `worthTelling`. The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
+- A notification's picture is the avatar of who writes or calls (the user, 2026-12-22;
+  `lib/notification-icon.ts`; generated ones drawn as PNG, a notification shows no SVG), else
+  Eigen's mark. A push carries only the picture a person chose (signed link, 6–12 h): the server
+  draws no generated ones, so those and agents show the mark there. Safari ignores `icon`.
 - „Später senden“ (`sender_scheduled` 0183, `services/sender-scheduled.ts`, user's call
   2026-11-24): right click / menu key on the `Composer`'s „Senden“ (only where `onSchedule` is
   given – conversations; not agent chats, not a mail's reply, which has the outbox). Rows wait

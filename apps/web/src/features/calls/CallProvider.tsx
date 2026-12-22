@@ -22,6 +22,7 @@ import {
   setCallToHandOver,
   takeHandOver,
 } from '@/lib/call-handover';
+import { personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
 import { CallDock } from './components/CallDock';
 import { IncomingCall } from './components/IncomingCall';
@@ -172,15 +173,22 @@ export function CallProvider({
       told.current.add(call.id);
       if (document.hasFocus() || typeof Notification === 'undefined') continue;
       if (!mayNotify()) continue;
-      const note = new Notification(`${call.startedBy.name} ruft an`, {
-        body:
-          call.kind === 'direct' ? (call.video ? 'Videoanruf' : 'Anruf') : callTitle(call, snap.me),
-        tag: `call:${call.id}`,
-        requireInteraction: true,
-      });
-      note.addEventListener('click', () => {
-        window.focus();
-        note.close();
+      void personIcon(call.startedBy).then((icon) => {
+        const note = new Notification(`${call.startedBy.name} ruft an`, {
+          body:
+            call.kind === 'direct'
+              ? call.video
+                ? 'Videoanruf'
+                : 'Anruf'
+              : callTitle(call, snap.me),
+          icon,
+          tag: `call:${call.id}`,
+          requireInteraction: true,
+        });
+        note.addEventListener('click', () => {
+          window.focus();
+          note.close();
+        });
       });
     }
   }, [incoming, snap.me]);

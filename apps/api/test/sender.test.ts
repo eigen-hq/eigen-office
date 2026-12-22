@@ -5282,6 +5282,9 @@ describe('Sender – the workspace’s messages', () => {
       ),
       201,
     );
+    // With the picture the writer chose, as a signed link.
+    const pushFace = `users/${anna.user.id}/pictures/anna.jpg`;
+    await ctx.deps.db.update(users).set({ picture: pushFace }).where(eq(users.id, anna.user.id));
     await write(pushChat.id, 'Bist du da?', anna.cookie);
     await vi.waitFor(() => expect(pushed).toHaveLength(1));
     expect(pushed[0]!.url).toBe(pushSub.endpoint);
@@ -5321,6 +5324,7 @@ describe('Sender – the workspace’s messages', () => {
       body: 'Bist du da?',
       tag: `sender:${pushChat.id}`,
       url: `/w/${ctx.workspaceId}/nachrichten/kanal/${pushChat.id}`,
+      icon: expect.stringMatching(new RegExp(`^/files/${pushFace}\\?exp=\\d+&sig=`)),
     });
     // Muted: nothing – unless one is named; a gone address is dropped.
     await ok(send('PUT', `/sender/channels/${pushChat.id}/muted`, { muted: true }, ben.cookie));

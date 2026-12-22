@@ -26,6 +26,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** The picture `userId` chose, read once (a notification); drawn on a page: the hook below. */
+export const personPicture = (userId: string): string | undefined => pictures[userId];
+
 /** The picture `userId` chose, `undefined` without one (or without an id). */
 export const usePersonPicture = (userId: string | undefined): string | undefined =>
   useSyncExternalStore(

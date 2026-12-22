@@ -3,10 +3,12 @@ import {
   mentionsAll,
   mentionsIn,
   type AccountAuthor,
+  type AgentAvatarStyle,
   type SenderChannel,
   type SenderHome,
   type SenderMessage,
 } from '@slider/shared';
+import { agentIcon, personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
 import { markupPlain } from './markup';
 
@@ -78,14 +80,20 @@ function titleOf(channel: SenderChannel, message: SenderMessage, aiName?: string
   return `${who} in ${where}`;
 }
 
-/** One notification per conversation: a newer one takes the older one's place. */
-export function tell(
+/**
+ * One notification per conversation, with the avatar of who wrote: a newer one takes the older
+ * one's place.
+ */
+export async function tell(
   channel: SenderChannel,
   message: SenderMessage,
   onOpen: () => void,
-  /** The workspace's name for its AI – the title of its answers. */
-  aiName?: string | null,
-): void {
+  /** The workspace's name for its AI – the title of its answers – and how its agents look. */
+  {
+    aiName,
+    agentAvatars,
+  }: { aiName?: string | null | undefined; agentAvatars?: AgentAvatarStyle | undefined } = {},
+): Promise<void> {
   if (!mayNotify()) return;
   const files = message.attachments ?? [];
   // Files alone: their names stand for the words.
@@ -97,9 +105,12 @@ export function tell(
   )
     .replace(/\s+/g, ' ')
     .trim();
+  const icon = message.agent
+    ? await agentIcon(message.agent.id, agentAvatars)
+    : await personIcon(message.ai ? null : message.author);
   const notification = new Notification(titleOf(channel, message, aiName), {
     body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
-    icon: '/icon-192.png?v=3',
+    icon,
     tag: `sender:${channel.id}`,
   });
   notification.onclick = () => {

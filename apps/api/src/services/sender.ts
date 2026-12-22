@@ -76,6 +76,7 @@ import {
 } from './cloud-agents';
 import { workspaceAiConnection } from './integration-keys';
 import { pinnedAtOf } from './sender-pins';
+import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
 
 type Deps = Pick<AppDeps, 'db' | 'clock' | 'log'>;
@@ -1182,6 +1183,12 @@ async function pushNew(
       .where(eq(cloudAreas.id, row.areaId));
     where = area?.name ?? where;
   }
+  // A person's own picture, where they chose one: the ones seeded by the name are drawn in the app.
+  const [face] =
+    writer && !message.agent && !message.ai
+      ? await deps.db.select({ picture: users.picture }).from(users).where(eq(users.id, writer))
+      : [];
+  const icon = pictureUrl(face?.picture ?? null);
   const files = message.attachments ?? [];
   const text = (
     message.text ||
@@ -1196,6 +1203,7 @@ async function pushNew(
     body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
     tag: `sender:${row.id}`,
     url: `/w/${row.workspaceId}/nachrichten/kanal/${row.id}`,
+    ...(icon && { icon }),
   });
 }
 

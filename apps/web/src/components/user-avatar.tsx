@@ -1,7 +1,7 @@
 import type { Author } from '@slider/shared';
 import type { ReactNode } from 'react';
 import { ringColor } from '@/lib/accent';
-import { generatedAvatar, generatedInitials } from '@/lib/generated-avatar';
+import { authorPicture } from '@/lib/author-picture';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
   Avatar,
@@ -59,15 +59,7 @@ export function UserAvatar({
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
-  // Someone of a mail, not of the workspace (`mailAuthor`: `mail:` and the address): their
-  // initials, as Post's mail view shows them (`MailAvatar`) – in its chat and groups alike.
-  const mailAddress = author.id?.startsWith('mail:') ? author.id.slice('mail:'.length) : null;
-  const src =
-    picture ??
-    own ??
-    (mailAddress !== null
-      ? generatedInitials(author.name, mailAddress)
-      : generatedAvatar(author.name));
+  const src = picture ?? own ?? authorPicture(author);
   return (
     <Avatar
       size={size}

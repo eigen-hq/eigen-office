@@ -31,6 +31,8 @@ interface PushNotice {
   tag: string;
   /** Opened on a click: a path of the app. */
   url: string;
+  /** The picture the person who wrote chose, a signed link; else the app's mark shows. */
+  icon?: string;
 }
 
 interface Vapid {

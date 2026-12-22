@@ -119,11 +119,11 @@ export function SenderProvider({
       // Looked at right now: nothing to tell.
       if (!self || !channel || (shown && document.hasFocus())) return;
       if (!worthTelling(channel, message, self)) return;
-      tell(
+      void tell(
         channel,
         message,
         () => void latest.current.navigate(latest.current.pathOf(channel)),
-        workspace.aiName,
+        workspace,
       );
     },
     onTyping: (channelId, author) =>
