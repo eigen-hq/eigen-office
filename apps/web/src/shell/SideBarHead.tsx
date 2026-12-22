@@ -103,9 +103,10 @@ export function SideBarSearchRow({
 
 /**
  * The bar's foot: one's picture (the profile), the workspace's picture (its menu) and the settings.
- * Open, they stand at the right end of the fold button's row – no arrow, no calendar (the user,
- * 2026-12-22). Folded, the arrow over the fold button shows them as the bar's icons and folds them
- * away again (the user, 2026-12-21); going to another page does too.
+ * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
+ * end – no arrow, no calendar (the user, 2026-12-22). Folded, the arrow over the fold button shows
+ * them as the bar's icons and folds them away again (the user, 2026-12-21); going to another page
+ * does too.
  */
 export function SideBarFoot({
   onFold,
@@ -125,6 +126,8 @@ export function SideBarFoot({
     <Button
       aria-label="Einstellungen"
       {...FOOT_ICON}
+      // Open, beside the fold button: grey as it.
+      className={cn(!folded && 'text-muted-foreground')}
       onPress={() => void navigate(routes.preferences())}
     >
       <GearSixIcon />
@@ -153,11 +156,11 @@ export function SideBarFoot({
       )}
       <div className="flex items-center gap-1">
         {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
+        {!folded && settings}
         {!folded && (
           <span className="ml-auto flex shrink-0 items-center gap-1">
             <AccountMenu row="folded" />
             <WorkspaceMenu row="foot" />
-            {settings}
           </span>
         )}
       </div>
