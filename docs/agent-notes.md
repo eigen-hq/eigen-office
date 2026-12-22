@@ -1081,9 +1081,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
   the page beside them stays in use): open is the button's own state, not the address – one takes the
   place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
-  ✕, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
+  the caret, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
   well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
-  ✕, Esc and „Abbrechen“ drop it. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
+  the caret, Esc and „Abbrechen“ drop it. The caret (`SidePanelClose`, 2026-12-22) stands
+  left in every right-hand panel's head, what the panel is at the right end. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
   one – goes at once, unasked, with „Rückgängig“ in the toast (`ui.trash`). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was

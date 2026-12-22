@@ -87,7 +87,7 @@ import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectedMark } from '@/components/selection-marks';
-import { SidePanel } from '@/components/side-panel';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { Autocomplete } from 'react-aria-components';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
@@ -2945,19 +2945,11 @@ function TodoDetail({
   }, [upCount]);
   return (
     <>
-      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
-        <span className="flex-1 text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
+      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
+        <SidePanelClose label="Aufgabe schließen (Esc)" onPress={onClose} />
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
         <TodoJumps todo={todo} />
         <TodoActions todo={todo} button />
-        <Button
-          aria-label="Aufgabe schließen (Esc)"
-          size="icon"
-          onPress={onClose}
-          variant="ghost"
-          title="Aufgabe schließen (Esc)"
-        >
-          <XIcon />
-        </Button>
       </header>
       {/* Scrolls as a whole: nothing in it shrinks (a field would, to nothing, once it is long). */}
       <div

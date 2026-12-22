@@ -36,7 +36,7 @@ import {
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel } from '@/components/side-panel';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import {
   AttachButton,
   AttachmentChips,
@@ -67,7 +67,8 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -750,25 +751,24 @@ function Shell({
 }) {
   return (
     <>
-      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
-        {color && (
-          <span
-            aria-hidden
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: color }}
-          />
+      <header
+        className={cn(
+          'page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pl-3',
+          menu ? 'pr-3' : 'pr-5',
         )}
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
+      >
+        <SidePanelClose label={closeLabel} onPress={onClose} />
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {color && (
+            <span
+              aria-hidden
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          )}
+          <span className="min-w-0 truncate text-sm text-muted-foreground">{title}</span>
+        </div>
         {menu}
-        <Button
-          aria-label={closeLabel}
-          size="icon"
-          onPress={onClose}
-          variant="ghost"
-          title={closeLabel}
-        >
-          <XIcon />
-        </Button>
       </header>
       <div
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"

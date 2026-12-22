@@ -1,6 +1,8 @@
 import { useMemo, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { CaretRightIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePanelSlide, usePanelStay } from '@/components/motion';
+import { Button } from '@/components/ui/button';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
@@ -59,6 +61,35 @@ export function SidePanel({
         className,
       )}
     />
+  );
+}
+
+/**
+ * Closes a panel at the right: a caret at the left of its head, where the website has its arrow
+ * (`PanelClose`; the user, 2026-12-22) – it points where the panel goes, on phones down. What
+ * the panel is stands at the right end.
+ */
+export function SidePanelClose({
+  label = 'Schließen (Esc)',
+  onPress,
+  className,
+}: {
+  label?: string;
+  onPress: () => void;
+  /** Its place only. */
+  className?: string;
+}) {
+  return (
+    <Button
+      aria-label={label}
+      title={label}
+      variant="ghost"
+      size="icon"
+      className={className}
+      onPress={onPress}
+    >
+      <CaretRightIcon className="max-md:rotate-90" />
+    </Button>
   );
 }
 

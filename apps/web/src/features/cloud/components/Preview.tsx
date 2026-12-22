@@ -7,7 +7,7 @@ import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { SegmentedControl } from '@/components/segmented-control';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel } from '@/components/side-panel';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';
@@ -30,7 +30,6 @@ import {
   LockSimpleIcon,
   UserPlusIcon,
   UsersIcon,
-  XIcon,
 } from '@phosphor-icons/react';
 
 const TABS = [
@@ -227,6 +226,7 @@ export function Preview() {
           88), „Öffnen“ and the way to the computer on the toolbar's (90–126). No line under it. */}
         <header className="page-head flex shrink-0 flex-col px-3 pt-3">
           <div className="flex h-17 items-start gap-3">
+            <SidePanelClose label="Details schließen (Esc)" onPress={() => close()} />
             {node ? (
               <FileIcon kind={node.kind} type={node.fileType} size={56} />
             ) : (
@@ -250,15 +250,6 @@ export function Preview() {
                 actions={actions.filter((action) => !AT_HAND.includes(action.label))}
               />
             )}
-            <Button
-              aria-label="Details schließen (Esc)"
-              size="icon-sm"
-              onPress={() => close()}
-              variant="ghost"
-              title="Details schließen (Esc)"
-            >
-              <XIcon />
-            </Button>
           </div>
           {node && (
             <div className="mt-0.5 flex h-9 items-center gap-1">

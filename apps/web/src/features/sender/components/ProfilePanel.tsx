@@ -13,15 +13,13 @@ import {
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel } from '@/components/side-panel';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { ContactProfile } from './ContactProfile';
 import { overlayOpen } from '@/lib/overlays';
-import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { XIcon } from '@phosphor-icons/react';
 
 type ProfileKind = 'person' | 'agent' | 'contact';
 
@@ -98,20 +96,12 @@ export function ProfileButton({
   );
 }
 
-/** The panel's head: whose profile, and ✕ – padded as shadcn's sheet header (`p-4`). */
+/** The panel's head: the caret that closes it, at the right end whose profile. */
 function Head({ name, onClose }: { name: string; onClose: () => void }) {
   return (
-    <header className="page-head flex shrink-0 items-center gap-2 border-b border-border p-4">
-      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{name}</h2>
-      <Button
-        aria-label="Profil schließen (Esc)"
-        size="icon"
-        onPress={onClose}
-        variant="ghost"
-        title="Profil schließen (Esc)"
-      >
-        <XIcon />
-      </Button>
+    <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-4 pl-2">
+      <SidePanelClose label="Profil schließen (Esc)" onPress={onClose} />
+      <h2 className="ml-auto min-w-0 truncate text-sm font-semibold text-foreground">{name}</h2>
     </header>
   );
 }

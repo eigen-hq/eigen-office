@@ -11,14 +11,13 @@ import {
   routes,
 } from '@/lib/routes';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel } from '@/components/side-panel';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
 import { overlayOpen } from '@/lib/overlays';
-import { Button } from '@/components/ui/button';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PhoneIcon, XIcon } from '@phosphor-icons/react';
+import { PhoneIcon } from '@phosphor-icons/react';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -75,21 +74,17 @@ export function CallPanel() {
   return (
     <PanelPresence>
       <SidePanel aria-label="Anruf">
-        <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
-          <div className="flex items-center gap-2">
-            <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
-            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Anruf</h2>
-            <Button
-              aria-label="Anruf schließen (Esc)"
-              size="icon"
-              onPress={shown.close}
-              variant="ghost"
-              title="Anruf schließen (Esc)"
-            >
-              <XIcon />
-            </Button>
+        <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5">
+          <div className="flex items-center gap-2 pr-5 pl-3">
+            <SidePanelClose label="Anruf schließen (Esc)" onPress={shown.close} />
+            <PhoneIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">Anruf</h2>
           </div>
-          {call && <CallMeta record={call} />}
+          {call && (
+            <div className="px-5">
+              <CallMeta record={call} />
+            </div>
+          )}
         </header>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
           {record.isPending ? (

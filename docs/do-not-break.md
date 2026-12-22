@@ -28,13 +28,13 @@ test. Made something new perfect the user cares about → add a line here.
 - **Uploaded files run nothing in our origin** – only pictures, video, audio and PDFs are
   sent as what they are; text as plain text, the rest as a download, with a sandbox CSP. Where:
   `routes/cloud.ts` `inlineType` / `sendVersion`. Check: api `cloud.test.ts`.
-- **The panel beside the page stays until ✕ or Esc** (the user, 2026-11-26) – a to-do, a file's
+- **The panel beside the page stays until its caret or Esc** (the user, 2026-11-26) – a to-do, a file's
   details, an event or a call goes along to every other Cloud page (side bar, links, the to-do's
   „Zu den Aufgaben“/„Chat mit …“), set on the way itself so it neither closes nor slides in
   anew; a click beside the files lets go of the pick only. Closes otherwise only when another
   panel takes its place or its thing is deleted. Where: `hooks/useKeptPanel.ts`, `CloudPage`
   (Esc-only unpick), `CloudLayout`. Check: by hand – open a to-do, click through the side bar, the
-  panel's node stays (no slide-in), ✕ and Esc close it.
+  panel's node stays (no slide-in), the caret and Esc close it.
 
 ## Pages (Markdown files in Cloud)
 

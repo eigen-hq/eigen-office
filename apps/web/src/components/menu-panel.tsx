@@ -2,10 +2,8 @@ import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type RefObjec
 import { createPortal } from 'react-dom';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useSearchParams } from 'react-router';
-import { XIcon } from '@phosphor-icons/react';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel } from '@/components/side-panel';
-import { Button } from '@/components/ui/button';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
@@ -17,8 +15,8 @@ let closeOpen: (() => void) | null = null;
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
  * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
- * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). ✕ or Esc closes
- * it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
+ * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The caret or Esc
+ * closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
  * the address (a to-do, a file's details …) and gives way to the next. In the body: the side bar it
  * is opened from cuts at its sides.
  */
@@ -119,31 +117,26 @@ export function MenuPanel({
         <SidePanel ref={panel} aria-labelledby={titleId} className="gap-1 text-sm">
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
               first row, what follows in the second – a mark or a line under the title takes both. The
-              title reads as the breadcrumbs' last (`BreadcrumbPage`). ✕ in the first row, its icon as far
-              from the edge as the title and the rows' ends (16px). */}
+              title reads as a page's (`CloudPage`). The caret that closes it stands over the rows' icons, the title flush with their right ends. */}
           <header
             className={cn(
-              'page-head flex shrink-0 items-center gap-3 pr-2 pl-4',
+              'page-head flex shrink-0 items-center pr-4 pl-2',
               mark || description ? 'h-17' : 'h-8',
             )}
           >
-            {mark}
-            <div className="flex min-w-0 flex-1 flex-col">
-              <h2 id={titleId} className="truncate text-sm font-normal text-foreground">
-                {title}
-              </h2>
-              {description && <p className="truncate text-muted-foreground">{description}</p>}
+            <SidePanelClose className="self-start" onPress={close} />
+            <div className="ml-auto flex min-w-0 items-center gap-3">
+              {mark}
+              <div className="flex min-w-0 flex-col">
+                <h2
+                  id={titleId}
+                  className="truncate text-2xl font-semibold tracking-tight text-foreground"
+                >
+                  {title}
+                </h2>
+                {description && <p className="truncate text-muted-foreground">{description}</p>}
+              </div>
             </div>
-            <Button
-              aria-label="Schließen (Esc)"
-              title="Schließen (Esc)"
-              variant="ghost"
-              size="icon"
-              className="self-start"
-              onPress={close}
-            >
-              <XIcon />
-            </Button>
           </header>
           {children}
         </SidePanel>
