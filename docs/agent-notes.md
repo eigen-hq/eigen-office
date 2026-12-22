@@ -1971,8 +1971,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   first), the pick's form under it (`replace` on switching). Agent (`NewAgent`) = Cloud's „Agenten“:
   the order's field, one's own agents as `AgentList` tiles (`hrefOf`: `agentPath`), no whose filter,
   no tiles/rows toggle; in Sender wrapped in a `CloudProvider` for the cards' menu (`inCloud` where
-  Cloud's own is around). No agent row of its own above the chats in either bar. Cloud's „Neu“ menu
-  keeps its Kanal/Gruppe entries, opening the same page.
+  Cloud's own is around). No agent row of its own above the chats in either bar. The bar's
+  „Neu“ (its plus) is gone in both apps (the user, 2026-12-22) – its row stands free; what is new is
+  made on its own page.
 - Sender's side bar is Cloud's with Sender's places only (the user's call 2026-11-30): both build on
   `shell/SideBar.tsx` (rows, 24px marks, fold button, line, handle sizes, areas' room) – change
   the look there, not in one bar. Folding is one setting for both (`SIDEBAR_KEY`), as are folded
@@ -2718,7 +2719,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   nur Inner Workspace-Sachen“ – no „Externer Link“ in it: a Zoom/Meet/Teams… link typed or pasted
   as the place („Ort oder Link“) is taken out of it on leaving the field (`meetingLinkIn`, a host
   list) and becomes the meeting, shown by its host, its link changed in place; not over a call;
-  a mailbox's calendar shows no meeting line until it has a link), „Neues Meeting“ beside „Neuer Termin“ and in „Neu“ (`neu-meeting`): an
+  a mailbox's calendar shows no meeting line until it has a link), „Neues Meeting“ (`neu-meeting`, no button since the bar's „Neu“ went 2026-12-22): an
   area's calendar (the last one if an area's, else the workspace's), its area's call preset and
   following the calendar while untouched. No notice of a meeting coming up anywhere (removed
   2026-12-16, the user: „die anstehenden meeting hinweise können ganz weg“); „Beitreten“ is on

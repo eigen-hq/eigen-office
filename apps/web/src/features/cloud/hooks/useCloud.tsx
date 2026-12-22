@@ -129,7 +129,7 @@ export interface CloudUi {
   ownFiles: CloudTarget;
   notify: Notify;
   uploads: Uploads;
-  /** Where „Neu“ puts things: the open folder or area, else one's own files. */
+  /** Where what is new or pasted goes: the open folder or area, else one's own files. */
   place: CloudTarget;
   setPlace: (place: CloudTarget | null) => void;
   /**

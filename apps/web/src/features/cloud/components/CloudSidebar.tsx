@@ -25,7 +25,7 @@ import {
 } from '@/components/motion';
 import { useCurrentApp, type AppId } from '@/lib/apps';
 import { isSenderPath, routes } from '@/lib/routes';
-import { SideBarFoot, SideBarHead, SideBarNewRow } from '@/shell/SideBarHead';
+import { SideBarFoot, SideBarHead } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
@@ -62,7 +62,6 @@ import {
 } from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { useCloudNewActions } from '../hooks/useNewActions';
 import { withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
@@ -76,9 +75,8 @@ import {
   type Chat,
 } from './ChatActions';
 import { isMine } from './todos/order';
-import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
+import { ActionContextMenu } from '@/components/action-menu';
 import {
-  CalendarBlankIcon,
   PersonSimpleTaiChiIcon,
   FolderIcon,
   FoldersIcon,
@@ -86,7 +84,6 @@ import {
   MailboxIcon,
   ScrollIcon,
   PencilSimpleIcon,
-  PlusIcon,
   PushPinIcon,
   UsersFourIcon,
   UserIcon,
@@ -485,24 +482,6 @@ function ChatRow({ chat, to, isCurrent }: { chat: Chat; to: string; isCurrent: b
 }
 
 /**
- * „Neu“: what can be made or brought here – into the open folder or area. A plus at the
- * end of its row (the user, 2026-12-18), shadcn's ghost button as the bar's others.
- */
-function NewButton() {
-  const ui = useCloud();
-  const actions = useCloudNewActions();
-  // Where the first group lands, over it – before the line to what is made.
-  const placeEnds = actions.findIndex((action) => action.divider);
-  const shown =
-    placeEnds > 0
-      ? actions.map((action, index) =>
-          index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
-        )
-      : actions;
-  return <ActionMenu label="Neu" actions={shown} triggerIcon={PlusIcon} />;
-}
-
-/**
  * Cloud's side bar: the lists across folders, the areas with their
  * colours, and at its foot how full the workspace is.
  */
@@ -517,8 +496,9 @@ export function CloudSidebar({
   folded?: boolean;
   onFold: (folded: boolean) => void;
   /**
-   * Beside the page (wide, no header): the bar holds what the header did – the app and „Neu“
-   * (`SideBarHead`). The search has no button there (the user, 2026-12-22): ⇧⌘F.
+   * Beside the page (wide, no header): the bar holds what the header did – the app
+   * (`SideBarHead`). No „Neu“ and no search button there (the user, 2026-12-22): what is new is
+   * made on its own page, the search is ⇧⌘F.
    */
   head?: boolean;
 }) {
@@ -627,15 +607,11 @@ export function CloudSidebar({
         className={cn(sideBarNav(folded, look), className)}
         style={glide.style}
       >
-        {/* The app and the workspace level with the page's title, „Neu“
-          with its path – the first place then with its toolbar. */}
+        {/* The app, then a free row: the places stay level with the page's rows. */}
         {head && (
           <>
             <SideBarHead apps={apps} onApps={() => turn(!apps)} />
-            <SideBarNewRow>
-              {/* Who only looks (by their role in the workspace) makes nothing: no „Neu“. */}
-              {home?.ownFiles !== false && <NewButton />}
-            </SideBarNewRow>
+            <div className="h-8 shrink-0" />
           </>
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row

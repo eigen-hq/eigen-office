@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
@@ -21,7 +21,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
- * what it held stands in their side bar – the app at its top, „Neu“ under it,
+ * what it held stands in their side bar – the app at its top,
  * at its foot the settings, the workspace and one's profile.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
@@ -77,18 +77,6 @@ export function SideBarHead({
       ) : (
         <AppLogo folded={folded} row />
       )}
-    </div>
-  );
-}
-
-/**
- * The row under it, level with the page's path: Cloud's „Neu“ at its end, open only.
- */
-export function SideBarNewRow({ children }: { children: ReactNode }) {
-  const folded = useSideBarFolded();
-  return (
-    <div className={cn('flex h-8 shrink-0 items-center justify-end', sideBarEdge)}>
-      {!folded && children}
     </div>
   );
 }

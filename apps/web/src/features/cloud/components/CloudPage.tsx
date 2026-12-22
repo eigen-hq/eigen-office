@@ -528,7 +528,7 @@ export function CloudPage({
   const [pageMenuAt, setPageMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  // „Neu“ in the side bar puts things where this page is.
+  // What is new or pasted goes where this page is.
   const { setPlace } = ui;
   const targetKey = target ? `${target.parentId ?? ''}:${target.areaId ?? ''}:${target.name}` : '';
   useEffect(() => {
