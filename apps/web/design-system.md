@@ -94,7 +94,7 @@ components/     app pieces built from ui/ (SegmentedControl, ValueChoice, Confir
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)
 lib/            pure, app-wide code: utils (cn), aria-native, api-client, api/ (query hooks per domain, one barrel
                 api/index.ts), routes (typed URL builders), return-to, format, dom,
-                accent, palette, platform, passkeys, generated-avatar, preferences/
+                accent, palette, platform, passkeys, preferences/
 styles/         index.css: shadcn's theme as it ships
 features/<f>/   <Page>.tsx at the root, components/, hooks/, lib/, index.ts (public API,
                 only where another feature imports it: auth, workspaces, cloud, …)

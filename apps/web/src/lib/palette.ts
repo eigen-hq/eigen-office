@@ -23,18 +23,3 @@ export const GUIDE_COLORS = {
   /** A box with a misspelt word – amber, apart from a box over the guides. */
   spelling: 'rgb(245 158 11)',
 } as const;
-
-/**
- * Grounds of the generated avatars (DiceBear "slice", "Bold Pop" preset), as DiceBear takes them:
- * hex without `#`. Illustration colours drawn into the avatar image, not UI tokens.
- */
-export const GENERATED_AVATAR_GROUNDS: readonly string[] = [
-  'ff5d8f',
-  'ffb703',
-  '43aa8b',
-  '4d96ff',
-  'b57bff',
-];
-
-/** Pale grounds behind DiceBear's „Cameo“ heads (agents' pictures), hex without `#` like above. */
-export const CAMEO_GROUNDS: readonly string[] = ['fde4ec', 'fdebd3', 'e6f4d7', 'dcf0f7', 'ebe4fb'];

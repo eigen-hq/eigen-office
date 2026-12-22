@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { DEFAULT_AGENT_AVATARS, type Workspace } from '@slider/shared';
-import { generatedAgentAvatar } from '@/lib/generated-avatar';
+import { generatedAgentAvatar } from '@slider/shared/avatars';
 import { useMe } from '@/lib/api';
 import { useActiveWorkspace } from './useWorkspace';
 

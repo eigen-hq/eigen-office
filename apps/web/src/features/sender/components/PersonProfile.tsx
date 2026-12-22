@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { AccountAuthor } from '@slider/shared';
 import { usePerson } from '@/lib/api';
-import { generatedAvatar } from '@/lib/generated-avatar';
+import { generatedAvatar } from '@slider/shared/avatars';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaMark, AsidePart } from '@/features/cloud';

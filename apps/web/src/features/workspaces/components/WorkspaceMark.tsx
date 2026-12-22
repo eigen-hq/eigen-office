@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
-import { generatedLandscape } from '@/lib/generated-avatar';
+import { generatedLandscape } from '@slider/shared/avatars';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
 

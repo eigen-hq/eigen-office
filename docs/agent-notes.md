@@ -1067,7 +1067,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   owner who may no longer give work (403) loses the repetition. A time missed while the server
   was off runs once. No rate limit beyond `MAX_RUNNING_PER_USER`; shortest rhythm is a day.
 - Agents are happy flowers: `generatedAgentAvatar` renders „Glaze Flowers“
-  (`lib/glaze-flowers.json`, every mouth in it smiles) with the style's own grounds and scenes. The
+  (`packages/shared/src/glaze-flowers.json`, every mouth in it smiles) with the style's own grounds and scenes. The
   file is generated in github.com/Root-Bert/glaze-flowers (`npm run build` there) and copied over –
   never edited here. Its brush and glaze look are SVG filters; they render in `<img>` data URIs.
   Admins pick the style in the workspace's settings („Agenten“: „Blumen“ = Glaze Flowers, „Köpfe“
@@ -1830,8 +1830,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
 - A notification's picture is the avatar of who writes or calls (the user, 2026-12-22;
   `lib/notification-icon.ts`; generated ones drawn as PNG, a notification shows no SVG), else
-  Eigen's mark. A push carries only the picture a person chose (signed link, 6–12 h): the server
-  draws no generated ones, so those and agents show the mark there. Safari ignores `icon`.
+  Eigen's mark. A push carries a signed link to the same one (6–12 h): the server draws the
+  generated ones (`services/drawn-avatars.ts`, kept under `avatars/`) from the SVG the app shows
+  (`@slider/shared/avatars`). Skia reads `<use>` by `xlink:href` only and no `#rrggbbaa` – without
+  `forSkia` just the ground comes out. Safari ignores `icon`.
 - „Später senden“ (`sender_scheduled` 0183, `services/sender-scheduled.ts`, user's call
   2026-11-24): right click / menu key on the `Composer`'s „Senden“ (only where `onSchedule` is
   given – conversations; not agent chats, not a mail's reply, which has the outbox). Rows wait

@@ -1,5 +1,5 @@
 import type { Author } from '@slider/shared';
-import { generatedAvatar, generatedInitials } from '@/lib/generated-avatar';
+import { generatedAvatar, generatedInitials } from '@slider/shared/avatars';
 
 /**
  * The picture of someone who chose none: seeded by the name – someone of a mail, not of the

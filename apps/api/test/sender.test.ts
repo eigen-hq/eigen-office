@@ -71,7 +71,9 @@ import {
   workspaces,
   type MailFolderEntry,
 } from '../src/db/schema';
+import { agentAvatar, personAvatar } from '@slider/shared/avatars';
 import { openAgentChat } from '../src/services/agent-chats';
+import { agentAvatarUrl, forSkia, personAvatarUrl } from '../src/services/drawn-avatars';
 import { attachmentsOf } from '../src/services/purge-attachments';
 import type {
   FetchedMail,
@@ -5282,9 +5284,6 @@ describe('Sender – the workspace’s messages', () => {
       ),
       201,
     );
-    // With the picture the writer chose, as a signed link.
-    const pushFace = `users/${anna.user.id}/pictures/anna.jpg`;
-    await ctx.deps.db.update(users).set({ picture: pushFace }).where(eq(users.id, anna.user.id));
     await write(pushChat.id, 'Bist du da?', anna.cookie);
     await vi.waitFor(() => expect(pushed).toHaveLength(1));
     expect(pushed[0]!.url).toBe(pushSub.endpoint);
@@ -5324,8 +5323,23 @@ describe('Sender – the workspace’s messages', () => {
       body: 'Bist du da?',
       tag: `sender:${pushChat.id}`,
       url: `/w/${ctx.workspaceId}/nachrichten/kanal/${pushChat.id}`,
-      icon: expect.stringMatching(new RegExp(`^/files/${pushFace}\\?exp=\\d+&sig=`)),
+      icon: expect.stringMatching(/^\/files\/avatars\/[\da-f]{64}\.png\?exp=\d+&sig=/),
     });
+    // The avatar of who wrote, seeded by the name and drawn once; an agent's in either style. What
+    // Skia does not read (`forSkia`) would leave the ground alone.
+    const pushFace = (JSON.parse(pushPlain.subarray(0, -1).toString()) as { icon: string }).icon;
+    expect(await personAvatarUrl(ctx.deps, 'Anna Lenz')).toBe(pushFace);
+    for (const face of [
+      pushFace,
+      await agentAvatarUrl(ctx.deps, 'agent-1', 'flowers'),
+      await agentAvatarUrl(ctx.deps, 'agent-1', 'cameo'),
+    ]) {
+      const drawn = await ctx.request(face);
+      expect(drawn.headers.get('content-type')).toBe('image/png');
+      expect((await drawn.arrayBuffer()).byteLength).toBeGreaterThan(1500);
+    }
+    for (const avatar of [personAvatar('Anna Lenz'), agentAvatar('a'), agentAvatar('a', 'cameo')])
+      expect(forSkia(avatar.toString())).not.toMatch(/ href="|"#[\da-f]{8}"/i);
     // Muted: nothing – unless one is named; a gone address is dropped.
     await ok(send('PUT', `/sender/channels/${pushChat.id}/muted`, { muted: true }, ben.cookie));
     await write(pushChat.id, 'Still?', anna.cookie);

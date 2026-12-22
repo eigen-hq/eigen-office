@@ -3,9 +3,28 @@ import cameo from '@dicebear/styles/cameo.json';
 import initials from '@dicebear/styles/initials.json';
 import landscape from '@dicebear/styles/landscape.json';
 import slice from '@dicebear/styles/slice.json';
-import { DEFAULT_AGENT_AVATARS, type AgentAvatarStyle } from '@slider/shared';
 import glazeFlowers from './glaze-flowers.json';
-import { CAMEO_GROUNDS, GENERATED_AVATAR_GROUNDS } from './palette';
+import { DEFAULT_AGENT_AVATARS, type AgentAvatarStyle } from './workspaces';
+
+/*
+ * The generated avatars, for the web app (as `<img>` data URIs) and the server, which draws them
+ * for a push (`services/drawn-avatars.ts`). Apart from the package's index: the styles are big.
+ */
+
+/**
+ * Grounds of the generated avatars (DiceBear "slice", "Bold Pop" preset), as DiceBear takes them:
+ * hex without `#`. Illustration colours drawn into the avatar image, not UI tokens.
+ */
+const GENERATED_AVATAR_GROUNDS: readonly string[] = [
+  'ff5d8f',
+  'ffb703',
+  '43aa8b',
+  '4d96ff',
+  'b57bff',
+];
+
+/** Pale grounds behind DiceBear's „Cameo“ heads (agents' pictures), hex without `#` like above. */
+const CAMEO_GROUNDS: readonly string[] = ['fde4ec', 'fdebd3', 'e6f4d7', 'dcf0f7', 'ebe4fb'];
 
 /** DiceBear "slice" with the "Bold Pop" preset: saturated grounds behind the bands. */
 const style = new Style(slice);
@@ -16,7 +35,7 @@ const initialsStyle = new Style(initials);
 
 /**
  * The styles a workspace picks for its agents (`Workspace.agentAvatars`), all bundled – no agent
- * id leaves the browser. `flowers`: "Glaze Flowers" (CC0, our own style,
+ * id goes to a service outside. `flowers`: "Glaze Flowers" (CC0, our own style,
  * github.com/Root-Bert/glaze-flowers), a happy flower of its own for each agent, on the style's
  * own grounds, meadows and skies – every face in it smiles. `cameo`: DiceBear's "Cameo" (CC0),
  * a smiling head on a pale ground.
@@ -34,12 +53,19 @@ const agentCache = new Map<string, string>();
 const landscapeCache = new Map<string, string>();
 const initialsCache = new Map<string, string>();
 
+/** {@link generatedAvatar} before it is written out: the server takes its SVG. */
+export const personAvatar = (name: string): Avatar =>
+  new Avatar(style, {
+    seed: name.trim().toLowerCase(),
+    backgroundColor: [...GENERATED_AVATAR_GROUNDS],
+  });
+
 /** Avatar for someone without a photo, seeded by their name so it is the same everywhere. */
 export function generatedAvatar(name: string): string {
   const seed = name.trim().toLowerCase();
   let uri = cache.get(seed);
   if (!uri) {
-    uri = new Avatar(style, { seed, backgroundColor: [...GENERATED_AVATAR_GROUNDS] }).toDataUri();
+    uri = personAvatar(name).toDataUri();
     cache.set(seed, uri);
   }
   return uri;
@@ -73,6 +99,12 @@ export function generatedLandscape(name: string): string {
   return uri;
 }
 
+/** {@link generatedAgentAvatar} before it is written out: the server takes its SVG. */
+export function agentAvatar(id: string, style: AgentAvatarStyle = DEFAULT_AGENT_AVATARS): Avatar {
+  const { style: drawn, options } = agentStyles[style] ?? agentStyles[DEFAULT_AGENT_AVATARS];
+  return new Avatar(drawn, { seed: id, ...options });
+}
+
 /**
  * An agent's picture in the workspace's style, seeded by its id: its own, and the same when its
  * title changes. Drawn through `useAgentAvatars` (features/workspaces), which knows the style.
@@ -84,8 +116,7 @@ export function generatedAgentAvatar(
   const key = `${style}:${id}`;
   let uri = agentCache.get(key);
   if (!uri) {
-    const { style: drawn, options } = agentStyles[style] ?? agentStyles[DEFAULT_AGENT_AVATARS];
-    uri = new Avatar(drawn, { seed: id, ...options }).toDataUri();
+    uri = agentAvatar(id, style).toDataUri();
     agentCache.set(key, uri);
   }
   return uri;

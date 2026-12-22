@@ -1,6 +1,6 @@
 import { DEFAULT_AGENT_AVATARS, type AgentAvatarStyle, type Author } from '@slider/shared';
 import { authorPicture } from '@/lib/author-picture';
-import { generatedAgentAvatar } from '@/lib/generated-avatar';
+import { generatedAgentAvatar } from '@slider/shared/avatars';
 import { personPicture } from '@/lib/people-pictures';
 
 /** Eigen's mark, where no one's picture stands for who tells (the AI, a deleted account). */

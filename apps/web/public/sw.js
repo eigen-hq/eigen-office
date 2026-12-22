@@ -201,7 +201,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(notice.title, {
       body: notice.body ?? '',
-      // The picture of who wrote, where they chose one.
+      // The avatar of who wrote.
       icon: notice.icon ?? '/icon-192.png?v=3',
       badge: '/icon-192.png?v=3',
       tag: notice.tag,

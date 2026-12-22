@@ -31,8 +31,6 @@ interface PushNotice {
   tag: string;
   /** Opened on a click: a path of the app. */
   url: string;
-  /** The picture the person who wrote chose, a signed link; else the app's mark shows. */
-  icon?: string;
 }
 
 interface Vapid {
@@ -167,9 +165,15 @@ export async function unsubscribePush(deps: Deps, userId: string, endpoint: stri
 
 /**
  * Tells these people on every browser they let – in the background: a push service slow or down
- * holds nothing up. Addresses the service says are gone are dropped.
+ * holds nothing up. Addresses the service says are gone are dropped. `iconOf`: a link to the avatar
+ * of who wrote, asked for only where a browser is told; without one the app's mark shows.
  */
-export function pushTo(deps: Deps, userIds: readonly string[], notice: PushNotice): void {
+export function pushTo(
+  deps: Deps,
+  userIds: readonly string[],
+  notice: PushNotice,
+  iconOf?: () => Promise<string | null>,
+): void {
   if (userIds.length === 0) return;
   void (async () => {
     const rows = await deps.db
@@ -178,7 +182,12 @@ export function pushTo(deps: Deps, userIds: readonly string[], notice: PushNotic
       .where(inArray(pushSubscriptions.userId, [...new Set(userIds)]))
       // Stored before the services were checked: never sent to.
       .then((found) => found.filter((row) => isPushService(row.endpoint)));
-    const plain = Buffer.from(JSON.stringify(notice));
+    if (rows.length === 0) return;
+    const icon = await iconOf?.().catch((error: unknown) => {
+      deps.log.warn(`Picture for a Web Push: ${String(error)}`);
+      return null;
+    });
+    const plain = Buffer.from(JSON.stringify({ ...notice, ...(icon && { icon }) }));
     await Promise.all(
       rows.map(async (row) => {
         try {

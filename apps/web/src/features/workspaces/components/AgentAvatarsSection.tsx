@@ -1,5 +1,5 @@
 import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
-import { generatedAgentAvatar } from '@/lib/generated-avatar';
+import { generatedAgentAvatar } from '@slider/shared/avatars';
 import { useSetAgentAvatars } from '@/lib/api';
 import type { Segment } from '@/components/segmented-control';
 import { ValueChoice } from '@/components/value-choice';

@@ -55,7 +55,7 @@ import { attachmentsOf } from './purge-attachments';
 import { dropAgentChats } from './agent-chats';
 import { keepSenderFiles } from './sender-files';
 import { ownerAuthor } from '../authors';
-import { aiNameOf, cloudAccessAtLeast } from '@slider/shared';
+import { agentAvatarsOf, aiNameOf, cloudAccessAtLeast } from '@slider/shared';
 import {
   areaAccessIn,
   areasWithPeople,
@@ -76,11 +76,12 @@ import {
 } from './cloud-agents';
 import { workspaceAiConnection } from './integration-keys';
 import { pinnedAtOf } from './sender-pins';
+import { agentAvatarUrl, personAvatarUrl } from './drawn-avatars';
 import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
 
 type Deps = Pick<AppDeps, 'db' | 'clock' | 'log'>;
-type PushDeps = Deps & Pick<AppDeps, 'config'>;
+type PushDeps = Deps & Pick<AppDeps, 'config' | 'storage'>;
 
 const channelNotFound = () => notFound('Diesen Kanal gibt es nicht (mehr).');
 const messageNotFound = () => notFound('Diese Nachricht gibt es nicht (mehr).');
@@ -1151,6 +1152,32 @@ async function append(
 }
 
 /**
+ * The avatar of who wrote, as an open tab's notification shows it (`lib/notification-icon.ts`):
+ * the picture a person chose, else the one seeded by their name; an agent's in the workspace's
+ * style. `null` – the AI, a deleted account – leaves the app's mark.
+ */
+async function pushIcon(
+  deps: PushDeps,
+  workspaceId: string,
+  { ai, agent, author }: SenderMessage,
+): Promise<string | null> {
+  if (ai) return null;
+  if (agent) {
+    const [workspace] = await deps.db
+      .select({ style: workspaces.agentAvatars })
+      .from(workspaces)
+      .where(eq(workspaces.id, workspaceId));
+    return agentAvatarUrl(deps, agent.id, agentAvatarsOf(workspace?.style));
+  }
+  if (!author) return null;
+  const [person] = await deps.db
+    .select({ picture: users.picture })
+    .from(users)
+    .where(eq(users.id, author.id));
+  return pictureUrl(person?.picture ?? null) ?? personAvatarUrl(deps, author.name);
+}
+
+/**
  * Web Push for a new message to who has no tab of the workspace open (an open one tells by itself,
  * `features/sender/lib/notify.ts`), by the same rule: what is written in a group or directly – not
  * where one muted it – and wherever one is named.
@@ -1183,12 +1210,6 @@ async function pushNew(
       .where(eq(cloudAreas.id, row.areaId));
     where = area?.name ?? where;
   }
-  // A person's own picture, where they chose one: the ones seeded by the name are drawn in the app.
-  const [face] =
-    writer && !message.agent && !message.ai
-      ? await deps.db.select({ picture: users.picture }).from(users).where(eq(users.id, writer))
-      : [];
-  const icon = pictureUrl(face?.picture ?? null);
   const files = message.attachments ?? [];
   const text = (
     message.text ||
@@ -1198,13 +1219,17 @@ async function pushNew(
   )
     .replace(/\s+/g, ' ')
     .trim();
-  pushTo(deps, told, {
-    title: row.kind === 'direct' ? who : `${who} in ${where}`,
-    body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
-    tag: `sender:${row.id}`,
-    url: `/w/${row.workspaceId}/nachrichten/kanal/${row.id}`,
-    ...(icon && { icon }),
-  });
+  pushTo(
+    deps,
+    told,
+    {
+      title: row.kind === 'direct' ? who : `${who} in ${where}`,
+      body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
+      tag: `sender:${row.id}`,
+      url: `/w/${row.workspaceId}/nachrichten/kanal/${row.id}`,
+    },
+    () => pushIcon(deps, row.workspaceId, message),
+  );
 }
 
 /**
