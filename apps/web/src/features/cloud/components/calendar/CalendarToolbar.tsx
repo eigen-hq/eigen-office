@@ -4,6 +4,7 @@ import {
   CalendarBlankIcon,
   CalendarDotIcon,
   CalendarDotsIcon,
+  CalendarPlusIcon,
   CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
@@ -45,13 +46,13 @@ const VIEW_SEGMENTS = CALENDAR_VIEWS.map((view) => ({
     .toUpperCase()})`,
 }));
 
-/** Narrower (px), the views keep only their signs – as Dateien's tabs (`ListToolbar`). */
-const ROOM_FOR_NAMES = 800;
+/** Narrower (px), the views and „Neuer Termin“ keep only their signs – as Dateien's tabs (`ListToolbar`). */
+const ROOM_FOR_NAMES = 920;
 
 /**
  * The row under the title, as Aufgaben's (`TodoToolbar`) and Post's: the views as tabs; on the
- * right the days shown, „Heute“, back and on, the filter. Without room for their names – an event
- * beside, a phone – the views stand as their signs.
+ * right the days shown, „Heute“, back and on, the filter and „Neuer Termin“. Without room for
+ * their names – an event beside, a phone – the views and that button stand as their signs.
  */
 export function CalendarToolbar({
   view,
@@ -62,6 +63,7 @@ export function CalendarToolbar({
   onStep,
   busy,
   filter,
+  onNew,
 }: {
   view: CalendarView;
   onView: (view: CalendarView) => void;
@@ -73,6 +75,8 @@ export function CalendarToolbar({
   /** The days with something on them (`useBusyDays`). */
   busy: ReadonlySet<string>;
   filter: ReactNode;
+  /** An event on the day one is on; none where one may put none in. */
+  onNew?: (() => void) | undefined;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(false);
@@ -96,7 +100,7 @@ export function CalendarToolbar({
           iconOnly={tight}
         />
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:basis-full max-sm:gap-0">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:order-last max-sm:basis-full max-sm:gap-0">
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
         <Button
           variant="ghost"
@@ -128,6 +132,17 @@ export function CalendarToolbar({
         </div>
         {filter}
       </div>
+      {/* On a phone beside the views, the days shown in a line of their own. */}
+      {onNew && (
+        <Button
+          className="shrink-0 max-sm:ml-auto"
+          onPress={onNew}
+          title={tight ? 'Neuer Termin' : undefined}
+        >
+          <span className={tight ? 'sr-only' : undefined}>Neuer Termin</span>
+          <CalendarPlusIcon data-icon="inline-end" />
+        </Button>
+      )}
     </div>
   );
 }

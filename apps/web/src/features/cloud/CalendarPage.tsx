@@ -52,7 +52,7 @@ const VIEWS = {
  * „Kalender“: the areas' calendars, one's own and the mail accounts' – by day, week, month, year or
  * as a list, with the weeks' numbers. Laid out as Post and Aufgaben: the sources as the title, in
  * the row under it the views as tabs, on its right the days shown and the filter (which calendars,
- * the to-dos as one of them). An event opens beside it, a double click where nothing is makes one.
+ * the to-dos as one of them). An event opens beside it; „Neuer Termin“, or a double click where nothing is, makes one.
  */
 export function Component() {
   const ui = useCloud();
@@ -197,6 +197,9 @@ export function Component() {
           onToday={() => navigate(view, todayNoon())}
           onStep={step}
           busy={busy}
+          onNew={
+            canPut ? () => shownEvent.create({ day: shownEvent.day ?? iso(anchor) }) : undefined
+          }
           filter={
             <CalendarFilter
               calendars={calendars.data ?? []}
