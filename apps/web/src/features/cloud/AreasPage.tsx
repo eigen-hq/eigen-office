@@ -1,7 +1,7 @@
 import { use, useEffect, useState } from 'react';
 import { hasAreaAccess } from './components/AreaDialog';
 import { AreaNameInput } from './components/NewAreaRow';
-import { Navigate, parsePath, useNavigate } from 'react-router';
+import { Navigate, parsePath, useNavigate, useSearchParams } from 'react-router';
 import { searchFold, type CloudArea } from '@slider/shared';
 import { formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -203,6 +203,10 @@ export function Component() {
   const passing = wide && Boolean(first);
   // Passed on to an area (the column beside it lists the areas): the draft goes with it, typed there.
   useEffect(() => (passing ? undefined : endAreaDraft), [passing, endAreaDraft]);
+  // „Team“ was a tab here until 2026-12-22: old links to it.
+  const [params] = useSearchParams();
+  if (params.get('tab') === 'chats')
+    return <Navigate to={routes.cloudTeam(ui.workspace.id)} replace />;
   if (passing && first)
     return last ? (
       <Navigate to={last.to} state={lastPageState(last)} replace />
