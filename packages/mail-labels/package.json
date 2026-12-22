@@ -3,12 +3,19 @@
   "version": "0.1.0",
   "description": "Label mail as newsletter, promotion, notification, invoice, calendar, social or person – from its headers, sender and attachments, no AI. Weights, rules and labels are yours to change.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eigen-hq/mail-labels.git"
+  },
+  "homepage": "https://github.com/eigen-hq/mail-labels#readme",
+  "bugs": "https://github.com/eigen-hq/eigen-office/issues",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "keywords": [
@@ -20,5 +27,9 @@
     "labels",
     "zugferd",
     "xrechnung"
-  ]
+  ],
+  "devDependencies": {
+    "typescript": "~6.0",
+    "vitest": "^5.0.3"
+  }
 }

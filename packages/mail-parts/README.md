@@ -62,6 +62,18 @@ A closing up to three lines above a found signature goes with it („Beste Grü�
 `markedSignature(html)` takes the first marked element only, and gives `null` for an empty or an
 unclosed one – a quoted mail further down may carry its own.
 
+## Source
+
+This repository is a mirror of [`packages/mail-parts`](https://github.com/eigen-hq/eigen-office/tree/main/packages/mail-parts)
+in [Eigen Office](https://github.com/eigen-hq/eigen-office), updated on every push there. Issues and pull
+requests go there.
+
+```sh
+bun install
+bun run test
+bun run typecheck
+```
+
 ## License
 
 MIT

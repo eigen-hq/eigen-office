@@ -94,6 +94,18 @@ The rules are only as good as the senders and headers they know. A pull request 
 entry, a sending service's header or a mail it got wrong (its headers, with a test) is the most
 useful thing you can send.
 
+## Source
+
+This repository is a mirror of [`packages/mail-labels`](https://github.com/eigen-hq/eigen-office/tree/main/packages/mail-labels)
+in [Eigen Office](https://github.com/eigen-hq/eigen-office), updated on every push there. Issues and pull
+requests go there.
+
+```sh
+bun install
+bun run test
+bun run typecheck
+```
+
 ## License
 
 MIT

@@ -859,6 +859,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   .git/config, 2026-11-27 the user) – never a private one; Claude is no author or co-author. The checkout stays
   `~/Developer/eigen-office` (`~/Developer/slider-dev` a symlink to it). Workflows test
   `github.repository` against `eigen-hq/eigen-office` – a rename changes them too.
+- Mirrors (2026-12-21, the user): `packages/mail-labels` and `packages/mail-parts` stand alone (own
+  devDependencies, `bun run test`/`typecheck` in the package, MIT) and are mirrored by
+  `scripts/mirror-packages.sh` from `.githooks/pre-push` on every push of main that changes them –
+  `git subtree split`, pushed without force to `eigen-hq/mail-labels`/`eigen-hq/mail-parts` with the
+  pusher's own Git access (eigen-hq allows no deploy keys, so no Action; the user's call: local).
+  A failed mirror never blocks the push; `sh scripts/mirror-packages.sh all` catches up by hand.
+  Change them only here, never in a mirror; keep them free of imports from the apps.
 - Cut shadows and focus rings: every Cloud page's content scrolls in `CloudPage`'s scroll box, and
   a scroll box cuts what reaches past its padding – `shadow-float` (`glass-elevated`, the agents'
   order field, tooltips) reaches 24 px up, 32 px sideways, 40 px down; a focus ring 4 px. The box
