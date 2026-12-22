@@ -276,6 +276,8 @@ export async function removeMember(
   deletedConnections: CloudConnectionRow[];
   /** Files on their to-dos and the conversations left empty: removed after the commit. */
   deletedAttachments: Attachment[];
+  /** Agents of the groups left empty: theirs alone now, or gone (`releaseConversationAgent`). */
+  releasedAgents: string[];
 }> {
   const removal = await db.transaction(async (tx) => {
     await lockWorkspaceRow(tx, workspaceId);
@@ -467,13 +469,14 @@ export async function removeMember(
         ),
       );
     const conversations = left.map((row) => row.channelId);
+    const releasedAgents: string[] = [];
     if (conversations.length > 0) {
       await tx
         .update(senderChannels)
         .set({ directKey: null })
         .where(and(inArray(senderChannels.id, conversations), eq(senderChannels.kind, 'direct')));
       const empty = await tx
-        .select({ id: senderChannels.id })
+        .select({ id: senderChannels.id, agentId: senderChannels.agentId })
         .from(senderChannels)
         .where(
           and(
@@ -488,6 +491,7 @@ export async function removeMember(
         );
       if (empty.length > 0) {
         const ids = empty.map((each) => each.id);
+        releasedAgents.push(...empty.flatMap((each) => each.agentId ?? []));
         files.push(...(await attachmentsOf(tx, { channelIds: ids })));
         await tx.delete(senderChannels).where(inArray(senderChannels.id, ids));
       }
@@ -499,6 +503,7 @@ export async function removeMember(
       deletedMailAccountIds: mailboxes.map((row) => row.id),
       deletedConnections: connections,
       deletedAttachments: files,
+      releasedAgents,
     };
   });
   // Out of the workspace's calls too, quiet as they may be.

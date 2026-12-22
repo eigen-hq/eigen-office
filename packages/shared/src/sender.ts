@@ -69,8 +69,8 @@ export interface SenderChannel {
   /** The caller may rename it, change its topic, delete it (who opened it; an area's admins). */
   canManage: boolean;
   /**
-   * The agents here: an area's own first (`own`, there once first tagged – `@Agent` makes it),
-   * then those added („Agent hinzufügen“). Who calls which with `@`: {@link callableHere}.
+   * The agents here: the conversation's own first (`own`, there once first tagged – `@Agent` makes
+   * it), then those added („Agent hinzufügen“). Who calls which with `@`: {@link callableHere}.
    */
   agents: SenderChannelAgent[];
   /** When something was last written; the side bar's order within a section. */
@@ -94,11 +94,16 @@ export interface SenderChannelAgent {
   shared: boolean;
   /** The area it stands in; `null`: none. */
   areaId: string | null;
-  /** The area's own agent (`@Agent` in its channels), not one added. */
+  /** The group or direct conversation whose own it is; `null`: none's. */
+  conversationId: string | null;
+  /**
+   * The conversation's own agent (`@Agent`), not one added: shared with everyone who sees the
+   * conversation – an area's with its people, in all its channels.
+   */
   own?: boolean;
 }
 
-/** What an area's own agent is called – and the tag that calls the agent of any conversation. */
+/** What a conversation's own agent is called – and the tag that calls the agent of any conversation. */
 export const CONVERSATION_AGENT_TAG = 'Agent';
 
 /** Agents one message sets to work at most. */
@@ -107,17 +112,25 @@ export const MAX_AGENTS_CALLED = 3;
 /**
  * Whether one may call this agent here with `@` (or add it) – of the agents one sees: in an
  * area's channels that area's shared ones (in the workspace's own area, the workspace's), in a
- * group or a direct conversation those of every area one is in; one's own everywhere.
+ * group or a direct conversation those of every area one is in; one's own everywhere. A group's or
+ * a direct conversation's own only there: it is of its people.
  */
 export const callableHere = (
-  agent: { userId: string; shared: boolean; areaId: string | null },
-  here: { kind: SenderChannelKind; areaId: string | null; root: boolean },
+  agent: {
+    userId: string;
+    shared: boolean;
+    areaId: string | null;
+    conversationId?: string | null;
+  },
+  here: { id?: string; kind: SenderChannelKind; areaId: string | null; root: boolean },
   me: string,
 ): boolean =>
-  agent.userId === me ||
-  here.kind === 'group' ||
-  here.kind === 'direct' ||
-  (agent.shared && (agent.areaId === here.areaId || (here.root && agent.areaId === null)));
+  agent.conversationId
+    ? agent.conversationId === here.id
+    : agent.userId === me ||
+      here.kind === 'group' ||
+      here.kind === 'direct' ||
+      (agent.shared && (agent.areaId === here.areaId || (here.root && agent.areaId === null)));
 
 /** A new agent's name here: „Agent“, or „Agent 2“, … where that is taken. */
 export function newAgentTitle(taken: Iterable<string>): string {

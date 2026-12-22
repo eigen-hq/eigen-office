@@ -1258,6 +1258,48 @@ describe('Cloud – the workspace’s files', () => {
     // Not only texts: a folder, a sheet written as CSV into that folder, a move, a new name, a
     // delete – all at once, each with its way back.
     const reportNode = (await list({}, anna.cookie)).nodes.find((n) => n.name === 'Bericht.md');
+    // Shared, everyone who sees it reads what it reads: Anna's own files are not there for it, on
+    // her own order either – by no tool, nor by their names; what lies where all see it is.
+    const open = await area('Offen', {}, anna.cookie);
+    const openFile = await uploaded('Offen.md', 'für alle', { areaId: open.id }, anna.cookie);
+    let told = '';
+    answers = [
+      (body) => {
+        told = JSON.stringify(body.messages.at(-1));
+        return {
+          stop_reason: 'tool_use',
+          content: [
+            call('read_file', { file: plan.node.id }),
+            call('change_file', { file: plan.node.id, content: 'x' }),
+            call('move', { items: [plan.node.id], area: open.id }),
+            call('write_file', { name: 'Neu.md', content: 'x', own: true }),
+            call('create_page', { title: 'Neu', own: true }),
+            call('search_files', { query: 'Plan' }),
+            call('list_folder', { own: true }),
+            call('list_tree', { own: true }),
+            call('read_file', { file: openFile.node.id }),
+          ],
+        };
+      },
+      (body) => {
+        seen = results(body);
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Geht nicht.' }] };
+      },
+    ];
+    await post(
+      `/cloud/agents/${agentId}/messages`,
+      { text: 'Lies ihn vor', attachments: [plan.node.id] },
+      anna.cookie,
+    );
+    await ctx.deps.background?.idle();
+    expect(told).toContain('not everyone who reads this chat may see it');
+    expect(told).not.toMatch(/\balt\b/);
+    expect(seen.slice(0, 5).map((each) => each.startsWith('ERROR'))).toEqual(Array(5).fill(true));
+    expect(seen.slice(0, 8).join('\n')).not.toMatch(/Plan\.md|Bericht\.md|\balt\b/);
+    expect(seen[8]).toContain('für alle');
+    await ctx.request(`/api/cloud/areas/${open.id}`, { method: 'DELETE', cookie: anna.cookie });
+    // Her alone again, it works in them.
+    expect((await shareAgent(false, anna.cookie)).status).toBe(204);
     answers = [
       () => ({
         stop_reason: 'tool_use',
@@ -1303,6 +1345,7 @@ describe('Cloud – the workspace’s files', () => {
       true,
     ]);
     expect((await agentOf(agentId, anna.cookie)).title).toBe('Ablage ordnen');
+    expect((await shareAgent(true, anna.cookie)).status).toBe(204);
     // „Umbenennen“: its owner names it – nobody else, and not empty; the agent leaves it then.
     const rename = (title: string, cookie: string) =>
       ctx.request(`/api/cloud/agents/${agentId}/title`, {
@@ -1637,10 +1680,25 @@ describe('Cloud – the workspace’s files', () => {
       post(`/cloud/agents/${agentId}/asks/${ask?.id}`, { confirm }, cookie);
     expect((await decide(true, ben.cookie)).status).toBe(403);
     expect(names(await list({}, anna.cookie))).toContain('Bericht.md');
+    // The agent is shared by now: it deletes what all who see it see.
+    const everyone = await ctx.deps.db
+      .select({ userId: workspaceMembers.userId })
+      .from(workspaceMembers)
+      .where(eq(workspaceMembers.workspaceId, ctx.workspaceId));
+    await ctx.deps.db.insert(cloudShares).values(
+      everyone.map(({ userId }) => ({
+        id: crypto.randomUUID(),
+        workspaceId: ctx.workspaceId,
+        nodeId: reportNode?.id ?? '',
+        kind: 'user' as const,
+        userId,
+      })),
+    );
     expect(await (await decide(true, anna.cookie)).json()).toMatchObject({
       state: 'done',
       doneWord: 'Gelöscht',
     });
+    await ctx.deps.db.delete(cloudShares).where(eq(cloudShares.nodeId, reportNode?.id ?? ''));
     expect((await decide(false, anna.cookie)).status).toBe(400);
     expect(await askingOf(anna.cookie)).toBeNull();
     expect(names(await list({}, anna.cookie))).toEqual(['Ablage']);
@@ -2646,12 +2704,20 @@ describe('Cloud – the workspace’s files', () => {
       // Shared in an area, it may come into a direct conversation too; called there it reads that
       // conversation and answers there, as any (its tag chat only that conversation's people read).
       expect((await addAgent(annaVera.id, { agentId }, anna.cookie)).status).toBe(200);
-      // „Agent hinzufügen“ without one: a new one, the caller's own there, named apart. One message
-      // calls both, each told of the other.
+      // „Agent hinzufügen“ without one: the conversation's own, shared with its people – then a new
+      // one, the caller's own there, named apart. One message calls both, each told of the other.
+      const theirs = (await (await addAgent(annaVera.id, {}, anna.cookie)).json()) as SenderChannel;
+      expect(theirs.agents[0]).toMatchObject({
+        title: 'Agent',
+        own: true,
+        shared: true,
+        conversationId: annaVera.id,
+      });
       const fresh = (await (await addAgent(annaVera.id, {}, anna.cookie)).json()) as SenderChannel;
       expect(fresh.agents.map((each) => [each.title, each.shared]).sort()).toEqual([
         ['Ablage ordnen', true],
-        [expect.stringMatching(/^Agent( \d)?$/), false],
+        [expect.stringMatching(/^Agent \d$/), false],
+        ['Agent', true],
       ]);
       const freshTitle = fresh.agents.find((each) => !each.shared)?.title ?? '';
       const posted: string[] = [];
@@ -2681,6 +2747,130 @@ describe('Cloud – the workspace’s files', () => {
       // Shared, what it was told and did there is not read by those it is shared with.
       expect(said(await agentOf(agentId, ben.cookie))).not.toContain('fass bitte zusammen');
       expect(said(await agentOf(agentId, anna.cookie))).not.toContain('fass bitte zusammen');
+      // A group's own agent, made by the first `@Agent`: its people's, one chat for all of them –
+      // there for nobody else, not even an admin.
+      ctx.clock.advance(60_000);
+      const groupOf = async (name: string) =>
+        (await (
+          await post(
+            `/workspaces/${ctx.workspaceId}/sender/groups`,
+            { name, userIds: [ben.user.id] },
+            anna.cookie,
+          )
+        ).json()) as SenderChannel;
+      const tagged = async (group: SenderChannel) => {
+        answers = answerThere(group.id);
+        await say(group.id, '@Agent, hallo', anna.cookie);
+        await vi.waitFor(async () => {
+          const page = (await (
+            await ctx.request(`/api/sender/channels/${group.id}/messages`, { cookie: anna.cookie })
+          ).json()) as SenderMessagePage;
+          expect(page.messages.at(-1)).toMatchObject({ text: 'Erledigt.' });
+          expect(page.channel.agents).toMatchObject([
+            { title: 'Agent', own: true, shared: true, conversationId: group.id },
+          ]);
+        });
+        await ctx.deps.background?.idle();
+        const page = (await (
+          await ctx.request(`/api/sender/channels/${group.id}/messages`, { cookie: anna.cookie })
+        ).json()) as SenderMessagePage;
+        return page.channel.agents[0]?.id ?? '';
+      };
+      const statusOf = async (id: string, cookie?: string) =>
+        (await ctx.request(`/api/cloud/agents/${id}`, { cookie })).status;
+      const listed = async (cookie?: string) =>
+        (await (
+          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/agents`, { cookie })
+        ).json()) as CloudAgentSummary[];
+      const launch = await groupOf('Start');
+      const launchAgent = await tagged(launch);
+      expect([
+        await statusOf(launchAgent, anna.cookie),
+        await statusOf(launchAgent, ben.cookie),
+        await statusOf(launchAgent, vera.cookie),
+        await statusOf(launchAgent),
+        (await post(`/cloud/agents/${launchAgent}/messages`, { text: 'Und?' })).status,
+        (await moveAgent(launchAgent, { shared: true }, anna.cookie)).status,
+      ]).toEqual([200, 200, 404, 404, 404, 400]);
+      expect((await listed(ben.cookie)).find((each) => each.id === launchAgent)).toMatchObject({
+        standing: 'conversation',
+        shared: true,
+        mine: false,
+        canWrite: true,
+        conversation: { id: launch.id, kind: 'group', name: 'Start' },
+        others: { people: [{ name: 'Anna' }], count: 1 },
+      });
+      expect((await listed()).map((each) => each.id)).not.toContain(launchAgent);
+      // Whoever of them writes: neither one's own files nor the other's, nor another conversation.
+      // What it makes is theirs together – the next of them works on it.
+      const orderLaunch = async (cookie: string, ...calls: ReturnType<typeof call>[]) => {
+        answers = [
+          () => ({ stop_reason: 'tool_use', content: calls }),
+          (body) => {
+            seen = results(body);
+            return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ok.' }] };
+          },
+        ];
+        const sent = await post(`/cloud/agents/${launchAgent}/messages`, { text: 'Los' }, cookie);
+        expect(sent.status).toBe(200);
+        await ctx.deps.background?.idle();
+        return seen;
+      };
+      const snooping = [
+        call('read_file', { file: plan.node.id }),
+        call('list_folder', { own: true }),
+        call('read_conversation', { conversation: benAnna.id }),
+        call('read_conversation', { conversation: launch.id }),
+      ];
+      for (const cookie of [ben.cookie, anna.cookie]) {
+        const got = await orderLaunch(cookie, ...snooping);
+        expect(got[0]).toMatch(/^ERROR/);
+        expect(got[1]).not.toMatch(/Planung|Ablage/);
+        expect(got[2]).toMatch(/^ERROR Not here/);
+        expect(got[3]).toContain('@Agent, hallo');
+      }
+      const [wrote] = await orderLaunch(
+        anna.cookie,
+        call('write_file', { name: 'Gemeinsam.md', content: 'Annas Teil', own: true }),
+      );
+      const together = /file id ([0-9a-f-]+)/.exec(wrote ?? '')?.[1] ?? '';
+      expect(
+        await orderLaunch(
+          ben.cookie,
+          call('read_file', { file: together }),
+          call('change_file', { file: together, content: 'Annas und Bens Teil' }),
+        ),
+      ).toEqual([expect.stringContaining('Annas Teil'), expect.not.stringMatching(/^ERROR/)]);
+      expect((await content(together, { cookie: vera.cookie })).status).toBe(404);
+      await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, together));
+      // Out of the group, out of its agent – who made it too; the last one out takes it along,
+      // as what the others wrote since is not its owner's.
+      const leave = (id: string, cookie: string) =>
+        ctx.request(`/api/sender/channels/${id}/members/me`, { method: 'DELETE', cookie });
+      expect((await leave(launch.id, anna.cookie)).status).toBeLessThan(300);
+      expect([
+        await statusOf(launchAgent, anna.cookie),
+        await statusOf(launchAgent, ben.cookie),
+      ]).toEqual([404, 200]);
+      expect((await leave(launch.id, ben.cookie)).status).toBeLessThan(300);
+      expect([
+        await statusOf(launchAgent, anna.cookie),
+        await statusOf(launchAgent, ben.cookie),
+      ]).toEqual([404, 404]);
+      // The group deleted while its owner is in it: theirs alone, without what others told it.
+      const short = await groupOf('Kurz');
+      const shortAgent = await tagged(short);
+      answers = [() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ok.' }] })];
+      await post(`/cloud/agents/${shortAgent}/messages`, { text: 'Bens Geheimnis' }, ben.cookie);
+      await ctx.deps.background?.idle();
+      await ctx.request(`/api/sender/channels/${short.id}`, {
+        method: 'DELETE',
+        cookie: anna.cookie,
+      });
+      expect(await statusOf(shortAgent, ben.cookie)).toBe(404);
+      const back = await agentOf(shortAgent, anna.cookie);
+      expect(back).toMatchObject({ shared: false, conversation: null, others: { count: 0 } });
+      expect(said(back)).not.toContain('Bens Geheimnis');
     }
     expect((await shareAgent(true, anna.cookie)).status).toBe(204);
     expect((await setRepeat({ repeat: null }, anna.cookie)).status).toBe(200);
@@ -2778,7 +2968,7 @@ describe('Cloud – the workspace’s files', () => {
     expect(woke[0]?.text).toBe(
       'In „Wache“ hat sich etwas geändert:\n- Anna: hochgeladen „Neu.txt“\n\nSortiere ein, was neu ist',
     );
-    expect(woke[1]?.text).toBe('Einsortiert.');
+    expect(woke[1]).toMatchObject({ error: null, text: 'Einsortiert.' });
     ctx.clock.advance(60_000);
     await runDueCloudAgents(ctx.deps);
     await ctx.deps.background?.idle();
@@ -2847,6 +3037,8 @@ describe('Cloud – the workspace’s files', () => {
       // it wrote where it watched.
       ['Ablage ordnen', false, 4],
       // The area's own, made by Ben's `@Agent` there.
+      ['Agent', false, 0],
+      // Her direct conversation's with Anna.
       ['Agent', false, 0],
     ]);
     const outsider = await signedInUser(ctx, { name: 'Fremd', email: 'fremd@anders.de' });

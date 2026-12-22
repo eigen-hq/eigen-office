@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, like, sql } from 'drizzle-orm';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { and, eq, gt, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import {
   strongerCloudAccess,
   cloudAccessAtLeast,
@@ -16,6 +17,7 @@ import {
   cloudShares,
   headCovers,
   users,
+  workspaceMembers,
   workspaces,
   type CloudAreaRow,
   type CloudNodeRow,
@@ -75,7 +77,28 @@ export interface CloudCtx {
   userId: string;
   role: WorkspaceRole;
   areas: Map<string, AreaEntry>;
+  /** Only what all these people see is open ({@link amongAll}); `null`: what the caller sees. */
+  among: Among | null;
 }
+
+/** People who all must see a thing for it to be open, and what each may do in an area. */
+interface Among {
+  people: readonly string[];
+  access: (userId: string, areaId: string) => CloudAccess | null;
+}
+
+/**
+ * A shared agent at work: what it reads stands in a chat all these people read, and their words
+ * stand among what it is told. So whatever runs inside reaches only what every one of them sees –
+ * not what the one it works for sees alone (the user, 2026-12-22: „darf nicht missbraucht werden
+ * können“). It holds for every tool, as all of them ask here (`cloudContext`, `accessOf`).
+ * `null`: no such limit – an own agent set to work from inside a shared one's run.
+ */
+const audience = new AsyncLocalStorage<ReadonlySet<string> | null>();
+export const amongAll = <T>(
+  people: ReadonlySet<string> | null,
+  work: () => Promise<T>,
+): Promise<T> => audience.run(people, work);
 
 export const nodeNotFound = () => notFound('Diese Datei gibt es nicht (mehr).');
 export const areaNotFound = () => notFound('Diesen Bereich gibt es nicht (mehr).');
@@ -296,15 +319,52 @@ export async function cloudContext(
   const memberOf = new Set(mine.map((row) => row.areaId));
   const rows = new Map(areaRows.map((row) => [row.id, row]));
   const isMember = (areaId: string) => memberOf.has(areaId);
+  const among = await amongIn(db, workspaceId, rows);
   const areas = new Map<string, AreaEntry>();
   for (const row of areaRows) {
+    const access = areaAccessIn(rows, row.id, role, userId, isMember);
     areas.set(row.id, {
       row,
       member: memberOf.has(row.id),
-      access: areaAccessIn(rows, row.id, role, userId, isMember),
+      access: among?.people.some((each) => !among.access(each, row.id)) ? null : access,
     });
   }
-  return { workspaceId, userId, role, areas };
+  return { workspaceId, userId, role, areas, among };
+}
+
+/** The people of {@link amongAll} in this workspace; someone no longer in it sees nothing. */
+async function amongIn(
+  db: Executor,
+  workspaceId: string,
+  rows: ReadonlyMap<string, CloudAreaRow>,
+): Promise<Among | null> {
+  const people = audience.getStore();
+  if (!people) return null;
+  const ids = [...people];
+  const [roles, named] = await Promise.all([
+    db
+      .select({ userId: workspaceMembers.userId, role: workspaceMembers.role })
+      .from(workspaceMembers)
+      .where(
+        and(eq(workspaceMembers.workspaceId, workspaceId), inArray(workspaceMembers.userId, ids)),
+      ),
+    db
+      .select({ userId: cloudAreaMembers.userId, areaId: cloudAreaMembers.areaId })
+      .from(cloudAreaMembers)
+      .innerJoin(cloudAreas, eq(cloudAreas.id, cloudAreaMembers.areaId))
+      .where(and(eq(cloudAreas.workspaceId, workspaceId), inArray(cloudAreaMembers.userId, ids))),
+  ]);
+  const roleOf = new Map(roles.map((each) => [each.userId, each.role]));
+  const memberIn = new Set(named.map((each) => `${each.userId}:${each.areaId}`));
+  return {
+    people: ids,
+    access: (userId, areaId) => {
+      const role = roleOf.get(userId);
+      return role
+        ? areaAccessIn(rows, areaId, role, userId, (id) => memberIn.has(`${userId}:${id}`))
+        : null;
+    },
+  };
 }
 
 /** The caller's own area („Mein Bereich“ unless renamed); `null` for who only looks. */
@@ -353,13 +413,51 @@ export async function ancestorsOf(
   return chain;
 }
 
-/** What where it lies gives the caller, shares aside. */
+/**
+ * What where it lies gives the caller, shares aside. Among others ({@link amongAll}) only an area
+ * all of them see: one's own files are open there as far as they are shared with everyone
+ * (`accessOf`).
+ */
 export function baseAccess(
   ctx: CloudCtx,
   node: Pick<CloudNodeRow, 'areaId' | 'ownerId'>,
 ): CloudAccess | null {
   if (node.areaId) return ctx.areas.get(node.areaId)?.access ?? null;
-  return node.ownerId === ctx.userId && !looksOnly(ctx.role) ? 'manage' : null;
+  return ctx.among ? null : ownAccess(ctx, node);
+}
+
+const ownAccess = (ctx: CloudCtx, node: Pick<CloudNodeRow, 'ownerId'>): CloudAccess | null =>
+  node.ownerId === ctx.userId && !looksOnly(ctx.role) ? 'manage' : null;
+
+/** Whether all of {@link amongAll} see a file: where it lies, or shared with them there or above. */
+async function allSee(
+  db: Executor,
+  among: Among,
+  node: CloudNodeRow,
+  line: readonly CloudNodeRow[],
+  now: Date,
+): Promise<boolean> {
+  const { areaId } = node;
+  const left = among.people.filter((each) =>
+    areaId ? !among.access(each, areaId) : node.ownerId !== each,
+  );
+  if (left.length === 0) return true;
+  const shares = await db
+    .select({ userId: cloudShares.userId })
+    .from(cloudShares)
+    .where(
+      and(
+        eq(cloudShares.kind, 'user'),
+        inArray(cloudShares.userId, left),
+        inArray(
+          cloudShares.nodeId,
+          line.map((each) => each.id),
+        ),
+        or(isNull(cloudShares.expiresAt), gt(cloudShares.expiresAt, now)),
+      ),
+    );
+  const sharedWith = new Set(shares.map((each) => each.userId));
+  return left.every((each) => sharedWith.has(each));
 }
 
 /** The caller's shares on these nodes, by node: what each gives. */
@@ -413,9 +511,16 @@ export async function accessOf(
   now: Date,
 ): Promise<NodeAccess> {
   const chain = await ancestorsOf(db, node);
-  const base = baseAccess(ctx, node);
-  if (base === 'manage') return { access: base, chain, sharedRoot: null };
   const line = [node, ...chain];
+  if (ctx.among && !(await allSee(db, ctx.among, node, line, now)))
+    return { access: null, chain, sharedRoot: null };
+  // Seen by all: what the caller themselves may do there.
+  const base = !ctx.among
+    ? baseAccess(ctx, node)
+    : node.areaId
+      ? ctx.among.access(ctx.userId, node.areaId)
+      : ownAccess(ctx, node);
+  if (base === 'manage') return { access: base, chain, sharedRoot: null };
   const shares = await sharedAccess(
     db,
     ctx,

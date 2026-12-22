@@ -465,6 +465,8 @@ export async function attachmentBlocks(
     : [];
   // Only what the person the AI works for may see in Cloud now; no one named: none.
   const nodes: CloudNodeRow[] = [];
+  /** A shared agent reads: only what all who read its chat may see (`amongAll`). */
+  let among = false;
   const who = owner ?? reader;
   if (who && found.length > 0) {
     const now = deps.clock.now();
@@ -476,6 +478,7 @@ export async function attachmentBlocks(
           await cloudContext(deps.db, node.workspaceId, who).catch(() => null),
         );
       const ctx = contexts.get(node.workspaceId);
+      among ||= Boolean(ctx?.among);
       if (ctx && (await accessOf(deps.db, ctx, node, now)).access) nodes.push(node);
     }
   }
@@ -484,6 +487,12 @@ export async function attachmentBlocks(
     if (isCloudReference(one)) {
       const node = nodes.find((each) => each.id === one.id);
       if (node) blocks.push(...(await referenceBlocks(deps, node)));
+      // Said, so the answer says it too instead of passing over the file.
+      else if (among)
+        blocks.push({
+          type: 'text',
+          text: '<datei>A Cloud file pointed to here is not open to you: not everyone who reads this chat may see it.</datei>',
+        });
       continue;
     }
     const row = rows.find((each) => each.id === one.id);

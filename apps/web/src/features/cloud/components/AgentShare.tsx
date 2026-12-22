@@ -10,7 +10,8 @@ import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react'
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or
- * an area's people – then it stands in that area. Its owner picks (`actions`, none for anyone
+ * an area's people – then it stands in that area. A group's or a direct chat's own stays with its
+ * people: nothing to pick. Its owner picks (`actions`, none for anyone
  * else); everyone else reads it. Shared, its memory starts empty: asked first where it has some
  * (`dialog`, shown by who shows the actions).
  */
@@ -20,18 +21,25 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const [asking, setAsking] = useState<{ areaId: string | null; said: string } | null>(null);
   const areas = ui.home?.areas ?? [];
   const area = areas.find((each) => each.id === agent.areaId) ?? null;
-  const whose = !agent.shared ? 'Nur ich' : agent.areaId ? (area?.name ?? 'Bereich') : 'Workspace';
+  const whose = agent.conversation
+    ? agent.conversation.name
+    : !agent.shared
+      ? 'Nur ich'
+      : agent.areaId
+        ? (area?.name ?? 'Bereich')
+        : 'Workspace';
   const mark =
     agent.shared && area ? (
       <AreaMark area={area} />
     ) : !agent.shared ? (
       <LockSimpleIcon className="size-4 shrink-0" />
-    ) : agent.areaId ? (
+    ) : agent.areaId || agent.conversation ? (
       <UsersFourIcon className="size-4 shrink-0" />
     ) : (
       <UsersIcon className="size-4 shrink-0" />
     );
-  if (!agent.mine) return { whose, mark, actions: [] as MenuAction[], dialog: null };
+  if (!agent.mine || agent.conversation)
+    return { whose, mark, actions: [] as MenuAction[], dialog: null };
 
   const go = (shared: boolean, areaId: string | null, said: string) =>
     share.mutate(

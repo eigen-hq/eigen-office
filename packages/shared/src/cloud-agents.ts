@@ -369,10 +369,18 @@ export interface CloudAgentOrder {
 export const MAX_CLOUD_AGENT_ORDERS = 50;
 
 /**
- * The agents that stand for a place – few, and they stay: one's own, an area's, the workspace's.
+ * The agents that stand for a place – few, and they stay: one's own, an area's, the workspace's, a
+ * group's or a direct conversation's.
  * An order goes to one of them; what it learnt there it knows for the next.
  */
-export type CloudAgentStanding = 'own' | 'area' | 'workspace';
+export type CloudAgentStanding = 'own' | 'area' | 'workspace' | 'conversation';
+
+/** What a conversation's own agent is called: a group's as the group, a direct one's by whom with. */
+export const conversationAgentName = (conversation: { kind: 'group' | 'direct'; name: string }) =>
+  conversation.kind === 'direct' ? `Agent mit ${conversation.name}` : conversation.name;
+
+/** People named on who can use an agent; the others are counted. */
+export const MAX_AGENT_PEOPLE = 5;
 
 export interface CloudAgentSummary {
   id: string;
@@ -382,10 +390,20 @@ export interface CloudAgentSummary {
   summary: string | null;
   /** Who gave the order: the agent works with their rights. */
   owner: Author;
-  /** Others read along – its area's people, in no area the workspace; otherwise its owner only. */
+  /**
+   * Others read along and give it work – its conversation's or its area's people, with neither the
+   * workspace; otherwise its owner only.
+   */
   shared: boolean;
   /** The area it stands in; `null`: none. */
   areaId: string | null;
+  /** The group or direct conversation whose own it is, as the caller reads its name. */
+  conversation: { id: string; kind: 'group' | 'direct'; name: string } | null;
+  /**
+   * Who else can use it: the first {@link MAX_AGENT_PEOPLE} by name and how many there are –
+   * without the caller. None: the caller alone.
+   */
+  others: { people: Author[]; count: number };
   /** The caller's own: only they share it and take its files over. */
   mine: boolean;
   /** The caller may write to it and open chats in it: members and admins who see it. */

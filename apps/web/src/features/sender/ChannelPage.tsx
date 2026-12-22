@@ -44,7 +44,7 @@ import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
-import { ViewSearch } from '@/features/workspaces';
+import { canCreateDecks, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
@@ -171,11 +171,13 @@ function Intro({ channel }: { channel: SenderChannel }) {
             ? `Der Anfang des Kanals. Alle, die den Bereich ${channel.name} sehen, lesen mit.`
             : `Der Anfang von #${channel.name}. Alle, die den Bereich sehen, lesen mit.`;
   // Who calls an agent with @ shows it what was said before – as said, no order. In a group or a
-  // direct conversation only one added to it is called; any other named is only linked.
+  // direct conversation only its own and those added are called; any other named is only linked.
   const agent =
     channel.kind === 'area' || channel.kind === 'channel'
       ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand.'
-      : ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.';
+      : channel.kind === 'direct' && channel.person?.id === ui.me.id
+        ? ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.'
+        : ' Mit @Agent rufst du euren gemeinsamen Agenten: Er liest mit, was zuvor hier stand. In seinem Chat unter „Agenten“ macht ihr alle gemeinsam weiter – dort kennt er nur Dateien, die ihr alle sehen dürft.';
   return (
     <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
       <ChatMark channel={channel} />
@@ -374,8 +376,13 @@ export function Conversation({
   // The agents one may call here – or add: the area's and one's own, elsewhere those one sees.
   const callable = (cloudAgents.data ?? []).filter((agent) =>
     callableHere(
-      { userId: agent.owner.id, shared: agent.shared, areaId: agent.areaId },
-      { kind: channel.kind, areaId: channel.areaId, root },
+      {
+        userId: agent.owner.id,
+        shared: agent.shared,
+        areaId: agent.areaId,
+        conversationId: agent.conversation?.id ?? null,
+      },
+      { id: channel.id, kind: channel.kind, areaId: channel.areaId, root },
       ui.me.id,
     ),
   );
@@ -700,7 +707,12 @@ export function Conversation({
                     target={{ kind: 'conversation', workspaceId }}
                     placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                     people={people}
-                    agents={agentsToTag(channel, callable)}
+                    agents={agentsToTag(
+                      channel,
+                      callable,
+                      ui.me.id,
+                      canCreateDecks(ui.workspace.role),
+                    )}
                     onSend={(text, attachments) => send(text, attachments)}
                     onAsk={
                       ui.home?.aiReady
@@ -784,19 +796,24 @@ export function Conversation({
   );
 }
 
-const inArea = (channel: SenderChannel) => channel.kind === 'area' || channel.kind === 'channel';
-
 /**
- * Whom one calls here with @: the conversation's agents first (an area's own – `@Agent`, made
- * when first tagged – and those added), then the others one may call here (in a group or a direct
- * conversation only linked by it, not called); in an area's channels „Agent“ is the area's own,
- * no one else's of that name.
+ * Whom one calls here with @: the conversation's agents first (its own – `@Agent`, made when first
+ * tagged – and those added), then the others one may call here (in a group or a direct
+ * conversation only linked by it, not called); „Agent“ is the conversation's own, no one else's of
+ * that name – to oneself there is none.
  */
-function agentsToTag(channel: SenderChannel, callable: readonly CloudAgentSummary[]): TagAgent[] {
+function agentsToTag(
+  channel: SenderChannel,
+  callable: readonly CloudAgentSummary[],
+  me: string,
+  /** The caller may give agents work: only then a first `@Agent` makes one. */
+  makes: boolean,
+): TagAgent[] {
+  const hasOwn = channel.kind !== 'direct' || channel.person?.id !== me;
   const may = new Set(callable.map((agent) => agent.id));
   const own = channel.agents.find((agent) => agent.own);
   const here: TagAgent[] = [
-    ...(inArea(channel) && !own ? [{ id: null, name: CONVERSATION_AGENT_TAG, here: true }] : []),
+    ...(hasOwn && makes && !own ? [{ id: null, name: CONVERSATION_AGENT_TAG, here: true }] : []),
     ...channel.agents
       .filter((agent) => agent.own || may.has(agent.id))
       .map((agent) => ({ id: agent.id, name: agent.title, here: true })),
@@ -808,10 +825,7 @@ function agentsToTag(channel: SenderChannel, callable: readonly CloudAgentSummar
       .filter(
         (agent) =>
           !named.has(agent.id) &&
-          !(
-            inArea(channel) &&
-            agent.title.trim().toLowerCase() === CONVERSATION_AGENT_TAG.toLowerCase()
-          ),
+          !(hasOwn && agent.title.trim().toLowerCase() === CONVERSATION_AGENT_TAG.toLowerCase()),
       )
       .map((agent) => ({ id: agent.id, name: agent.title })),
   ];

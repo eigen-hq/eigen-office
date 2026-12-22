@@ -115,11 +115,11 @@ function mentionAt(text: string, caret: number): { start: number; query: string 
   return { start: caret - match[2]!.length - 1, query: match[2]! };
 }
 
-/** One to call with @ – an agent (`id` null: an area's own, made when tagged). */
+/** One to call with @ – an agent (`id` null: the conversation's own, made when tagged). */
 export interface TagAgent {
   id: string | null;
   name: string;
-  /** In the conversation (an area's own): offered before the people. */
+  /** In the conversation (its own, or added): offered before the people. */
   here?: boolean;
 }
 

@@ -1,15 +1,17 @@
-import type {
-  CloudAgentOrder,
-  CloudAgentStanding,
-  CloudAgentSummary,
-  CloudArea,
-  CloudHome,
+import {
+  conversationAgentName,
+  type CloudAgentOrder,
+  type CloudAgentStanding,
+  type CloudAgentSummary,
+  type CloudArea,
+  type CloudHome,
 } from '@slider/shared';
 
 /*
  * Agents are few and stay: one's own from the start, and those a person names. They belong to no
  * area (the user, 2026-12-22): each works with the rights of who made it, in every area and
- * Unterbereich they reach. What is to be done is an order („Auftrag“) at one of them.
+ * Unterbereich they reach. What is to be done is an order („Auftrag“) at one of them. Shared – with
+ * a group's or a chat's people, an area's, the workspace – all of them go on in the same chats.
  */
 
 /** An agent that stays – there, or one's own before it is first wanted (`agent: null`). */
@@ -29,19 +31,20 @@ export const OWN_AGENT = 'own';
 /** What the AI is called where nobody gave it a name (`ownCloudAgent`). */
 const UNNAMED_AI = 'KI';
 
-/** What an agent is called: one of an area's channels nobody named (`@Agent` there) as the area. */
+/** What an agent is called: a conversation's own nobody named (`@Agent` there) as its place. */
 export function agentName(
-  agent: Pick<CloudAgentSummary, 'title' | 'named' | 'standing' | 'areaId'>,
+  agent: Pick<CloudAgentSummary, 'title' | 'named' | 'standing' | 'areaId' | 'conversation'>,
   areas: readonly CloudArea[],
   workspaceName: string,
 ): string {
   if (agent.standing === 'own') return agent.title === UNNAMED_AI ? 'Mein Agent' : agent.title;
   if (!agent.standing || agent.named) return agent.title;
   if (agent.standing === 'workspace') return workspaceName;
+  if (agent.conversation) return conversationAgentName(agent.conversation);
   return areas.find((area) => area.id === agent.areaId)?.name ?? agent.title;
 }
 
-/** Whether it stays: one's own, one in an area's channels, one a person named. */
+/** Whether it stays: one's own, a conversation's, one a person named. */
 const isKept = (agent: { standing: CloudAgentStanding | null; named: boolean }) =>
   agent.standing !== null || agent.named;
 

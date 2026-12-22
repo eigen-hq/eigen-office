@@ -72,6 +72,7 @@ import { allKept } from './kept';
 import { normalizeEmail } from './accounts';
 import { cloudContext, type CloudCtx } from './cloud/context';
 import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
+import { placeAgents } from './agent-place';
 
 /**
  * Everything Slider stores about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
@@ -569,7 +570,12 @@ async function buildExport(
     return found;
   };
   const seen = new Set<string>();
-  for (const agent of agents) {
+  for (const agent of await placeAgents(db, agents)) {
+    // A conversation's own: while she is in it.
+    if (agent.conversation) {
+      if (agent.conversation.people.has(userId)) seen.add(agent.id);
+      continue;
+    }
     const ctx = agent.areaId ? await contextIn(agent.workspaceId) : null;
     if (!agent.shared || !agent.areaId || ctx?.areas.get(agent.areaId)?.access) seen.add(agent.id);
   }

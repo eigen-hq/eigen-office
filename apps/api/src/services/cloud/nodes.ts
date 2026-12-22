@@ -401,9 +401,13 @@ async function listFolder(
   query: { folder?: string; area?: string; app?: CloudApp },
 ): Promise<CloudListing> {
   const target = await resolveTarget(deps, ctx, { parentId: query.folder, areaId: query.area });
-  const rows = (await siblingsIn(deps.db, target.place))
+  const lying = (await siblingsIn(deps.db, target.place))
     .filter((row) => (query.app ? row.app === query.app : isFileRow(row)))
     .sort(byName);
+  // Among others (`amongAll`) of one's own top only what all of them see; inside a folder or an
+  // area they see, that is everything.
+  const ownTop = !target.folder && !target.area;
+  const rows = ctx.among && ownTop ? (await withAccess(deps, ctx, lying)).rows : lying;
   healThumbnails(deps, rows);
   // A share on a single thing in here can only add to the folder's right.
   const own =
@@ -421,7 +425,8 @@ async function listFolder(
   // A place's pages with the start of their words – the notes' rows and tiles show it.
   const nodes = query.app === 'pages' ? await withExcerpts(deps, rows, dtos) : dtos;
   // Above the shared folder nothing is the caller's to see – the path starts there.
-  const line = target.folder ? [...target.chain].reverse().concat(target.folder) : [];
+  const above = target.folder ? [...target.chain].reverse().concat(target.folder) : [];
+  const line = ctx.among ? (await withAccess(deps, ctx, above)).rows : above;
   const from = target.sharedRoot ? line.findIndex((each) => each.id === target.sharedRoot?.id) : 0;
   const path = line.slice(Math.max(0, from)).map((each) => ({ id: each.id, name: each.name }));
   const [area] = target.area ? await toAreaDtos(deps, ctx, [target.area.row]) : [];
@@ -1416,14 +1421,24 @@ async function searchInNames(
         Number(b.key.startsWith(first)) - Number(a.key.startsWith(first)) ||
         b.row.updatedAt.getTime() - a.row.updatedAt.getTime(),
     );
-  const page = matches.slice(0, query.limit).map((match) => match.row);
-  const seen = await withAccess(deps, ctx, page);
+  // Among others (`amongAll`) what they do not all see goes first: it neither fills the page nor
+  // counts as „more“.
+  const open = ctx.among
+    ? (
+        await withAccess(
+          deps,
+          ctx,
+          matches.map((match) => match.row),
+        )
+      ).rows
+    : matches.map((match) => match.row);
+  const seen = await withAccess(deps, ctx, open.slice(0, query.limit));
   return {
     nodes: await toNodeDtos(deps, ctx, seen.rows, {
       access: (row) => seen.access.get(row.id) ?? 'view',
       location: true,
     }),
-    more: matches.length > query.limit,
+    more: open.length > query.limit,
   };
 }
 

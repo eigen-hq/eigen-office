@@ -19,6 +19,7 @@ import { badRequest, fileTooLarge } from '../http/errors';
 import { readJson } from '../http/validate';
 import { deleteAttachments } from '../services/attachments';
 import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
+import { releaseConversationAgent } from '../services/cloud-agents';
 import { revokeCloudConnection } from '../services/cloud-connections';
 import { assertCompanyRename, assertCompanyRoleChange } from '../services/managed-accounts';
 import {
@@ -172,6 +173,8 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         await deleteDeckFiles(deps, removal.deletedDeckIds);
         await deleteBlobs(deps, mailBlobs(removal.deletedMailAccountIds));
         await deleteAttachments(deps, removal.deletedAttachments);
+        for (const agentId of removal.releasedAgents)
+          await releaseConversationAgent(deps, agentId, new Set([removedId]));
         runInBackground(deps, async () => {
           for (const row of removal.deletedConnections) await revokeCloudConnection(deps, row);
         });

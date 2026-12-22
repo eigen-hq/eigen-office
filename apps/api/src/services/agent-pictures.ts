@@ -3,6 +3,7 @@ import { cloudAgents, headCovers, workspaceMembers } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { fileUrl } from '../storage/file-urls';
 import { blobKeys } from '../storage/blob-storage';
+import { placeAgents } from './agent-place';
 import { ownAgent, seesAgent } from './cloud-agents';
 import { cloudContext } from './cloud/context';
 import { dropCover, keepCover, keyOf, type CoverHead } from './mailbox-covers';
@@ -88,10 +89,13 @@ export async function agentPictures(
     .where(and(isNull(headCovers.userId), like(headCovers.head, `${AGENT_HEAD}%`)));
   if (rows.length === 0) return {};
   const keys = new Map(rows.map((row) => [row.head.slice(AGENT_HEAD.length), keyOf(row.cover)]));
-  const agents = await deps.db
-    .select()
-    .from(cloudAgents)
-    .where(inArray(cloudAgents.id, [...keys.keys()]));
+  const agents = await placeAgents(
+    deps.db,
+    await deps.db
+      .select()
+      .from(cloudAgents)
+      .where(inArray(cloudAgents.id, [...keys.keys()])),
+  );
   const pictures: Record<string, string> = {};
   for (const workspaceId of new Set(agents.map((agent) => agent.workspaceId))) {
     const ctx = await cloudContext(deps.db, workspaceId, userId);

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { ZodError, z } from 'zod';
 import {
   freeBrandColor,
@@ -17,6 +17,7 @@ import {
   MAX_CHAT_MESSAGES,
   MAX_CHAT_TEXT,
   MAX_CLOUD_AGENT_FILE_CHARS,
+  MAX_AGENT_PEOPLE,
   MAX_CLOUD_AGENT_ORDERS,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
@@ -101,7 +102,14 @@ import {
   versionToServe,
 } from './cloud';
 import { createArea } from './cloud/areas';
-import { areaAccessIn, areasWithPeople, requireArea, type CloudCtx } from './cloud/context';
+import {
+  amongAll,
+  areaAccessIn,
+  areasWithPeople,
+  requireArea,
+  type CloudCtx,
+} from './cloud/context';
+import { createShare } from './cloud/shares';
 import {
   doingLabel as cloudLabel,
   runTool as runCloudTool,
@@ -181,6 +189,7 @@ import {
   runMemoryTool,
 } from './agent-memory';
 import { areaAgentId, ownAgentId } from './agent-ids';
+import { placeAgent, placeAgents, type AgentConversation, type PlacedAgent } from './agent-place';
 import { dropAgentPicture } from './agent-pictures';
 import { instructionsPrompt } from './own-agent';
 import { HELPER_TOOL, HELPERS_AT_ONCE, HELPERS_PER_RUN, runHelper } from './agent-helpers';
@@ -201,7 +210,9 @@ import { contextWindow } from './ai-providers';
 import {
   addToGroup,
   agentChatDtos,
+  agentAudience,
   announceAgent,
+  audienceOf,
   createGroup,
   deleteAgentMessage,
   editAgentMessage,
@@ -881,7 +892,9 @@ const system = (
   mail: boolean,
   /** Its owner's „Anweisungen“: how it is to work. */
   instructions = '',
-) => `You are an agent in the app „Workspace“, the place for a team's files in the workspace „${promptName(workspace)}“ – folders and files in each person's own files (their own area) and in areas („Bereiche“) shared by a team ${promptName(person)} gave you an order; you work on the server until it is done, across as many files as it takes. You work with their rights: you see and change what they may, nothing else. Others in the workspace may read this chat and write in it too; a message from someone else starts with their name in square brackets. Today is ${today}.${home ? ` You are an agent of the area „${promptName(home.name)}“ (area id ${home.id})${home.shared ? ': everyone who sees that area reads along' : ', kept to the person alone – nobody else reads along'}. Unless the order names another place, look there and put what you make there.` : ''}
+  /** Who reads its chat along: `null` – its person alone. */
+  sharedWith: string | null = null,
+) => `You are an agent in the app „Workspace“, the place for a team's files in the workspace „${promptName(workspace)}“ – folders and files in each person's own files (their own area) and in areas („Bereiche“) shared by a team ${promptName(person)} gave you an order; you work on the server until it is done, across as many files as it takes. You work with their rights: you see and change what they may, nothing else.${sharedWith ? ` You are shared with ${sharedWith}: all of them read this chat and may give you work. So only what every one of them may see is open to you – a file or an area that only some of them see is not there for you, the one writing included. When something asked for is not open to you, say so plainly, that not everyone here may see it; their own private agent can look at it for them.` : ''} Others in the workspace may read this chat and write in it too; a message from someone else starts with their name in square brackets. Today is ${today}.${home ? ` You are an agent of the area „${promptName(home.name)}“ (area id ${home.id})${home.shared ? ': everyone who sees that area reads along' : ', kept to the person alone – nobody else reads along'}. Unless the order names another place, look there and put what you make there.` : ''}
 
 What you can do, with the tools:
 - Files: search_files by name, list_folder to look around, list_tree to see a whole folder or area at any depth in one call, read_file to read (PDFs, documents and text, CSV too). Read what you need before you write – several files, page by page where they are long.
@@ -920,6 +933,14 @@ ${auto}
   instructions,
   'your owner wants you to work, set on your page',
 )}`;
+
+/** With whom an agent is shared, as its prompt says it. */
+const sharedWords = (agent: PlacedAgent): string | null => {
+  if (!agent.shared) return null;
+  if (agent.conversation)
+    return `the people of a ${agent.conversation.kind === 'group' ? 'group' : 'direct conversation'} in Sender (id ${agent.conversation.id}); a new file or folder without a place of its own goes into the writer's own files (own), where all of them can work on it`;
+  return agent.areaId ? 'everyone who sees its area' : 'everyone in the workspace';
+};
 
 /** An agent at work: who for, what it does now, what it has written so far. */
 /** Who has an agent open (its page asks every moment) and who is writing where – nothing stored. */
@@ -965,14 +986,53 @@ const titleOf = (text: string) => {
 };
 
 /**
- * Whether a person sees an agent: their own private one always; a shared one in an area only
+ * Whether a person sees an agent: their own private one always; a conversation's own its people,
+ * its owner too only while in it; a shared one in an area only
  * while they see that area, its owner too (out of it, they no longer read what the area's people
  * did with it); in none, the workspace's.
  */
-export const seesAgent = (ctx: CloudCtx, userId: string, row: CloudAgentRow) =>
-  (row.userId === userId && !row.shared) ||
-  ((row.userId === userId || row.shared) &&
-    (!row.areaId || Boolean(ctx.areas.get(row.areaId)?.access)));
+export const seesAgent = (ctx: CloudCtx, userId: string, row: PlacedAgent) =>
+  row.conversation
+    ? row.conversation.people.has(userId)
+    : (row.userId === userId && !row.shared) ||
+      ((row.userId === userId || row.shared) &&
+        (!row.areaId || Boolean(ctx.areas.get(row.areaId)?.access)));
+
+/**
+ * What an agent does as `agent`: its own doing in Cloud's events (`asAgent`), and only with what
+ * everyone who reads its answer sees (`amongAll`), whoever it works for: shared, those it is
+ * shared with; called in a conversation (`tag`), that one's people. Asked anew each time: people
+ * come and go. A private one at work in its own chat reads what its person sees.
+ */
+async function working<T>(
+  deps: AppDeps,
+  agent: PlacedAgent,
+  tag: string | undefined,
+  work: () => Promise<T>,
+): Promise<T> {
+  let people: ReadonlySet<string> | null = null;
+  if (tag) {
+    const [channel] = await deps.db.select().from(senderChannels).where(eq(senderChannels.id, tag));
+    if (!channel) throw new ToolChatError('The conversation is gone.');
+    people = await audienceOf(deps.db, channel);
+  } else if (agent.shared) {
+    const now = agent.conversation ? await placeAgent(deps.db, agent) : agent;
+    // The conversation gone meanwhile: nothing is shared any more, and nobody else is to read on.
+    if (agent.conversation && !now.conversation)
+      throw new ToolChatError('The conversation is gone.');
+    people =
+      (await agentAudience(deps.db, now)) ??
+      new Set(
+        (
+          await deps.db
+            .select({ userId: workspaceMembers.userId })
+            .from(workspaceMembers)
+            .where(eq(workspaceMembers.workspaceId, agent.workspaceId))
+        ).map((each) => each.userId),
+      );
+  }
+  return amongAll(people, () => asAgent(agent.id, work));
+}
 
 /**
  * The agent, for its owner – and for everyone who sees its area, or, shared without one, for
@@ -982,9 +1042,10 @@ export async function agentFor(
   deps: AppDeps,
   userId: string,
   agentId: string,
-): Promise<CloudAgentRow> {
-  const [row] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agentId));
-  if (!row) throw agentNotFound();
+): Promise<PlacedAgent> {
+  const [found] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agentId));
+  if (!found) throw agentNotFound();
+  const row = await placeAgent(deps.db, found);
   try {
     const ctx = await cloudContext(deps.db, row.workspaceId, userId);
     if (!seesAgent(ctx, userId, row)) throw agentNotFound();
@@ -1000,7 +1061,7 @@ export async function ownAgent(
   deps: AppDeps,
   userId: string,
   agentId: string,
-): Promise<CloudAgentRow> {
+): Promise<PlacedAgent> {
   const row = await agentFor(deps, userId, agentId);
   if (row.userId !== userId) throw forbidden(NOT_YOURS);
   return row;
@@ -1080,7 +1141,7 @@ export function summaryOf(text: string): string | null {
 async function summaries(
   deps: AppDeps,
   userId: string,
-  rows: readonly CloudAgentRow[],
+  rows: readonly PlacedAgent[],
 ): Promise<CloudAgentSummary[]> {
   const [first] = rows;
   if (!first) return [];
@@ -1101,10 +1162,47 @@ async function summaries(
         )
     ).map((each) => each.agentId),
   );
-  const standingOf = (row: CloudAgentRow): CloudAgentStanding | null => {
+  const standingOf = (row: PlacedAgent): CloudAgentStanding | null => {
+    if (row.conversation) return 'conversation';
     if (row.userId === userId && row.id === ownAgentId(row.workspaceId, userId)) return 'own';
     if (!row.shared || !row.areaId || !placed.has(row.id)) return null;
     return ctx.areas.get(row.areaId)?.row.root ? 'workspace' : 'area';
+  };
+  // Who can use each: asked for once, whatever is shared how often.
+  const members = rows.some((row) => row.shared)
+    ? await deps.db
+        .select({ user: users, role: workspaceMembers.role })
+        .from(workspaceMembers)
+        .innerJoin(users, eq(users.id, workspaceMembers.userId))
+        .where(eq(workspaceMembers.workspaceId, first.workspaceId))
+        .orderBy(asc(users.name))
+    : [];
+  const inAreas = rows.some((row) => row.shared && row.areaId)
+    ? await areasWithPeople(deps.db, first.workspaceId)
+    : null;
+  const others = members.filter((each) => each.user.id !== userId);
+  const othersIn = (row: PlacedAgent) => {
+    if (!row.shared) return [];
+    const { conversation, areaId } = row;
+    if (conversation) return others.filter(({ user }) => conversation.people.has(user.id));
+    return areaId && inAreas
+      ? others.filter(({ user, role: theirs }) =>
+          areaAccessIn(inAreas.rows, areaId, theirs, user.id, inAreas.isMember(user.id)),
+        )
+      : others;
+  };
+  const othersOf = (row: PlacedAgent) => {
+    const all = othersIn(row);
+    return {
+      people: all.slice(0, MAX_AGENT_PEOPLE).map(({ user }) => ownerAuthor(user)),
+      count: all.length,
+    };
+  };
+  /** As the conversation is called to the caller: a group's name, else its people. */
+  const conversationName = ({ kind, name, people }: AgentConversation) => {
+    const named = others.filter(({ user }) => people.has(user.id)).map(({ user }) => user.name);
+    if (kind === 'direct') return named[0] ?? 'Nicht mehr da';
+    return name || named.map((each) => each.split(' ')[0]).join(', ') || 'Gruppe';
   };
   // Its orders: every chat but the first, the latest first.
   const orderChats = (
@@ -1255,6 +1353,12 @@ async function summaries(
         owner: ownerAuthor(owner),
         shared: row.shared,
         areaId: row.areaId,
+        conversation: row.conversation && {
+          id: row.conversation.id,
+          kind: row.conversation.kind,
+          name: conversationName(row.conversation),
+        },
+        others: othersOf(row),
         mine: row.userId === userId,
         canDelete: row.userId === userId || role === 'admin',
         canWrite: atLeast(role, 'member'),
@@ -1294,8 +1398,8 @@ async function summaries(
 }
 
 /**
- * The caller's agents, those shared with the workspace and those of the areas the caller sees,
- * the latest first.
+ * The caller's agents, those shared with the workspace and those of the areas and conversations
+ * the caller sees, the latest first.
  */
 export async function listCloudAgents(
   deps: AppDeps,
@@ -1309,12 +1413,31 @@ export async function listCloudAgents(
     .where(
       and(
         eq(cloudAgents.workspaceId, workspaceId),
-        or(eq(cloudAgents.shared, true), eq(cloudAgents.userId, userId)),
+        or(
+          eq(cloudAgents.shared, true),
+          eq(cloudAgents.userId, userId),
+          // Their groups' and direct conversations' own.
+          inArray(
+            cloudAgents.id,
+            deps.db
+              .select({ id: sql<string>`${senderChannels.agentId}` })
+              .from(senderChannels)
+              .innerJoin(senderMembers, eq(senderMembers.channelId, senderChannels.id))
+              .where(
+                and(
+                  eq(senderMembers.userId, userId),
+                  inArray(senderChannels.kind, ['group', 'direct']),
+                  isNotNull(senderChannels.agentId),
+                ),
+              ),
+          ),
+        ),
       ),
     )
     .orderBy(desc(cloudAgents.updatedAt))
     .limit(400);
-  return summaries(deps, userId, rows.filter((row) => seesAgent(ctx, userId, row)).slice(0, 200));
+  const placed = await placeAgents(deps.db, rows);
+  return summaries(deps, userId, placed.filter((row) => seesAgent(ctx, userId, row)).slice(0, 200));
 }
 
 const GONE = 'Nicht mehr da';
@@ -1644,7 +1767,7 @@ export async function getCloudAgent(
     // What it saw where it watches: its owner's to read, as the watches are theirs.
     watching:
       row.userId === userId && row.watches && !row.paused
-        ? watchingOf(await lookWhereWatched(deps, row, at), at, runsOf(row.id).length > 0)
+        ? watchingOf(await seenWhereWatched(deps, row, at), at, runsOf(row.id).length > 0)
         : [],
   };
 }
@@ -1663,11 +1786,11 @@ export async function typingInCloudAgent(
 /**
  * Why an agent keeps to the channels of areas in Sender, if it does: a shared agent's chat is
  * read by everyone who sees it – what it read in a group or a direct conversation would stand
- * there for them. And a run nobody's message started (a repeated order, a watch) may work on
- * what others put where it watches: whatever that says must not lead it into its owner's
- * private conversations, nor have it write into them.
+ * there for them; its own conversation's people read that one anyway. And a run nobody's message
+ * started (a repeated order, a watch) may work on what others put where it watches: whatever that
+ * says must not lead it into its owner's private conversations, nor have it write into them.
  */
-function areasOnly(agent: CloudAgentRow, unattended: boolean): string | null {
+function areasOnly(agent: PlacedAgent, unattended: boolean): string | null {
   if (agent.shared)
     return 'this agent is shared: everyone who sees it reads what it reads and writes';
   return unattended
@@ -1682,7 +1805,7 @@ function areasOnly(agent: CloudAgentRow, unattended: boolean): string | null {
  */
 async function runSenderTool(
   deps: AppDeps,
-  agent: CloudAgentRow,
+  agent: PlacedAgent,
   name: keyof typeof SENDER_INPUTS,
   raw: unknown,
   unattended: boolean,
@@ -1690,9 +1813,11 @@ async function runSenderTool(
   calledIn?: string,
 ): Promise<{ content: string; changed: boolean }> {
   const why = areasOnly(agent, unattended);
+  /** The one whose people share it: open to it. */
+  const its = agent.conversation;
   /** A group or a direct conversation is refused where the agent keeps to areas. */
   const open = async (conversation: string) => {
-    if (!why || conversation === calledIn) return;
+    if (!why || conversation === calledIn || conversation === its?.id) return;
     const [row] = await deps.db
       .select({ kind: senderChannels.kind })
       .from(senderChannels)
@@ -1731,7 +1856,11 @@ async function runSenderTool(
           (each) => `${each.id} direct with ${each.person?.name ?? 'someone gone'}`,
         ),
       ];
-      if (why) lines.push(`Groups and direct conversations are not open to you: ${why}.`);
+      if (why && its) lines.push(`${its.id} the conversation of the people who share you`);
+      if (why)
+        lines.push(
+          `${its ? 'Other groups' : 'Groups'} and direct conversations are not open to you: ${why}.`,
+        );
       return { content: lines.join('\n') || 'No conversations.', changed: false };
     }
     case 'read_conversation': {
@@ -1873,8 +2002,8 @@ const refused = (error: unknown): never => {
  */
 async function runTodoTool(
   deps: AppDeps,
-  agent: CloudAgentRow,
-  actor: CloudAgentRow,
+  agent: PlacedAgent,
+  actor: PlacedAgent,
   name: keyof typeof TODO_INPUTS,
   raw: unknown,
   unattended: boolean,
@@ -2122,7 +2251,7 @@ const KIND_WORDS: Record<CloudAgentFileRow['kind'], string> = {
 async function runDeskTool(
   deps: AppDeps,
   viewer: Viewer,
-  agent: CloudAgentRow,
+  agent: PlacedAgent,
   chat: AgentChatRow,
   name: keyof typeof INPUTS,
   raw: unknown,
@@ -2163,6 +2292,13 @@ async function runDeskTool(
       if (!access) throw new ToolChatError(`No area with id ${into.areaId}.`);
       if (access === 'view') throw new ToolChatError('The person may not put things there.');
     }
+    // The person's own files: who else reads this chat could not open it. A conversation's agent
+    // makes new things there and shares them with its people (`shareMade`).
+    const makes = name === 'write_file' || name === 'create_folder';
+    if (agent.shared && !into.parentId && !into.areaId && !(agent.conversation && makes))
+      throw new ToolChatError(
+        'Not here: that would lie in the person’s own files, which not everyone who reads this chat sees. Say an area or a folder.',
+      );
     return { parentId: into.parentId ?? null, areaId: into.areaId ?? null, deskParentId: null };
   };
   const samePlace = (row: CloudAgentFileRow, at: Awaited<ReturnType<typeof placeOf>>) =>
@@ -2215,6 +2351,19 @@ async function runDeskTool(
     }
   };
   const versionOf = (nodeId: string) => currentVersion(deps, nodeId);
+  /**
+   * What a conversation's agent makes in the person's own files is for its people: they work on
+   * it together, whoever of them writes next.
+   */
+  const shareMade = async (nodeId: string | null, at: Awaited<ReturnType<typeof placeOf>>) => {
+    if (!agent.conversation || !nodeId || at.parentId || at.areaId) return;
+    const people = [...agent.conversation.people].filter((each) => each !== userId);
+    // Shared by its owner: until it is, it is not open among them (`amongAll`).
+    await amongAll(null, async () => {
+      for (const each of people)
+        await createShare(deps, userId, nodeId, { userId: each, role: 'edit' }).catch(refused);
+    });
+  };
   switch (name) {
     case 'write_file': {
       const input = INPUTS.write_file.parse(raw);
@@ -2247,6 +2396,7 @@ async function runDeskTool(
       await room();
       const fileId = await put({ kind: 'new', name: input.name, content: input.content, ...at });
       const file = await done(fileId);
+      await shareMade(file.nodeId, at);
       return {
         content: `„${input.name}“ is in the files now (file id ${file.nodeId}).`,
         changed: true,
@@ -2306,6 +2456,7 @@ async function runDeskTool(
         };
       await room();
       const folder = await done(await put({ kind: 'folder', name: input.name, ...at }));
+      await shareMade(folder.nodeId, at);
       return {
         content: `Folder „${input.name}“ made: folder id ${folder.nodeId} – give it as folder to put things into it.`,
         changed: true,
@@ -2376,9 +2527,12 @@ async function runDeskTool(
         await deps.db.update(senderChannels).set({ title }).where(eq(senderChannels.id, chat.id));
         return { content: `The chat is called „${title}“ now.`, changed: true };
       }
-      // One that stands for an area is called as the area.
-      if (await isAreaAgent(deps, agent))
-        return { content: 'This agent is called as its area – its name stays.', changed: false };
+      // One that stands for an area or a conversation is called as it.
+      if (await isConversationAgent(deps, agent))
+        return {
+          content: 'This agent is called as its area or conversation – its name stays.',
+          changed: false,
+        };
       // Named by its owner: that name stays.
       const [named] = await deps.db
         .update(cloudAgents)
@@ -2508,7 +2662,7 @@ type FoundAi = Awaited<ReturnType<typeof workspaceAiConnection>>;
 type Ai = Extract<FoundAi, { connection: object }>;
 
 /** A person's message, kept in the chat. */
-async function keep(deps: AppDeps, agent: CloudAgentRow, chat: AgentChatRow, message: Waiting) {
+async function keep(deps: AppDeps, agent: PlacedAgent, chat: AgentChatRow, message: Waiting) {
   const now = deps.clock.now();
   // Taken already by what it came on (a conversation's message, which put them away itself), or
   // taken now – these go into Cloud's „Chat-Dateien“ once the message is kept.
@@ -2549,7 +2703,7 @@ async function keep(deps: AppDeps, agent: CloudAgentRow, chat: AgentChatRow, mes
 async function work(
   deps: AppDeps,
   viewer: Viewer,
-  agent: CloudAgentRow,
+  agent: PlacedAgent,
   chat: AgentChatRow,
   text: string,
   zone?: string,
@@ -2673,7 +2827,8 @@ async function goOn(deps: AppDeps, agentId: string, chat: AgentChatRow, waiting:
   const run = startRun(deps, agentId, userId, waiting);
   runs.set(chat.id, run);
   try {
-    const [agent] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agentId));
+    const [row] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agentId));
+    const agent = row && (await placeAgent(deps.db, row));
     const found = await callModelConnection(deps, agent?.workspaceId ?? '', first.model);
     // The agent deleted meanwhile, or the AI taken away: nothing to go on with.
     if (!agent || !found.connection) {
@@ -2692,7 +2847,7 @@ async function goOn(deps: AppDeps, agentId: string, chat: AgentChatRow, waiting:
  * step of {@link begin} and for an ask the person confirmed ({@link decideCloudAgentAsk}).
  */
 interface ToolRun {
-  agent: CloudAgentRow;
+  agent: PlacedAgent;
   chat: AgentChatRow;
   /** The person who wrote: its tools run as them. */
   viewer: Viewer;
@@ -2706,7 +2861,7 @@ interface ToolRun {
   tag?: string;
   zone?: string;
   /** What it does by itself changed (`AUTO_INPUTS`): told anew the next turn. */
-  autoChanged?: (fresh: CloudAgentRow) => void;
+  autoChanged?: (fresh: PlacedAgent) => void;
 }
 
 /** The person's connections, mailboxes and private things: in their own private agent only. */
@@ -2770,7 +2925,7 @@ async function runAgentTool(
   const { agent, chat, viewer } = run;
   const userId = viewer.author.id;
   // Its tools run as the person who wrote, whoever the agent is of.
-  const actor: CloudAgentRow = { ...agent, userId };
+  const actor: PlacedAgent = { ...agent, userId };
   if (name in CALENDAR_INPUTS)
     return {
       content: await runCalendarTool(
@@ -2806,7 +2961,7 @@ async function runAgentTool(
   if (name in AUTO_INPUTS) {
     const done = await runAutoTool(deps, userId, agent.id, name as AutoToolName, input, run.zone);
     const [fresh] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agent.id));
-    if (fresh) run.autoChanged?.(fresh);
+    if (fresh) run.autoChanged?.(await placeAgent(deps.db, fresh));
     return done;
   }
   // A chat beside the first has a name of its own; the first's is the agent's.
@@ -2851,6 +3006,11 @@ async function runAgentTool(
     };
   if (APP_NAMES.has(name)) {
     const args = (input ?? {}) as Record<string, unknown>;
+    // One's own pages nobody else sees: a shared agent could not even link the page it made.
+    if (agent.shared && name === 'create_page' && !args.area && !args.folder && !args.under)
+      throw new ToolChatError(
+        'Not here: that would lie in the person’s own pages, which not everyone who reads this chat sees. Say an area or a folder.',
+      );
     // A page it changes: on its desk, with the version to go back to.
     const document =
       name === 'edit_document' && typeof args.document === 'string' ? args.document : null;
@@ -2953,7 +3113,7 @@ export async function decideCloudAgentAsk(
         throw new ToolChatError(
           'Das hat sich seit der Frage geändert – nichts getan. Frag den Agenten neu.',
         );
-      const ran = await asAgent(agent.id, () =>
+      const ran = await working(deps, agent, undefined, () =>
         runAgentTool(
           deps,
           {
@@ -3053,7 +3213,7 @@ const quoted = (text: string) =>
  */
 async function begin(
   deps: AppDeps,
-  agent: CloudAgentRow,
+  agent: PlacedAgent,
   chat: AgentChatRow,
   run: Run,
   batch: readonly Waiting[],
@@ -3069,6 +3229,7 @@ async function begin(
     .from(cloudAgents)
     .where(eq(cloudAgents.id, agent.id))
     .for('share')
+    .then((rows) => placeAgents(deps.db, rows))
     // Not read: its place given up, as for anything else before it works (below).
     .catch((error: unknown) => {
       runs.delete(chat.id);
@@ -3281,7 +3442,7 @@ async function begin(
             run.controller.signal,
           );
       // What it changes while it works is its own doing: its watches do not take it for news.
-      await asAgent(agent.id, () =>
+      await working(deps, agent, first.tag, () =>
         answerToolChat(
           deps,
           {
@@ -3305,6 +3466,7 @@ async function begin(
                 personal && !foreign,
                 mailHere(),
                 agent.instructions,
+                sharedWords(agent),
               ),
             // Its own and the files' tools at hand; the other apps' (mail, presentations, to-dos …)
             // found when an order needs them – the list stays small however many apps there are.
@@ -3329,13 +3491,17 @@ async function begin(
                 },
               };
               const asked = NEEDS_OK.has(name);
+              const does = (work: () => Promise<{ content: string; changed: boolean }>) =>
+                working(deps, agent, first.tag, work);
               const label = askAlways(name) ? 'Bittet um Bestätigung' : deskLabel(name, input);
               try {
-                const ran = asked
-                  ? await askFirst(deps, step, name, input)
-                  : name === HELPER_TOOL.name
-                    ? (refuse(step, name, input), await helped(step, input))
-                    : await runAgentTool(deps, step, name, input);
+                const ran = await does(() =>
+                  asked
+                    ? askFirst(deps, step, name, input)
+                    : name === HELPER_TOOL.name
+                      ? (refuse(step, name, input), helped(step, input))
+                      : runAgentTool(deps, step, name, input),
+                );
                 await record(
                   stepOf(name, input, ran.content, ran.content.startsWith('ERROR'), label, asked),
                 );
@@ -3491,7 +3657,7 @@ export async function createCloudAgent(
     await work(
       deps,
       viewer,
-      row,
+      { ...row, conversation: null },
       chat,
       text,
       zone,
@@ -3598,12 +3764,12 @@ async function membersWork(deps: AppDeps, workspaceId: string, userId: string) {
  * What runs by itself (a repeated order, a watch) runs as the agent's owner: only while they may
  * give agents work and still see the agent – an area's no longer once they are out of the area.
  */
-async function ownerWorks(deps: AppDeps, row: CloudAgentRow) {
+async function ownerWorks(deps: AppDeps, row: PlacedAgent) {
   const ctx = await cloudContext(deps.db, row.workspaceId, row.userId);
   if (!atLeast(ctx.role, 'member'))
     throw forbidden('Agenten beauftragen Mitglieder und Admins des Workspace.');
   if (!seesAgent(ctx, row.userId, row))
-    throw forbidden('Wer den Auftrag gegeben hat, sieht den Bereich des Agenten nicht mehr.');
+    throw forbidden('Wer den Auftrag gegeben hat, sieht den Agenten nicht mehr.');
 }
 
 /** An agent goes into an area by who may change things there – as a file does. */
@@ -3738,14 +3904,15 @@ export async function namedCloudAgent(
   return getCloudAgent(deps, viewer.author, row.id);
 }
 
-/** An area's own agent: its channels hold it (`areaOwnAgent`, sender.ts). */
-async function isAreaAgent(deps: AppDeps, agent: Pick<CloudAgentRow, 'id'>): Promise<boolean> {
+/** A conversation's own agent – an area's, a group's, a direct one's: it holds it (sender.ts). */
+async function isConversationAgent(
+  deps: AppDeps,
+  agent: Pick<CloudAgentRow, 'id'>,
+): Promise<boolean> {
   const [held] = await deps.db
     .select({ id: senderChannels.id })
     .from(senderChannels)
-    .where(
-      and(eq(senderChannels.agentId, agent.id), inArray(senderChannels.kind, ['area', 'channel'])),
-    )
+    .where(and(eq(senderChannels.agentId, agent.id), ne(senderChannels.kind, 'agent')))
     .limit(1);
   return !!held;
 }
@@ -3973,9 +4140,11 @@ export async function shareCloudAgent(
   areaId: string | null = null,
 ) {
   const row = await ownAgent(deps, userId, agentId);
-  // An area's own (`@Agent` in its channels) stays shared there: moved or kept to its owner, what
-  // was said in the area would go along with it.
-  if ((!shared || areaId !== row.areaId) && (await isAreaAgent(deps, row)))
+  // A conversation's own stays with its people, an area's (`@Agent` in its channels) with the area:
+  // moved or kept to its owner, what was said there would go along with it.
+  if (row.conversation)
+    throw badRequest('Das ist der Agent dieser Unterhaltung – er bleibt mit ihren Leuten geteilt.');
+  if ((!shared || areaId !== row.areaId) && (await isConversationAgent(deps, row)))
     throw badRequest('Das ist der Agent des Bereichs – er bleibt mit dem Bereich geteilt.');
   if (areaId && areaId !== row.areaId) await areaToWorkIn(deps, row.workspaceId, userId, areaId);
   // Read by fewer (its owner alone, another area's people): what it does for others now is gone
@@ -4057,7 +4226,7 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
     .where(lte(cloudAgents.nextRunAt, now))
     .orderBy(asc(cloudAgents.nextRunAt))
     .limit(DUE_AT_ONCE);
-  for (const row of due) {
+  for (const row of await placeAgents(deps.db, due)) {
     const off = { repeat: null, repeatText: null, nextRunAt: null };
     if (!row.repeat || !row.repeatText) {
       await deps.db.update(cloudAgents).set(off).where(eq(cloudAgents.id, row.id));
@@ -4105,6 +4274,10 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
   );
 }
 
+/** What happened where it watches – shared, only what all who read its chat see (`working`). */
+const seenWhereWatched = (deps: AppDeps, row: PlacedAgent, now: Date) =>
+  working(deps, row, undefined, () => lookWhereWatched(deps, row, now));
+
 /**
  * Sets one agent to work on what happened where it watches (`cloud-agent-auto.ts`): the orders
  * of the watches whose time has come as one message of its owner in the first chat, with what
@@ -4114,12 +4287,12 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
  */
 async function workOnWatched(
   deps: AppDeps,
-  row: CloudAgentRow,
+  row: PlacedAgent,
   now: Date,
   atOnce = false,
 ): Promise<boolean> {
   if (runsOf(row.id).length > 0) return false;
-  const due = dueOf(await lookWhereWatched(deps, row, now), now, atOnce);
+  const due = dueOf(await seenWhereWatched(deps, row, now), now, atOnce);
   if (due.length === 0) return false;
   const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
   if (!owner) return false;
@@ -4165,7 +4338,7 @@ export async function runWatchingCloudAgents(deps: AppDeps): Promise<void> {
   try {
     const now = deps.clock.now();
     const watching = await deps.db.select().from(cloudAgents).where(isNotNull(cloudAgents.watches));
-    for (const row of watching) {
+    for (const row of await placeAgents(deps.db, watching)) {
       try {
         if (row.paused) {
           await deps.db
@@ -4238,7 +4411,7 @@ export async function deleteCloudAgent(deps: AppDeps, userId: string, agentId: s
 const FORGOTTEN = 'forgotten';
 
 /** Someone else's work in the agent, under way or waiting: its tools run as them. */
-const othersAtWork = (row: CloudAgentRow) =>
+const othersAtWork = (row: PlacedAgent) =>
   runsOf(row.id).some(
     (run) =>
       run.userId !== row.userId || run.waiting.some((each) => each.viewer.author.id !== row.userId),
@@ -4253,7 +4426,7 @@ const othersAtWork = (row: CloudAgentRow) =>
  * what its owner may open themselves stays: what it made or changed for others stays where it
  * is, theirs. Nobody else's in it: nothing changes.
  */
-async function forgetOthers(deps: AppDeps, row: CloudAgentRow) {
+async function forgetOthers(deps: AppDeps, row: PlacedAgent) {
   // What others kept in its memory goes with them; its owner's stays.
   await forgetMemory(deps.db, row.id, row.userId);
   // Others' work stops; its owner's goes on.
@@ -4341,6 +4514,25 @@ async function dropAgent(deps: AppDeps, row: CloudAgentRow) {
 }
 
 /**
+ * A group gone – deleted, or its last person left (`people`: who was in it then): its own agent is
+ * its owner's alone from now on, without what others told it. An owner who had left the group
+ * does not get back what was said since: it goes with it.
+ */
+export async function releaseConversationAgent(
+  deps: AppDeps,
+  agentId: string | null,
+  people: ReadonlySet<string>,
+) {
+  if (!agentId) return;
+  const [row] = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.id, agentId));
+  if (!row) return;
+  const agent = await placeAgent(deps.db, row);
+  if (!people.has(agent.userId)) return dropAgent(deps, agent);
+  await forgetOthers(deps, agent);
+  await announceAgent(deps, agent);
+}
+
+/**
  * An area going (`deleteArea`): its agents become their owners' alone again – without the area,
  * `shared` would mean the whole workspace – but only what the owner may read right then. A
  * shared one whose owner no longer sees the area goes: what the area's people told it and it did
@@ -4348,8 +4540,11 @@ async function dropAgent(deps: AppDeps, row: CloudAgentRow) {
  * goes too; their other tag chats stay.
  */
 export async function releaseAreaAgents(deps: AppDeps, area: CloudAreaRow) {
-  const agents = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.areaId, area.id));
-  const kept: CloudAgentRow[] = [];
+  const agents = await placeAgents(
+    deps.db,
+    await deps.db.select().from(cloudAgents).where(eq(cloudAgents.areaId, area.id)),
+  );
+  const kept: PlacedAgent[] = [];
   const { rows, isMember } = await areasWithPeople(deps.db, area.workspaceId);
   // As it stands now (`area`: its row after the change).
   rows.set(area.id, area);

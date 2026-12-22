@@ -377,6 +377,19 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   apps (`message_agent`) or „Neuer Auftrag“; `?auftrag=<chat>` opens it. `GET /cloud/agents/:id`
   sends messages only for the first chat and the one in `?chat=`. A call's or an app's order
   goes to a new private agent when one's own is shared (`orderOwnAgent`): others read its chats.
+- Shared agents (the user, 2026-12-22: „das darf nicht irgendwie missbraucht werden können“): what is
+  told in a shared chat all its people read, so the agent reaches only what **all** of them may see,
+  whoever writes. `working()` in `cloud-agents.ts` runs each turn, tool and confirmed card in
+  `amongAll(people)` (AsyncLocalStorage, `cloud/context.ts`): `accessOf`/`cloudContext` then give the
+  least access among them. New ways to files must go through these – one that reads `cloudNodes`
+  itself leaks. A tag run counts the conversation's readers instead (`audienceOf`).
+- A group's or direct chat's own agent (`agent-place.ts`): `sender_channels.agent_id`, made by the
+  first `@Agent` or „Agent hinzufügen“. Its row stays `shared: false` with no area – code that forgets
+  `placeAgent(s)` shows it to its owner at most, not to more; placed, it is shared with the members of
+  now. Whoever leaves loses it, the owner too; the last one out takes it along
+  (`releaseConversationAgent`). Tagged in the chat it only reads and answers there; files are worked
+  on in its own chat.
+- „Mit“ on „Agenten“ (`others`, `userWords`): who else can use an agent, never where it stands.
 - Standing agents are made when first wanted, but their ids are known before (`agent-ids.ts`,
   `CloudHome.agentIds`): the picture is drawn by the id, so „Agenten“ shows a face for each from
   the start. An area agent made earlier, or while another holds that id, has a random one –
@@ -1979,9 +1992,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   in agent chats the agent is a member; 2026-11-23: several per conversation, any callable one
   taggable without adding). An area's own agent stays `sender_channels.agent_id` (0134) – all of
   an area's rows share one, made by the first `@Agent` or the first „Neuer Agent“ there
-  (`makeAreaAgent`: shared, in the area, owner = who tagged, title „Agent“); in areas a bare
-  `@Agent` always means it. Added agents are rows of `sender_channel_agents` (0170, group/direct
-  `agent_id`s moved there): `POST /sender/channels/:id/agents {agentId?}` (none: a new one,
+  (`makeAreaAgent`: shared, in the area, owner = who tagged, title „Agent“); a bare `@Agent`
+  always means it, in groups/direct ones the conversation's own (`agent-place.ts`). Added agents are rows of `sender_channel_agents` (0170, group/direct
+  `agent_id`s moved there): `POST /sender/channels/:id/agents {agentId?}` (none: in groups/direct first the own one, then a new one,
   `newAgentTitle` „Agent 2“…, shared with the area in areas – the root area: the workspace's –
   private in groups/direct), `DELETE …/agents/:agentId` (anyone who writes there; it stays).
   Who may be called/added (`callableHere` in shared, server and web alike): one's own always; in
@@ -1990,8 +2003,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`agentsTagged`: longest title first, matched spans blanked) calls up to `MAX_AGENTS_CALLED`
   (3) at once, each `callAgent` told who else was called („Mit dir gerufen: …“); in
   `group`/`direct` only those added are called – any other `@<title>` there is only a link, the
-  agent learns nothing (2026-11-30, as the privacy text says); a bare `@Agent` in groups calls the
-  added ones. A shared agent called in a group/direct one may post there
+  agent learns nothing (2026-11-30, as the privacy text says). A shared agent called in a group/direct one may post there
   (`runSenderTool(…, calledIn)` skips `areasOnly` for that conversation only). The run goes
   through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
   an dich“, and answers with `post_message`.

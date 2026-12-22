@@ -72,9 +72,15 @@ import { badRequest, forbidden, notFound } from '../http/errors';
 import { claimAttachments, copyAttachments, deleteAttachments, withFileNames } from './attachments';
 import { attachmentsOf } from './purge-attachments';
 import { dropAgentChats } from './agent-chats';
+import { placeAgent, placeAgents, type PlacedAgent } from './agent-place';
 import { keepSenderFiles } from './sender-files';
 import { ownerAuthor } from '../authors';
-import { agentAvatarsOf, aiNameOf, cloudAccessAtLeast } from '@slider/shared';
+import {
+  agentAvatarsOf,
+  aiNameOf,
+  cloudAccessAtLeast,
+  conversationAgentName,
+} from '@slider/shared';
 import {
   areaAccessIn,
   areasWithPeople,
@@ -92,6 +98,7 @@ import {
   makeAreaAgent,
   makeConversationAgent,
   messageCloudAgent,
+  releaseConversationAgent,
 } from './cloud-agents';
 import { workspaceAiConnection } from './integration-keys';
 import { pinnedAtOf } from './sender-pins';
@@ -233,10 +240,14 @@ export async function areaAudience(db: Executor, workspaceId: string, areaId: st
 }
 
 /**
- * Who has an agent in the side bar (`seesAgent` in cloud-agents): its owner; shared, who sees its
- * area – in none, everyone (`null`).
+ * Who sees an agent (`seesAgent` in cloud-agents): its owner; shared, its conversation's people or
+ * who sees its area – in neither, everyone (`null`).
  */
-async function agentAudience(db: Executor, row: CloudAgentRow): Promise<Set<string> | null> {
+export async function agentAudience(
+  db: Executor,
+  row: PlacedAgent,
+): Promise<ReadonlySet<string> | null> {
+  if (row.conversation) return row.conversation.people;
   if (!row.shared) return new Set([row.userId]);
   return row.areaId ? areaAudience(db, row.workspaceId, row.areaId) : null;
 }
@@ -245,11 +256,18 @@ async function agentAudience(db: Executor, row: CloudAgentRow): Promise<Set<stri
  * An agent came, went or changed (its name, who reads it, an answer): the side bars of who sees
  * it – as it was and as it is (`rows`) – ask again at once. Never fails what it announces.
  */
-export async function announceAgent(deps: Deps, ...rows: CloudAgentRow[]): Promise<void> {
+export async function announceAgent(
+  deps: Deps,
+  ...rows: (CloudAgentRow | PlacedAgent)[]
+): Promise<void> {
   const [first] = rows;
   if (!first || !senderLive.open(first.workspaceId)) return;
   try {
-    const audiences = await Promise.all(rows.map((row) => agentAudience(deps.db, row)));
+    const audiences = await Promise.all(
+      rows.map(async (row) =>
+        agentAudience(deps.db, 'conversation' in row ? row : await placeAgent(deps.db, row)),
+      ),
+    );
     const audience = audiences.includes(null)
       ? null
       : new Set(audiences.flatMap((each) => [...(each ?? [])]));
@@ -459,7 +477,7 @@ async function conversationAgentId(db: Executor, row: SenderChannelRow): Promise
 }
 
 /**
- * The agents of these conversations: an area's own first (its channels share it), then those
+ * The agents of these conversations: their own first (an area's channels share one), then those
  * added there, the first added first.
  */
 async function agentsOf(
@@ -504,19 +522,20 @@ async function agentsOf(
     ]),
   ];
   const agents =
-    ids.length === 0
-      ? []
-      : await db
-          .select({
-            id: cloudAgents.id,
-            title: cloudAgents.title,
-            userId: cloudAgents.userId,
-            shared: cloudAgents.shared,
-            areaId: cloudAgents.areaId,
-          })
-          .from(cloudAgents)
-          .where(inArray(cloudAgents.id, ids));
-  const byId = new Map(agents.map((agent) => [agent.id, agent]));
+    ids.length === 0 ? [] : await db.select().from(cloudAgents).where(inArray(cloudAgents.id, ids));
+  const byId = new Map(
+    (await placeAgents(db, agents)).map((agent) => [
+      agent.id,
+      {
+        id: agent.id,
+        title: agent.title,
+        userId: agent.userId,
+        shared: agent.shared,
+        areaId: agent.areaId,
+        conversationId: agent.conversation?.id ?? null,
+      },
+    ]),
+  );
   const result = new Map<string, SenderChannelAgent[]>();
   for (const row of rows) {
     const own = byId.get(idOf(row) ?? '');
@@ -855,10 +874,13 @@ export async function senderHome(
   );
   const senderAgents: SenderAgent[] = agents.map((agent) => ({
     id: agent.id,
-    // One that stands for an area is called as it, as „Agenten“ does – not „Agent“ for each.
+    // One that stands for an area or a conversation is called as it, as „Agenten“ does – not
+    // „Agent“ for each.
     title:
-      (agent.standing && agent.standing !== 'own' && !agent.named && agent.areaId
-        ? ctx.areas.get(agent.areaId)?.row.name
+      (agent.standing && agent.standing !== 'own' && !agent.named
+        ? agent.areaId
+          ? ctx.areas.get(agent.areaId)?.row.name
+          : agent.conversation && conversationAgentName(agent.conversation)
         : null) || agent.title,
     owner: agent.owner,
     areaId: agent.areaId,
@@ -1523,10 +1545,10 @@ async function announce(deps: Deps, row: SenderChannelRow, event: SenderEvent) {
 }
 
 /** The agent a chat with an agent is with. */
-async function agentOf(db: Executor, row: SenderChannelRow): Promise<CloudAgentRow | null> {
+async function agentOf(db: Executor, row: SenderChannelRow): Promise<PlacedAgent | null> {
   if (!row.agentId) return null;
   const [agent] = await db.select().from(cloudAgents).where(eq(cloudAgents.id, row.agentId));
-  return agent ?? null;
+  return agent ? placeAgent(db, agent) : null;
 }
 
 /**
@@ -1644,6 +1666,7 @@ export async function forwardMessage(
 
 /** Where a conversation is, for {@link callableHere}. */
 const hereOf = (ctx: CloudCtx, row: SenderChannelRow) => ({
+  id: row.id,
   kind: row.kind,
   areaId: row.areaId,
   root: Boolean(row.areaId && ctx.areas.get(row.areaId)?.row.root),
@@ -1651,7 +1674,7 @@ const hereOf = (ctx: CloudCtx, row: SenderChannelRow) => ({
 
 /**
  * The agents one may call in a conversation with `@` (or add there), in the order a name shared
- * by two is given to: the area's own, those added, the rest by name – of those one sees
+ * by two is given to: the conversation's own, those added, the rest by name – of those one sees
  * (`listCloudAgents`), where {@link callableHere} says.
  */
 async function callableAgents(
@@ -1671,7 +1694,12 @@ async function callableAgents(
     seen: seen
       .filter((agent) =>
         callableHere(
-          { userId: agent.owner.id, shared: agent.shared, areaId: agent.areaId },
+          {
+            userId: agent.owner.id,
+            shared: agent.shared,
+            areaId: agent.areaId,
+            conversationId: agent.conversation?.id ?? null,
+          },
           at,
           userId,
         ),
@@ -1687,8 +1715,8 @@ async function callableAgents(
 /**
  * A message's tags set the agents named to work (`@` and a name, at most
  * {@link MAX_AGENTS_CALLED}) – of those its writer may call there, in a group or a direct
- * conversation only those added to it; a bare `@Agent` the conversation's own: in an area's
- * channels the area's (made when first tagged), elsewhere those added that the writer may call.
+ * conversation only those in it; a bare `@Agent` the conversation's own, shared with its people
+ * (made when first tagged) – to oneself those added.
  */
 async function callAgents(
   deps: AppDeps,
@@ -1699,9 +1727,9 @@ async function callAgents(
 ): Promise<void> {
   if (!message.text.includes('@')) return;
   const { here, seen: callable } = await callableAgents(deps, ctx, viewer.author.id, row);
-  // In an area's channels „@Agent“ is the area's own – not someone's own one of that name.
+  // „@Agent“ is the conversation's own – not someone's own one of that name.
   const ownId = here.find((agent) => agent.own)?.id;
-  const seen = inArea(row)
+  const seen = hasOwnAgent(row)
     ? callable.filter(
         (agent) =>
           agent.id === ownId ||
@@ -1714,8 +1742,8 @@ async function callAgents(
   const inIt = new Set(here.map((agent) => agent.id));
   const ids = tagged.filter((agent) => inArea(row) || inIt.has(agent.id)).map((agent) => agent.id);
   if (bare) {
-    if (inArea(row) && row.areaId) {
-      const own = await areaOwnAgent(deps, viewer, row);
+    if (hasOwnAgent(row)) {
+      const own = await conversationOwnAgent(deps, viewer, row);
       if (own) ids.push(own);
     } else {
       const callable = new Set(seen.map((agent) => agent.id));
@@ -1735,6 +1763,51 @@ async function callAgents(
       (error: unknown) => deps.log.warn(`Agent ${agentId} tagged in ${row.id}: ${String(error)}`),
     );
   }
+}
+
+/** Whether a conversation has an agent of its own: all but one with oneself. */
+const hasOwnAgent = (row: SenderChannelRow) =>
+  inArea(row) ? Boolean(row.areaId) : row.kind === 'group' || !isOwnDirect(row);
+
+/** The agent a conversation's people share (`@Agent` there): made when first wanted. */
+const conversationOwnAgent = (deps: AppDeps, viewer: Viewer, row: SenderChannelRow) =>
+  inArea(row) ? areaOwnAgent(deps, viewer, row) : peopleOwnAgent(deps, viewer, row);
+
+/** A group's or a direct conversation's own agent (`agent-place.ts`). */
+async function peopleOwnAgent(
+  deps: AppDeps,
+  viewer: Viewer,
+  row: SenderChannelRow,
+): Promise<string | null> {
+  const held = async () => {
+    const [now] = await deps.db
+      .select({ agentId: senderChannels.agentId })
+      .from(senderChannels)
+      .where(eq(senderChannels.id, row.id));
+    return now?.agentId ?? null;
+  };
+  const there = await held();
+  if (there) return there;
+  const made = await makeConversationAgent(deps, viewer, row.workspaceId, {
+    title: CONVERSATION_AGENT_TAG,
+    // Shared by the conversation that holds it, not by its row.
+    shared: false,
+    areaId: null,
+  });
+  const [kept] = await deps.db
+    .update(senderChannels)
+    .set({ agentId: made.id })
+    .where(and(eq(senderChannels.id, row.id), isNull(senderChannels.agentId)))
+    .returning({ id: senderChannels.id });
+  if (kept) {
+    await channelsChanged(deps, row);
+    await announceAgent(deps, made);
+    return made.id;
+  }
+  // Tagged twice at once: the one kept first stays.
+  await dropAgentChats(deps.db, eq(senderChannels.agentId, made.id));
+  await deps.db.delete(cloudAgents).where(eq(cloudAgents.id, made.id));
+  return held();
 }
 
 /**
@@ -2564,9 +2637,9 @@ export async function updateChannel(
 
 /**
  * „Agent hinzufügen“: one the caller may call here ({@link callableHere}), or – none named – a
- * new one: in an area's channels its own while it has none, else one more shared with that area
- * (the workspace's own area: the workspace); in a group or a direct conversation the caller's own
- * private one.
+ * new one: the conversation's own, shared with its people, while it has none; else one more – in
+ * an area's channels shared with that area (the workspace's own area: the workspace), in a group
+ * or a direct conversation the caller's own private one.
  */
 export async function addChannelAgent(
   deps: AppDeps,
@@ -2587,10 +2660,10 @@ export async function addChannelAgent(
       );
   } else {
     const { here, seen: callable } = await callableAgents(deps, ctx, userId, row);
-    // In an area's channels without its own yet, the new one is that (`@Agent` calls it).
-    if (inArea(row) && !here.some((agent) => agent.own)) {
-      await areaOwnAgent(deps, viewer, row);
-      return oneChannel(deps, ctx, userId, row);
+    // Without its own yet, the new one is that (`@Agent` calls it).
+    if (hasOwnAgent(row) && !here.some((agent) => agent.own)) {
+      const agentId = await conversationOwnAgent(deps, viewer, row);
+      return oneChannel(deps, ctx, userId, inArea(row) ? row : { ...row, agentId });
     }
     const at = hereOf(ctx, row);
     // One more for the area's people: only by who may work in the area (as „Agenten“ orders).
@@ -2602,6 +2675,8 @@ export async function addChannelAgent(
     });
     id = made.id;
   }
+  // Its own is there already.
+  if (id === row.agentId) return oneChannel(deps, ctx, userId, row);
   await deps.db
     .insert(senderChannelAgents)
     .values({ channelId: row.id, agentId: id, addedBy: userId, createdAt: deps.clock.now() })
@@ -2643,6 +2718,7 @@ export async function deleteChannel(
   const files = await attachmentsOf(deps.db, { channelIds: [row.id] });
   await deps.db.delete(senderChannels).where(eq(senderChannels.id, row.id));
   await deleteAttachments(deps, files);
+  if (row.kind === 'group') await releaseConversationAgent(deps, row.agentId, audience);
   if (senderLive.open(row.workspaceId))
     senderLive.publish(row.workspaceId, audience, { type: 'channels' });
 }
@@ -2668,8 +2744,15 @@ export async function addToGroup(
       .values(fresh.map((id) => ({ channelId: row.id, userId: id, createdAt: now })))
       .onConflictDoNothing();
     await channelsChanged(deps, row);
+    ownAgentChanged(row, [...present, ...fresh]);
   }
   return oneChannel(deps, ctx, userId, row);
+}
+
+/** Who shares a group's own agent changed: the agents of these people are asked for again. */
+function ownAgentChanged(row: SenderChannelRow, people: readonly string[]) {
+  if (row.agentId)
+    senderLive.publish(row.workspaceId, new Set(people), { type: 'agent', agentId: row.agentId });
 }
 
 /** The caller leaves a group; the last one out takes it along. */
@@ -2719,7 +2802,11 @@ async function dropMember(deps: AppDeps, row: SenderChannelRow, userId: string):
     const files = await attachmentsOf(deps.db, { channelIds: [row.id] });
     await deps.db.delete(senderChannels).where(eq(senderChannels.id, row.id));
     await deleteAttachments(deps, files);
-  } else await channelsChanged(deps, row, [userId]);
+    await releaseConversationAgent(deps, row.agentId, new Set([userId]));
+  } else {
+    await channelsChanged(deps, row, [userId]);
+    ownAgentChanged(row, [...left, userId]);
+  }
   // Out of its call too, quiet as it may be.
   audienceShrank(row.workspaceId);
 }
