@@ -4,11 +4,12 @@ import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useSearchParams } from 'react-router';
 import { XIcon } from '@phosphor-icons/react';
 import { PanelPresence } from '@/components/motion';
-import { SidePanel, SidePanelHeader } from '@/components/side-panel';
+import { SidePanel } from '@/components/side-panel';
 import { Button } from '@/components/ui/button';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 /** Closes the one open: one panel beside the page, also where each button keeps its own state. */
 let closeOpen: (() => void) | null = null;
@@ -112,25 +113,31 @@ export function MenuPanel({
   return createPortal(
     <PanelPresence>
       {open && (
-        <SidePanel ref={panel} aria-labelledby={titleId} className="gap-4 text-sm">
-          <SidePanelHeader>
-            <div className="flex items-center gap-3">
-              {mark}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <h2 id={titleId} className="truncate text-base font-medium text-foreground">
-                  {title}
-                </h2>
-                {description && <p className="truncate text-muted-foreground">{description}</p>}
-              </div>
+        <SidePanel ref={panel} aria-labelledby={titleId} className="gap-1 text-sm">
+          {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
+              first row, what follows in the second – a mark or a line under the title takes both. The
+              title reads as the breadcrumbs' last (`BreadcrumbPage`). */}
+          <header
+            className={cn(
+              'flex shrink-0 items-center gap-3 pr-12 pl-4',
+              mark || description ? 'h-17' : 'h-8',
+            )}
+          >
+            {mark}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h2 id={titleId} className="truncate text-sm font-normal text-foreground">
+                {title}
+              </h2>
+              {description && <p className="truncate text-muted-foreground">{description}</p>}
             </div>
-          </SidePanelHeader>
+          </header>
           {children}
           <Button
             aria-label="Schließen (Esc)"
             title="Schließen (Esc)"
             variant="ghost"
             size="icon-sm"
-            className="absolute top-3 right-3"
+            className="absolute top-0.5 right-3"
             onPress={close}
           >
             <XIcon />
