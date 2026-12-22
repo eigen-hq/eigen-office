@@ -36,8 +36,9 @@ import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
-import { at, iso, plus, todayNoon } from '../calendar/days';
+import { at, iso, plus, todayNoon, weekNumber } from '../calendar/days';
 import { useKeptWidth } from '../AgentAside';
+import { AgentAvatar } from '../AgentAvatar';
 import { TodoActions } from './TodoActions';
 import { LIST_FOOT_ROOM } from '../CloudPage';
 import { StatusPicker, useChange } from './TodoList';
@@ -68,6 +69,7 @@ import {
   PlusIcon,
   TrashIcon,
   TicketIcon,
+  UserIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
 
@@ -514,8 +516,7 @@ export function TodoTimeline({
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
   // the order drawn: each milestone's line and its lines, an empty one between.
   const middles = new Map<string, number>();
-  // „Neuer Meilenstein“ is the first line, where one can be made.
-  let top = newIn ? LINE : 0;
+  let top = 0;
   for (const group of groups) {
     top += ROW;
     if (!shut.has(group.key))
@@ -564,6 +565,8 @@ export function TodoTimeline({
     else last.length += 1;
     return found;
   }, []);
+  // The weeks: from a Monday on (`rangeOf`).
+  const weeks = Array.from({ length: Math.ceil(count / 7) }, (_, index) => index * 7);
   const fold = (key: string) => {
     if (!still) setFolding(true);
     setShut((now) => {
@@ -630,9 +633,11 @@ export function TodoTimeline({
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{lifting.title}</span>
         </div>
       )}
-      {/* One row, as the list's column names: it stands still while the lines scroll under it. */}
+      {/* Two rows, standing still while the lines scroll under them: the list's column names and
+          „Neuer Meilenstein“ – beside both, sharing their height, month, week and days (the user,
+          2026-12-22). None can be made: the names alone, down at their column. */}
       <div className="flex shrink-0">
-        <div className="mr-4 shrink-0" style={{ width: names }}>
+        <div className="mr-4 flex shrink-0 flex-col justify-end" style={{ width: names }}>
           <ListHeader className="flex gap-3">
             <ColumnLabel label="Nr." afterMark className="w-19 shrink-0 max-sm:hidden" />
             <ColumnLabel label="Titel" className="min-w-0 flex-1" />
@@ -649,18 +654,35 @@ export function TodoTimeline({
               Heute
             </Button>
           </ListHeader>
+          {newIn && (
+            <div className="mb-1">
+              <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />
+            </div>
+          )}
         </div>
-        {/* The months over their days; moved along by the days under it. */}
-        <div ref={daysHead} className="mb-1 h-8 min-w-0 flex-1 overflow-hidden select-none">
+        {/* The months over their weeks over their days, a third each; moved along by the days
+            under it. Two rows and the gap between them high. */}
+        <div ref={daysHead} className="mb-1 h-17 min-w-0 flex-1 overflow-hidden select-none">
           <div className="relative h-full" style={{ width }}>
             {months.map(({ start, length }) => (
               <div
                 key={start}
-                className="absolute top-0 flex overflow-x-clip"
+                className="absolute top-0 flex h-1/3 items-center overflow-x-clip"
                 style={{ left: start * DAY, width: length * DAY }}
               >
                 <span className="sticky left-0 truncate px-2 text-xs font-medium text-foreground">
                   {monthLabel.format(days[start]!)}
+                </span>
+              </div>
+            ))}
+            {weeks.map((start) => (
+              <div
+                key={start}
+                className="absolute top-1/3 flex h-1/3 items-center overflow-x-clip"
+                style={{ left: start * DAY, width: 7 * DAY }}
+              >
+                <span className="sticky left-0 truncate px-2 text-xs text-muted-foreground tabular-nums">
+                  KW {weekNumber(days[start]!)}
                 </span>
               </div>
             ))}
@@ -672,7 +694,7 @@ export function TodoTimeline({
                   title={fullDay.format(day)}
                   aria-current={isToday ? 'date' : undefined}
                   className={cn(
-                    'absolute bottom-0 text-center text-xs tabular-nums',
+                    'absolute bottom-0 flex h-1/3 items-center justify-center text-xs tabular-nums',
                     isToday ? 'font-semibold text-destructive' : 'text-muted-foreground',
                   )}
                   style={{ left: index * DAY, width: DAY }}
@@ -709,7 +731,6 @@ export function TodoTimeline({
             className={cn('mr-4 flex shrink-0 flex-col gap-1', LIST_FOOT_ROOM)}
             style={{ width: names }}
           >
-            {newIn && <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />}
             <div className="flex flex-col gap-10">
               {groups.map((group) => {
                 const folded = shut.has(group.key);
@@ -865,8 +886,7 @@ export function TodoTimeline({
                   ))}
                 </svg>
               )}
-              {/* Its first line free beside „Neuer Meilenstein“. */}
-              <div className={cn('flex flex-col gap-10', newIn && 'pt-9', LIST_FOOT_ROOM)}>
+              <div className={cn('flex flex-col gap-10', LIST_FOOT_ROOM)}>
                 {groups.map((group) => {
                   const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
                   const slot = slotIn(group.key);
@@ -977,15 +997,11 @@ export function TodoTimeline({
                             const barWidth = span
                               ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
                               : 0;
-                            // The avatar fills the bar's start; a single day is no wider than it
-                            // is: there it stands beside, the day keeps its colour.
-                            const faceIn = !!todo.assignee && barWidth > DAY;
-                            const face = todo.assignee && (
-                              <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
-                            );
-                            const fits =
-                              wordsWidth(todo.title) + BAR_PAD + (face ? BAR_AVATAR : 0) <=
-                              barWidth;
+                            const fits = wordsWidth(todo.title) + BAR_PAD + BAR_AVATAR <= barWidth;
+                            const who =
+                              todo.assignee?.name ??
+                              todo.assigneeAgent?.title ??
+                              'Niemand zuständig';
                             return (
                               <div
                                 key={todo.id}
@@ -1022,7 +1038,7 @@ export function TodoTimeline({
                                   <Button
                                     variant="ghost"
                                     aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
-                                    title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`}${waitWords}`}
+                                    title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`} | ${who}${waitWords}`}
                                     style={
                                       {
                                         left: xOf(span[0]) + 2,
@@ -1073,11 +1089,9 @@ export function TodoTimeline({
                                     )}
                                   >
                                     {/* Whose it is, in the bar's own corners. */}
-                                    {faceIn && (
-                                      <span className="absolute -inset-px flex overflow-clip rounded-[inherit]">
-                                        {face}
-                                      </span>
-                                    )}
+                                    <span className="absolute -inset-px flex overflow-clip rounded-[inherit]">
+                                      <BarFace todo={todo} />
+                                    </span>
                                     {/* Its title: whole in the bar, or whole beside it. */}
                                     <span
                                       className={cn(
@@ -1085,12 +1099,11 @@ export function TodoTimeline({
                                         isOpenTodo(todo.status)
                                           ? 'text-foreground'
                                           : 'text-muted-foreground',
-                                        fits && faceIn && 'pl-5.5',
+                                        fits && 'pl-5.5',
                                         !fits && 'absolute left-full',
                                         !fits && (leading.has(todo.id) ? 'pl-5' : 'pl-1.5'),
                                       )}
                                     >
-                                      {!faceIn && face}
                                       <span
                                         className={cn(todo.status === 'canceled' && 'line-through')}
                                       >
@@ -1135,6 +1148,20 @@ export function TodoTimeline({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Who does it, always at the bar's start, on its first day – a single day's too (the user,
+ * 2026-12-22): the person, else the agent, else a grey person on the bar's own colour.
+ */
+function BarFace({ todo }: { todo: Todo }) {
+  if (todo.assignee) return <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />;
+  if (todo.assigneeAgent) return <AgentAvatar id={todo.assigneeAgent.id} />;
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+      <UserIcon />
+    </span>
   );
 }
 
@@ -1403,7 +1430,7 @@ function MilestoneLine({
 }
 
 /**
- * The first line, as „Neuer Bereich“ is among the areas: pressed, its name is typed where it
+ * The line over the milestones, as „Neuer Bereich“ is among the areas: pressed, its name is typed where it
  * stands; Enter makes it – the place's, without a date yet – and stays for the next one.
  */
 function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId: string | null }) {
