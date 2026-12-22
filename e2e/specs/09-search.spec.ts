@@ -18,7 +18,9 @@ test('Cloud’s header search keeps what is typed fast, a click on a file its de
   const opener = page.getByRole('button', {
     name: 'Dateien, Bereiche, Chats, Personen und Mails suchen',
   });
-  await expect(opener).toBeVisible();
+  // Wide, the side bar has no button for it.
+  await expect(page.getByRole('navigation', { name: 'Workspace' })).toBeVisible();
+  await expect(opener).toHaveCount(0);
   await expect(bar).toBeHidden();
   await page.keyboard.press('ControlOrMeta+Shift+f');
   await expect(page.getByRole('heading', { level: 1, name: 'Suche' })).toBeVisible();
@@ -32,9 +34,6 @@ test('Cloud’s header search keeps what is typed fast, a click on a file its de
   await expect(page).toHaveURL(/suche=Bericht/);
   await page.goBack();
   await expect(bar).toBeHidden();
-  // The side bar's „Suchen“ opens it too.
-  await opener.click();
-  await expect(bar).toBeFocused();
 
   // One click on a file picks it and shows its details – never a toast, never opening; a file
   // the app does not open offers the download there, and Enter downloads it, as the Finder opens.

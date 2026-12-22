@@ -88,9 +88,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   // Sender's search is the same page as Cloud's: it finds the words in messages, and the hit
   // opens the conversation.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
-  await page
-    .getByRole('button', { name: 'Dateien, Bereiche, Chats, Personen und Mails suchen' })
-    .click();
+  await expect(page.getByRole('navigation', { name: 'Sender' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+Shift+f');
   await page
     .getByRole('searchbox', { name: 'Dateien, Bereiche, Chats, Personen und Mails suchen' })
     .fill('Kabel');

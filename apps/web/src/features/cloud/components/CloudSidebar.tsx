@@ -1,12 +1,5 @@
 import { TodayIcon } from '@/components/today-icon';
-import {
-  use,
-  useEffect,
-  useState,
-  type DragEvent,
-  type HTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { use, useEffect, useState, type DragEvent, type HTMLAttributes } from 'react';
 import { SideBarApps } from './AppSwitcher';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
@@ -31,7 +24,7 @@ import {
   WipePart,
 } from '@/components/motion';
 import { isSenderPath, routes } from '@/lib/routes';
-import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
+import { SideBarFoot, SideBarHead, SideBarNewRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
@@ -474,8 +467,8 @@ function ChatRow({ chat, to, isCurrent }: { chat: Chat; to: string; isCurrent: b
 }
 
 /**
- * „Neu“: what can be made or brought here – into the open folder or area. A plus beside the
- * search (the user, 2026-12-18), shadcn's ghost button as the bar's others.
+ * „Neu“: what can be made or brought here – into the open folder or area. A plus at the
+ * end of its row (the user, 2026-12-18), shadcn's ghost button as the bar's others.
  */
 function NewButton() {
   const ui = useCloud();
@@ -499,17 +492,17 @@ export function CloudSidebar({
   className,
   folded = false,
   onFold,
-  search,
+  head = false,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
   folded?: boolean;
   onFold: (folded: boolean) => void;
   /**
-   * Beside the page (wide, no header): the search for its row under the app's (`SideBarHead`) –
-   * with it the bar holds what the header did.
+   * Beside the page (wide, no header): the bar holds what the header did – the app and „Neu“
+   * (`SideBarHead`). The search has no button there (the user, 2026-12-22): ⇧⌘F.
    */
-  search?: ReactNode;
+  head?: boolean;
 }) {
   const ui = useCloud();
   const sender = useSenderOrNull();
@@ -599,16 +592,15 @@ export function CloudSidebar({
         className={cn(sideBarNav(folded, look), className)}
         style={glide.style}
       >
-        {/* The app and the workspace level with the page's title, the fold button and the search
+        {/* The app and the workspace level with the page's title, „Neu“
           with its path – the first place then with its toolbar. */}
-        {search && (
+        {head && (
           <>
             <SideBarHead apps={apps} onApps={() => turn(!apps)} />
-            <SideBarSearchRow
-              search={search}
-              // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
-              after={home?.ownFiles !== false ? <NewButton /> : undefined}
-            />
+            <SideBarNewRow>
+              {/* Who only looks (by their role in the workspace) makes nothing: no „Neu“. */}
+              {home?.ownFiles !== false && <NewButton />}
+            </SideBarNewRow>
           </>
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
@@ -810,7 +802,7 @@ export function CloudSidebar({
         </div>
         {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
-        {search && <SideBarFoot onFold={onFold} />}
+        {head && <SideBarFoot onFold={onFold} />}
       </nav>
     </Folded>
   );

@@ -45,7 +45,7 @@ export function useBarSearch() {
   const inAddress = params.get(QUERY) ?? '';
   const ahead = useSyncExternalStore(subscribe, () => typed);
   const query = ahead && ahead.path === pathname ? ahead.text : inAddress;
-  // Open with nothing typed yet (`?suche=`): ⇧⌘F or the side bar's „Suchen“ opened the page.
+  // Open with nothing typed yet (`?suche=`): ⇧⌘F or the narrow header's magnifier opened the page.
   const open = params.has(QUERY) || query.trim() !== '';
   useEffect(() => {
     if (typed?.text === inAddress) setTyped(null);

@@ -697,8 +697,9 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 ## No command panel
 
 - ⌘K and its command panel (`features/commands/`, `components/command-palette.tsx`,
-  `components/ui/command.tsx`) are gone (the user, 2026-12-19: „komplett raus“). Search is the side
-  bar's field and its page (⇧⌘F); actions are in the menus.
+  `components/ui/command.tsx`) are gone (the user, 2026-12-19: „komplett raus“). Search is its
+  page, opened by ⇧⌘F – wide, nothing in the side bar opens it (the user, 2026-12-22); narrow, the
+  header's magnifier does too. Actions are in the menus.
 
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
 

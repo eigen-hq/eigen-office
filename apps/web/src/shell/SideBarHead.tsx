@@ -15,7 +15,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
- * what it held stands in their side bar – the app at its top, the search beside the fold button,
+ * what it held stands in their side bar – the app at its top, „Neu“ under it,
  * at its foot one's profile, the workspace and the settings.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
@@ -82,21 +82,13 @@ export function SideBarHead({
 }
 
 /**
- * The row under it, level with the page's path: the search, open only.
+ * The row under it, level with the page's path: Cloud's „Neu“ at its end, open only.
  */
-export function SideBarSearchRow({
-  search,
-  after,
-}: {
-  search: ReactNode;
-  /** Beside the search at the row's end, open only: Cloud's „Neu“. */
-  after?: ReactNode;
-}) {
+export function SideBarNewRow({ children }: { children: ReactNode }) {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-8 shrink-0 items-center gap-1', sideBarEdge)}>
-      {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
-      {!folded && after}
+    <div className={cn('flex h-8 shrink-0 items-center justify-end', sideBarEdge)}>
+      {!folded && children}
     </div>
   );
 }

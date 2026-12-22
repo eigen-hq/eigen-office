@@ -3,51 +3,25 @@ import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
-import { Kbd } from '@/components/ui/kbd';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
 /**
  * The apps' search (Cloud, Sender): no field of its own – it opens the search's page, typed into
- * in its head (Cloud's `SearchResults`), as ⇧⌘F does (`useSearchKey`). The page is as wide as the
- * window, not the bar (the user, 2026-12-16: „Dann bin ich ja gar nicht limitiert durch die Breite
- * der Suchleiste“). In the side bar's row a quiet button, in the header (narrow) a magnifier.
+ * in its head (Cloud's `SearchResults`), as ⇧⌘F does (`useSearchKey`). A magnifier in the narrow
+ * header; the side bar has none (the user, 2026-12-22), there ⇧⌘F alone opens it.
  */
-export function SearchOpener({
-  inBar,
-  active = false,
-  onOpen,
-}: {
-  inBar?: boolean;
-  /** The search's page is open. */
-  active?: boolean;
-  onOpen: () => void;
-}) {
-  if (!inBar)
-    return (
-      <Button
-        aria-label={SEARCH_LABEL}
-        title={`Suchen (${searchKeyLabel('main')})`}
-        variant="outline"
-        size="icon-lg"
-        onPress={onOpen}
-      >
-        <MagnifyingGlassIcon />
-      </Button>
-    );
+export function SearchOpener({ onOpen }: { onOpen: () => void }) {
   return (
     <Button
-      // Pressed (its page open): shadcn's secondary, as a picked row of choices.
-      variant={active ? 'secondary' : 'ghost'}
       aria-label={SEARCH_LABEL}
-      aria-pressed={active}
+      title={`Suchen (${searchKeyLabel('main')})`}
+      variant="outline"
+      size="icon-lg"
       onPress={onOpen}
-      // At the row's end, the shortcut before the magnifier – no word.
-      className="ml-auto"
     >
-      <Kbd>{searchKeyLabel('main')}</Kbd>
-      <MagnifyingGlassIcon data-icon="inline-end" />
+      <MagnifyingGlassIcon />
     </Button>
   );
 }

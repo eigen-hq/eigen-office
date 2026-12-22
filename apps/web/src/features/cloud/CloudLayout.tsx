@@ -133,14 +133,14 @@ export function Component() {
                 </SidePanel>
               )
             ) : (
-              // No header beside it: the bar holds the app, the workspace and the search, its rows
+              // No header beside it: the bar holds the app, „Neu“ and the workspace, its rows
               // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's
               // crossfade when a view switches (index.css).
               <div data-cloud-sidebar className="sticky top-0 z-20 flex h-dvh shrink-0 p-2">
                 <CloudSidebar
                   className="h-full"
                   folded={folded}
-                  search={<Search inBar />}
+                  head
                   onFold={(fold) => {
                     // Unfolded by hand: open from now on, till folded by hand again.
                     foldedByPage.allowed = fold;
@@ -182,7 +182,7 @@ export function Component() {
         <EventPanel />
         <CallPanel />
         <ProfilePanel />
-        {/* One field for everything (`useBarSearch`): in the side bar, narrow in the header. */}
+        {/* One search for everything (`useBarSearch`): narrow in the header, wide ⇧⌘F alone. */}
         {narrow && (
           <HeaderCenter>
             <Search />
@@ -193,10 +193,10 @@ export function Component() {
   );
 }
 
-/** Cloud's search: opens the search's page (`SearchOpener`); the bar's magnifier unfolds nothing. */
-function Search({ inBar }: { inBar?: boolean }) {
-  const { searching, openSearch } = useBarSearch();
-  return <SearchOpener inBar={inBar} active={searching} onOpen={openSearch} />;
+/** Cloud's search in the narrow header: opens the search's page (`SearchOpener`). */
+function Search() {
+  const { openSearch } = useBarSearch();
+  return <SearchOpener onOpen={openSearch} />;
 }
 
 /**
