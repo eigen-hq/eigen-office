@@ -203,12 +203,18 @@ export function useTodoActivity(workspaceId: string, todoId: string) {
   });
 }
 
-/** Says something on a to-do: the thread as it stands then comes back. */
+/**
+ * Says something on a to-do: the thread as it stands then comes back; an agent called in it is at
+ * work once the agents' list says so.
+ */
 export function useAddTodoComment(workspaceId: string, todoId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.post<TodoActivity[]>(`/todos/${todoId}/comments`, { body }),
-    onSuccess: (thread) => queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread),
+    onSuccess: (thread) => {
+      queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread);
+      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
+    },
   });
 }
 

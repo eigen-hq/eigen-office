@@ -63,8 +63,13 @@ const agentAi = () =>
       messages: {
         stream: (params: { messages?: { role: string; content: unknown }[] }) => ({
           finalMessage: async () => {
-            const first = params.messages?.[0]?.content;
-            told.push(typeof first === 'string' ? first : JSON.stringify(first));
+            told.push(
+              (params.messages ?? [])
+                .map(({ content }) =>
+                  typeof content === 'string' ? content : JSON.stringify(content),
+                )
+                .join('\n'),
+            );
             const step = plan.shift();
             const base = {
               id: 'msg',
@@ -275,6 +280,15 @@ describe('To-dos', () => {
     expect((await send('POST', `/todos/${mine.id}/send`)).status).toBe(409);
     expect((await send('POST', `/todos/${mine.id}/agent`)).status).toBe(409);
     expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent?.id).toBe(own);
+    // Nor can one called in its thread: then nothing was said either.
+    const say = (todoId: string, body: string, cookie?: string) =>
+      send('POST', `/todos/${todoId}/comments`, { body }, cookie);
+    const comments = async (todoId: string) =>
+      (await ok<TodoActivity[]>(send('GET', `/todos/${todoId}/activity`))).flatMap((each) =>
+        each.kind === 'comment' ? [[each.agent?.title ?? each.author?.name, each.body]] : [],
+      );
+    expect((await say(mine.id, '@Agent los')).status).toBe(409);
+    expect(await comments(mine.id)).toEqual([]);
     expect(told).toHaveLength(0);
     await addInstanceAiKey(ctx.deps, 'sk-ant-api03-todos-test-key-00000000000');
     await ok(send('POST', `/todos/${mine.id}/send`));
@@ -373,6 +387,40 @@ describe('To-dos', () => {
     await ok(send('POST', `/todos/${plan2.id}/send`));
     expect(await orders()).toHaveLength(1);
     await expect.poll(async () => (await salesOne()).running).toBe(false);
+    // Called in the thread („@Agent“: the one given it), it goes on in that chat, is told what was
+    // said, and answers in the thread; what it says there calls nobody, itself neither.
+    await ok(say(plan2.id, 'Der Preis ist noch offen.', vera.cookie), 201);
+    told.length = 0;
+    plan = [
+      {
+        name: 'comment_todo',
+        input: { todo: String(plan2.number), text: '@Vertriebsagent sagt: 100 Euro.' },
+      },
+    ];
+    await ok(say(plan2.id, '@Agent was kostet es?'), 201);
+    await expect
+      .poll(async () => (await comments(plan2.id)).slice(1))
+      .toEqual([
+        ['Vera Blum', 'Der Preis ist noch offen.'],
+        [expect.any(String), '@Agent was kostet es?'],
+        ['Vertriebsagent', '@Vertriebsagent sagt: 100 Euro.'],
+      ]);
+    await expect.poll(async () => (await salesOne()).running).toBe(false);
+    expect(await orders()).toHaveLength(1);
+    expect(plan).toEqual([]);
+    expect(told.join('\n')).toContain(`called you in the thread of to-do #${plan2.number}`);
+    expect(told.join('\n')).toContain('Vera Blum: Der Preis ist noch offen.');
+    const calledWith = JSON.stringify(
+      await ok(send('GET', `/cloud/agents/${salesAgent}?chat=${order!.id}`)),
+    );
+    expect(calledWith).toContain('@Agent was kostet es?');
+    expect(calledWith).not.toContain('Der Preis ist noch offen.');
+    // One's private agent is not called where others read along; who only views calls none.
+    const calls = told.length;
+    await ok(say(plan2.id, '@Mein Agent was weißt du?'), 201);
+    expect((await say(plan2.id, '@Vertriebsagent und du?', vera.cookie)).status).toBe(403);
+    expect((await comments(plan2.id)).at(-1)?.[1]).toBe('@Mein Agent was weißt du?');
+    expect(told).toHaveLength(calls);
     // The area's standing agent: made once, called as the area by who shows it; who only views the
     // area makes none.
     const standing = (cookie?: string) =>
@@ -386,6 +434,11 @@ describe('To-dos', () => {
     const ofSales = await ok<CloudAgentDetail>(standing());
     expect(ofSales).toMatchObject({ standing: 'area', named: false, shared: true, orders: [] });
     expect((await ok<CloudAgentDetail>(standing())).id).toBe(ofSales.id);
+    // „@Agent“ on a to-do nobody's agent was given: the area's.
+    const open = await make({ title: 'Angebot prüfen', areaId: sales.id });
+    plan = [{ name: 'comment_todo', input: { todo: String(open.number), text: 'Passt.' } }];
+    await ok(say(open.id, '@Agent passt das?'), 201);
+    await expect.poll(async () => (await comments(open.id)).at(-1)).toEqual(['Agent', 'Passt.']);
     // Known before it was made (its picture is drawn by it).
     const home = await ok<CloudHome>(send('GET', `/workspaces/${ctx.workspaceId}/cloud`));
     expect(home.agentIds[sales.id]).toBe(ofSales.id);

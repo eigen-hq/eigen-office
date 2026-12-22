@@ -568,6 +568,16 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   and the thread (`todoThreadText`), `create_todo`/`update_todo` take `parent`, `update_todo`
   `inbox: accept | decline` (`threadChange`), `comment_todo` writes one – an agent's stands as its
   own for its person (`author_agent_id`), an app's under the person's name.
+- Agents called in a to-do's thread (`sayOnTodo` in `services/todos.ts`, the user's call 2026-12-22):
+  `@Agent` is the agent given it, else its area's standing one (`standingAgent`) or one's own;
+  `@Name` one of `callableOn` – on an area's to-do only agents shared in that area, never one's
+  private one: everyone there reads the answer, and only shared agents are held to what all see
+  (`amongAll`). („Losschicken“ still takes a private one on an area's to-do.) Only the comment route
+  calls; what agents and apps say (`addTodoComment`) calls nobody. It needs `edit`, runs as the
+  writer, `foreign`, in the chat „Losschicken“ uses for that to-do (`orderOnTodo`), told to answer
+  with `comment_todo`. All refused: the comment is taken back and the error shown, the words stay in
+  the field. Web: `TodoThread.tsx` – `useCallable` mirrors `callableOn`, `AgentsAtWork` reads the
+  agents' orders of that to-do (working, waiting for a yes, failed).
 - Zeitplan order (`todos.position`, migration 0187, user's call 2026-11-25): a milestone's lines
   stand as put by hand – sorted by `position`, then number; the backfill took the old order (by
   start, the unplanned last). A line dragged up/down (by its name, or its bar pulled vertically

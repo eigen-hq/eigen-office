@@ -19,7 +19,6 @@ import { aiLimits } from '../http/ai-limits';
 import { assertWithinLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
-  addTodoComment,
   createMilestone,
   createProject,
   createTodo,
@@ -33,6 +32,7 @@ import {
   listTodoActivity,
   listTodos,
   newTodoAgent,
+  sayOnTodo,
   sendTodoAgent,
   updateMilestone,
   updateProject,
@@ -122,7 +122,11 @@ export function todoRoutes(deps: AppDeps) {
     )
     .post('/todos/:todoId/comments', viewer, async (c) => {
       const { body } = await readJson(c, todoCommentInputSchema);
-      await addTodoComment(deps, me(c), c.req.param('todoId'), body);
+      const userId = me(c);
+      // Agents called in it (`@Agent`) set to work: they answer in the thread.
+      await sayOnTodo(deps, c.var.viewer, c.req.param('todoId'), body, () =>
+        assertWithinLimit(c, asks.hit(userId), TOO_MANY),
+      );
       return c.json(await listTodoActivity(deps, me(c), c.req.param('todoId')), 201);
     })
     .delete('/todo-comments/:commentId', viewer, async (c) => {
