@@ -317,6 +317,10 @@ export function Composer({
   const [voice, setVoice] = useState(false);
   const [memo, setMemo] = useState<Recording | null>(null);
   const [memoRunning, setMemoRunning] = useState(false);
+  // A video message (the camera, the screen or both): the recorder floats over the field on its
+  // own – the field stays as it was. Only its discard or the camera button close it (a press
+  // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
+  const [filming, setFilming] = useState(false);
   const closeVoice = () => {
     setVoice(false);
     setMemo(null);
@@ -333,6 +337,7 @@ export function Composer({
     setSaved(draftIn(conversationId));
     setMention(null);
     closeVoice();
+    setFilming(false);
   }
   // Written on another device or tab, or by an agent (the list came down): in the field – unless
   // one typed on and that is not on the server yet (it would be gone).
@@ -367,10 +372,6 @@ export function Composer({
   }, [prefill]);
   // Not while a voice memo stands in the field's place: a key would type into the hidden words.
   useTypeInto(elementRef, typeInto && !voice);
-  // A video being recorded to send: the recorder floats over the field on its own, as wide as
-  // it is – the field stays as it was. Only its ✕/discard or the camera button close it (a press
-  // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
-  const [filming, setFilming] = useState(false);
   const [canFilm] = useState(canRecord);
   const filmRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -488,6 +489,19 @@ export function Composer({
     closeVoice();
     focusField();
   };
+  // A video is the message where nothing else stands in the field: it goes at once, as a memo.
+  // Beside words or files it is put on them, sent with them by „Senden“.
+  const videoAlone = !markupTrim(body) && !attach?.items.length && !attach?.busy && !busy;
+  const putVideo = (blob: Blob) => {
+    if (!attach) return;
+    const file = recordingFile(blob, 'video');
+    if (videoAlone) memoGoing.current = { name: file.name, conversationId };
+    attach.add([file]);
+    setFilming(false);
+    focusField();
+  };
+  // „Senden“ while it records: the take ends, and goes once it is there.
+  const sendWhenFilmed = useRef(false);
   const deliver = (
     go: (text: string, files: Attachment[], html?: string | null) => void | Promise<boolean>,
   ) => {
@@ -603,7 +617,7 @@ export function Composer({
   };
 
   // A row of their own under the words, which have the field's whole width (the user, 2026-12-22):
-  // „+“ with what one puts into them, at its end emoji, mic, the AI and „Senden“. Too narrow for
+  // „+“ with what one puts into them, at its end emoji, mic, camera, the AI and „Senden“. Too narrow for
   // those (beside `leading` in a column), they go into „+“ too. Not while a memo or a video is
   // taken: those keep their own buttons.
   const recording = voice || filming;
@@ -611,7 +625,7 @@ export function Composer({
   const canMemo = !!attach?.enabled && canFilm;
   const [narrow, setNarrow] = useState(false);
   const leads = Boolean(leading);
-  const beside = 2 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
+  const beside = 2 + (canMemo ? 2 : 0) + (onAsk ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
@@ -646,15 +660,17 @@ export function Composer({
           },
         ]
       : []),
-    ...(canMemo
-      ? [{ label: 'Video aufnehmen', icon: <VideoCameraIcon />, onSelect: () => setFilming(true) }]
-      : []),
     ...(canMemo && crowded
       ? [
           {
             label: 'Sprachnachricht aufnehmen',
             icon: <MicrophoneIcon />,
             onSelect: () => setVoice(true),
+          },
+          {
+            label: 'Videonachricht aufnehmen',
+            icon: <VideoCameraIcon />,
+            onSelect: () => setFilming(true),
           },
         ]
       : []),
@@ -846,6 +862,27 @@ export function Composer({
           <MicrophoneIcon />
         </Button>
       )}
+      {canMemo && !voice && !crowded && (
+        <Button
+          aria-label={filming ? 'Videoaufnahme schließen' : 'Videonachricht aufnehmen'}
+          size="icon-sm"
+          onPointerDown={(event) => event.preventDefault()}
+          onPress={() => {
+            setFilming(!filming);
+            if (filming) focusField();
+          }}
+          variant="ghost"
+          title={
+            filming
+              ? 'Videoaufnahme schließen'
+              : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'
+          }
+          aria-pressed={filming}
+          className="aria-pressed:bg-muted aria-pressed:text-foreground"
+        >
+          <VideoCameraIcon />
+        </Button>
+      )}
       {working && onStop && (
         <Button
           aria-label="Stoppen"
@@ -857,7 +894,7 @@ export function Composer({
           <SquareIcon />
         </Button>
       )}
-      {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
+      {onAsk && !filming && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
         <Button
           aria-label={askLabel ?? 'Senden und die KI fragen'}
           title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
@@ -872,8 +909,8 @@ export function Composer({
           <SparkleIcon />
         </Button>
       )}
-      {/* While the memo records, its bar has its own. */}
-      {!(voice && memoRunning) && (
+      {/* While the memo records, its bar has its own – a video's recorder always. */}
+      {!(voice && memoRunning) && !filming && (
         <span
           className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
           {...(!onSchedule
@@ -1010,7 +1047,7 @@ export function Composer({
               isOpen
               isNonModal
               shouldCloseOnInteractOutside={() => false}
-              aria-label="Video aufnehmen"
+              aria-label="Videonachricht aufnehmen"
               // Over the field – under it where the field stands at a page's top; turned where the
               // other side has the room.
               placement={variant === 'top' ? 'bottom end' : 'top end'}
@@ -1021,15 +1058,27 @@ export function Composer({
                 <RecorderPanel
                   kind="video"
                   autoFocus
-                  onChange={() => undefined}
+                  onChange={(take) => {
+                    if (take && sendWhenFilmed.current) putVideo(take.blob);
+                  }}
+                  // A new take begins: only its own „Senden“ sends it.
+                  onRecordingChange={(running) => {
+                    if (running) sendWhenFilmed.current = false;
+                  }}
                   onDiscard={() => setFilming(false)}
+                  onSend={
+                    videoAlone
+                      ? {
+                          run: () => {
+                            sendWhenFilmed.current = true;
+                          },
+                          ai: false,
+                        }
+                      : undefined
+                  }
                   editor={{
-                    doneLabel: 'Anhängen',
-                    onDone: (file) => {
-                      attach.add([recordingFile(file, 'video')]);
-                      setFilming(false);
-                      focusField();
-                    },
+                    doneLabel: videoAlone ? 'Senden' : 'Anhängen',
+                    onDone: putVideo,
                     autoCut: attach.workspaceId
                       ? (speech, signal) =>
                           suggestVideoCuts(attach.workspaceId ?? '', speech, signal)

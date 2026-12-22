@@ -2530,7 +2530,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Videos (`isVideoAttachment`: mp4/webm) go up to 200 MB (`attachmentLimit`), the rest 25 MB;
   the route serves them inline with byte ranges (206/416), `?download=1` still downloads.
   `SentAttachments` plays them in the message (own `<video>`). Mail skips attachments over 25 MB anyway.
-- Recorded video (Sender's composer: `RecorderPanel` with `editor`) is
+- Recorded video (Sender's composer: the camera button beside the mic, `RecorderPanel` with
+  `editor`; alone in the field it goes at once as a voice memo does, beside words or files it is
+  put on them) is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the
   kept parts, encode one MP4 again – no ffmpeg on the server, cut parts never leave the device).
   Needs `VideoEncoder`/`AudioEncoder` (`canCutVideo`; Safari 16.4+, Firefox 130+). „KI-Schnitt“
