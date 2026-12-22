@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
 
-/** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */
+/** The colours on offer: the brand's (`BRAND_COLORS`), then one's own. */
 export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
   (color) => ({ color, name: ACCENT_COLOR_NAMES[color] }),
 );

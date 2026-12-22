@@ -34,15 +34,16 @@ export const accentColorSchema = z.enum(ACCENT_COLORS);
 export type AccentColor = z.infer<typeof accentColorSchema>;
 
 /**
- * The brand's colours – the website's four, a school exercise book's, in its order: the only ones
- * offered and handed out (a person's colour, an area's beside one's own). Cyan and violet stay
- * valid for what already wears them.
+ * The brand's colours – the website's four, a school exercise book's, in its order, and violet
+ * (the Eingang's, the user, 2026-12-22): the only ones offered and handed out (a person's colour,
+ * an area's beside one's own). Cyan stays valid for what already wears it.
  */
 export const BRAND_COLORS = [
   'green',
   'blue',
   'yellow',
   'red',
+  'violet',
 ] as const satisfies readonly AccentColor[];
 export type BrandColor = (typeof BRAND_COLORS)[number];
 

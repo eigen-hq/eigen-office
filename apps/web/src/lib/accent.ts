@@ -46,7 +46,7 @@ export const ACCENT_COLOR_NAMES: Record<AccentColor, string> = {
   violet: 'Violett',
 };
 
-// The brand's four are as light as each other (7:1 on black): black on all of them.
+// The brand's first four are as light as each other (7:1 on black): black on them, white on violet.
 const LIGHT: ReadonlySet<AuthorColor> = new Set(['red', 'yellow', 'green', 'blue', 'cyan']);
 
 /** Bright accents need black text/icons on top; the rest take white. */
