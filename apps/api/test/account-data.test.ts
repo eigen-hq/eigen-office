@@ -777,7 +777,7 @@ describe('data export (BER-145)', () => {
         address: 'anna@firma.de',
         imapServer: 'imap.firma.de',
         signIn: 'microsoft',
-        folders: ['Posteingang', 'Gesendet', 'Spam', 'Kunden'],
+        folders: ['Posteingang', 'Später', 'Gesendet', 'Spam', 'Kunden'],
         conversations: [
           expect.objectContaining({
             subject: 'Angebot',
