@@ -45,7 +45,7 @@ import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { useGiveWayToPanel } from '../lib/panel';
+import { useGiveWayToPanel, useRoomBesidePanel } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
@@ -659,6 +659,7 @@ export function CloudPage({
   const coverPage = cover !== undefined;
   // Beside a side panel the head's buttons move left, the picture and the page stay.
   const giveWay = useGiveWayToPanel();
+  const room = useRoomBesidePanel();
   const tabsUnderTitle = subtitle != null && typeof subtitle !== 'string';
   // A picture's page with tabs under its title (an area's): its search at the tabs' end, as Post's
   // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone.
@@ -828,13 +829,16 @@ export function CloudPage({
         </div>
         <div
           ref={scrollRef}
+          data-page-scroll=""
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
           // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
           // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
           // bar's next (as „Agenten“ under „Aktuell“).
-          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
+          // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
+          // scrolls in it.
+          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
         >
           <div
             ref={contentRef}
@@ -850,6 +854,8 @@ export function CloudPage({
               </PagePicks>
             </SenderMenuContext.Provider>
             {selection.box}
+            {/* Beside a side panel the page scrolls sideways, out from under it. */}
+            <div aria-hidden {...room} />
           </div>
         </div>
 

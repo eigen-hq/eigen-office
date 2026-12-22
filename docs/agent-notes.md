@@ -1141,7 +1141,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
   under its glass (`panel-glass`, index.css: milk glass – 80 %, blur 40px, so no words smear through behind the rows –, a plain border and
   a shadow); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
-  the panel slides (`useStepAside`). Its width is `w-panel`: 30% of the window, 32–64rem. No opacity
+  the panel slides (`useStepAside`). Sideways the page scrolls out from under it (`useRoomBesidePanel`: empty
+  room right of `CloudPage`'s content, out of the flow – nothing gets narrower), from over any scroller in it;
+  `CalendarStrip` takes the wheel itself and moves the page first, then turns the days.
+  The panel's width is `w-panel`: 30% of the window, 32–64rem. No opacity
   transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
   corners are `rounded-2xl` (the user, 2026-12-22; cards and dialogs `rounded-xl`) and so are the page's picture's – it lies right over
   that one's corner: change both together.

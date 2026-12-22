@@ -81,6 +81,13 @@ export function CalendarStrip({
     // `scrollend` comes meanwhile and would turn again, past the day a slide was for.
     let turned = false;
     let unturn = 0;
+    // Beside a side panel the page itself goes sideways first, out from under it
+    // (`useRoomBesidePanel`); the days turn by the next swipe, once it is at its end.
+    const page = el.closest<HTMLElement>('[data-page-scroll]');
+    let paging = false;
+    const pageGoes = (by: number) =>
+      !!page &&
+      (by < 0 ? page.scrollLeft > 0 : page.scrollLeft < page.scrollWidth - page.clientWidth - 1);
     const settle = () => {
       if (phase === 'pull' || frame || turned) return; // following the wheel, gliding or turned
       const at = Math.round(el.scrollLeft / el.clientWidth);
@@ -135,12 +142,18 @@ export function CalendarStrip({
       window.clearTimeout(quiet);
       quiet = window.setTimeout(() => {
         axis = null;
+        paging = false;
         if (phase === 'pull')
           glide(el.clientWidth); // not far enough: back to the page one is on
         else if (phase === 'tail') phase = 'idle';
       }, QUIET_MS);
       if (axis === 'y' || !dx) return;
       event.preventDefault();
+      if (page && (paging || (phase === 'idle' && pageGoes(dx)))) {
+        paging = true;
+        page.scrollLeft += dx * (event.deltaMode === 1 ? 20 : 1);
+        return;
+      }
       const size = Math.abs(dx);
       const again =
         Math.sign(dx) !== Math.sign(last) ||

@@ -633,9 +633,12 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
   return there;
 }
 
-/** Ausweichen: what gives way to a side panel by its margin, as the panel slides (`usePanelSlide`). */
+/**
+ * Ausweichen: what gives way to a side panel by its margin – or the room beside a page that is
+ * scrolled past one, by its width – as the panel slides (`usePanelSlide`).
+ */
 export function useStepAside() {
-  return { className: 'transition-[margin-right]', style: usePanelTiming() };
+  return { className: 'transition-[margin-right,width]', style: usePanelTiming() };
 }
 
 /** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */
