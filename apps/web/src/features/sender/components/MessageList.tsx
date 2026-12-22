@@ -180,9 +180,9 @@ function Tools({
   return (
     <div
       className={cn(
-        // Seen while a menu or the emoji of theirs is open, too. Right on the message, no gap: the
-        // pointer gets there.
-        'invisible absolute bottom-full z-10 flex w-full min-w-max group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
+        // Seen while a menu or the emoji of theirs is open, too, and a moment longer than the
+        // pointer is there: the way to them may leave a short message.
+        'invisible absolute bottom-full z-10 flex w-full min-w-max transition-[visibility] delay-300 duration-0 group-focus-within/message:visible group-hover/message:visible group-hover/message:z-20 group-hover/message:delay-0 has-aria-expanded:visible',
         own ? 'right-0 justify-start' : 'left-0 justify-end',
         head && (own ? 'pr-7.5' : 'pl-7.5'),
       )}
