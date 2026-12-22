@@ -239,7 +239,7 @@ function Community() {
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const { draft } = useGroupDraft();
   const areaWide = useAreaWide();
-  // An area over the whole page (`AreaWideButton`): the column comes floating from the side bar
+  // An area over the whole page (`AreaWideButton`): its areas come floating at the side bar
   // (`CommunityFloatCard`). What is typed or picked in it – an area's name, a new group's people –
   // brings it back beside the page meanwhile.
   const floats = !!areaWide?.wide && !ui.areaDraft && !ui.areaNaming && !draft;
@@ -277,7 +277,7 @@ function Community() {
       </div>
       {floats && float?.slot && createPortal(<CommunityColumn floating {...column} />, float.slot)}
       {/* Not in the column: floating, it is gone before a picture's picker opened here is done. */}
-      <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />
+      <AreaContextMenu area={menu.area} at={menu.at} canCreate={!floats} onClose={menu.close} />
     </>
   );
 }
@@ -368,7 +368,7 @@ function CommunityColumn({
   chatId: string | null;
   /** A row's menu at the pointer. */
   menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
-  /** Over the page, from the side bar (`CommunityFloatCard`): as high as its card. */
+  /** Over the page, from the side bar (`CommunityFloatCard`): only the areas, to pick one. */
   floating?: boolean;
 }) {
   const ui = useCloud();
@@ -551,6 +551,7 @@ function CommunityColumn({
         className={cn(
           pageRowClass,
           'isolate flex cursor-pointer items-start gap-3 overflow-hidden',
+          floating && 'bg-background',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
@@ -583,6 +584,8 @@ function CommunityColumn({
         className={cn(
           pageRowClass,
           'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+          // Its picture runs out clear at its foot: over the page on a ground of its own.
+          floating && 'bg-background',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
@@ -600,7 +603,7 @@ function CommunityColumn({
         )}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
-        {canHaveAreasUnder(areas, area) && (
+        {!floating && canHaveAreasUnder(areas, area) && (
           // In the first row, at its right end, over the picture (the user, 2026-12-21) – the
           // row's own inset from its edge (`PAGE_ROW_INSET`).
           <span {...itemControlProps} className="absolute top-0 right-1 flex h-8 items-center">
@@ -642,15 +645,47 @@ function CommunityColumn({
     fold ? (
       <p className="flex h-8 items-center px-1 text-sm text-muted-foreground">Keine Treffer</p>
     ) : null;
+  const areaList = (
+    <GridList
+      aria-label="Bereiche"
+      renderEmptyState={noHits}
+      onAction={(id) => {
+        if (id !== DRAFT_AREA) void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+      }}
+      className={cn('w-full', pageRowsClass)}
+    >
+      {areaGroups.map((group, index) => (
+        // After an opened area's Unterbereiche, before the next area: a line, one row high
+        // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
+        <GridListSection
+          key={keyOf(group[0]!.area)}
+          aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
+          className={pageRowsClass}
+        >
+          <GridListHeader>
+            <FoldMark of="parent" open={lineOpen(index)} />
+            <div className="flex h-8 items-center">
+              <FieldSeparator className="w-full" />
+            </div>
+          </GridListHeader>
+          {group.map(areaRow)}
+        </GridListSection>
+      ))}
+    </GridList>
+  );
+  // Over the page only the areas (the user, 2026-12-22): no tabs, no search, nothing to make one.
+  if (floating)
+    return (
+      <aside aria-label="Gemeinschaft" style={{ width }}>
+        {areaList}
+      </aside>
+    );
   return (
     <aside
       ref={ref}
       aria-label="Gemeinschaft"
       style={{ width }}
-      className={cn(
-        'flex shrink-0 flex-col gap-1 pb-2',
-        floating ? 'h-full' : 'h-[calc(100dvh-var(--app-header)-8px)]',
-      )}
+      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1 pb-2"
     >
       <div className="page-head flex min-h-8 items-center gap-2">
         <SegmentedControl
@@ -707,37 +742,9 @@ function CommunityColumn({
         {/* Another tab: its list wipes in from its side, as Post's folders (the user, 2026-12-21). */}
         {/* As the page opens, its list unfolds from the top once it is there, as Aufgaben's and
             Post's (the user, 2026-12-21); the tabs switch sideways within it. */}
-        <Fold open={!!ui.home} appear={!floating}>
+        <Fold open={!!ui.home} appear>
           <PageSwitch at={tab} way={tab === 'chats' ? 1 : -1}>
-            {tab === 'areas' ? (
-              <GridList
-                aria-label="Bereiche"
-                renderEmptyState={noHits}
-                onAction={(id) => {
-                  if (id !== DRAFT_AREA)
-                    void navigate(routes.cloudArea(ui.workspace.id, String(id)));
-                }}
-                className={cn('w-full', pageRowsClass)}
-              >
-                {areaGroups.map((group, index) => (
-                  // After an opened area's Unterbereiche, before the next area: a line, one row high
-                  // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
-                  <GridListSection
-                    key={keyOf(group[0]!.area)}
-                    aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
-                    className={pageRowsClass}
-                  >
-                    <GridListHeader>
-                      <FoldMark of="parent" open={lineOpen(index)} />
-                      <div className="flex h-8 items-center">
-                        <FieldSeparator className="w-full" />
-                      </div>
-                    </GridListHeader>
-                    {group.map(areaRow)}
-                  </GridListSection>
-                ))}
-              </GridList>
-            ) : null}
+            {tab === 'areas' ? areaList : null}
             {tab === 'areas' || !sender ? null : groupDraft.draft ? (
               <GroupDraftList draft={groupDraft.draft} />
             ) : (

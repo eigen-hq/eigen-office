@@ -31,7 +31,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * „Bewegung reduzieren“ are settled here.
  *
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one
- *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
+ *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header,
+ *   `useFoldPopover` for a list in a popover.
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -50,8 +51,6 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
- * - Hervorgleiten: a column over the page comes out from behind the side bar and goes back there
- *   (`useSlideFromBar`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
@@ -755,20 +754,18 @@ export function usePanelSlide(from: keyof typeof PANEL_FROM) {
 }
 
 /**
- * Hervorgleiten: a popover that lies under the side bar and reaches out past it comes out at the
- * bar's edge and goes back there – not from the window's edge – in a side panel's time and curve.
- * `--bar-width` of it stays under the bar all the way; what is in it (`inside`, past the bar) is cut
- * at the bar's edge. It fades with the way: the curve slows down at its end, and a last strip stood
- * at the bar and was gone at once (the user, 2026-12-22). On React Aria's own states
- * (`data-entering`, `data-exiting`): it keeps the popover until this movement of its element is done.
- * shadcn's zoom and fade, with a time of their own, are off.
+ * Aufklappen of a popover's list („Gemeinschaft“'s areas over the page): it unfolds from the top as
+ * any list (`Fold`) and folds back up before the popover goes. `popover` for the popover, `fold` for
+ * the `Fold` in it. React Aria keeps a popover only for CSS movements of its own element: until
+ * folded away it is told to stay (`isExiting`). shadcn's zoom and fade, with a time of their own,
+ * are off.
  */
-export function useSlideFromBar() {
+export function useFoldPopover(open: boolean) {
+  const [there, setThere] = useState(open);
+  if (open && !there) setThere(true);
   return {
-    className:
-      'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] opacity-[calc(1-var(--panel-out))] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
-    inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
-    style: { ...usePanelTiming(), animation: 'none' } as CSSProperties,
+    popover: { isExiting: !open && there, style: { animation: 'none' } as CSSProperties },
+    fold: { open, appear: true, onClosed: () => setThere(false) },
   };
 }
 

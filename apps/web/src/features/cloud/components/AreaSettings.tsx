@@ -20,7 +20,11 @@ import { canHaveAreasUnder, isWorkspaceOwn, withOwnArea } from '../lib/areas';
  * user, 2026-12-21): areas under it, its people, its name, deleting it, and its picture. Only for
  * who manages it; the workspace's own keeps its people and stays, one's own is one's alone.
  */
-export function useAreaSettings(area: CloudArea | null): {
+export function useAreaSettings(
+  area: CloudArea | null,
+  /** Without „Neuer Unterbereich“: where areas are only picked. */
+  { canCreate = true }: { canCreate?: boolean } = {},
+): {
   menu: ReactNode;
   /** The banner the menu's focus is on, over the head in its place till it moves on. */
   preview: MailboxCover | null;
@@ -46,7 +50,7 @@ export function useAreaSettings(area: CloudArea | null): {
     return { menu: null, preview: null, actions: [], picker: null };
   const areas = withOwnArea(ui.home) ?? [];
   const actions: MenuAction[] = [
-    ...(canHaveAreasUnder(areas, area)
+    ...(canCreate && canHaveAreasUnder(areas, area)
       ? [{ label: 'Neuer Unterbereich', icon: <UsersFourIcon />, onSelect: () => ui.newArea(area) }]
       : []),
     ...(area.root || area.personal
@@ -91,13 +95,15 @@ export function useAreaSettings(area: CloudArea | null): {
 export function AreaContextMenu({
   area,
   at,
+  canCreate,
   onClose,
 }: {
   area: CloudArea | null;
   at: { x: number; y: number } | null;
+  canCreate?: boolean;
   onClose: () => void;
 }) {
-  const settings = useAreaSettings(area);
+  const settings = useAreaSettings(area, { canCreate });
   return (
     <>
       {area && at && settings.actions.length > 0 && (
