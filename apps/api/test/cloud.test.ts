@@ -106,6 +106,10 @@ const fakeAnthropic = () =>
       messages: {
         stream: (body: Sent) => ({
           finalMessage: async () => {
+            // Where a chat's files belong is asked beside the agents, whenever it gets there: never
+            // one of their answers.
+            if (body.tools?.some((tool) => tool.name === 'file_away'))
+              throw new Error('not scripted');
             const next = answers.shift();
             if (!next) throw new Error('no scripted answer left');
             return {
