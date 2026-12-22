@@ -521,6 +521,15 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (`ProjectTabs`, `?projekt=`, a stale id falls back) on the area page, the overview's area tabs
   and „Meine“; „Neues Projekt“ (`NewProject`) sits in the tool row between the new to-do and the
   search; „Alle“ groups „Bereich | Projekt“. Agents/apps: `project` by name (found or made; „Standard“, „Default“ or the former „Allgemein“ = null).
+- A project's page, „Übersicht“ (`todo_projects.page_id`, migration 0229, user's call 2026-12-22):
+  what the project is about, written like an area's Startseite (`PlaceHome`, shared), the first of
+  the project's views in „Aufgaben“ – only with a project picked. An ordinary page of the place
+  (area's top, one's own „Notizen“) found by id, not by name; „Notizen“ and `{{seiten}}` leave it
+  out. Made by the first typing (`POST /todo-projects/:id/page`, 409 if there is one), renamed with
+  the project while its name is still the project's, into „Papierkorb“ with it
+  (`services/project-page.ts`). In „Papierkorb“ or moved to another area it is not the project's
+  (`projectPages`). An agent sent on a to-do gets its text in the `prompt` as background, not in
+  the shown order (`projectBackground`: strokes out, 20,000 characters); `read_todo` names its id.
 - To-do dependencies (`todo_dependencies`, migration 0184, user's call 2026-11-24): „Wartet auf“
   (`blockedBy`, set as it should stand) – to-dos of the same place (area + project / own) only, no
   self, no loop (`checkBlockers`); moved to another place its links go both ways, FKs cascade on

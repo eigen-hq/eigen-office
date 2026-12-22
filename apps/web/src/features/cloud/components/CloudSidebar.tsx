@@ -1,7 +1,7 @@
 import { TodayIcon } from '@/components/today-icon';
 import { use, useEffect, useState, type DragEvent, type HTMLAttributes } from 'react';
 import { SideBarApps } from './AppSwitcher';
-import { useLocation, useSearchParams } from 'react-router';
+import { parsePath, useLocation, useSearchParams, type NavigateOptions } from 'react-router';
 import {
   ALL_MAILBOXES,
   type CloudNode,
@@ -58,6 +58,8 @@ import {
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
+import { useLastInCommunity } from '../hooks/useCommunity';
+import { lastPageState, useKeepLastPage, useLastPages } from '../hooks/useLastPages';
 import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
@@ -234,6 +236,7 @@ function BarRow({
 function NavRow({
   to,
   href = to,
+  routerOptions,
   icon,
   count,
   onNodes,
@@ -242,8 +245,9 @@ function NavRow({
   children,
 }: {
   to: string;
-  /** Where a click goes, if not to the place's own address. */
+  /** Where a click goes, if not to the place's own address – and what goes with it. */
   href?: string;
+  routerOptions?: NavigateOptions;
   icon: BarIcon;
   count?: number;
   /** With it the row is a place to drop what is dragged in the page. */
@@ -259,6 +263,7 @@ function NavRow({
     <TreeItem
       id={to}
       href={href}
+      routerOptions={routerOptions}
       textValue={children}
       className={barItemClass(folded, wiping)}
       row={({ isCurrent }) => (
@@ -526,7 +531,8 @@ export function CloudSidebar({
     routes.cloudDrafts(workspace.id),
     routes.cloudAreas(workspace.id),
   ];
-  const barRow = ui.barRow;
+  // The row alone, without the tab it is open at (a note's `notizen?von=…`).
+  const barRow = ui.barRow?.split('?')[0] ?? null;
   const placeRoute = barRow
     ? placeRoutes.includes(barRow)
       ? barRow
@@ -545,7 +551,7 @@ export function CloudSidebar({
   const conversationRoute = barRow
     ? null
     : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
-  // Wide, „Gemeinschaft“ leads straight to its first area, as its own page passes on to it
+  // Wide, „Gemeinschaft“'s start is straight its first area, as its own page passes on to it
   // (`AreasPage`): by way of that page the area already open was taken down and made anew – its
   // pictures flickered (the user, 2026-12-22).
   const besideColumn = useMediaQuery(COMMUNITY_QUERY);
@@ -555,6 +561,21 @@ export function CloudSidebar({
     : routes.cloudAreas(workspace.id);
   // The areas are not in the bar, „Gemeinschaft“ alone (as Slack's): it stands for each of them.
   const placeShown = areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
+  // A place opens where one was last in it (the user, 2026-12-22): the chat, the mailbox, the
+  // folder … The one open now leads to its start – so does one whose last page is this one, though
+  // it lies nowhere (any more): a folder deleted meanwhile.
+  // Wide, „Gemeinschaft“'s own address only passes on (`AreasPage`): not a page one was on.
+  const passing = besideColumn && pathname === routes.cloudAreas(workspace.id);
+  useKeepLastPage(passing ? null : placeShown);
+  const lastPages = useLastPages();
+  const lastInCommunity = useLastInCommunity();
+  const way = (to: string): { to: string; href: string; routerOptions?: NavigateOptions } => {
+    const community = to === routes.cloudAreas(workspace.id);
+    const last = community ? lastInCommunity : lastPages[to];
+    return last && to !== placeShown && parsePath(last.to).pathname !== pathname
+      ? { to, href: last.to, routerOptions: { state: lastPageState(last) } }
+      : { to, href: community ? communityHref : to };
+  };
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
@@ -626,7 +647,10 @@ export function CloudSidebar({
                       icon: PersonSimpleTaiChiIcon,
                       shown: !inSender,
                       row: (
-                        <NavRow to={routes.cloudAgents(workspace.id)} icon={PersonSimpleTaiChiIcon}>
+                        <NavRow
+                          {...way(routes.cloudAgents(workspace.id))}
+                          icon={PersonSimpleTaiChiIcon}
+                        >
                           Agenten
                         </NavRow>
                       ),
@@ -639,10 +663,10 @@ export function CloudSidebar({
                       // „Gemeinschaft“ (the user, 2026-12-21: „People“, then „Gemeinschaft“): the areas and the chats.
                       label: 'Gemeinschaft',
                       icon: UsersFourIcon,
+                      href: way(routes.cloudAreas(workspace.id)).href,
                       row: (
                         <NavRow
-                          to={routes.cloudAreas(workspace.id)}
-                          href={communityHref}
+                          {...way(routes.cloudAreas(workspace.id))}
                           icon={UsersFourIcon}
                           community
                         >
@@ -659,7 +683,7 @@ export function CloudSidebar({
                       shown: !inSender,
                       row: (
                         <NavRow
-                          to={routes.cloudTodos(workspace.id)}
+                          {...way(routes.cloudTodos(workspace.id))}
                           icon={ListChecksIcon}
                           count={myTodos}
                         >
@@ -677,7 +701,7 @@ export function CloudSidebar({
                       available: home?.ownFiles !== false,
                       row: (
                         <NavRow
-                          to={routes.cloudFiles(workspace.id)}
+                          {...way(routes.cloudFiles(workspace.id))}
                           icon={FoldersIcon}
                           onNodes={(nodes) => ui.moveInto(nodes, ui.ownFiles)}
                           onFiles={(data) => filesInto(data, ui.ownFiles)}
@@ -694,7 +718,7 @@ export function CloudSidebar({
                       icon: UserIcon,
                       shown: inSender,
                       row: (
-                        <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
+                        <NavRow {...way(routes.cloudContacts(workspace.id))} icon={UserIcon}>
                           Kontakte
                         </NavRow>
                       ),
@@ -709,7 +733,7 @@ export function CloudSidebar({
                       shown: !inSender,
                       available: home?.ownFiles !== false,
                       row: (
-                        <NavRow to={routes.cloudNotes(workspace.id)} icon={ScrollIcon}>
+                        <NavRow {...way(routes.cloudNotes(workspace.id))} icon={ScrollIcon}>
                           Notizen
                         </NavRow>
                       ),
@@ -721,7 +745,7 @@ export function CloudSidebar({
                       label: 'Kalender',
                       icon: TodayIcon,
                       row: (
-                        <NavRow to={routes.cloudCalendar(workspace.id)} icon={TodayIcon}>
+                        <NavRow {...way(routes.cloudCalendar(workspace.id))} icon={TodayIcon}>
                           Kalender
                         </NavRow>
                       ),
@@ -736,7 +760,7 @@ export function CloudSidebar({
                       available: !!sender,
                       row: (
                         <NavRow
-                          to={routes.cloudMail(workspace.id)}
+                          {...way(routes.cloudMail(workspace.id))}
                           icon={MailboxIcon}
                           count={inboxCount}
                         >
@@ -754,7 +778,7 @@ export function CloudSidebar({
                       available: !!sender,
                       row: (
                         <NavRow
-                          to={routes.cloudDrafts(workspace.id)}
+                          {...way(routes.cloudDrafts(workspace.id))}
                           icon={PencilSimpleIcon}
                           count={drafts.length}
                         >

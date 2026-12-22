@@ -19,6 +19,9 @@ const PANELS = [
   [CLOUD_PROFILE_PARAM],
 ] as const;
 
+/** All a panel beside the page says in the address – a thread too, which stays with its chat. */
+export const PANEL_PARAMS: readonly string[] = [...SIDE_PANEL_PARAMS, ...PANELS.flat()];
+
 /**
  * Where a way leads with the panel open beside the page taken along: from one Cloud page to
  * another, the panel stays until ✕ or Esc closes it. Untouched (`null`): a way within the same

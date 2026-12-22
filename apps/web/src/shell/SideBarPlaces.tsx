@@ -38,6 +38,8 @@ interface SideBarPlace {
   icon: BarIcon;
   /** Where its row goes – the one of `selectedRoute` keeps its ground under „Anpassen“. */
   route: string;
+  /** Its row's address, where that is another: the tree lights the row by it. */
+  href?: string | undefined;
   /** Its row's count, kept under „Anpassen“ too – what glides in moves it aside. */
   count?: number | undefined;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
@@ -283,6 +285,7 @@ export function SideBarPlaces({
   }
 
   const shown = ordered.filter((each) => each.shown);
+  const current = shown.find((each) => each.place.route === selectedRoute);
   return (
     <>
       <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
@@ -290,7 +293,7 @@ export function SideBarPlaces({
         {shown.length > 0 && (
           // Each app its own tree: one kept across them showed the last app's rows a moment longer,
           // its picked one too, and the turning bar's box (`WipePick`) went there first.
-          <Tree key={app} aria-label="Orte" selectedRoute={selectedRoute}>
+          <Tree key={app} aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
             {shown.map((each) => (
               // Keyed by the app too: a row's id is its route, which moves with the app (Cloud's
               // /dateien/mail, Sender's /nachrichten/mail) – React Aria refuses an item a new id.

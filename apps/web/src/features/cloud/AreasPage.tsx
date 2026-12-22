@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { hasAreaAccess } from './components/AreaDialog';
 import { AreaNameInput } from './components/NewAreaRow';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, parsePath, useNavigate, useSearchParams } from 'react-router';
 import { searchFold, type CloudArea } from '@slider/shared';
 import { useMailThreads } from '@/lib/api';
 import { formatRelativeTime, pluralize } from '@/lib/format';
@@ -45,6 +45,9 @@ import { Empty } from './components/Empty';
 import { MovingGridListItem } from '@/components/motion';
 import { PeopleWithoutChat, unwritten, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
+import { useLastInCommunity } from './hooks/useCommunity';
+import { lastPageState } from './hooks/useLastPages';
+import { PageBefore } from './hooks/useOpenedFrom';
 import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -291,15 +294,29 @@ export function Component() {
   const chatWith = useChatWithPerson();
   const named = fold ? areasNamed(areas, fold) : areas;
   const shows = Boolean(ui.home) && areas.length > 0;
-  // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, the
-  // workspace's own first (the user, 2026-12-21), in Sender too (2026-12-22). Narrow: this list alone.
+  // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, at
+  // first the workspace's own (the user, 2026-12-21), in Sender too (2026-12-22). Narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const first = listedAreas(areas)[0];
+  // On to where one was last (the user, 2026-12-22) – not back to what was just left for here (a
+  // group one is no longer in), nor to a chat with a new area to type: its column shows no areas.
+  const lastPage = useLastInCommunity();
+  const left = use(PageBefore)?.pathname;
+  const last =
+    lastPage &&
+    parsePath(lastPage.to).pathname !== left &&
+    !(ui.areaDraft && !/\/bereich\//.test(lastPage.to))
+      ? lastPage
+      : null;
   const passing = wide && Boolean(first);
   // Passed on to an area (the column beside it lists the areas): the draft goes with it, typed there.
   useEffect(() => (passing ? undefined : endAreaDraft), [passing, endAreaDraft]);
   if (passing && first)
-    return <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />;
+    return last ? (
+      <Navigate to={last.to} state={lastPageState(last)} replace />
+    ) : (
+      <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />
+    );
   return (
     <CloudPage
       docTitle="Gemeinschaft"

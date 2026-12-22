@@ -187,6 +187,14 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
   // The workspace's chat: the files dropped on it above, none of the area's others.
   await expect(page.getByText('Aufbauplan.txt').first()).toBeVisible();
+  // Left for another place, „Gemeinschaft“ opens where one was last (the user, 2026-12-22); pressed
+  // there, its start.
+  await bar.getByRole('link', { name: 'Kontakte' }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
+  await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
+  await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
+  await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
 
   // Agents are not in the side bar nor in „Gemeinschaft“ (the user, 2026-12-22): „Agenten“ lists
   // them, one opened stands beside the list with its chat.

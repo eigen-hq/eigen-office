@@ -16,10 +16,13 @@ export function usePageBefore(): Location | null {
 }
 
 const FROM = 'cloudFrom';
-const keptFrom = (state: unknown): string | null | undefined =>
+/** The overview kept in a history entry's state; `undefined`: nothing said yet. */
+export const openedFrom = (state: unknown): string | null | undefined =>
   state && typeof state === 'object' && FROM in state
     ? ((state as Record<string, string | null>)[FROM] ?? null)
     : undefined;
+/** The state that says it – `null` too: opened from none, whatever page was before. */
+export const openedFromState = (from: string | null) => ({ [FROM]: from });
 
 /**
  * The overview a page was opened from, as its address (`/…/agenten`, „Dateien“ with its tab): the
@@ -35,7 +38,7 @@ export function useOpenedFrom(
   const location = useLocation();
   const before = use(PageBefore);
   const navigate = useNavigate();
-  const kept = keptFrom(location.state);
+  const kept = openedFrom(location.state);
   const found =
     kept !== undefined
       ? kept
@@ -43,7 +46,7 @@ export function useOpenedFrom(
         ? overviews.includes(before.pathname)
           ? before.pathname + before.search
           : within(before.pathname)
-            ? (keptFrom(before.state) ?? null)
+            ? (openedFrom(before.state) ?? null)
             : null
         : undefined;
   useEffect(() => {

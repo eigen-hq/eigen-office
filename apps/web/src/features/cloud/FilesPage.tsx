@@ -60,6 +60,9 @@ import {
   UserPlusIcon,
 } from '@phosphor-icons/react';
 
+/** The columns' folders last open in each place. */
+const lastTrails = new Map<string, readonly string[]>();
+
 /**
  * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
  * tiles (its folders then as cards) or as columns one steps through. What happened is told on
@@ -312,7 +315,10 @@ function Place({
 
   // As columns: the folders opened one after the other, each one's content beside it. Folders
   // stay whatever the filter – they are the way on.
-  const [trail, setTrail] = useState<readonly string[]>([]);
+  const trailKey = `${workspace.id}:${overview ? 'dateien' : (folderId ?? areaId)}`;
+  const [trail, setTrail] = useState<readonly string[]>(() => lastTrails.get(trailKey) ?? []);
+  // Back here they stand open as they were (the user, 2026-12-22) – until the app is loaded anew.
+  useEffect(() => void lastTrails.set(trailKey, trail), [trailKey, trail]);
   const inColumns = (nodes: readonly CloudNode[]) =>
     sortNodes(
       filter === 'all'
