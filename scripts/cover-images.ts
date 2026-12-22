@@ -1,7 +1,7 @@
 /**
  * Draws the banners a mailbox's or an area's head can wear (`MailboxCover`), each in the light of
  * the hour (`<motif>-tag`): the ones in their own art styles from `cover-art.ts`, and ten motifs
- * drawn here, two fixed colourings each – of these the menu still offers `strom` and `seide`, the
+ * drawn here, two fixed colourings each – of these the menu still offers `strom`, the
  * others stay for whoever picked them (their `-tag` drawn anew where `ART` has the motif). Every one as a light and a dark picture of the same composition (same seed) – the head crosses
  * from one to the other with the theme. Wide, calm at the top right (the head's button), and run
  * out at the bottom by the app itself: to white in the light, to the dark ground in the dark.

@@ -355,13 +355,19 @@ const easedFade = (from: number, to: number) =>
 const COVER_FADE = easedFade(20, 80);
 const COVER_GLOW = easedFade(45, 100);
 
+/** Our banners carry their motif in the upper half: a wide, flat head cuts them at the foot, not at the top. */
+const BANNER_POSITION = 'object-[50%_20%]';
+
 /** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
 function CoverLayers({
   url,
+  position,
   className,
   style,
 }: {
   url: string;
+  /** Which part stays where the head is flatter than the picture (`object-*`) – none: its middle. */
+  position?: string;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -371,14 +377,17 @@ function CoverLayers({
         src={url}
         alt=""
         draggable={false}
-        className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75"
+        className={cn(
+          'absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75',
+          position,
+        )}
         style={{ maskImage: COVER_GLOW }}
       />
       <img
         src={url}
         alt=""
         draggable={false}
-        className="absolute inset-0 size-full object-cover"
+        className={cn('absolute inset-0 size-full object-cover', position)}
         style={{ maskImage: COVER_FADE }}
       />
     </div>
@@ -404,11 +413,13 @@ export function CoverPicture({
     <>
       <CoverLayers
         url={bannerUrl(cover.preset, 'hell', dayPart)}
+        position={BANNER_POSITION}
         className={cn('opacity-100 dark:opacity-0', fade.className)}
         style={fade.style}
       />
       <CoverLayers
         url={bannerUrl(cover.preset, 'dunkel', dayPart)}
+        position={BANNER_POSITION}
         className={cn('opacity-0 dark:opacity-100', fade.className)}
         style={fade.style}
       />

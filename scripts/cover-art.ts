@@ -184,7 +184,7 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     seed: 33,
     colors: pair(
       '84c3cf a0d4dc f3e6c0 5b9ab8 2f6f98 1f4f78 12304e f08a5c eef4ee f0f7f8',
-      '0e3d4e 155266 e8d8a8 6fa8c4 3f7fa6 2a628a 071d2c f08a5c dcebe8 0a1214',
+      '0e3d4e 1a5c72 e8d8a8 a4cfe2 5a9cc2 4489b4 071d2c f08a5c dcebe8 0a1214',
     ),
   },
   zug: {
@@ -247,7 +247,7 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     seed: 42,
     colors: pair(
       'cfdcd9 dfe8e5 fff2d0 e0694a cf4a2e a03420 5c1f18 a8bfbd f6faf8 f4f8f7',
-      '263c44 34505a f0dcb0 dc6040 c8452c 8a2c1c 2a0f0c 466a74 d8e4e2 0b1012',
+      '263c44 34505a f0dcb0 f58a68 e4593c a83a26 2a0f0c 466a74 d8e4e2 0b1012',
     ),
   },
 };
@@ -470,7 +470,7 @@ export function drawArt({
     // towards us.
     const meadow = Float32Array.from(
       { length: W },
-      (_, x) => H * (0.36 + (fbm(x / 800, 1, 2) - 0.5) * 0.16),
+      (_, x) => H * (0.25 + (fbm(x / 800, 1, 2) - 0.5) * 0.12),
     );
     pixels((x, y) => {
       const m = meadow[x]!;
@@ -497,7 +497,7 @@ export function drawArt({
       const group = pick([0.1, 0.16, 0.37, 0.41, 0.63, 0.86, 0.92]);
       const x = (group + between(-0.035, 0.035)) * W;
       const slim = rand() < 0.5;
-      const h = slim ? between(60, 120) : between(26, 52);
+      const h = slim ? between(38, 72) : between(18, 36);
       const w = slim ? h * 0.13 : h * 0.7;
       const y = meadow[clamp(Math.floor(x), 0, W - 1)]! + 6;
       ctx.fillStyle = css(mix(deep, near, rand() * 0.6));
@@ -526,12 +526,13 @@ export function drawArt({
     const flowers = Array.from({ length: 4200 }, () => {
       const x = rand() * W;
       const m = meadow[Math.floor(x)]!;
-      const v = rand() ** 1.25;
+      const v = rand() ** 1.15;
       return { x, y: m + 5 + v * (H - m), v };
     }).sort((a, b) => a.y - b.y);
     for (const { x, y, v } of flowers) {
-      if (fbm(x / 340 + 5, v * 3.4, 3) < 0.47 - v * 0.05) continue;
-      const r = 2.2 + v * 15 * between(0.65, 1.2);
+      if (fbm(x / 340 + 5, v * 3.4, 3) < 0.44 - v * 0.03) continue;
+      // Large already where the head still shows them, not only at the picture's foot.
+      const r = 2.6 + Math.min(1, v * 2.4) * 11.5 * between(0.65, 1.2);
       const red = mix(accent, rand() < 0.3 ? sun : deep, rand() * 0.24);
       ctx.fillStyle = css(light(red, 0.78));
       ctx.beginPath();
