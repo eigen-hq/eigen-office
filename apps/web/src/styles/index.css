@@ -6,8 +6,10 @@
 @custom-variant bar-over (@media (max-width: 767px) and (pointer: coarse));
 @custom-variant bar-beside (@media not all and (max-width: 767px) and (pointer: coarse));
 
-/* The keyboard's ring, but for a button Esc gave the focus back to (`watchEscapeFocus`). */
+/* The keyboard's ring, but for a button Esc gave the focus back to (`watchEscapeFocus`) – the
+   browser's, and React Aria's on its rows and tiles. */
 @custom-variant focus-visible (&:focus-visible:not([data-ring-off]));
+@custom-variant data-focus-visible (&[data-focus-visible]:not([data-ring-off]));
 
 /* The side panels' width (`Sheet` at a side, `SidePanel`): 30% of the window, at least twice the
    side bar's (`w-64`), at most four times, never past the window; `beside`: what a page's head gives way

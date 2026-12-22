@@ -1149,7 +1149,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   along with it. Another kind of panel opened for it (to-do → event) takes its place without a slide
   (`usePanelStay`); while that one loads (`<PanelPresence loading>`), the old one stays.
 - Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
-  ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` variant skips).
+  ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` and
+  `data-focus-visible:` variants skip) – nor does a card or row that kept the focus beside its panel.
 - Side bar open and folded are the same bar (the user, 2026-12-16: „exakt gleich“): every row and
   button 36 px high, folded 36 × 36; each icon on the same pixel in both (rows `pl-[9px]`, as a
   36 px square centres an 18 px icon); no lines between its parts, a free row. Under its head it

@@ -54,14 +54,24 @@ export function watchPointer(): void {
 /**
  * Esc closing something gives the focus back to the button that opened it, and as a key was pressed
  * last the browser draws the keyboard's ring there – also when it was clicked open (the user,
- * 2026-12-22: not wanted). Such a button is marked `data-ring-off` until the focus leaves it; the
- * `focus-visible:` variant (index.css) skips it. One reached by keyboard before keeps its ring,
- * fields show their focus always.
+ * 2026-12-22: not wanted). The same where the focus never left it: a to-do's card beside its panel.
+ * Such a one is marked `data-ring-off` until the focus leaves it; the `focus-visible:` and
+ * `data-focus-visible:` variants (index.css) skip it. One reached by keyboard before keeps its
+ * ring, fields show their focus always.
  */
 export function watchEscapeFocus(): void {
   let escaped = false;
   const ringed = new WeakSet<Element>();
-  document.addEventListener('keydown', (event) => (escaped = event.key === 'Escape'), true);
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      escaped = event.key === 'Escape';
+      const at = document.activeElement;
+      if (escaped && at && at !== document.body && !isTextTarget(at) && !ringed.has(at))
+        at.setAttribute('data-ring-off', '');
+    },
+    true,
+  );
   document.addEventListener('pointerdown', () => (escaped = false), true);
   document.addEventListener(
     'focusin',
