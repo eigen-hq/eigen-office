@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useRef, type ComponentType, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import {
   keptSideBarPlacesKey,
   keptSideBarPlacesSchema,
@@ -6,22 +14,16 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { WipePart } from '@/components/motion';
+import { Fold, MovingGridListItem, useGlideOpen, WipePart } from '@/components/motion';
 import { Tree } from '@/components/ui/tree';
-import {
-  GridList,
-  GridListDragHandle,
-  GridListDropIndicator,
-  GridListItem,
-} from '@/components/ui/grid-list';
+import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import type { useRowMenu } from '@/hooks/use-row-menu';
-import { pageRowClass } from '@/lib/page-row';
-import { useSideBarFolded } from './SideBar';
+import { sideBarIcon, sideBarRow, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { FieldLabel } from '@/components/ui/field';
 import { ActionContextMenu } from '@/components/action-menu';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 
@@ -34,6 +36,8 @@ interface SideBarPlace {
   id: string;
   label: string;
   icon: BarIcon;
+  /** Where its row goes – the one of `selectedRoute` keeps its ground under „Anpassen“. */
+  route: string;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
@@ -64,11 +68,15 @@ function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
 
 const NOTHING_KEPT: KeptSideBarPlaces = [];
 
+/** The switch (24px), the gap (4px) and the handle (32px) at a row's end. */
+const CONTROLS_WIDTH = 60;
+
 /**
  * The places at the top of Sender's and Cloud's side bar, as one wants them (the user,
  * 2026-11-30): a right click anywhere on the bar (the user, 2026-12-22; `CloudSidebar` holds the
- * menu) › „Anpassen“ lists them all where they stand, each with its switch and a handle to move it
- * (dragged, or ↑ ↓ on the handle); „Fertig“ or Esc ends it.
+ * menu) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
+ * them (dragged, or ↑ ↓ on the handle), gliding in from the right; those off unfold among them.
+ * „Fertig“ or Esc ends it, the same way back (the user, 2026-12-22).
  * Kept with the account (`/me/kept`), each app its own; nothing kept: the app's own order, every
  * place on but those it offers off („Kontakte“).
  */
@@ -101,6 +109,12 @@ export function SideBarPlaces({
     NOTHING_KEPT,
   );
   const customizing = editing && !folded;
+  const controls = useGlideOpen(customizing, CONTROLS_WIDTH);
+  // „Anpassen“'s list stays till what it added has gone (`Fold`'s `onClosed`), then the bar's own
+  // rows stand in its place, each where it was. Folded there is nothing to wait for.
+  const [there, setThere] = useState(customizing);
+  if (customizing && !there) setThere(true);
+  if (folded && there) setThere(false);
   const listRef = useRef<HTMLDivElement>(null);
   // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once – a frame later, as
   // React Aria's list has its rows only after its first render.
@@ -161,10 +175,11 @@ export function SideBarPlaces({
       return inOrder(list, moved(ids, id, ids.indexOf(id) + by));
     });
 
-  if (customizing) {
+  if (there) {
     return (
       <WipePart>
         <div
+          inert={!customizing}
           className={cn('flex flex-col gap-1', className)}
           // On its way down: a row's button keeps Esc to itself.
           onKeyDownCapture={(event) => {
@@ -178,54 +193,87 @@ export function SideBarPlaces({
             ref={listRef}
             aria-label="Orte anpassen"
             items={ordered.map(({ place, shown }) => ({ id: place.id, place, shown }))}
+            // What a row draws from beside its item: React Aria keeps its rows otherwise.
+            dependencies={[customizing, selectedRoute, controls.className]}
             dragAndDropHooks={dragAndDropHooks}
-            // Tab steps from a handle to its switch and on, as it did.
+            // Tab steps from a switch to its handle and on.
             keyboardNavigationBehavior="tab"
             className="flex flex-col gap-1"
           >
-            {({ place, shown }) => (
-              <GridListItem
-                id={place.id}
-                textValue={place.label}
-                className={cn(pageRowClass, 'flex shrink-0 gap-1')}
-              >
-                <GridListDragHandle
-                  label={`${place.label} verschieben`}
-                  // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
-                  // key goes on.
-                  onKeyDown={(event) => {
-                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    move(place.id, event.key === 'ArrowUp' ? -1 : 1);
-                  }}
-                />
-                <Field orientation="horizontal" className="min-w-0 flex-1">
-                  <place.icon className="size-4 shrink-0 text-muted-foreground" />
-                  <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
-                  <Switch
-                    id={`${switchId}-${place.id}`}
-                    size="sm"
-                    isSelected={shown}
-                    onChange={(on) => toggle(place.id, on)}
-                  />
-                </Field>
-              </GridListItem>
-            )}
+            {({ place, shown }) => {
+              const current = place.route === selectedRoute;
+              return (
+                <MovingGridListItem
+                  id={place.id}
+                  textValue={place.label}
+                  // Those off unfold among the others, and fold away again.
+                  appear={!shown}
+                  leave={!customizing && !shown}
+                  slide={false}
+                  className={cn(
+                    sideBarRow({ isActive: current }),
+                    'gap-0 p-0',
+                    // On the ink the handle takes its own colour (`theme-invert` below).
+                    current && '[&_svg]:text-current',
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
+                    <place.icon className={cn(sideBarIcon, current && 'text-current')} />
+                    <FieldLabel
+                      htmlFor={`${switchId}-${place.id}`}
+                      className={cn('min-w-0 flex-1', !current && 'font-normal')}
+                    >
+                      <span className="truncate text-sm">{place.label}</span>
+                    </FieldLabel>
+                  </div>
+                  <div
+                    style={controls.style}
+                    className={cn(
+                      'flex items-center gap-1',
+                      controls.className,
+                      !customizing && 'overflow-x-clip',
+                      current && 'theme-invert',
+                    )}
+                  >
+                    <Switch
+                      id={`${switchId}-${place.id}`}
+                      size="sm"
+                      isSelected={shown}
+                      onChange={(on) => toggle(place.id, on)}
+                    />
+                    <GridListDragHandle
+                      label={`${place.label} verschieben`}
+                      // Its ring inside: the row cuts one drawn around it.
+                      className="ring-inset"
+                      // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
+                      // key goes on.
+                      onKeyDown={(event) => {
+                        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        move(place.id, event.key === 'ArrowUp' ? -1 : 1);
+                      }}
+                    />
+                  </div>
+                </MovingGridListItem>
+              );
+            }}
           </GridList>
-          <div className="mt-1 flex items-center justify-between gap-2 px-1">
-            <Button
-              variant="ghost"
-              size="xs"
-              onPress={() => keep(() => [])}
-              isDisabled={kept.length === 0}
-            >
-              Zurücksetzen
-            </Button>
-            <Button variant="secondary" size="xs" onPress={() => onEditing(false)}>
-              Fertig
-            </Button>
-          </div>
+          <Fold open={customizing} appear onClosed={() => setThere(false)}>
+            <div className="flex h-8 items-center justify-between gap-2 px-1">
+              <Button
+                variant="ghost"
+                size="xs"
+                onPress={() => keep(() => [])}
+                isDisabled={kept.length === 0}
+              >
+                Zurücksetzen
+              </Button>
+              <Button variant="secondary" size="xs" onPress={() => onEditing(false)}>
+                Fertig
+              </Button>
+            </div>
+          </Fold>
         </div>
       </WipePart>
     );

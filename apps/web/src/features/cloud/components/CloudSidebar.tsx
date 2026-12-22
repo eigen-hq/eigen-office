@@ -31,6 +31,7 @@ import {
   SideBarFolded as Folded,
   SideBarMark,
   sideBarHide as foldedHide,
+  sideBarIcon,
   sideBarNav,
   useFoldLook,
   sideBarInked,
@@ -191,12 +192,6 @@ const barItemClass =
 // Folded, its mark in the row's middle: a 24px avatar wider than the 16px content box overflows
 // both sides alike, as it does top and bottom.
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
-
-/**
- * A row's icon: dark, picked or not, its name grey at rest (the user, 2026-12-19) – the fold button
- * the only grey icon of the bar.
- */
-const sideBarIcon = 'size-4 shrink-0 text-foreground';
 
 /** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
 const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
@@ -653,6 +648,7 @@ export function CloudSidebar({
                     {
                       // What works shows on the agents' page, not as a count here.
                       id: 'agents',
+                      route: routes.cloudAgents(workspace.id),
                       label: 'Agenten',
                       icon: PersonSimpleTaiChiIcon,
                       shown: !inSender,
@@ -666,6 +662,7 @@ export function CloudSidebar({
                       // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
                       // for them, folded or not – no area of its own in it.
                       id: 'areas',
+                      route: routes.cloudAreas(workspace.id),
                       // „Gemeinschaft“ (the user, 2026-12-21: „People“, then „Gemeinschaft“): the areas and the chats.
                       label: 'Gemeinschaft',
                       icon: UsersFourIcon,
@@ -677,6 +674,7 @@ export function CloudSidebar({
                     },
                     {
                       id: 'todos',
+                      route: routes.cloudTodos(workspace.id),
                       label: 'Aufgaben',
                       icon: ListChecksIcon,
                       shown: !inSender,
@@ -693,6 +691,7 @@ export function CloudSidebar({
                     {
                       // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                       id: 'files',
+                      route: routes.cloudFiles(workspace.id),
                       label: 'Dateien',
                       icon: FoldersIcon,
                       shown: !inSender,
@@ -711,6 +710,7 @@ export function CloudSidebar({
                     {
                       // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
                       id: 'contacts',
+                      route: routes.cloudContacts(workspace.id),
                       label: 'Kontakte',
                       icon: UserIcon,
                       shown: inSender,
@@ -724,6 +724,7 @@ export function CloudSidebar({
                       // One's own notes – a folder in one's own files, so only where there are those
                       // (the id from when they were „Seiten“, so kept orders keep them).
                       id: 'pages',
+                      route: routes.cloudNotes(workspace.id),
                       label: 'Notizen',
                       icon: ScrollIcon,
                       shown: !inSender,
@@ -737,6 +738,7 @@ export function CloudSidebar({
                     {
                       // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
                       id: 'calendar',
+                      route: routes.cloudCalendar(workspace.id),
                       label: 'Kalender',
                       icon: TodayIcon,
                       row: (
@@ -748,6 +750,7 @@ export function CloudSidebar({
                     {
                       // Mail from outside – a colleague's lands in the chat with them.
                       id: 'mail',
+                      route: routes.cloudMail(workspace.id),
                       label: 'Post',
                       icon: MailboxIcon,
                       available: !!sender,
@@ -764,6 +767,7 @@ export function CloudSidebar({
                     {
                       // What was written in any chat and not sent – across areas, groups and people.
                       id: 'drafts',
+                      route: routes.cloudDrafts(workspace.id),
                       label: 'Entwürfe',
                       icon: PencilSimpleIcon,
                       available: !!sender,

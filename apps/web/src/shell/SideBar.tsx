@@ -98,6 +98,12 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   );
 
 /**
+ * A row's icon: dark, picked or not, its name grey at rest (the user, 2026-12-19) – the fold button
+ * the only grey icon of the bar.
+ */
+export const sideBarIcon = 'size-4 shrink-0 text-foreground';
+
+/**
  * A row while the bar turns to the apps or back (`useFrameWipe`): no ground of its own, under the
  * pointer neither – the picked one's box glides under the rows (`WipePick`, `sideBarPick`).
  */

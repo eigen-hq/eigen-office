@@ -670,7 +670,9 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
 - Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click
   anywhere on the bar (pins and chats keep their own menu; folded, the bar opens for it) or long
-  press on a place › „Anpassen“ switches each on or off and reorders them, kept per account under
+  press on a place › „Anpassen“ switches each on or off and reorders them: the rows stay as they are
+  (same place, icon, picked one), only a switch and, right of it, the handle glide in at their end,
+  those off unfold (`useGlideOpen`, `Fold`; the user, 2026-12-22) – kept per account under
   `side-bar-places:sender|cloud` (`/me/kept`). A new place gets an `id` that never changes;
   `shown: false` offers it off (Cloud's „Kontakte“). An account that once saved its order keeps
   what it saved (Sender's „Kontakte“ was off before 2026-12-01). Cloud's „Geteilt“ and pins are
