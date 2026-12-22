@@ -1032,6 +1032,21 @@ describe('own account settings', () => {
     ).toBe(204);
     expect(await coverOf()).toEqual({});
     expect((await ctx.request(again.url, { cookie: ben.cookie })).status).toBe(404);
+    // Taken out of the workspace: the picture's row and its file go with the mailbox.
+    await putCover(ben.cookie);
+    const { key: coverKey } = (await ctx.deps.db.select().from(headCovers))[0]!.cover as {
+      key: string;
+    };
+    expect(await ctx.deps.storage.get(coverKey)).not.toBeNull();
+    expect(
+      (
+        await ctx.request(`/api/workspaces/${ctx.workspaceId}/members/${ben.user.id}`, {
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBeLessThan(300);
+    expect(await ctx.deps.db.select().from(headCovers)).toEqual([]);
+    expect(await ctx.deps.storage.get(coverKey)).toBeNull();
   });
 });
 

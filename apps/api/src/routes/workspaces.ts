@@ -17,7 +17,7 @@ import type { WorkspacePresence } from '../realtime/workspace-presence';
 import { badRequest, fileTooLarge } from '../http/errors';
 import { readJson } from '../http/validate';
 import { deleteAttachments } from '../services/attachments';
-import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
+import { deleteBlobs, mailBlobs, storageBlobs } from '../services/blob-deletions';
 import { releaseConversationAgent } from '../services/cloud-agents';
 import { revokeCloudConnection } from '../services/cloud-connections';
 import { assertCompanyRename, assertCompanyRoleChange } from '../services/managed-accounts';
@@ -169,7 +169,10 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         const removedId = c.req.param('userId');
         presence.forget(c.req.param('id'), removedId);
         await deleteDeckFiles(deps, removal.deletedDeckIds);
-        await deleteBlobs(deps, mailBlobs(removal.deletedMailAccountIds));
+        await deleteBlobs(deps, [
+          ...mailBlobs(removal.deletedMailAccountIds),
+          ...storageBlobs(removal.deletedCoverKeys),
+        ]);
         await deleteAttachments(deps, removal.deletedAttachments);
         for (const agentId of removal.releasedAgents)
           await releaseConversationAgent(deps, agentId, new Set([removedId]));

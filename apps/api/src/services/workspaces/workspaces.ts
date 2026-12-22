@@ -14,6 +14,7 @@ import {
   workspaceMembers,
   workspaces,
   type WorkspaceRow,
+  headCovers,
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { badRequest, isUniqueViolation } from '../../http/errors';
@@ -21,6 +22,7 @@ import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
 import { deleteDeck } from '../decks';
+import { keyOf } from '../mailbox-covers';
 import { requireRole, workspaceNotFound } from './roles';
 import { workspaceUsages } from './usage';
 
@@ -295,7 +297,13 @@ export async function purgeWorkspace(deps: AppDeps, workspaceId: string): Promis
     .select({ id: mailAccounts.id })
     .from(mailAccounts)
     .where(eq(mailAccounts.workspaceId, workspaceId));
+  // The pictures over its heads, its agents' and its people's: their rows go with it.
+  const covers = await deps.db
+    .select({ cover: headCovers.cover })
+    .from(headCovers)
+    .where(eq(headCovers.workspaceId, workspaceId));
   await deleteBlobs(deps, [
+    ...storageBlobs(covers.flatMap((row) => keyOf(row.cover) ?? [])),
     { store: 'storage', key: blobKeys.workspacePrefix(workspaceId), prefix: true },
     ...mailBlobs(mailboxes.map((row) => row.id)),
   ]);

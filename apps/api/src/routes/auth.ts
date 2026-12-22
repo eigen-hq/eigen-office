@@ -29,8 +29,6 @@ import { signInWithIdentity } from '../services/accounts';
  */
 const OIDC_COOKIE = 'slider_oidc';
 const COOKIE_MAX_AGE = 10 * 60;
-/** Where a return path falls back to: the import page. */
-const DEFAULT_RETURN_TO = '/neu';
 
 const oauthStateSchema = z.object({
   state: z.string(),
@@ -44,7 +42,10 @@ type OAuthState = z.infer<typeof oauthStateSchema>;
  * Only same-origin paths – `//evil.com` or absolute URLs would make this an open redirect. URL
  * parsing drops tabs and newlines (`/\t/evil.com` → `//evil.com`), so control characters are out.
  */
-export const safeReturnTo = (value: string | undefined, fallback = DEFAULT_RETURN_TO): string =>
+export const safeReturnTo = (
+  value: string | undefined,
+  fallback = DEFAULT_LOGIN_RETURN_TO,
+): string =>
   value &&
   value.startsWith('/') &&
   !value.startsWith('//') &&

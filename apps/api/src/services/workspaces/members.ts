@@ -24,9 +24,11 @@ import {
   workspaces,
   type CloudConnectionRow,
   type UserRow,
+  headCovers,
 } from '../../db/schema';
 import { badRequest, forbidden, notFound } from '../../http/errors';
 import { audienceShrank } from '../call-audience';
+import { keyOf } from '../mailbox-covers';
 import { cloudContext, placeAreas } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
@@ -272,6 +274,8 @@ export async function removeMember(
 ): Promise<{
   deletedDeckIds: string[];
   deletedMailAccountIds: string[];
+  /** Their pictures here (their own, their mailboxes'): files to delete after the commit. */
+  deletedCoverKeys: string[];
   deletedConnections: CloudConnectionRow[];
   /** Files on their to-dos and the conversations left empty: removed after the commit. */
   deletedAttachments: Attachment[];
@@ -360,6 +364,10 @@ export async function removeMember(
       .delete(mailAccounts)
       .where(and(eq(mailAccounts.workspaceId, workspaceId), eq(mailAccounts.userId, targetId)))
       .returning({ id: mailAccounts.id });
+    const covers = await tx
+      .delete(headCovers)
+      .where(and(eq(headCovers.workspaceId, workspaceId), eq(headCovers.userId, targetId)))
+      .returning({ cover: headCovers.cover });
     // So do their connections in Cloud here: their agents work there as them, for the workspace.
     const connections = await tx
       .delete(cloudConnections)
@@ -500,6 +508,7 @@ export async function removeMember(
     return {
       deletedDeckIds: deleted,
       deletedMailAccountIds: mailboxes.map((row) => row.id),
+      deletedCoverKeys: covers.flatMap((row) => keyOf(row.cover) ?? []),
       deletedConnections: connections,
       deletedAttachments: files,
       releasedAgents,
