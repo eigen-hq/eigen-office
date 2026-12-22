@@ -95,6 +95,8 @@ interface MenuProps {
    * ring; its words' look from `triggerClassName` (a mail's sender, as the list shows it).
    */
   triggerPlain?: boolean;
+  /** Which edge of the trigger the menu hangs from: `start` where the trigger stands at the left. */
+  align?: 'start' | 'end';
 }
 
 /**
@@ -116,6 +118,7 @@ export function ActionMenu({
   triggerChip,
   triggerTitle,
   triggerPlain = false,
+  align = triggerChip ? 'start' : 'end',
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const items = useActionItems(actions, false, triggerRef);
@@ -189,7 +192,7 @@ export function ActionMenu({
           aria-label={label}
           {...(pickFirst && { autoFocus: 'first' as const })}
           // A thing as its trigger (`triggerChip`): under it from its left edge, as a name's menu.
-          placement={triggerChip ? 'bottom start' : 'bottom end'}
+          placement={align === 'start' ? 'bottom start' : 'bottom end'}
           // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`). `w-max`, not
           // `w-auto`: near the window's edge an auto width shrinks to the room between where React
           // Aria first puts it and the edge, then grows once moved – in Safari a menu sliding in and

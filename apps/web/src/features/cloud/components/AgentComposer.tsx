@@ -73,7 +73,6 @@ export function AgentComposer({
       people={[]}
       attach={attach}
       maxLength={MAX_CHAT_MESSAGE}
-      maxHeight={200}
       variant={top ? 'top' : inline ? 'inline' : 'float'}
       focusOnOpen={autoFocus}
       typeInto={typeInto}

@@ -167,7 +167,8 @@ export function RichField({
   placeholder: string;
   readOnly?: boolean;
   maxLength?: number;
-  maxHeight?: number;
+  /** Pixels, or lines (`2lh`). */
+  maxHeight?: number | string;
   /** Where the bar floats: over the field, or under it (a field at a page's top). */
   barSide?: 'top' | 'bottom';
   /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
