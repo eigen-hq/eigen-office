@@ -1,5 +1,5 @@
 import type { Segment } from '@/components/segmented-control';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ValueChoiceProps<T extends string> {
   segments: readonly Pick<Segment<T>, 'value' | 'label' | 'icon' | 'lead'>[];
@@ -10,9 +10,9 @@ interface ValueChoiceProps<T extends string> {
 }
 
 /**
- * Sets a value – a setting, a form's choice (the user, 2026-12-22): shadcn's toggle group as it
- * comes, `outline`, joined. What switches the view, filters or changes folder is
- * `SegmentedControl` (tabs). One is always picked; the arrow keys move the focus, Space or ↵ picks.
+ * Sets a value – a setting, a form's choice (the user, 2026-12-22): shadcn's tabs in their default
+ * look, the picked one white on the grey list. What switches the view, filters or changes folder is
+ * `SegmentedControl` (the line tabs). One is always picked; the arrow keys pick the next.
  */
 export function ValueChoice<T extends string>({
   segments,
@@ -21,24 +21,22 @@ export function ValueChoice<T extends string>({
   label,
 }: ValueChoiceProps<T>) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      variant="outline"
-      spacing={0}
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[value]}
-      onSelectionChange={(keys) => {
-        const next = segments.find((segment) => keys.has(segment.value));
+    <Tabs
+      className="contents"
+      selectedKey={value}
+      onSelectionChange={(key) => {
+        const next = segments.find((segment) => segment.value === key);
         if (next && next.value !== value) onChange(next.value);
       }}
     >
-      {segments.map((segment) => (
-        <ToggleGroupItem key={segment.value} id={segment.value}>
-          {segment.lead ?? (segment.icon && <segment.icon data-icon="inline-start" />)}
-          {segment.label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      <TabsList aria-label={label}>
+        {segments.map((segment) => (
+          <TabsTrigger key={segment.value} id={segment.value}>
+            {segment.lead ?? (segment.icon && <segment.icon data-icon="inline-start" />)}
+            {segment.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }

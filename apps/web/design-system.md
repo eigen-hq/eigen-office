@@ -49,16 +49,15 @@ loud. Buttons, menus, tabs and `select`'s trigger keep shadcn's ring (keyboard o
 of an invalid field stays. Re-adding one of these files with `npx shadcn add` brings the ring back:
 take it out again.
 
-**The picked tab is black** (the user, 2026-12-19, „brutaler“): `tabs`' picked tab is `bg-foreground`
-(inverted in dark) with inverted text on shadcn's grey list. Re-adding `tabs` with `npx shadcn add`
-undoes it.
+**The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
+(default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with
+`npx shadcn add` undoes it.
 
 **Setting a value is not switching the view** (the user, 2026-12-22): settings and choices in forms are
-`ValueChoice` (`components/value-choice.tsx`: shadcn's `toggle-group`, `outline`, `spacing={0}`, one
-always picked; the arrow keys move the focus, Space or ↵ picks), views, filters, folders and sections
-`SegmentedControl` (`tabs`). Still tabs: the page's tools and link bar (`InkPalette`, `WebLinkBar`)
-and the recorder's picture source, whose disabled choices say why on hover (`toggle` takes no hover
-while disabled).
+`ValueChoice` (`components/value-choice.tsx`: shadcn's `tabs`, default look – a toggle group did not
+please), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
+the page's tools and link bar (`InkPalette`, `WebLinkBar`) and the recorder's picture source, whose
+disabled choices say why on hover (`ValueChoice` takes none).
 
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
