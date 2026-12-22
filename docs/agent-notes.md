@@ -2274,6 +2274,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   answering NO (then imapflow returns false) or a missing target folder repeats a batch each
   round; nulling `uid` on any failure would drop mails that only met a passing error from all
   later moves and read marks (checked 2026-11-25, left as is).
+- „Erledigt“ and „Später“ go to the server the same way for both (`services/mail-snooze.ts`,
+  `mail.ts`): where a mail belongs is `folders`, where it lies on the server is `folder`;
+  `placePending` finds the ones that differ, `pushPlaces` moves them at once and again every round
+  until the server took them. An undo before that moves nothing. Read `folder` for the server's
+  place only, never for what the person sees.
 - Older mails (`readOlderMail`, `searchMailOnServer`): a mailbox is read forward from its first
   read (`next`); each folder keeps `sync[folder].oldest`, the lowest UID read (1: none left;
   missing: the lowest UID of its rows here). `POST …/mail/older?account=&folder=` fetches the
