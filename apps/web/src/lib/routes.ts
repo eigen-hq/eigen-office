@@ -27,6 +27,8 @@ export const routes = {
   account: () => '/konto',
   /** "Einstellungen": your colour and the like – kept apart from the account. */
   preferences: () => '/einstellungen',
+  /** Its group „Kalender“: the calendars, all but the mailboxes'. */
+  calendarPreferences: () => '/einstellungen#kalender',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
@@ -98,8 +100,6 @@ export const routes = {
     if (view) query.set(CLOUD_VIEW_PARAM, view);
     return `${place(workspaceId)}/kalender${query.size ? `?${query}` : ''}`;
   },
-  /** „Konten“: the accounts whose calendars stand in the calendar (as Post's „Postfächer“). */
-  cloudCalendarAccounts: (workspaceId: string) => `${place(workspaceId)}/kalender/konten`,
   /** An area's to-dos: the view beside its files – Sender's areas have none, its „Aufgaben“ the tab. */
   cloudAreaTodos: (workspaceId: string, areaId: string) =>
     inSender()
@@ -109,7 +109,9 @@ export const routes = {
   cloudMail: (workspaceId: string) => `${place(workspaceId)}/mail`,
   cloudMailThread: (workspaceId: string, threadId: string) =>
     `${place(workspaceId)}/mail/${threadId}`,
-  cloudMailAccounts: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher`,
+  /** „Postfächer“ in Post's „Einstellungen“ – one of them open beside the list (`?offen=`). */
+  cloudMailAccounts: (workspaceId: string, accountId?: string) =>
+    `${place(workspaceId)}/mail/postfaecher${accountId ? `?offen=${encodeURIComponent(accountId)}` : ''}`,
   /** „Neues Postfach“: the form alone, a page of its own (agent beside it). */
   cloudNewMailbox: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher/neu`,
   /** „Agenten“: the orders the AI works on in the server, and one of them. */

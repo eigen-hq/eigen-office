@@ -1,50 +1,15 @@
 import { MAX_MAILBOX_LABEL, type Calendar, type MailAccount } from '@slider/shared';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import {
-  useAddAccountCalendars,
-  useAddMailboxToCalendars,
   useCalendarConnections,
-  useCalendars,
   useMailAccounts,
   useRemoveAccountCalendars,
   useRenameCalendarConnection,
-  useRenameMailAccount,
 } from '@/lib/api';
-import { desktopBridge } from '@/lib/desktop-bridge';
-import { routes } from '@/lib/routes';
-import { useCloud } from '../../hooks/useCloud';
-import { CalendarFeed } from './CalendarFeed';
-import { Button, LinkButton } from '@/components/ui/button';
-import { Link } from '@/components/ui/link';
-import { Spinner } from '@/components/ui/spinner';
-import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { Badge } from '@/components/ui/badge';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from '@/components/ui/empty';
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-} from '@/components/ui/item';
-import {
-  EnvelopeSimpleIcon,
-  InfoIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { Input } from '@/components/ui/input';
+import { TrashIcon } from '@phosphor-icons/react';
+import { useCalendarPlace } from './useCalendarPlace';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -108,14 +73,19 @@ export function useCalendarAccounts(
 }
 
 /**
- * „Umbenennen“ in place, as a mailbox under „Postfächer“: Enter or leaving saves, Escape cancels;
- * emptied it is called by its address again. A mailbox's name is the one Post shows too.
+ * „Umbenennen“ in place for calendars connected alone, as a mailbox under „Postfächer“: Enter or
+ * leaving saves, Escape cancels; emptied they are called by their address again.
  */
-function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDone: () => void }) {
-  const ui = useCloud();
-  const renameMailbox = useRenameMailAccount(ui.workspace.id);
-  const renameConnection = useRenameCalendarConnection(ui.workspace.id);
-  const [name, setName] = useState(account.name);
+export function ConnectionNameInput({
+  account,
+  onDone,
+}: {
+  account: { id: string; address: string; label: string | null };
+  onDone: () => void;
+}) {
+  const ui = useCalendarPlace();
+  const rename = useRenameCalendarConnection(ui.workspace.id);
+  const [name, setName] = useState(account.label || account.address);
   const ref = useRef<HTMLInputElement>(null);
   // Enter and the blur that follows must not save twice.
   const settled = useRef(false);
@@ -130,8 +100,8 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
   const save = () => {
     if (settled.current) return;
     const trimmed = name.trim();
-    if (trimmed === account.name || (!account.label && !trimmed)) return finish();
-    const rename = account.connection ? renameConnection : renameMailbox;
+    if (trimmed === account.label || (!account.label && (!trimmed || trimmed === account.address)))
+      return finish();
     rename.mutate(
       { id: account.id, label: trimmed === account.address ? '' : trimmed },
       { onError: (error) => ui.notify(error.message, 'danger') },
@@ -164,237 +134,38 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
   );
 }
 
-function AccountMark() {
-  return (
-    <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <EnvelopeSimpleIcon className="size-4 shrink-0" />
-    </span>
-  );
-}
-
-/** How an account is doing, in a line: why it is not read, else what it brings. */
-function stateLine(account: CalendarAccount) {
-  if (account.signedOut)
-    return 'Wird nicht mehr gelesen – mit Passwort als Postfach neu hinzufügen.';
-  const count = account.calendars.length;
-  return [
-    account.label ? account.address : null,
-    count === 1 ? '1 Kalender' : `${count} Kalender`,
-    account.readOnly ? 'Nur zum Ansehen' : null,
-    account.connection ? null : 'Auch Postfach',
-  ]
-    .filter(Boolean)
-    .join(' | ');
-}
-
-/** Where the server keeps it all: said when its calendars are removed here. */
-const KEPT_AT = 'Auf dem Server bleibt alles.';
-
-/**
- * On the calendar's „Einstellungen“: the accounts whose calendars stand in it – how each is doing, renamed, their calendars removed („Entfernen“: a mailbox stays in Post, calendars alone go);
- * below, dimmed, the mailboxes whose calendars were removed – „Verbinden“ brings them back.
- */
-export function CalendarAccounts() {
-  const ui = useCloud();
-  const navigate = useNavigate();
-  const calendars = useCalendars(ui.workspace.id).data;
-  const accounts = useCalendarAccounts(ui.workspace.id, calendars);
-  const mailboxes = useMailAccounts(ui.workspace.id).data;
+/** „Kalender entfernen“: an account's calendars go from here; a mailbox stays in Post. */
+export function RemoveCalendarsDialog({
+  account,
+  onClose,
+}: {
+  /** `connection`: its calendars alone, no mailbox – it goes with them. */
+  account: { id: string; address: string; connection: boolean };
+  onClose: () => void;
+}) {
+  const ui = useCalendarPlace();
   const remove = useRemoveAccountCalendars(ui.workspace.id);
-  const addCalendars = useAddAccountCalendars(ui.workspace.id);
-  const addMailbox = useAddMailboxToCalendars(ui.workspace.id);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<CalendarAccount | null>(null);
-  // An account's menu at the pointer (right click on its row) – the same as its „…“ one.
-  const [menu, setMenu] = useState<{
-    account: CalendarAccount;
-    at: { x: number; y: number };
-  } | null>(null);
-  const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // Calendars alone become a mailbox, with the password kept for its calendars.
-  const canAddMailbox = (account: CalendarAccount) =>
-    account.connection && account.signIn === 'password';
-  const actionsFor = (account: CalendarAccount): MenuAction[] => {
-    const all: (MenuAction | null)[] = [
-      { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => setRenaming(account.id) },
-      account.connection
-        ? canAddMailbox(account)
-          ? {
-              label: 'Postfach hinzufügen',
-              icon: <EnvelopeSimpleIcon />,
-              onSelect: () =>
-                addMailbox.mutate(account.id, {
-                  onSuccess: () => ui.notify(`${account.address} in Post hinzugefügt`),
-                  onError: fail,
-                }),
-            }
-          : null
-        : {
-            label: 'In Post verwalten',
-            icon: <EnvelopeSimpleIcon />,
-            onSelect: () => void navigate(routes.cloudMailAccounts(ui.workspace.id)),
-          },
-      {
-        label: 'Entfernen',
-        icon: <TrashIcon />,
-        tone: 'danger',
-        onSelect: () => setRemoving(account),
-      },
-    ];
-    return all.filter((one): one is MenuAction => one !== null);
-  };
-  if (!accounts || !mailboxes) return null;
-  // Mailboxes whose calendars were removed here: to bring back.
-  // The cell's mailbox brings no calendars here: nothing to bring back.
-  const off = mailboxes.filter((mailbox) => !mailbox.calendars && mailbox.signIn !== 'cell');
-  const turnOn = (mailbox: MailAccount) =>
-    addCalendars.mutate(mailbox.id, {
-      onSuccess: () => ui.notify(`Kalender von ${mailbox.address} verbunden`),
-      onError: fail,
-    });
-  const addMailboxNote = (
-    <>
-      Kalender von iCloud und anderen kommen mit ihrem Postfach –{' '}
-      <Link href={routes.cloudNewMailbox(ui.workspace.id)}>Postfach hinzufügen</Link>
-    </>
-  );
   return (
-    <div className="flex flex-col gap-6">
-      {accounts.length === 0 && off.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle role="heading" aria-level={2}>
-              Noch kein Konto
-            </EmptyTitle>
-            <EmptyDescription>
-              Füge in Post ein Postfach hinzu – seine Kalender kommen mit.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} size="lg">
-              Postfach hinzufügen
-              <PlusIcon data-icon="inline-end" />
-            </LinkButton>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <>
-          <ItemGroup aria-label="Konten">
-            {accounts.map((account) => (
-              <Item
-                key={account.id}
-                role="listitem"
-                size="sm"
-                onContextMenu={(event) => {
-                  if (event.shiftKey || renaming === account.id) return;
-                  event.preventDefault();
-                  setMenu({ account, at: { x: event.clientX, y: event.clientY } });
-                }}
-                className="flex-nowrap"
-              >
-                <ItemMedia>
-                  <AccountMark />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="max-w-full min-w-0">
-                    <span className="truncate">
-                      {renaming === account.id ? (
-                        <AccountNameInput account={account} onDone={() => setRenaming(null)} />
-                      ) : (
-                        account.name
-                      )}
-                    </span>
-                    {account.signedOut ? (
-                      <Badge variant="outline">Nicht verbunden</Badge>
-                    ) : account.readOnly ? (
-                      <Badge variant="secondary">Nur ansehen</Badge>
-                    ) : null}
-                  </ItemTitle>
-                  <ItemDescription className="line-clamp-none truncate" title={stateLine(account)}>
-                    {stateLine(account)}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ActionMenu
-                    label={`Aktionen für ${account.name}`}
-                    actions={actionsFor(account)}
-                  />
-                </ItemActions>
-              </Item>
-            ))}
-            {off.map((mailbox) => (
-              <Item key={mailbox.id} role="listitem" size="sm" className="flex-nowrap">
-                <ItemMedia>
-                  <AccountMark />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="max-w-full min-w-0">
-                    <span className="truncate">{mailbox.label || mailbox.address}</span>
-                  </ItemTitle>
-                  <ItemDescription className="line-clamp-none truncate">
-                    {[
-                      mailbox.label ? mailbox.address : null,
-                      'Kalender nicht verbunden',
-                      'Auch Postfach',
-                    ]
-                      .filter(Boolean)
-                      .join(' | ')}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    isPending={addCalendars.isPending && addCalendars.variables === mailbox.id}
-                    onPress={() => turnOn(mailbox)}
-                  >
-                    {addCalendars.isPending && addCalendars.variables === mailbox.id && (
-                      <Spinner data-icon="inline-start" />
-                    )}
-                    Verbinden
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
-          <p className="flex items-start gap-2 px-2.5 text-sm text-muted-foreground">
-            <InfoIcon className="size-4 shrink-0 mt-0.5" />
-            <span>{addMailboxNote}</span>
-          </p>
-        </>
-      )}
-      {/* The desktop app's server is this computer's: no calendar app elsewhere reaches it. */}
-      {!desktopBridge() && <CalendarFeed />}
-      {menu && (
-        <ActionContextMenu
-          label={`Aktionen für ${menu.account.name}`}
-          at={menu.at}
-          onClose={() => setMenu(null)}
-          actions={actionsFor(menu.account)}
-        />
-      )}
-      {removing && (
-        <ConfirmDialog
-          onClose={() => setRemoving(null)}
-          title={`Kalender von ${removing.address} entfernen?`}
-          description={
-            removing.connection
-              ? `Seine Kalender verschwinden hier. ${KEPT_AT}`
-              : `Seine Kalender verschwinden hier, das Postfach bleibt in Post. ${KEPT_AT}`
-          }
-          confirmLabel="Entfernen"
-          confirmIcon={TrashIcon}
-          pending={remove.isPending}
-          onConfirm={() =>
-            remove.mutate(removing.id, {
-              onSuccess: () => {
-                ui.notify(`Kalender von ${removing.address} entfernt`);
-                setRemoving(null);
-              },
-              onError: fail,
-            })
-          }
-        />
-      )}
-    </div>
+    <ConfirmDialog
+      onClose={onClose}
+      title={`Kalender von ${account.address} entfernen?`}
+      description={
+        account.connection
+          ? 'Seine Kalender verschwinden hier. Auf dem Server bleibt alles.'
+          : 'Seine Kalender verschwinden hier, das Postfach bleibt in Post. Auf dem Server bleibt alles.'
+      }
+      confirmLabel="Entfernen"
+      confirmIcon={TrashIcon}
+      pending={remove.isPending}
+      onConfirm={() =>
+        remove.mutate(account.id, {
+          onSuccess: () => {
+            ui.notify(`Kalender von ${account.address} entfernt`);
+            onClose();
+          },
+          onError: (error) => ui.notify(error.message, 'danger'),
+        })
+      }
+    />
   );
 }

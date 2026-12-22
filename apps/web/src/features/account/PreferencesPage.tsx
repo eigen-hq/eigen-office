@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import { SettingSearch } from '@/components/setting-rows';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { GearSixIcon } from '@phosphor-icons/react';
@@ -17,6 +18,12 @@ import { PREFERENCE_GROUPS } from './preference-groups';
  */
 export function Component() {
   const [query, setQuery] = useState('');
+  const { hash } = useLocation();
+  // `#kalender` and the like: React Router doesn't scroll to anchors by itself.
+  useEffect(() => {
+    const group = PREFERENCE_GROUPS.find(({ id }) => `#${id}` === hash);
+    if (group) document.getElementById(group.id)?.scrollIntoView();
+  }, [hash]);
   return (
     // Around the layout: its side nav lists only the groups with a hit.
     <SettingSearch query={query}>

@@ -13,6 +13,7 @@ export const PREFERENCE_GROUPS = [
   // Cloud's app only: where each app's pages open.
   ...(canPlaceApps() ? [{ id: 'apps', title: 'Apps', icon: SETTING_ICONS.apps }] : []),
   { id: 'dateien', title: 'Dateien', icon: SETTING_ICONS.dateien },
+  { id: 'kalender', title: 'Kalender', icon: SETTING_ICONS.kalender },
   { id: 'mail', title: 'Post', icon: SETTING_ICONS.mail },
   { id: 'version', title: 'Version', icon: SETTING_ICONS.version },
 ];

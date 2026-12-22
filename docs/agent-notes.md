@@ -2642,7 +2642,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   (`CalendarToolbar`, as `TodoToolbar`): the views as tabs (signs alone below 920 px of row – an
   event beside, a phone), on the right the days shown (a click: the small month, dots where
   something is), „Heute“, ‹ ›, and `CalendarFilter` – which calendars/„Aufgaben“ show, per browser
-  (`slider.calendar.hidden:<ws>`), then „Neuer Termin“ (the day open beside, else the one one is on). The gear at the top right leads to „Einstellungen“. Gone since
+  (`slider.calendar.hidden:<ws>`), then „Neuer Termin“ (the day open beside, else the one one is on). The gear at the top right is a
+  menu (2026-12-22): „Einstellungen“ (→ `/einstellungen#kalender`), on a mailbox's calendars
+  „Postfach verwalten“ instead, on „Alle“ also „Bild“ – one of three (`CALENDAR_COVERS`), kept per
+  browser (`slider.calendar.cover`). Gone since
   2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right
   (`CalendarAside`, `AsideAgent`); its `POST /workspaces/:id/calendar-overview`
   (`services/calendar/overview.ts`) still stands, no page asks it. An event opens in the side panel (`?termin=<id>`, `neu` with
@@ -2674,7 +2677,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   provider where `remote_rights.rename` lets (user's call: at the source where it can, only else here) (and clears `local_name`), else – or refused there
   after all – stays here; colours
   (palette accents or `#rrggbb`) are always here alone. So every own mail calendar has
-  `canManage`. The list on „Einstellungen“ (`CalendarList`) offers its „…“ on right click too: „Umbenennen“ in
+  `canManage`. The list under „Einstellungen“ (`CalendarList`) offers its „…“ on right click too: „Umbenennen“ in
   place, „Farbe …“ (`AreaColorPicker` in a dialog, as a folder's) for private sub-calendars and
   mail calendars only – an area's sub-calendars stay renamable but uncoloured in the UI (the API
   and the AI's `update_calendar` still colour them). The list and the panel's `CalendarPicker`
@@ -2729,17 +2732,18 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   logos); `GET /workspaces/:id/calendar-connections` lists it; renamed by
   `PATCH /mail/accounts/:id` with `label` alone. `GET /me/mail-accounts` lists every workspace's
   rows with their uses for „Verknüpfte Konten“.
-- „Einstellungen“ (`/dateien/kalender/konten`, the gear at the calendar's top right; since 2026-12-22,
-  before „Konten“): all calendars with their „…“ and „+“ (`CalendarList`), below them the accounts
-  (`CalendarAccounts.tsx`): every account with calendars – mailboxes with calendars, calendars
-  alone – state („Nicht verbunden“: an old Microsoft/Google one), „Auch Postfach“ in its line,
-  „Umbenennen“ (the mailbox's `label`, shared with Post), „Postfach hinzufügen“ (calendars alone),
-  „In Post verwalten“, „Entfernen“ (its calendars; the mailbox stays). Below, dimmed, mailboxes
-  whose calendars are off with „Verbinden“. Post › Postfächer mirrors it: „Auch Kalender“,
-  „Kalender verwalten“, „Entfernen“ (the mailbox; calendars stay), calendars alone dimmed with
-  „Verbinden“. „Entfernen“ everywhere here: the link goes, the account at the provider stays.
+- The calendar's settings (the user, 2026-12-22: „in die allgemeinen settings“, a mailbox's „in
+  Postfach einstellungen“; before a page of its own, `/dateien/kalender/konten`, which leads there):
+  `/einstellungen` › „Kalender“ (`CalendarPreferences`, also in the side panel) has the areas'
+  calendars, one's own, „Aufgaben“ (`CalendarList`) and „Kalender abonnieren“. It stands outside
+  `CloudProvider`, so these parts take `useCalendarPlace()`, never `useCloud()`. A mailbox's
+  calendars are at the mailbox: Post › Einstellungen › Postfächer › its details, row „Kalender“
+  (`AccountCalendars`: boxes, „…“, „Neuer Kalender“, „Verbinden“ when off), „Kalender entfernen“ in
+  its menu. Calendars without their mailbox (`calendar_only`) stand dimmed under the mailboxes,
+  open the same way (`ConnectionDetails`), „Verbinden“ adds the mailbox (password ones only).
+  „Entfernen“ everywhere here: the link goes, the account at the provider stays.
   `/konto` „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
-  one row per address with its uses, the menu leads to Post/Kalender of each workspace.
+  one row per address with its uses, the menu leads to the mailbox in Post of each workspace.
   `CalendarList` and the filter only group (`useCalendarGroups`): an account's
   calendars under its `label` or address (`useCalendarAccounts` – no group until mail accounts and
   connections loaded, never a made-up name).

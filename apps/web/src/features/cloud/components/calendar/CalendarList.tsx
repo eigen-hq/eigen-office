@@ -12,17 +12,25 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
+import {
+  useAddAccountCalendars,
+  useCalendars,
+  useCreateCalendar,
+  useDeleteCalendar,
+  useKept,
+  useUpdateCalendar,
+} from '@/lib/api';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import { useCloud } from '../../hooks/useCloud';
 import { AreaColorPicker } from '../AreaColorPicker';
-import { useCalendarAccounts, type CalendarAccount } from './CalendarAccounts';
+import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf, TODOS } from './entries';
+import { useCalendarPlace } from './useCalendarPlace';
 import { WORKSPACE_SOURCE } from './sources';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import {
@@ -113,7 +121,7 @@ const flat = (nodes: readonly Node[]): Calendar[] =>
  * to-dos (`todos`).
  */
 export function useCalendarGroups(calendars: readonly Calendar[], source: string | null = null) {
-  const ui = useCloud();
+  const ui = useCalendarPlace();
   const areas = ui.home?.areas ?? [];
   const areaIndex = (areaId: string) => areas.findIndex((area) => area.id === areaId);
   const areaParent = (areaId: string) => areas.find((area) => area.id === areaId)?.parentId ?? null;
@@ -142,13 +150,12 @@ export function useCalendarGroups(calendars: readonly Calendar[], source: string
 }
 
 /**
- * The calendars one sees, under the calendar's „Einstellungen“: the workspace's areas, one's
- * private ones, each account's under its name, the to-dos – each shown or hidden with its box (as
- * in the page's filter), one under the other (none under another: the user, 2026-11-26). A new one
- * is typed in place: an area's by the area's „+“, one's own by „Meine Kalender“'s, an account's by
- * the account's. A calendar's „…“ or a right click on it renames it in place, colours it (not an
- * area's: the area's colour; not one's private one: one's own) and deletes it. The accounts
- * themselves – renamed, their calendars removed – stand under it (`CalendarAccounts`).
+ * The workspace's calendars and one's own, under „Einstellungen“ › „Kalender“, and the to-dos – each
+ * shown or hidden with its box (as in the page's filter), one under the other (none under another:
+ * the user, 2026-11-26). A new one is typed in place: an area's by the area's „+“, one's own by
+ * „Meine Kalender“'s. A calendar's „…“ or a right click on it renames it in place, colours it (not
+ * an area's: the area's colour; not one's private one: one's own) and deletes it. A mailbox's stand
+ * at the mailbox (`AccountCalendars`).
  */
 export function CalendarList({
   calendars,
@@ -159,8 +166,8 @@ export function CalendarList({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCloud();
-  const { shared, mine, accounts } = useCalendarGroups(calendars);
+  const ui = useCalendarPlace();
+  const { shared, mine } = useCalendarGroups(calendars);
   return (
     <section aria-label="Kalender" className="flex flex-col gap-10">
       <Group title={ui.workspace.name}>
@@ -169,9 +176,6 @@ export function CalendarList({
         ))}
       </Group>
       <MineGroup nodes={mine} hidden={hidden} onToggle={onToggle} />
-      {accounts.map((account) => (
-        <AccountGroup key={account.id} account={account} hidden={hidden} onToggle={onToggle} />
-      ))}
       <Group title="Weiteres">
         <Check
           label="Aufgaben"
@@ -195,7 +199,7 @@ function MineGroup({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCloud();
+  const ui = useCalendarPlace();
   const create = useCreateCalendar(ui.workspace.id);
   const [adding, setAdding] = useState(false);
   const own = nodes.find((node) => !node.calendar.parentId)?.calendar;
@@ -239,63 +243,75 @@ function MineGroup({
 }
 
 /**
- * An account's calendars under its name: a new one made in it with its „+“ (typed in place, as a
- * sub-calendar). How the account is doing says its row under the calendars (`CalendarAccounts`).
+ * An account's calendars where the account is kept, in Post's „Postfächer“ (the user, 2026-12-22):
+ * its calendars with their boxes and menus, as the others under „Einstellungen“, „Neuer Kalender“
+ * typed in place where its provider lets one; its calendars off, „Verbinden“ brings them back.
  */
-function AccountGroup({
-  account,
-  hidden,
-  onToggle,
-}: {
-  account: CalendarAccount;
-  hidden: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-}) {
-  const ui = useCloud();
+export function AccountCalendars({ accountId, off }: { accountId: string; off: boolean }) {
+  const ui = useCalendarPlace();
+  const calendars = useCalendars(ui.workspace.id).data;
+  const connect = useAddAccountCalendars(ui.workspace.id);
   const create = useCreateCalendar(ui.workspace.id);
+  const { hidden, toggle } = useHiddenCalendars(ui.workspace.id);
   const [adding, setAdding] = useState(false);
-  const canAdd = account.calendars.some((each) => each.canAddCalendar);
+  const fail = (error: Error) => ui.notify(error.message, 'danger');
+  if (off)
+    return (
+      <Button
+        variant="outline"
+        isPending={connect.isPending}
+        onPress={() => connect.mutate(accountId, { onError: fail })}
+      >
+        {connect.isPending && <Spinner data-icon="inline-start" />}
+        Verbinden
+      </Button>
+    );
+  if (!calendars) return null;
+  const own = calendars.filter((each) => each.mailAccountId === accountId);
   return (
-    <Group
-      title={account.name}
-      action={
-        canAdd && (
-          <Button
-            aria-label={`Neuer Kalender in ${account.name}`}
-            size="icon-xs"
-            onPress={() => setAdding(true)}
-            variant="ghost"
-            title={`Neuer Kalender in ${account.name}`}
-          >
-            <PlusIcon />
-          </Button>
-        )
-      }
-    >
-      {account.calendars.map((calendar) => (
-        <Row
-          key={calendar.id}
-          node={{ calendar, children: [] }}
-          hidden={hidden}
-          onToggle={onToggle}
-        />
-      ))}
-      {adding && (
-        <NameField
-          initial=""
-          label="Neuer Kalender"
-          onDone={(name) => {
-            setAdding(false);
-            if (name) {
-              create.mutate(
-                { mailAccountId: account.id, name },
-                { onError: (error: Error) => ui.notify(error.message, 'danger') },
-              );
-            }
-          }}
-        />
+    <div className="flex flex-col items-start gap-1">
+      {own.length === 0 ? (
+        <span
+          className={cn('flex h-8 items-center text-sm text-muted-foreground', PLAIN_ROW_INSET)}
+        >
+          Keine
+        </span>
+      ) : (
+        <ul className={cn(pageRowsClass, 'w-full')}>
+          {own.map((calendar) => (
+            <Row
+              key={calendar.id}
+              node={{ calendar, children: [] }}
+              hidden={hidden}
+              onToggle={toggle}
+            />
+          ))}
+          {adding && (
+            <NameField
+              initial=""
+              label="Neuer Kalender"
+              onDone={(name) => {
+                setAdding(false);
+                if (name) create.mutate({ mailAccountId: accountId, name }, { onError: fail });
+              }}
+            />
+          )}
+        </ul>
       )}
-    </Group>
+      {own.some((each) => each.signInToChange) && (
+        <span
+          className={cn('flex h-8 items-center text-sm text-muted-foreground', PLAIN_ROW_INSET)}
+        >
+          Nur zum Ansehen
+        </span>
+      )}
+      {!adding && own.some((each) => each.canAddCalendar) && (
+        <Button variant="ghost" onPress={() => setAdding(true)}>
+          <PlusIcon data-icon="inline-start" />
+          Neuer Kalender
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -385,7 +401,7 @@ function Row({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCloud();
+  const ui = useCalendarPlace();
   const create = useCreateCalendar(ui.workspace.id);
   const update = useUpdateCalendar(ui.workspace.id);
   const remove = useDeleteCalendar(ui.workspace.id);

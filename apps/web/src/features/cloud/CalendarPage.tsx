@@ -1,6 +1,6 @@
 import type { Calendar, Todo } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useCalendarPage, useCalendars, useTodos } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_DAY_PARAM, CLOUD_VIEW_PARAM, routes } from '@/lib/routes';
@@ -30,15 +30,15 @@ import { useShownEvent, type NewEvent } from './components/calendar/EventPanel';
 import { useZoomGestures, ZOOM_CHAIN, zoomLevel } from './components/calendar/zoom';
 import { useBusyDays } from './components/calendar/useBusyDays';
 import { CalendarSourceTabs } from './components/calendar/CalendarSourceTabs';
-import { hiddenIn, useCalendarSource } from './components/calendar/sources';
+import { hiddenIn, useCalendarSource, WORKSPACE_SOURCE } from './components/calendar/sources';
 import { useSourceCover } from './components/calendar/useSourceCover';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
-import { LinkButton } from '@/components/ui/button';
+import { ActionMenu } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
-import { GearSixIcon } from '@phosphor-icons/react';
+import { GearSixIcon, MailboxIcon } from '@phosphor-icons/react';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -75,7 +75,8 @@ export function Component() {
   const shownHidden = hiddenIn(hidden, calendars.data, source);
   const shownEvent = useShownEvent();
   const busy = useBusyDays(workspaceId, anchor, true, source);
-  const cover = useSourceCover(source);
+  const { cover, coverActions } = useSourceCover(source);
+  const leave = useNavigate();
   /** The day gone to while the page still shows the one before (the router's transition). */
   const going = useRef<Date | null>(null);
   useEffect(() => {
@@ -193,17 +194,29 @@ export function Component() {
       title={<CalendarSourceTabs calendars={calendars.data} source={source} />}
       cover={cover}
       crumbs={[{ label: 'Kalender' }]}
-      // As Post's: the calendars themselves and the accounts they come from.
+      // One menu, as Post's: the calendars under „Einstellungen“, a mailbox's at the mailbox (the
+      // user, 2026-12-22), the picture over the head.
       actions={
-        <LinkButton
-          href={routes.cloudCalendarAccounts(workspaceId)}
-          variant="ghost"
-          size="icon"
-          aria-label="Einstellungen"
-          title="Einstellungen"
-        >
-          <GearSixIcon />
-        </LinkButton>
+        <ActionMenu
+          label="Einstellungen"
+          triggerIcon={GearSixIcon}
+          actions={[
+            source && source !== WORKSPACE_SOURCE
+              ? {
+                  label: 'Postfach verwalten',
+                  icon: <MailboxIcon />,
+                  onSelect: () => void leave(routes.cloudMailAccounts(workspaceId, source)),
+                }
+              : {
+                  label: 'Einstellungen',
+                  icon: <GearSixIcon />,
+                  onSelect: () => void leave(routes.calendarPreferences()),
+                },
+            ...coverActions.map((action, index) =>
+              index === 0 ? { ...action, divider: true } : action,
+            ),
+          ]}
+        />
       }
       toolbar={
         <CalendarToolbar

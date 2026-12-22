@@ -17,6 +17,7 @@ import {
   mailServersToCheck,
   MAX_MAILBOX_LABEL,
   PRODUCT_NAME,
+  type CalendarConnection,
   type MailAccount,
   type MailAccountInput,
   type MailCheckFailure,
@@ -39,7 +40,6 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatRelativeTime } from '@/lib/format';
-import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
@@ -54,7 +54,13 @@ import { MailRules } from './MailRules';
 import { SettingsSplit } from './SettingsSplit';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
-import { CoverPicture } from '@/features/cloud';
+import { routes } from '@/lib/routes';
+import {
+  AccountCalendars,
+  ConnectionNameInput,
+  CoverPicture,
+  RemoveCalendarsDialog,
+} from '@/features/cloud';
 import { openRowClass } from '@/lib/selection-classes';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -870,14 +876,12 @@ function DetailValue({ muted = false, children }: { muted?: boolean; children: R
  */
 function MailboxBody({
   account,
-  calendars,
   editing,
   formId,
   update,
   onDone,
 }: {
   account: MailAccount;
-  calendars: boolean;
   editing: boolean;
   formId: string;
   update: ReturnType<typeof useUpdateMailAccount>;
@@ -1183,13 +1187,81 @@ function MailboxBody({
             </span>
           </DetailValue>
         </DetailRow>
-        {account.signIn !== 'cell' && (
-          <DetailRow label="Kalender">
-            <DetailValue>{calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}</DetailValue>
-          </DetailRow>
-        )}
       </dl>
     </form>
+  );
+}
+
+/** An account's calendars among its details – its own part, outside the form: each change counts at once. */
+function CalendarsPart({ accountId, off = false }: { accountId: string; off?: boolean }) {
+  return (
+    <dl className={cn('@container', DETAIL_ROWS)}>
+      <DetailRow label="Kalender">
+        <AccountCalendars accountId={accountId} off={off} />
+      </DetailRow>
+    </dl>
+  );
+}
+
+/**
+ * Calendars connected without their mailbox, opened beside the list as a mailbox is: their name,
+ * the calendars, „Entfernen“.
+ */
+function ConnectionDetails({
+  connection,
+  renaming,
+  onRename,
+  onRemove,
+  onClose,
+}: {
+  connection: CalendarConnection;
+  renaming: boolean;
+  onRename: (renaming: boolean) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const label = connection.label || connection.address;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 items-center gap-3">
+        <Avatar className={SQUARE_AVATAR}>
+          <AvatarFallback>{initialsOf(label)}</AvatarFallback>
+        </Avatar>
+        {renaming ? (
+          <div className="flex min-w-0 flex-1">
+            <ConnectionNameInput
+              account={{ ...connection, id: connection.accountId }}
+              onDone={() => onRename(false)}
+            />
+          </div>
+        ) : (
+          <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+            <span className="truncate">{label}</span>
+            <Badge variant="outline">
+              {connection.signedOut ? 'Nicht verbunden' : 'Nur Kalender'}
+            </Badge>
+          </h2>
+        )}
+        <ActionMenu
+          label={`Aktionen für ${label}`}
+          actions={[
+            { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => onRename(true) },
+            {
+              label: 'Kalender entfernen',
+              icon: <TrashIcon />,
+              tone: 'danger' as const,
+              onSelect: onRemove,
+            },
+          ]}
+        />
+        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+          <XIcon />
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <CalendarsPart accountId={connection.accountId} />
+      </div>
+    </div>
   );
 }
 
@@ -1203,18 +1275,20 @@ function MailboxDetails({
   label,
   calendars,
   onClose,
+  onRemoveCalendars,
   onDelete,
 }: {
   account: MailAccount;
   label: string;
+  /** It has some in the calendar: they can be taken out again. */
   calendars: boolean;
   onClose: () => void;
+  onRemoveCalendars: () => void;
   onDelete: () => void;
 }) {
   const ui = useSender();
   const sync = useSyncMailAccount(ui.workspace.id);
   const update = useUpdateMailAccount(ui.workspace.id);
-  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const formId = useId();
   const fail = (error: Error) => ui.notify(error.message, 'danger');
@@ -1300,11 +1374,15 @@ function MailboxDetails({
           <ActionMenu
             label={`Aktionen für ${label}`}
             actions={[
-              {
-                label: 'Kalender verwalten',
-                icon: <CalendarBlankIcon />,
-                onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
-              },
+              ...(calendars
+                ? [
+                    {
+                      label: 'Kalender entfernen',
+                      icon: <CalendarBlankIcon />,
+                      onSelect: onRemoveCalendars,
+                    },
+                  ]
+                : []),
               {
                 label: 'Entfernen',
                 icon: <TrashIcon />,
@@ -1344,12 +1422,18 @@ function MailboxDetails({
             // Changing starts from what it is now, each time.
             key={editing ? 'changing' : 'view'}
             account={account}
-            calendars={calendars}
             editing={editing}
             formId={formId}
             update={update}
             onDone={() => setEditing(false)}
           />
+          {/* The firm's mailbox brings no calendars. */}
+          {account.signIn !== 'cell' && (
+            <>
+              <Separator />
+              <CalendarsPart accountId={account.id} off={!account.calendars} />
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -1359,9 +1443,9 @@ function MailboxDetails({
 /**
  * „Postfächer“: one's mailboxes in this workspace as the mail list – a row each, two lines high
  * (the user, 2026-12-20); one opened, its details in the right half (`MailboxDetails`). Changed
- * or removed here (on the server everything stays; its calendars stay in the calendar). Below,
- * dimmed, calendars connected without their mailbox – „Verbinden“ adds it. A new one is added on
- * its own page.
+ * or removed here (on the server everything stays; its calendars stay in the calendar), its calendars
+ * with it (the user, 2026-12-22). Below, dimmed, calendars connected without their mailbox – opened
+ * as a mailbox is, „Verbinden“ adds it. A new one is added on its own page.
  */
 export function MailAccounts() {
   const ui = useSender();
@@ -1387,6 +1471,10 @@ export function MailAccounts() {
   const [params, setParams] = useSearchParams();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MailAccount | null>(null);
+  /** Whose calendars go, once asked. */
+  const [dropping, setDropping] = useState<
+    ComponentProps<typeof RemoveCalendarsDialog>['account'] | null
+  >(null);
   const openId = params.get(OPEN_PARAM);
   const setOpen = (id: string | null) =>
     setParams(
@@ -1431,7 +1519,7 @@ export function MailAccounts() {
           {
             label: 'Kalender verwalten',
             icon: <CalendarBlankIcon />,
-            onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
+            onSelect: () => setOpen(account.id),
           },
           {
             label: 'Entfernen',
@@ -1448,8 +1536,7 @@ export function MailAccounts() {
   const list = accounts.data;
   const labels = mailboxLabels(list);
   const open = list.find((each) => each.id === openId) ?? null;
-  // Calendars alone whose mailbox can be added here: by its password.
-  const mailboxless = connections.filter((one) => one.signIn === 'password');
+  const openConnection = connections.find((each) => each.accountId === openId) ?? null;
   const addMailboxOf = (connection: (typeof connections)[number]) =>
     addMailbox.mutate(connection.accountId, {
       onSuccess: () => ui.notify(`${connection.address} hinzugefügt`),
@@ -1461,7 +1548,7 @@ export function MailAccounts() {
         listClassName="gap-6"
         list={
           <>
-            {list.length === 0 && mailboxless.length === 0 ? (
+            {list.length === 0 && connections.length === 0 ? (
               <Empty>
                 <EmptyHeader>
                   <EmptyTitle role="heading" aria-level={2}>
@@ -1525,7 +1612,7 @@ export function MailAccounts() {
                       );
                     })}
                   </GridList>
-                  {mailboxless.map((connection) => (
+                  {connections.map((connection) => (
                     <div
                       key={connection.accountId}
                       className={cn('flex h-12 items-center gap-3', PAGE_ROW_INSET)}
@@ -1549,17 +1636,29 @@ export function MailAccounts() {
                             .join(' | ')}
                         </span>
                       </div>
+                      {/* Its mailbox can be added here by its password alone. */}
+                      {connection.signIn === 'password' && (
+                        <Button
+                          variant="outline"
+                          isPending={
+                            addMailbox.isPending && addMailbox.variables === connection.accountId
+                          }
+                          onPress={() => addMailboxOf(connection)}
+                        >
+                          {addMailbox.isPending &&
+                            addMailbox.variables === connection.accountId && (
+                              <Spinner data-icon="inline-start" />
+                            )}
+                          Verbinden
+                        </Button>
+                      )}
                       <Button
-                        variant="outline"
-                        isPending={
-                          addMailbox.isPending && addMailbox.variables === connection.accountId
-                        }
-                        onPress={() => addMailboxOf(connection)}
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Kalender von ${connection.label || connection.address} verwalten`}
+                        onPress={() => setOpen(connection.accountId)}
                       >
-                        {addMailbox.isPending && addMailbox.variables === connection.accountId && (
-                          <Spinner data-icon="inline-start" />
-                        )}
-                        Verbinden
+                        <CalendarBlankIcon />
                       </Button>
                     </div>
                   ))}
@@ -1570,18 +1669,39 @@ export function MailAccounts() {
           </>
         }
         detail={
-          open && (
+          open ? (
             <MailboxDetails
               key={open.id}
               account={open}
               label={labels.get(open.id) ?? open.address}
               calendars={hasCalendars(open)}
               onClose={() => setOpen(null)}
+              onRemoveCalendars={() =>
+                setDropping({ id: open.id, address: open.address, connection: false })
+              }
               onDelete={() => setDeleting(open)}
             />
+          ) : (
+            openConnection && (
+              <ConnectionDetails
+                key={openConnection.accountId}
+                connection={openConnection}
+                renaming={renaming === openConnection.accountId}
+                onRename={(on) => setRenaming(on ? openConnection.accountId : null)}
+                onRemove={() =>
+                  setDropping({
+                    id: openConnection.accountId,
+                    address: openConnection.address,
+                    connection: true,
+                  })
+                }
+                onClose={() => setOpen(null)}
+              />
+            )
           )
         }
       />
+      {dropping && <RemoveCalendarsDialog account={dropping} onClose={() => setDropping(null)} />}
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}

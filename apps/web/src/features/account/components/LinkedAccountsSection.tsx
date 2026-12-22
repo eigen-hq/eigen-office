@@ -5,13 +5,12 @@ import { routes } from '@/lib/routes';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
-import { CalendarBlankIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
- * Each use is added and removed where it lives: the mailbox in Post › Postfächer, the calendars in
- * Kalender › Einstellungen – the menu leads there.
+ * Both are kept at the mailbox, in Post › Postfächer – the menu leads there.
  */
 
 interface Linked {
@@ -60,20 +59,13 @@ export function LinkedAccountsSection() {
   const actionsFor = (row: Linked): MenuAction[] => {
     const where = (mailbox: LinkedMailAccount) =>
       severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
-    return [
-      ...row.mailboxes.map((mailbox) => ({
-        key: `post-${mailbox.accountId}`,
-        label: `In Post verwalten${where(mailbox)}`,
-        icon: <EnvelopeSimpleIcon />,
-        onSelect: () => void navigate(routes.cloudMailAccounts(mailbox.workspaceId)),
-      })),
-      ...row.mailboxes.map((mailbox) => ({
-        key: `calendar-${mailbox.accountId}`,
-        label: `Im Kalender verwalten${where(mailbox)}`,
-        icon: <CalendarBlankIcon />,
-        onSelect: () => void navigate(routes.cloudCalendarAccounts(mailbox.workspaceId)),
-      })),
-    ];
+    return row.mailboxes.map((mailbox) => ({
+      key: mailbox.accountId,
+      label: `In Post verwalten${where(mailbox)}`,
+      icon: <EnvelopeSimpleIcon />,
+      onSelect: () =>
+        void navigate(routes.cloudMailAccounts(mailbox.workspaceId, mailbox.accountId)),
+    }));
   };
   return (
     <SettingGroup id="konten" title="Verknüpfte Konten">
