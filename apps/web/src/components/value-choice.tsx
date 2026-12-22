@@ -10,9 +10,10 @@ interface ValueChoiceProps<T extends string> {
 }
 
 /**
- * Sets a value – a setting, a form's choice (the user, 2026-12-22): shadcn's tabs in their default
- * look, the picked one white on the grey list. What switches the view, filters or changes folder is
- * `SegmentedControl` (the line tabs). One is always picked; the arrow keys pick the next.
+ * Sets a value – a setting, a form's choice (the user, 2026-12-22): shadcn's tabs looking like
+ * its buttons, the picked one filled, the others only text (`button`, `ui/tabs.tsx`). What switches
+ * the view, filters or changes folder is `SegmentedControl` (the line tabs). One is always picked;
+ * the arrow keys pick the next.
  */
 export function ValueChoice<T extends string>({
   segments,
@@ -29,7 +30,7 @@ export function ValueChoice<T extends string>({
         if (next && next.value !== value) onChange(next.value);
       }}
     >
-      <TabsList aria-label={label}>
+      <TabsList variant="button" aria-label={label}>
         {segments.map((segment) => (
           <TabsTrigger key={segment.value} id={segment.value}>
             {segment.lead ?? (segment.icon && <segment.icon data-icon="inline-start" />)}

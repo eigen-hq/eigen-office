@@ -54,11 +54,12 @@ take it out again.
 
 **The picked tab's mark glides** (the user, 2026-12-19): `tabs` looks as shadcn ships it, only its ground
 (default) and underline (line) are React Aria's `SelectionIndicator`. Re-adding `tabs` with
-`npx shadcn add` undoes it.
+`npx shadcn add` undoes it, and takes our third variant out (`button`, below).
 
 **Setting a value is not switching the view** (the user, 2026-12-22): settings and choices in forms are
-`ValueChoice` (`components/value-choice.tsx`: shadcn's `tabs`, default look – a toggle group did not
-please), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
+`ValueChoice` (`components/value-choice.tsx`: `tabs`, variant `button` of ours: the picked one
+filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
+default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
 the page's tools and link bar (`InkPalette`, `WebLinkBar`) and the recorder's picture source, whose
 disabled choices say why on hover (`ValueChoice` takes none).
 
