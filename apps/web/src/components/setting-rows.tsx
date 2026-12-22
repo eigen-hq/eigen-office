@@ -3,7 +3,7 @@ import { searchFold } from '@slider/shared';
 import { Fold } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -11,22 +11,18 @@ import {
   CaretRightIcon,
   ChartBarIcon,
   DotsSixIcon,
-  DownloadSimpleIcon,
   EnvelopeSimpleIcon,
   FoldersIcon,
   GearSixIcon,
   InfoIcon,
-  KeyIcon,
   MailboxIcon,
   PaletteIcon,
-  PersonSimpleTaiChiIcon,
   PhoneIcon,
   SignInIcon,
   SmileyIcon,
   SparkleIcon,
   UserGearIcon,
   UserIcon,
-  UsersFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { pageRowClass } from '@/lib/page-row';
@@ -39,7 +35,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Each group's icon at its name and where the groups are listed (`SectionTabs`).
- * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“, „Agenten“ …).
+ * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“ …).
  */
 export const SETTING_ICONS = {
   // „Einstellungen“
@@ -54,16 +50,12 @@ export const SETTING_ICONS = {
   profil: UserIcon,
   anmeldung: SignInIcon,
   konten: EnvelopeSimpleIcon,
-  daten: DownloadSimpleIcon,
   // The workspace's
-  nutzung: ChartBarIcon,
   allgemein: GearSixIcon,
-  bereiche: UsersFourIcon,
-  agenten: PersonSimpleTaiChiIcon,
   ki: SparkleIcon,
   emoji: SmileyIcon,
   mitglieder: UserGearIcon,
-  rollen: KeyIcon,
+  nutzung: ChartBarIcon,
 } as const satisfies Record<string, PhosphorIcon>;
 
 /** What the settings are searched for, folded (`searchFold`); empty: all of them show. */
@@ -176,8 +168,8 @@ export function SettingRow({
     <Field
       data-setting-row=""
       orientation="horizontal"
-      // Pictures to pick from are three rows high: the name in the first.
-      className="min-h-8 flex-wrap gap-x-4 gap-y-1 has-data-[slot=picture-group]:items-start"
+      // Pictures to pick from are three rows high, one's own two: the name in the first.
+      className="min-h-8 flex-wrap gap-x-4 gap-y-1 has-data-setting-picture:items-start has-data-[slot=picture-group]:items-start"
     >
       <div className="flex min-w-0 flex-auto items-center gap-1">
         {controlId ? (
@@ -225,7 +217,25 @@ function SettingInfo({ id, children }: { id?: string | undefined; children: stri
   );
 }
 
-/** A row of words under a group's title. */
-export function SettingHint({ children }: { children: ReactNode }) {
-  return <FieldDescription className="flex min-h-8 items-center">{children}</FieldDescription>;
+/**
+ * A picture one sets (one's own, the workspace's logo) at the row's end, two rows high – to be seen
+ * as what it is –, what is done with it (`children`) left of it, in both rows where one is too short.
+ */
+export function SettingPicture({
+  picture,
+  children,
+}: {
+  picture: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div data-setting-picture="" className="ml-auto flex min-w-0 items-start gap-2">
+      {children && (
+        <div className="flex min-w-0 flex-wrap justify-end gap-x-2 gap-y-1">{children}</div>
+      )}
+      {picture}
+    </div>
+  );
 }
+/** The picture's size in it: two rows and the 4px between them. */
+export const SETTING_PICTURE_SIZE = 'size-17';

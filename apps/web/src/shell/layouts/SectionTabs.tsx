@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useOpenSettings } from '@/lib/settings-panel';
 import { SegmentedControl } from '@/components/segmented-control';
+import { useSettingSearch } from '@/components/setting-rows';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useActiveSection } from './useActiveSection';
 import { useShownSections } from './useShownSections';
@@ -20,6 +21,7 @@ export function SectionTabs({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const shown = useShownSections(sections, box);
+  const search = useSettingSearch();
   const { active, go } = useActiveSection(
     shown.map((section) => section.id),
     box,
@@ -56,6 +58,9 @@ export function SectionTabs({
         ref={box}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
       >
+        {search !== '' && shown.length === 0 && (
+          <p className="flex h-8 items-center px-2 text-sm text-muted-foreground">Keine Treffer</p>
+        )}
         {children}
       </div>
     </>

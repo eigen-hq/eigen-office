@@ -2,12 +2,11 @@ import type { Workspace } from '@slider/shared';
 import { useAccount } from '@/features/auth';
 import { showToast } from '@/lib/toast';
 import { SETTING_GROUPS } from '@/components/setting-rows';
-import { AgentAvatarsSection } from './AgentAvatarsSection';
+import { workspaceGroups } from '../workspace-groups';
 import { AiSection } from './AiSection';
 import { CloudUsage } from './CloudUsage';
 import { EmojiSection } from './EmojiSection';
 import { MembersSection } from './MembersSection';
-import { UsageSection } from './UsageSection';
 import { GeneralSection } from './WorkspaceSections';
 
 /**
@@ -15,17 +14,17 @@ import { GeneralSection } from './WorkspaceSections';
  * logo (`WorkspacePanel`).
  */
 export function WorkspaceRows({ workspace }: { workspace: Workspace }) {
-  // Usage and members: not on eigen-platform (`workspaceGroups`).
   const { user, platform } = useAccount();
+  const groups = workspaceGroups(platform, workspace.role).map((group) => group.id);
   return (
     <div className={SETTING_GROUPS}>
-      {!platform && <UsageSection workspace={workspace} />}
-      <GeneralSection key={workspace.id} workspace={workspace} onNotify={showToast} />
-      <CloudUsage workspaceId={workspace.id} admin={workspace.role === 'admin'} />
-      <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
+      <GeneralSection workspace={workspace} onNotify={showToast} />
+      {groups.includes('mitglieder') && (
+        <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
+      )}
       <AiSection workspace={workspace} onNotify={showToast} />
       <EmojiSection workspace={workspace} onNotify={showToast} />
-      {!platform && <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />}
+      {groups.includes('nutzung') && <CloudUsage workspace={workspace} />}
     </div>
   );
 }

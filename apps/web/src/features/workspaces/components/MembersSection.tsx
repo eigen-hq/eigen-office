@@ -13,7 +13,7 @@ import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import { SettingGroup, SettingHint, SettingRow, SettingValue } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -32,33 +32,29 @@ export function MembersSection({
   const list = members.data ?? [];
 
   return (
-    <>
-      <SettingGroup id="mitglieder" title="Mitglieder">
-        <SettingHint>
-          Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest.
-        </SettingHint>
-        {members.isLoadingError ? (
-          <FieldError>{members.error.message}</FieldError>
-        ) : (
-          <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
-            {list.map((member) => (
-              <MemberRow
-                key={member.userId}
-                workspace={workspace}
-                member={member}
-                self={member.userId === userId}
-                onNotify={onNotify}
-              />
-            ))}
-          </div>
-        )}
-      </SettingGroup>
-      <SettingGroup id="rollen" title="Rollen">
-        {WORKSPACE_ROLES.toReversed().map((role) => (
-          <SettingRow key={role} label={ROLE_LABELS[role]} hint={ROLE_HINTS[role]} />
-        ))}
-      </SettingGroup>
-    </>
+    <SettingGroup id="mitglieder" title="Mitglieder">
+      <SettingRow
+        label="Wer dazugehört"
+        hint="Dort wird man aufgenommen und entfernt, und dort steht auch, wer Admin ist."
+      >
+        <SettingValue>Legt eure Firmen-Anmeldung fest</SettingValue>
+      </SettingRow>
+      {members.isLoadingError ? (
+        <FieldError>{members.error.message}</FieldError>
+      ) : (
+        <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
+          {list.map((member) => (
+            <MemberRow
+              key={member.userId}
+              workspace={workspace}
+              member={member}
+              self={member.userId === userId}
+              onNotify={onNotify}
+            />
+          ))}
+        </div>
+      )}
+    </SettingGroup>
   );
 }
 
@@ -94,8 +90,10 @@ function MemberRow({
   const shown = updateRole.isPending ? updateRole.variables.role : member.role;
 
   return (
-    <div role="listitem">
+    // Searched for another, its row is not drawn: no gap for it either.
+    <div role="listitem" className="empty:hidden">
       <SettingRow
+        words={`${member.name} ${member.email} ${ROLE_LABELS[shown]}`}
         label={
           <>
             <UserAvatar author={{ ...member, type: 'owner' }} />
@@ -117,13 +115,17 @@ function MemberRow({
             onChange={(key) => pickRole(key as WorkspaceRole)}
           >
             <SelectTrigger>
-              <SelectValue />
+              <SelectValue>{() => ROLE_LABELS[shown]}</SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            {/* What each may do is read where it is picked. */}
+            <SelectContent placement="bottom end" className="w-80">
               <SelectGroup>
                 {WORKSPACE_ROLES.filter((role) => roles.includes(role)).map((role) => (
-                  <SelectItem key={role} id={role}>
-                    {ROLE_LABELS[role]}
+                  <SelectItem key={role} id={role} textValue={ROLE_LABELS[role]}>
+                    <span className="flex flex-col whitespace-normal">
+                      {ROLE_LABELS[role]}
+                      <span className="text-muted-foreground">{ROLE_HINTS[role]}</span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectGroup>

@@ -1,56 +1,17 @@
 import type { AccentColor } from '@slider/shared';
-import { useId, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { MotionSample } from '@/components/motion';
+import { PictureRow } from '@/components/picture-row';
 import { SettingRow } from '@/components/setting-rows';
-import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
 import { ValueChoice } from '@/components/value-choice';
 import { AppPicture } from './AppPicture';
 
 /** „Einstellungen“ › „Darstellung“: how the app looks, picked by pictures of it (`AppPicture`). */
-
-interface PictureOption<T extends string> {
-  value: T;
-  label: string;
-  picture: ReactNode;
-}
-
-/** One setting whose choices are pictures: its name in the first of their three rows. */
-function PictureRow<T extends string>({
-  label,
-  words,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  /** What else it is searched by. */
-  words: string;
-  options: readonly PictureOption<T>[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  const id = useId();
-  return (
-    <SettingRow
-      label={label}
-      labelId={id}
-      words={[label, words, ...options.map((option) => option.label)].join(' ')}
-    >
-      <PictureGroup aria-labelledby={id} value={value} onChange={(next) => onChange(next as T)}>
-        {options.map((option) => (
-          <PictureGroupItem key={option.value} value={option.value} picture={option.picture}>
-            {option.label}
-          </PictureGroupItem>
-        ))}
-      </PictureGroup>
-    </SettingRow>
-  );
-}
 
 const useSidebar = () => useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
 

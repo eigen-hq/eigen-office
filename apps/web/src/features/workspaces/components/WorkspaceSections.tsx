@@ -13,12 +13,17 @@ import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
-import { TextField } from '@/components/ui/text-field';
-import { Input } from '@/components/ui/input';
-import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
-import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
-import { CropIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import {
+  SETTING_PICTURE_SIZE,
+  SettingGroup,
+  SettingPicture,
+  SettingRow,
+  SettingValue,
+} from '@/components/setting-rows';
+import { SettingTextField } from '@/components/setting-text-field';
+import { CropIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 
 export function GeneralSection({
   workspace,
@@ -27,11 +32,8 @@ export function GeneralSection({
   workspace: Workspace;
   onNotify: ShowToast;
 }) {
-  const [name, setName] = useState(workspace.name);
-  const rename = useRenameWorkspace(workspace.id);
+  const { mutateAsync: rename } = useRenameWorkspace(workspace.id);
   const editable = canRenameWorkspace(workspace.role);
-  const parsed = workspaceNameSchema.safeParse(name);
-  const changed = parsed.success && parsed.data !== workspace.name;
 
   return (
     <SettingGroup id="allgemein" title="Allgemein">
@@ -40,31 +42,16 @@ export function GeneralSection({
       </SettingRow>
       <SettingRow label="Name">
         {editable ? (
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!changed) return;
-              rename.mutate(parsed.data, { onError: (error) => onNotify(error.message, 'danger') });
-            }}
-          >
-            <TextField
-              aria-label="Name des Workspace"
-              value={name}
-              onChange={setName}
-              isInvalid={!parsed.success}
-            >
-              {/* The field and its button in one row (shadcn's input with a button). */}
-              <div className="flex items-center gap-2">
-                <Input maxLength={80} />
-                <Button type="submit" isDisabled={!changed} isPending={rename.isPending}>
-                  {rename.isPending && <Spinner data-icon="inline-start" />}
-                  Speichern
-                </Button>
-              </div>
-              <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
-            </TextField>
-          </form>
+          <SettingTextField
+            key={workspace.id}
+            label="Name des Workspace"
+            saved={workspace.name}
+            maxLength={80}
+            check={(name) =>
+              workspaceNameSchema.safeParse(name).success ? null : 'Der Name darf nicht leer sein.'
+            }
+            onSave={rename}
+          />
         ) : (
           <SettingValue>{workspace.name}</SettingValue>
         )}
@@ -98,6 +85,7 @@ function Logo({
   const uploadRef = useRef<HTMLButtonElement>(null);
   const logo = useWorkspaceLogo(workspace.id);
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
+  const [deleting, setDeleting] = useState(false);
   // JPEG stays JPEG where nothing of it is left see-through; anything else becomes PNG.
   const jpeg = useRef(false);
   // `mutateAsync`: cut and left for another page at once, a refusal is still said.
@@ -136,11 +124,17 @@ function Logo({
 
   const uploading = logo.isPending && logo.variables !== null;
   const removing = logo.isPending && logo.variables === null;
-  const mark = <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="default" />;
-  if (!editable) return mark;
+  const mark = (
+    <WorkspaceMark
+      name={workspace.name}
+      logoUrl={workspace.logoUrl}
+      size="default"
+      className={SETTING_PICTURE_SIZE}
+    />
+  );
+  if (!editable) return <SettingPicture picture={mark} />;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {mark}
+    <SettingPicture picture={mark}>
       <FileTrigger
         accept={WORKSPACE_LOGO_TYPES}
         onFiles={([file]) => {
@@ -184,10 +178,10 @@ function Logo({
           isPending={removing}
           // While cutting a press beside the panel takes the crop: not both at once.
           isDisabled={cutting !== null}
-          onPress={() => save(null)}
+          onPress={() => setDeleting(true)}
         >
-          {removing && <Spinner data-icon="inline-start" />}
-          Entfernen
+          {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
+          Löschen
         </Button>
       )}
       <CropPanel
@@ -211,6 +205,19 @@ function Logo({
         onApply={(crop) => cutting && void apply(cutting, crop)}
         onClose={stopCutting}
       />
-    </div>
+      {deleting && (
+        <ConfirmDialog
+          title="Logo löschen?"
+          description="Der Workspace zeigt dann wieder das Bild, das zu seinem Namen gehört."
+          confirmLabel="Löschen"
+          confirmIcon={TrashIcon}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            save(null);
+            setDeleting(false);
+          }}
+        />
+      )}
+    </SettingPicture>
   );
 }

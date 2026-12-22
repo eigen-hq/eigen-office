@@ -54,3 +54,4 @@ export { MutedMark, PinnedMark } from './components/PinnedMark';
 export { ThreadPanel } from './components/ThreadPanel';
 export { ProfileButton, ProfilePanel } from './components/ProfilePanel';
 export { markupPlain } from './lib/markup';
+export { birthdayText } from './lib/person';

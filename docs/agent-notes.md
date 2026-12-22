@@ -1158,8 +1158,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
   (`/mail/postfaecher`). From anywhere: `openSettings(panel, section?)` (`lib/settings-panel.ts`), never an address.
   A new setting goes into one of the panels, in a group of its own where needed. Their tabs follow the scrolling
-  (`shell/layouts/SectionTabs.tsx`). Over the general ones a page's search
-  (`ViewSearch first`) in the panel's head, left of the caret (`MenuPanel`'s `PathEndProvider`, 2026-12-22):
+  (`shell/layouts/SectionTabs.tsx`). Over each of the three a page's search
+  (`SettingTabs`: `ViewSearch first`) in the panel's head, left of the caret (`MenuPanel`'s `PathEndProvider`, 2026-12-22):
   `SettingSearch` hands the words down, a `SettingRow` shows where its name, hint or group's name match (`words` where
   the name is not plain text), a group without a hit goes, with its tab. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
@@ -1170,7 +1170,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
   the app (`AppPicture` in `ui/picture-group`, three rows high, drawn as the other settings stand), else a sample
   beside it (`MotionSample`, a file's name with or without its ending, „Ausprobieren“ → `tryNotify`, „Anhören“);
-  a single voice is said, not offered in a select.
+  a single voice is said, not offered in a select. The account's and the workspace's the same way: what one sets
+  first, facts and numbers last, each said once (name and address only in the head); a text is kept as its field is
+  left (`SettingTextField`, no „Speichern“); one's picture and the logo stand two rows high with their buttons
+  beside them (`SettingPicture`); what a role may do is read where it is picked, no group of its own; the storage's
+  rows are `CloudOverview.storage` (its parts add up), every bar a share of the whole – `totals.bytes` counts the
+  files only and disagrees with it.
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).

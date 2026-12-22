@@ -5,12 +5,14 @@ import { routes } from '@/lib/routes';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
+import { Button } from '@/components/ui/button';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * „Verknüpfte Konten“ in „Konto & Anmeldung“: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
- * Both are kept at the mailbox, in Post › Postfächer – the menu leads there.
+ * Both are kept at the mailbox, in Post › Postfächer – „Verwalten“ leads there, a menu where it is
+ * linked in several workspaces.
  */
 
 interface Linked {
@@ -19,9 +21,6 @@ interface Linked {
   signIn: MailSignIn;
   mailboxes: LinkedMailAccount[];
 }
-
-/** Where it signs in: the firm's own mailbox, else its mail server. */
-const signInLabel = (signIn: MailSignIn) => (signIn === 'cell' ? 'Firma' : 'Mail-Server');
 
 /** Mail accounts of one address at one provider, together. */
 function useLinked(): Linked[] | null {
@@ -56,6 +55,8 @@ export function LinkedAccountsSection() {
   if (!linked || linked.length === 0) return null;
   const severalWorkspaces =
     new Set(linked.flatMap((row) => row.mailboxes.map((one) => one.workspaceId))).size > 1;
+  const manage = (mailbox: LinkedMailAccount) =>
+    void navigate(routes.cloudMailAccounts(mailbox.workspaceId, mailbox.accountId));
   const actionsFor = (row: Linked): MenuAction[] => {
     const where = (mailbox: LinkedMailAccount) =>
       severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
@@ -63,8 +64,7 @@ export function LinkedAccountsSection() {
       key: mailbox.accountId,
       label: `In Post verwalten${where(mailbox)}`,
       icon: <EnvelopeSimpleIcon />,
-      onSelect: () =>
-        void navigate(routes.cloudMailAccounts(mailbox.workspaceId, mailbox.accountId)),
+      onSelect: () => manage(mailbox),
     }));
   };
   return (
@@ -82,8 +82,20 @@ export function LinkedAccountsSection() {
             </>
           }
         >
-          <SettingValue>{`${signInLabel(row.signIn)} | ${usesLine(row, severalWorkspaces)}`}</SettingValue>
-          <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+          <div className="flex min-w-0 items-center gap-2">
+            <SettingValue>{usesLine(row, severalWorkspaces)}</SettingValue>
+            {row.mailboxes.length === 1 ? (
+              <Button
+                variant="outline"
+                aria-label={`${row.address} in Post verwalten`}
+                onPress={() => row.mailboxes.forEach(manage)}
+              >
+                Verwalten
+              </Button>
+            ) : (
+              <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+            )}
+          </div>
         </SettingRow>
       ))}
     </SettingGroup>

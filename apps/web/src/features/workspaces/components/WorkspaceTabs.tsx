@@ -1,15 +1,15 @@
 import type { Workspace } from '@slider/shared';
 import { useAccount } from '@/features/auth';
-import { SectionTabs } from '@/shell/layouts/SectionTabs';
+import { SettingTabs } from '@/shell/layouts/SettingTabs';
 import { workspaceGroups } from '../workspace-groups';
 import { WorkspaceRows } from './WorkspaceRows';
 
-/** A workspace's settings in the side panel: its rows under tabs to their groups. */
+/** A workspace's settings in the side panel: its rows under tabs to their groups, searched in its head. */
 export function WorkspaceTabs({ workspace }: { workspace: Workspace }) {
   const { platform } = useAccount();
   return (
-    <SectionTabs sections={workspaceGroups(platform)}>
+    <SettingTabs label="Workspace durchsuchen" sections={workspaceGroups(platform, workspace.role)}>
       <WorkspaceRows workspace={workspace} />
-    </SectionTabs>
+    </SettingTabs>
   );
 }

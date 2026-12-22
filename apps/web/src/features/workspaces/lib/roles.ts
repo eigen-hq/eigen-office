@@ -16,7 +16,7 @@ export const ROLE_HINTS: Record<WorkspaceRole, string> = {
   viewer: 'Dateien und Bereiche nur ansehen, in ihren Chats nur mitlesen.',
   reviewer: 'Dateien ansehen und kommentieren, in den Chats der Bereiche mitschreiben.',
   member:
-    'Zusätzlich Dateien bearbeiten und hochladen, Bereiche anlegen, mit der KI und den Agenten arbeiten.',
+    'Dateien bearbeiten und hochladen, Bereiche anlegen, mit der KI und den Agenten arbeiten.',
   admin: 'Alles: die Rollen der Mitglieder, alle Bereiche, den Workspace umbenennen.',
 };
 

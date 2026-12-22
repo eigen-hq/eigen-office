@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SettingRow } from '@/components/setting-rows';
+import { SETTING_PICTURE_SIZE, SettingPicture, SettingRow } from '@/components/setting-rows';
 import { UserAvatar } from '@/components/user-avatar';
 import {
   ArrowClockwiseIcon,
@@ -151,8 +151,16 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   return (
     <>
       <SettingRow label="Bild" hint="Die anderen sehen es an deinen Kommentaren und Nachrichten.">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <UserAvatar author={author} size="default" picture={url} />
+        <SettingPicture
+          picture={
+            <UserAvatar
+              author={author}
+              size="default"
+              picture={url}
+              className={SETTING_PICTURE_SIZE}
+            />
+          }
+        >
           <FileTrigger
             accept={['image/*']}
             onFiles={([file]) => void picked(file, (square) => keep(square))}
@@ -183,7 +191,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               Löschen
             </Button>
           )}
-        </div>
+        </SettingPicture>
       </SettingRow>
 
       <CropPanel

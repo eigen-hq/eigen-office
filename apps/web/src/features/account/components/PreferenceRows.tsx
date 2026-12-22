@@ -4,15 +4,8 @@ import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import {
-  SETTING_GROUPS,
-  SettingGroup,
-  SettingRow,
-  useSettingSearch,
-} from '@/components/setting-rows';
-import { useShownSections } from '@/shell/layouts/useShownSections';
+import { SETTING_GROUPS, SettingGroup, SettingRow } from '@/components/setting-rows';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
-import { PREFERENCE_GROUPS } from '../preference-groups';
 import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
 import { CallVoiceSection } from './CallVoiceSection';
 import { AppsSection, ColorPicker } from './PreferenceSections';
@@ -27,13 +20,8 @@ export function PreferenceRows() {
   // The release this page runs – `/me` already names the server's, newer once one came out.
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
-  const search = useSettingSearch();
-  const shown = useShownSections(PREFERENCE_GROUPS);
   return (
     <div className={SETTING_GROUPS}>
-      {search !== '' && shown.length === 0 && (
-        <p className="flex h-8 items-center px-2 text-sm text-muted-foreground">Keine Treffer</p>
-      )}
       <SettingGroup id="darstellung" title="Darstellung">
         <ColorPicker color={user.color} onNotify={showToast} />
         <ThemeChoice color={user.color} />
