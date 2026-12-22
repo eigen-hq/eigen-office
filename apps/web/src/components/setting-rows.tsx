@@ -4,14 +4,14 @@ import {
   BellIcon,
   ChartBarIcon,
   DotsSixIcon,
-  EnvelopeSimpleIcon,
-  FolderIcon,
+  FoldersIcon,
   GearSixIcon,
   InfoIcon,
   KeyIcon,
+  MailboxIcon,
   PaletteIcon,
+  PersonSimpleTaiChiIcon,
   PhoneIcon,
-  RobotIcon,
   SparkleIcon,
   UserGearIcon,
   UsersFourIcon,
@@ -23,21 +23,24 @@ import {
  * no cards, no lines (design-system.md): the icon at a group's name and the room hold it together.
  */
 
-/** Each group's icon – at its name, and where the groups are listed (`SectionNav`, `SectionTabs`). */
+/**
+ * Each group's icon – at its name, and where the groups are listed (`SectionNav`, `SectionTabs`).
+ * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“, „Agenten“ …).
+ */
 export const SETTING_ICONS = {
   // „Einstellungen“
   darstellung: PaletteIcon,
   anrufe: PhoneIcon,
   benachrichtigungen: BellIcon,
   apps: DotsSixIcon,
-  dateien: FolderIcon,
-  mail: EnvelopeSimpleIcon,
+  dateien: FoldersIcon,
+  mail: MailboxIcon,
   version: InfoIcon,
   // The workspace's
   nutzung: ChartBarIcon,
   allgemein: GearSixIcon,
   bereiche: UsersFourIcon,
-  agenten: RobotIcon,
+  agenten: PersonSimpleTaiChiIcon,
   ki: SparkleIcon,
   mitglieder: UserGearIcon,
   rollen: KeyIcon,
