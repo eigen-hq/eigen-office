@@ -42,7 +42,7 @@ import {
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
+import { useGiveWayToPanel } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
@@ -971,6 +971,7 @@ function MailChat({
  */
 
 export function MailThreadView({ threadId }: { threadId: string }) {
+  const giveWay = useGiveWayToPanel();
   const ui = useSender();
   const navigate = useNavigate();
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
@@ -1786,8 +1787,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's frame right under the subject's row, as the list's first row under its head.
       className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
     >
-      {/* Over the column too: under a panel lying over it it gives way all the way. */}
-      <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
+      {/* Its buttons clear of a side panel, as a page's head. */}
+      <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className)}>
         <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
         {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}

@@ -9,6 +9,59 @@
 /* The keyboard's ring, but for a button Esc gave the focus back to (`watchEscapeFocus`). */
 @custom-variant focus-visible (&:focus-visible:not([data-ring-off]));
 
+/* The side panels' width (`Sheet` at a side, `SidePanel`): 30% of the window, at least twice the
+   side bar's (`w-64`), at most four times, never past the window; `beside`: what a page's head gives way
+   by, the panel and its 8px from the edge (the user, 2026-12-22). */
+@theme {
+  --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw - 1rem);
+  --spacing-panel-beside: calc(var(--spacing-panel) + 0.5rem);
+}
+
+/* The side panels' look (the user, 2026-12-22): glass – the page lies on under it, blurred – with a
+   hairline edge, lit in the brand's five colours only where the pointer is nearest
+   (`usePanelLight` sets the place). */
+@utility panel-glass {
+  background-color: color-mix(in oklab, var(--popover) 60%, transparent);
+  backdrop-filter: blur(10px);
+  /* Its grey words nearer to the ink: they stay readable over a picked row lying under the glass. */
+  --muted-foreground: color-mix(in oklab, var(--foreground) 72%, var(--background));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    var(--shadow-lg);
+  /* Its cards are lines on the glass, not a ground of their own over it. */
+  & [data-slot='card'] {
+    background-color: transparent;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from 215deg,
+      var(--color-accent-green),
+      var(--color-accent-blue),
+      var(--color-accent-violet),
+      var(--color-accent-red),
+      var(--color-accent-yellow),
+      var(--color-accent-green)
+    );
+    /* The light around the pointer, on the edge alone: its inside is cut out. */
+    mask:
+      radial-gradient(
+          18rem circle at var(--light-x, 0) var(--light-y, 25%),
+          rgb(0 0 0 / 0.8),
+          transparent
+        )
+        intersect,
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+
 /*
  * shadcn's theme as it ships (shadcn.css) – nothing of ours on top (design-system.md). What stands
  * here is not look:

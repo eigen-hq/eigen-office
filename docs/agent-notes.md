@@ -1080,7 +1080,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. shadcn's
   `Sheet` (the account, the workspace, „Einstellungen“ from the side bar, „X löschen?“, a crop) is modal
   but looks and behaves the same (2026-12-22): a card 8px from the window, nothing darkened, at the
-  right the page gives way (`data-cloud-panel`). „Einstellungen“ is one content (`PreferenceRows`) in
+  right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards, no descriptions – a hint row
   only where name and choices do not say what follows. The side bar's state is both apps' („Darstellung“).
@@ -1131,16 +1131,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Side panels in Cloud (details, AI) take the whole height and carry `data-cloud-panel`; the
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
-- The page gives way to such a panel in two speeds (`lib/panel.ts`, `index.css`, 2026-12-16):
-  the column eases its margin (`page-gives-way`, head and toolbar move with the panel), what lies
-  on the page takes its new width at once (`page-keeps-width` on `CloudPage`'s content). Easing
-  the content too made a tile grid reflow every frame (4, 3, 2 columns while the panel slid). A
-  panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped
-  in while it moves. A toolbar in that column fits the width it is heading for, from the frame the
-  panel comes or goes (`useSidePanelMoves` → `onSidePanelMoved`, `stillToGive` in `lib/page-give.ts`), and
-  its morphs run with the column (`--morph-duration` 300 ms there): fitting the width of the
-  moment, a frame late and folding over 500 ms, the row wrapped for 120 ms and the tiles jumped
-  44 px – worst in Safari. Checked in WebKit (Playwright) too.
+- The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
+  under its glass (`panel-glass`, index.css: see-through, blurred, its edge lit at the pointer by
+  `usePanelLight`); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
+  the panel slides (`useStepAside`). Its width is `w-panel`: 30% of the window, 32–64rem. No opacity
+  transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
+  corners are `rounded-lg` as the page's picture's – it lies right over that one's corner.
+  A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
+- Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
+  ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` variant skips).
 - Side bar open and folded are the same bar (the user, 2026-12-16: „exakt gleich“): every row and
   button 36 px high, folded 36 × 36; each icon on the same pixel in both (rows `pl-[9px]`, as a
   36 px square centres an 18 px icon); no lines between its parts, a free row. Under its head it

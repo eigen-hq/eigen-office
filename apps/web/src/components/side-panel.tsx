@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { usePanelLight } from '@/hooks/use-panel-light';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,7 @@ export function SidePanel({
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
   useSidePanelMoves();
+  usePanelLight();
   return (
     <aside
       data-side-panel
@@ -30,18 +32,18 @@ export function SidePanel({
       {...props}
       ref={ref}
       className={cn(
-        'fixed z-40 flex flex-col overflow-hidden bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-none',
+        'panel-glass fixed z-40 flex flex-col overflow-hidden text-foreground outline-none',
         side === 'left'
-          ? 'inset-y-2 left-2 w-3/4 rounded-xl sm:max-w-sm'
+          ? 'inset-y-2 left-2 w-3/4 rounded-lg sm:max-w-sm'
           : side === 'bottom'
             ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-xl'
             : cn(
                 // Phone: bottom sheet.
                 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl',
-                // Tablet and up: a card at the right edge as wide as shadcn's sheet (`w-3/4`,
-                // `max-w-sm`), 8px from the window all round, as the side bar on the left; its
-                // left edge where the page gives way (`mr-98`: the sheet's 24rem and its 8px).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-3/4 md:max-w-sm md:rounded-xl',
+                // Tablet and up: a card at the right edge as wide as the sheet (`w-panel`), 8px
+                // from the window all round, as the side bar on the left; its left edge where the
+                // page's head gives way (`mr-panel-beside`).
+                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-panel md:rounded-lg',
               ),
         className,
       )}

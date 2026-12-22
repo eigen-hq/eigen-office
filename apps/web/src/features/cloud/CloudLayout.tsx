@@ -27,7 +27,6 @@ import { useBarSearch } from './hooks/useBarSearch';
 import { SearchResults } from './SearchResults';
 import { CloudProvider } from './hooks/useCloud';
 import { useKeptPanel } from './hooks/useKeptPanel';
-import { PAGE_GIVES_WAY } from './lib/panel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
@@ -150,14 +149,9 @@ export function Component() {
                 />
               </div>
             )}
-            {/* The details' panel (`data-cloud-panel`) stands beside the page, not
-              over it – as the header's right end. A page's own
-              column beside its content (`data-page-aside`: the calendar's, „KI zur Mail“) is lain
-              over instead: only the content gives way, as far as the panel reaches past it.
-              (`PAGE_GIVES_WAY`). */}
-            <div
-              className={`relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2 ${PAGE_GIVES_WAY}`}
-            >
+            {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
+              give way to it (`useGiveWayToPanel`). */}
+            <div className="relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2">
               <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}

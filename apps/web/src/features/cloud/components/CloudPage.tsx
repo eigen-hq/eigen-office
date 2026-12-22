@@ -45,7 +45,7 @@ import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { GIVE_WAY_TO_PANEL } from '../lib/panel';
+import { useGiveWayToPanel } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
@@ -657,6 +657,8 @@ export function CloudPage({
   // over the picture's top; a row of the picture alone; its title under it, on the tools – as
   // high with a picture or without (the user, 2026-12-20).
   const coverPage = cover !== undefined;
+  // Beside a side panel the head's buttons move left, the picture and the page stay.
+  const giveWay = useGiveWayToPanel();
   const tabsUnderTitle = subtitle != null && typeof subtitle !== 'string';
   // A picture's page with tabs under its title (an area's): its search at the tabs' end, as Post's
   // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone.
@@ -666,10 +668,11 @@ export function CloudPage({
   );
   const header = (
     <header
+      style={giveWay.style}
       className={cn(
         // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
         'flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
-        GIVE_WAY_TO_PANEL,
+        giveWay.className,
         // A page beside a column (an open note's notes, `--head-shift`): its path and title
         // start where the content does, over the column – where the column's own page had them.
         'ml-[calc(0px-var(--head-shift,0px))]',
@@ -717,12 +720,13 @@ export function CloudPage({
   // shadcn's breadcrumb, on one line.
   const path = (
     <div
+      style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
         'flex h-8 min-w-0 shrink-0 items-center pl-2.5',
         !coverPage && 'mt-1',
         'ml-[calc(0px-var(--head-shift,0px))]',
-        GIVE_WAY_TO_PANEL,
+        giveWay.className,
       )}
     >
       {crumbs?.length ? (
@@ -756,7 +760,10 @@ export function CloudPage({
           path on the fold button's. Without a toolbar the page's own first row (a field, a
           choice, a list) stands there (the scroll's room above, below). */}
       {(toolbar || headRow) && (
-        <div className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}>
+        <div
+          style={giveWay.style}
+          className={cn('mt-1 flex shrink-0 flex-col gap-3', giveWay.className)}
+        >
           {headRow ? toolbar : (selectionBar ?? toolbar)}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}

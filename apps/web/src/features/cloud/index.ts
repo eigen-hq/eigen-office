@@ -25,7 +25,7 @@ export { AgentDesk } from './components/AgentDesk';
 export { AgentAuto } from './components/AgentAuto';
 export { AgentWays } from './components/AgentWays';
 export { useAgentAside, useKeptWidth } from './components/AgentAside';
-export { GIVE_WAY_TO_PANEL } from './lib/panel';
+export { useGiveWayToPanel } from './lib/panel';
 export { AgentList, AgentListSkeleton } from './components/AgentList';
 export { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM } from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';

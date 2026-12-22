@@ -1,16 +1,13 @@
-/**
- * For what stands above a page's own column (`data-page-aside`: the calendar's, „KI zur Mail“) –
- * the page's head, its tool row, the open mail's head: while a panel (`data-cloud-panel`, shadcn's
- * sheet width and its 8px from the edge) lies over that column, the page itself keeps its width (`CloudLayout`),
- * so these give way to it themselves, as far as the whole page does elsewhere.
- */
-export const GIVE_WAY_TO_PANEL =
-  'md:[body:has([data-cloud-panel]):has([data-page-aside])_&]:mr-98';
+import { useStepAside } from '@/components/motion';
 
 /**
- * The page's column itself (`CloudLayout`): beside a panel (`data-cloud-panel`, shadcn's sheet width and
- * its 8px from the edge) it makes room for it – unless a page's own column lies under the panel
- * (`data-page-aside`, `GIVE_WAY_TO_PANEL` then).
+ * For a page's head, its path and tool rows, the open mail's head: beside a panel
+ * (`data-cloud-panel`, as wide as `w-panel` and 8px from the edge) their buttons move left, clear of
+ * it. Nothing else does: the page, its picture and what it shows stay where they are and lie on
+ * under the panel's glass (the user, 2026-12-22). From `lg`: on a narrower window no room would be
+ * left for the head.
  */
-export const PAGE_GIVES_WAY =
-  'md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:mr-98';
+export function useGiveWayToPanel() {
+  const { className, style } = useStepAside();
+  return { className: `${className} lg:[body:has([data-cloud-panel])_&]:mr-panel-beside`, style };
+}

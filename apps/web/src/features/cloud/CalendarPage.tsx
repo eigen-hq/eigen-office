@@ -106,7 +106,7 @@ export function Component() {
   const [narrowOpen, setNarrowOpen] = useState(false);
   const setShown = wide ? setAsideOpen : setNarrowOpen;
   // A panel open beside (an event, a to-do, a file, the AI's chat): wide, the column stays and the
-  // panel slides in over it (`data-page-aside`, `CloudLayout`); narrow, the column gives way to an
+  // panel slides in over it; narrow, the column gives way to an
   // event, to-do or file (one thing over the days at a time) and comes back as it closes.
   const besidePanel = [CLOUD_EVENT_PARAM, CLOUD_TODO_PARAM, CLOUD_FILE_PARAM].some((key) =>
     params.has(key),
@@ -317,15 +317,10 @@ export function Component() {
               view !== 'agenda' && TILES_HEAD_ROOM,
             )}
           >
-            {/* A panel over the column (400 + 12 from the edge) reaches 44px past it (24 page edge
-                + 320 column + 24 gap): the days give way that far and 16px more – the room every
-                page keeps beside a panel, as from the window's edge – as it slides in. */}
             {/* The pages side by side (swiped through), pinched for another view (`zoom.ts`). */}
             <div
               ref={frameRef}
-              className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col ${
-                wide && shown ? '[body:has([data-cloud-panel])_&]:mr-15' : ''
-              }`}
+              className="relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col"
             >
               {!calendars.data ? (
                 <Empty aria-busy>
@@ -366,7 +361,6 @@ export function Component() {
             </div>
             {shown && (
               <aside
-                data-page-aside={wide || undefined}
                 className={
                   wide
                     ? 'flex min-h-0 w-80 shrink-0 flex-col'

@@ -33,6 +33,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
+ * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
  *
@@ -506,6 +507,15 @@ export function useGlide() {
   const { ms, still } = useMotionTiming();
   const glide = still ? 0 : oneFaster(ms);
   return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
+}
+
+/** Ausweichen: what gives way to a side panel by its margin, as long and in the curve the panel slides. */
+export function useStepAside() {
+  const { ms, still } = useMotionTiming();
+  return {
+    className: 'transition-[margin-right] ease-in-out',
+    style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
+  };
 }
 
 /** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */
