@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
   aiInSentence,
@@ -225,8 +225,14 @@ export function Conversation({
   const attach = useAttachments({
     workspaceId,
     keep: `sender:${channelId}`,
-    onError: (text) => ui.notify(text, 'danger'),
+    onError: (text, again) =>
+      ui.notify(text, 'danger', again && { label: 'Erneut versuchen', run: again }),
   });
+  // The conversation open by now – an answer from the server may come after another is picked.
+  const openChannel = useRef(channelId);
+  useLayoutEffect(() => {
+    openChannel.current = channelId;
+  }, [channelId]);
   const edit = useEditSenderMessage(workspaceId, channelId);
   const remove = useDeleteSenderMessage(workspaceId, channelId);
   const react = useReactSenderMessage(workspaceId, channelId, ui.me);
@@ -421,19 +427,21 @@ export function Conversation({
         },
       );
   const editPlanned = (one: SenderScheduled) =>
-    unplan.mutate(one, {
-      onSuccess: (was) => {
+    void unplan.mutateAsync(one).then(
+      (was) => {
         const standing = draftOf(channelId).trim();
         const text = standing ? `${standing}\n${was.text}` : was.text;
-        // Kept as the draft too: gone from the server, it must not go with a reload.
+        // Kept as the draft too: gone from the server, it must not go with a reload – nor with
+        // another conversation picked meanwhile.
         setDraft(channelId, text, { kind: 'conversation', workspaceId });
+        if (openChannel.current !== channelId) return;
         setRefill({ text });
         attach.restore(was.attachments);
         const answered = was.replyTo && messages.find((each) => each.id === was.replyTo);
         if (answered) setReplyingTo(answered);
       },
-      onError: (error) => ui.notify(error.message, 'danger'),
-    });
+      (error: Error) => ui.notify(error.message, 'danger'),
+    );
   const reply = (message: SenderMessage) => {
     setReplyingTo(message);
     toField();

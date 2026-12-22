@@ -49,7 +49,8 @@ function ThreadBody({ thread, onClose }: { thread: SenderThread; onClose: () => 
   const attach = useAttachments({
     workspaceId,
     keep: `sender:thread:${root.id}`,
-    onError: (text) => ui.notify(text, 'danger'),
+    onError: (text, again) =>
+      ui.notify(text, 'danger', again && { label: 'Erneut versuchen', run: again }),
   });
   // Come from a search's hit: at that message.
   const found = (useLocation().state as { message?: string } | null)?.message;

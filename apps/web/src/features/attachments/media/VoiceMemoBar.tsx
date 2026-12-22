@@ -44,7 +44,7 @@ export function VoiceMemoBar({
   onSendNow?: { run: (askAi: boolean) => void; ai: boolean };
   disabled?: boolean;
 }) {
-  const { state, levels, elapsedMs, stop, pause, resume, reset } = useRecorder('audio', {
+  const { state, levels, elapsedMs, start, stop, pause, resume, reset } = useRecorder('audio', {
     autoStart: true,
   });
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,7 +118,13 @@ export function VoiceMemoBar({
       {state.status === 'error' ? (
         <>
           <FieldError className="min-w-0 flex-1">{state.message}</FieldError>
-          <Button variant="ghost" onPress={reset}>
+          <Button
+            variant="ghost"
+            onPress={() => {
+              reset();
+              void start();
+            }}
+          >
             Erneut
           </Button>
         </>

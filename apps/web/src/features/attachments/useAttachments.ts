@@ -38,6 +38,13 @@ export interface FieldAttachment {
  * field's key – for this tab's life; never sent, the server sweeps them after a week.
  */
 const kept = new Map<string, FieldAttachment[]>();
+/** The fields on screen: what lands for one that went and came back is shown by the new one. */
+const fields = new Set<(field: string, list: FieldAttachment[]) => void>();
+function keepFiles(field: string, list: FieldAttachment[]): void {
+  if (list.length > 0) kept.set(field, list);
+  else kept.delete(field);
+  for (const hear of fields) hear(field, list);
+}
 
 /**
  * What was copied, as files to put on a field: screenshots, copied pictures, files copied in the
@@ -67,7 +74,8 @@ export function useAttachments({
   workspaceId: string | null | undefined;
   keep?: string;
   accept?: 'files' | 'pictures';
-  onError?: (text: string) => void;
+  /** `again`: puts the refused file on once more – a recording is nowhere else. */
+  onError?: (text: string, again?: () => void) => void;
 }) {
   const [items, setItems] = useState<FieldAttachment[]>(() => (keep && kept.get(keep)) || []);
   const [error, setError] = useState<string | null>(null);
@@ -79,10 +87,7 @@ export function useAttachments({
     current.current = next;
     setItems(next);
     const key = keepRef.current;
-    if (key) {
-      if (next.length > 0) kept.set(key, next);
-      else kept.delete(key);
-    }
+    if (key) keepFiles(key, next);
   }, []);
 
   // Another field's key (another conversation in the same composer): its files.
@@ -95,6 +100,17 @@ export function useAttachments({
     keepRef.current = keep;
     current.current = items;
   });
+  useEffect(() => {
+    const hear = (key: string, list: FieldAttachment[]) => {
+      if (key !== keepRef.current) return;
+      current.current = list;
+      setItems(list);
+    };
+    fields.add(hear);
+    return () => {
+      fields.delete(hear);
+    };
+  }, []);
 
   // Gone without being kept: what is still going up stops, the previews go.
   useEffect(() => {
@@ -107,13 +123,14 @@ export function useAttachments({
   }, []);
 
   const say = useCallback(
-    (text: string) => {
-      if (onError) onError(text);
+    (text: string, again?: () => void) => {
+      if (onError) onError(text, again);
       else setError(text);
     },
     [onError],
   );
 
+  const addAgain = useRef<(files: readonly File[]) => void>(() => undefined);
   const add = useCallback(
     (files: readonly File[]) => {
       if (files.length === 0 || !workspaceId) return;
@@ -132,7 +149,7 @@ export function useAttachments({
           continue;
         }
         if (count >= MAX_ATTACHMENTS) {
-          say(`Höchstens ${MAX_ATTACHMENTS} Dateien auf einmal.`);
+          say(`Höchstens ${MAX_ATTACHMENTS} Dateien auf einmal.`, () => addAgain.current([file]));
           break;
         }
         count += 1;
@@ -153,12 +170,8 @@ export function useAttachments({
         update([...current.current, item]);
         // Lands in the field it was put on, though another is shown meanwhile.
         const change = (map: (list: FieldAttachment[]) => FieldAttachment[]) => {
-          if (keepRef.current === field) update(map(current.current));
-          else if (field) {
-            const list = map(kept.get(field) ?? []);
-            if (list.length > 0) kept.set(field, list);
-            else kept.delete(field);
-          }
+          if (field) keepFiles(field, map(kept.get(field) ?? []));
+          else update(map(current.current));
         };
         // A video's stills and sound (a voice message's sound), taken while it goes up: the AI
         // reads it by them. Up only once they are handed over – an agent answering at once has them.
@@ -197,13 +210,16 @@ export function useAttachments({
               if (item.preview) URL.revokeObjectURL(item.preview);
               if (controller.signal.aborted) return;
               const why = reason instanceof Error ? reason.message : 'Fehler';
-              say(`„${item.name}“ nicht angehängt: ${why}`);
+              say(`„${item.name}“ nicht angehängt: ${why}`, () => addAgain.current([file]));
             },
           );
       }
     },
     [accept, say, update, workspaceId],
   );
+  useEffect(() => {
+    addAgain.current = add;
+  }, [add]);
 
   /**
    * Cloud files and folders dropped on the field (`useCloudDrop`): pointed to, not copied – no

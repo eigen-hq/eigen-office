@@ -505,6 +505,11 @@ export function Composer({
   const closeFilm = filmed ? 'Videonachricht löschen' : 'Videoaufnahme schließen';
   // „Senden“ while it records: the take ends, and goes once it is there.
   const sendWhenFilmed = useRef(false);
+  // The conversation the field stands for by now – an answer from the server may come after.
+  const standsFor = useRef(conversationId);
+  useLayoutEffect(() => {
+    standsFor.current = conversationId;
+  }, [conversationId]);
   const deliver = (
     go: (text: string, files: Attachment[], html?: string | null) => void | Promise<boolean>,
   ) => {
@@ -517,9 +522,12 @@ export function Composer({
     attach?.clear();
     void go(text, files, written)?.then((sent) => {
       if (sent) return;
-      setBody((now) => now || text);
-      setHtml((now) => now ?? written);
-      attach?.restore(files);
+      // Another conversation picked meanwhile: the words wait in their own as its draft.
+      if (standsFor.current === conversationId) {
+        setBody((now) => now || text);
+        setHtml((now) => now ?? written);
+        attach?.restore(files);
+      }
       if (keepDraft && !draftOf(conversationId)) setDraft(conversationId, text, target, written);
     });
   };
