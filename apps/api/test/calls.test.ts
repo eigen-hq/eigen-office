@@ -24,6 +24,7 @@ import {
   senderMessages,
   workspaceMembers,
   workspaces,
+  users,
 } from '../src/db/schema';
 import { openAgentChat } from '../src/services/agent-chats';
 import { anonymiseCalls, callsOf } from '../src/services/call-records';
@@ -858,6 +859,7 @@ describe('Calls – in a conversation, heard on every page', () => {
           return Response.json({
             items: [
               { id: 'v-paul', slug: 'paul', name: 'Paul', languages: ['en_us'], gender: 'male' },
+              { id: 'v-otto', slug: 'otto', name: 'Otto', gender: 'male' },
               { id: 'heidi', languages: ['de'] },
             ],
           });
@@ -879,24 +881,27 @@ describe('Calls – in a conversation, heard on every page', () => {
     await effectiveKey(ctx.deps, 'voice');
     const vera = await member('Vera Voss', 'member');
     // Each person picks the voice agents speak with where they call them or bring them in –
-    // from a workspace's live key, German first; a sample reads it before; one not offered is
-    // refused.
+    // from a workspace's live key, German first, none with a foreign accent; a sample reads it
+    // before; one not offered is refused, one picked before that is offered no more counts as none.
     const voices = await send('GET', '/me/call-voice', undefined, vera.cookie);
     expect(await voices.json()).toEqual({
       voices: [
         { id: 'heidi', name: 'heidi', language: 'de', gender: null },
-        { id: 'paul', name: 'Paul', language: 'en_us', gender: 'male' },
+        { id: 'otto', name: 'Otto', language: null, gender: 'male' },
       ],
       automatic: 'heidi',
       picked: null,
     });
     const pick = (voice: string | null) => send('PUT', '/me/call-voice', { voice }, vera.cookie);
-    expect((await pick('anna')).status).toBe(404);
-    expect(await (await pick('paul')).json()).toMatchObject({ picked: 'paul' });
-    const sample = await send('GET', '/me/call-voice/paul/sample', undefined, vera.cookie);
+    expect((await pick('paul')).status).toBe(404);
+    await ctx.deps.db.update(users).set({ callVoice: 'paul' }).where(eq(users.id, vera.user.id));
+    const dropped = await send('GET', '/me/call-voice', undefined, vera.cookie);
+    expect(await dropped.json()).toMatchObject({ automatic: 'heidi', picked: null });
+    expect(await (await pick('otto')).json()).toMatchObject({ picked: 'otto' });
+    const sample = await send('GET', '/me/call-voice/otto/sample', undefined, vera.cookie);
     expect(sample.headers.get('content-type')).toBe('audio/wav');
     expect(await sample.text()).toBe('RIFF');
-    expect(spoken).toEqual([expect.objectContaining({ voice_id: 'paul' })]);
+    expect(spoken).toEqual([expect.objectContaining({ voice_id: 'otto' })]);
     const tom = await member('Tom Berg', 'member');
     const uwe = await member('Uwe Lang', 'member');
     const team = (await (
@@ -1008,7 +1013,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     await vi.waitFor(async () => expect((await veraTab.last('say')).text).toBe('Klar.'));
     // Vera brought the agent: it speaks in her voice.
     expect(spoken.filter((body) => body.stream).length).toBeGreaterThan(0);
-    expect(spoken.every((body) => body.voice_id === 'paul')).toBe(true);
+    expect(spoken.every((body) => body.voice_id === 'otto')).toBe(true);
     // Each question is an AI request: past as many a minute as anywhere, it says so instead.
     for (let i = 0; i < 20; i++) await say('vera-tab-0001', `Agent, und ${i}?`, vera.cookie);
     await vi.waitFor(async () =>

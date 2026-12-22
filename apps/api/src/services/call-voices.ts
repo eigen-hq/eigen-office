@@ -81,7 +81,7 @@ async function offeredVoice(deps: AppDeps, userId: string, voice: string) {
   return connection;
 }
 
-/** The person's voice and the voices to pick from. */
+/** The person's voice – none where it is offered no more – and the voices to pick from. */
 export async function callVoices(deps: AppDeps, userId: string): Promise<CallVoices> {
   const [picked, connection] = await Promise.all([
     personsVoice(deps, userId),
@@ -91,7 +91,8 @@ export async function callVoices(deps: AppDeps, userId: string): Promise<CallVoi
   const voices = await speechVoices(deps, connection).catch((error: unknown) =>
     voiceTrouble(error, connection),
   );
-  return { voices, automatic: automaticVoice(voices), picked };
+  const offered = voices.some((voice) => voice.id === picked);
+  return { voices, automatic: automaticVoice(voices), picked: offered ? picked : null };
 }
 
 /** Picks the person's voice – one offered – or gives back the automatic one (`null`). */

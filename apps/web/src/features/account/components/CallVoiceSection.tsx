@@ -25,31 +25,28 @@ import { InfoIcon, PlayIcon, SquareIcon } from '@phosphor-icons/react';
 
 /**
  * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
- * a call – everyone in that call hears it. First the language (German first), then a speaker in
- * it, and a mood only where that speaker has several; none picked, the first German one shows.
- * Each change keeps the voice at once and reads its sample (the one before stops); „Anhören“
- * reads it again. The sample is German like the agent in a call – the others with their accent.
+ * a call – everyone in that call hears it. A speaker, and a mood only where that speaker has
+ * several; none picked, the automatic one shows. Each change keeps the voice at once and reads its
+ * sample (the one before stops); „Anhören“ reads it again.
  */
 export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   const voices = useCallVoice();
   const pick = usePickCallVoice();
   const sample = useSample(onNotify);
-  const languageId = useId();
   const voiceId = useId();
   const moodId = useId();
 
   const list = voices.data?.voices;
-  const languages = useMemo(() => voiceChoices(list ?? []), [list]);
+  const speakers = useMemo(() => voiceChoices(list ?? []), [list]);
   const picked = pick.isPending ? pick.variables : (voices.data?.picked ?? null);
   const current = picked ?? voices.data?.automatic ?? '';
-  const place = placeOf(languages, current);
-  const language = place?.language ?? languages[0];
+  const place = placeOf(speakers, current);
   const speaker = place?.speaker;
 
   const choose = (next: string) => {
     if (next === current) return;
     sample.play(next);
-    const shown = placeOf(languages, next);
+    const shown = placeOf(speakers, next);
     pick.mutate(next, {
       onSuccess: () => onNotify(`Stimme: ${shown ? voiceName(shown.speaker, shown.mood) : next}`),
       onError: (error) => onNotify(error.message, 'danger'),
@@ -58,7 +55,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
 
   let rows;
   if (voices.isError) rows = <FieldError>{voices.error.message}</FieldError>;
-  else if (voices.data && languages.length === 0)
+  else if (voices.data && speakers.length === 0)
     rows = (
       <p className="flex min-h-8 items-center gap-2 text-sm text-muted-foreground">
         <InfoIcon className="size-4 shrink-0" />
@@ -66,49 +63,17 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       </p>
     );
   else {
-    const loading = <SelectItem id="">Wird geladen …</SelectItem>;
-    const speakers = (language?.speakers ?? []).map((each) => ({
-      value: each.key,
-      label: [each.name, genderLabel(each.gender)].filter(Boolean).join(' | '),
-    }));
     rows = (
       <>
-        <SettingRow labelId={languageId} label="Akzent der Agenten">
-          <Select
-            aria-labelledby={languageId}
-            className="min-w-0"
-            isDisabled={!voices.data}
-            value={language?.key ?? ''}
-            onChange={(key) => {
-              const next = languages.find((each) => each.key === key)?.speakers[0];
-              if (next) choose(sameMood(next, place?.mood ?? null).id);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {language
-                  ? languages.map((each) => (
-                      <SelectItem key={each.key} id={each.key}>
-                        {each.label}
-                      </SelectItem>
-                    ))
-                  : loading}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </SettingRow>
         <SettingRow labelId={voiceId} label="Stimme der Agenten">
           <div className="flex min-w-0 items-center gap-2">
             <Select
               aria-labelledby={voiceId}
               className="min-w-0"
               isDisabled={!voices.data}
-              value={voices.data ? (speaker?.key ?? current) : ''}
+              value={speaker?.key ?? ''}
               onChange={(key) => {
-                const next = language?.speakers.find((each) => each.key === key);
+                const next = speakers.find((each) => each.key === key);
                 if (next) choose(sameMood(next, place?.mood ?? null).id);
               }}
             >
@@ -117,18 +82,14 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {!voices.data ? (
-                    loading
+                  {voices.data ? (
+                    speakers.map((each) => (
+                      <SelectItem key={each.key} id={each.key}>
+                        {[each.name, genderLabel(each.gender)].filter(Boolean).join(' | ')}
+                      </SelectItem>
+                    ))
                   ) : (
-                    <>
-                      {/* A voice picked before that is offered no more stays shown until another is. */}
-                      {!speaker && current && <SelectItem id={current}>{current}</SelectItem>}
-                      {speakers.map((option) => (
-                        <SelectItem key={option.value} id={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </>
+                    <SelectItem id="">Wird geladen …</SelectItem>
                   )}
                 </SelectGroup>
               </SelectContent>

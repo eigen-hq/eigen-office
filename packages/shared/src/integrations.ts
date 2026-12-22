@@ -117,8 +117,8 @@ export type CallVoice = z.infer<typeof callVoiceSchema>;
 
 /**
  * `GET /me/call-voice` – the voice agents speak with where this person calls them or brings them
- * into a call (`picked`, `null` none), and the voices to pick from: those of the first of their
- * workspaces whose live key speaks (Mistral), German first – none where none does.
+ * into a call (`picked`, `null` none), and the voices to pick from: the German ones of the first of
+ * their workspaces whose live key speaks (Mistral) – none where none does.
  * `automatic`: the one taken unpicked.
  */
 export const callVoicesSchema = z.object({

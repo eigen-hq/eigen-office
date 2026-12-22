@@ -522,8 +522,9 @@ const isGerman = (voice: CallVoice) =>
   voice.language !== null && /^de([_-]|$)|german|deutsch/i.test(voice.language);
 
 /**
- * The voices the key's account speaks with – Mistral's presets and the account's own – German
- * ones first. Each speaks German, the others with their accent.
+ * The voices the key's account speaks with: the German ones, then its own that name no language.
+ * The presets of other languages speak German with their accent – left out (the user, 2026-12-22),
+ * unless there is no other.
  */
 export function speechVoices(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
@@ -558,8 +559,11 @@ export function speechVoices(
           language: item.languages?.[0] ?? null,
           gender: item.gender === 'female' || item.gender === 'male' ? item.gender : null,
         }));
-        // German first; else the service's order (its presets by language).
-        return [...voices.filter(isGerman), ...voices.filter((voice) => !isGerman(voice))];
+        const plain = [
+          ...voices.filter(isGerman),
+          ...voices.filter((voice) => voice.language === null),
+        ];
+        return plain.length ? plain : voices;
       },
       (error: unknown) => {
         // Asked again next time – the service may have been away.
@@ -576,13 +580,19 @@ export function speechVoices(
 export const automaticVoice = (voices: readonly CallVoice[]): string | null =>
   voices[0]?.id ?? null;
 
-/** The voice to speak with: the one picked, else the automatic one (`null`: the service's). */
+/**
+ * The voice to speak with: the one picked while it is offered, else the automatic one (`null`: the
+ * service's).
+ */
 async function speechVoice(
   deps: Pick<AppDeps, 'config' | 'aiFetch'>,
   connection: AiConnection,
 ): Promise<string | null> {
-  if (connection.speechVoice) return connection.speechVoice;
-  return speechVoices(deps, connection).then(automaticVoice, () => null);
+  const picked = connection.speechVoice ?? null;
+  return speechVoices(deps, connection).then(
+    (voices) => (voices.some((voice) => voice.id === picked) ? picked : automaticVoice(voices)),
+    () => picked,
+  );
 }
 
 /** Asks for the voice ahead (a call begins): the first words then need one request less. */

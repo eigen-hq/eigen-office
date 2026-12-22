@@ -2994,15 +2994,15 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `CallVoiceSection`, `/me/call-voice`) – the agent speaks in the voice of `call.agentBy`, who
   called it or brought it into a group's call (user's call; reset with `call.voice`/`call.ack`
   when another brings it). Picked from the live key's `GET /v1/audio/voices` of the first of the
-  person's workspaces whose live key is Mistral (presets and the account's own, German first –
-  only Heidi is German, but every preset speaks German, with its accent; checked by transcribing
-  samples back; presets' slugs are the same on every key). Unpicked: the first German one. Read
+  person's workspaces whose live key is Mistral: only the German ones (of the 66 presets in 22
+  languages just Heidi) and the account's own that name no language – the other presets speak
+  German with an accent and are left out (the user, 2026-12-22; `speechVoices`); presets' slugs are
+  the same on every key. Unpicked, or picked before and left out now: the first German one. Read
   once per call (`voiceOf`, `AiConnection.speechVoice`). Samples (non-streamed `/audio/speech`)
   are kept in memory per key and voice. The workspace column of 0139 is dropped by 0140.
-  Picked as „Sprache“ → „Stimme“ → „Stimmung“ (`call-voice-choices.ts`): 66 presets in 22
-  languages (`fr`/`fr_fr` and `en_GB`/`en_gb` are one), a speaker's moods („Paul - Sad“) one entry
-  with a „Stimmung“ row only where it has several (plain first, then Neutral). Each change saves
-  and reads the sample – German for all on purpose: the call's agent always speaks German.
+  Picked as „Stimme“ → „Stimmung“ (`call-voice-choices.ts`): a speaker's moods („Paul - Sad“) are
+  one entry with a „Stimmung“ row only where it has several (plain first, then Neutral). Each
+  change saves and reads the sample.
 - Talking over it (barge-in): the listener stays on while the agent speaks. One's own voice louder
   than 0.05 RMS (echo cancelling leaves the agent's below that; normal speech gate 0.02) for 160 ms
   (a leaky counter: a dip takes off a quarter of its length) stops it: the tab hushes at once, drops

@@ -1,8 +1,8 @@
 import type { CallVoice } from '@slider/shared';
 
 /**
- * The call voices as they are picked in `/einstellungen`: a language, a speaker in it, and – where
- * the service offers one speaker in several moods („Paul - Sad“, „Paul - Neutral“ …) – a mood.
+ * The call voices as they are picked in `/einstellungen`: a speaker and – where the service offers
+ * one in several moods („Paul - Sad“, „Paul - Neutral“ …) – a mood.
  */
 
 /** One voice of a speaker: its id and its mood in words (`null`: the speaker plain, „Standard“). */
@@ -11,7 +11,7 @@ interface VoiceMood {
   mood: string | null;
 }
 
-/** A speaker in one language – its voices, the one taken first (neutral) leading. */
+/** A speaker – its voices, the one taken first (neutral) leading. */
 interface VoiceSpeaker {
   key: string;
   name: string;
@@ -19,13 +19,6 @@ interface VoiceSpeaker {
   moods: VoiceMood[];
 }
 
-interface VoiceLanguage {
-  key: string;
-  label: string;
-  speakers: VoiceSpeaker[];
-}
-
-const LANGUAGES = new Intl.DisplayNames(['de'], { type: 'language' });
 /** „Paul - Sad“ → Paul, Sad. */
 const WITH_MOOD = /^(.+?)\s+[-–]\s+(.+)$/;
 /** The service's moods in German; one it adds later shows as it names it. */
@@ -47,28 +40,7 @@ const MOODS: Record<string, string> = {
   sarcastic: 'Sarkastisch',
   shameful: 'Beschämt',
 };
-const OTHER = 'other';
 const byGerman = new Intl.Collator('de').compare;
-
-/** `de`, `de_DE` → `de`; `en_GB`, `en-gb` → `en_gb`; none → other. */
-function languageKey(language: string | null): string {
-  const [code = '', region] = (language ?? '').toLowerCase().split(/[_-]/);
-  if (!code) return OTHER;
-  return region && region !== code ? `${code}_${region}` : code;
-}
-
-/** `de` → „Deutsch“, `en_us` → „Englisch (US)“ – as the service names it, where unknown. */
-function languageLabel(key: string): string {
-  if (key === OTHER) return 'Weitere';
-  const [code = '', region] = key.split('_');
-  let name = key;
-  try {
-    name = LANGUAGES.of(code) ?? key;
-  } catch {
-    // Not a language code – shown as it came.
-  }
-  return region ? `${name} (${region.toUpperCase()})` : name;
-}
 
 export const genderLabel = (gender: CallVoice['gender']) =>
   gender === 'female' ? 'weiblich' : gender === 'male' ? 'männlich' : null;
@@ -80,49 +52,32 @@ export const moodLabel = (mood: string | null) =>
 const moodRank = (mood: VoiceMood) =>
   mood.mood === null ? 0 : mood.mood.toLowerCase() === 'neutral' ? 1 : 2;
 
-/** The voices by language (German first, the rest by name), speaker (by name) and mood. */
-export function voiceChoices(voices: readonly CallVoice[]): VoiceLanguage[] {
-  const languages = new Map<string, Map<string, VoiceSpeaker>>();
+/** The voices by speaker and mood, both by name. */
+export function voiceChoices(voices: readonly CallVoice[]): VoiceSpeaker[] {
+  const speakers = new Map<string, VoiceSpeaker>();
   for (const voice of voices) {
-    const [, speaker = voice.name, mood = null] = WITH_MOOD.exec(voice.name.trim()) ?? [];
-    const language = languageKey(voice.language);
-    const speakers = languages.get(language) ?? new Map<string, VoiceSpeaker>();
-    languages.set(language, speakers);
-    const key = speaker.toLowerCase();
+    const [, name = voice.name, mood = null] = WITH_MOOD.exec(voice.name.trim()) ?? [];
+    const key = name.toLowerCase();
     const found = speakers.get(key);
     if (found) found.moods.push({ id: voice.id, mood });
-    else
-      speakers.set(key, {
-        key,
-        name: speaker,
-        gender: voice.gender,
-        moods: [{ id: voice.id, mood }],
-      });
+    else speakers.set(key, { key, name, gender: voice.gender, moods: [{ id: voice.id, mood }] });
   }
-  const rank = (key: string) => (key === 'de' ? 0 : key === OTHER ? 2 : 1);
-  return [...languages]
-    .map(([key, speakers]) => ({
-      key,
-      label: languageLabel(key),
-      speakers: [...speakers.values()]
-        .map((speaker) => ({
-          ...speaker,
-          moods: speaker.moods.sort(
-            (a, b) => moodRank(a) - moodRank(b) || byGerman(moodLabel(a.mood), moodLabel(b.mood)),
-          ),
-        }))
-        .sort((a, b) => byGerman(a.name, b.name)),
+  return [...speakers.values()]
+    .map((speaker) => ({
+      ...speaker,
+      moods: speaker.moods.sort(
+        (a, b) => moodRank(a) - moodRank(b) || byGerman(moodLabel(a.mood), moodLabel(b.mood)),
+      ),
     }))
-    .sort((a, b) => rank(a.key) - rank(b.key) || byGerman(a.label, b.label));
+    .sort((a, b) => byGerman(a.name, b.name));
 }
 
 /** Where a voice stands in {@link voiceChoices}; `null` one offered no more. */
-export function placeOf(languages: readonly VoiceLanguage[], id: string) {
-  for (const language of languages)
-    for (const speaker of language.speakers) {
-      const mood = speaker.moods.find((each) => each.id === id);
-      if (mood) return { language, speaker, mood };
-    }
+export function placeOf(speakers: readonly VoiceSpeaker[], id: string) {
+  for (const speaker of speakers) {
+    const mood = speaker.moods.find((each) => each.id === id);
+    if (mood) return { speaker, mood };
+  }
   return null;
 }
 
