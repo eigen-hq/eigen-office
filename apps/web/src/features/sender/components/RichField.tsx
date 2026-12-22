@@ -118,6 +118,8 @@ export interface RichFieldHandle {
   replaceMention: (name: string) => boolean;
   /** An @ at the caret (a space before it after a word): naming someone starts. */
   insertMentionSign: () => void;
+  /** Puts words at the caret (an emoji picked), the focus back in the field. */
+  insert: (text: string) => void;
   /** All of it replaced – a step ⌘Z takes back (the AI's words for one's notes). */
   replaceAll: (text: string) => void;
   /** The caret in a list: Enter makes a new point there. */
@@ -461,6 +463,14 @@ function Bridge({
             ? node.getTextContent().slice(0, selection.anchor.offset)
             : '';
           selection.insertText(before && !/\s$/.test(before) ? ' @' : '@');
+        });
+        editor.focus();
+      },
+      insert: (text) => {
+        editor.update(() => {
+          if (!$isRangeSelection($getSelection())) $getRoot().selectEnd();
+          const selection = $getSelection();
+          if ($isRangeSelection(selection)) selection.insertText(text);
         });
         editor.focus();
       },

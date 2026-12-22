@@ -43,6 +43,7 @@ import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
+import { EmojiPopover } from './reactions/EmojiPopover';
 import { MAIL_ROW_GAP_PX, MAIL_ROW_PX } from '../lib/mail-rows';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 import { TEXTAREA_CONTROL } from '../lib/field';
-import { Popover } from '@/components/ui/popover';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
@@ -71,6 +72,7 @@ import {
   PaperclipIcon,
   PlusIcon,
   SparkleIcon,
+  SmileyIcon,
   SquareIcon,
   TextTIcon,
   UsersIcon,
@@ -563,6 +565,15 @@ export function Composer({
     setMention({ start: at - 1, query: '' });
   };
 
+  const putEmoji = (emoji: string) => {
+    if (rich) return richRef.current?.insert(emoji);
+    const field = fieldRef.current;
+    if (!field) return;
+    const caret = field.selectionStart;
+    change(body.slice(0, caret) + emoji + body.slice(field.selectionEnd));
+    caretAfter.current = caret + emoji.length;
+  };
+
   // The AI writing: the field waits (what it writes takes its place), the spark turns.
   const [assisting, setAssisting] = useState(false);
   const write = async () => {
@@ -607,7 +618,7 @@ export function Composer({
   }, [beside]);
   const crowded = narrow && !recording;
   // Picked in the menu: the page under it takes the focus only once it is closed.
-  const afterMenu = (run: () => void) => () =>
+  const afterMenu = (run: () => void) =>
     void requestAnimationFrame(() => requestAnimationFrame(run));
   const tools: MenuAction[] = [
     ...(attach?.enabled
@@ -651,7 +662,7 @@ export function Composer({
         ]
       : []),
     ...(agents.length > 0 || people.length > 0
-      ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: afterMenu(atSign) }]
+      ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
       : []),
     ...(rich
       ? [
@@ -660,7 +671,7 @@ export function Composer({
             icon: <TextTIcon />,
             onSelect: () => {
               setFormatting((on) => !on);
-              afterMenu(focusField)();
+              afterMenu(focusField);
             },
           },
         ]
@@ -673,7 +684,7 @@ export function Composer({
             disabled: !canSend,
             onSelect: () => {
               deliver(onAsk);
-              afterMenu(focusField)();
+              afterMenu(focusField);
             },
           },
         ]
@@ -756,7 +767,11 @@ export function Composer({
     </>
   );
   const stacked = variant === 'page' || !!leading;
-  const plus = tools.length > 0 && !voice && (
+  // Whether „+“ holds anything (`tools`).
+  const hasTools = Boolean(
+    attach?.enabled || onFiles || assist || rich || agents.length || people.length || onAsk,
+  );
+  const plus = hasTools && !voice && (
     <>
       {attach?.enabled && (
         <FileTrigger
@@ -785,6 +800,25 @@ export function Composer({
   );
   const after = (
     <>
+      {/* A phone's keyboard has its own. */}
+      {!voice && !filming && !crowded && (
+        <PopoverTrigger>
+          <Button
+            aria-label="Emoji"
+            title="Emoji"
+            size="icon-sm"
+            variant="ghost"
+            className="pointer-coarse:hidden"
+          >
+            <SmileyIcon />
+          </Button>
+          <EmojiPopover
+            label="Emoji"
+            placement="top end"
+            onPick={(emoji) => afterMenu(() => putEmoji(emoji))}
+          />
+        </PopoverTrigger>
+      )}
       {canMemo && !filming && !crowded && (
         <Button
           aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
