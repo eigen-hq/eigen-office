@@ -42,7 +42,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   not, only sideways, never folding (`Wipe`); two lists in one place, only what is in their rows
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
- * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
+ * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
+ *   column beside the page gliding to no width and back the same way (`useGlideOpen`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
@@ -524,6 +525,35 @@ export function useGlide() {
 }
 
 /**
+ * Seitenleiste, for a column beside the page shown or not („Gemeinschaft“'s, as an area takes the
+ * whole page): its width glides to none and back, as the bar's; what is in it stays laid out and is
+ * covered or uncovered at its edge. `there`: to be drawn – shown, or still on its way out. At rest
+ * it follows its `width` at once (pulled by a handle).
+ */
+export function useGlideOpen(open: boolean, width: number) {
+  const { ms, style } = useGlide();
+  const [was, setWas] = useState(open);
+  const [gliding, setGliding] = useState(false);
+  if (was !== open) {
+    setWas(open);
+    setGliding(ms > 0);
+  }
+  useEffect(() => {
+    if (!gliding) return;
+    const done = window.setTimeout(() => setGliding(false), ms);
+    return () => window.clearTimeout(done);
+  }, [gliding, open, ms]);
+  return {
+    there: open || gliding,
+    className: cn(
+      'w-(--glide-width) shrink-0',
+      gliding && cn(GLIDE_CLASS, 'overflow-x-clip starting:w-0'),
+    ),
+    style: { ...style, '--glide-width': `${open ? width : 0}px` } as CSSProperties,
+  };
+}
+
+/**
  * Where a panel comes from: from out of the window, past its edge and the 8px it stands from it –
  * `sheet`, from below on a phone, from the right from `md`.
  */
@@ -639,8 +669,12 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
 
 /** The wheel quiet this long: a trackpad's swipe, and its running on after it, is over. */
 const SWIPE_QUIET_MS = 160;
-/** A finger let go at this speed (px/ms) sends the panel its way, however far it is. */
-const FLICK = 0.5;
+/** From this speed (px/ms) letting go is a kick: where it would run on to says where it goes. */
+const KICK = 0.12;
+/** How far a kick runs on, in px for each px/ms: as iOS lets a list run out (0.998 a millisecond). */
+const RUN_ON = 0.998 / (1 - 0.998);
+/** A swipe's speed is that of its last steps, in ms. */
+const SPEED_MS = 60;
 
 /** The wheel's way sideways in px (Shift and a mouse's wheel too). */
 const wheelX = (event: WheelEvent) =>
@@ -685,7 +719,10 @@ function swallowSwipe(way: number) {
 /**
  * Hinauswischen: a panel at the side follows a swipe sideways – two fingers on a trackpad, a finger –
  * to and fro, and what gives way to it goes along (`--panel-away`, index.css). Let go on the way, it
- * goes on out or back in. All the way out it is closed, but once that swipe is over – a trackpad runs
+ * moves as Apple's sheets do (the user, 2026-12-22): a kick, however small, goes where it would run on
+ * to, and a spring without a bounce takes the panel there at the very speed it had – never a stop
+ * and a start anew; it can be caught again any time. The wheel does not say when the fingers lift:
+ * a trackpad running on is told by how its speed fades (`runsOn`). All the way out it is closed, but once that swipe is over – a trackpad runs
  * on for up to a second – it can still be swiped in again for one choice faster than the movements set
  * (`oneFaster`, as the side bar glides): only then `onClose` (the user, 2026-12-22). Till then every
  * swipe sideways is the panel's, wherever the pointer is; up and down the page scrolls. A press
@@ -714,8 +751,14 @@ export function usePanelSwipe(
     let quiet = 0;
     let axis: 'x' | 'y' | null = null;
     let wheeled = false;
-    let finger: { x: number; y: number; at: number; speed: number; axis: 'x' | 'y' | null } | null =
-      null;
+    let finger: { x: number; y: number; axis: 'x' | 'y' | null } | null = null;
+    /** The swipe's steps this way: when, and how far (px towards out). */
+    let steps: { at: number; by: number }[] = [];
+    /** Its top speed, and when it last had (about) that. */
+    let top = { speed: 0, at: 0 };
+    /** Sprung off, the trackpad still running on after it: its way, last and least step. */
+    let tail: { way: number; last: number; least: number } | null = null;
+    let spring: { stop: () => void } | null = null;
     let dropFinger: (() => void) | null = null;
 
     const put = (to: number) => {
@@ -726,6 +769,10 @@ export function usePanelSwipe(
     };
     const reset = () => {
       window.clearTimeout(timer);
+      spring?.stop();
+      spring = null;
+      steps = [];
+      tail = null;
       phase = 'rest';
       out = 0;
       panel.style.removeProperty('--panel-out');
@@ -756,26 +803,89 @@ export function usePanelSwipe(
       window.clearTimeout(timer);
       timer = window.setTimeout(() => close(), after + times().grace);
     };
-    const settle = (to: 0 | 1) => {
+    /** The swipe's speed (px/ms, towards out) as it was let go. */
+    const speed = () => {
+      const last = steps.at(-1);
+      if (!last) return 0;
+      const recent = steps.filter((step) => last.at - step.at <= SPEED_MS);
+      const took = last.at - recent[0]!.at;
+      if (!took) return last.by / 16;
+      return recent.slice(1).reduce((sum, step) => sum + step.by, 0) / took;
+    };
+    /** Springs out or in, `from` the speed it has. */
+    const settle = (to: 0 | 1, from = 0) => {
       phase = 'settle';
       window.clearTimeout(timer);
-      body.removeProperty('--panel-ms');
-      put(to);
-      timer = window.setTimeout(() => (to ? leave() : reset()), times().slide);
+      spring?.stop();
+      body.setProperty('--panel-ms', '0ms');
+      const arrive = () => {
+        spring?.stop();
+        spring = null;
+        put(to);
+        if (to) leave(wheeled ? SWIPE_QUIET_MS : 0);
+        // In, the trackpad still running on: the panel's, till it is quiet (`letGo`).
+        else if (wheeled) phase = 'follow';
+        else reset();
+      };
+      const { slide } = times();
+      if (!slide || out === to) return arrive();
+      // Apple's spring: critically damped, its response half as long again as the movements set
+      // (450 ms at the default, as a sheet's) – shorter, a small kick was torn away.
+      const pace = (2 * Math.PI) / ((slide * 1.5) / 1000);
+      const kick = (from * 1000) / panel.offsetWidth;
+      const run = animate(out, to, {
+        type: 'spring',
+        stiffness: pace ** 2,
+        damping: 2 * pace,
+        mass: 1,
+        // In, no faster than it can still come to rest at the edge: past it a gap would show.
+        velocity: to ? kick : Math.max(kick, -pace * out),
+        restDelta: 0.0005,
+        restSpeed: 0.005,
+        onUpdate: (at) => {
+          if (phase !== 'settle') return;
+          if (to ? at > 0.999 : at < 0.0005) arrive();
+          else put(Math.max(0, Math.min(1, at)));
+        },
+        onComplete: () => {
+          if (phase === 'settle') arrive();
+        },
+      });
+      spring = run;
+      // It moves on in the very next frame, not one later.
+      run.time = 1 / 60;
     };
-    /** Let go: on the way it went, once it is some way there. */
-    const letGo = (flick = 0) => {
+    /** Let go at a speed: to where it would run on to; without one, on its way once it is some way there. */
+    const letGo = (from = 0) => {
       if (phase !== 'follow') return;
-      if (Math.abs(flick) > FLICK) settle(flick > 0 ? 1 : 0);
-      else settle(out > (way > 0 ? 0.3 : 0.85) ? 1 : 0);
+      const kicked = Math.abs(from) >= KICK;
+      const runsTo = out + (from * RUN_ON) / panel.offsetWidth;
+      settle((kicked ? runsTo > 0.5 : out > (way > 0 ? 0.3 : 0.85)) ? 1 : 0, from);
+    };
+    /**
+     * The fingers are off the trackpad: after a kick – short, or fast – its speed fades, little by
+     * little. Fingers braking stop at once, or after a longer way. By the smoothed speed, not step by
+     * step: browsers put uneven numbers of a trackpad's steps together.
+     */
+    const runsOn = () => {
+      const now = Math.abs(speed());
+      const last = steps.at(-1)!.at;
+      const kicked = top.at - steps[0]!.at <= 250 || top.speed >= 0.8;
+      const fading = last - top.at >= 80 && now <= 0.75 * top.speed && now >= 0.35 * top.speed;
+      return steps.length > 5 && now >= KICK && kicked && fading;
     };
     /** Follows the swipe, `by` px towards out. */
-    const move = (by: number) => {
+    const move = (by: number, at: number) => {
       if (!by) return;
-      if (phase === 'settle')
-        // Taken hold of on its way: from where it is.
+      // Taken hold of as it still slides in: from where it is. (Springing, `out` is where it is.)
+      if (phase === 'rest')
         out = Number(getComputedStyle(panel).getPropertyValue('--panel-out')) || 0;
+      if (Math.sign(by) !== way) steps = [];
       way = Math.sign(by);
+      if (!steps.length) top = { speed: 0, at };
+      steps.push({ at, by });
+      const now = Math.abs(speed());
+      if (now >= 0.9 * top.speed) top = { speed: Math.max(now, top.speed), at };
       const next = Math.max(0, Math.min(1, out + by / panel.offsetWidth));
       if (phase === 'out' && next === 1) {
         // Still the swipe that took it out, running on: the time to bring it back is not on yet.
@@ -787,6 +897,8 @@ export function usePanelSwipe(
         take();
       }
       window.clearTimeout(timer);
+      spring?.stop();
+      spring = null;
       phase = 'follow';
       body.setProperty('--panel-ms', '0ms');
       put(next);
@@ -808,6 +920,8 @@ export function usePanelSwipe(
       quiet = window.setTimeout(() => {
         axis = null;
         wheeled = false;
+        tail = null;
+        steps = [];
         letGo();
       }, SWIPE_QUIET_MS);
       if (axis === 'y') return;
@@ -815,7 +929,23 @@ export function usePanelSwipe(
       event.preventDefault();
       event.stopPropagation();
       wheeled = true;
-      move(-dx * outward);
+      const by = -dx * outward;
+      const size = Math.abs(by);
+      if (tail && by) {
+        // A new swipe: the other way, or rising again. Else what still runs on moves nothing more.
+        const again =
+          Math.sign(by) !== tail.way || (size > Math.max(3 * tail.least, 6) && size > tail.last);
+        tail = again ? null : { way: tail.way, last: size, least: Math.min(tail.least, size) };
+        if (tail) {
+          if (phase === 'out') leave(SWIPE_QUIET_MS);
+          return;
+        }
+        steps = [];
+      }
+      move(by, event.timeStamp);
+      if (phase !== 'follow' || !runsOn()) return;
+      tail = { way, last: size, least: size };
+      letGo(speed());
     }
     /** Over the panel at rest; on its way the window's takes it. */
     const onPanelWheel = (event: WheelEvent) => {
@@ -833,13 +963,17 @@ export function usePanelSwipe(
       const held = {
         x: touch.clientX,
         y: touch.clientY,
-        at: event.timeStamp,
-        speed: 0,
         axis: null,
       };
       finger = held;
       // Out, and a finger down again: it may be the one bringing it back.
       if (phase === 'out') window.clearTimeout(timer);
+      // Springing, it stops under the finger.
+      if (phase === 'settle') {
+        spring?.stop();
+        phase = 'follow';
+      }
+      steps = [];
       const onMove = (moved: TouchEvent) => {
         const now = moved.touches[0];
         if (!finger || !now) return;
@@ -852,15 +986,15 @@ export function usePanelSwipe(
         }
         if (finger.axis === 'y') return;
         if (moved.cancelable) moved.preventDefault();
-        const speed = (dx * outward) / Math.max(1, moved.timeStamp - finger.at);
-        finger = { ...finger, x: now.clientX, y: now.clientY, at: moved.timeStamp, speed };
-        move(dx * outward);
+        finger = { ...finger, x: now.clientX, y: now.clientY };
+        move(dx * outward, moved.timeStamp);
       };
       const onEnd = (ended: TouchEvent) => {
-        const speed = finger && ended.timeStamp - finger.at < 80 ? finger.speed : 0;
+        // Held still before it lifts: no kick.
+        const kick = ended.timeStamp - (steps.at(-1)?.at ?? 0) < 80 ? speed() : 0;
         const swiped = finger?.axis === 'x';
         dropFinger?.();
-        if (phase !== 'out') letGo(speed);
+        if (phase !== 'out') letGo(kick);
         else if (swiped) leave();
         else close(true);
       };

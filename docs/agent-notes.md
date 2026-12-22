@@ -1177,6 +1177,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   up before one could swipe back – and `oneFaster(ms)` more (150 ms at the default 300). Till then any
   swipe sideways, wherever the pointer is, brings it back; only then `onClose`, which every `SidePanel` needs. A swipe begun over the panel is the panel's to its end, the trackpad's
   running on too – else the page or `CalendarStrip` under it moves. Not on phones (the sheet from below).
+  Let go, it moves as Apple's sheets: where the kick would run on to decides out or in, a critically damped
+  spring (Motion's) takes over at the swipe's speed. A trackpad does not say when the fingers lift: `runsOn`
+  tells it by the smoothed speed fading – by single steps it fails, Chrome bundles them unevenly. Waiting for
+  the wheel to go quiet instead looked like a stop and a start anew.
 - Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
   ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` and
   `data-focus-visible:` variants skip) – nor does a card or row that kept the focus beside its panel.
