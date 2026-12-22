@@ -41,7 +41,7 @@ function SheetClose({
 /**
  * What differs from shadcn's sheet (the user, 2026-12-22): the page behind it is not darkened; it
  * stands as a card 8px from the window (as the side bar) with the round corners of a page's
- * picture (`rounded-4xl`, it lies right over that one's), glass with a border and a shadow
+ * picture (`rounded-2xl`, it lies right over that one's), glass with a border and a shadow
  * (`panel-glass`), at a side as wide as `w-panel` – the look of `SidePanel`; at the top or bottom
  * it lies on that edge. It comes and goes as a `SidePanel` does (`usePanelSlide`), as long as the
  * app's movements are set to take. The overlay does not fade: under one fading, the panel's blur
@@ -93,7 +93,7 @@ function Sheet({
         data-side={side}
         style={slide.style}
         className={cn(
-          'panel-glass fixed z-50 flex flex-col gap-4 overflow-hidden text-sm text-popover-foreground data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-4xl data-[side=left]:inset-y-2 data-[side=left]:left-2 data-[side=left]:w-panel data-[side=left]:rounded-4xl data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:w-panel data-[side=right]:rounded-4xl data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-4xl',
+          'panel-glass fixed z-50 flex flex-col gap-4 overflow-hidden text-sm text-popover-foreground data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-2xl data-[side=left]:inset-y-2 data-[side=left]:left-2 data-[side=left]:w-panel data-[side=left]:rounded-2xl data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:w-panel data-[side=right]:rounded-2xl data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-2xl',
           slide.className,
           className,
         )}
