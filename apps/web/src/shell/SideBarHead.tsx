@@ -22,7 +22,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
  * what it held stands in their side bar – the app at its top, „Neu“ under it,
- * at its foot one's profile, the workspace and the settings.
+ * at its foot the settings, the workspace and one's profile.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
@@ -94,7 +94,8 @@ export function SideBarNewRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * The bar's foot: one's picture (the profile), the workspace's picture (its menu) and the settings.
+ * The bar's foot: the settings, the workspace's picture (its menu) and one's own (the profile), in
+ * this order open and folded – the settings first, the profile last (the user, 2026-12-22).
  * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
@@ -138,9 +139,9 @@ export function SideBarFoot({
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {folded && (
         <>
-          <AccountButton row="folded" {...at('account')} />
-          <WorkspaceButton row="foot" {...at('workspace')} />
           {settings}
+          <WorkspaceButton row="foot" {...at('workspace')} />
+          <AccountButton row="folded" {...at('account')} />
         </>
       )}
       <div className="flex items-center gap-1">
@@ -148,8 +149,8 @@ export function SideBarFoot({
         {!folded && settings}
         {!folded && (
           <span className="ml-auto flex shrink-0 items-center gap-1">
-            <AccountButton row="folded" {...at('account')} />
             <WorkspaceButton row="foot" {...at('workspace')} />
+            <AccountButton row="folded" {...at('account')} />
           </span>
         )}
       </div>
