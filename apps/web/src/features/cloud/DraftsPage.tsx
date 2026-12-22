@@ -14,7 +14,8 @@ import { ListToolbar } from './components/ListToolbar';
 
 /**
  * Cloud's „Entwürfe“: what was written and not sent – in a conversation, to an agent, as a mail –,
- * as in Sender, always as rows. Over it as over „Dateien“: what kind on the left, the search right.
+ * as in Sender, always as rows. Over it as over „Dateien“: what kind on the left, the search right –
+ * also without any draft, as every page's tabs.
  */
 export function Component() {
   const all = useWorkspaceDrafts();
@@ -32,28 +33,26 @@ export function Component() {
       crumbs={[{ label: 'Entwürfe' }]}
       nodes={[]}
       toolbar={
-        all.length > 0 && (
-          <ListToolbar
-            lead={() => (
-              <SegmentedControl
-                label="Nach Art filtern"
-                segments={segments}
-                value={kind}
-                onChange={setKind}
-                className="shrink-0"
-              />
-            )}
-            search={
-              <ViewSearch
-                label="Entwürfe durchsuchen"
-                value={query}
-                onChange={setQuery}
-                fill
-                className="max-sm:order-last"
-              />
-            }
-          />
-        )
+        <ListToolbar
+          lead={() => (
+            <SegmentedControl
+              label="Nach Art filtern"
+              segments={segments}
+              value={kind}
+              onChange={setKind}
+              className="shrink-0"
+            />
+          )}
+          search={
+            <ViewSearch
+              label="Entwürfe durchsuchen"
+              value={query}
+              onChange={setQuery}
+              fill
+              className="max-sm:order-last"
+            />
+          }
+        />
       }
     >
       {() => <DraftList query={query} kind={kind} />}
