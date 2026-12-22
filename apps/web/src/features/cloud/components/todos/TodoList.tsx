@@ -1825,7 +1825,7 @@ function TodoDetail({
           </div>
         </PickerLook>
         {/* What changed and what was said, the field to say something under it. */}
-        <TodoThread todo={todo} />
+        <TodoThread todo={todo} onClose={onClose} />
         {/* At its foot, whatever the words' length: the agent that works on it, who made it. */}
         <div className="mt-auto flex flex-col gap-3 pt-6">
           {agentShown && (

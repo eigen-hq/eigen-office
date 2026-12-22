@@ -435,10 +435,43 @@ describe('To-dos', () => {
     expect(ofSales).toMatchObject({ standing: 'area', named: false, shared: true, orders: [] });
     expect((await ok<CloudAgentDetail>(standing())).id).toBe(ofSales.id);
     // „@Agent“ on a to-do nobody's agent was given: the area's.
-    const open = await make({ title: 'Angebot prüfen', areaId: sales.id });
+    const priceFile = new FormData();
+    priceFile.append('file', new File(['Preis: 100 Euro'], 'preis.txt', { type: 'text/plain' }));
+    const price = await ok<{ id: string }>(
+      ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
+        method: 'POST',
+        body: priceFile,
+      }),
+      201,
+    );
+    const open = await make({
+      title: 'Angebot prüfen',
+      areaId: sales.id,
+      attachments: [price.id],
+    });
     plan = [{ name: 'comment_todo', input: { todo: String(open.number), text: 'Passt.' } }];
     await ok(say(open.id, '@Agent passt das?'), 201);
     await expect.poll(async () => (await comments(open.id)).at(-1)).toEqual(['Agent', 'Passt.']);
+    // Its file goes along the first time only: the chat still has it when it is called again.
+    const areas = async () =>
+      (
+        await ok<CloudAgentSummary[]>(send('GET', `/workspaces/${ctx.workspaceId}/cloud/agents`))
+      ).find((each) => each.id === ofSales.id)!;
+    await expect.poll(async () => (await areas()).running).toBe(false);
+    await ok(say(open.id, '@Agent sicher?'), 201);
+    await expect.poll(async () => (await areas()).running).toBe(false);
+    const inChat = await ok<CloudAgentDetail>(
+      send('GET', `/cloud/agents/${ofSales.id}?chat=${(await areas()).orders[0]!.id}`),
+    );
+    expect(
+      inChat.chats
+        .at(-1)!
+        .messages.filter((each) => each.role === 'user')
+        .map((each) => [each.text, each.attachments?.length ?? 0]),
+    ).toEqual([
+      ['@Agent passt das?', 1],
+      ['@Agent sicher?', 0],
+    ]);
     // Known before it was made (its picture is drawn by it).
     const home = await ok<CloudHome>(send('GET', `/workspaces/${ctx.workspaceId}/cloud`));
     expect(home.agentIds[sales.id]).toBe(ofSales.id);

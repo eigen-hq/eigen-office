@@ -134,7 +134,14 @@ function AgentsAtWork({ todo }: { todo: Todo }) {
  * Whoever sees it may say something; one's own comments are deleted from their „…“. An agent called
  * with `@` answers in it.
  */
-export function TodoThread({ todo }: { todo: Todo }) {
+export function TodoThread({
+  todo,
+  onClose,
+}: {
+  todo: Todo;
+  /** Esc in the field closes the panel, as from its others (the field keeps its keys). */
+  onClose: () => void;
+}) {
   const ui = useCloud();
   const thread = useTodoActivity(ui.workspace.id, todo.id).data ?? [];
   const add = useAddTodoComment(ui.workspace.id, todo.id);
@@ -244,6 +251,7 @@ export function TodoThread({ todo }: { todo: Todo }) {
         maxLength={MAX_TODO_COMMENT}
         focusOnOpen={false}
         typeInto={false}
+        onEscape={onClose}
         onSend={(body) =>
           add.mutateAsync(body).then(
             () => true,

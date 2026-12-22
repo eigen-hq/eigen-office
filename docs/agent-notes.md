@@ -575,7 +575,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (`amongAll`). („Losschicken“ still takes a private one on an area's to-do.) Only the comment route
   calls; what agents and apps say (`addTodoComment`) calls nobody. It needs `edit`, runs as the
   writer, `foreign`, in the chat „Losschicken“ uses for that to-do (`orderOnTodo`), told to answer
-  with `comment_todo`. All refused: the comment is taken back and the error shown, the words stay in
+  with `comment_todo`; the to-do's files go along only where that chat has them not yet. All refused: the comment is taken back and the error shown, the words stay in
   the field. Web: `TodoThread.tsx` – `useCallable` mirrors `callableOn`, `AgentsAtWork` reads the
   agents' orders of that to-do (working, waiting for a yes, failed).
 - Zeitplan order (`todos.position`, migration 0187, user's call 2026-11-25): a milestone's lines

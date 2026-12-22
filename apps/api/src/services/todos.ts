@@ -6,6 +6,7 @@ import {
   isOpenTodo,
   LEGACY_DEFAULT_PROJECT_NAME,
   MAX_AGENTS_CALLED,
+  type Attachment,
   type CloudNode,
   type MilestoneChange,
   type MilestoneInput,
@@ -25,6 +26,7 @@ import {
   cloudAgents,
   mailAccounts,
   mailThreads,
+  senderMessages,
   todoComments,
   todoDependencies,
   todoEvents,
@@ -46,6 +48,7 @@ import {
   deleteAttachments,
   dropUnkeptCopies,
 } from './attachments';
+import { agentChatsOf, agentMessagesWhere } from './agent-chats';
 import { placeAgents } from './agent-place';
 import {
   agentFor,
@@ -1058,9 +1061,24 @@ async function orderOnTodo(
   text: string,
   prompt: string,
 ) {
-  // Its files go along – as copies the agent's chat keeps: the to-do's can go without them.
+  // Its files go along – as copies the agent's chat keeps: the to-do's can go without them. Those
+  // that chat has already stay out: it still sees them, however often it is called.
   const since = deps.clock.now();
-  const files = await copyAttachments(deps, todo.attachments ?? []);
+  const chat = (await agentChatsOf(deps.db, agentId)).findLast(
+    (each) => each.from?.kind === 'todo' && each.from.todoId === todo.id,
+  );
+  const same = (file: Attachment) => JSON.stringify([file.name, file.type, file.size, file.nodeId]);
+  const had = new Set(
+    chat
+      ? (await agentMessagesWhere(deps.db, eq(senderMessages.channelId, chat.id))).flatMap(
+          (each) => (each.deleted ? [] : each.attachments.map(same)),
+        )
+      : [],
+  );
+  const files = await copyAttachments(
+    deps,
+    (todo.attachments ?? []).filter((file) => !had.has(same(file))),
+  );
   await orderCloudAgent(deps, viewer, agentId, {
     text,
     title: todo.title,
