@@ -31,7 +31,10 @@ import {
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
 
-/** An agent's „Dateien“: what was put on the messages of all its chats, newest first. */
+/**
+ * An agent's „Dateien“: what was put on the messages of its chats that came with it – its first
+ * and the open order's –, newest first.
+ */
 export function agentFiles(agent: CloudAgentDetail): ChatFile[] {
   return agent.chats
     .flatMap((chat) => chat.messages)

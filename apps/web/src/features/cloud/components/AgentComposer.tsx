@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { MAX_CHAT_MESSAGE, type Attachment } from '@slider/shared';
 import type { Attachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
@@ -50,6 +50,8 @@ export function AgentComposer({
   onEscape?: () => void;
   /** ↑ in an empty field: one's last message changed, as in every conversation. */
   onEditLast?: () => void;
+  /** In the row under the words: whom it goes to (`AgentOrder`). */
+  leading?: ReactNode;
   /** Typing with the focus on no field (the chat just picked in the side bar) writes here. */
   typeInto?: boolean;
   /**

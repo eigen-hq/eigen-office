@@ -5,6 +5,7 @@ import {
   type CloudHome,
   type CloudOverview,
 } from '@slider/shared';
+import { areaAgentId, ownAgentId } from '../agent-ids';
 import type { Executor } from '../../db/client';
 import {
   cloudAreaMembers,
@@ -180,6 +181,10 @@ export async function cloudHome(
     sharing: cloudSharing(deps.config),
     ownFiles: !looksOnly(ctx.role),
     shared,
+    agentIds: {
+      own: ownAgentId(workspaceId, userId),
+      ...Object.fromEntries(areas.map((area) => [area.id, areaAgentId(area.id)])),
+    },
   };
 }
 

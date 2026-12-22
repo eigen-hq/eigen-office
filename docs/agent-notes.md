@@ -370,6 +370,16 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - One's own agent (`own-agent.ts`, `ownAgentId` – deterministic UUID): the AI in Cloud
   (`cloud-chat.ts`) gets its „Anweisungen“ and its memory
   (`ownWays`, `waysPrompt`) – only while that agent exists and is not shared.
+- Few agents that stay, many orders (the user, 2026-12-22: no new agent per job): one's own, one per
+  area, the workspace's (its root area's) – `CloudAgentStanding`. An order („Auftrag“) is a further
+  chat of such an agent (`sender_channels.order_from`, `orderCloudAgent`), from to-dos, calls,
+  apps (`message_agent`) or „Neuer Auftrag“; `?auftrag=<chat>` opens it. `GET /cloud/agents/:id`
+  sends messages only for the first chat and the one in `?chat=`. A call's or an app's order
+  goes to a new private agent when one's own is shared (`orderOwnAgent`): others read its chats.
+- Standing agents are made when first wanted, but their ids are known before (`agent-ids.ts`,
+  `CloudHome.agentIds`): the picture is drawn by the id, so „Agenten“ shows a face for each from
+  the start. An area agent made earlier, or while another holds that id, has a random one –
+  ask the list first, `agentIds` only where there is none.
 - Helpers (`agent-helpers.ts`, `ask_helper`): a question runs in its own small loop with the
   run's tools whose card `reads` (each through `runAgentTool` → `refuse()`; a call to anything
   else is refused), at most 12 turns, `fast`, context editing on. Only its answer goes back;

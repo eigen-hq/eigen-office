@@ -180,7 +180,8 @@ import {
   memoryReads,
   runMemoryTool,
 } from './agent-memory';
-import { instructionsPrompt, ownAgentId } from './own-agent';
+import { areaAgentId, ownAgentId } from './agent-ids';
+import { instructionsPrompt } from './own-agent';
 import { HELPER_TOOL, HELPERS_AT_ONCE, HELPERS_PER_RUN, runHelper } from './agent-helpers';
 import {
   fitHistory,
@@ -3655,6 +3656,7 @@ export const makeAreaAgent = (
   areaId: string,
 ): Promise<CloudAgentRow> =>
   makeConversationAgent(deps, viewer, workspaceId, {
+    id: areaAgentId(areaId),
     title: CONVERSATION_AGENT_TAG,
     shared: true,
     areaId,
@@ -3668,26 +3670,36 @@ export async function makeConversationAgent(
   deps: AppDeps,
   viewer: Viewer,
   workspaceId: string,
-  made: { title: string; shared: boolean; areaId: string | null },
+  made: {
+    /** Its id, while no other agent has it. */
+    id?: string;
+    title: string;
+    shared: boolean;
+    areaId: string | null;
+  },
 ): Promise<CloudAgentRow> {
   const userId = viewer.author.id;
   await membersWork(deps, workspaceId, userId);
   const found = await workspaceAiConnection(deps, workspaceId);
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const now = deps.clock.now();
-  const [row] = await deps.db
-    .insert(cloudAgents)
-    .values({
-      id: crypto.randomUUID(),
-      workspaceId,
-      userId,
-      areaId: made.areaId,
-      shared: made.shared,
-      title: made.title,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
+  const insert = (id: string) =>
+    deps.db
+      .insert(cloudAgents)
+      .values({
+        id,
+        workspaceId,
+        userId,
+        areaId: made.areaId,
+        shared: made.shared,
+        title: made.title,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .returning();
+  const [wanted] = made.id ? await insert(made.id) : [];
+  const row = wanted ?? (await insert(crypto.randomUUID()))[0];
   if (!row) throw new Error('Cloud agent insert returned nothing');
   await openAgentChat(deps.db, row, { id: row.id, userId, at: now });
   await announceAgent(deps, row);

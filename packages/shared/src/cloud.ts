@@ -787,6 +787,11 @@ export const cloudHomeSchema = z.object({
   ownFiles: z.boolean().default(true),
   /** Something is shared with the caller or by them. */
   shared: z.boolean().default(false),
+  /**
+   * The ids the agents that stand for a place get – `own`, and by area id –, also while there is
+   * none yet: each has its picture from the start.
+   */
+  agentIds: z.record(z.string(), z.string()).default({}),
 });
 export type CloudHome = z.infer<typeof cloudHomeSchema>;
 

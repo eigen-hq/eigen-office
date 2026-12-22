@@ -68,13 +68,24 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
  * In an agent's header (its chat in Sender, its page in Cloud): „Anrufen“ – one talks to it, it
  * answers aloud; while one is in that call: „Im Anruf“. Who may write to it may call it.
  */
-export function AgentCallButton({ agent }: { agent: { id: string; canWrite: boolean } }) {
+export function AgentCallButton({
+  agent,
+  size = 'icon',
+}: {
+  agent: { id: string; canWrite: boolean };
+  /** In a list's row as small as its menu. */
+  size?: 'icon' | 'icon-sm';
+}) {
   const calls = useCallsOrNull();
   if (!calls?.snap.me || !agent.canWrite) return null;
   const { snap, client, setExpanded } = calls;
   if (snap.active?.agentId === agent.id) {
     return (
-      <Button variant="secondary" onPress={() => setExpanded(true)}>
+      <Button
+        variant="secondary"
+        size={size === 'icon-sm' ? 'sm' : 'default'}
+        onPress={() => setExpanded(true)}
+      >
         <PhoneIcon data-icon="inline-start" />
         Im Anruf
       </Button>
@@ -83,7 +94,7 @@ export function AgentCallButton({ agent }: { agent: { id: string; canWrite: bool
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size={size}
       aria-label="Anrufen"
       isDisabled={snap.joining !== null}
       onPress={() => void client.callAgent(agent.id)}

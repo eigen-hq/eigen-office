@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { cloudAgents } from '../db/schema';
 import type { AppDeps } from '../deps';
+import { ownAgentId } from './agent-ids';
 import { runMemoryTool } from './agent-memory';
 import { ToolChatError } from './tool-chat';
 
@@ -11,12 +11,6 @@ import { ToolChatError } from './tool-chat';
  * its memory („Gedächtnis“) theirs to look into and keep. So the person says once how they want
  * their AI to work, and it knows what it learnt wherever they ask it.
  */
-
-/** One's own agent's id in a workspace – shaped as a UUID, the same for the same two. */
-export function ownAgentId(workspaceId: string, userId: string): string {
-  const hex = createHash('sha256').update(`own-agent:${workspaceId}:${userId}`).digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
 
 interface OwnWays {
   agentId: string;
