@@ -556,10 +556,17 @@ export const useLinkedMailAccounts = () =>
     queryFn: () => api.get<LinkedMailAccount[]>('/me/mail-accounts'),
   });
 
-/** How often one's mailboxes are read (Einstellungen › Mail › Aktualisieren) – for the account. */
+/**
+ * How often one's mailboxes are read (Einstellungen › Mail › Aktualisieren) – for the account. Not
+ * `shown` yet: asked once (as `useCallVoice`).
+ */
 const mailSyncKey = ['mail', 'sync'] as const;
-export const useMailSync = () =>
-  useQuery({ queryKey: mailSyncKey, queryFn: () => api.get<MailSync>('/mail/sync') });
+export const useMailSync = (shown = true) =>
+  useQuery({
+    queryKey: mailSyncKey,
+    queryFn: () => api.get<MailSync>('/mail/sync'),
+    enabled: (query) => shown || !query.state.data,
+  });
 
 /** Set at once (optimistic); refused, back as it was. */
 export function useSetMailSync() {

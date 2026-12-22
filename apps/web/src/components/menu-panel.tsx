@@ -24,6 +24,7 @@ let closeOpen: (() => void) | null = null;
  */
 export function MenuPanel({
   open,
+  loading = false,
   onClose,
   onLeave,
   returnFocusTo,
@@ -33,6 +34,8 @@ export function MenuPanel({
   children,
 }: {
   open: boolean;
+  /** Asked for, what it shows still on its way: another panel open stays till then (`PanelPresence`). */
+  loading?: boolean;
   onClose: () => void;
   /**
    * Work in it that leaving it keeps (`CropPanel`): called in place of `onClose` as another panel
@@ -111,7 +114,7 @@ export function MenuPanel({
   }, []);
 
   return createPortal(
-    <PanelPresence>
+    <PanelPresence loading={loading}>
       {open && (
         <SidePanel ref={panel} aria-labelledby={titleId} className="gap-1 text-sm">
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the

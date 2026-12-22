@@ -1154,6 +1154,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   corners are `rounded-2xl` (the user, 2026-12-22; cards and dialogs `rounded-xl`) and so are the page's picture's – it lies right over
   that one's corner: change both together.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
+  „Einstellungen“ too (`PreferencesPanel`): code and answers are fetched as the side bar comes, and it waits for
+  them (`MenuPanel loading`). No `React.lazy` in a panel: it shows nothing at first even once fetched, so the panel
+  slid in empty and its rows popped in.
 - A `SidePanel` slides in and out (`usePanelSlide`, components/motion.tsx): from out of the
   window, no fade, as far and in the same frames as the head's buttons (`beside-panel:`, index.css) – 8px
   between them all the way. Never move it by `translate` or `transform` themselves: the compositor draws

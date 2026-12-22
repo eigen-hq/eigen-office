@@ -89,14 +89,16 @@ const CALL_VOICE = ['call-voice'] as const;
 
 /**
  * The voice agents speak with where the viewer calls them or brings them into a call, and the
- * voices to pick from (asked of a workspace's live key).
+ * voices to pick from (asked of a workspace's live key). Not `shown` yet (`PreferencesPanel`): asked
+ * once, so the answer is there by then.
  */
-export const useCallVoice = () =>
+export const useCallVoice = (shown = true) =>
   useQuery({
     queryKey: CALL_VOICE,
     queryFn: () => api.get<CallVoices>('/me/call-voice'),
     staleTime: 5 * 60_000,
     retry: false,
+    enabled: (query) => shown || !query.state.data,
   });
 
 /** Picks the viewer's voice (`null`: the automatic one). */
