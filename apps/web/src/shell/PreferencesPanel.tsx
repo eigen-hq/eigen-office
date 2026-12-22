@@ -12,8 +12,7 @@ const PreferenceRows = lazy(() =>
 export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <MenuPanel open={open} onClose={onClose} title="Einstellungen">
-      {/* `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height.
-          No room over the first row: each is level with one of the side bar's. */}
+      {/* `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height. */}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         <Suspense fallback={null}>
           <PreferenceRows />

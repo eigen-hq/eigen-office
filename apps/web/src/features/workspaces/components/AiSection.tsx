@@ -28,7 +28,7 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
   return (
     <SettingGroup id="ki" title="KI">
       {ai.isError ? (
-        <FieldError className="px-2">{ai.error.message}</FieldError>
+        <FieldError>{ai.error.message}</FieldError>
       ) : (
         <SettingRow label="Name der KI">
           {ai.data &&

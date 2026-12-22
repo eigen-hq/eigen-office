@@ -39,7 +39,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
   if (overview.isError)
     return (
       <SettingGroup id="dateien" title="Dateien">
-        <FieldError className="px-2">{overview.error.message}</FieldError>
+        <FieldError>{overview.error.message}</FieldError>
       </SettingGroup>
     );
   // The rows stand from the start, their numbers come into them.

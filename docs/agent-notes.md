@@ -1085,7 +1085,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   questions to answer) is modal – nothing beside it hovers – but looks the same (2026-12-22): a card 8px from the window, nothing darkened, at the
   right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
-  (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards, no descriptions – a hint row
+  (`components/setting-rows.tsx`, 2026-12-22): each group a card, a line between its 32px rows, no descriptions – a hint row
   only where name and choices do not say what follows. The workspace's settings (`features/workspaces/SettingsPage.tsx`)
   are the same rows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
@@ -1136,7 +1136,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
 - The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
-  under its glass (`panel-glass`, index.css: see-through, blurred, a plain border and
+  under its glass (`panel-glass`, index.css: milk glass – 80 %, blur 40px, so no words smear through behind the rows –, a plain border and
   a shadow); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
   the panel slides (`useStepAside`). Its width is `w-panel`: 30% of the window, 32–64rem. No opacity
   transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
