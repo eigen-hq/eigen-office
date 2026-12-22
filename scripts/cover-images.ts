@@ -1,8 +1,8 @@
 /**
  * Draws the banners a mailbox's or an area's head can wear (`MailboxCover`), each in the light of
  * the hour (`<motif>-tag`): the ones in their own art styles from `cover-art.ts`, and ten motifs
- * drawn here, two fixed colourings each – of these the menu still offers `strom`, the
- * others stay for whoever picked them (their `-tag` drawn anew where `ART` has the motif). Every one as a light and a dark picture of the same composition (same seed) – the head crosses
+ * drawn here – of these the menu still offers `strom`, the others stay for whoever picked them
+ * (drawn anew where `ART` has the motif). Every one as a light and a dark picture of the same composition (same seed) – the head crosses
  * from one to the other with the theme. Wide, calm at the top right (the head's button), and run
  * out at the bottom by the app itself: to white in the light, to the dark ground in the dark.
  *
@@ -16,7 +16,7 @@
  *   MOTIFS=stern,welle bun scripts/cover-images.ts
  *   SEED=7 MOTIFS=meer,berge bun scripts/cover-images.ts
  *
- * Writes `<motif>-<colouring>-hell.webp` / `-dunkel.webp`, their previews in `klein/`, and
+ * Writes `<motif>-tag-<part of day>-hell.webp` / `-dunkel.webp`, their previews in `klein/`, and
  * brand/covers/index.html to compare them all (light on white, dark on the dark ground).
  */
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -244,7 +244,7 @@ type Motif =
   | 'wolken'
   | 'graeser'
   | 'kreise';
-/** Ten motifs, two colourings each. */
+/** Ten motifs, the colourings their light through the day is mixed from (`timedParts`). */
 const MOTIFS: Record<Motif, [string, string]> = {
   strom: ['glut', 'polar'],
   aquarell: ['wald', 'abend'],
@@ -822,31 +822,6 @@ await mkdir(SHEET, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 const made: string[] = [];
-let seed = SEED * 1000;
-for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, string]][]) {
-  for (const colouring of colourings) {
-    seed += 1;
-    if (ONLY && !ONLY.includes(motif)) continue;
-    const name = `${motif}-${colouring}`;
-    for (const mode of ['hell', 'dunkel'] as const) {
-      const palette = COLOURINGS[colouring]![mode];
-      const [full, small] = await page.evaluate(draw, {
-        style: motif,
-        palette,
-        seed,
-        width: WIDTH,
-        height: HEIGHT,
-      });
-      await writeFile(`${OUT}/${name}-${mode}.webp`, Buffer.from(full.split(',')[1]!, 'base64'));
-      await writeFile(
-        `${OUT}/klein/${name}-${mode}.webp`,
-        Buffer.from(small.split(',')[1]!, 'base64'),
-      );
-    }
-    made.push(name);
-    console.log(name);
-  }
-}
 // The banners of the hour: the same composition as their motif's first, in each part's light.
 let motifSeed = SEED * 1000;
 const firstSeed: Partial<Record<Motif, number>> = {};

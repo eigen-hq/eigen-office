@@ -41,7 +41,7 @@ export interface MailboxCover {
   url: string;
   dark: boolean | null;
   /**
-   * One of the app's own banners (`apps/web/public/covers/<preset>-hell|-dunkel.webp`) instead of
+   * One of the app's own banners (by name, `bannerUrl` in apps/web) instead of
    * an upload: the head shows its light or its dark picture with the theme (`url`: the light one).
    */
   preset?: string | null;
