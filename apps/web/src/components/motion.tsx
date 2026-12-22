@@ -47,6 +47,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
+ * - Hervorgleiten: a column over the page comes out from behind the side bar and goes back there
+ *   (`useSlideFromBar`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
@@ -592,6 +594,22 @@ export function usePanelSlide(from: keyof typeof PANEL_FROM) {
       PANEL_FROM[from],
     ),
     style: usePanelTiming(true),
+  };
+}
+
+/**
+ * Hervorgleiten: a popover that lies under the side bar and reaches out past it comes out from
+ * behind it and goes back there, without a fade – in a side panel's time and curve. `--bar-width`
+ * of it stays under the bar all the way; what is in it (`inside`, past the bar) is cut at the bar's
+ * edge. On React Aria's own states (`data-entering`, `data-exiting`): it keeps the popover until
+ * this movement of its element is done. shadcn's zoom and fade, with a time of their own, are off.
+ */
+export function useSlideFromBar() {
+  return {
+    className:
+      'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
+    inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
+    style: { ...usePanelTiming(), animation: 'none' } as CSSProperties,
   };
 }
 

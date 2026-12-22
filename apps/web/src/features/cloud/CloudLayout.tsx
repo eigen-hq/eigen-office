@@ -20,7 +20,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
-import { CommunityFloatProvider } from './components/CommunityFloat';
+import { CommunityFloatPlace, CommunityFloatProvider } from './components/CommunityFloat';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
@@ -106,6 +106,7 @@ export function Component() {
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
           <CommunityFloatProvider>
             <div className="relative flex min-h-0 flex-1 items-start bg-background">
+              {!narrow && <CommunityFloatPlace folded={folded} />}
               {narrow ? (
                 <PanelPresence>
                   {open && (

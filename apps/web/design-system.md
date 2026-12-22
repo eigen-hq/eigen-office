@@ -33,6 +33,8 @@ and „Bewegung reduzieren“ are settled there:
   beside the page gliding away and back the same way: `useGlideOpen`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
+- **Hervorgleiten** – a column over the page from behind the side bar and back there, as long as a
+  side panel takes („Gemeinschaft“ over an area that fills the page): `useSlideFromBar`.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
   every `SidePanel` (its `onClose`).
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
