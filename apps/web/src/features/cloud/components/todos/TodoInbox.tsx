@@ -365,8 +365,9 @@ export function TodoTitle() {
 
 /**
  * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the „Eingang“
- * and the statuses shown (all open ones unless picked otherwise) – set, the button stands out with
- * what differs from that, as in every view.
+ * and the statuses shown (all open ones unless picked otherwise) – set, the icon alone stands on
+ * its ground as „Mir zugeteilt“ beside it; what differs is said by its tooltip and its menu (the
+ * user, 2026-12-22).
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
@@ -383,17 +384,17 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
       : []),
     ...(dropped.length > 0 ? [`ohne ${dropped.join(', ')}`] : []),
   ];
-  const named = picked.length > 0 ? picked.join(' | ') : null;
+  const named = picked.length > 0 ? `Filter: ${picked.join(' | ')}` : null;
   return (
     <DropdownMenuTrigger>
       <Button
         variant={named ? 'secondary' : 'ghost'}
-        size={named ? 'default' : 'icon'}
-        aria-label={named ? `Filter: ${picked.join(', ')}` : 'Filtern'}
+        size="icon"
+        aria-label={named ?? 'Filtern'}
+        title={named ?? 'Filtern'}
         className="shrink-0"
       >
-        <FunnelIcon data-icon={named ? 'inline-start' : undefined} />
-        {named && <span className="max-sm:sr-only">{named}</span>}
+        <FunnelIcon />
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
         <DropdownMenuGroup

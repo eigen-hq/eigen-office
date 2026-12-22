@@ -12,23 +12,22 @@ import type { MailViewState } from '../../hooks/useMailView';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
- * at once, picked again to let go (the user, 2026-12-20). Picked, the button stands out.
+ * at once, picked again to let go (the user, 2026-12-20). Picked, the icon alone stands on its
+ * ground, as the to-dos' (`TodoFilter`; the user, 2026-12-22) – which ones, its tooltip says.
  */
 export function MailLabelFilter({ view }: { view: MailViewState }) {
   const picked = view.kinds.map((kind) => MAIL_LABELS[kind]?.name ?? kind);
-  // The first one's name, the rest counted („Persönlich +1“).
-  const named =
-    picked.length > 0 ? `${picked[0]}${picked.length > 1 ? ` +${picked.length - 1}` : ''}` : null;
+  const named = picked.length > 0 ? `Filter: ${picked.join(', ')}` : null;
   return (
     <DropdownMenuTrigger>
       <Button
         variant={named ? 'secondary' : 'ghost'}
-        size={named ? 'default' : 'icon'}
-        aria-label={named ? `Filter: ${picked.join(', ')}` : 'Nach Label filtern'}
+        size="icon"
+        aria-label={named ?? 'Nach Label filtern'}
+        title={named ?? 'Nach Label filtern'}
         className="shrink-0"
       >
-        <FunnelIcon data-icon={named ? 'inline-start' : undefined} />
-        {named && <span className="max-sm:sr-only">{named}</span>}
+        <FunnelIcon />
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
         {/* Each part under its heading (the user, 2026-12-20). */}
