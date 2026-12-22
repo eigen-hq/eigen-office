@@ -22,8 +22,8 @@ export const PAGE_COVERS = {
   notes: banner('zettel'),
   /** A shelf of ring binders. */
   files: banner('ordner'),
-  /** The moon's phases. */
-  calendar: banner('mond'),
+  /** The week as a toy train, a wagon for each day. */
+  calendar: banner('wochenzug'),
   /** A letter with wings. */
   mail: banner('luftpost'),
   /** A sheet folded into a paper plane, not sent off yet. */

@@ -279,11 +279,11 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '2c4f2f 3a633c efb93c d87a5c 4479aa 28564f 0c1511 df5442 f4ecd9 0b110b',
     ),
   },
-  mond: {
+  wochenzug: {
     seed: 47,
     colors: pair(
-      '8c98e4 a9b3ef ffe3a0 e9dcc0 c9b896 5d68b8 2a3170 ffc56a fff8e6 f2f3fc',
-      '1f2660 2b3478 ffdf98 e2d4b6 bda984 343d86 0c1034 ffc464 fbf1da 090b16',
+      '9fb0f4 bcc8f9 ffd45c 8fe0c4 ffa3b8 4560c4 1f2650 ff7a5f fffdf6 f3f5fd',
+      '262f74 333e8c f8cb52 7fd0b5 f293a8 5c78dc 0b0f2a f9735a f8f2e4 0a0c18',
     ),
   },
   flieger: {
@@ -1601,7 +1601,7 @@ export function drawArt({
     messer: [0.8, 160],
     zettel: [0.95, 189],
     ordner: [0.77, 160],
-    mond: [0.86, 156],
+    wochenzug: [0.98, 122],
     luftpost: [0.77, 158],
     flieger: [0.98, 142],
     telefon: [0.9, 140],
@@ -2708,69 +2708,188 @@ export function drawArt({
     line(board, deep, 1.8, 0.4);
   };
 
-  posters.mond = () => {
-    // The calendar: seven moons, new light to last – a month at a glance.
-    for (let i = 0; i < 70; i++)
-      fill(
-        oval(between(-1700, 1700), between(-150, 140), rand() ** 4 * 3.4 + 1),
-        pale,
-        between(0.35, 0.9),
-      );
-    const moons = [
-      [-556, 46, 0.16],
-      [-412, 56, 0.5],
-      [-236, 72, 0.8],
-      [0, 112, 1],
-      [236, 72, -0.8],
-      [412, 56, -0.5],
-      [556, 46, -0.16],
-    ] as const;
-    for (const [x, r, lit] of moons) {
-      const disc0 = oval(x, 0, r);
-      fill(disc0, near);
-      spray(disc0, deep, [x - r, -r, x + r, r], () => 0.35, 0.55);
-      // The lit part: half the disc, and the ellipse where day meets night.
-      const share = Math.abs(lit);
-      const p = new Path2D();
-      if (share === 1) p.arc(x, 0, r, 0, Math.PI * 2);
-      else {
-        const side = Math.sign(lit);
-        const bow = r * (1 - 2 * share) * side;
-        for (let a = -90; a <= 90; a += 3) {
-          const t = (a / 180) * Math.PI;
-          p.lineTo(x + Math.cos(t) * r * side, Math.sin(t) * r);
-        }
-        for (let a = 90; a >= -90; a -= 3) {
-          const t = (a / 180) * Math.PI;
-          p.lineTo(x + Math.cos(t) * bow, Math.sin(t) * r);
-        }
-        p.closePath();
-      }
-      fill(p, pale);
-      inside(p, () => {
-        // Its seas and craters, the same on every one.
-        for (const [u, v, s, c] of [
-          [-0.34, -0.34, 0.3, far],
-          [0.1, -0.46, 0.2, far],
-          [-0.5, 0.12, 0.24, far],
-          [0.3, -0.12, 0.22, far],
-          [-0.12, 0.08, 0.16, far],
-          [0.42, 0.32, 0.15, mid],
-          [-0.22, 0.56, 0.12, mid],
-          [0.08, 0.42, 0.07, mid],
-          [0.62, -0.32, 0.1, mid],
-          [-0.72, -0.24, 0.07, mid],
-        ] as const)
-          fill(oval(x + u * r, v * r, s * r, s * r * 0.86), c, 0.8);
-      });
+  posters.wochenzug = () => {
+    // The calendar: the week as a toy train – seven wagons, each with what its day brings.
+    ctx.translate(66, 0);
+    // Its rails end a little before and behind it: never through the page's name.
+    fill(box(-672, 76, 1216, 5, 2.5), deep);
+    for (let x = -660; x < 530; x += 34) fill(box(x, 81, 16, 6, 2), deep, 0.55);
+    const shaded = (p: Path2D, c: C, bounds: [number, number, number, number]) => {
+      fill(p, c);
+      const [, y0, , y1] = bounds;
       spray(
         p,
-        mid,
-        [x - r, -r, x + r, r],
-        (px, y) => step(0.35, 1.15, Math.hypot(px - x + r * 0.3, y + r * 0.3) / r) * 0.6,
-        0.6,
+        mix(c, deep, 0.5),
+        bounds,
+        (_, y) => step(y0 + (y1 - y0) * 0.45, y1 + 8, y) * 0.5,
+        0.5,
       );
+    };
+    const roll = (x: number, r: number, c: C) => {
+      fill(oval(x, 76 - r, r), deep);
+      fill(oval(x, 76 - r, r * 0.62), c);
+      fill(oval(x, 76 - r, r * 0.2), deep);
+    };
+
+    /** What a wagon carries, standing on its middle at 0/0; its foot is behind the wagon's side. */
+    const cargo: (() => void)[] = [
+      () => {
+        // Monday: coffee.
+        line(oval(25, -20, 12, 12), pale, 7);
+        shaded(path('M-24,-40 L24,-40 L20,10 L-20,10 Z'), pale, [-24, -40, 24, 10]);
+        fill(oval(0, -40, 24, 5), near);
+        for (const x of [-9, 7])
+          line(path(`M${x},-50 C${x - 6},-55 ${x + 6},-59 ${x},-65`), pale, 4, 0.9);
+      },
+      () => {
+        // Tuesday: a pile of books.
+        for (const [y, w, x, c] of [
+          [-14, 78, 0, near],
+          [-30, 68, 4, pale],
+          [-46, 74, -3, accent],
+        ] as const) {
+          const book = box(x - w / 2, y, w, 15, 4);
+          shaded(book, c, [x - w / 2, y, x + w / 2, y + 15]);
+          fill(box(x - w / 2 + 9, y, 6, 15), c === pale ? accent : sun);
+        }
+      },
+      () => {
+        // Wednesday: a cactus in flower.
+        const green = mix(far, deep, 0.38);
+        line(path('M-2,-14 L-24,-14 L-24,-32'), green, 13);
+        line(path('M2,-6 L23,-6 L23,-24'), green, 13);
+        line(path('M0,10 L0,-46'), green, 22);
+        for (const y of [-44, -30, -16])
+          line(path(`M-4,${y} l0,6 M5,${y + 6} l0,6`), pale, 2.4, 0.8);
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          fill(oval(Math.cos(a) * 6, -59 + Math.sin(a) * 5, 5), mid);
+        }
+        fill(oval(0, -59, 4), sun);
+      },
+      () => {
+        // Thursday: the alarm clock.
+        for (const side of [-1, 1]) {
+          fill(oval(side * 17, -53, 11, 8, side * 0.6), near);
+          line(path(`M${side * 10},-4 L${side * 18},8`), deep, 5);
+        }
+        shaded(oval(0, -24, 30), accent, [-30, -54, 30, 6]);
+        fill(oval(0, -24, 22), pale);
+        line(path('M0,-24 L0,-39 M0,-24 L11,-18'), deep, 4);
+        fill(oval(0, -24, 3), accent);
+      },
+      () => {
+        // Friday: cake.
+        shaded(box(-34, -24, 68, 40, 6), mid, [-34, -24, 34, 16]);
+        fill(
+          path(
+            'M-36,-28 C-36,-34 36,-34 36,-28 L36,-16 C32,-6 24,-6 21,-15 C17,-4 7,-4 3,-15 C-1,-6 -11,-6 -14,-15 C-18,-4 -28,-4 -31,-13 L-36,-16 Z',
+          ),
+          pale,
+        );
+        for (const [x, c] of [
+          [-18, accent],
+          [0, near],
+          [18, accent],
+        ] as const) {
+          line(path(`M${x},-33 L${x},-48`), c, 5);
+          fill(
+            path(
+              `M${x},-64 C${x + 7},-55 ${x + 5},-50 ${x},-50 C${x - 5},-50 ${x - 7},-55 ${x},-64 Z`,
+            ),
+            sun,
+          );
+        }
+      },
+      () => {
+        // Saturday: a beach ball.
+        const ball = oval(0, -26, 34);
+        fill(ball, pale);
+        inside(ball, () => {
+          for (const [k, c] of [accent, sun, near].entries()) {
+            const a = -0.5 + (k * Math.PI * 2) / 3;
+            const p = new Path2D();
+            p.moveTo(-5, -34);
+            p.arc(-5, -34, 60, a, a + Math.PI / 3);
+            p.closePath();
+            fill(p, c);
+          }
+        });
+        fill(oval(-5, -34, 5), pale);
+        spray(ball, deep, [-34, -60, 34, 8], (x, y) => step(16, 60, x + y + 34) * 0.4, 0.5);
+      },
+      () => {
+        // Sunday: a parasol, nothing else.
+        line(path('M2,10 L-6,-50'), pale, 5);
+        ctx.save();
+        ctx.translate(-6, -46);
+        ctx.rotate(-0.13);
+        const roof = path(
+          'M-52,14 C-46,-26 46,-26 52,14 C44,7 34,7 26,14 C18,7 8,7 0,14 C-8,7 -18,7 -26,14 C-34,7 -44,7 -52,14 Z',
+        );
+        fill(roof, accent);
+        inside(roof, () => {
+          fill(path('M-26,16 C-24,-6 -10,-20 0,-20 C-6,-6 -4,4 0,16 Z'), pale);
+          fill(path('M26,16 C28,-4 20,-14 0,-20 C30,-22 52,-8 54,18 Z'), pale);
+        });
+        fill(oval(0, -18, 4), sun);
+        ctx.restore();
+      },
+    ];
+
+    // The wagons, coupled; the weekend's in white with red letters, as calendars have them.
+    const coats = [sun, far, mid, sun, far, pale, pale];
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 38px "Plus Jakarta Sans", "Avenir Next", system-ui, sans-serif';
+    for (const [i, day] of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].entries()) {
+      const x = -368 + i * 132;
+      line(path(`M${x - 84},50 L${x - 50},50`), deep, 6);
+      ctx.save();
+      ctx.translate(x, 0);
+      cargo[i]!();
+      ctx.restore();
+      const side = path(
+        `M${x - 60},-2 L${x + 60},-2 L${x + 54},50 C${x + 53},56 ${x + 50},58 ${x + 45},58 L${x - 45},58 C${x - 50},58 ${x - 53},56 ${x - 54},50 Z`,
+      );
+      shaded(side, coats[i]!, [x - 60, -2, x + 60, 58]);
+      fill(box(x - 63, -6, 126, 9, 4), i > 4 ? accent : near);
+      ctx.fillStyle = css(i > 4 ? accent : deep);
+      ctx.fillText(day, x, 30);
+      for (const dx of [-30, 30]) roll(x + dx, 13, i > 4 ? accent : pale);
     }
+
+    // The engine ahead, its steam drifting back over the week.
+    const e = -520;
+    for (const [dx, y, r] of [
+      [-32, -62, 12],
+      [-8, -70, 15],
+      [22, -68, 12],
+      [48, -74, 9],
+      [70, -71, 6],
+    ] as const)
+      fill(oval(e + dx, y, r), pale, 0.92);
+    fill(path(`M${e - 44},-18 L${e - 48},-46 L${e - 20},-46 L${e - 24},-18 Z`), deep);
+    fill(box(e - 52, -52, 36, 9, 4), accent);
+    fill(oval(e + 2, -20, 11, 13), sun);
+    const boiler = box(e - 66, -20, 100, 66, 22);
+    shaded(boiler, near, [e - 66, -20, e + 34, 46]);
+    for (const x of [e - 34, e + 4]) fill(box(x, -20, 6, 66), sun);
+    const cab = box(e + 24, -50, 62, 104, 8);
+    shaded(cab, accent, [e + 24, -50, e + 86, 54]);
+    fill(box(e + 16, -58, 78, 12, 6), deep);
+    fill(box(e + 37, -34, 36, 32, 7), pale);
+    // One of the agents drives (`gesichter`).
+    fill(box(e + 41, -30, 28, 28, 7), sun);
+    for (const x of [e + 48, e + 58]) fill(box(x, -25, 4.5, 10, 2.2), deep);
+    line(path(`M${e + 49},-11 L${e + 55},-7 L${e + 61},-11`), deep, 3.4);
+    fill(box(e - 70, 42, 160, 14, 5), deep);
+    fill(path(`M${e - 66},46 L${e - 96},74 L${e - 56},74 Z`), accent);
+    fill(oval(e - 66, 8, 9, 11), sun);
+    roll(e - 42, 15, sun);
+    roll(e - 4, 15, sun);
+    roll(e + 54, 23, sun);
+    line(path(`M${e - 42},61 L${e + 54},57`), pale, 5);
   };
 
   posters.luftpost = () => {
