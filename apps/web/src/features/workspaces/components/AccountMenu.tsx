@@ -8,7 +8,7 @@ import { useMe, useStartCloudSignIn } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { MenuPanel } from '@/components/menu-panel';
 import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
@@ -24,12 +24,52 @@ import { GearSixIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react';
  * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
  * any left unsent would go with it, so it asks first.
  */
-export function AccountMenu({
+export function AccountMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex">
+      <AccountButton open={open} onPress={() => setOpen(!open)} />
+      <AccountPanel open={open} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
+
+/** Its button; apart from its panel where the bar moves it and the panel stays (`SideBarFoot`). */
+export function AccountButton({
   row = null,
+  open,
+  onPress,
 }: {
   /** At a side bar's foot (Cloud, Sender – no header): the avatar alone, a row's size. */
   row?: 'folded' | null;
-} = {}) {
+  open: boolean;
+  onPress: () => void;
+}) {
+  const { data: me } = useMe();
+  if (!me) return null;
+  if (!me.user) return <UserAvatar author={me.viewer.author} size="default" ring />;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Konto: ${me.user.name}`}
+      aria-expanded={open}
+      onPress={onPress}
+    >
+      <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} />
+    </Button>
+  );
+}
+
+export function AccountPanel({
+  row = null,
+  open,
+  onClose: close,
+}: {
+  row?: 'folded' | null;
+  open: boolean;
+  onClose: () => void;
+}) {
   const { data: me } = useMe();
   const {
     dialog: signOutDialog,
@@ -44,44 +84,28 @@ export function AccountMenu({
   const startCloud = useStartCloudSignIn();
   const navigate = useNavigate();
   // On another account than this browser was on before: said once, whoever changed it.
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
   const email = me?.user?.email;
   useEffect(() => {
     if (email && takeAccountNotice()) showToast(`Angemeldet als ${email}`);
   }, [email]);
-  if (!me) return null;
-  const user = me.user;
-  if (!user) return <UserAvatar author={me.viewer.author} size="default" ring />;
+  const user = me?.user;
+  if (!user) return null;
 
   return (
-    <div className="flex">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Konto: ${user.name}`}
-        aria-expanded={open}
-        onPress={() => setOpen(true)}
+    <>
+      <MenuPanel
+        open={open}
+        onClose={close}
+        mark={<UserAvatar author={me.viewer.author} nativeTitle={false} />}
+        title={cloudAccount?.name ?? user.name}
+        description={
+          !desktop
+            ? user.email
+            : cloudAccount
+              ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
+              : 'Nicht angemeldet'
+        }
       >
-        <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} />
-      </Button>
-      {/* shadcn's sheet at the right: Escape, a press beside it and its ✕ close it. */}
-      <Sheet isOpen={open} onOpenChange={setOpen}>
-        <SheetHeader>
-          <div className="flex items-center gap-3">
-            <UserAvatar author={me.viewer.author} nativeTitle={false} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <SheetTitle className="truncate">{cloudAccount?.name ?? user.name}</SheetTitle>
-              <SheetDescription className="truncate">
-                {!desktop
-                  ? user.email
-                  : cloudAccount
-                    ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
-                    : 'Nicht angemeldet'}
-              </SheetDescription>
-            </div>
-          </div>
-        </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
           {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
           <Menu
@@ -173,9 +197,9 @@ export function AccountMenu({
             )}
           </div>
         </div>
-      </Sheet>
+      </MenuPanel>
       {signOutDialog}
-    </div>
+    </>
   );
 }
 

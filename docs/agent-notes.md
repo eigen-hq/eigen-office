@@ -1077,9 +1077,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
   a full window button (Esc leaves). Folded, the side bar shows storage as a ring (`StorageRing`).
 - `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
-  file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. shadcn's
-  `Sheet` (the account, the workspace, „Einstellungen“ from the side bar, „X löschen?“, a crop) is modal
-  but looks and behaves the same (2026-12-22): a card 8px from the window, nothing darkened, at the
+  file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. The account,
+  the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
+  the page beside them stays in use): open is the button's own state, not the address – one takes the
+  place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
+  ✕, Esc or the button again close it, not a press beside it. shadcn's `Sheet` („X löschen?“, a crop:
+  questions to answer) is modal – nothing beside it hovers – but looks the same (2026-12-22): a card 8px from the window, nothing darkened, at the
   right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards, no descriptions – a hint row
