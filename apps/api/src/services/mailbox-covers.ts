@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import type { MailboxCover, MailboxCovers } from '@slider/shared';
+import { COVER_BANNER_PRESETS, type MailboxCover, type MailboxCovers } from '@slider/shared';
 import { and, eq, isNull, like } from 'drizzle-orm';
 import { headCovers } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -34,11 +34,16 @@ export interface Kept {
   /** One of the app's own banners instead (`setMailboxPreset`): no blob of ours. */
   preset?: string;
 }
-/** A banner's name as the app's are made (`scripts/cover-images.ts`): `<motif>-<colouring>`. */
-const PRESET = /^[a-z]{2,20}-[a-z]{2,20}$/;
+/**
+ * The banner a row keeps, by the name it is offered under (`COVER_BANNERS`). One kept in a fixed
+ * colouring from before (`strom-glut`) is its motif's; one we no longer have (`berge-tag`) is none:
+ * the head shows its default.
+ */
 const presetOf = (cover: unknown): string | null => {
   const preset = cover && typeof cover === 'object' ? (cover as Kept).preset : undefined;
-  return typeof preset === 'string' && PRESET.test(preset) ? preset : null;
+  if (typeof preset !== 'string') return null;
+  const [motif] = preset.split('-');
+  return COVER_BANNER_PRESETS.find((offered) => offered === `${motif}-tag`) ?? null;
 };
 /** The blob a row keeps; `null`: none, or one from before (the pages' covers had other shapes). */
 export const keyOf = (cover: unknown): string | null =>
@@ -252,8 +257,9 @@ export async function presetCover(
   at: CoverHead,
   preset: string,
 ): Promise<MailboxCover> {
-  if (!PRESET.test(preset)) throw badRequest('Dieses Bild gibt es nicht.');
-  const kept: Kept = { preset };
+  const offered = presetOf({ preset });
+  if (!offered) throw badRequest('Dieses Bild gibt es nicht.');
+  const kept: Kept = { preset: offered };
   await keepCover(deps, at, kept);
   return shownOf(kept)!;
 }
@@ -300,7 +306,6 @@ export async function setMailboxPreset(
   accountId: string,
   preset: string,
 ): Promise<MailboxCover> {
-  if (!PRESET.test(preset)) throw badRequest('Dieses Bild gibt es nicht.');
   const account = await ownAccount(deps, userId, accountId);
   return presetCover(
     deps,

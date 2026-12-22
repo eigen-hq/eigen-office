@@ -2,10 +2,8 @@
  * Banners of our own to pick (`scripts/cover-images.ts`, `cover-art.ts`): drawn from seeded code,
  * long as the head, in the light of the hour – morning to night, light and dark (`bannerUrl`).
  * First the posters – one colour, its grain, one long thing in the middle –, then the art styles;
- * none looks like a photograph (the user, 2026-12-22). Those no longer offered (Wolken, Berge,
- * Meer, Gräser, Aquarell, Regen, Seide, Holzschnitt, Papierschnitt) still show where one picked
- * them; the fixed colourings are gone, their motif shows in the light of the hour instead. The
- * pictures of the pages' „Alle“ are not among them (`PAGE_COVERS` in apps/web).
+ * none looks like a photograph (the user, 2026-12-22). The pictures of the pages' „Alle“ are not
+ * among them (`PAGE_COVERS` in apps/web).
  * Kept by name (`MailboxCover.preset`), not as an upload.
  */
 export const COVER_BANNERS = [

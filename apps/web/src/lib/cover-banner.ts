@@ -15,17 +15,12 @@ export function dayPartAt(date: Date): DayPart {
   return 'abend';
 }
 
-/**
- * A banner's picture – `small` the menu's preview – in the light or the dark, at a part of the day.
- * One picked before 2026-12-22 may be kept as a fixed colouring (`berge-ozean`): those are gone, its
- * motif shows in the light of the hour.
- */
+/** A banner's picture – `small` the menu's preview – in the light or the dark, at a part of the day. */
 export function bannerUrl(
   preset: string,
   mode: 'hell' | 'dunkel',
   part: DayPart,
   small = false,
 ): string {
-  const motif = preset.split('-')[0];
-  return `/covers/${small ? 'klein/' : ''}${motif}-tag-${part}-${mode}.webp`;
+  return `/covers/${small ? 'klein/' : ''}${preset}-${part}-${mode}.webp`;
 }

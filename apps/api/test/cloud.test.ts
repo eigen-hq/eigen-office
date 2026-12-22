@@ -3461,9 +3461,9 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.request(`/api/cloud/areas/${poster.id}`, { method: 'DELETE' });
     // An area's picture: one for all who see it, picked by who manages it – one's own area
     // too; an admin does not even find someone's own.
-    const coverOf = (areaId: string | undefined, cookie?: string) => {
+    const coverOf = (areaId: string | undefined, cookie?: string, preset = 'wal-tag') => {
       const form = new FormData();
-      form.append('preset', 'berge-tag');
+      form.append('preset', preset);
       return ctx.request(`/api/cloud/areas/${areaId}/cover`, {
         method: 'PUT',
         body: form,
@@ -3473,11 +3473,24 @@ describe('Cloud – the workspace’s files', () => {
     expect([
       (await coverOf(annaOwn?.id, anna.cookie)).status,
       (await homeOf(anna.cookie)).ownArea?.cover?.preset,
+      // A banner we no longer have.
+      (await coverOf(annaOwn?.id, anna.cookie, 'berge-tag')).status,
       (await coverOf(annaOwn?.id)).status,
       (await coverOf(rootArea?.id, vera.cookie)).status,
       (await coverOf(rootArea?.id)).status,
       (await homeOf(vera.cookie)).areas.find((each) => each.root)?.cover?.preset,
-    ]).toEqual([200, 'berge-tag', 404, 403, 200, 'berge-tag']);
+    ]).toEqual([200, 'wal-tag', 400, 404, 403, 200, 'wal-tag']);
+    // Kept from before: a fixed colouring shows its motif, a banner we no longer have none.
+    const rootCover = async (preset: string) => {
+      await ctx.deps.db.execute(
+        sql`update head_covers set cover = ${JSON.stringify({ preset })}::jsonb where head = ${`area:${rootArea?.id}`}`,
+      );
+      return (await homeOf(vera.cookie)).areas.find((each) => each.root)?.cover ?? null;
+    };
+    expect([(await rootCover('strom-glut'))?.preset, await rootCover('berge-ozean')]).toEqual([
+      'strom-tag',
+      null,
+    ]);
     await ctx.request(`/api/cloud/areas/${plans.id}/members`, {
       method: 'PUT',
       cookie: anna.cookie,
