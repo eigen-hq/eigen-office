@@ -685,9 +685,11 @@ function swallowSwipe(way: number) {
 /**
  * Hinauswischen: a panel at the side follows a swipe sideways – two fingers on a trackpad, a finger –
  * to and fro, and what gives way to it goes along (`--panel-away`, index.css). Let go on the way, it
- * goes on out or back in. All the way out it is closed, but one choice faster than the movements set
- * (`oneFaster`, as the side bar glides) it can still be swiped in again, from anywhere: only then
- * `onClose` (the user, 2026-12-22). A press elsewhere closes it at once. Not the phone's sheet: that
+ * goes on out or back in. All the way out it is closed, but once that swipe is over – a trackpad runs
+ * on for up to a second – it can still be swiped in again for one choice faster than the movements set
+ * (`oneFaster`, as the side bar glides): only then `onClose` (the user, 2026-12-22). Till then every
+ * swipe sideways is the panel's, wherever the pointer is; up and down the page scrolls. A press
+ * elsewhere closes it at once. Not the phone's sheet: that
  * one comes from below.
  *
  * No library has it: Motion's drag knows no wheel and moves by `transform` (`usePanelSlide`).
@@ -748,23 +750,24 @@ export function usePanelSwipe(
       timer = window.setTimeout(() => settle(0), pressed ? 150 : 1000);
       closed();
     };
-    const leave = () => {
+    /** All the way out: closed once the time to bring it back is over, `after` the swipe's end. */
+    const leave = (after = 0) => {
       phase = 'out';
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => close(), times().grace);
+      timer = window.setTimeout(() => close(), after + times().grace);
     };
     const settle = (to: 0 | 1) => {
       phase = 'settle';
       window.clearTimeout(timer);
       body.removeProperty('--panel-ms');
       put(to);
-      timer = window.setTimeout(to ? leave : reset, times().slide);
+      timer = window.setTimeout(() => (to ? leave() : reset()), times().slide);
     };
     /** Let go: on the way it went, once it is some way there. */
     const letGo = (flick = 0) => {
       if (phase !== 'follow') return;
       if (Math.abs(flick) > FLICK) settle(flick > 0 ? 1 : 0);
-      else settle(out > (way > 0 ? 0.3 : 0.7) ? 1 : 0);
+      else settle(out > (way > 0 ? 0.3 : 0.85) ? 1 : 0);
     };
     /** Follows the swipe, `by` px towards out. */
     const move = (by: number) => {
@@ -774,7 +777,11 @@ export function usePanelSwipe(
         out = Number(getComputedStyle(panel).getPropertyValue('--panel-out')) || 0;
       way = Math.sign(by);
       const next = Math.max(0, Math.min(1, out + by / panel.offsetWidth));
-      if (phase === 'out' && next === 1) return;
+      if (phase === 'out' && next === 1) {
+        // Still the swipe that took it out, running on: the time to bring it back is not on yet.
+        if (!finger) leave(SWIPE_QUIET_MS);
+        return;
+      }
       if (phase === 'rest') {
         if (!next) return;
         take();
@@ -785,14 +792,15 @@ export function usePanelSwipe(
       put(next);
       if (next < 1) return;
       phase = 'out';
-      if (!finger) leave();
+      if (!finger) leave(SWIPE_QUIET_MS);
     };
 
     const sheet = () => side === 'sheet' && !window.matchMedia('(width >= 48rem)').matches;
     function onWheel(event: WheelEvent) {
       if (event.ctrlKey || event.defaultPrevented) return;
       const dx = wheelX(event);
-      if (axis === null) {
+      // Out: each step on its own – a swipe back may begin a little slanted, the page scrolls on.
+      if (axis === null || phase === 'out') {
         axis = Math.abs(dx) > Math.abs(event.shiftKey ? 0 : event.deltaY) ? 'x' : 'y';
         if (phase === 'rest' && (sheet() || takesSwipe(event.target, panel!, dx))) axis = 'y';
       }

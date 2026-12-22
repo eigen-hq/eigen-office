@@ -1155,7 +1155,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `CalendarStrip` takes the wheel itself and moves the page first, then turns the days.
   The panel's width is `w-panel`: 30% of the window, 32–64rem. No opacity
   transition on what a panel stands in: under a fading parent `backdrop-filter` only shows at the end. It
-  stands flush with the window's right edge and its whole height, `rounded-2xl` only at the left (the user,
+  stands flush with the window's right edge and its whole height, `rounded-3xl` only at the left (the user,
   2026-12-22), its first row 8px down (`pt-2`), level with the page's.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
   „Einstellungen“ too (`PreferencesPanel`): code and answers are fetched as the side bar comes, and it waits for
@@ -1172,9 +1172,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`usePanelStay`); while that one loads (`<PanelPresence loading>`), the old one stays.
 - Swiped sideways (trackpad, finger) a `SidePanel` follows to and fro (`usePanelSwipe`, 2026-12-22), the
   head's buttons with it: both read one number (`--panel-out` on the panel, `--panel-away` on the body),
-  `--panel-ms: 0ms` holds their transitions meanwhile. All the way out it stays mounted for
-  `oneFaster(ms)` (150 ms at the default 300) and can be swiped back from anywhere; only then `onClose`,
-  which every `SidePanel` needs. A swipe begun over the panel is the panel's to its end, the trackpad's
+  `--panel-ms: 0ms` holds their transitions meanwhile. All the way out it stays mounted
+  till the swipe is over – a trackpad runs on for up to a second: counted from arriving out, the time was
+  up before one could swipe back – and `oneFaster(ms)` more (150 ms at the default 300). Till then any
+  swipe sideways, wherever the pointer is, brings it back; only then `onClose`, which every `SidePanel` needs. A swipe begun over the panel is the panel's to its end, the trackpad's
   running on too – else the page or `CalendarStrip` under it moves. Not on phones (the sheet from below).
 - Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
   ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` and
