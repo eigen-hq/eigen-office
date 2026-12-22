@@ -390,10 +390,10 @@ export function CloudProvider({
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
   // A mutation's object is new at each render, its `mutate` stays: callbacks hang on the latter, or
   // the whole Cloud context (`ui`) changed with every render and every page under it drew again.
-  const { mutate: mutateTrash } = trashNodes;
-  const { mutate: moveNow } = moveNodes;
+  const { mutateAsync: mutateTrash } = trashNodes;
+  const { mutateAsync: moveNow } = moveNodes;
   const { mutate: pinNow } = pinNode;
-  const { mutate: starNow } = starNode;
+  const { mutateAsync: starNow } = starNode;
   const { mutate: renameNow } = renameNode;
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
@@ -557,8 +557,10 @@ export function CloudProvider({
       const ids = nodes.map((node) => node.id);
       // Gone at once, as from the list: their details close and are not asked for again.
       setGone((now) => new Map([...now, ...ids.map((id) => [id, null] as const)]));
-      mutateTrash(ids, {
-        onSuccess: (result) => {
+      // Not `mutate` with its callbacks: of two deletes at once only the last one's come – the first
+      // went without „Rückgängig“, or refused without a word.
+      void mutateTrash(ids).then(
+        (result) => {
           const [skipped] = result.skipped;
           const at = Date.now();
           setGone(
@@ -581,11 +583,11 @@ export function CloudProvider({
             { label: 'Rückgängig', run: () => restore(result.nodes) },
           );
         },
-        onError: (error) => {
+        (error: Error) => {
           setGone((now) => without(now, ids));
           failed(error);
         },
-      });
+      );
     },
     [extensions, failed, mutateTrash, restore],
   );
@@ -600,31 +602,25 @@ export function CloudProvider({
 
   const moveInto = useCallback(
     (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) =>
-      moveNow(
-        {
-          ids: nodes.map((node) => node.id),
-          parentId: destination.parentId,
-          areaId: destination.areaId,
-        },
-        {
-          onSuccess: (result) => {
-            // Seen gone from the list: no word about it – only about what stayed where it was.
-            const [skipped] = result.skipped;
-            if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
-            else if (skipped) {
-              showToast(
-                withSkipped(
-                  `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
-                  result.skipped,
-                ),
-                'danger',
-              );
-            }
-            close();
-          },
-          onError: failed,
-        },
-      ),
+      void moveNow({
+        ids: nodes.map((node) => node.id),
+        parentId: destination.parentId,
+        areaId: destination.areaId,
+      }).then((result) => {
+        // Seen gone from the list: no word about it – only about what stayed where it was.
+        const [skipped] = result.skipped;
+        if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
+        else if (skipped) {
+          showToast(
+            withSkipped(
+              `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
+              result.skipped,
+            ),
+            'danger',
+          );
+        }
+        close();
+      }, failed),
     [failed, moveNow],
   );
 
@@ -878,9 +874,8 @@ export function CloudProvider({
           onSelect: () => {
             for (const node of nodes)
               if (!!node.starred === starred)
-                starNow(
-                  { id: node.id, starred: !starred },
-                  { onError: (error) => showToast(error.message, 'danger') },
+                void starNow({ id: node.id, starred: !starred }).catch((error: Error) =>
+                  showToast(error.message, 'danger'),
                 );
           },
         });

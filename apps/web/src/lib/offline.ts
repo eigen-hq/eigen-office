@@ -51,6 +51,12 @@ export function forgetDrafts(signedOut: SignedOut): void {
  */
 export async function forgetOffline(signedOut: SignedOut = null): Promise<void> {
   forgetDrafts(signedOut);
+  // Where one last was in each place (`useLastPages`): the next account's are its own.
+  try {
+    localStorage.removeItem('slider.cloud.lastPages');
+  } catch {
+    // No storage: nothing was kept.
+  }
   // Pushes were the account's that left (Web Push, `push.ts`).
   await dropPush();
   try {

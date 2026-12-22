@@ -28,7 +28,13 @@ import { useCloud } from './hooks/useCloud';
 import { useLastArea } from './hooks/useCommunity';
 import { lastPageState } from './hooks/useLastPages';
 import { PageBefore } from './hooks/useOpenedFrom';
-import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
+import {
+  canHaveAreasUnder,
+  isWorkspaceOwn,
+  listedAreas,
+  openToWorkspace,
+  withOwnArea,
+} from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -58,8 +64,8 @@ function areaActions(
               } satisfies MenuAction,
             ]
           : []),
-        // The workspace's own: its people are the workspace's, and it stays.
-        ...(area.root
+        // The workspace's own: its people are the workspace's, and it stays. One's own: no one else's.
+        ...(area.root || area.personal
           ? []
           : [
               {
@@ -79,7 +85,7 @@ function areaActions(
               } satisfies MenuAction,
             ]
           : []),
-        ...(isWorkspaceOwn(area)
+        ...(isWorkspaceOwn(area) || area.personal
           ? []
           : [
               {
@@ -184,7 +190,7 @@ export function Component() {
   // Left, the draft goes: back here it is a new area at the top again. Here, not in its field –
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
-  const areas = ui.home?.areas ?? [];
+  const areas = withOwnArea(ui.home) ?? [];
   // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
   // the tree the areas named so.
   const [query, setQuery] = useState('');
@@ -284,7 +290,7 @@ export function Component() {
               className={cn('w-full overflow-y-auto', pageRowsClass)}
             >
               {listedAreas(named).map((area) => (
-                <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
+                <AreaItem key={area.id} area={area} areas={areas} />
               ))}
             </GridList>
           )}

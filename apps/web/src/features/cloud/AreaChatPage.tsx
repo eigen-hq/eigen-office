@@ -44,8 +44,9 @@ export function Component() {
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];
   // One's own without its chat yet: made now – it then comes with Sender's home.
   const openDirect = useOpenSenderDirect(workspace.id);
-  const making = Boolean(area?.personal && sender?.home && !self);
-  const { mutate: makeSelf, isIdle } = openDirect;
+  // Refused: on to the area's own page, not a page that stays empty.
+  const { mutate: makeSelf, isIdle, isError } = openDirect;
+  const making = Boolean(area?.personal && sender?.home && !self && !isError);
   useEffect(() => {
     if (making && isIdle) makeSelf(ui.userId);
   }, [making, isIdle, makeSelf, ui.userId]);

@@ -12,6 +12,7 @@ import {
   VIDEO_CONSTRAINTS,
   type VideoSource,
 } from './lib/recording';
+import { holdReload } from '@/lib/app-version';
 import { describeError, describeScreenError } from './lib/recorder-errors';
 import { composeScreenAndCamera } from './lib/screen-compositor';
 
@@ -389,6 +390,10 @@ export function useRecorder(
     urlRef.current = recording.url;
     setState({ status: 'recorded', recording });
   }, []);
+
+  // A new release waits for what is being recorded or not sent yet: a reload would lose it.
+  const kept = ['recording', 'paused', 'recorded'].includes(state.status);
+  useEffect(() => (kept ? holdReload() : undefined), [kept]);
 
   return { state, stream, levels, elapsedMs, start, stop, pause, resume, reset, replace };
 }

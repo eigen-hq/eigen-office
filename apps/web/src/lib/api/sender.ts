@@ -1144,6 +1144,10 @@ export function useSenderLive(
         // Back after a gap: what was said meanwhile comes by asking.
         void queryClient.invalidateQueries({ queryKey: senderKeys.all(workspaceId) });
         void emojiChanged(queryClient, workspaceId);
+        // What else this stream tells of: to-dos, the calendar, the agents.
+        todosChanged(queryClient, workspaceId);
+        calendarChanged(queryClient, workspaceId);
+        void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
       });
       stream.addEventListener('sender', (message) => {
         onEvent(JSON.parse((message as MessageEvent<string>).data) as SenderEvent);

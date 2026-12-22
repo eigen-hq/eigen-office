@@ -137,10 +137,11 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
         const editable = picked.filter((todo) => todo.canEdit);
         const label = (name: string) => withCount(name, editable.length, picked.length);
         const none = editable.length === 0;
-        // Each one changed that is not so already – one request each, at once on the page.
+        // Each one changed that is not so already – one request each, at once on the page; each
+        // one refused says so (`mutate`'s own callbacks come for the last alone).
         const set = (change: TodoChange, already: (todo: Todo) => boolean) => () => {
           for (const todo of editable)
-            if (!already(todo)) update.mutate({ id: todo.id, change }, { onError: fail });
+            if (!already(todo)) void update.mutateAsync({ id: todo.id, change }).catch(fail);
         };
         const areas = ui.home?.areas ?? [];
         // Who may do every one of them (on one's own only oneself).
@@ -178,7 +179,9 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
                   icon: <CheckIcon />,
                   onSelect: () => {
                     for (const todo of waiting)
-                      update.mutate({ id: todo.id, change: { triage: false } }, { onError: fail });
+                      void update
+                        .mutateAsync({ id: todo.id, change: { triage: false } })
+                        .catch(fail);
                   },
                 },
                 {
@@ -186,10 +189,9 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
                   icon: <XCircleIcon />,
                   onSelect: () => {
                     for (const todo of waiting)
-                      update.mutate(
-                        { id: todo.id, change: { triage: false, status: 'canceled' } },
-                        { onError: fail },
-                      );
+                      void update
+                        .mutateAsync({ id: todo.id, change: { triage: false, status: 'canceled' } })
+                        .catch(fail);
                   },
                 },
               ]

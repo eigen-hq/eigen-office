@@ -475,6 +475,8 @@ function NewEventForm({
     onError: (message) => ui.notify(message, 'danger'),
   });
   const put = () => {
+    // Enter twice: one event.
+    if (create.isPending) return;
     const when = timing(fields);
     const title = fields.title.trim();
     if (!title) return ui.notify('Der Termin braucht einen Titel.', 'danger');

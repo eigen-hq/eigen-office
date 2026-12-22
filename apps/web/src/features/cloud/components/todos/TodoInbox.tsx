@@ -682,11 +682,18 @@ export function TodoInbox({
     todo.triage ? inbox.triage : inbox.statuses.includes(todo.status),
   );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
-  const { column: typeColumn, within } = useColumnSearch(NO_TODO_COLUMNS);
+  const { column: typeColumn, within } = useColumnSearch(
+    NO_TODO_COLUMNS,
+    `${area?.id ?? ''}:${target?.id ?? ''}:${projectId ?? ''}`,
+  );
   const placeName = (todo: Todo) =>
     ui.home?.areas.find((each) => each.id === todo.areaId)?.name ?? ui.ownFiles.name;
-  const list = within(todosSaying(shown, inbox.query), (todo, name) =>
-    todoColumnText(todo, name, placeName),
+  const said = todosSaying(shown, inbox.query);
+  // The heads stand over the list alone: on the board and the timeline nothing narrows unseen.
+  const list = (
+    inbox.view === 'list'
+      ? within(said, (todo, name) => todoColumnText(todo, name, placeName))
+      : said
   ).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
   // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
