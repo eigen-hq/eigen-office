@@ -647,9 +647,15 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   Aufgaben and Notizen and with Kontakte; „Anpassen“ keeps each app's own choice.
 - An area in Sender opens on its chat (`routes.cloudArea` → `…/chat`), its „Dateien“ are only
   those sent in that chat (`routes.cloudAreaFiles` → `?ansicht=dateien`, `ChatFiles`,
-  `GET /sender/channels/:id/files`). „Gemeinschaft“ is Cloud's own there (the user, 2026-12-22): the
+  `GET /sender/channels/:id/files`). „Bereiche“ is Cloud's own there (the user, 2026-12-22): the
   same column (`CommunityLayout`) and head, only the tabs are those two (`AreaTabs`); no
   „Vergrößern“ – a chat never fills the page (`useAreaWide`).
+- „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
+  `TeamColumn`: people and groups, `useTeam`) are two rows of the bar in Cloud and Sender – one page
+  with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
+  column's frame, width and place (`ColumnFrame`, `CommunityLayout`); which one stands there says the
+  address (`useCommunityOpen().list`), and wide each passes on to where one was last in it. „Team“'s
+  count is the unread messages, muted chats aside; folded to icons the bar shows no counts.
 - Sender's old addresses (`/nachrichten/kanal/:id`, `/agent/:id`, each `/anruf/:callId` – push
   notifications, the desktop app) lead on through `features/sender/OldAddress.tsx`.
 - Each place of the bar opens where one was last in it – chat, area with its tab, mailbox, folder,
@@ -946,7 +952,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   …/cloud/agents/named` (private, `areaId` null). The server still has `areaId`/`shared`/`standing`:
   the agents behind `@Agent` in areas' channels stand on them. A *shared* agent goes on working with
   the rights of who writes to it, never its maker's: that would hand their files to everyone who
-  reads along. Not in the side bar nor in „Gemeinschaft“ (the user took that tab back the same day).
+  reads along. Not in the side bar's chats nor in „Team“ (the user took a tab for them back the same day).
 - „Agenten“ is laid out as Post: the list, wide (`SPLIT_QUERY`) the open agent's chat in the right
   half (`ListSplit`, also Post's „Einstellungen“; route `agenten` with the child `:agentId`), narrow
   the chat alone. The search over the list `yields` ⌘F to the open chat's. Its tab „Workflows“
@@ -1117,7 +1123,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the caret, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
   well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
   the caret, Esc and „Abbrechen“ drop it. The caret (`SidePanelClose`, 2026-12-22) stands
-  left in every right-hand panel's head, what the panel is at the right end. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
+  left in a right-hand panel's head, what the panel is at the right end; in a `MenuPanel` (settings, account,
+  workspace, cropping) the other way round: title left, caret right. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
   one – goes at once, unasked, with „Rückgängig“ in the toast (`ui.trash`). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
@@ -1128,7 +1135,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
   (`/mail/postfaecher`). From anywhere: `openSettings(panel, section?)` (`lib/settings-panel.ts`), never an address.
   A new setting goes into one of the panels, in a group of its own where needed. Their tabs follow the scrolling
-  (`shell/layouts/SectionTabs.tsx`). Over the general ones a search (`PreferenceSearch`, 2026-12-22):
+  (`shell/layouts/SectionTabs.tsx`). Over the general ones a page's search
+  (`ViewSearch first`) in the panel's head, left of the caret (`MenuPanel`'s `PathEndProvider`, 2026-12-22):
   `SettingSearch` hands the words down, a `SettingRow` shows where its name, hint or group's name match (`words` where
   the name is not plain text), a group without a hit goes, with its tab. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
@@ -1807,7 +1815,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
   (960 − 48), capped at 1 (`MAX_FIT`: never above its own size, the user 2026-11-29), its text on
   the title's left edge. In a wider room the sheet stands in the middle of the window (`.page-fit`
-  margin), beside Gemeinschaft's column on the title's edge (`PageAlignHere`) – settled, no setting
+  margin), beside Bereiche's column on the title's edge (`PageAlignHere`) – settled, no setting
   (the user, 2026-12-22). Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
   again (not in the text of a page one may change: two taps pick a word there); no pinch while a pen is down or on

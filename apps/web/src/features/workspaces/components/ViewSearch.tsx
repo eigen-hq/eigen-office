@@ -38,6 +38,8 @@ interface ViewSearchProps {
   fill?: boolean;
   /** ⌘F is another search's while it shows (an open chat's beside this list). */
   yields?: boolean;
+  /** A side panel's (its head's, `MenuPanel`): ⌘F is its alone, not the page's beside it. */
+  first?: boolean;
   className?: string;
 }
 
@@ -63,6 +65,7 @@ export function ViewSearch({
   onStep,
   fill = false,
   yields = false,
+  first = false,
   className,
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +85,7 @@ export function ViewSearch({
     setFocused(true);
     setFocusField(true);
   };
-  useSearchShortcut(unfold, !yields, 'page');
+  useSearchShortcut(unfold, !yields, 'page', first);
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
   const pathEnd = usePathEnd();
   const inPath = !!pathEnd && !narrow && !fill;

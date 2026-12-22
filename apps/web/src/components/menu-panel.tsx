@@ -18,6 +18,7 @@ import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
+import { PathEndProvider } from '@/lib/path-end';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -82,6 +83,7 @@ export function MenuPanel({
   const [params, setParams] = useSearchParams();
   const host = use(PanelHost);
   const [covered, setCovered] = useState(false);
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
   const focusAfter = useRef<(() => Element | null) | null>(null);
   const cover = useCallback((after: () => Element | null) => {
     focusAfter.current = after;
@@ -186,15 +188,16 @@ export function MenuPanel({
         >
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
               first row, what follows in the second – a mark or a line under the title takes both. The
-              title reads as a page's (`CloudPage`). The caret that closes it stands over the rows' icons, the title flush with their right ends. */}
+              title reads as a page's (`CloudPage`), flush with the rows' left; at the right end the
+              caret that closes it, left of it the search of what is in it (`ViewSearch`), which open
+              takes all the room the title leaves, as in a page's head (the user, 2026-12-22). */}
           <header
             className={cn(
-              'page-head flex shrink-0 items-center pr-4 pl-2',
+              'page-head flex shrink-0 items-center pr-2 pl-4',
               mark || description ? 'h-17' : 'h-8',
             )}
           >
-            <SidePanelClose className="self-start" onPress={close} />
-            <div className="ml-auto flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               {mark}
               <div className="flex min-w-0 flex-col">
                 <h2
@@ -206,8 +209,15 @@ export function MenuPanel({
                 {description && <p className="truncate text-muted-foreground">{description}</p>}
               </div>
             </div>
+            <div
+              ref={setSearchSlot}
+              className="flex min-w-0 flex-1 items-center justify-end pl-8"
+            />
+            <SidePanelClose className="self-start" onPress={close} />
           </header>
-          <PanelHost value={asHost}>{children}</PanelHost>
+          <PathEndProvider value={searchSlot}>
+            <PanelHost value={asHost}>{children}</PanelHost>
+          </PathEndProvider>
         </SidePanel>
       )}
     </PanelPresence>,

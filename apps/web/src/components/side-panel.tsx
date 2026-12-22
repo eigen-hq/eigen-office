@@ -73,7 +73,8 @@ export function SidePanel({
 /**
  * Closes a panel at the right: a caret at the left of its head, where the website has its arrow
  * (`PanelClose`; the user, 2026-12-22) – it points where the panel goes, on phones down. What
- * the panel is stands at the right end.
+ * the panel is stands at the right end. The settings', the account's … (`MenuPanel`) the other way
+ * round: the title left, as a page's, the caret at the right end.
  */
 export function SidePanelClose({
   label = 'Schließen (Esc)',
