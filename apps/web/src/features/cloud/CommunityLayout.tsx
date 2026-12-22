@@ -44,8 +44,9 @@ import {
   RowsPlusBottomIcon,
   SortAscendingIcon,
   UsersFourIcon,
+  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import type { CloudArea } from '@slider/shared';
+import { searchFold, type CloudArea } from '@slider/shared';
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -58,6 +59,7 @@ import { AreaContextMenu } from './components/AreaSettings';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
+import { ColumnSearch } from './components/ColumnSearch';
 import { AreaNameInput, NewAreaRowContent } from './components/NewAreaRow';
 import {
   GroupDraftList,
@@ -84,6 +86,7 @@ import {
   areaCover,
   canHaveAreasUnder,
   COMMUNITY_QUERY,
+  foundAreas,
   listedAreaRows,
   withOwnArea,
 } from './lib/areas';
@@ -150,12 +153,6 @@ function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
       : (a: CloudArea, b: CloudArea) => (b.activeAt ?? '').localeCompare(a.activeAt ?? '');
   return [...areas].sort(by);
 }
-
-/** The row „Neuer Bereich“ among the areas' (no area has this id). */
-const NEW_AREA = ':neu';
-
-/** The row „Neue Gruppe“ among the chats' (no chat has this id), as „Neuer Bereich“'s. */
-const NEW_GROUP = ':gruppe';
 
 /** The row a new area's name is typed into, where it will stand (no area has this id). */
 const DRAFT_AREA = ':entwurf';
@@ -307,6 +304,10 @@ function CommunityColumn({
   const [picked, setPicked] = useState<{ tab: Tab; at: string | null } | null>(null);
   const tab: Tab = picked && picked.at === at ? picked.tab : chatId ? 'chats' : 'areas';
   const setTab = (next: Tab) => setPicked({ tab: next, at });
+  // What the tab's list is searched for: on the other tab the field starts empty.
+  const [search, setSearch] = useState<{ tab: Tab; text: string }>({ tab, text: '' });
+  const query = search.tab === tab ? search.text : '';
+  const fold = searchFold(query.trim());
   const areas = withOwnArea(ui.home) ?? [];
   const [sort, setSort] = useAreaSort();
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
@@ -358,22 +359,25 @@ function CommunityColumn({
     draft: typeof ui.areaDraft;
     ids: ReadonlySet<string> | null;
   }>({ draft: null, ids: null });
-  if (before.draft !== ui.areaDraft && (ui.areaDraft || before.draft))
+  if (before.draft !== ui.areaDraft && (ui.areaDraft || before.draft)) {
     setBefore({
       draft: ui.areaDraft,
       ids: ui.areaDraft ? new Set(areas.map((each) => each.id)) : before.ids,
     });
+    // A new one's row stands among all the areas, not among a search's hits.
+    if (ui.areaDraft) setSearch({ tab, text: '' });
+  }
   const made = (id: string) => !!before.ids && !before.ids.has(id);
-  const shownAreas = openRows(
-    withDraftRow(
-      listedAreaRows(
-        sortedAreas(ui.areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort),
-      ),
-      ui.areaDraft,
-    ),
+  const listed = sortedAreas(ui.areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort);
+  const unsearched = openRows(
+    withDraftRow(listedAreaRows(listed), ui.areaDraft),
     openAreas,
     shownAnyway,
   );
+  // Searched: the hits, each under its area, closed or not.
+  const shownAreas: typeof unsearched = fold
+    ? listedAreaRows(foundAreas(listed, fold))
+    : unsearched;
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -385,6 +389,12 @@ function CommunityColumn({
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
   const people = peopleWithoutChat(sender?.home, { written: true });
   const chatWith = useChatWithPerson();
+  const shownChats = fold
+    ? chats.filter((chat) => searchFold(chatName(chat)).includes(fold))
+    : chats;
+  const shownPeople = fold
+    ? people.filter((person) => searchFold(person.name).includes(fold))
+    : people;
   const groupDraft = useGroupDraft();
   // Written in, a chat goes to the top; a person's first chat leaves them for it – the rows slide
   // and grow there, as Post's (the user, 2026-12-21).
@@ -431,8 +441,8 @@ function CommunityColumn({
     const before = areaGroups[at - 1];
     return Boolean(before && before.length > 1 && !closing.has(keyOf(before[0]!.area)));
   };
-  // What newly stands there grows in: Unterbereiche opened.
-  const areasCame = useCameIn(shownAreas.map(({ area }) => cameKey(area)));
+  // What newly stands there grows in: Unterbereiche opened – not what a search brings back.
+  const areasCame = useCameIn(unsearched.map(({ area }) => cameKey(area)));
   /** A row's motion: grown in when it came, shrinking away under an area closing. */
   const moving = (area: CloudArea | null) => ({
     slide: false,
@@ -540,8 +550,9 @@ function CommunityColumn({
             </Button>
           </span>
         )}
-        {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser. */}
-        {hasUnder.has(area.id) && (
+        {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser; a search
+            shows its hits among them anyway. */}
+        {!fold && hasUnder.has(area.id) && (
           <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
             <Button
               variant="ghost"
@@ -557,12 +568,17 @@ function CommunityColumn({
         )}
       </GridListItem>
     );
+  const drafting = tab === 'chats' && !!groupDraft.draft;
+  const noHits = () =>
+    fold ? (
+      <p className="flex h-8 items-center px-1 text-sm text-muted-foreground">Keine Treffer</p>
+    ) : null;
   return (
     <aside
       ref={ref}
       aria-label="Gemeinschaft"
       style={{ width }}
-      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1"
+      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1 pb-2"
     >
       <div className="page-head flex min-h-8 items-center gap-2">
         <SegmentedControl
@@ -604,7 +620,18 @@ function CommunityColumn({
           </DropdownMenuTrigger>
         )}
       </div>
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-6">
+      {/* The list's search in its first row (the user, 2026-12-22); while a group is drafted its own
+          field to find people stands there (`GroupDraftList`). */}
+      {!drafting && (
+        <ColumnSearch
+          key={tab}
+          value={query}
+          onChange={(text) => setSearch({ tab, text })}
+          label={tab === 'areas' ? 'Bereiche durchsuchen' : 'Team durchsuchen'}
+          placeholder={tab === 'areas' ? 'Bereiche durchsuchen …' : 'Team durchsuchen …'}
+        />
+      )}
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         {/* Another tab: its list wipes in from its side, as Post's folders (the user, 2026-12-21). */}
         {/* As the page opens, its list unfolds from the top once it is there, as Aufgaben's and
             Post's (the user, 2026-12-21); the tabs switch sideways within it. */}
@@ -613,27 +640,13 @@ function CommunityColumn({
             {tab === 'areas' ? (
               <GridList
                 aria-label="Bereiche"
+                renderEmptyState={noHits}
                 onAction={(id) => {
-                  if (id === NEW_AREA) ui.newArea();
-                  else if (id !== DRAFT_AREA)
+                  if (id !== DRAFT_AREA)
                     void navigate(routes.cloudArea(ui.workspace.id, String(id)));
                 }}
                 className={cn('w-full', pageRowsClass)}
               >
-                {/* A new one of its own: the list's first row, as an area's. */}
-                {ui.home?.canCreateAreas && (
-                  <GridListItem
-                    id={NEW_AREA}
-                    textValue="Neuer Bereich"
-                    className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
-                  >
-                    {/* Its icon at the row's end (the user, 2026-12-21). */}
-                    <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
-                    <span className={rowMarkClass}>
-                      <RowsPlusBottomIcon />
-                    </span>
-                  </GridListItem>
-                )}
                 {areaGroups.map((group, index) => (
                   // After an opened area's Unterbereiche, before the next area: a line, one row high
                   // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
@@ -658,26 +671,15 @@ function CommunityColumn({
             ) : (
               <GridList
                 aria-label="Team"
+                renderEmptyState={noHits}
                 onAction={(id) => {
-                  if (id === NEW_GROUP) return groupDraft.start();
                   if (chatWith(id)) return;
                   const chat = chats.find((each) => each.id === String(id));
                   if (chat) void navigate(chatPath(chat));
                 }}
                 className={cn('w-full', pageRowsClass)}
               >
-                <GridListItem
-                  id={NEW_GROUP}
-                  textValue="Neue Gruppe"
-                  className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
-                >
-                  {/* Its icon at the row's end, as „Neuer Bereich“ (the user, 2026-12-21). */}
-                  <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
-                  <span className={rowMarkClass}>
-                    <PlusIcon />
-                  </span>
-                </GridListItem>
-                {chats.map((chat) => {
+                {shownChats.map((chat) => {
                   const conversation = conversationOf(chat);
                   return (
                     <MovingGridListItem
@@ -702,13 +704,47 @@ function CommunityColumn({
                     </MovingGridListItem>
                   );
                 })}
-                <PeopleWithoutChat people={people} openChatId={chatId} came={came} />
+                <PeopleWithoutChat people={shownPeople} openChatId={chatId} came={came} />
               </GridList>
             )}
           </PageSwitch>
         </Fold>
       </div>
+      {/* What makes a new one: always at the column's foot, level with the side bar's fold button,
+          the list scrolling above it (the user, 2026-12-22). */}
+      {tab === 'areas'
+        ? ui.home?.canCreateAreas && (
+            <NewRow label="Neuer Bereich" icon={RowsPlusBottomIcon} onAction={() => ui.newArea()} />
+          )
+        : sender &&
+          !drafting && <NewRow label="Neue Gruppe" icon={PlusIcon} onAction={groupDraft.start} />}
       <AreaContextMenu area={menuArea} at={menu.at} onClose={menu.close} />
     </aside>
+  );
+}
+
+/** A row that makes a new one, its icon at the row's end (the user, 2026-12-21). */
+function NewRow({
+  label,
+  icon: Icon,
+  onAction,
+}: {
+  label: string;
+  icon: PhosphorIcon;
+  onAction: () => void;
+}) {
+  return (
+    <GridList aria-label="Neu" onAction={onAction} className={cn('w-full shrink-0', pageRowsClass)}>
+      <GridListItem
+        id="neu"
+        textValue={label}
+        className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+        <span className={rowMarkClass}>
+          <Icon />
+        </span>
+      </GridListItem>
+    </GridList>
   );
 }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
 import { searchFold, type AccountAuthor, type SenderChannel } from '@slider/shared';
@@ -8,15 +8,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FieldSeparator } from '@/components/ui/field';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
 import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
-import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { CloudPage } from './CloudPage';
+import { ColumnSearch } from './ColumnSearch';
 
 /*
- * „Neue Gruppe“ in „Gemeinschaft“'s column (the user, 2026-12-21): its row turns into a field to
- * find people, the people get a checkbox – those picked above the line, the others under it – and
+ * „Neue Gruppe“ in „Gemeinschaft“'s column (the user, 2026-12-21): the column's search finds
+ * people, the people get a checkbox – those picked above the line, the others under it – and
  * beside it the new group's page: its sign, its name typed where a chat's name stands. „Erstellen“
  * (or Enter in the name) makes it; one person alone opens the chat with them. Esc, or going
  * elsewhere, and it is gone.
@@ -84,8 +84,6 @@ function usePeople(): AccountAuthor[] {
 export function GroupDraftList({ draft }: { draft: Draft }) {
   const ui = useCloud();
   const people = usePeople();
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => ref.current?.focus(), []);
   const fold = searchFold(draft.query.trim());
   const picked = people.filter((person) => draft.picked.includes(person.id));
   const others = people.filter(
@@ -110,27 +108,15 @@ export function GroupDraftList({ draft }: { draft: Draft }) {
   );
   return (
     <div className={cn('w-full', pageRowsClass)}>
-      {/* „Neue Gruppe“'s row, now the field to find people – typed where it stands. */}
-      <div className={cn('flex h-8 items-center gap-3', PAGE_ROW_INSET)}>
-        <span className={rowMarkClass}>
-          <MagnifyingGlassIcon />
-        </span>
-        <Input
-          ref={ref}
-          value={draft.query}
-          onChange={(event) => draft.setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              if (draft.query) draft.setQuery('');
-              else draft.end();
-            }
-          }}
-          placeholder="Personen suchen …"
-          aria-label="Personen für die neue Gruppe suchen"
-          className="min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground"
-        />
-      </div>
+      {/* In the column's search's place, now the field to find people. */}
+      <ColumnSearch
+        value={draft.query}
+        onChange={draft.setQuery}
+        onLeave={draft.end}
+        autoFocus
+        label="Personen für die neue Gruppe suchen"
+        placeholder="Personen suchen …"
+      />
       <GridList
         aria-label="Personen der neuen Gruppe"
         selectionMode="multiple"

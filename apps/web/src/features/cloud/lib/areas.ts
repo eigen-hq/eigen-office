@@ -3,6 +3,7 @@ import {
   CLOUD_AREA_MAX_DEPTH,
   cloudAccessAtLeast,
   OWN_AREA_NAME,
+  searchFold,
   type CloudArea,
 } from '@slider/shared';
 import { routes } from '@/lib/routes';
@@ -40,6 +41,17 @@ export function listedAreaRows<A extends Pick<CloudArea, 'id' | 'parentId' | 'ro
 export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root' | 'personal'>>(
   areas: readonly A[],
 ): A[] => listedAreaRows(areas).map(({ area }) => area);
+
+/** The areas whose name has these words (`searchFold`), each with those it lies under. */
+export function foundAreas(areas: readonly CloudArea[], fold: string): CloudArea[] {
+  const found = new Set(
+    areas
+      .filter((area) => searchFold(area.name).includes(fold))
+      .flatMap((area) => [area, ...areasAbove(areas, area)])
+      .map((area) => area.id),
+  );
+  return areas.filter((area) => found.has(area.id));
+}
 
 /**
  * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at
