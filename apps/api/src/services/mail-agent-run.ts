@@ -6,8 +6,7 @@ import {
   type MailAccount,
   type MailPrepared,
 } from '@slider/shared';
-import { and, count, eq } from 'drizzle-orm';
-import { MAX_CLOUD_AGENT_FILES } from '@slider/shared';
+import { and, eq } from 'drizzle-orm';
 import {
   cloudAgentFiles,
   senderDrafts,
@@ -41,6 +40,7 @@ import {
 import { deleteDraft, putDraft } from './drafts';
 import { addMailRule, deleteMailRule, listMailRules } from './mail-rules';
 import { mailAddressBook } from './mail-addresses';
+import { makeDeskRoom } from './agent-desk';
 import { ToolChatError } from './tool-chat';
 
 /* The mailbox and mail tools of `mail-agent.ts`, run for their person. */
@@ -319,14 +319,7 @@ export async function runMailTool(
     case 'file_mail_attachment': {
       const input = MAIL_INPUTS.file_mail_attachment.parse(raw);
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
-      if (agentId) {
-        const [{ things } = { things: 0 }] = await deps.db
-          .select({ things: count() })
-          .from(cloudAgentFiles)
-          .where(eq(cloudAgentFiles.agentId, agentId));
-        if (things >= MAX_CLOUD_AGENT_FILES)
-          throw new ToolChatError('The desk is full: nothing more in this chat.');
-      }
+      if (agentId) await makeDeskRoom(deps.db, agentId);
       // Where the person (or the model) says – never the panel's guess.
       const parentId = input.folder ?? null;
       const areaId = parentId ? null : (input.area ?? null);

@@ -368,7 +368,7 @@ export function CallDock({ call }: { call: CallState }) {
         <CallOrders
           orders={call.orders}
           onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
-          onOpen={(agentId) => openAgent(call.workspaceId, agentId)}
+          onOpen={(agentId, orderId) => openAgent(call.workspaceId, agentId, orderId)}
         />
 
         <div className="flex items-center justify-center gap-2 pt-0.5">

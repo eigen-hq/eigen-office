@@ -97,6 +97,20 @@ export const cloudAgentOrderSchema = cloudAgentInputSchema
     shared: z.boolean().optional(),
   });
 
+/** `POST /cloud/agents/:id/orders`: something to do, in a chat of its own with that agent. */
+export const cloudAgentNewOrderSchema = cloudAgentInputSchema.pick({
+  text: true,
+  attachments: true,
+  zone: true,
+});
+/** `POST /workspaces/:id/cloud/agents/standing`: an area's agent (the workspace's: its root area's). */
+export const cloudAgentStandingSchema = z.object({ areaId: z.string().min(1).max(100) });
+/** The agent with the order's chat (`chatId`) and its messages. */
+export interface CloudAgentOrdered {
+  agent: CloudAgentDetail;
+  chatId: string;
+}
+
 /** How often a repeated order runs: every day, Monday to Friday, or once a week. */
 export const CLOUD_AGENT_REPEATS = ['day', 'weekdays', 'week'] as const;
 /** When it runs: at a time of day on the clock of the person's time zone. */
@@ -328,6 +342,38 @@ export interface CloudAgentContext {
   at: string;
 }
 
+/**
+ * An order („Auftrag“) is a chat of its own with an agent that is there already – not a new agent.
+ * Where it came from; `null`: a person wrote it.
+ */
+export type CloudAgentOrderFrom =
+  { kind: 'todo'; todoId: string; number: number } | { kind: 'call' } | { kind: 'app' };
+/** `waiting`: for the caller's „Bestätigen“ (`ask`); `interrupted`: the server started anew. */
+export type CloudAgentOrderState =
+  'waiting' | 'working' | 'interrupted' | 'failed' | 'stopped' | 'done';
+export interface CloudAgentOrder {
+  /** Its chat (`CloudAgentChat.id`), never the agent's first. */
+  id: string;
+  title: string;
+  from: CloudAgentOrderFrom | null;
+  state: CloudAgentOrderState;
+  /** What waits for the caller's yes, as a question. */
+  ask: string | null;
+  /** What it does right now („Liest eine Datei“). */
+  doing: string | null;
+  /** How its last answer begins. */
+  said: string | null;
+  updatedAt: string;
+}
+/** Orders an agent's summary carries, the latest first. */
+export const MAX_CLOUD_AGENT_ORDERS = 50;
+
+/**
+ * The agents that stand for a place – few, and they stay: one's own, an area's, the workspace's.
+ * An order goes to one of them; what it learnt there it knows for the next.
+ */
+export type CloudAgentStanding = 'own' | 'area' | 'workspace';
+
 export interface CloudAgentSummary {
   id: string;
   /** The start of its order. */
@@ -368,6 +414,12 @@ export interface CloudAgentSummary {
   watches: CloudAgentWatch[];
   /** Its owner paused what it does by itself: nothing runs until taken back. */
   paused: boolean;
+  /** It stands for a place; `null`: one made for one thing. */
+  standing: CloudAgentStanding | null;
+  /** A person gave it its name – a standing one without is called as its place. */
+  named: boolean;
+  /** What it was given beside its first chat, the latest first. */
+  orders: CloudAgentOrder[];
   createdAt: string;
   updatedAt: string;
 }
@@ -377,7 +429,10 @@ export interface CloudAgentDetail extends CloudAgentSummary {
   instructions: string;
   /** What it keeps across its chats („Gedächtnis“) – one for everyone who works with it. */
   memories: CloudAgentMemory[];
-  /** Its chats, the first first. */
+  /**
+   * Its chats, the first first – with the messages of the first and of the one asked for
+   * (`?chat=`); the others' are left out, there may be many.
+   */
   chats: CloudAgentChat[];
   /** Who else has the agent open right now. */
   here: Author[];

@@ -35,10 +35,10 @@ import { ApiError, forbidden } from '../http/errors';
 import { runSettingsTool, SETTINGS_TOOLS, type SettingsToolName } from './agent-settings';
 import {
   agentFor,
-  createCloudAgent,
   getCloudAgent,
   listCloudAgents,
   messageCloudAgent,
+  orderOwnAgent,
 } from './cloud-agents';
 import { MAIL_INPUTS, MAIL_TOOLS, UNSUBSCRIBE_ON_CARD, type MailToolName } from './mail-agent';
 import { runMailTool } from './mail-agent-run';
@@ -46,6 +46,7 @@ import { listMessages, postMessage, senderHome } from './sender';
 import { scheduleForTool } from './sender-scheduled';
 import {
   cloudContext,
+  requireArea,
   ownPlaceName,
   copyNodes,
   createArea,
@@ -689,7 +690,7 @@ const PERSON_INPUTS = {
     send_at: z.iso.datetime({ offset: true }).optional(),
   }),
   list_agents: z.object({}),
-  read_agent: z.object({ agent: id }),
+  read_agent: z.object({ agent: id, chat: id.optional() }),
   message_agent: z.object({
     agent: id.optional(),
     text: cloudAgentInputSchema.shape.text,
@@ -817,15 +818,15 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'read_agent',
     'Read an agent’s chat',
-    "An agent's latest messages in its first chat – what it was asked and what it answered, whether it still works – by its id (from list_agents).",
-    { agent: { type: 'string' } },
+    "An agent's latest messages – what it was asked and what it answered, whether it still works – by its id (from list_agents): in its first chat, or in an order's (chat: the id message_agent gave).",
+    { agent: { type: 'string' }, chat: { type: 'string' } },
     ['agent'],
     read,
   ),
   personTool(
     'message_agent',
     'Give an agent an order',
-    'Sends an order to one of the agents (agent: its id) – or, without agent, starts a new agent of the person with it (area: an area id makes it that area’s agent, seen by its people). It works on the server with the person’s rights; read_agent shows how far it is.',
+    'Sends an order to one of the agents (agent: its id) – or, without agent, to the person’s own agent, as an order of its own (area: the id of the area it is about). It works on the server with the person’s rights; read_agent shows how far it is.',
     {
       agent: { type: 'string' },
       text: { type: 'string', description: 'The order, as the person would write it.' },
@@ -1738,18 +1739,19 @@ async function runPerson(
       const row = await agentFor(deps, userId, input.agent);
       if (held && held !== row.workspaceId)
         throw new ToolChatError(`Nothing with id ${input.agent}.`);
-      const agent = await getCloudAgent(deps, viewer.author, input.agent);
-      const chat = agent.chats[0];
-      const said = (chat?.messages ?? [])
+      const agent = await getCloudAgent(deps, viewer.author, input.agent, input.chat);
+      const chat = input.chat ? agent.chats.find((each) => each.id === input.chat) : agent.chats[0];
+      if (!chat) throw new ToolChatError(`No chat with id ${input.chat} at this agent.`);
+      const said = chat.messages
         .slice(-12)
         .map(
           (each) =>
             `${each.role === 'user' ? (each.author?.name ?? 'someone') : agent.title}: ${each.text}`,
         );
       return [
-        `„${agent.title}“${agent.running ? ' – working now' : ''}`,
+        `„${input.chat ? chat.title : agent.title}“${chat.running ? ' – working now' : ''}`,
         ...said,
-        `${deps.config.webOrigin}/w/${row.workspaceId}/dateien/agenten/${row.id}`,
+        `${deps.config.webOrigin}/w/${row.workspaceId}/dateien/agenten/${row.id}${input.chat ? `?auftrag=${chat.id}` : ''}`,
       ].join('\n');
     }
     case 'message_agent': {
@@ -1775,18 +1777,18 @@ async function runPerson(
         return `Sent to „${row.title}“ – it works on it now (read_agent ${row.id}).`;
       }
       const workspaceId = await workspaceOf();
-      const made = await createCloudAgent(
-        deps,
-        viewer,
-        workspaceId,
-        input.text,
-        input.area ?? null,
-        undefined,
-        undefined,
-        undefined,
-        true,
-      );
-      return `A new agent „${made.title}“ (id ${made.id}) works on it now (read_agent ${made.id}).`;
+      // The person's own agent, never the area's: an app's order was theirs alone until now.
+      const area = input.area
+        ? requireArea(await cloudContext(deps.db, workspaceId, userId), input.area, 'edit')
+        : null;
+      const { agent, chatId } = await orderOwnAgent(deps, viewer, workspaceId, {
+        text: area
+          ? `${input.text}\n\n(Es geht um den Bereich „${area.row.name}“, Bereichs-ID ${area.row.id}.)`
+          : input.text,
+        from: { kind: 'app' },
+        foreign: true,
+      });
+      return `„${agent.title}“ works on it now (read_agent agent ${agent.id}, chat ${chatId}).`;
     }
   }
 }

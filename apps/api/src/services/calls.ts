@@ -26,7 +26,7 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { ownerAuthor } from '../authors';
 import type { AppDeps } from '../deps';
-import { cloudAgents, users, workspaceMembers, workspaces } from '../db/schema';
+import { cloudAgents, cloudAreas, users, workspaceMembers, workspaces } from '../db/schema';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { prepareSpeech, speechStream, type AiConnection } from './ai-providers';
@@ -45,6 +45,7 @@ import {
   createIdleCloudAgent,
   getCloudAgent,
   messageCloudAgent,
+  orderOwnAgent,
   noteCallTurn,
   ownCloudAgent,
 } from './cloud-agents';
@@ -1677,7 +1678,11 @@ export class CallHub {
     await this.decide(deps, viewer, call, [orderId], input.send);
   }
 
-  /** One order as a Cloud agent of its own; then how far it got, while the call runs. */
+  /**
+   * One order, given to the own agent of who sends it – never a new agent for it, nor the area's:
+   * what was said in the call would be read by all its people. Then how far it got, while the
+   * call runs.
+   */
   private async dispatch(deps: AppDeps, viewer: Viewer, call: Call, order: CallOrder) {
     const day = call.startedAt.toLocaleDateString('de-DE');
     // What was in front of who asked for it – only when they send it, with their own rights.
@@ -1689,41 +1694,41 @@ export class CallHub {
       call.orderForeign.delete(order.id) ||
       peopleIn(call) > 1 ||
       call.record.some((turn) => turn.userId !== null && turn.userId !== viewer.author.id);
+    const area = call.areaId
+      ? await deps.db
+          .select({ name: cloudAreas.name })
+          .from(cloudAreas)
+          .where(eq(cloudAreas.id, call.areaId))
+          .then(([row]) => row?.name ?? null)
+      : null;
     const text = [
       `${order.title}`,
       '',
       order.text,
       '',
+      ...(area
+        ? [
+            `(Es geht um den Bereich „${area}“, Bereichs-ID ${call.areaId} – sieh dort nach und leg dort ab, wenn nichts anderes gesagt ist.)`,
+          ]
+        : []),
       `(Auftrag aus dem Anruf ${call.channelId ? `in ${call.title}` : `mit ${call.agent?.title ?? 'einem Agenten'}`} am ${day}, losgeschickt von ${viewer.author.name}.)`,
       ...(here && here.userId === viewer.author.id ? ['', hereBlock(here)] : []),
     ].join('\n');
-    let agentId: string | null = null;
+    let sent: { agentId: string; chatId: string } | null = null;
     let problem: unknown = null;
-    for (const areaId of call.areaId ? [call.areaId, null] : [null]) {
-      try {
-        agentId = (
-          await createCloudAgent(
-            deps,
-            viewer,
-            call.workspaceId,
-            text,
-            areaId,
-            undefined,
-            undefined,
-            undefined,
-            // From others' words too: not only those of who sent it off (`Waiting.foreign`).
-            foreign,
-          )
-        ).id;
-        break;
-      } catch (error) {
-        problem = error;
-        // Not allowed to give agents work in that area: outside it.
-        if (error instanceof ApiError && (error.status === 403 || error.status === 404)) continue;
-        break;
-      }
+    try {
+      const { agent, chatId } = await orderOwnAgent(deps, viewer, call.workspaceId, {
+        text,
+        title: order.title,
+        from: { kind: 'call' },
+        // From others' words too: not only those of who sent it off (`Waiting.foreign`).
+        foreign,
+      });
+      sent = { agentId: agent.id, chatId };
+    } catch (error) {
+      problem = error;
     }
-    if (!agentId) {
+    if (!sent) {
       order.state = 'failed';
       order.error =
         problem instanceof ApiError ? problem.message : 'Der Auftrag ließ sich nicht losschicken.';
@@ -1731,15 +1736,18 @@ export class CallHub {
       if (this.calls.has(call.id)) this.changed(call);
       return;
     }
+    const { agentId, chatId } = sent;
     order.agentId = agentId;
+    order.chatId = chatId;
     if (this.calls.has(call.id)) this.changed(call);
     while (this.calls.has(call.id)) {
       await new Promise((done) => setTimeout(done, ORDER_POLL_MS));
       if (!this.calls.has(call.id)) return;
       const detail = await getCloudAgent(deps, viewer.author, agentId).catch(() => null);
-      if (!detail) return;
-      const doing = detail.chats[0]?.doing ?? null;
-      const state = detail.running ? 'running' : 'done';
+      const chat = detail?.chats.find((each) => each.id === chatId);
+      if (!chat) return;
+      const { doing } = chat;
+      const state = chat.running ? 'running' : 'done';
       if (state === order.state && doing === order.doing) continue;
       order.state = state;
       order.doing = state === 'running' ? doing : null;

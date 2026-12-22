@@ -30,6 +30,7 @@ import type {
   CloudConnectionKind,
   CloudConnectionState,
   CloudConnectionTool,
+  CloudAgentOrderFrom,
   CloudAgentRepeatRule,
   CloudAgentWatch,
   CloudAgentUndo,
@@ -2422,6 +2423,8 @@ export const senderChannels = pgTable(
      * said – sealed); `null`: how it began, the first chat (its id the agent's) the agent's title.
      */
     title: encryptedText('sender_channels', 'title'),
+    /** A chat with an agent that is an order („Auftrag“): where it came from; `null`: a person wrote it. */
+    orderFrom: jsonb('order_from').$type<CloudAgentOrderFrom>(),
     /** The seq of its latest message. */
     lastSeq: integer('last_seq').notNull().default(0),
     createdAt: createdAt(),

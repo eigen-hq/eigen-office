@@ -22,7 +22,7 @@ export function CallOrders({
 }: {
   orders: CallOrder[];
   onAnswer: (orderId: string, send: boolean) => void;
-  onOpen: (agentId: string) => void;
+  onOpen: (agentId: string, orderId?: string | null) => void;
 }) {
   if (orders.length === 0) return null;
   return (
@@ -35,7 +35,7 @@ export function CallOrders({
             <div className="min-w-0 flex-1" title={order.text}>
               {order.agentId ? (
                 <InlineButton
-                  onPress={() => onOpen(order.agentId!)}
+                  onPress={() => onOpen(order.agentId!, order.chatId)}
                   className="block max-w-full truncate text-left"
                 >
                   {order.title}

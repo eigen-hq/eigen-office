@@ -2,6 +2,8 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
+  CloudAgentDetail,
+  CloudAgentSummary,
   CloudArea,
   SenderEvent,
   Todo,
@@ -305,6 +307,27 @@ describe('To-dos', () => {
         agent: { id: salesAgent, title: 'Vertriebsagent' },
       }),
     );
+    // An order of its own with that agent: called as the to-do, its first chat untouched. Sent
+    // again, it goes on in the same chat.
+    const salesOne = async () =>
+      (
+        await ok<CloudAgentSummary[]>(send('GET', `/workspaces/${ctx.workspaceId}/cloud/agents`))
+      ).find((each) => each.id === salesAgent)!;
+    const orders = async () => (await salesOne()).orders;
+    const [order, ...others] = await orders();
+    expect(others).toEqual([]);
+    expect(order).toMatchObject({
+      title: 'Präsentation bauen',
+      from: { kind: 'todo', todoId: plan2.id, number: plan2.number },
+    });
+    expect(order!.id).not.toBe(salesAgent);
+    const inOrder = await ok<CloudAgentDetail>(
+      send('GET', `/cloud/agents/${salesAgent}?chat=${order!.id}`),
+    );
+    expect(inOrder.chats.map((chat) => [chat.id, chat.messages.length > 0])).toEqual([
+      [salesAgent, false],
+      [order!.id, true],
+    ]);
     const [byAgent] = await ctx.deps.db.select().from(todos).where(eq(todos.id, plan2.id));
     expect(byAgent?.assigneeAgentId).toBe(salesAgent);
     // Deleting it only asks: a card waits for whose rights it runs with; the to-do stays.
@@ -318,6 +341,24 @@ describe('To-dos', () => {
         ).map((row) => [row.tool, row.text, row.state]),
       )
       .toEqual([['delete_todo', '„Präsentation bauen“ löschen?', 'open']]);
+    expect((await orders())[0]).toMatchObject({ state: 'waiting' });
+    await expect.poll(async () => (await salesOne()).running).toBe(false);
+    await ok(send('POST', `/todos/${plan2.id}/send`));
+    expect(await orders()).toHaveLength(1);
+    await expect.poll(async () => (await salesOne()).running).toBe(false);
+    // The area's standing agent: made once, called as the area by who shows it; who only views the
+    // area makes none.
+    const standing = (cookie?: string) =>
+      send(
+        'POST',
+        `/workspaces/${ctx.workspaceId}/cloud/agents/standing`,
+        { areaId: sales.id },
+        cookie,
+      );
+    expect((await standing(vera.cookie)).status).toBe(403);
+    const ofSales = await ok<CloudAgentDetail>(standing());
+    expect(ofSales).toMatchObject({ standing: 'area', named: false, shared: true, orders: [] });
+    expect((await ok<CloudAgentDetail>(standing())).id).toBe(ofSales.id);
     // „Neuer Agent“: one's own, plainly „Agent“, in its area, given it – nothing runs.
     told.length = 0;
     const fresh = await ok<Todo>(send('POST', `/todos/${plan2.id}/agent`), 201);

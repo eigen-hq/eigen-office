@@ -1488,6 +1488,28 @@ async function areaOwnAgent(
   return agentId;
 }
 
+/**
+ * The agent that stands for an area – the one its channels call with `@Agent`; the root area's is
+ * the workspace's. Made the first time it is wanted, by who may change things there.
+ */
+export async function standingAgent(
+  deps: AppDeps,
+  viewer: Viewer,
+  workspaceId: string,
+  areaId: string,
+): Promise<string> {
+  const ctx = await cloudContext(deps.db, workspaceId, viewer.author.id);
+  const { row: area } = requireArea(ctx, areaId, 'edit');
+  await ensureAreaChannels(deps, ctx, [area]);
+  const [row] = await deps.db
+    .select()
+    .from(senderChannels)
+    .where(and(eq(senderChannels.kind, 'area'), eq(senderChannels.areaId, area.id)));
+  const agentId = row && (await areaOwnAgent(deps, viewer, row));
+  if (!agentId) throw notFound('Diesen Bereich gibt es nicht.');
+  return agentId;
+}
+
 /** What the agent is shown of a conversation before the message that called it. */
 const AGENT_SEES = 20;
 

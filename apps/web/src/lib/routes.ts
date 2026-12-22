@@ -114,7 +114,9 @@ export const routes = {
   cloudNewMailbox: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher/neu`,
   /** „Agenten“: the orders the AI works on in the server, and one of them. */
   cloudAgents: (workspaceId: string) => `${place(workspaceId)}/agenten`,
-  cloudAgent: (workspaceId: string, agentId: string) => `${place(workspaceId)}/agenten/${agentId}`,
+  /** An agent – open at its first chat, or at one of its orders (`?auftrag=`). */
+  cloudAgent: (workspaceId: string, agentId: string, orderId?: string | null) =>
+    `${place(workspaceId)}/agenten/${agentId}${orderId ? `?${CLOUD_ORDER_PARAM}=${orderId}` : ''}`,
   /** A call with the agent, over: what was said, and the notes after it. */
   cloudAgentCall: (workspaceId: string, agentId: string, callId: string) =>
     `${place(workspaceId)}/agenten/${agentId}/anruf/${callId}`,
@@ -135,6 +137,8 @@ export const CLOUD_FILE_PARAM = 'datei';
 export const CLOUD_LIST_PARAM = 'liste';
 /** `?aufgabe=<id>` on any page of Cloud opens that to-do in the side panel beside it. */
 export const CLOUD_TODO_PARAM = 'aufgabe';
+/** The order open on an agent's page: its chat (`?auftrag=`). */
+export const CLOUD_ORDER_PARAM = 'auftrag';
 /**
  * „Kalender“: the day it shows (`?tag=YYYY-MM-DD`, else today), how (`?ansicht=tag|woche|monat|
  * jahr|agenda`, else as last), an event beside it (`?termin=<id>`, `neu` for a new one).

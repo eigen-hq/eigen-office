@@ -4,7 +4,7 @@
  * their messages as the agent's run reads and writes them (`cloud-agents.ts`).
  */
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import type { Attachment, ChatAnswerState } from '@slider/shared';
+import type { Attachment, ChatAnswerState, CloudAgentOrderFrom } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { senderChannels, senderMembers, senderMessages, type CloudAgentRow } from '../db/schema';
 import { notFound } from '../http/errors';
@@ -18,7 +18,11 @@ export interface AgentChatRow {
   userId: string | null;
   /** What it is about (`name_chat`); `null`: how it began – the first chat: the agent's title. */
   title: string | null;
+  /** An order's: where it came from; `null`: a person wrote it (and the first chat). */
+  from: CloudAgentOrderFrom | null;
   createdAt: Date;
+  /** Its latest message. */
+  updatedAt: Date;
 }
 
 /** A message in a chat with an agent: a person's (`user`) or the agent's (`assistant`). */
@@ -52,7 +56,9 @@ export async function agentChatsWhere(db: Executor, where?: SQL): Promise<AgentC
       agentId: senderChannels.agentId,
       userId: senderChannels.createdBy,
       title: senderChannels.title,
+      from: senderChannels.orderFrom,
       createdAt: senderChannels.createdAt,
+      updatedAt: senderChannels.updatedAt,
     })
     .from(senderChannels)
     .where(where ? and(isAgentChat, where) : isAgentChat)
@@ -82,19 +88,38 @@ export async function agentChat(
 export async function openAgentChat(
   db: Executor,
   agent: Pick<CloudAgentRow, 'id' | 'workspaceId'>,
-  input: { id?: string; userId: string; at: Date },
+  input: {
+    id?: string;
+    userId: string;
+    at: Date;
+    /** An order's: what it is called from the start, and where it came from. */
+    title?: string | null;
+    from?: CloudAgentOrderFrom | null;
+  },
 ): Promise<AgentChatRow> {
   const id = input.id ?? crypto.randomUUID();
+  const title = input.title ?? null;
+  const from = input.from ?? null;
   await db.insert(senderChannels).values({
     id,
     workspaceId: agent.workspaceId,
     kind: 'agent',
     agentId: agent.id,
     createdBy: input.userId,
+    title,
+    orderFrom: from,
     createdAt: input.at,
     updatedAt: input.at,
   });
-  return { id, agentId: agent.id, userId: input.userId, title: null, createdAt: input.at };
+  return {
+    id,
+    agentId: agent.id,
+    userId: input.userId,
+    title,
+    from,
+    createdAt: input.at,
+    updatedAt: input.at,
+  };
 }
 
 /** The messages matching `where` (on `sender_messages` / `sender_channels`), in their order. */

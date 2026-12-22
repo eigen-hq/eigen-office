@@ -19,8 +19,8 @@ export function callTitle(call: CallState, me: string | null): string {
 }
 
 /** Where an agent opens: its page – in Sender while one is in Sender, else in Cloud (`routes`). */
-export function agentPath(workspaceId: string, agentId: string): string {
-  return routes.cloudAgent(workspaceId, agentId);
+export function agentPath(workspaceId: string, agentId: string, orderId?: string | null): string {
+  return routes.cloudAgent(workspaceId, agentId, orderId);
 }
 
 /** Where its conversation (or the agent's chat) opens – in Sender while one is in Sender. */

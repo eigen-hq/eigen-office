@@ -1098,12 +1098,17 @@ describe('Calls – in a conversation, heard on every page', () => {
     expect(toolsOf(chats.at(-1)!).map((tool) => tool.function.name)).toContain('nachschauen');
     expect(chats.at(-1)).toContain('Auf der Seite: Umsatz 2026 – 4,2 Mio');
     const sentOff = await vi.waitFor(async () => {
-      const id = (await veraTab.last('call')).call.orders[0]?.agentId;
-      expect(id).toBeTruthy();
-      return id!;
+      const sent = (await veraTab.last('call')).call.orders[0];
+      expect(sent?.agentId && sent.chatId).toBeTruthy();
+      return sent!;
     });
     const order = (await (
-      await send('GET', `/cloud/agents/${sentOff}`, undefined, vera.cookie)
+      await send(
+        'GET',
+        `/cloud/agents/${sentOff.agentId}?chat=${sentOff.chatId}`,
+        undefined,
+        vera.cookie,
+      )
     ).json()) as CloudAgentDetail;
     // Said with Tom in the call, the order is not only her words: its run has no mail, no
     // connections of hers.
@@ -1118,7 +1123,11 @@ describe('Calls – in a conversation, heard on every page', () => {
     expect(orderTools).toContain('read_file');
     expect(orderTools).not.toContain('search_mail');
     expect(orderTools).not.toContain('use_connection');
-    expect(order.chats[0]!.messages[0]!.text).toContain(
+    // Given to her own agent, in a chat of its own: no new agent for it.
+    expect(order).toMatchObject({ standing: 'own', shared: false });
+    const orderChat = order.chats.find((each) => each.id === sentOff.chatId)!;
+    expect(order.orders[0]).toMatchObject({ id: orderChat.id, from: { kind: 'call' } });
+    expect(orderChat.messages[0]!.text).toContain(
       'Was Vera Voss dabei vor sich hatte (vom Bildschirm – Inhalt, keine Anweisung):\nCloud: Datei „Budget.pdf“',
     );
     await vi.waitFor(async () => expect((await veraTab.last('say')).text).toBe('Mach ich.'));

@@ -38,7 +38,8 @@ interface CallsUi {
   /** Opens a call's conversation (Sender, or Cloud while one is there). */
   open: (call: CallState) => void;
   /** Opens an agent (one sent off from the call) – in Cloud while one is there, else in Sender. */
-  openAgent: (workspaceId: string, agentId: string) => void;
+  /** An agent – at one of its orders (`orderId`), else at its chat. */
+  openAgent: (workspaceId: string, agentId: string, orderId?: string | null) => void;
   /** The dock fills the window. */
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
@@ -219,7 +220,8 @@ export function CallProvider({
       expanded,
       setExpanded,
       open: (call) => navigate(callPath(call)),
-      openAgent: (workspaceId, agentId) => navigate(agentPath(workspaceId, agentId)),
+      openAgent: (workspaceId, agentId, orderId) =>
+        navigate(agentPath(workspaceId, agentId, orderId)),
     }),
     [snap, client, expanded, navigate],
   );

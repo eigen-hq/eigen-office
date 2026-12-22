@@ -821,9 +821,14 @@ function useTodoAgent(todo: Todo) {
   const agent = todo.assigneeAgent
     ? agentsFor(todo, agents).find((each) => each.id === todo.assigneeAgent?.id)
     : undefined;
-  const working = todo.assigneeAgent
-    ? (agents.find((each) => each.id === todo.assigneeAgent?.id)?.running ?? false)
-    : false;
+  // At this to-do, not at another of its orders.
+  const working =
+    agents
+      .find((each) => each.id === todo.assigneeAgent?.id)
+      ?.orders.some(
+        (order) =>
+          order.from?.kind === 'todo' && order.from.todoId === todo.id && order.state === 'working',
+      ) ?? false;
   return { working, sendable: todo.canEdit && !!agent && !working };
 }
 

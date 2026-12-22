@@ -42,7 +42,7 @@ import {
   deleteAttachments,
   dropUnkeptCopies,
 } from './attachments';
-import { agentFor, createIdleCloudAgent, messageCloudAgent } from './cloud-agents';
+import { agentFor, createIdleCloudAgent, orderCloudAgent } from './cloud-agents';
 import { areaAudience, senderLive } from './sender';
 
 /*
@@ -880,23 +880,17 @@ async function sendAgentOnTodo(deps: AppDeps, viewer: Viewer, todo: Todo, agentI
   // Its files go along – as copies the agent's chat keeps: the to-do's can go without them.
   const since = deps.clock.now();
   const files = await copyAttachments(deps, todo.attachments ?? []);
-  await messageCloudAgent(
-    deps,
-    viewer,
-    agentId,
-    order,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    `${order}\n\n${TODO_PROMPT(todo.number)}`,
-    undefined,
+  // An order of its own with that agent; sent again, it goes on in the same chat.
+  await orderCloudAgent(deps, viewer, agentId, {
+    text: order,
+    title: todo.title,
+    from: { kind: 'todo', todoId: todo.id, number: todo.number },
+    prompt: `${order}\n\n${TODO_PROMPT(todo.number)}`,
     // Its words are the to-do's – others may have written them, a mail may have brought them.
-    true,
-    [],
+    foreign: true,
     // The agent looks at them or reads them, as a message's.
-    files,
-  ).catch(async (error: unknown) => {
+    taken: files,
+  }).catch(async (error: unknown) => {
     await dropUnkeptCopies(deps, agentId, since, files);
     throw error;
   });

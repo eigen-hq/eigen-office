@@ -71,6 +71,8 @@ export interface CallOrder {
   state: 'proposed' | 'running' | 'done' | 'failed';
   /** The Cloud agent working on it, once sent. */
   agentId: string | null;
+  /** The chat with that agent the order is in. */
+  chatId?: string | null;
   /** Who sent it – it works with their rights. */
   sentBy: AccountAuthor | null;
   /**

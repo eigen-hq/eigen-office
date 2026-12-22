@@ -5,11 +5,13 @@ import {
   cloudAgentAutoSchema,
   cloudAgentChatRefSchema,
   cloudAgentInputSchema,
+  cloudAgentNewOrderSchema,
   cloudAgentOrderSchema,
   cloudAgentRepeatInputSchema,
   cloudAgentShareSchema,
   cloudAgentInstructionsSchema,
   cloudAgentMemorySchema,
+  cloudAgentStandingSchema,
   cloudAgentTitleSchema,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
@@ -27,6 +29,7 @@ import {
   getCloudAgent,
   listCloudAgents,
   messageCloudAgent,
+  orderCloudAgent,
   readCloudAgentFile,
   repeatCloudAgent,
   setCloudAgentFileAside,
@@ -39,6 +42,7 @@ import {
   takeCloudAgentFile,
   typingInCloudAgent,
 } from '../services/cloud-agents';
+import { standingAgent } from '../services/sender';
 
 const asideSchema = z.object({ aside: z.boolean() });
 
@@ -62,6 +66,13 @@ export function cloudAgentRoutes(deps: AppDeps) {
       .post('/workspaces/:id/cloud/agents/own', viewer, async (c) => {
         requireOwner(c.var.viewer);
         return c.json(await ownCloudAgent(deps, c.var.viewer, c.req.param('id')));
+      })
+      // An area's agent (the workspace's: its root area's) – made the first time it is wanted.
+      .post('/workspaces/:id/cloud/agents/standing', viewer, async (c) => {
+        requireOwner(c.var.viewer);
+        const { areaId } = await readJson(c, cloudAgentStandingSchema);
+        const agentId = await standingAgent(deps, c.var.viewer, c.req.param('id'), areaId);
+        return c.json(await getCloudAgent(deps, c.var.viewer.author, agentId));
       })
       .post('/workspaces/:id/cloud/agents', viewer, async (c) => {
         requireOwner(c.var.viewer);
@@ -89,7 +100,28 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       .get('/cloud/agents/:agentId', viewer, async (c) => {
         requireOwner(c.var.viewer);
-        return c.json(await getCloudAgent(deps, c.var.viewer.author, c.req.param('agentId')));
+        return c.json(
+          await getCloudAgent(
+            deps,
+            c.var.viewer.author,
+            c.req.param('agentId'),
+            c.req.query('chat'),
+          ),
+        );
+      })
+      // „Auftrag“: something to do, in a chat of its own with this agent.
+      .post('/cloud/agents/:agentId/orders', viewer, async (c) => {
+        requireOwner(c.var.viewer);
+        const { text, attachments, zone } = await readJson(c, cloudAgentNewOrderSchema);
+        assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
+        return c.json(
+          await orderCloudAgent(deps, c.var.viewer, c.req.param('agentId'), {
+            text,
+            zone,
+            attachmentIds: attachments,
+          }),
+          201,
+        );
       })
       .post('/cloud/agents/:agentId/messages', viewer, async (c) => {
         requireOwner(c.var.viewer);

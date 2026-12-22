@@ -1,0 +1,1 @@
+ALTER TABLE "sender_channels" ADD COLUMN IF NOT EXISTS "order_from" jsonb;

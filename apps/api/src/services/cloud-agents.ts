@@ -17,7 +17,7 @@ import {
   MAX_CHAT_MESSAGES,
   MAX_CHAT_TEXT,
   MAX_CLOUD_AGENT_FILE_CHARS,
-  MAX_CLOUD_AGENT_FILES,
+  MAX_CLOUD_AGENT_ORDERS,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
@@ -36,8 +36,13 @@ import {
   type CloudAgentAsk,
   type CloudAgentAskState,
   type CloudAgentMessage,
+  type CloudAgentOrder,
+  type CloudAgentOrdered,
+  type CloudAgentOrderFrom,
+  type CloudAgentOrderState,
   type CloudAgentRepeatInput,
   type CloudAgentUndo,
+  type CloudAgentStanding,
   type CloudAgentSummary,
   type ChatAnswerState,
   type Viewer,
@@ -67,6 +72,7 @@ import { cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { claimAttachments, deleteAttachments } from './attachments';
+import { makeDeskRoom } from './agent-desk';
 import {
   agentChat,
   agentChatsOf,
@@ -1069,7 +1075,46 @@ async function summaries(
 ): Promise<CloudAgentSummary[]> {
   const [first] = rows;
   if (!first) return [];
-  const { role } = await cloudContext(deps.db, first.workspaceId, userId);
+  const ctx = await cloudContext(deps.db, first.workspaceId, userId);
+  const { role } = ctx;
+  const ids = rows.map((row) => row.id);
+  // An area's own (`@Agent` in its channels) – the workspace's is its root area's.
+  const placed = new Set(
+    (
+      await deps.db
+        .selectDistinct({ agentId: senderChannels.agentId })
+        .from(senderChannels)
+        .where(
+          and(
+            inArray(senderChannels.agentId, ids),
+            inArray(senderChannels.kind, ['area', 'channel']),
+          ),
+        )
+    ).map((each) => each.agentId),
+  );
+  const standingOf = (row: CloudAgentRow): CloudAgentStanding | null => {
+    if (row.userId === userId && row.id === ownAgentId(row.workspaceId, userId)) return 'own';
+    if (!row.shared || !row.areaId || !placed.has(row.id)) return null;
+    return ctx.areas.get(row.areaId)?.row.root ? 'workspace' : 'area';
+  };
+  // Its orders: every chat but the first, the latest first.
+  const orderChats = (
+    await agentChatsWhere(
+      deps.db,
+      and(inArray(senderChannels.agentId, ids), ne(senderChannels.id, senderChannels.agentId)),
+    )
+  ).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  const unnamed = orderChats.filter((chat) => !chat.title).map((chat) => chat.id);
+  const began = new Map(
+    unnamed.length
+      ? (
+          await agentMessagesWhere(
+            deps.db,
+            and(inArray(senderMessages.channelId, unnamed), eq(senderMessages.seq, 1)),
+          )
+        ).map((each) => [each.chatId, each.text])
+      : [],
+  );
   const owners = await deps.db
     .select()
     .from(users)
@@ -1127,8 +1172,13 @@ async function summaries(
   );
   // What waits for the caller's yes, the first asked first: ✨'s panel names it.
   const asking = new Map<string, string>();
+  const askingIn = new Map<string, string>();
   for (const ask of await deps.db
-    .select({ agentId: cloudAgentAsks.agentId, text: cloudAgentAsks.text })
+    .select({
+      agentId: cloudAgentAsks.agentId,
+      chatId: cloudAgentAsks.chatId,
+      text: cloudAgentAsks.text,
+    })
     .from(cloudAgentAsks)
     .where(
       and(
@@ -1140,8 +1190,35 @@ async function summaries(
         eq(cloudAgentAsks.state, 'open'),
       ),
     )
-    .orderBy(asc(cloudAgentAsks.createdAt)))
+    .orderBy(asc(cloudAgentAsks.createdAt))) {
     if (!asking.has(ask.agentId)) asking.set(ask.agentId, ask.text);
+    if (!askingIn.has(ask.chatId)) askingIn.set(ask.chatId, ask.text);
+  }
+  const lastIn = new Map(last.map((each) => [each.chatId, each]));
+  const orderOf = (chat: AgentChatRow): CloudAgentOrder => {
+    const run = runs.get(chat.id);
+    const ask = askingIn.get(chat.id) ?? null;
+    const answer = lastIn.get(chat.id);
+    const state: CloudAgentOrderState = ask
+      ? 'waiting'
+      : run
+        ? 'working'
+        : answer?.role === 'user'
+          ? 'interrupted'
+          : answer?.state === 'failed' || answer?.state === 'stopped'
+            ? answer.state
+            : 'done';
+    return {
+      id: chat.id,
+      title: chat.title ?? (titleOf(began.get(chat.id) ?? '') || 'Auftrag'),
+      from: chat.from,
+      state,
+      ask,
+      doing: run?.doing ?? null,
+      said: answer?.role === 'assistant' ? summaryOf(answer.text || answer.error || '') : null,
+      updatedAt: chat.updatedAt.toISOString(),
+    };
+  };
   /** What it said last, for its card: its first chat's answer before another's. */
   const lastAnswer = (agentId: string) => {
     const answers = last.filter((each) => each.agentId === agentId && each.role === 'assistant');
@@ -1194,6 +1271,12 @@ async function summaries(
             : null,
         watches: row.watches ?? [],
         paused: row.paused,
+        standing: standingOf(row),
+        named: row.named,
+        orders: orderChats
+          .filter((chat) => chat.agentId === row.id)
+          .slice(0, MAX_CLOUD_AGENT_ORDERS)
+          .map(orderOf),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       },
@@ -1378,15 +1461,22 @@ async function fileDtos(
   return list;
 }
 
+/** Things of its desk an agent's page lists, the latest. */
+const DESK_SHOWN = 60;
+
 /** What a chat is called: its name, the agent's for the first, else how it began. */
 const chatTitle = (agent: CloudAgentRow, chat: AgentChatRow, first: string | undefined) =>
   chat.title ?? (chat.id === agent.id ? agent.title : titleOf(first ?? '') || 'Neuer Chat');
 
-/** The agent with its chats and desk; asking says the caller is there (the page asks on). */
+/**
+ * The agent with its chats and desk; asking says the caller is there (the page asks on). Messages
+ * come with its first chat and `chatId`'s alone: an agent that stands for a place has many orders.
+ */
 export async function getCloudAgent(
   deps: AppDeps,
   author: Author,
   agentId: string,
+  chatId?: string,
 ): Promise<CloudAgentDetail> {
   const userId = author.id;
   const row = await agentFor(deps, userId, agentId);
@@ -1395,6 +1485,7 @@ export async function getCloudAgent(
   touchHere(deps, row.id, author);
   const chatRows = await agentChatsOf(deps.db, row.id);
   const chatIds = chatRows.map((chat) => chat.id);
+  const opened = chatIds.filter((each) => each === row.id || each === chatId);
   // How far the viewer had read, for the „Neu“ line – then, open, its answers are read (in
   // Sender's side bar too).
   const reads = chatIds.length
@@ -1404,18 +1495,29 @@ export async function getCloudAgent(
         .where(and(inArray(senderMembers.channelId, chatIds), eq(senderMembers.userId, userId)))
     : [];
   await readAgentHere(deps, userId, row);
-  const kept = await agentMessagesWhere(deps.db, eq(senderChannels.agentId, row.id));
+  // Of the others how they began (their name) and their last word (how they stand).
+  const kept = await agentMessagesWhere(
+    deps.db,
+    and(
+      eq(senderChannels.agentId, row.id),
+      or(
+        opened.length ? inArray(senderMessages.channelId, opened) : undefined,
+        eq(senderMessages.seq, 1),
+        eq(senderMessages.seq, senderChannels.lastSeq),
+      ),
+    ),
+  );
   // As any conversation's messages are shown: reactions, the message each answers, calls.
   const shown = new Map(
     (
       await agentChatDtos(
         deps,
         row.workspaceId,
-        chatIds.length
+        opened.length
           ? await deps.db
               .select()
               .from(senderMessages)
-              .where(inArray(senderMessages.channelId, chatIds))
+              .where(inArray(senderMessages.channelId, opened))
           : [],
       )
     ).map((each) => [each.id, each]),
@@ -1463,10 +1565,7 @@ export async function getCloudAgent(
       ? { asks: found.map((each) => askDto(each, authorOf(each.userId), userId)) }
       : {};
   };
-  const { contexts, steps } = await transcriptsOf(
-    deps,
-    chatRows.map((chat) => chat.id),
-  );
+  const { contexts, steps } = await transcriptsOf(deps, opened);
   const chats: CloudAgentChat[] = chatRows.map((chat) => {
     const messages: CloudAgentMessage[] = kept
       .filter((each) => each.chatId === chat.id)
@@ -1485,7 +1584,7 @@ export async function getCloudAgent(
         ];
       });
     const run = runs.get(chat.id);
-    if (run) {
+    if (run && opened.includes(chat.id)) {
       messages.push({
         id: `${NOW_PREFIX}${chat.id}`,
         seq: (messages.at(-1)?.seq ?? 0) + 1,
@@ -1520,7 +1619,11 @@ export async function getCloudAgent(
       context: contexts.get(chat.id) ?? null,
     };
   });
-  const files = await deskOf(deps, row.id);
+  const desk = await deskOf(deps, row.id);
+  // The page asks every moment: the latest, and what still waits there.
+  const files = desk.filter(
+    (each, index) => each.status === 'open' || index >= desk.length - DESK_SHOWN,
+  );
   const at = deps.clock.now();
   return {
     ...summary,
@@ -1528,7 +1631,7 @@ export async function getCloudAgent(
     memories: await memoriesOf(deps, row.id),
     chats,
     here: there.map((each) => each.author),
-    files: await fileDtos(deps, row, files, files, row.userId === userId),
+    files: await fileDtos(deps, row, files, desk, row.userId === userId),
     // What it saw where it watches: its owner's to read, as the watches are theirs.
     watching:
       row.userId === userId && row.watches && !row.paused
@@ -2009,16 +2112,14 @@ async function runDeskTool(
   deps: AppDeps,
   viewer: Viewer,
   agent: CloudAgentRow,
+  chat: AgentChatRow,
   name: keyof typeof INPUTS,
   raw: unknown,
 ): Promise<{ content: string; changed: boolean }> {
   const { userId, workspaceId } = agent;
   const now = deps.clock.now();
   const desk = await deskOf(deps, agent.id);
-  const room = (more = 1) => {
-    if (desk.length + more > MAX_CLOUD_AGENT_FILES)
-      throw new ToolChatError('The desk is full: nothing more in this chat.');
-  };
+  const room = (more = 1) => makeDeskRoom(deps.db, agent.id, more);
   /** A file or folder of this workspace the person may change. */
   const theirs = async (nodeId: string) => {
     const loaded = await loadNode(deps, userId, nodeId, 'edit');
@@ -2132,7 +2233,7 @@ async function runDeskTool(
           changed: true,
         };
       }
-      room();
+      await room();
       const fileId = await put({ kind: 'new', name: input.name, content: input.content, ...at });
       const file = await done(fileId);
       return {
@@ -2161,7 +2262,7 @@ async function runDeskTool(
         });
         return { content: `„${node.name}“ changed again: its next version.`, changed: true };
       }
-      room();
+      await room();
       const fileId = await put({
         kind: 'change',
         name: node.name,
@@ -2192,7 +2293,7 @@ async function runDeskTool(
           content: `Folder „${same.name}“ is there already: folder id ${same.nodeId}.`,
           changed: false,
         };
-      room();
+      await room();
       const folder = await done(await put({ kind: 'folder', name: input.name, ...at }));
       return {
         content: `Folder „${input.name}“ made: folder id ${folder.nodeId} – give it as folder to put things into it.`,
@@ -2204,7 +2305,7 @@ async function runDeskTool(
       const at = await placeOf(input);
       const nodes = [];
       for (const each of input.items) nodes.push(await theirs(each));
-      room(nodes.length);
+      await room(nodes.length);
       for (const node of nodes)
         await done(await put({ kind: 'move', name: node.name, nodeId: node.id, ...at }), {
           // Where it lay: the way back.
@@ -2225,7 +2326,7 @@ async function runDeskTool(
         extension && cloudExtension(input.name) !== extension
           ? `${input.name}.${extension}`
           : input.name;
-      room();
+      await room();
       // Its name before is the way back.
       await done(await put({ kind: 'rename', name: to, content: node.name, nodeId: node.id }));
       return { content: `„${node.name}“ is called „${to}“ now.`, changed: true };
@@ -2234,7 +2335,7 @@ async function runDeskTool(
       const input = INPUTS.delete.parse(raw);
       const nodes = [];
       for (const each of new Set(input.items)) nodes.push(await theirs(each));
-      room(nodes.length);
+      await room(nodes.length);
       for (const node of nodes)
         await done(await put({ kind: 'delete', name: node.name, nodeId: node.id }));
       return {
@@ -2257,6 +2358,16 @@ async function runDeskTool(
       };
     case 'name_chat': {
       const { title } = INPUTS.name_chat.parse(raw);
+      // An order's chat carries its own name – one from a to-do or a call has it already.
+      if (chat.id !== agent.id) {
+        if (chat.from && chat.title)
+          return { content: 'This order has its name – it stays.', changed: false };
+        await deps.db.update(senderChannels).set({ title }).where(eq(senderChannels.id, chat.id));
+        return { content: `The chat is called „${title}“ now.`, changed: true };
+      }
+      // One that stands for an area is called as the area.
+      if (await isAreaAgent(deps, agent))
+        return { content: 'This agent is called as its area – its name stays.', changed: false };
       // Named by its owner: that name stays.
       const [named] = await deps.db
         .update(cloudAgents)
@@ -2744,7 +2855,8 @@ async function runAgentTool(
     if (document) await documentOnDesk(deps, agent.id, document, before);
     return { content: said, changed: !APP_READING.has(name) };
   }
-  if (name in INPUTS) return runDeskTool(deps, viewer, actor, name as keyof typeof INPUTS, input);
+  if (name in INPUTS)
+    return runDeskTool(deps, viewer, actor, run.chat, name as keyof typeof INPUTS, input);
   if (CLOUD_NAMES.has(name)) return runCloudTool(deps, actor, name, input);
   throw new ToolChatError(`No tool "${name}".`);
 }
@@ -3582,6 +3694,108 @@ export async function makeConversationAgent(
   return row;
 }
 
+/** An area's own agent: its channels hold it (`areaOwnAgent`, sender.ts). */
+async function isAreaAgent(deps: AppDeps, agent: Pick<CloudAgentRow, 'id'>): Promise<boolean> {
+  const [held] = await deps.db
+    .select({ id: senderChannels.id })
+    .from(senderChannels)
+    .where(
+      and(eq(senderChannels.agentId, agent.id), inArray(senderChannels.kind, ['area', 'channel'])),
+    )
+    .limit(1);
+  return !!held;
+}
+
+/**
+ * An order („Auftrag“): a chat of its own with an agent that is there already – it works on
+ * several beside each other, one memory and one desk for all. A to-do sent again goes on in the
+ * chat it has with that agent. Refused, nothing of it is kept.
+ */
+export async function orderCloudAgent(
+  deps: AppDeps,
+  viewer: Viewer,
+  agentId: string,
+  order: {
+    text: string;
+    /** What it is called; left out: how it begins, until the agent names it. */
+    title?: string;
+    from?: CloudAgentOrderFrom;
+    zone?: string;
+    /** What the agent is told for it, kept apart from `text` (`Waiting.prompt`). */
+    prompt?: string;
+    /** Not the person's own words (`Waiting.foreign`). */
+    foreign?: boolean;
+    attachmentIds?: readonly string[];
+    taken?: Attachment[];
+  },
+): Promise<CloudAgentOrdered> {
+  const row = await agentFor(deps, viewer.author.id, agentId);
+  await membersWork(deps, row.workspaceId, viewer.author.id);
+  const { from } = order;
+  const before =
+    from?.kind === 'todo'
+      ? (await agentChatsOf(deps.db, row.id)).findLast(
+          (each) => each.from?.kind === 'todo' && each.from.todoId === from.todoId,
+        )
+      : undefined;
+  const chat =
+    before ??
+    (await openAgentChat(deps.db, row, {
+      userId: viewer.author.id,
+      at: deps.clock.now(),
+      title: order.title ? titleOf(order.title) : null,
+      from: from ?? null,
+    }));
+  try {
+    await work(
+      deps,
+      viewer,
+      row,
+      chat,
+      order.text,
+      order.zone,
+      'wait',
+      false,
+      undefined,
+      undefined,
+      order.prompt,
+      order.foreign ?? false,
+      order.attachmentIds ?? [],
+      order.taken ?? [],
+    );
+  } catch (error) {
+    if (!before) await dropAgentChats(deps.db, eq(senderChannels.id, chat.id));
+    throw error;
+  }
+  return { agent: await getCloudAgent(deps, viewer.author, row.id, chat.id), chatId: chat.id };
+}
+
+/**
+ * An order for the person's own agent (from a call, from another app). Theirs alone: have they
+ * shared that agent, others read its chats – then it goes to a new one only they see.
+ */
+export async function orderOwnAgent(
+  deps: AppDeps,
+  viewer: Viewer,
+  workspaceId: string,
+  order: Parameters<typeof orderCloudAgent>[3],
+): Promise<CloudAgentOrdered> {
+  const own = await ownCloudAgent(deps, viewer, workspaceId);
+  if (!own.shared) return orderCloudAgent(deps, viewer, own.id, order);
+  const agent = await createCloudAgent(
+    deps,
+    viewer,
+    workspaceId,
+    order.text,
+    null,
+    order.zone,
+    undefined,
+    undefined,
+    order.foreign,
+  );
+  return { agent, chatId: agent.id };
+}
+
 /** Another message in one of the agent's chats (left out: the first): it goes on working. */
 export async function messageCloudAgent(
   deps: AppDeps,
@@ -3625,7 +3839,9 @@ export async function messageCloudAgent(
         agentId: row.id,
         userId: viewer.author.id,
         title: null,
+        from: null,
         createdAt: deps.clock.now(),
+        updatedAt: deps.clock.now(),
       }
     : await agentChat(deps.db, row, chatId);
   await work(
@@ -3646,7 +3862,7 @@ export async function messageCloudAgent(
     replyTo,
     model,
   );
-  return getCloudAgent(deps, viewer.author, row.id);
+  return getCloudAgent(deps, viewer.author, row.id, chatId);
 }
 
 /** Stops a chat's agent where it is – who wrote to it, or the agent's owner; what it wrote stays. */
@@ -3715,14 +3931,7 @@ export async function shareCloudAgent(
   const row = await ownAgent(deps, userId, agentId);
   // An area's own (`@Agent` in its channels) stays shared there: moved or kept to its owner, what
   // was said in the area would go along with it.
-  const held = await deps.db
-    .selectDistinct({ kind: senderChannels.kind })
-    .from(senderChannels)
-    .where(eq(senderChannels.agentId, row.id));
-  if (
-    held.some((each) => each.kind === 'area' || each.kind === 'channel') &&
-    (!shared || areaId !== row.areaId)
-  )
+  if ((!shared || areaId !== row.areaId) && (await isAreaAgent(deps, row)))
     throw badRequest('Das ist der Agent des Bereichs – er bleibt mit dem Bereich geteilt.');
   if (areaId && areaId !== row.areaId) await areaToWorkIn(deps, row.workspaceId, userId, areaId);
   // Read by fewer (its owner alone, another area's people): what it does for others now is gone
