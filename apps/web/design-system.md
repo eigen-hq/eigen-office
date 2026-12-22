@@ -57,6 +57,10 @@ tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `a
 `font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay
 Plus Jakarta; figures that should not jump keep `tabular-nums`.
 
+**In a page's head** (`.page-head`: `CloudPage`, `PAGE_HEADER`, the community column's tabs) shadcn's ghost button and
+toggle react as the tabs beside them: no ground, their ink from 60% to full on hover and while open (the variant
+`page-head`, `styles/index.css`). Use `ghost` there as anywhere; only what is set (a filter, `secondary`) has a ground.
+
 **Icons are Phosphor, weight regular** (`components.json` `iconLibrary` `phosphor`), imported straight from
 `@phosphor-icons/react` with the `…Icon` names (`import { XIcon } from '@phosphor-icons/react'`; the bare names are deprecated).
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's

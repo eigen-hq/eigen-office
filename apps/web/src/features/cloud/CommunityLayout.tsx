@@ -564,7 +564,7 @@ function CommunityColumn({
       style={{ width }}
       className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1"
     >
-      <div className="flex min-h-8 items-center gap-2">
+      <div className="page-head flex min-h-8 items-center gap-2">
         <SegmentedControl
           label="Bereiche oder Team"
           segments={TABS}

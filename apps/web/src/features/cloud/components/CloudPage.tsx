@@ -792,7 +792,7 @@ export function CloudPage({
       >
         <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
         {/* The head where it stands on every page. */}
-        <div className="flex shrink-0 flex-col">
+        <div className="page-head flex shrink-0 flex-col">
           <div className="relative isolate flex flex-col">
             {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
@@ -802,7 +802,7 @@ export function CloudPage({
                 <div
                   aria-hidden
                   // Over the column beside the page too (an open note's, `--head-shift`), as the head.
-                  className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-lg"
+                  className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-xl"
                 >
                   <CoverPicture cover={cover} />
                 </div>

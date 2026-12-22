@@ -697,7 +697,8 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
       label={name ? `Meilenstein: ${name}` : 'Nach Meilenstein filtern'}
       align="right"
       triggerSize="default"
-      triggerClassName={cn('max-w-56 min-w-0', name && 'bg-accent text-foreground')}
+      triggerOn={!!name}
+      triggerClassName="max-w-56 min-w-0"
       trigger={() => (
         <>
           <FlagIcon className="size-4 shrink-0" />

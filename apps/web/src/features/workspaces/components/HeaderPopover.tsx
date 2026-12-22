@@ -16,6 +16,7 @@ export function HeaderPopover({
   trigger,
   triggerClassName,
   triggerSize,
+  triggerOn = false,
   sideBarRow = false,
   align = 'left',
   panelClassName,
@@ -32,6 +33,8 @@ export function HeaderPopover({
   triggerClassName?: string;
   /** The trigger as shadcn's ghost button of this size, `triggerClassName` for its place only. */
   triggerSize?: React.ComponentProps<typeof Button>['size'];
+  /** Something is picked in it: the trigger stands on its ground, as a filter set (`secondary`). */
+  triggerOn?: boolean;
   /** The trigger as a row of a side bar: shadcn's sidebar menu button, as every row there. */
   sideBarRow?: boolean;
   align?: 'left' | 'right';
@@ -65,7 +68,7 @@ export function HeaderPopover({
         </SidebarMenuButton>
       ) : (
         <Button
-          variant="ghost"
+          variant={triggerOn ? 'secondary' : 'ghost'}
           size={triggerSize}
           id={triggerId}
           aria-label={label}

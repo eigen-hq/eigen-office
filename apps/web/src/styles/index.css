@@ -19,6 +19,10 @@
   --spacing-panel-beside: calc(var(--spacing-panel) + 0.5rem);
 }
 
+/* In a page's head (`CloudPage`, `PAGE_HEADER`): there shadcn's ghost button and toggle react as the
+   tabs beside them – no ground, only their ink from 60% to full (the user, 2026-12-22). */
+@custom-variant page-head (:where(.page-head) &);
+
 /* How far a panel is out of the window, 1 to 0 as it slides in (`usePanelSlide`): registered, so that
    it moves instead of jumping. */
 @property --panel-out {
