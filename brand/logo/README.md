@@ -25,7 +25,8 @@ Cloud and Sender have no marks or icons of their own: they wear Eigen's mark bes
 their desktop apps the same icon. From it come the desktop apps' icons (`desktop/icon.png`,
 `desktop/cloud/icon.png`, `desktop/sender/icon.png`) and the web app's icons in `apps/web/public`
 (`icon-192/512.png`, `apple-touch-icon.png`, `icon-maskable-512.png`). The browser-tab favicon
-(`favicon.svg`) is the flat mark in the text's colour; `favicon.ico` the black tile at 16, 32 and
+(`favicon.svg`) is the flat mark in the text's colour, `favicon-white.svg`/`favicon-black.svg` the
+same in one colour each (`theme-init.js` picks one, for Safari); `favicon.ico` the black tile at 16, 32 and
 48 px.
 
 `icon/Cloud.icon/` is left from Cloud's former icon only because the iPad app (`mobile/ios/project.yml`)

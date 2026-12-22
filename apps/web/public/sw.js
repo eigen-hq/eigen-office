@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   } else if (API_READS.test(url.pathname)) {
     const me = url.pathname === '/api/me';
     event.respondWith(networkFirst(request, API, new Request(url.href), { me }));
-  } else if (url.pathname === '/favicon.svg') {
+  } else if (/^\/favicon(-white|-black)?\.svg$/.test(url.pathname)) {
     event.respondWith(networkFirst(request, SHELL, new Request(url.origin + url.pathname)));
   }
 });

@@ -1327,7 +1327,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud and
   Sender have no marks or icons of their own (the user's call 2026-12-17): every page, tab, mail
   and desktop app wears Eigen's mark – the word mark is `Logo` with the app's name
-  (`AppLogo`), the tab one `favicon.svg`, the tiles `icon-192/512.png`, `apple-touch-icon.png`,
+  (`AppLogo`), the tab one `favicon.svg` – in the browser `theme-init.js` swaps in
+  `favicon-white.svg`/`favicon-black.svg` by the system's scheme (Safari ignores the media query
+  inside an SVG favicon and lays a white tile behind the black mark) –, the tiles `icon-192/512.png`, `apple-touch-icon.png`,
   `icon-maskable-512.png`, and `desktop/{cloud,sender}/icon.png` are copies of `desktop/icon.png`
   (`scripts/app-icons.ts`, `brand/logo/README.md`). Where a row names an app (switcher, settings)
   an icon tells them apart (`AppMark`: `cloud`, `chatBubble`). The Finder's sidebar symbol

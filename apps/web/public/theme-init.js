@@ -29,4 +29,16 @@
   // The browser's chrome and the tablet apps' system bars take the canvas from the first paint.
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', CANVAS[theme]);
+  // The tab's icon: the bare mark, white on a dark tab bar, black on a light one. By the system
+  // (the tab bar follows it), not by the theme chosen here. Files of their own, as Safari ignores
+  // the colour scheme inside favicon.svg and puts a white tile behind the black mark.
+  var icon = document.querySelector('link[rel="icon"]');
+  var darkBar = window.matchMedia('(prefers-color-scheme: dark)');
+  function setIcon() {
+    icon.setAttribute('href', darkBar.matches ? '/favicon-white.svg' : '/favicon-black.svg');
+  }
+  if (icon) {
+    setIcon();
+    darkBar.addEventListener('change', setIcon);
+  }
 })();
