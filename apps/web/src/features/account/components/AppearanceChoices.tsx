@@ -4,8 +4,7 @@ import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/
 import { DesktopIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 
 /**
- * „Einstellungen › Darstellung“: light or dark – the same choice as in the account menu, in this
- * browser.
+ * „Einstellungen › Darstellung“: light or dark, in this browser – only here.
  */
 
 const MODES: readonly Segment<ThemePreference>[] = [

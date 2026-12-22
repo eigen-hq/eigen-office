@@ -1,13 +1,10 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu } from 'react-aria-components';
 import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
-import { NOTIFY_ABOUT, askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { useMe, useStartCloudSignIn } from '@/lib/api';
-import { type ThemePreference, useThemePreference } from '@/lib/theme';
-import { type Segment, SegmentedControl } from '@/components/segmented-control';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
@@ -18,35 +15,15 @@ import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { InlineButton } from '@/components/ui/link';
-import {
-  BellIcon,
-  DesktopIcon,
-  GearSixIcon,
-  MoonIcon,
-  SignOutIcon,
-  SunIcon,
-  TrashIcon,
-  UserIcon,
-  XIcon,
-} from '@phosphor-icons/react';
-
-const THEMES: readonly Segment<ThemePreference>[] = [
-  { value: 'light', label: 'Hell', icon: SunIcon },
-  { value: 'system', label: 'System', icon: DesktopIcon },
-  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
-];
+import { GearSixIcon, SignOutIcon, TrashIcon, UserIcon } from '@phosphor-icons/react';
 
 /**
- * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Papierkorb" (Cloud's, of the workspace one is in – for who has files of
- * their own), "Einstellungen" (its own page, kept apart from the account) – the other Eigen Offices
- * are the header's workspace menu (`WorkspaceMenu`) –, at the foot the theme and sign out – and
- * once, until dismissed, a nudge to turn on notifications. Nothing more for Cloud's first release: no
- * „Nutzung“, „Verbindungen“, „Dashboard“ or workspace settings here (the user, 2026-12-16). Signing out waits a moment for edits still on their
- * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
- * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
- * its foot.
+ * The account's panel behind one's picture: who is signed in, „Konto & Anmeldung“, at the foot
+ * signing out – no more (the user, 2026-12-22): the theme and the notifications are the settings'.
+ * In the header (phones, the settings' own pages), where no settings button stands beside it, also
+ * „Papierkorb“ (Cloud's, of the workspace one is in – for who has files of their own) and
+ * „Einstellungen“. The other Eigen Offices are the workspace menu's (`WorkspaceMenu`). Signing out
+ * waits a moment for edits still on their way; any left unsent would go with it, so it asks first.
  */
 export function AccountMenu({
   row = null,
@@ -67,12 +44,10 @@ export function AccountMenu({
   } = useSignOut();
   const startCloud = useStartCloudSignIn();
   const navigate = useNavigate();
-  const [theme, setTheme] = useThemePreference();
-  const notify = useNotifyPrefs();
   const workspace = useActiveWorkspace();
   // As Cloud gives own files (and so something to delete): members and admins.
   const trash =
-    workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
+    !row && workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
   // On another account than this browser was on before: said once, whoever changed it.
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -83,8 +58,6 @@ export function AccountMenu({
   if (!me) return null;
   const user = me.user;
   if (!user) return <UserAvatar author={me.viewer.author} size="default" ring />;
-  // Notifications not asked for yet in this browser – until „Später“ (✕) or an answer.
-  const notifyHint = notify.state === 'ask' && !notify.later;
 
   return (
     <div className="flex">
@@ -115,19 +88,6 @@ export function AccountMenu({
           </div>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-          {notifyHint && (
-            // Allowed at a click only – the browser asks; once answered the card goes.
-            <AccountHint
-              mark={<BellIcon />}
-              title="Nichts verpassen"
-              detail="Benachrichtigungen einschalten"
-              about={NOTIFY_ABOUT}
-              onPick={() => void askToNotify()}
-              onDismiss={() => notify.setLater(true)}
-            />
-          )}
-          {/* A line only between groups – none under the header with nothing above it. */}
-          {notifyHint && <DropdownMenuSeparator />}
           {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
           <Menu
             className="outline-hidden"
@@ -149,22 +109,15 @@ export function AccountMenu({
                 Papierkorb
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem id="preferences" textValue="Einstellungen">
-              <GearSixIcon />
-              Einstellungen
-            </DropdownMenuItem>
+            {!row && (
+              <DropdownMenuItem id="preferences" textValue="Einstellungen">
+                <GearSixIcon />
+                Einstellungen
+              </DropdownMenuItem>
+            )}
           </Menu>
-          {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
+          {/* Signing out stands at the panel's foot (the user, 2026-12-16). */}
           <div className="mt-auto pt-2">
-            <div className="px-2 pt-2 pb-1">
-              <SegmentedControl
-                label="Darstellung"
-                segments={THEMES}
-                value={theme}
-                onChange={setTheme}
-                fill
-              />
-            </div>
             {desktop && (
               <>
                 <DropdownMenuSeparator />
@@ -246,56 +199,4 @@ function syncTrouble(sync: CloudSync | null): string | null {
   if (sync?.state === 'offline') return 'Offline, Änderungen warten';
   if (sync?.state === 'error') return sync.message ?? 'Synchronisieren hat nicht geklappt';
   return null;
-}
-
-/**
- * A nudge at the panel's top (notifications): a card of its own, set in from the
- * panel's edge, its mark on the rows' icons; picked it does the thing, ✕ hides it.
- */
-function AccountHint({
-  mark,
-  title,
-  detail,
-  about,
-  onPick,
-  onDismiss,
-}: {
-  mark: ReactNode;
-  title: string;
-  detail: string;
-  about?: string;
-  onPick: () => void;
-  onDismiss: () => void;
-}) {
-  return (
-    <Alert data-account-hint title={about}>
-      {mark}
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        <InlineButton onPress={onPick}>{detail}</InlineButton>
-      </AlertDescription>
-      <AlertAction>
-        <Button
-          aria-label="Hinweis ausblenden"
-          size="icon"
-          onPress={(event) => {
-            // The focused button goes away with the hint: the focus moves on to the next item
-            // instead of dropping to <body>.
-            const hint = event.target.closest('[data-account-hint]');
-            const next = [
-              ...(hint?.parentElement?.querySelectorAll<HTMLElement>(
-                'a[href], button, [role="menuitem"]',
-              ) ?? []),
-            ].find((element) => !hint?.contains(element));
-            next?.focus();
-            onDismiss();
-          }}
-          variant="ghost"
-          title="Hinweis ausblenden"
-        >
-          <XIcon />
-        </Button>
-      </AlertAction>
-    </Alert>
-  );
 }

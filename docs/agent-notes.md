@@ -1076,7 +1076,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
   a full window button (Esc leaves). Folded, the side bar shows storage as a ring (`StorageRing`).
 - `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
-  file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel.
+  file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. shadcn's
+  `Sheet` (the account, „X löschen?“, a crop) is modal but looks and behaves the same (2026-12-22):
+  a card 8px from the window, nothing darkened, at the right the page gives way (`data-cloud-panel`).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).
@@ -1130,7 +1132,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the content too made a tile grid reflow every frame (4, 3, 2 columns while the panel slid). A
   panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped
   in while it moves. A toolbar in that column fits the width it is heading for, from the frame the
-  panel comes or goes (`SidePanel` → `onSidePanelMoved`, `stillToGive` in `lib/page-give.ts`), and
+  panel comes or goes (`useSidePanelMoves` → `onSidePanelMoved`, `stillToGive` in `lib/page-give.ts`), and
   its morphs run with the column (`--morph-duration` 300 ms there): fitting the width of the
   moment, a frame late and folding over 500 ms, the row wrapped for 120 ms and the tiles jumped
   44 px – worst in Safari. Checked in WebKit (Playwright) too.
@@ -1996,9 +1998,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Telling (`features/sender/lib/notify.ts`, wired in `useSender`): a message from the stream is
   a notification when it is to oneself, in a group, or names one (`mentionsIn`, shared) – not
   when that conversation is open and the window focused. One per conversation (`tag`), a click
-  opens it. Permission is asked only at a click (a card „Nichts verpassen“ in the account menu
-  (`AccountMenu` – the user's call 2026-12-15, before a pill in the header;
-  its ✕ in localStorage `sender:notify-later`). The icon's count (`badgeCount`: direct +
+  opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
+  „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
   groups + mentioned channels + agents) goes to `window.senderDesktop.setBadge` and
   `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
   no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).

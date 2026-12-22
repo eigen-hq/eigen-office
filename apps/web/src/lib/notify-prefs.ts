@@ -18,14 +18,6 @@ const yes = (value: unknown) => value === true || value === 1 || value === '1';
 export const NOTIFY_ABOUT =
   'Sender meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.';
 
-/** ✕ on the offer in the account menu: hidden in this browser until settings bring it back. */
-const laterStore = createStoredStore({
-  key: 'sender:notify-later',
-  parse: yes,
-  fallback: false,
-  crossTab: true,
-});
-
 /** Allowed in the browser, but silenced here (`/einstellungen` › Benachrichtigungen). */
 const mutedStore = createStoredStore({
   key: 'sender:notify-muted',
@@ -44,8 +36,7 @@ function refreshPermission() {
   permission = now;
   for (const listener of permissionListeners) listener();
 }
-// One window listener for all: removed only when the last one goes (the account menu's offer
-// listens on after the settings page closes).
+// One window listener for all: removed only when the last one goes.
 function subscribePermission(listener: () => void) {
   if (permissionListeners.size === 0) window.addEventListener('focus', refreshPermission);
   permissionListeners.add(listener);
@@ -69,12 +60,11 @@ export async function askToNotify(): Promise<NotifyState> {
 }
 
 /**
- * Notifications in this browser, for the offer in the account menu and the settings: the browser's
- * answer, „Später“ and whether they are silenced – each change shows everywhere at once.
+ * Notifications in this browser, for the settings: the browser's answer and whether they are
+ * silenced – each change shows everywhere at once.
  */
 export function useNotifyPrefs() {
   const state = useSyncExternalStore(subscribePermission, () => permission);
-  const later = useSyncExternalStore(laterStore.subscribe, laterStore.getSnapshot);
   const muted = useSyncExternalStore(mutedStore.subscribe, mutedStore.getSnapshot);
-  return { state, later, muted, setLater: laterStore.set, setMuted: mutedStore.set };
+  return { state, muted, setMuted: mutedStore.set };
 }

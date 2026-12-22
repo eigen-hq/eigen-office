@@ -8,20 +8,17 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
   FieldTitle,
 } from '@/components/ui/field';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
- * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click), silence
- * them here once allowed, or bring back the offer in the account menu. A block in the browser is the
- * browser's to lift – it says where.
+ * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click) or silence
+ * them here once allowed. A block in the browser is the browser's to lift – it says where.
  */
 export function NotifyPreferences() {
   const switchId = useId();
-  const switchId2 = useId();
-  const { state, later, muted, setLater, setMuted } = useNotifyPrefs();
+  const { state, muted, setMuted } = useNotifyPrefs();
   return (
     <Card
       id="benachrichtigungen"
@@ -36,7 +33,6 @@ export function NotifyPreferences() {
         <CardDescription>{`${ABOUT} Gilt für diesen Browser.`}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
-        {/* shadcn's fields, a separator between them. */}
         <FieldGroup>
           {state === 'on' && (
             <Field orientation="horizontal">
@@ -56,32 +52,15 @@ export function NotifyPreferences() {
             </Field>
           )}
           {state === 'ask' && (
-            <>
-              <Field orientation="responsive">
-                <FieldContent>
-                  <FieldTitle>Am Computer melden</FieldTitle>
-                  <FieldDescription>
-                    Noch nicht erlaubt – der Browser fragt nach einem Klick
-                  </FieldDescription>
-                </FieldContent>
-                <Button onPress={() => void askToNotify()}>Einschalten</Button>
-              </Field>
-              <FieldSeparator />
-              <Field orientation="horizontal">
-                <FieldContent>
-                  <FieldLabel htmlFor={switchId2}>Im Kontomenü anbieten</FieldLabel>
-                  <FieldDescription id={`${switchId2}-description`}>
-                    „Nichts verpassen“ im Kontomenü, bis du es einschaltest
-                  </FieldDescription>
-                </FieldContent>
-                <Switch
-                  id={switchId2}
-                  isSelected={!later}
-                  onChange={(on) => setLater(!on)}
-                  aria-describedby={`${switchId2}-description`}
-                />
-              </Field>
-            </>
+            <Field orientation="responsive">
+              <FieldContent>
+                <FieldTitle>Am Computer melden</FieldTitle>
+                <FieldDescription>
+                  Noch nicht erlaubt – der Browser fragt nach einem Klick
+                </FieldDescription>
+              </FieldContent>
+              <Button onPress={() => void askToNotify()}>Einschalten</Button>
+            </Field>
           )}
           {state === 'off' && (
             <Field>

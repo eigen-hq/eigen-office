@@ -1,5 +1,5 @@
-import { useLayoutEffect, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { SIDE_PANEL_MOVED } from '@/lib/page-give';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
 /**
@@ -21,13 +21,7 @@ export function SidePanel({
   side?: 'left' | 'right' | 'bottom';
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
-  useLayoutEffect(() => {
-    const moved = () => window.dispatchEvent(new Event(SIDE_PANEL_MOVED));
-    queueMicrotask(moved);
-    return () => {
-      queueMicrotask(moved);
-    };
-  }, []);
+  useSidePanelMoves();
   return (
     <aside
       data-side-panel

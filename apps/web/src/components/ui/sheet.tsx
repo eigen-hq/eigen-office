@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 import {
   Heading,
@@ -36,6 +37,12 @@ function SheetClose({
   );
 }
 
+/**
+ * What differs from shadcn's sheet (the user, 2026-12-22): the page behind it is not darkened; it
+ * stands as a card 8px from the window with round corners – the look of `SidePanel`; at the top or
+ * bottom it lies on that edge. At the right the page gives way to it as to a `SidePanel`
+ * (`data-cloud-panel`): the buttons of its head move left, none lies under it.
+ */
 function SheetOverlay({
   className,
   children,
@@ -49,7 +56,7 @@ function SheetOverlay({
       data-slot="sheet-overlay"
       isDismissable
       className={cn(
-        'fixed inset-0 z-50 bg-black/10 transition-opacity data-entering:opacity-0 data-exiting:opacity-0 supports-backdrop-filter:backdrop-blur-xs',
+        'fixed inset-0 z-50 transition-opacity data-entering:opacity-0 data-exiting:opacity-0',
         className,
       )}
       {...props}
@@ -72,13 +79,17 @@ function Sheet({
     side?: 'top' | 'right' | 'bottom' | 'left';
     showCloseButton?: boolean;
   }) {
+  // Closing, the page comes back as the sheet slides out, not after it.
+  const beside = side === 'right' && props.isOpen !== false;
+  useSidePanelMoves(beside);
   return (
     <SheetOverlay {...props}>
       <ModalPrimitive
         data-slot="sheet-content"
+        data-cloud-panel={beside ? '' : undefined}
         data-side={side}
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition ease-in-out data-entering:opacity-0 data-exiting:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-entering:translate-y-[2.5rem] data-[side=bottom]:data-exiting:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-entering:translate-x-[-2.5rem] data-[side=left]:data-exiting:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-entering:translate-x-[2.5rem] data-[side=right]:data-exiting:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-entering:translate-y-[-2.5rem] data-[side=top]:data-exiting:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
+          'fixed z-50 flex flex-col gap-4 overflow-hidden bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition ease-in-out data-entering:opacity-0 data-exiting:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-xl data-[side=bottom]:data-entering:translate-y-[2.5rem] data-[side=bottom]:data-exiting:translate-y-[2.5rem] data-[side=left]:inset-y-2 data-[side=left]:left-2 data-[side=left]:w-3/4 data-[side=left]:rounded-xl data-[side=left]:data-entering:translate-x-[-2.5rem] data-[side=left]:data-exiting:translate-x-[-2.5rem] data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:w-3/4 data-[side=right]:rounded-xl data-[side=right]:data-entering:translate-x-[2.5rem] data-[side=right]:data-exiting:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-xl data-[side=top]:data-entering:translate-y-[-2.5rem] data-[side=top]:data-exiting:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
           className,
         )}
       >
