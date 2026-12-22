@@ -174,7 +174,7 @@ function Intro({ channel }: { channel: SenderChannel }) {
   // direct conversation only its own and those added are called; any other named is only linked.
   const agent =
     channel.kind === 'area' || channel.kind === 'channel'
-      ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand.'
+      ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand. Der Agent des Bereichs kennt dazu Dateien, die alle hier sehen dürfen. Ändern kann er sie in seinem Chat unter „Agenten“.'
       : channel.kind === 'direct' && channel.person?.id === ui.me.id
         ? ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.'
         : ' Mit @Agent rufst du euren gemeinsamen Agenten: Er liest mit, was zuvor hier stand, und kennt nur Dateien, die ihr alle sehen dürft. Ändern kann er sie in seinem Chat unter „Agenten“ – dort macht ihr alle gemeinsam weiter.';

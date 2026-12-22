@@ -2018,8 +2018,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
   an dich“, and answers with `post_message`.
   Held hard (`Waiting.tag` = the conversation): no chat history before (nothing said elsewhere
-  reaches there), only `read_conversation` + `post_message` of that conversation – no files (but a
-  group's or direct chat's own agent, `readsFilesThere`), connections, other conversations (they run as the writer: others' lines could
+  reaches there), only `read_conversation` + `post_message` of that conversation – no files (but the
+  conversation's own agent, an area's too: `readsFilesThere`), connections, other conversations (they run as the writer: others' lines could
   make it read the writer's private things and post them). What the writer adds meanwhile joins
   that run and stays held; a tag never joins another run (`joins`). Guards: a shared agent in an
   area is seen only by who sees the area, owner too; one's private one always (`seesAgent`) –

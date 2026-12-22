@@ -2913,7 +2913,12 @@ describe('Cloud – the workspace’s files', () => {
       for (const each of shut) expect(each).not.toMatch(/Tresor/);
       // Called in the group itself it reads files as well, by the same rule – and changes none.
       let offeredThere: string[] = [];
-      const callThere = async (cookie: string, ...calls: ReturnType<typeof call>[]) => {
+      const callIn = async (
+        channel: string,
+        cookie: string,
+        words: string,
+        ...calls: ReturnType<typeof call>[]
+      ) => {
         answers = [
           (body) => {
             offeredThere = (body.tools ?? []).map((tool) => tool.name);
@@ -2925,11 +2930,13 @@ describe('Cloud – the workspace’s files', () => {
           },
         ];
         seen = [];
-        expect((await say(launch.id, '@Agent, schau nach', cookie)).status).toBeLessThan(300);
+        expect((await say(channel, words, cookie)).status).toBeLessThan(300);
         await vi.waitFor(() => expect(seen).toHaveLength(calls.length));
         await ctx.deps.background?.idle();
         return seen;
       };
+      const callThere = (cookie: string, ...calls: ReturnType<typeof call>[]) =>
+        callIn(launch.id, cookie, '@Agent, schau nach', ...calls);
       const changing = [
         call('change_file', { file: kept.node.id, content: 'x' }),
         call('delete', { items: [kept.node.id] }),
@@ -2971,6 +2978,35 @@ describe('Cloud – the workspace’s files', () => {
       expect(looked.slice(reading.length).map((each) => /^ERROR Not here/.test(each))).toEqual(
         changing.map(() => true),
       );
+      // The same in an area's channel: its own agent reads what all of that area see and changes
+      // nothing – no notes of who asks, and called in another area nothing of this one's.
+      const inChannel = await callIn(
+        vaultChannel,
+        anna.cookie,
+        '@Agent, schau nach',
+        ...reading,
+        ...intoNotes,
+        ...changing,
+      );
+      for (const each of inChannel.slice(0, reading.length)) expect(each).toMatch(/Tresor/);
+      for (const each of inChannel.slice(reading.length, -changing.length))
+        expect(each).not.toMatch(/Tresornotiz|Tresortext/);
+      expect(inChannel.slice(-changing.length).map((each) => /^ERROR Not here/.test(each))).toEqual(
+        changing.map(() => true),
+      );
+      for (const each of await callIn(
+        channelId,
+        anna.cookie,
+        '@Agent, schau nach',
+        ...reading,
+        ...intoNotes,
+      ))
+        expect(each).not.toMatch(/Tresor/);
+      expect(offeredThere).toEqual(expect.arrayContaining(['read_file', 'read_document']));
+      // Someone's private one called there reads the conversation alone.
+      for (const each of await callIn(vaultChannel, anna.cookie, '@Ablage ordnen sieh', ...reading))
+        expect(each).toMatch(/^ERROR Not here/);
+      expect(offeredThere).toEqual(['read_conversation', 'post_message']);
       await ctx.request(`/api/cloud/areas/${vault.id}`, { method: 'DELETE', cookie: anna.cookie });
       await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, ownNote.node.id));
       const [wrote] = await orderLaunch(

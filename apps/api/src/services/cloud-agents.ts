@@ -53,6 +53,7 @@ import {
 import { ownerAuthor } from '../authors';
 import { runInBackground } from '../background-work';
 import { requireDeckAccess } from '../auth/access';
+import type { Executor } from '../db/client';
 import {
   cloudAgentFiles,
   cloudAgentAsks,
@@ -213,6 +214,7 @@ import {
   agentAudience,
   announceAgent,
   audienceOf,
+  conversationAgentId,
   createGroup,
   deleteAgentMessage,
   editAgentMessage,
@@ -1038,6 +1040,8 @@ async function working<T>(
         ).map((each) => each.userId),
       );
   }
+  // Nobody left (its area gone meanwhile): „what all of them see“ would hold back nothing.
+  if (people?.size === 0) throw new ToolChatError('Nobody is there any more.');
   return amongAll(people, () => asAgent(agent.id, work));
 }
 
@@ -2866,6 +2870,8 @@ interface ToolRun {
   confined: string | null;
   /** Tagged in this conversation (`Waiting.tag`). */
   tag?: string;
+  /** … as its own agent, which reads files there (`readsFilesThere`). */
+  readsFiles?: boolean;
   zone?: string;
   /** What it does by itself changed (`AUTO_INPUTS`): told anew the next turn. */
   autoChanged?: (fresh: PlacedAgent) => void;
@@ -2880,29 +2886,34 @@ const mailRun = (run: ToolRun) => personalRun(run) && !run.unattended && !run.fo
 const thereOnly = (tag: string | undefined, name: string) =>
   name === 'post_message' || (tag !== undefined && name === 'read_conversation');
 /**
- * Called in a group or a direct conversation, its own agent reads files too (the user,
- * 2026-12-22): only what everyone there sees (`working`), so whatever others wrote leads it to
- * nothing they could not open themselves. It changes nothing from there. Any other agent called
- * reads none.
+ * Called in a conversation, its own agent (`@Agent`: a group's, a direct one's, an area's) reads
+ * files too (the user, 2026-12-22): only what everyone there sees (`working`), so whatever others
+ * wrote leads it to nothing they could not open themselves. It changes nothing from there. Any
+ * other agent called reads none.
  */
-const readsFilesThere = (
-  agent: Pick<PlacedAgent, 'conversation'>,
-  tag: string | undefined,
-  name: string,
-) => tag !== undefined && agent.conversation?.id === tag && FILES_READ.has(name);
+async function readsFilesThere(db: Executor, agent: PlacedAgent, tag: string): Promise<boolean> {
+  if (!agent.shared) return false;
+  if (agent.conversation) return agent.conversation.id === tag;
+  const [channel] = await db.select().from(senderChannels).where(eq(senderChannels.id, tag));
+  return (
+    channel?.areaId != null &&
+    channel.areaId === agent.areaId &&
+    (await conversationAgentId(db, channel)) === agent.id
+  );
+}
 
 /** What the run does not allow, refused before anything is done or asked. */
 function refuse(run: ToolRun, name: string, input: unknown) {
   const { confined } = run;
   if (
     confined &&
-    !readsFilesThere(run.agent, run.tag, name) &&
+    !(run.readsFiles && FILES_READ.has(name)) &&
     (!thereOnly(run.tag, name) ||
       (input as { conversation?: unknown } | null)?.conversation !== confined)
   )
     throw new ToolChatError(
       run.tag
-        ? run.agent.conversation?.id === run.tag
+        ? run.readsFiles
           ? `Not here: you were called in the conversation ${confined} – you read it and the files everyone there sees, and answer there; nothing is changed from here. That goes in your own chat, under „Agenten“.`
           : `Not here: you were called in the conversation ${confined} – you only read it and answer there, nothing else.`
         : `Not now: this message only asks you to post into the conversation ${confined}, nothing else.`,
@@ -3257,6 +3268,12 @@ async function begin(
       throw error;
     });
   agent = now ?? agent;
+  const readsFiles =
+    first.tag !== undefined &&
+    (await readsFilesThere(deps.db, agent, first.tag).catch((error: unknown) => {
+      runs.delete(chat.id);
+      throw error;
+    }));
   const userId = viewer.author.id;
   const text = batch.map((each) => each.prompt ?? each.text).join('\n\n');
   const zone = batch.at(-1)?.zone;
@@ -3279,7 +3296,7 @@ async function begin(
   let confined = first.tag ?? batch.find((each) => each.confined)?.confined ?? null;
   /** What a run kept to a conversation does there. */
   const there = (name: string) =>
-    thereOnly(first.tag, name) || readsFilesThere(agent, first.tag, name);
+    thereOnly(first.tag, name) || (readsFiles && FILES_READ.has(name));
   let history: HistoryEntry[];
   // What it did with its tools for its answers, and the earlier part summed up – not tagged in a
   // conversation (`Waiting.tag`): there it reads none of its chat.
@@ -3507,6 +3524,7 @@ async function begin(
                 foreign,
                 confined,
                 tag: first.tag,
+                readsFiles,
                 zone,
                 autoChanged: (fresh) => {
                   auto = autoWords(fresh);

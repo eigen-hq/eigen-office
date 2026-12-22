@@ -466,7 +466,10 @@ async function mutedOf(
 }
 
 /** The agent of a conversation: its own, or (an area's channel) the one of its area. */
-async function conversationAgentId(db: Executor, row: SenderChannelRow): Promise<string | null> {
+export async function conversationAgentId(
+  db: Executor,
+  row: SenderChannelRow,
+): Promise<string | null> {
   if (row.agentId || !inArea(row) || !row.areaId) return row.agentId;
   const [sibling] = await db
     .select({ agentId: senderChannels.agentId })
@@ -1760,8 +1763,8 @@ async function callAgents(
   const titles = new Map([...here, ...seen].map((agent) => [agent.id, agent.title]));
   for (const agentId of called) {
     const others = called.filter((id) => id !== agentId).map((id) => titles.get(id) ?? 'Agent');
-    // A group's or a direct conversation's own reads the files all there see (`readsFilesThere`).
-    const files = !inArea(row) && agentId === own;
+    // The conversation's own reads the files all there see (`readsFilesThere`).
+    const files = agentId === own;
     await callAgent(deps, viewer, row, message, agentId, where, page, others, files).catch(
       (error: unknown) => deps.log.warn(`Agent ${agentId} tagged in ${row.id}: ${String(error)}`),
     );
