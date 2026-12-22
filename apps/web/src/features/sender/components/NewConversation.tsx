@@ -111,7 +111,7 @@ function NewDirect() {
             isPending={create.isPending || open.isPending}
             size="lg"
           >
-            {create.isPending || (open.isPending && <Spinner data-icon="inline-start" />)}
+            {(create.isPending || open.isPending) && <Spinner data-icon="inline-start" />}
             Schreiben
           </Button>
         </div>
