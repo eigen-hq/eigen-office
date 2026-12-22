@@ -97,11 +97,12 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   const making = useRef<AbortController | null>(null);
   useEffect(() => () => making.current?.abort(), []);
 
+  // `mutateAsync`: cut and left for another page at once, a refusal is still said.
   const keep = (picture: Blob, after?: () => void) =>
-    setPicture.mutate(picture, {
-      onSuccess: () => after?.(),
-      onError: (error) => onNotify(message(error), 'danger'),
-    });
+    void setPicture.mutateAsync(picture).then(
+      () => after?.(),
+      (error: unknown) => onNotify(message(error), 'danger'),
+    );
 
   // A picked file is cut to its square in the side panel first (`CropPanel`), then goes on.
   const [cutting, setCutting] = useState<{
@@ -184,39 +185,43 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
         </div>
       </div>
 
-      {cutting && (
-        <CropPanel
-          title="Bild zuschneiden"
-          image={cutting.image}
-          round
-          cover
-          returnFocusTo={uploadButton}
-          preview={(picture) =>
-            ([64, 32, 24] as const).map((size) => (
-              <span
-                key={size}
-                className="shrink-0 overflow-hidden rounded-full bg-muted"
-                style={{ width: size, height: size }}
-              >
-                {picture}
-              </span>
-            ))
-          }
-          onApply={(crop) => {
-            const { image, next } = cutting;
-            setCutting(null);
-            drawCrop(image, crop, PHOTO_SIDE, 'image/jpeg')
-              .then(next, (error: unknown) => onNotify(message(error), 'danger'))
-              .finally(() => URL.revokeObjectURL(image.src));
-          }}
-          onClose={() => stopCutting(cutting.image)}
-        />
-      )}
+      <CropPanel
+        title="Bild zuschneiden"
+        image={cutting?.image ?? null}
+        round
+        cover
+        returnFocusTo={uploadButton}
+        preview={(picture) =>
+          ([64, 32, 24] as const).map((size) => (
+            <span
+              key={size}
+              className="shrink-0 overflow-hidden rounded-full bg-muted"
+              style={{ width: size, height: size }}
+            >
+              {picture}
+            </span>
+          ))
+        }
+        onApply={(crop) => {
+          if (!cutting) return;
+          const { image, next } = cutting;
+          setCutting(null);
+          drawCrop(image, crop, PHOTO_SIDE, 'image/jpeg')
+            .then(next, (error: unknown) => onNotify(message(error), 'danger'))
+            .finally(() => URL.revokeObjectURL(image.src));
+        }}
+        onClose={() => cutting && stopCutting(cutting.image)}
+      />
 
       {step?.kind === 'camera' && (
         <CameraShot
           onShot={(photo) => setStep({ kind: 'photo', photo })}
-          onPickFile={(file) => void picked(file, (photo) => setStep({ kind: 'photo', photo }))}
+          onPickFile={(file) =>
+            // Cut by pressing the camera's „Abbrechen“: called off it stays.
+            void picked(file, (photo) =>
+              setStep((now) => (now?.kind === 'camera' ? { kind: 'photo', photo } : now)),
+            )
+          }
           onCancel={cancel}
           onRefused={(why) => {
             setStep(null);

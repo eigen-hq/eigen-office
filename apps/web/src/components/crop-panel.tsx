@@ -2,10 +2,12 @@ import {
   useEffect,
   useRef,
   useState,
+  type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
 } from 'react';
 import {
   centreFree,
@@ -18,7 +20,7 @@ import {
 } from '@/lib/image-crop';
 import { GUIDE_COLORS } from '@/lib/palette';
 import { Slider } from '@/components/ui/slider';
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { MenuPanel } from '@/components/menu-panel';
 import { Button } from '@/components/ui/button';
 import { CheckIcon } from '@phosphor-icons/react';
 
@@ -51,8 +53,10 @@ const SNAP_PX = 8;
  * picture), in the side panel right after it is picked: drag it, zoom with the wheel, the slider
  * or + / −, the arrow keys move it; dragged, its middle is caught on the frame's middles (the line
  * shown, as the editor's). „Füllen“ puts it back filling the frame, centred. The marks it makes
- * show below as they will look. „Übernehmen“
- * hands the crop over and closes; Esc, ✕ or „Abbrechen“ close it, nothing kept.
+ * show below as they will look. „Übernehmen“ hands the crop over and closes, and so does a press
+ * beside it or another panel taking its place (the user, 2026-12-22); Esc, ✕ or „Abbrechen“ close
+ * it, nothing kept. It stands in its place always, open with an `image` – so it slides out as every
+ * side panel.
  */
 export function CropPanel({
   title,
@@ -65,7 +69,8 @@ export function CropPanel({
   onClose,
 }: {
   title: string;
-  image: HTMLImageElement;
+  /** The picture to cut; `null`: closed. */
+  image: HTMLImageElement | null;
   /** A round mark (an avatar): the stage round too. */
   round?: boolean;
   /** Never smaller than the frame – for marks that can't be see-through (photos). */
@@ -77,9 +82,68 @@ export function CropPanel({
   onApply: (crop: Crop) => void;
   onClose: () => void;
 }) {
+  const [crop, setCrop] = useState<Crop>({ zoom: 1, x: 0, y: 0 });
+  // Another picture starts anew.
+  const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
+  if (image && image !== cutting) {
+    setCutting(image);
+    setCrop(startCrop(image.naturalWidth, image.naturalHeight));
+  }
+  const back = () => returnFocusTo.current?.focus();
+  return (
+    <MenuPanel
+      open={image !== null}
+      onClose={onClose}
+      onLeave={() => onApply(crop)}
+      returnFocusTo={returnFocusTo}
+      title={title}
+      description="Bild ziehen, mit dem Mausrad oder dem Regler zoomen."
+    >
+      {image && (
+        <CropBody
+          key={image.src}
+          image={image}
+          crop={crop}
+          setCrop={setCrop}
+          round={round}
+          cover={cover}
+          preview={preview}
+          onCancel={() => {
+            back();
+            onClose();
+          }}
+          onApply={() => {
+            back();
+            onApply(crop);
+          }}
+        />
+      )}
+    </MenuPanel>
+  );
+}
+
+/** What stands in the panel: the stage, the zoom, the marks as they will look, the two buttons. */
+function CropBody({
+  image,
+  crop,
+  setCrop,
+  round,
+  cover,
+  preview,
+  onCancel,
+  onApply,
+}: {
+  image: HTMLImageElement;
+  crop: Crop;
+  setCrop: Dispatch<SetStateAction<Crop>>;
+  round: boolean;
+  cover: boolean;
+  preview: (picture: ReactNode) => ReactNode;
+  onCancel: () => void;
+  onApply: () => void;
+}) {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
-  const [crop, setCrop] = useState(() => startCrop(width, height));
   const range = zoomRange(width, height, cover);
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; side: number; from: Crop } | null>(null);
@@ -87,11 +151,6 @@ export function CropPanel({
   const [caught, setCaught] = useState({ x: false, y: false });
   const filling = startCrop(width, height);
   const filled = crop.zoom === filling.zoom && crop.x === 0 && crop.y === 0;
-
-  const close = () => {
-    returnFocusTo.current?.focus();
-    onClose();
-  };
 
   // The wheel zooms about the pointer – listened to by hand: React's is passive, the page would
   // scroll along.
@@ -111,7 +170,7 @@ export function CropPanel({
     };
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, [width, height, cover]);
+  }, [width, height, cover, setCrop]);
 
   const move = (x: number, y: number, from = crop) =>
     setCrop(clampCrop(width, height, { ...from, x, y }, cover));
@@ -157,90 +216,73 @@ export function CropPanel({
   };
 
   return (
-    // shadcn's sheet: Escape, a press beside it and its ✕ close it, nothing kept.
-    <Sheet
-      isOpen
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
-        <SheetDescription>Bild ziehen, mit dem Mausrad oder dem Regler zoomen.</SheetDescription>
-      </SheetHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-        <div
-          ref={stageRef}
-          role="img"
-          aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
-          tabIndex={0}
-          className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
-          style={{ borderRadius: round ? '50%' : '18.75%' }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={letGo}
-          onPointerCancel={letGo}
-          onKeyDown={onKeyDown}
-        >
-          <CropView image={image} crop={crop} />
-          {caught.x && (
-            <span
-              data-caught-line="x"
-              className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
-              style={{ background: GUIDE_COLORS.guide }}
-            />
-          )}
-          {caught.y && (
-            <span
-              data-caught-line="y"
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
-              style={{ background: GUIDE_COLORS.guide }}
-            />
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-foreground">
-            <span aria-hidden>Zoom</span>
-            <Slider
-              aria-label="Zoom"
-              minValue={range.min}
-              maxValue={range.max}
-              step={(range.max - range.min) / 1000}
-              value={crop.zoom}
-              onChange={(zoom) => setCrop(zoomCrop(width, height, crop, zoom, cover))}
-              className="min-w-0 flex-1"
-            />
-          </div>
-          <Button
-            variant="outline"
-            isDisabled={filled}
-            title="Füllt den Rahmen, mittig"
-            onPress={() => setCrop(filling)}
-          >
-            Füllen
-          </Button>
-        </div>
-        <section className="flex flex-col gap-2" aria-label="Vorschau">
-          <h3 className="text-xs font-medium text-muted-foreground">Vorschau</h3>
-          <div className="flex items-center gap-4">
-            {preview(<CropView image={image} crop={crop} />)}
-          </div>
-        </section>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onPress={close}>
-            Abbrechen
-          </Button>
-          <Button
-            onPress={() => {
-              returnFocusTo.current?.focus();
-              onApply(crop);
-            }}
-          >
-            <CheckIcon data-icon="inline-start" />
-            Übernehmen
-          </Button>
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+      <div
+        ref={stageRef}
+        role="img"
+        aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
+        tabIndex={0}
+        className="relative mx-auto aspect-square w-full max-w-sm shrink-0 cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
+        style={{ borderRadius: round ? '50%' : '18.75%' }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={letGo}
+        onPointerCancel={letGo}
+        onKeyDown={onKeyDown}
+      >
+        <CropView image={image} crop={crop} />
+        {caught.x && (
+          <span
+            data-caught-line="x"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+            style={{ background: GUIDE_COLORS.guide }}
+          />
+        )}
+        {caught.y && (
+          <span
+            data-caught-line="y"
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+            style={{ background: GUIDE_COLORS.guide }}
+          />
+        )}
       </div>
-    </Sheet>
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-foreground">
+          <span aria-hidden>Zoom</span>
+          <Slider
+            aria-label="Zoom"
+            minValue={range.min}
+            maxValue={range.max}
+            step={(range.max - range.min) / 1000}
+            value={crop.zoom}
+            onChange={(zoom) => setCrop(zoomCrop(width, height, crop, zoom, cover))}
+            className="min-w-0 flex-1"
+          />
+        </div>
+        <Button
+          variant="outline"
+          isDisabled={filled}
+          title="Füllt den Rahmen, mittig"
+          onPress={() => setCrop(filling)}
+        >
+          Füllen
+        </Button>
+      </div>
+      <section className="flex flex-col gap-2" aria-label="Vorschau">
+        <h3 className="text-xs font-medium text-muted-foreground">Vorschau</h3>
+        <div className="flex items-center gap-4">
+          {preview(<CropView image={image} crop={crop} />)}
+        </div>
+      </section>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onPress={onCancel}>
+          Abbrechen
+        </Button>
+        <Button onPress={onApply}>
+          <CheckIcon data-icon="inline-start" />
+          Übernehmen
+        </Button>
+      </div>
+    </div>
   );
 }

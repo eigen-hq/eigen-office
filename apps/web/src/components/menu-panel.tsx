@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useInteractOutside } from 'react-aria/useInteractOutside';
 import { useSearchParams } from 'react-router';
 import { XIcon } from '@phosphor-icons/react';
 import { PanelPresence } from '@/components/motion';
@@ -14,14 +15,17 @@ let closeOpen: (() => void) | null = null;
 
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
- * workspace: a `SidePanel` as a to-do's, so the page beside it stays in use (the user, 2026-12-22;
- * `Sheet` is modal: nothing beside it hovers or can be clicked). ✕ or Esc closes it, not a press
- * beside it. One panel at a time: it takes the place of the one in the address (a to-do, a file's
- * details …) and gives way to the next. In the body: the side bar it is opened from cuts at its sides.
+ * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
+ * user, 2026-12-22; `Sheet` is modal: nothing beside it hovers or can be clicked). ✕ or Esc closes
+ * it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
+ * the address (a to-do, a file's details …) and gives way to the next. In the body: the side bar it
+ * is opened from cuts at its sides.
  */
 export function MenuPanel({
   open,
   onClose,
+  onLeave,
+  returnFocusTo,
   mark,
   title,
   description,
@@ -29,6 +33,13 @@ export function MenuPanel({
 }: {
   open: boolean;
   onClose: () => void;
+  /**
+   * Work in it that leaving it keeps (`CropPanel`): called in place of `onClose` as another panel
+   * takes its place, and by a press beside it – which then closes it too.
+   */
+  onLeave?: () => void;
+  /** Where the focus goes back to, where that is not what had it as the panel opened. */
+  returnFocusTo?: RefObject<HTMLElement | null>;
   /** Before the title: whose it is (a picture, a logo). */
   mark?: ReactNode;
   title: ReactNode;
@@ -50,7 +61,7 @@ export function MenuPanel({
       return after;
     });
   });
-  const giveWay = useEffectEvent(() => onClose());
+  const giveWay = useEffectEvent(() => (onLeave ?? onClose)());
   useEffect(() => {
     if (!open) return;
     closeOpen?.();
@@ -65,14 +76,20 @@ export function MenuPanel({
   // Another one comes into the address while this one is open.
   const beside = SIDE_PANEL_PARAMS.map((each) => params.get(each) ?? '').join(' ');
   const besideChanged = useEffectEvent(() => {
-    if (open && beside.trim()) onClose();
+    if (open && beside.trim()) giveWay();
   });
   useEffect(() => besideChanged(), [beside]);
+
+  useInteractOutside({
+    ref: panel,
+    isDisabled: !open || !onLeave,
+    onInteractOutside: () => onLeave?.(),
+  });
 
   // Closed by hand, the focus goes back to the button – unless it is at work in the page.
   const close = () => {
     const at = document.activeElement;
-    const button = opener.current;
+    const button = returnFocusTo?.current ?? opener.current;
     if (
       (!at || at === document.body || panel.current?.contains(at)) &&
       button instanceof HTMLElement &&

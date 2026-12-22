@@ -1081,8 +1081,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
   the page beside them stays in use): open is the button's own state, not the address – one takes the
   place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
-  ✕, Esc or the button again close it, not a press beside it. shadcn's `Sheet` („X löschen?“, a crop:
-  questions to answer) is modal – nothing beside it hovers – but looks the same (2026-12-22): a card 8px from the window, nothing darkened, at the
+  ✕, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
+  well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
+  ✕, Esc and „Abbrechen“ drop it. shadcn's `Sheet` („X löschen?“: questions to answer) is modal – nothing beside it hovers – but looks the same (2026-12-22): a card 8px from the window, nothing darkened, at the
   right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): each group a card, a line between its 32px rows, no descriptions – a hint row

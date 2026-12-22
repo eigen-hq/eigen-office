@@ -100,8 +100,9 @@ function Logo({
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
   // JPEG stays JPEG where nothing of it is left see-through; anything else becomes PNG.
   const jpeg = useRef(false);
+  // `mutateAsync`: cut and left for another page at once, a refusal is still said.
   const save = (file: File | null) =>
-    logo.mutate(file, { onError: (error) => onNotify(error.message, 'danger') });
+    void logo.mutateAsync(file).catch((error: Error) => onNotify(error.message, 'danger'));
   const fail = (error: unknown) =>
     onNotify(error instanceof Error ? error.message : 'Das ging nicht.', 'danger');
   const cut = async (source: Blob) => {
@@ -161,7 +162,7 @@ function Logo({
       {workspace.logoUrl && (
         <Button
           variant="ghost"
-          isDisabled={logo.isPending}
+          isDisabled={logo.isPending || cutting !== null}
           onPress={() => {
             const url = workspace.logoUrl;
             if (!url) return;
@@ -178,34 +179,38 @@ function Logo({
         </Button>
       )}
       {workspace.logoUrl && (
-        <Button variant="ghost" isPending={removing} onPress={() => save(null)}>
+        <Button
+          variant="ghost"
+          isPending={removing}
+          // While cutting a press beside the panel takes the crop: not both at once.
+          isDisabled={cutting !== null}
+          onPress={() => save(null)}
+        >
           {removing && <Spinner data-icon="inline-start" />}
           Entfernen
         </Button>
       )}
-      {cutting && (
-        <CropPanel
-          title="Logo zuschneiden"
-          image={cutting}
-          returnFocusTo={uploadRef}
-          preview={(picture) => (
-            <>
-              <WorkspaceMark name={workspace.name} size="lg">
-                {picture}
-              </WorkspaceMark>
-              <WorkspaceMark name={workspace.name} size="default">
-                {picture}
-              </WorkspaceMark>
-              <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-                <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
-                <span className="truncate">{workspace.name}</span>
-              </span>
-            </>
-          )}
-          onApply={(crop) => void apply(cutting, crop)}
-          onClose={stopCutting}
-        />
-      )}
+      <CropPanel
+        title="Logo zuschneiden"
+        image={cutting}
+        returnFocusTo={uploadRef}
+        preview={(picture) => (
+          <>
+            <WorkspaceMark name={workspace.name} size="lg">
+              {picture}
+            </WorkspaceMark>
+            <WorkspaceMark name={workspace.name} size="default">
+              {picture}
+            </WorkspaceMark>
+            <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+              <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
+              <span className="truncate">{workspace.name}</span>
+            </span>
+          </>
+        )}
+        onApply={(crop) => cutting && void apply(cutting, crop)}
+        onClose={stopCutting}
+      />
     </div>
   );
 }
