@@ -1,4 +1,3 @@
-import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudNode, useMakeProjectPage } from '@/lib/api';
 import { useCloud } from '../../hooks/useCloud';
 import { PlaceHome, type PlaceChrome } from '../PlaceHome';
@@ -20,7 +19,6 @@ export function ProjectOverview({
   const { workspace } = ui;
   const { project } = inbox;
   const makePage = useMakeProjectPage(workspace.id);
-  const area = ui.home?.areas.find((each) => each.id === project?.areaId);
   // One's own lies in „Notizen“: pages made from it („/Seite“) go beside it.
   const node = useCloudNode(workspace.id, project?.pageId ?? null).data?.node;
   return (
@@ -37,12 +35,8 @@ export function ProjectOverview({
       }
       make={(markdown) => makePage(project!.id, markdown)}
       toolKey={`project:${project?.id ?? ''}`}
-      canWrite={
-        !!project?.canEdit &&
-        (project.areaId
-          ? cloudAccessAtLeast(area?.access ?? null, 'edit')
-          : ui.home?.ownFiles !== false)
-      }
+      // One's own lies among one's own files, which not everyone has.
+      canWrite={!!project?.canEdit && (!!project.areaId || ui.home?.ownFiles !== false)}
       chrome={{ actions: null, ...chrome, rowStart: <TodoViews inbox={inbox} /> }}
     />
   );
