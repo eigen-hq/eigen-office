@@ -37,6 +37,11 @@ export function useMailUploads({
   useEffect(() => {
     latest.current = uploads;
   }, [uploads]);
+  // Up, a file goes to the draft as it is by then – not as it was when the file was picked.
+  const changed = useRef(onChange);
+  useEffect(() => {
+    changed.current = onChange;
+  });
   const inFlight = useRef(new Map<string, AbortController>());
   useEffect(() => {
     const flying = inFlight.current;
@@ -84,7 +89,7 @@ export function useMailUploads({
           settle();
           const next = [...latest.current, upload];
           latest.current = next;
-          onChange(next);
+          changed.current(next);
         },
         (error: unknown) => {
           settle();

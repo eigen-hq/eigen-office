@@ -20,13 +20,20 @@ export function useWriteMailTo() {
     const target = kept?.target?.kind === 'mail-new' ? kept.target : null;
     const others = (target?.to ?? '').split(/[\s,;]+/).filter(Boolean);
     const to = others.includes(address) ? others : [...others, address];
-    setDraft(key, kept?.text ?? '', {
-      kind: 'mail-new',
-      workspaceId: ui.workspace.id,
-      accountId: target?.accountId ?? '',
-      to: to.join(', '),
-      subject: target?.subject ?? '',
-    });
+    setDraft(
+      key,
+      kept?.text ?? '',
+      {
+        accountId: '',
+        subject: '',
+        // One begun: its copies, files, signature and words as they are.
+        ...target,
+        kind: 'mail-new',
+        workspaceId: ui.workspace.id,
+        to: to.join(', '),
+      },
+      kept?.html,
+    );
     void navigate(ui.mailThreadPath(NEW_MAIL));
     return true;
   };

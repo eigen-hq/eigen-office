@@ -1059,13 +1059,21 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
   // Files put on the reply: kept with its draft (on every device), up before it goes.
   const replyKey = draftKeys.mail(threadId);
+  // Still the opened one? Its answers from the server come after it was left too: then only the
+  // draft is told, not the pane – another mail's reply may be open there.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const replyDraft = useDrafts()[replyKey];
   const uploads = (replyDraft?.target?.kind === 'mail' && replyDraft.target.uploads) || [];
   // Its subject in its title, „Re: …“ of the conversation's to start with and typed over there
   // (the user, 2026-12-20); emptied, the server's „Re:“ again.
-  const replySubject =
-    (replyDraft?.target?.kind === 'mail' ? replyDraft.target.subject : undefined) ??
-    reSubject(thread?.subject ?? '');
+  const keptSubject = replyDraft?.target?.kind === 'mail' ? replyDraft.target.subject : undefined;
+  const replySubject = keptSubject ?? reSubject(thread?.subject ?? '');
   // The signature picked for it (`SignatureChoice`), kept with the draft as its subject is;
   // `undefined`, the mailbox's.
   const signatureId =
@@ -1111,7 +1119,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     onChange: (next) => {
       const target = draftFor(replyKey)?.target;
       if (target?.kind === 'mail')
-        setDraft(replyKey, draftFor(replyKey)?.text ?? '', { ...target, uploads: next });
+        setDraft(
+          replyKey,
+          draftFor(replyKey)?.text ?? '',
+          { ...target, uploads: next },
+          draftFor(replyKey)?.html,
+        );
       else if (thread)
         setDraft(replyKey, draftFor(replyKey)?.text ?? '', {
           kind: 'mail',
@@ -1228,38 +1241,32 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Taken back out of the outbox: its words into the field (before what stands there), whom it
   // went to into the fields.
   const restore = (messageId: string) =>
-    takeBack.mutate(
-      { threadId, messageId },
-      {
-        onSuccess: (taken) => {
-          const there = draftFor(conversationId)?.text.trim();
-          const kept = draftFor(conversationId)?.target;
-          setDraft(
-            conversationId,
-            there ? `${taken.text}\n\n${there}` : taken.text,
-            {
-              ...draftTarget,
-              uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
-              // As it went: the signature picked again.
-              signatureId:
-                taken.signatureId === (mailbox?.signatureId ?? null)
-                  ? undefined
-                  : taken.signatureId,
-            },
-            // As written, fonts and colours – where nothing else stands in the field.
-            there ? null : taken.html,
-          );
-          if (!group) {
-            setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
-            if (taken.bcc.length > 0) setRecipientsOpen(true);
-          }
-          setRound((now) => now + 1);
-          setReplying(true);
-          ui.notify('Zurück im Entwurf');
+    // Not `mutate` with its callbacks: they never come once the mail was left, and the words went.
+    void takeBack.mutateAsync({ threadId, messageId }).then((taken) => {
+      const there = draftFor(conversationId)?.text.trim();
+      const kept = draftFor(conversationId)?.target;
+      setDraft(
+        conversationId,
+        there ? `${taken.text}\n\n${there}` : taken.text,
+        {
+          ...draftTarget,
+          uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
+          // As it went: the signature picked again.
+          signatureId:
+            taken.signatureId === (mailbox?.signatureId ?? null) ? undefined : taken.signatureId,
         },
-        onError: fail,
-      },
-    );
+        // As written, fonts and colours – where nothing else stands in the field.
+        there ? null : taken.html,
+      );
+      // Kept with the draft too, so they are there when the mail opens again.
+      if (!group) setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
+      if (here.current) {
+        if (!group && taken.bcc.length > 0) setRecipientsOpen(true);
+        setRound((now) => now + 1);
+        setReplying(true);
+      }
+      ui.notify('Zurück im Entwurf');
+    }, fail);
   // The field, written into at once (its words in sight).
   const focusReply = () =>
     requestAnimationFrame(() => {
@@ -1385,7 +1392,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     const delay = look.delay;
     const sentFiles = uploads;
     // Off the field with the words – back if it does not go.
-    if (sentFiles.length > 0) setDraft(conversationId, '', { ...draftTarget, uploads: [] });
+    if (hasWords({ text: '', target: draftTarget }))
+      setDraft(conversationId, '', {
+        ...draftTarget,
+        uploads: [],
+        subject: undefined,
+        recipients: undefined,
+      });
     const input = group
       ? { text, all: true, delay, uploads: sentFiles }
       : {
@@ -1401,12 +1414,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ...(answered && { answers: answered.id }),
           ...(signatureId !== undefined && { signatureId }),
         };
-    reply.mutate(input, {
-      onSuccess: (message) => {
-        pick();
-        setAnswering(null);
-        setRecipientsOpen(false);
-        setReplying(false);
+    void reply.mutateAsync(input).then(
+      (message) => {
+        if (here.current) {
+          pick();
+          setAnswering(null);
+          setRecipientsOpen(false);
+          setReplying(false);
+        }
         if (message.outbox?.state === 'queued')
           ui.notify(
             `Im Postausgang – geht ${whenItGoes(message.outbox.at, Date.now())} raus`,
@@ -1414,12 +1429,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             { label: 'Rückgängig', run: () => restore(message.id) },
           );
       },
-      onError: (error) => {
-        setDraft(conversationId, text, draftTarget, html);
-        setRound((now) => now + 1);
+      (error: Error) => {
+        // Before what was begun meanwhile (left, opened again).
+        const there = draftFor(conversationId)?.text.trim();
+        setDraft(
+          conversationId,
+          there ? `${text}\n\n${there}` : text,
+          draftTarget,
+          there ? null : html,
+        );
+        if (here.current) setRound((now) => now + 1);
         ui.notify(`Nicht gesendet: ${error.message}`, 'danger');
       },
-    });
+    );
   };
   const title = group ? mailGroupName(thread) : thread.subject;
   // In „Entwürfe“ by the conversation's name, as its title here.
@@ -1429,7 +1451,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     threadId: thread.id,
     name: title,
     uploads,
-    subject: replySubject,
+    // Its own only where they differ (`hasWords`): else an emptied reply would stay a draft.
+    ...(replySubject !== reSubject(thread.subject) && { subject: replySubject }),
+    ...(custom && { recipients: custom }),
     signatureId,
   };
   const several = thread.messages.length > 1;
@@ -1607,7 +1631,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ui.notify('Entwurf gelöscht', 'neutral', {
           label: 'Rückgängig',
           run: () => {
-            if (was) setDraft(replyKey, was.text, was.target);
+            if (was) setDraft(replyKey, was.text, was.target, was.html);
+            setCustom((was?.target?.kind === 'mail' && was.target.recipients) || null);
             setRound((now) => now + 1);
             setReplying(true);
           },

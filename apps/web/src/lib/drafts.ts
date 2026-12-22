@@ -143,7 +143,7 @@ export function setDraft(
   if (kept) schedule(key);
 }
 
-/** Throws a draft away (sent, „Löschen“) – a new mail's address and subject with its words. */
+/** Throws a draft away (sent, „Löschen“) – a mail's address, subject and files with its words. */
 export function dropDraft(key: string): void {
   const target = draftFor(key)?.target;
   setDraft(
@@ -152,7 +152,7 @@ export function dropDraft(key: string): void {
     target?.kind === 'mail-new'
       ? { ...target, to: '', cc: '', bcc: '', subject: '', forward: null, uploads: [] }
       : target?.kind === 'mail'
-        ? { ...target, uploads: [] }
+        ? { ...target, uploads: [], subject: undefined, recipients: undefined }
         : target,
   );
 }

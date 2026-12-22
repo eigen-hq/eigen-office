@@ -359,35 +359,33 @@ export function MailCompose() {
           {
             label: 'Rückgängig',
             run: () =>
-              takeBack.mutate(
-                { threadId, messageId: message.id },
-                {
-                  onSuccess: (taken) => {
-                    // Its files back as files put on it (passed-on ones too).
-                    setDraft(
-                      key,
-                      taken.text,
-                      targetOf(
-                        {
-                          accountId: fields.accountId,
-                          to: joined(taken.to),
-                          cc: joined(taken.cc),
-                          bcc: joined(taken.bcc),
-                          subject: taken.subject,
-                          signatureId:
-                            taken.signatureId === (from?.signatureId ?? null)
-                              ? undefined
-                              : taken.signatureId,
-                        },
-                        null,
-                        taken.uploads,
-                      ),
-                      taken.html,
-                    );
-                    reopen();
-                  },
-                  onError: (error) => ui.notify(error.message, 'danger'),
+              // The form is long closed: a `mutate` of its own would tell it nothing any more.
+              void takeBack.mutateAsync({ threadId, messageId: message.id }).then(
+                (taken) => {
+                  // Its files back as files put on it (passed-on ones too).
+                  setDraft(
+                    key,
+                    taken.text,
+                    targetOf(
+                      {
+                        accountId: fields.accountId,
+                        to: joined(taken.to),
+                        cc: joined(taken.cc),
+                        bcc: joined(taken.bcc),
+                        subject: taken.subject,
+                        signatureId:
+                          taken.signatureId === (from?.signatureId ?? null)
+                            ? undefined
+                            : taken.signatureId,
+                      },
+                      null,
+                      taken.uploads,
+                    ),
+                    taken.html,
+                  );
+                  reopen();
                 },
+                (error: Error) => ui.notify(error.message, 'danger'),
               ),
           },
         );
