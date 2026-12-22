@@ -778,7 +778,7 @@ export function CloudSidebar({
             />
           </div>
         </div>
-        {/* At its foot: one's profile with the date and the workspace (`SideBarFoot`); on narrow
+        {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
         {search && <SideBarFoot onFold={onFold} />}
       </nav>

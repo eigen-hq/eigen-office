@@ -1,29 +1,22 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DateButton, SuiteLogo } from '@/features/cloud';
+import { SuiteLogo } from '@/features/cloud';
 import { Wipe } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import {
-  AccountMenu,
-  OnlineMembers,
-  useActiveWorkspace,
-  WorkspaceMenu,
-} from '@/features/workspaces';
+import { AccountMenu, useActiveWorkspace, WorkspaceMenu } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
-import { Popover } from '@/components/ui/popover';
-import { usePopover } from '@/hooks/use-popover';
 import { CaretDownIcon, CaretUpIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
  * what it held stands in their side bar – the app at its top, the search beside the fold button,
- * at its foot one's profile with the date and the workspace, each a row of its width.
+ * at its foot one's profile, the workspace and the settings.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
@@ -109,91 +102,65 @@ export function SideBarSearchRow({
 }
 
 /**
- * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, the
- * arrow, one's picture (the profile) and the workspace's picture (its menu); folded the arrow alone.
- * Open, the arrow opens the rest over it as rows of the bar – no ground, only a blur: who is
- * online, today (its month over it). Folded, it is no menu (the user, 2026-12-21): the profile,
- * the workspace and the settings stand over the fold button, the arrow folds them away again. No
- * search and no storage here. Going to another page closes it. A meeting coming up shows over it
- * while the bar is open.
+ * The bar's foot: one's picture (the profile), the workspace's picture (its menu) and the settings.
+ * Open, they stand at the right end of the fold button's row – no arrow, no calendar (the user,
+ * 2026-12-22). Folded, the arrow over the fold button shows them as the bar's icons and folds them
+ * away again (the user, 2026-12-21); going to another page does too.
  */
 export function SideBarFoot({
   onFold,
 }: {
-  /** The fold button, under the arrow (the user, 2026-12-21): open and folded in the same place. */
+  /** The fold button, at the very bottom: open and folded in the same place. */
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
-  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover();
-  // A row picked in it (the day, the settings) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
-  useEffect(close, [pathname, close]);
   // Folded: the buttons over the arrow, shown on the page they were opened on.
   const [shownOn, setShownOn] = useState<string | null>(null);
   const shown = folded && shownOn === pathname;
   if (!workspace) return null;
-  const expanded = folded ? shown : open;
-  const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;
-  const label = expanded ? 'Weniger zeigen' : 'Mehr zeigen';
+  const settings = (
+    <Button
+      aria-label="Einstellungen"
+      {...FOOT_ICON}
+      onPress={() => void navigate(routes.preferences())}
+    >
+      <GearSixIcon />
+    </Button>
+  );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – wiping in
-          from the side as the arrow says, as the bar turns to the apps (`Wipe`). */}
-      <Wipe shown={shown} className="flex flex-col gap-1">
-        <AccountMenu row="folded" />
-        <WorkspaceMenu row="foot" footAlign="left" />
-        <Button
-          aria-label="Einstellungen"
-          {...FOOT_ICON}
-          onPress={() => void navigate(routes.preferences())}
-        >
-          <GearSixIcon />
-        </Button>
-      </Wipe>
-      {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
-          picture (the profile) and the workspace's (its menu) together at the right end. */}
-      <div ref={wrapperRef} className="relative flex items-center gap-1">
-        {folded ? (
+      {folded && (
+        <>
+          {/* As the bar's icons, over the arrow – wiping in from the side as the arrow says, as the
+              bar turns to the apps (`Wipe`). */}
+          <Wipe shown={shown} className="flex flex-col gap-1">
+            <AccountMenu row="folded" />
+            <WorkspaceMenu row="foot" footAlign="left" />
+            {settings}
+          </Wipe>
           <Button
-            aria-label={label}
+            aria-label={shown ? 'Weniger zeigen' : 'Mehr zeigen'}
             aria-expanded={shown}
-            variant="ghost"
-            size="icon"
+            {...FOOT_ICON}
             onPress={() => setShownOn(shown ? null : pathname)}
           >
-            {caret}
+            {shown ? <CaretDownIcon /> : <CaretUpIcon />}
           </Button>
-        ) : (
-          <Button aria-label={label} variant="ghost" size="icon" {...triggerProps}>
-            {caret}
-          </Button>
-        )}
+        </>
+      )}
+      <div className="flex items-center gap-1">
+        {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
         {!folded && (
           <span className="ml-auto flex shrink-0 items-center gap-1">
             <AccountMenu row="folded" />
             <WorkspaceMenu row="foot" />
+            {settings}
           </span>
         )}
-        {/* Open: Escape and a press beside it close the rows, the focus goes in (shadcn's popover). */}
-        {!folded && (
-          <Popover {...popoverProps} placement="top start">
-            <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
-              <OnlineMembers />
-            </div>
-            <div className="flex">
-              <DateButton workspaceId={workspace.id} row />
-            </div>
-          </Popover>
-        )}
       </div>
-      {/* The fold button at the very bottom, the arrow over it (the user, 2026-12-21). */}
-      {onFold && (
-        <div className="flex">
-          <SideBarFoldButton folded={folded} onFold={onFold} />
-        </div>
-      )}
     </div>
   );
 }

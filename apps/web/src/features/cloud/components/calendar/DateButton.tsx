@@ -3,12 +3,9 @@ import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
 import { dayFormat, iso, todayNoon } from './days';
 import { useBusyDays } from './useBusyDays';
 import { Button } from '@/components/ui/button';
-import { sideBarRow } from '@/shell/SideBar';
-import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { CalendarBlankIcon } from '@phosphor-icons/react';
 
 const labelFormat = new Intl.DateTimeFormat('de-DE', {
@@ -16,8 +13,6 @@ const labelFormat = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'short',
 });
-
-const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 
 /** „Do., 26. Nov.“ as its weekday („Do., “) and the rest. */
 function labelParts(day: Date): [string, string] {
@@ -44,17 +39,7 @@ function useToday() {
  * Resting the pointer on it shows a small month – a dot where an event is or a to-do is due; a day
  * there opens the calendar on it.
  */
-export function DateButton({
-  workspaceId,
-  row = false,
-}: {
-  workspaceId: string;
-  /**
-   * A side bar's row: as wide as the bar, icon, weekday and date where the rows' stand; its month
-   * opens over it, as wide.
-   */
-  row?: boolean;
-}) {
+export function DateButton({ workspaceId }: { workspaceId: string }) {
   const today = useToday();
   const navigate = useNavigate();
   const [peek, setPeek] = useState(false);
@@ -66,32 +51,19 @@ export function DateButton({
   return (
     // shadcn's hover card: the small month on a rest of the pointer (or the focus).
     <HoverCardTrigger isOpen={peek} onOpenChange={setPeek}>
-      {row ? (
-        <SidebarMenuButton
-          onPress={() => go()}
-          aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
-          className={cn(sideBarRow({ isActive: false }), 'flex-1 tabular-nums')}
-        >
-          <CalendarBlankIcon />
-          {/* With the bar's width: the weekday written out, the date at the right end. */}
-          <span className="truncate">{weekdayFormat.format(today)}</span>
-          <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
-        </SidebarMenuButton>
-      ) : (
-        <Button
-          variant="ghost"
-          onPress={() => go()}
-          aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
-          // On a phone the header has no room for the weekday, on the narrowest none for the date.
-          size="lg"
-          className="tabular-nums"
-        >
-          <CalendarBlankIcon className="min-[360px]:hidden" />
-          <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
-          <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
-        </Button>
-      )}
-      <HoverCard placement={row ? 'top' : 'bottom end'} className="w-auto">
+      <Button
+        variant="ghost"
+        onPress={() => go()}
+        aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
+        // On a phone the header has no room for the weekday, on the narrowest none for the date.
+        size="lg"
+        className="tabular-nums"
+      >
+        <CalendarBlankIcon className="min-[360px]:hidden" />
+        <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
+        <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
+      </Button>
+      <HoverCard placement="bottom end" className="w-auto">
         <Calendar
           key={iso(today)}
           value={null}
