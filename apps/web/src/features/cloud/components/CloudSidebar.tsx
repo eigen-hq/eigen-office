@@ -882,7 +882,7 @@ export function CloudSidebar({
         </div>
         {/* On a page without a column of its own the call stands here, the bar unfolded (the user,
             2026-12-22) – in the free row over the foot (its `pt-8`), level with the column's. */}
-        {head && !folded && <CallPlace name="bar" className="relative z-10 -mb-8" />}
+        {head && !folded && <CallPlace name="bar" className="relative z-10 -mb-8 px-px" />}
         {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
         {head && <SideBarFoot onFold={onFold} />}

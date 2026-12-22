@@ -2889,7 +2889,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   arguments) answer every call in a headless browser, camera on, microphone off, and hang up once
   only they are left. They act by the header `x-dev-person: <user id>`, which `resolveViewer` takes
   only with the dev login, from this machine, never in production or the desktop app. An area's
-  call rings nobody: add them with „Hinzufügen“.
+  call rings nobody: add them with „Hinzufügen“. Their pages take no hot updates (one broke them,
+  they stopped answering): start it anew after changing the call's code.
+- Dev only: the API starts anew at every change, and Vite's proxy left the page's live streams open
+  but dead – no call rang until a reload. `vite.config.ts` cuts them (`proxyRes` closed early).
 - Into another app's window (the user's call 2026-11-25: switching apps in the installed
   web app left the call behind; since 2026-11-29 only desktop apps are one app each): in a desktop app of one app, `windowForApp` opens the other app in a
   window of its own – it sets `opener = null` (an opener makes `CallProvider` skip the
