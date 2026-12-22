@@ -43,15 +43,14 @@
 
 /* The side panels' look (the user, 2026-12-22): clear glass – the
    page under it shows through softly, its pictures still to be made out, its words not to be read – with
-   the plain border and a shadow. The border lies outside, as shadcn's `ring-1`: it moves no row. */
+   a shadow and no border: flush with the window it was a line at one side only – the glass and its
+   shadow make the edge (the user, 2026-12-22). */
 @utility panel-glass {
   background-color: color-mix(in oklab, var(--popover) 50%, transparent);
   backdrop-filter: blur(12px) saturate(1.5);
   /* Its grey words nearer to the ink: they stay readable over a picked row lying under the glass. */
   --muted-foreground: color-mix(in oklab, var(--foreground) 72%, var(--background));
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-2xl);
+  box-shadow: var(--shadow-2xl);
   /* Its cards are lines on the glass, not a ground of their own over it. */
   & [data-slot='card'] {
     background-color: transparent;
