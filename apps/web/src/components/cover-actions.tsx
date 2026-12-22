@@ -32,11 +32,13 @@ export type CoverPick = { preset: string } | { file: File } | null;
 /**
  * „Bild“ for a head's one menu – a mailbox's (Post), an area's (the user, 2026-12-21): one of our
  * banners, one from one's files, or deleted; its items in a menu of their own, and the hidden
- * file picker. `shown`: a picture of its own was picked (then „Bild löschen“).
+ * file picker. `shown`: a picture of its own was picked (then „Bild löschen“). `only`: these
+ * pictures and no other, none from one's files, none deleted – the one worn ticked (the calendar's).
  */
 export function useCoverActions(
   shown: boolean,
   pick: (choice: CoverPick) => void,
+  only?: { banners: readonly { preset: string; label: string }[]; worn: string },
 ): {
   actions: MenuAction[];
   picker: ReactNode;
@@ -52,22 +54,27 @@ export function useCoverActions(
         icon: <ImageIcon />,
         onSelect: () => undefined,
         submenu: [
-          ...COVER_BANNERS.map((banner) => ({
+          ...(only?.banners ?? COVER_BANNERS).map((banner) => ({
             label: banner.label,
             key: banner.preset,
             icon: <BannerPreview preset={banner.preset} />,
+            ...(only && { checked: banner.preset === only.worn }),
             // Going through them by keys or pointer shows each over the head at once (the user,
             // 2026-12-20); leaving them, the picture one has.
             onFocusChange: (focused: boolean) =>
               setPreview((now) => (focused ? banner.preset : now === banner.preset ? null : now)),
             onSelect: () => pick({ preset: banner.preset }),
           })),
-          {
-            label: 'Aus Dateien …',
-            icon: <UploadSimpleIcon />,
-            divider: true,
-            onSelect: () => input.current?.click(),
-          },
+          ...(only
+            ? []
+            : [
+                {
+                  label: 'Aus Dateien …',
+                  icon: <UploadSimpleIcon />,
+                  divider: true,
+                  onSelect: () => input.current?.click(),
+                },
+              ]),
           ...(shown
             ? [
                 {

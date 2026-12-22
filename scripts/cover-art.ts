@@ -300,6 +300,20 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '78304a 8d3f5b f5c94f 74c6be 2f9894 1c686a 0b111a ee5f52 f7ecdf 130b0f',
     ),
   },
+  jahresplan: {
+    seed: 51,
+    colors: pair(
+      'c6cdd8 d8dde5 e9b949 aeb8c6 7f90a8 3d5575 1f2d42 e2513f fbfbf9 f5f6f8',
+      '232b36 2e3744 e3b24a 46546a 6f84a3 a9bcd6 0d131b ea5b48 eef1f4 0b0e12',
+    ),
+  },
+  jahreszeiten: {
+    seed: 52,
+    colors: pair(
+      '8fbfe4 e6eef0 fff0c0 a9c3cf 7fa06a 5b7f48 4a3a34 e8742c ffffff f4f5f1',
+      '16294a 5b6f8e ffe0a0 3b5268 3c5638 2b4030 17120f e8742c e9eef4 0b0f12',
+    ),
+  },
   luftpost: {
     seed: 48,
     colors: pair(
@@ -614,6 +628,159 @@ export function drawArt({
         disc(x, y, r * 0.2);
       }
     }
+  }
+
+  if (style === 'jahreszeiten') {
+    // The year from January to December, in oil: a tree for each month in one long meadow.
+    const twelve = (list: string) =>
+      list.split(' ').map((c) => {
+        const day = rgb(`#${c}`);
+        return dark ? mix(light(day, 0.62), top, 0.16) : day;
+      });
+    const crowns = twelve(
+      'e4ecf4 cdd9e2 bccb86 f6b3cd f3c9dc 7cb84e 4f9a45 6f9c3c dfb03a ea7a2c bb452f e9f0f7',
+    );
+    const grounds = twelve(
+      'f0f5fa dfe8ee b9c98c 9dcc6e 8ac45c 93c255 e4ca5c e2b84c c7a94e bb8442 98795a edf2f8',
+    );
+    /** A colour of the year at `x`, one month running into the next. */
+    const at = (list: C[], x: number) => {
+      const m = clamp((x / W) * 12 - 0.5, 0, 11);
+      const i = Math.min(10, Math.floor(m));
+      return mix(list[i]!, list[i + 1]!, step(0.2, 0.8, m - i));
+    };
+    const meadow = Float32Array.from(
+      { length: W },
+      (_, x) => 196 + Math.sin(x / 330) * 9 + (fbm(x / 420, 4, 2) - 0.5) * 26,
+    );
+    pixels((x, y) => {
+      const m = meadow[x]!;
+      if (y >= m) {
+        const g = at(grounds, x + (fbm(x / 90, y / 30, 3) - 0.5) * 260);
+        return light(g, 1.04 - ((y - m) / H) * 0.35 + (fbm(x / 70, y / 16, 3) - 0.5) * 0.34);
+      }
+      const hill = m - 14 - fbm(x / 240 + 6, 2, 4) * 58;
+      if (y > hill) return mix(mix(far, at(grounds, x), 0.42), low, (y - hill) / 130);
+      const cloud = step(0.52, 0.72, fbm(x / 330 + 3, y / 80, 5));
+      return mix(mix(top, low, step(0, 200, y)), pale, cloud * (dark ? 0.22 : 0.75));
+    });
+    const trees = Array.from({ length: 12 }, (_, i) => {
+      // The first beside the page's name at the head's left.
+      const x = 430 + i * ((W - 790) / 11) + between(-22, 22);
+      return { i, x, foot: meadow[Math.round(x)]! + 12, r: between(43, 51) };
+    });
+    ctx.lineCap = 'round';
+    /** Each tree's boughs: which way, how long, how thick. */
+    const boughs = trees.map(() =>
+      Array.from({ length: 11 }, (_, k) => ({
+        a: -Math.PI / 2 + (k / 10 - 0.5) * 2.9 + between(-0.1, 0.1),
+        long: between(0.7, 1.05),
+        wide: between(3, 5),
+      })),
+    );
+    const wood = (x: number, foot: number, r: number, list: (typeof boughs)[number]) => {
+      const cy = foot - r * 2.02;
+      ctx.fillStyle = css(deep);
+      ctx.beginPath();
+      ctx.moveTo(x - 9, foot + 2);
+      ctx.quadraticCurveTo(x - 4, foot - r * 0.5, x - 4, cy + r * 0.4);
+      ctx.lineTo(x + 4, cy + r * 0.4);
+      ctx.quadraticCurveTo(x + 4, foot - r * 0.5, x + 10, foot + 2);
+      ctx.fill();
+      ctx.strokeStyle = css(deep);
+      for (const { a, long, wide } of list) {
+        const tip: [number, number] = [x + Math.cos(a) * long * r, cy + Math.sin(a) * long * r];
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.moveTo(x, cy + r * 0.55);
+        ctx.quadraticCurveTo(x + Math.cos(a) * long * r * 0.45, cy + r * 0.12, ...tip);
+        ctx.stroke();
+        ctx.lineWidth = wide * 0.5;
+        ctx.beginPath();
+        ctx.moveTo((x + tip[0]) / 2, (cy + r * 0.2 + tip[1]) / 2);
+        ctx.lineTo(tip[0] + Math.cos(a + 1.2) * r * 0.26, tip[1] + Math.sin(a + 1.2) * r * 0.2);
+        ctx.stroke();
+      }
+    };
+    /** A crown in heaps, no ball: where they stand (in its radius), how large. */
+    const heaps = trees.map(() => [
+      [between(-0.12, 0.12), between(-0.42, -0.28), 0.66],
+      [between(-0.62, -0.48), between(-0.02, 0.2), 0.58],
+      [between(0.46, 0.62), between(-0.06, 0.18), 0.6],
+      [between(-0.12, 0.12), between(0.1, 0.24), 0.62],
+    ]);
+    for (const { i, x, foot, r } of trees) {
+      // Its shadow on the grass or the snow.
+      ctx.fillStyle = css(light(grounds[i]!, 0.72), 0.7);
+      ctx.beginPath();
+      ctx.ellipse(x + 16, foot + 3, r * 1.15, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // In leaf, its boughs stay inside the crown.
+      const bare = i < 2 || i > 10;
+      wood(
+        x,
+        foot,
+        r,
+        boughs[i]!.map((bough) => (bare ? bough : { ...bough, long: bough.long * 0.55 })),
+      );
+      const cy = foot - r * 2.02;
+      // Bare in winter, thin at its ends, thick from April to October.
+      const leaves = [0, 0, 70, 230, 240, 260, 260, 250, 230, 200, 90, 0][i]!;
+      for (let k = 0; k < leaves; k++) {
+        const heap = pick(heaps[i]!);
+        const a = rand() * Math.PI * 2;
+        const d = Math.sqrt(rand()) * heap[2]!;
+        const lit = -Math.sin(a) * (d / heap[2]!) - 0.2 * heap[1]!;
+        ctx.fillStyle = css(light(crowns[i]!, 0.9 + lit * 0.2 + between(-0.08, 0.08)));
+        disc(
+          x + (heap[0]! + Math.cos(a) * d) * r * 1.12,
+          cy + (heap[1]! + Math.sin(a) * d) * r * 0.94,
+          between(5, 10),
+        );
+      }
+    }
+    oil(
+      (x, y) => {
+        const near12 = trees[clamp(Math.floor((x / W) * 12), 0, 11)]!;
+        const dx = x - near12.x;
+        const dy = y - (near12.foot - near12.r * 2.02);
+        if (Math.hypot(dx, dy) < near12.r * 1.2)
+          return Math.atan2(dy, dx) + Math.PI / 2 + (fbm(x / 26, y / 26, 2) - 0.5) * 5;
+        return y < meadow[clamp(Math.floor(x), 0, W - 1)]!
+          ? (fbm(x / 260, y / 150, 2) - 0.5) * 2
+          : (fbm(x / 200, y / 90, 2) - 0.5) * 1.1;
+      },
+      [13, 7, 3.4],
+      20,
+      5,
+    );
+    // The bare ones clear again, snow along their boughs.
+    for (const { i, x, foot, r } of trees) {
+      if (i > 1 && i < 11) continue;
+      wood(x, foot, r, boughs[i]!);
+      const cy = foot - r * 2.02;
+      for (const { a, long } of boughs[i]!)
+        for (let k = 0; k < 7; k++) {
+          const t = between(0.5, 1.02) * long * r;
+          ctx.fillStyle = css(crowns[i]!);
+          disc(x + Math.cos(a) * t, cy + Math.sin(a) * t - 3, between(2.4, 5.4));
+        }
+    }
+    // What each month lets fall: snow, blossom, leaves – and what stands in its meadow.
+    for (const { i, x, foot, r } of trees) {
+      const snow = i === 0 || i === 1 || i === 11;
+      const falls = snow ? 95 : i === 3 || i === 4 ? 46 : i > 7 ? 52 : 0;
+      for (let k = 0; k < falls; k++) {
+        ctx.fillStyle = css(snow ? pale : light(crowns[i]!, between(0.86, 1.14)), 0.95);
+        disc(x + between(-150, 150), between(snow ? 20 : foot - r, foot + 34), between(1.8, 3.8));
+      }
+      if (i > 3 && i < 8)
+        for (let k = 0; k < 60; k++) {
+          ctx.fillStyle = css([accent, sun, pale][k % 3]!, 0.95);
+          disc(x + between(-150, 150), foot + between(4, 60), between(2, 4));
+        }
+    }
+    grain = 5;
   }
 
   if (style === 'seerosen') {
@@ -1605,6 +1772,7 @@ export function drawArt({
     luftpost: [0.77, 158],
     flieger: [0.98, 142],
     telefon: [0.9, 140],
+    jahresplan: [0.98, 146],
   };
   const path = (d: string) => new Path2D(d);
   const fill = (p: Path2D, c: C, alpha = 1) => {
@@ -3136,6 +3304,59 @@ export function drawArt({
       const p = new Path2D();
       p.arc(544, 26, r0, -0.35, 1.05);
       line(p, pale, 6, 0.95 - k * 0.2);
+    }
+  };
+
+  posters.jahresplan = () => {
+    // The calendar, plainly: a whole year of days, a block for each month, Monday to Sunday down.
+    // What is over is filled, today is red, what comes is still white – with a few things planned.
+    const pitch = 18;
+    const size = 13.5;
+    const gap = 15;
+    const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const first = 3; // 2026 begins on a Thursday.
+    const today = 188;
+    const planned = new Map<number, C>();
+    for (const [from, long, c] of [
+      [201, 3, sun],
+      [223, 12, near],
+      [257, 2, accent],
+      [280, 5, sun],
+      [306, 1, accent],
+      [320, 3, near],
+      [357, 9, sun],
+    ] as const)
+      for (let d = from; d < from + long; d++) planned.set(d, c);
+    const starts: number[] = [];
+    let wide = 0;
+    let weekday = first;
+    for (const days of months) {
+      starts.push(wide);
+      wide += Math.ceil((weekday + days) / 7) * pitch + gap;
+      weekday = (weekday + days) % 7;
+    }
+    const x0 = -(wide - gap - (pitch - size)) / 2;
+    let day = 0;
+    weekday = first;
+    for (const [m, days] of months.entries()) {
+      const lead = weekday;
+      for (let d = 0; d < days; d++, day++) {
+        const row = (lead + d) % 7;
+        const x = x0 + starts[m]! + Math.floor((lead + d) / 7) * pitch;
+        const y = -62 + row * pitch;
+        const free = row > 4;
+        if (day === today) {
+          fill(oval(x + size / 2, y + size / 2, 14), pale);
+          fill(oval(x + size / 2, y + size / 2, 10.5), accent);
+          continue;
+        }
+        const cell = box(x, y, size, size, 3.4);
+        const c = planned.get(day);
+        if (day < today) fill(cell, free ? mid : near, free ? 0.62 : 0.92 + rand() * 0.08);
+        else if (c) fill(cell, c);
+        else fill(cell, pale, free ? 0.42 : 0.92);
+      }
+      weekday = (lead + days) % 7;
     }
   };
 
