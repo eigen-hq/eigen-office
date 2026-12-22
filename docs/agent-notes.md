@@ -3544,10 +3544,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 - A tab's HTML full screen (`enter-html-full-screen`) gives its view the whole window and hides
   the bar – a `WebContentsView` keeps its bounds otherwise.
 - Theme: Slider opens in the app's last choice (`userData/theme.json`, read off `slider.theme`),
-  else the system's (`nativeTheme`); splash and tab bar get it as `?theme=`. The start screen plays
-  the web app's logo animations: `scripts/logo-css.mjs` (run by the stage) copies them, the easing
-  curves and logo colours out of `apps/web/src/styles/index.css` into `generated/` – rename its
-  markers there and the script fails loudly.
+  else the system's (`nativeTheme`); splash and tab bar get it as `?theme=`.
 - e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
   of the real `~/Library/Application Support/Eigen Office`. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
