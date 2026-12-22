@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { AreaColorPicker } from '../AreaColorPicker';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf, TODOS } from './entries';
-import { useCalendarPlace } from './useCalendarPlace';
+import { useCloud } from '../../hooks/useCloud';
 import { WORKSPACE_SOURCE } from './sources';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -121,7 +121,7 @@ const flat = (nodes: readonly Node[]): Calendar[] =>
  * to-dos (`todos`).
  */
 export function useCalendarGroups(calendars: readonly Calendar[], source: string | null = null) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const areas = ui.home?.areas ?? [];
   const areaIndex = (areaId: string) => areas.findIndex((area) => area.id === areaId);
   const areaParent = (areaId: string) => areas.find((area) => area.id === areaId)?.parentId ?? null;
@@ -150,7 +150,7 @@ export function useCalendarGroups(calendars: readonly Calendar[], source: string
 }
 
 /**
- * The workspace's calendars and one's own, under „Einstellungen“ › „Kalender“, and the to-dos – each
+ * The workspace's calendars and one's own, under Post's „Einstellungen“ › „Kalender“, and the to-dos – each
  * shown or hidden with its box (as in the page's filter), one under the other (none under another:
  * the user, 2026-11-26). A new one is typed in place: an area's by the area's „+“, one's own by
  * „Meine Kalender“'s. A calendar's „…“ or a right click on it renames it in place, colours it (not
@@ -166,7 +166,7 @@ export function CalendarList({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const { shared, mine } = useCalendarGroups(calendars);
   return (
     <section aria-label="Kalender" className="flex flex-col gap-10">
@@ -199,7 +199,7 @@ function MineGroup({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const create = useCreateCalendar(ui.workspace.id);
   const [adding, setAdding] = useState(false);
   const own = nodes.find((node) => !node.calendar.parentId)?.calendar;
@@ -244,11 +244,11 @@ function MineGroup({
 
 /**
  * An account's calendars where the account is kept, in Post's „Postfächer“ (the user, 2026-12-22):
- * its calendars with their boxes and menus, as the others under „Einstellungen“, „Neuer Kalender“
+ * its calendars with their boxes and menus, as the others in the tab „Kalender“, „Neuer Kalender“
  * typed in place where its provider lets one; its calendars off, „Verbinden“ brings them back.
  */
 export function AccountCalendars({ accountId, off }: { accountId: string; off: boolean }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const calendars = useCalendars(ui.workspace.id).data;
   const connect = useAddAccountCalendars(ui.workspace.id);
   const create = useCreateCalendar(ui.workspace.id);
@@ -401,7 +401,7 @@ function Row({
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const create = useCreateCalendar(ui.workspace.id);
   const update = useUpdateCalendar(ui.workspace.id);
   const remove = useDeleteCalendar(ui.workspace.id);

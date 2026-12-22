@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router';
 import { ALL_MAILBOXES } from '@slider/shared';
 import {
+  CalendarBlankIcon,
   EnvelopeSimpleIcon,
   GearSixIcon,
   LightningIcon,
@@ -22,16 +23,18 @@ import {
 import { SegmentedControl } from '@/components/segmented-control';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
+import { CalendarSettings } from './components/calendar/CalendarSettings';
 import { useCloud } from './hooks/useCloud';
 
 /** The tab in its address (`?tab=signaturen`): „Postfächer“ without. */
 const TAB_PARAM = 'tab';
-type Tab = 'postfaecher' | 'signaturen' | 'automatisch';
-const TABS: readonly Tab[] = ['postfaecher', 'signaturen', 'automatisch'];
+type Tab = 'postfaecher' | 'kalender' | 'signaturen' | 'automatisch';
+const TABS: readonly Tab[] = ['postfaecher', 'kalender', 'signaturen', 'automatisch'];
 
 /**
  * Post's „Einstellungen“ (the user, 2026-12-20), as Post looks – its picture over the head, its
- * tabs under it: „Postfächer“ and „Signaturen“, each its rows, one opened in the right half.
+ * tabs under it, each its rows, one opened in the right half. „Kalender“ among them: the calendars'
+ * settings stand only here (the user, 2026-12-22).
  */
 export function Component() {
   const ui = useCloud();
@@ -85,6 +88,7 @@ export function Component() {
             onChange={go}
             segments={[
               { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
+              { value: 'kalender', label: 'Kalender', icon: CalendarBlankIcon },
               { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
               { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
             ]}
@@ -117,7 +121,7 @@ export function Component() {
             ) : tab === 'automatisch' ? (
               <NewAutoRuleButton accountId={view.account?.id} />
             ) : (
-              <NewMailboxButton />
+              tab === 'postfaecher' && <NewMailboxButton />
             )}
           </div>
         </div>
@@ -127,7 +131,9 @@ export function Component() {
       fill
     >
       {() =>
-        tab === 'signaturen' ? (
+        tab === 'kalender' ? (
+          <CalendarSettings />
+        ) : tab === 'signaturen' ? (
           <MailSignatures />
         ) : tab === 'automatisch' ? (
           <MailAutoRules accountId={view.all ? undefined : view.account?.id} />

@@ -14,7 +14,7 @@ import { colorOf, TODOS } from './entries';
 /**
  * „Filter“ as Aufgaben's and Post's (`TodoFilter`): the calendars shown, each with its colour, and
  * the to-dos. Some hidden, the icon stands on its ground – which ones, its tooltip says. Made,
- * renamed, coloured and deleted they are under „Einstellungen“ (`CalendarList`).
+ * renamed, coloured and deleted they are in Post's „Einstellungen“ (`CalendarList`).
  */
 export function CalendarFilter({
   calendars,

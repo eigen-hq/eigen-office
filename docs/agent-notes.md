@@ -643,6 +643,10 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   „Vergrößern“ – a chat never fills the page (`useAreaWide`).
 - Sender's old addresses (`/nachrichten/kanal/:id`, `/agent/:id`, each `/anruf/:callId` – push
   notifications, the desktop app) lead on through `features/sender/OldAddress.tsx`.
+- Each place of the bar opens where one was last in it – chat, area with its tab, mailbox, folder,
+  note (the user, 2026-12-22): `useLastPages.ts`, per place, workspace and app in localStorage
+  (`slider.cloud.lastPages`), without the panel beside the page. The place one is on leads to its
+  start. A page's tab or filter is kept only if it stands in the address.
 - On top of Cloud only: the unread count before the tab's title and the desktop app's menu
   (`SenderChrome`).
 - Motion and hover in both: only the catalog's named classes (`motion-panel`, `motion-give`,
@@ -2647,9 +2651,9 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   event beside, a phone), on the right the days shown (a click: the small month, dots where
   something is), „Heute“, ‹ ›, and `CalendarFilter` – which calendars/„Aufgaben“ show, per browser
   (`slider.calendar.hidden:<ws>`), then „Neuer Termin“ (the day open beside, else the one one is on). The gear at the top right is a
-  menu (2026-12-22): „Einstellungen“ (→ `/einstellungen#kalender`), on a mailbox's calendars
-  „Postfach verwalten“ instead, on „Alle“ also „Bild“ – one of three (`CALENDAR_COVERS`), kept per
-  browser (`slider.calendar.cover`). Gone since
+  menu (2026-12-22): on „Alle“ „Bild“ – one of three (`CALENDAR_COVERS`), kept per
+  browser (`slider.calendar.cover`) –, on a mailbox's calendars „Postfach verwalten“, on the
+  workspace's none; no way to the calendars' settings there (the user: „den Link soll es gar nicht geben“). Gone since
   2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right
   (`CalendarAside`, `AsideAgent`); its `POST /workspaces/:id/calendar-overview`
   (`services/calendar/overview.ts`) still stands, no page asks it. An event opens in the side panel (`?termin=<id>`, `neu` with
@@ -2736,11 +2740,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   logos); `GET /workspaces/:id/calendar-connections` lists it; renamed by
   `PATCH /mail/accounts/:id` with `label` alone. `GET /me/mail-accounts` lists every workspace's
   rows with their uses for „Verknüpfte Konten“.
-- The calendar's settings (the user, 2026-12-22: „in die allgemeinen settings“, a mailbox's „in
-  Postfach einstellungen“; before a page of its own, `/dateien/kalender/konten`, which leads there):
-  `/einstellungen` › „Kalender“ (`CalendarPreferences`, also in the side panel) has the areas'
-  calendars, one's own, „Aufgaben“ (`CalendarList`) and „Kalender abonnieren“. It stands outside
-  `CloudProvider`, so these parts take `useCalendarPlace()`, never `useCloud()`. A mailbox's
+- The calendar's settings stand only in Post's „Einstellungen“ (the user, 2026-12-22), not in the
+  general ones: its tab „Kalender“ (`/mail/postfaecher?tab=kalender`, `CalendarSettings`; the
+  calendar's own page of before, `/dateien/kalender/konten`, leads there) has the areas'
+  calendars, one's own, „Aufgaben“ (`CalendarList`) and „Kalender abonnieren“. A mailbox's
   calendars are at the mailbox: Post › Einstellungen › Postfächer › its details, row „Kalender“
   (`AccountCalendars`: boxes, „…“, „Neuer Kalender“, „Verbinden“ when off), „Kalender entfernen“ in
   its menu. Calendars without their mailbox (`calendar_only`) stand dimmed under the mailboxes,

@@ -5,7 +5,6 @@ export { plainEventCalendar } from './lib/event-calendar';
 export { ColumnSearch } from './components/ColumnSearch';
 export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
-export { CalendarPreferences } from './components/calendar/CalendarPreferences';
 /** A mailbox's calendars, kept at the mailbox (Post's „Einstellungen“). */
 export { AccountCalendars } from './components/calendar/CalendarList';
 export { ConnectionNameInput, RemoveCalendarsDialog } from './components/calendar/CalendarAccounts';

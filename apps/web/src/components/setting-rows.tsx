@@ -8,7 +8,6 @@ import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   BellIcon,
-  CalendarBlankIcon,
   CaretRightIcon,
   ChartBarIcon,
   DotsSixIcon,
@@ -49,7 +48,6 @@ export const SETTING_ICONS = {
   benachrichtigungen: BellIcon,
   apps: DotsSixIcon,
   dateien: FoldersIcon,
-  kalender: CalendarBlankIcon,
   mail: MailboxIcon,
   version: InfoIcon,
   // „Konto & Anmeldung“
@@ -195,22 +193,6 @@ export function SettingRow({
       {children}
     </Field>
   );
-}
-
-/**
- * What is no single row (a list): searched, it shows whole where `words` or its group's name match.
- */
-export function SettingPart({
-  words,
-  children,
-}: {
-  words: readonly string[];
-  children: ReactNode;
-}) {
-  const search = useSettingSearch();
-  const group = use(SettingGroupContext);
-  if (![...words, group].some((text) => searchFold(text).includes(search))) return null;
-  return <div data-setting-row="">{children}</div>;
 }
 
 /** What a row says instead of offering a choice: a number, a name one may not change. */

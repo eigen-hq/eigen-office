@@ -1,5 +1,5 @@
 import { useAccount } from '@/features/auth';
-import { CalendarPreferences, FilesPreferences } from '@/features/cloud';
+import { FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
@@ -50,7 +50,6 @@ export function PreferenceRows() {
       <NotifyPreferences />
       <AppsSection />
       <FilesPreferences onNotify={showToast} />
-      <CalendarPreferences />
       <MailPreferences />
       <SettingGroup id="version" title="Version">
         <SettingRow

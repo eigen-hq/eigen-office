@@ -35,7 +35,7 @@ import { useSourceCover } from './components/calendar/useSourceCover';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
-import { ActionMenu } from '@/components/action-menu';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
 import { GearSixIcon, MailboxIcon } from '@phosphor-icons/react';
@@ -187,6 +187,16 @@ export function Component() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+  const menu: MenuAction[] =
+    source && source !== WORKSPACE_SOURCE
+      ? [
+          {
+            label: 'Postfach verwalten',
+            icon: <MailboxIcon />,
+            onSelect: () => void leave(routes.cloudMailAccounts(workspaceId, source)),
+          },
+        ]
+      : coverActions;
   const canPut = (calendars.data ?? []).some((each) => each.canEdit);
   return (
     <CloudPage
@@ -194,29 +204,12 @@ export function Component() {
       title={<CalendarSourceTabs calendars={calendars.data} source={source} />}
       cover={cover}
       crumbs={[{ label: 'Kalender' }]}
-      // One menu, as Post's: the calendars under „Einstellungen“, a mailbox's at the mailbox (the
-      // user, 2026-12-22), the picture over the head.
+      // On a mailbox's calendars the way to it, on „Alle“ the picture over the head. No way to the
+      // calendars' settings: they are Post's „Einstellungen“ (the user, 2026-12-22).
       actions={
-        <ActionMenu
-          label="Einstellungen"
-          triggerIcon={GearSixIcon}
-          actions={[
-            source && source !== WORKSPACE_SOURCE
-              ? {
-                  label: 'Postfach verwalten',
-                  icon: <MailboxIcon />,
-                  onSelect: () => void leave(routes.cloudMailAccounts(workspaceId, source)),
-                }
-              : {
-                  label: 'Einstellungen',
-                  icon: <GearSixIcon />,
-                  onSelect: () => void leave(routes.calendarPreferences()),
-                },
-            ...coverActions.map((action, index) =>
-              index === 0 ? { ...action, divider: true } : action,
-            ),
-          ]}
-        />
+        menu.length > 0 && (
+          <ActionMenu label="Einstellungen" triggerIcon={GearSixIcon} actions={menu} />
+        )
       }
       toolbar={
         <CalendarToolbar

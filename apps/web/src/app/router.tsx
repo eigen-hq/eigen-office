@@ -53,8 +53,8 @@ const cloudPages: RouteObject[] = [
   { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
   { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },
   { path: 'kalender', lazy: () => import('@/features/cloud/CalendarPage') },
-  // The calendar's own „Einstellungen“ until 2026-12-22.
-  { path: 'kalender/konten', element: <Navigate to="/einstellungen#kalender" replace /> },
+  // The calendar's own „Einstellungen“ until 2026-12-22: a tab of Post's now.
+  { path: 'kalender/konten', element: <Navigate to="../mail/postfaecher?tab=kalender" replace /> },
   {
     // The list – wide, with the open mail beside it (`MailBody`).
     path: 'mail',

@@ -9,7 +9,7 @@ import {
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { TrashIcon } from '@phosphor-icons/react';
-import { useCalendarPlace } from './useCalendarPlace';
+import { useCloud } from '../../hooks/useCloud';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -83,7 +83,7 @@ export function ConnectionNameInput({
   account: { id: string; address: string; label: string | null };
   onDone: () => void;
 }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const rename = useRenameCalendarConnection(ui.workspace.id);
   const [name, setName] = useState(account.label || account.address);
   const ref = useRef<HTMLInputElement>(null);
@@ -143,7 +143,7 @@ export function RemoveCalendarsDialog({
   account: { id: string; address: string; connection: boolean };
   onClose: () => void;
 }) {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const remove = useRemoveAccountCalendars(ui.workspace.id);
   return (
     <ConfirmDialog

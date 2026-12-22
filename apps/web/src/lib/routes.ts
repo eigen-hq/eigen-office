@@ -27,8 +27,6 @@ export const routes = {
   account: () => '/konto',
   /** "Einstellungen": your colour and the like – kept apart from the account. */
   preferences: () => '/einstellungen',
-  /** Its group „Kalender“: the calendars, all but the mailboxes'. */
-  calendarPreferences: () => '/einstellungen#kalender',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useCalendarPlace } from './useCalendarPlace';
+import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
@@ -11,13 +11,13 @@ import { ArrowClockwiseIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react';
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
 /**
- * „Kalender abonnieren“ under „Einstellungen“ › „Kalender“: one's private calendar and one's areas'
+ * „Kalender abonnieren“ under Post's „Einstellungen“ › „Kalender“: one's private calendar and one's areas'
  * as one calendar in Apple's or Google's – added once (iCloud carries it to every device), there only to look at.
  * „Abonnieren“ hands it to the calendar app of this device; the link goes into others („Per URL“).
  * A new link ends the old one.
  */
 export function CalendarFeed() {
-  const ui = useCalendarPlace();
+  const ui = useCloud();
   const feed = useCalendarFeed(ui.workspace.id).data;
   const renew = useRenewCalendarFeed(ui.workspace.id);
   const { state, copy } = useCopyToClipboard();
