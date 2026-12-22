@@ -63,6 +63,8 @@ for (const person of DEMO_PEOPLE) {
     .returning();
   joined += added.length;
 }
-console.info(`„${workspace.name}“: ${joined} people joined, ${DEMO_PEOPLE.length - joined} were there.`);
+console.info(
+  `„${workspace.name}“: ${joined} people joined, ${DEMO_PEOPLE.length - joined} were there.`,
+);
 await database.close?.();
 process.exit(0);

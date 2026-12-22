@@ -204,7 +204,13 @@ const normalized = (angle: number) => {
 };
 
 /** An ellipse segment from parameter `s` to `e`, always clockwise (increasing) – a point when equal. */
-function segment(c: Point, rx: number, ry: number, s: number, e: number): { start: Point; steps: Step[] } {
+function segment(
+  c: Point,
+  rx: number,
+  ry: number,
+  s: number,
+  e: number,
+): { start: Point; steps: Step[] } {
   const from = normalized(s);
   const to = normalized(e);
   const start: Point = [c[0] + rx * Math.cos(from), c[1] + ry * Math.sin(from)];
@@ -259,7 +265,11 @@ interface ShapeContext {
 
 const viewNumbers = (text: string | undefined): number[] | null => {
   if (text === undefined) return null;
-  const parts = text.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+  const parts = text
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number);
   return parts.every(Number.isFinite) ? parts : null;
 };
 
@@ -431,7 +441,7 @@ function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
       else if (!same(endOf(current), arc.start)) current.steps.push({ line: arc.start });
       current.steps.push(...arc.steps);
     };
-    for (; segmentIndex < segments.length; ) {
+    for (; segmentIndex < segments.length;) {
       const { command, count } = segments[segmentIndex++] as Segment;
       switch (command) {
         case 'F':
@@ -526,7 +536,10 @@ function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
               continue;
             }
             if (presetU) {
-              append({ start: [centre[0] + rx, centre[1]], steps: arcSteps(centre, rx, ry, 0, TAU) });
+              append({
+                start: [centre[0] + rx, centre[1]],
+                steps: arcSteps(centre, rx, ry, 0, TAU),
+              });
               continue;
             }
             if (Math.abs(Math.abs(endAngle - startAngle) - 360) < 1e-15) {
@@ -538,7 +551,13 @@ function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
               continue;
             }
             append(
-              segment(centre, rx, ry, circleAngle(wr, hr, startAngle), circleAngle(wr, hr, endAngle)),
+              segment(
+                centre,
+                rx,
+                ry,
+                circleAngle(wr, hr, startAngle),
+                circleAngle(wr, hr, endAngle),
+              ),
             );
           }
           break;
@@ -607,7 +626,8 @@ function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
               const add = (s: number, e: number) => {
                 const piece = segment(c, wr, hr, circleAngle(wr, hr, s), circleAngle(wr, hr, e));
                 if (!begin) begin = piece.start;
-                else if (!same(endOfSteps(begin, steps), piece.start)) steps.push({ line: piece.start });
+                else if (!same(endOfSteps(begin, steps), piece.start))
+                  steps.push({ line: piece.start });
                 steps.push(...piece.steps);
               };
               if (swing >= 360 || swing <= -360) {

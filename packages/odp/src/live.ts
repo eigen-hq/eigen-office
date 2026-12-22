@@ -162,7 +162,10 @@ function positionOf(value: string): Letters['position'] | null {
   const shift = at === 'super' ? 0.33 : at === 'sub' ? -0.33 : Number.parseFloat(at) / 100;
   const scale = Number.parseFloat(size) / 100;
   if (!Number.isFinite(shift) || !Number.isFinite(scale)) return null;
-  const position = { shift: Math.max(-1, Math.min(1, shift)), scale: Math.max(0, Math.min(1, scale)) };
+  const position = {
+    shift: Math.max(-1, Math.min(1, shift)),
+    scale: Math.max(0, Math.min(1, scale)),
+  };
   return position.shift === 0 && position.scale === 1 ? null : position;
 }
 

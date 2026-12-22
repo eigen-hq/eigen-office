@@ -196,11 +196,7 @@ export function DestinationDialog({
             className="h-72"
           >
             {(row) => (
-              <ListBoxItem
-                id={row.id}
-                textValue={row.label}
-                className="shrink-0"
-              >
+              <ListBoxItem id={row.id} textValue={row.label} className="shrink-0">
                 {row.icon}
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 {row.into && <CaretRightIcon className="text-muted-foreground" />}

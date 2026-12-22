@@ -142,7 +142,13 @@ const rootsOf = (ctx: CloudCtx, shared: boolean): CloudDriveRoot[] => [
   ...(looksOnly(ctx.role)
     ? []
     : [
-        { id: 'mine', kind: 'mine' as const, parentId: null, name: ownPlaceName(ctx), canEdit: true },
+        {
+          id: 'mine',
+          kind: 'mine' as const,
+          parentId: null,
+          name: ownPlaceName(ctx),
+          canEdit: true,
+        },
       ]),
   ...placeAreas(ctx)
     .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'))

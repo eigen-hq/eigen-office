@@ -14,7 +14,14 @@ import { badRequest, notFound } from '../http/errors';
 import { runToolCall } from './ai-providers';
 import { CONTENT_IS_NOT_INSTRUCTION, promptName } from './ai-prompt-parts';
 import { asReference, attachmentBlocks } from './attachments';
-import { ancestorsOf, authorsOf, cloudContext, loadNode, ownPlaceName, type CloudCtx } from './cloud/context';
+import {
+  ancestorsOf,
+  authorsOf,
+  cloudContext,
+  loadNode,
+  ownPlaceName,
+  type CloudCtx,
+} from './cloud/context';
 import { storeUpload } from './cloud/files';
 import { moveNodes, searchNodes } from './cloud/nodes';
 import { siblingsIn } from './cloud/tree';

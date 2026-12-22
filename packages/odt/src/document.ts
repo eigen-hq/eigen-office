@@ -556,12 +556,7 @@ export class OdtDocument {
 
   // ── Reading ───────────────────────────────────────────────────────────────
 
-  private scan(
-    container: XmlNode,
-    scope: XmlNode,
-    out: Item[],
-    context: ScanContext,
-  ): void {
+  private scan(container: XmlNode, scope: XmlNode, out: Item[], context: ScanContext): void {
     for (const node of childrenOf(container)) {
       const tag = tagOf(node);
       if (tag === 'text:p' || tag === 'text:h') {

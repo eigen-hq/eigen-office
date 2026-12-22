@@ -132,7 +132,8 @@ const PageInputRules = Extension.create({
         find,
         handler: ({ state, range, match }) => {
           const $from = state.doc.resolve(range.from);
-          if ($from.parent.type !== nodes.paragraph || blockDepth($from) !== $from.depth) return null;
+          if ($from.parent.type !== nodes.paragraph || blockDepth($from) !== $from.depth)
+            return null;
           const node = make(match);
           if (!node) return null;
           state.tr.replaceWith($from.before(), $from.after(), node);
@@ -260,4 +261,3 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
     PageKeys,
   ];
 }
-

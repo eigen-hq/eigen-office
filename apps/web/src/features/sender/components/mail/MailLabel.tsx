@@ -28,7 +28,12 @@ export function MailLabel({ thread, label: key }: { thread?: MailThreadSummary; 
     <TooltipTrigger isDisabled={!cut}>
       {/* Narrow column: the name ends in „…“; with room for less than 3 letters (4rem: the pill's
           edges and icon, 3 letters and „…“) only the icon (the user). */}
-      <Badge variant="secondary" role="img" aria-label={label.name} className="min-w-0 max-w-full shrink">
+      <Badge
+        variant="secondary"
+        role="img"
+        aria-label={label.name}
+        className="min-w-0 max-w-full shrink"
+      >
         <Icon data-icon="inline-start" className="shrink-0" />
         <span ref={text} className="min-w-0 truncate @max-[4rem]/label:hidden">
           {label.name}

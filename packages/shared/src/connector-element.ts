@@ -175,9 +175,7 @@ export function routeEndOf(end: ConnectorEnd, box: RouteRect | undefined, turn =
     shape: {
       snap: shown,
       bound: grown(grown(shown, b), cast),
-      glue: turned
-        ? points.map((p) => ({ ...spun(p.x, p.y), escape: ESCAPE.SMART }))
-        : points,
+      glue: turned ? points.map((p) => ({ ...spun(p.x, p.y), escape: ESCAPE.SMART })) : points,
       spacing: { h: spacing[0], v: spacing[1] },
     },
   };

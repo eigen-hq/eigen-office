@@ -3,12 +3,7 @@ import { isSealed, openText, SEALED_PREFIX, sealText, useDataKey } from '../cryp
 import { loadDataKey, type DataKey } from '../crypto/data-key';
 import { loadSodium } from '../crypto/sodium';
 import type { Executor } from '../db/client';
-import {
-  comments,
-  decks,
-  instanceSettings,
-  slideVersions,
-} from '../db/schema';
+import { comments, decks, instanceSettings, slideVersions } from '../db/schema';
 import type { Logger } from '../logger';
 import type { BlobStorage } from '../storage/blob-storage';
 import { EncryptedBlobStorage } from '../storage/encrypted-blob-storage';

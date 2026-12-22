@@ -79,7 +79,10 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
                 <Line icon={CheckIcon}>{`und ${hidden} weitere in „${each.name}“`}</Line>
               )}
               {each.uploading.map((name, at) => (
-                <Line key={`${name}-${at}`} icon={UploadSimpleIcon}>{`„${name}“ wird hochgeladen`}</Line>
+                <Line
+                  key={`${name}-${at}`}
+                  icon={UploadSimpleIcon}
+                >{`„${name}“ wird hochgeladen`}</Line>
               ))}
             </ul>
             <div className="flex min-h-6 items-center gap-2">
