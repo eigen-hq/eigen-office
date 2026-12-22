@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +7,7 @@ import { api } from '@/lib/api-client';
 import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
 import { CallProvider } from './CallProvider';
+import { CallPagePlace, CallPlace } from './components/CallPlace';
 import type { CallsSnapshot } from './lib/call-client';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -120,15 +122,14 @@ describe('CallProvider', () => {
     // Opened by another window of one's own to take its call over (`windowForApp`).
     window.name = 'slider-call:c1';
     // No <Router> on purpose: the provider sits around it in `App.tsx`.
-    render(
+    const app = (page: ReactNode) => (
       <QueryClientProvider client={queryClient}>
-        <CallProvider navigate={() => {}}>
-          <p>Seite</p>
-        </CallProvider>
+        <CallProvider navigate={() => {}}>{page}</CallProvider>
         {/* Toasts show where the app mounts them (`App`). */}
         <Toaster />
-      </QueryClientProvider>,
+      </QueryClientProvider>
     );
+    const { rerender } = render(app(<p>Seite</p>));
     expect(screen.getByText('Seite')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Anruf: Anna Beck' })).toBeTruthy();
     // Taken over once it is heard of, the name read once; a window opened from here takes it on.
@@ -214,6 +215,54 @@ describe('CallProvider', () => {
     const dock = () => screen.queryByRole('region', { name: 'Anruf: Anna Beck' });
     expect(dock()).toBeTruthy();
     expect(document.querySelectorAll('audio[data-call-audio]')).toHaveLength(1);
+
+    // Where it stands: the list's column before the side bar, large over the page, neither: it
+    // floats. The voice's element stays the same one all the way.
+    const voice = document.querySelector('audio[data-call-audio]');
+    const inPlace = (id: string) => !!screen.queryByTestId(id)?.contains(dock());
+    const bar = (
+      <div data-testid="bar">
+        <CallPlace name="bar" />
+      </div>
+    );
+    const page = (
+      <div data-testid="page">
+        <CallPagePlace />
+      </div>
+    );
+    rerender(
+      app(
+        <>
+          {bar}
+          {page}
+          <div data-testid="column">
+            <CallPlace name="column" />
+          </div>
+        </>,
+      ),
+    );
+    expect(inPlace('column')).toBe(true);
+    rerender(
+      app(
+        <>
+          {bar}
+          {page}
+        </>,
+      ),
+    );
+    expect(inPlace('bar')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Vergrößern' }));
+    expect(inPlace('page')).toBe(true);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(inPlace('bar')).toBe(true);
+    // No browser window of its own here: it floats over the page, and back.
+    fireEvent.click(screen.getByRole('button', { name: 'Frei schweben lassen' }));
+    expect(inPlace('bar')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Andocken' }));
+    expect(inPlace('bar')).toBe(true);
+    rerender(app(<p>Seite</p>));
+    expect(dock()).toBeTruthy();
+    expect(document.querySelector('audio[data-call-audio]')).toBe(voice);
 
     // A ringing card that breaks with no call going on: declined and said – and the next call
     // that rings shows again (the guard once stayed blank for good).

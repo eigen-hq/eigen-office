@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Fold } from '@/components/motion';
+import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
@@ -75,6 +76,8 @@ export function ColumnFrame({
           {children}
         </Fold>
       </div>
+      {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
+      {!floating && <CallPlace name="column" />}
       {foot}
     </aside>
   );

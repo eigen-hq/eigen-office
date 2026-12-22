@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { CallPagePlace, useCallsOrNull } from '@/features/calls';
 import { PageAlignHere } from '@/features/pages';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useDotsStart } from '@/components/page-dots';
@@ -50,6 +51,7 @@ function Community() {
   const beside = shown && !floats;
   const [width, setWidth] = useColumnWidth();
   const menu = useAreaMenu();
+  const callLarge = useLargeCall();
   const { setOn, setBeside } = useCommunityFloat() ?? {};
   useEffect(() => {
     setOn?.(floats);
@@ -78,16 +80,29 @@ function Community() {
             }
           </ColumnBeside>
         )}
-        <div className={cn(shown && 'min-w-0 flex-1')}>
+        <div className={cn('relative', shown && 'min-w-0 flex-1')}>
+          <CallPagePlace />
           {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
           <PageAlignHere.Provider value={beside ? 'left' : null}>
-            <CommunityPage beside={beside} />
+            {/* Under a large call nothing of the page takes a key or a click. */}
+            <div inert={callLarge}>
+              <CommunityPage beside={beside} />
+            </div>
           </PageAlignHere.Provider>
         </div>
       </div>
       <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />
     </>
   );
+}
+
+/** Whether a call lies over the page. Going to another page makes it small: one wants to see that. */
+function useLargeCall(): boolean {
+  const calls = useCallsOrNull();
+  const { pathname } = useLocation();
+  const setExpanded = calls?.setExpanded;
+  useEffect(() => setExpanded?.(false), [setExpanded, pathname]);
+  return !!calls?.expanded;
 }
 
 /** The room `BarHandle` takes after the column (`even`), in px. */

@@ -12,6 +12,8 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CallState, MeResponse } from '@slider/shared';
 import { queryKeys } from '@/lib/api/keys';
@@ -25,9 +27,13 @@ import {
 import { personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
 import { CallDock } from './components/CallDock';
+import { CallAudio } from './components/CallTile';
+import { FloatingCall } from './components/FloatingCall';
 import { IncomingCall } from './components/IncomingCall';
+import { hasCallWindow, useCallWindow } from './hooks/useCallWindow';
 import { CallClient, type CallsSnapshot } from './lib/call-client';
 import { agentPath, callPath, callTitle } from './lib/names';
+import { CallPlacesContext, useCallPlaces } from './lib/places';
 import { ring, ringBack } from './lib/sounds';
 import { wakeVoice } from './lib/speaker';
 import { showToast } from '@/lib/toast';
@@ -40,9 +46,13 @@ interface CallsUi {
   /** Opens an agent (one sent off from the call) – in Cloud while one is there, else in Sender. */
   /** An agent – at one of its orders (`orderId`), else at its chat. */
   openAgent: (workspaceId: string, agentId: string, orderId?: string | null) => void;
-  /** The dock fills the window. */
+  /** Large: over the page's content. */
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
+  /** Lets it float freely: in a window of its own, else (no such browser) over the page. */
+  float: () => void;
+  /** Back to its place in the page; `null` where it has none or stands there. */
+  dock: (() => void) | null;
 }
 
 const Context = createContext<CallsUi | null>(null);
@@ -57,6 +67,9 @@ const ringingAt = (snap: CallsSnapshot): CallState[] =>
       (call) => !!snap.me && call.ringing.includes(snap.me) && call.id !== snap.active?.callId,
     )
     .reverse();
+
+/** How long a call has no place in the page before it floats, in ms. */
+const PLACE_GONE_MS = 100;
 
 /** One request to take a call over – the same call handed back later is a new one. */
 interface HandOver {
@@ -95,6 +108,14 @@ export function CallProvider({
   );
   const userId = isPopup() ? null : (me?.user?.id ?? null);
   const [expanded, setExpanded] = useState(false);
+  const [places, setPlace] = useCallPlaces();
+  const { own, open: openWindow } = useCallWindow();
+  /** Let float over the page by hand, though it has a place there. */
+  const [loose, setLoose] = useState(false);
+  /** Its window opened by itself, for want of a place – and goes once there is one. */
+  const [byItself, setByItself] = useState(false);
+  /** That window closed by hand: it does not come again until the call had a place. */
+  const [turnedDown, setTurnedDown] = useState(false);
 
   useEffect(() => client.setTell(showToast), [client]);
   useEffect(() => client.signedIn(userId), [client, userId]);
@@ -157,6 +178,8 @@ export function CallProvider({
   if (shownCall !== callId) {
     setShownCall(callId);
     setExpanded(false);
+    setLoose(false);
+    setTurnedDown(false);
   }
 
   const incoming = ringingAt(snap);
@@ -213,36 +236,118 @@ export function CallProvider({
     [activeId, client],
   );
 
+  // Small it stands in the page: over „Neue Gruppe“ in the list's column, on a page without one at
+  // the side bar's foot. Neither there (the bar folded): it floats, in a window of its own where the
+  // browser has them (the user, 2026-12-22).
+  const place = places.column ?? places.bar;
+  const placed = !!place;
+  if (placed && turnedDown) setTurnedDown(false);
+  const [had, setHad] = useState(own);
+  if (had !== own) {
+    setHad(own);
+    if (!own && byItself) {
+      setByItself(false);
+      if (!placed) setTurnedDown(true);
+    }
+  }
+  const homeless = !!callId && !placed && !own && !expanded && !turnedDown;
+  useEffect(() => {
+    if (!homeless || !hasCallWindow()) return;
+    // From one page to the next the places go and come: only what stays away counts.
+    const timer = window.setTimeout(() => {
+      // Only right after a click (folding the bar, a link) does the browser open one.
+      if (!navigator.userActivation?.isActive) return;
+      setByItself(true);
+      void openWindow();
+    }, PLACE_GONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [homeless, openWindow]);
+  const windowDone = !!own && (!callId || expanded || (byItself && placed));
+  useEffect(() => {
+    if (windowDone) own?.close();
+  }, [windowDone, own]);
+
   const ui = useMemo<CallsUi>(
     () => ({
       snap,
       client,
       expanded,
       setExpanded,
-      open: (call) => navigate(callPath(call)),
+      float: () => {
+        setExpanded(false);
+        if (hasCallWindow()) {
+          setByItself(false);
+          void openWindow();
+        } else setLoose(true);
+      },
+      dock: loose && placed ? () => setLoose(false) : null,
+      open: (call) => {
+        setExpanded(false);
+        navigate(callPath(call));
+      },
       openAgent: (workspaceId, agentId, orderId) =>
         navigate(agentPath(workspaceId, agentId, orderId)),
     }),
-    [snap, client, expanded, navigate],
+    [snap, client, expanded, navigate, openWindow, loose, placed],
   );
 
+  const ringingCards = incoming.map((call) => <IncomingCall key={call.id} call={call} />);
+  const large = expanded && !own;
+  const inPlace = !!active && !large && !own && !loose && placed;
+  const floats = !!active && !large && !own && !inPlace;
   return (
     <Context value={ui}>
-      {children}
+      <CallPlacesContext value={setPlace}>{children}</CallPlacesContext>
       <CallGuard calls={shown} onCrash={crashed}>
-        {(incoming.length > 0 || active) && (
-          <div className="pointer-events-none fixed right-4 bottom-18 z-50 flex w-[min(360px,calc(100vw-32px))] flex-col gap-2">
-            {incoming.map((call) => (
-              <IncomingCall key={call.id} call={call} />
-            ))}
-            {active && !expanded && <CallDock call={active} />}
+        {/* Apart from where the call shows: the voices go on as it moves. */}
+        {active &&
+          [...snap.remote].map(([peerId, media]) =>
+            media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
+          )}
+        {place &&
+          (inPlace || ringingCards.length > 0) &&
+          createPortal(
+            <>
+              {ringingCards}
+              {inPlace && (
+                // Eight of the list's rows high (the user, 2026-12-22), more where an agent asks.
+                <div className="flex min-h-71 flex-col">
+                  <CallDock call={active} look="small" />
+                </div>
+              )}
+            </>,
+            place,
+          )}
+        {(floats || (!place && ringingCards.length > 0)) && (
+          <div className="pointer-events-none fixed right-4 bottom-18 z-50 flex w-[min(320px,calc(100vw-32px))] flex-col gap-2">
+            {!place && ringingCards}
+            {floats && (
+              <FloatingCall>
+                <CallDock call={active} look="small" />
+              </FloatingCall>
+            )}
           </div>
         )}
-        {active && expanded && (
-          <div className="fixed inset-3 z-50 flex sm:inset-6">
-            <CallDock call={active} />
-          </div>
-        )}
+        {active &&
+          large &&
+          (places.page ? (
+            createPortal(<CallDock call={active} look="large" />, places.page)
+          ) : (
+            <div className="fixed inset-3 z-50 flex sm:inset-6">
+              <CallDock call={active} look="large" />
+            </div>
+          ))}
+        {active &&
+          own &&
+          createPortal(
+            // What its parts open (a tooltip) opens there too, not in the page.
+            <UNSAFE_PortalProvider getContainer={() => own.document.body}>
+              <div className="flex h-dvh flex-col">
+                <CallDock call={active} look="window" />
+              </div>
+            </UNSAFE_PortalProvider>,
+            own.document.body,
+          )}
       </CallGuard>
     </Context>
   );

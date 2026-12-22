@@ -77,6 +77,7 @@ export function CallTile({
   speaking,
   connecting,
   big = false,
+  bare = false,
   className,
 }: {
   author: AccountAuthor;
@@ -89,6 +90,8 @@ export function CallTile({
   mic: boolean;
   speaking: boolean;
   connecting?: boolean;
+  /** Without the name in its corner – a small one, only read out. */
+  bare?: boolean | undefined;
   big?: boolean;
   className?: string;
 }) {
@@ -107,7 +110,7 @@ export function CallTile({
           <UserAvatar author={author} size={big ? 'lg' : 'default'} nativeTitle={false} />
         </div>
       )}
-      <Badge variant="secondary" className="absolute inset-x-1 bottom-1">
+      <Badge variant="secondary" className={cn('absolute inset-x-1 bottom-1', bare && 'sr-only')}>
         {!mic && <MicrophoneSlashIcon className="text-destructive" aria-label="Stumm" role="img" />}
         <span className="truncate">{label}</span>
       </Badge>

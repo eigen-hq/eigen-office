@@ -1,14 +1,15 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { bringsIntoCall, type CallState } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { AgentAsks } from '@/features/cloud';
 import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMembers } from '@/lib/api';
+import { overlayOpen } from '@/lib/overlays';
 import { cn } from '@/lib/utils';
 import { useCalls } from '../CallProvider';
 import { callTitle, duration } from '../lib/names';
 import { CallOrders } from './CallOrders';
-import { AgentTile, CallAudio, CallTile, StreamVideo } from './CallTile';
+import { AgentTile, CallTile, StreamVideo } from './CallTile';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -19,11 +20,13 @@ import { UserAvatar } from '@/components/user-avatar';
 import {
   ArrowsInIcon,
   ArrowsOutIcon,
+  ArrowSquareInIcon,
   CaretLeftIcon,
   CaretRightIcon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
   PhoneDisconnectIcon,
+  PictureInPictureIcon,
   ScreencastIcon,
   SparkleIcon,
   UserPlusIcon,
@@ -71,7 +74,8 @@ function useSpokeAt(speaking: ReadonlySet<string>): ReadonlyMap<string, number> 
 
 interface Entry {
   key: string;
-  render: (className: string) => ReactNode;
+  /** `bare`: without its name (oneself in the corner of the other's picture). */
+  render: (className: string, bare?: boolean) => ReactNode;
 }
 
 /**
@@ -109,16 +113,31 @@ function speakerOf(entries: Entry[], me: string, spoke: ReadonlyMap<string, numb
   );
 }
 
+/** How it shows: `small` (in the page or floating), `large` (over the content), `window` (its own). */
+type CallLook = 'small' | 'large' | 'window';
+
 /**
- * The call one is in, over every page: small in the corner (who is there, the buttons), or – one
- * click – as large as the window, a shared screen first. Its title opens the conversation (or the
- * called agent's chat). Where an agent writes along, a mark in its head says so; what the agent
- * proposed for other agents waits below the tiles for a yes, what was sent shows how far it got.
- * Many people: small it shows who speaks and how many are there, large up to 4 × 4 at once –
- * who spoke last on the first page, the others on further pages.
+ * The call one is in. Small: its head, the pictures and the buttons in eight rows of the list it
+ * stands in – with two one sees the other and oneself in the corner, a shared screen takes the
+ * whole picture. Large: over the page's content, Esc makes it small. Its title opens the
+ * conversation (or the called agent's chat). Where an agent writes along, a mark in its head says
+ * so; what the agent proposed for other agents waits below the tiles for a yes, what was sent shows
+ * how far it got. Many people: small it shows who speaks and how many are there, large up to 4 × 4
+ * at once – who spoke last on the first page, the others on further pages.
  */
-export function CallDock({ call }: { call: CallState }) {
-  const { snap, client, open, openAgent, expanded, setExpanded } = useCalls();
+export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
+  const { snap, client, open, openAgent, setExpanded, float, dock } = useCalls();
+  const expanded = look === 'large';
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (!expanded || event.key !== 'Escape' || event.defaultPrevented || overlayOpen()) return;
+    // Taken: the page under it keeps what is picked or open there.
+    event.preventDefault();
+    setExpanded(false);
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onEscape, true);
+    return () => window.removeEventListener('keydown', onEscape, true);
+  }, []);
   const now = useNow();
   const voices = useMemo(
     () => (snap.saying ? new Set([...snap.speaking, 'agent']) : snap.speaking),
@@ -136,6 +155,7 @@ export function CallDock({ call }: { call: CallState }) {
   const me = snap.peerId;
   const self = call.peers.find((peer) => peer.peerId === me);
   const others = call.peers.filter((peer) => peer.peerId !== me);
+  const buttonSize = expanded ? 'icon-lg' : 'icon';
   const title = callTitle(call, snap.me);
   const since = snap.active?.since ?? now;
   const waitingFor = others.length === 0 ? call.ringing : [];
@@ -163,8 +183,9 @@ export function CallDock({ call }: { call: CallState }) {
       ? [
           {
             key: me,
-            render: (className: string) => (
+            render: (className: string, bare?: boolean) => (
               <CallTile
+                bare={bare}
                 key={me}
                 author={self.author}
                 label="Du"
@@ -203,7 +224,7 @@ export function CallDock({ call }: { call: CallState }) {
       ? [
           {
             key: 'agent',
-            render: () => (
+            render: (className: string) => (
               <AgentTile
                 key="agent"
                 agent={call.agent!}
@@ -211,7 +232,7 @@ export function CallDock({ call }: { call: CallState }) {
                 saying={snap.saying}
                 onSendAway={call.agent?.invitedBy ? () => client.sendAgentAway() : undefined}
                 big={expanded}
-                className={tileClass(expanded, false)}
+                className={className}
               />
             ),
           },
@@ -229,6 +250,10 @@ export function CallDock({ call }: { call: CallState }) {
   }
   const shown = many ? [speakerOf(entries, me, spoke)] : pages[at]!;
   const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
+  // Small with one other: them, and oneself in the corner.
+  const other = !expanded && entries.length === 2 && self ? entries[1] : undefined;
+  /** Small with several pictures side by side. */
+  const split = !sharer && rung.length === 0 && !many && !other && tiles.length > 1;
   const count = (className: string) => (
     <Button
       variant="secondary"
@@ -247,15 +272,10 @@ export function CallDock({ call }: { call: CallState }) {
       role="region"
       aria-label={`Anruf: ${title}`}
       size="sm"
-      className={cn('pointer-events-auto', expanded && 'min-h-0 flex-1')}
+      className={cn('pointer-events-auto flex-1', expanded && 'min-h-0')}
     >
-      <CardContent
-        className={cn('flex flex-col gap-(--card-spacing)', expanded && 'min-h-0 flex-1')}
-      >
-        {[...snap.remote].map(([peerId, media]) =>
-          media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
-        )}
-        <header className="flex items-center gap-2 px-1">
+      <CardContent className={cn('flex flex-1 flex-col gap-2', expanded && 'min-h-0')}>
+        <header className="flex items-center gap-2">
           <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
           <InlineButton
             onPress={() => open(call)}
@@ -264,10 +284,21 @@ export function CallDock({ call }: { call: CallState }) {
           >
             {title}
           </InlineButton>
-          <NotesBadge call={call} />
+          {expanded && <NotesBadge call={call} />}
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {duration(now - since)}
           </span>
+          {look !== 'window' && (
+            <Button
+              size="icon-xs"
+              aria-label={dock ? 'Andocken' : 'Frei schweben lassen'}
+              onPress={dock ?? float}
+              variant="ghost"
+              title={dock ? 'Andocken' : 'Frei schweben lassen'}
+            >
+              {dock ? <ArrowSquareInIcon /> : <PictureInPictureIcon />}
+            </Button>
+          )}
           <Button
             size="icon-xs"
             aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
@@ -279,61 +310,68 @@ export function CallDock({ call }: { call: CallState }) {
           </Button>
         </header>
 
-        {sharer ? (
-          <div
-            className={cn(
-              'flex min-h-0 gap-2',
-              expanded ? 'flex-1 flex-col lg:flex-row' : 'flex-col',
-            )}
-          >
+        {/* In words small too, so nobody speaks unaware: the head has no room, so over the picture, or
+            above several. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {!expanded && (
             <div
-              className={cn(
-                'relative overflow-hidden rounded-lg bg-background ring-1 ring-border',
-                expanded ? 'min-h-0 flex-1' : 'aspect-video',
-              )}
+              className={cn('flex', split ? 'justify-center pb-1.5' : 'absolute top-1 left-1 z-10')}
             >
-              {sharer.stream && (
-                <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />
-              )}
-              <Badge variant="secondary" className="absolute bottom-1 left-1">
-                {sharer.name}
-              </Badge>
+              <NotesBadge call={call} align="start" />
             </div>
+          )}
+          {sharer ? (
+            <div className={cn('flex min-h-0 flex-1 gap-2', expanded && 'flex-col lg:flex-row')}>
+              <div
+                className={cn(
+                  'relative min-h-40 flex-1 overflow-hidden rounded-lg bg-background ring-1 ring-border',
+                  expanded && 'min-h-0',
+                )}
+              >
+                {sharer.stream && (
+                  <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />
+                )}
+                <Badge variant="secondary" className="absolute bottom-1 left-1">
+                  {sharer.name}
+                </Badge>
+              </div>
+              {expanded && (
+                <div className="flex shrink-0 gap-1.5 overflow-auto lg:w-56 lg:flex-col">
+                  {tiles}
+                </div>
+              )}
+            </div>
+          ) : rung.length > 0 ? (
+            <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
+              <div className="flex -space-x-2">
+                {rung.map((person) => (
+                  <UserAvatar key={person.id} author={person} size={expanded ? 'lg' : 'default'} />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Klingelt …</p>
+            </div>
+          ) : many ? (
+            <div className="relative flex min-h-40 flex-1 flex-col">
+              {tiles}
+              {count('absolute right-1 bottom-1')}
+            </div>
+          ) : other ? (
+            <div className="relative flex min-h-40 flex-1 flex-col">
+              {other.render('flex-1')}
+              {entries[0]!.render('absolute right-1 bottom-1 aspect-video w-1/3 bg-card', true)}
+            </div>
+          ) : (
             <div
               className={cn(
-                'flex shrink-0 gap-1.5 overflow-auto',
-                expanded ? 'lg:w-56 lg:flex-col' : '',
+                'grid flex-1 auto-rows-fr gap-1.5',
+                expanded ? 'min-h-0' : 'min-h-40',
+                gridOf(tiles.length, expanded),
               )}
             >
               {tiles}
-              {many && count('shrink-0 self-center whitespace-nowrap')}
             </div>
-          </div>
-        ) : rung.length > 0 ? (
-          <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
-            <div className="flex -space-x-2">
-              {rung.map((person) => (
-                <UserAvatar key={person.id} author={person} size={expanded ? 'lg' : 'default'} />
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">Klingelt …</p>
-          </div>
-        ) : many ? (
-          <div className="relative">
-            {tiles}
-            {count('absolute top-1 left-1')}
-          </div>
-        ) : (
-          <div
-            className={cn(
-              'grid min-h-0 gap-1.5',
-              expanded && 'flex-1 auto-rows-fr',
-              gridOf(tiles.length, expanded),
-            )}
-          >
-            {tiles}
-          </div>
-        )}
+          )}
+        </div>
 
         {pages.length > 1 && (
           <div className="flex items-center justify-center gap-1">
@@ -371,9 +409,11 @@ export function CallDock({ call }: { call: CallState }) {
           onOpen={(agentId, orderId) => openAgent(call.workspaceId, agentId, orderId)}
         />
 
-        <div className="flex items-center justify-center gap-2 pt-0.5">
+        <div
+          className={cn('flex items-center', expanded ? 'justify-center gap-2' : 'justify-between')}
+        >
           <Button
-            size="icon-lg"
+            size={buttonSize}
             variant={snap.local.mic ? 'outline' : 'destructive'}
             aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
             onPress={() => client.toggleMic()}
@@ -382,7 +422,7 @@ export function CallDock({ call }: { call: CallState }) {
             {snap.local.mic ? <MicrophoneIcon /> : <MicrophoneSlashIcon />}
           </Button>
           <Button
-            size="icon-lg"
+            size={buttonSize}
             variant={snap.local.camera ? 'outline' : 'destructive'}
             aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
             onPress={() => void client.toggleCamera()}
@@ -391,7 +431,7 @@ export function CallDock({ call }: { call: CallState }) {
             {snap.local.camera ? <VideoCameraIcon /> : <VideoCameraSlashIcon />}
           </Button>
           <Button
-            size="icon-lg"
+            size={buttonSize}
             variant={snap.local.screen ? 'default' : 'outline'}
             aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
             onPress={() => void client.toggleScreen()}
@@ -399,11 +439,24 @@ export function CallDock({ call }: { call: CallState }) {
           >
             {snap.local.screen ? <ScreencastIcon /> : <ScreencastIcon />}
           </Button>
-          <AddToCall call={call} me={snap.me} />
-          <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
-            <PhoneDisconnectIcon data-icon="inline-start" />
-            Auflegen
-          </Button>
+          {/* Its menu opens in the page, not in the call's own window. */}
+          {look !== 'window' && <AddToCall call={call} me={snap.me} size={buttonSize} />}
+          {expanded ? (
+            <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
+              <PhoneDisconnectIcon data-icon="inline-start" />
+              Auflegen
+            </Button>
+          ) : (
+            <Button
+              variant="destructive"
+              size={buttonSize}
+              aria-label="Auflegen"
+              onPress={() => void client.leave()}
+              title="Auflegen"
+            >
+              <PhoneDisconnectIcon />
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -415,7 +468,15 @@ export function CallDock({ call }: { call: CallState }) {
  * private agents and the area's ones one may write to (`bringsIntoCall`), newest first – while no
  * agent is in the call – and below them the workspace's other members, who are rung into it.
  */
-function AddToCall({ call, me }: { call: CallState; me: string | null }) {
+function AddToCall({
+  call,
+  me,
+  size,
+}: {
+  call: CallState;
+  me: string | null;
+  size: 'icon' | 'icon-lg';
+}) {
   const { client } = useCalls();
   const queryClient = useQueryClient();
   const agents = useCloudAgents(call.workspaceId);
@@ -475,8 +536,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
       label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
       triggerIcon={UserPlusIcon}
       triggerVariant="outline"
-      triggerSize="icon-lg"
-      triggerClassName="rounded-full"
+      triggerSize={size}
       pickFirst={!call.agent}
       actions={actions}
     />
@@ -484,9 +544,8 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
 }
 
 function tileClass(expanded: boolean, beside: boolean): string {
-  if (beside)
-    return expanded ? 'aspect-video w-40 shrink-0 lg:w-full' : 'aspect-video w-28 shrink-0';
-  return expanded ? 'min-h-0' : 'aspect-video';
+  if (beside) return 'aspect-video w-40 shrink-0 lg:w-full';
+  return expanded ? 'min-h-0' : 'flex-1';
 }
 
 /** Columns: alone one, two side by side, then a square-ish grid. */

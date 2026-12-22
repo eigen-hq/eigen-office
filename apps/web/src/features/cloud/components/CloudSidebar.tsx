@@ -20,6 +20,7 @@ import {
 } from '@/components/motion';
 import { useCurrentApp, type AppId } from '@/lib/apps';
 import { isSenderPath, routes } from '@/lib/routes';
+import { CallPlace } from '@/features/calls';
 import { SideBarFoot, SideBarHead } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
@@ -76,6 +77,7 @@ import {
 import { isMine } from './todos/order';
 import { ActionContextMenu } from '@/components/action-menu';
 import {
+  BooksIcon,
   PersonSimpleTaiChiIcon,
   FolderIcon,
   FoldersIcon,
@@ -526,6 +528,7 @@ export function CloudSidebar({
     routes.cloudAgents(workspace.id),
     routes.cloudTodos(workspace.id),
     routes.cloudFiles(workspace.id),
+    routes.cloudLibrary(workspace.id),
     routes.cloudContacts(workspace.id),
     routes.cloudNotes(workspace.id),
     routes.cloudCalendar(workspace.id),
@@ -747,6 +750,19 @@ export function CloudSidebar({
                       ),
                     },
                     {
+                      // Fonts and presentations, wherever they lie (the user, 2026-12-22).
+                      id: 'library',
+                      route: routes.cloudLibrary(workspace.id),
+                      label: 'Bibliothek',
+                      icon: BooksIcon,
+                      shown: !inSender,
+                      row: (
+                        <NavRow {...way(routes.cloudLibrary(workspace.id))} icon={BooksIcon}>
+                          Bibliothek
+                        </NavRow>
+                      ),
+                    },
+                    {
                       // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
                       id: 'contacts',
                       route: routes.cloudContacts(workspace.id),
@@ -879,6 +895,9 @@ export function CloudSidebar({
             </div>
           </WipeInFrames>
         </div>
+        {/* On a page without a column of its own the call stands here, the bar unfolded (the user,
+            2026-12-22) – in the free row over the foot (its `pt-8`), level with the column's. */}
+        {head && !folded && <CallPlace name="bar" className="relative z-10 -mb-8" />}
         {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
         {head && <SideBarFoot onFold={onFold} />}
