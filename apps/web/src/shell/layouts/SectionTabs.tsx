@@ -43,10 +43,11 @@ export function SectionTabs({
           />
         </div>
       )}
-      {/* `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height. */}
+      {/* One row free under the tabs (the user, 2026-12-22), also over a group gone to (with its
+          `scroll-mt-4`). `relative`: the choices' hidden inputs stay in the scrolling part, not the panel's height. */}
       <div
         ref={box}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-5 px-2 pt-9 pb-2"
       >
         {children}
       </div>

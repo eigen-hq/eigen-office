@@ -67,9 +67,10 @@ export const useSettingSearch = () => use(SettingSearchContext);
 const SettingGroupContext = createContext('');
 
 /**
- * A group of settings: its name one row high, its rows under it, flush with the name; one row free
- * to the next group (`SETTING_GROUPS`). A press on the name folds it, the caret at its end (the
- * user, 2026-12-22); open at first. `id` is what the page's side nav and `#…` go to.
+ * A group of settings: its name one row high, its rows under it, flush with the name, and one row
+ * free to the next group. A press on the name folds them, the free row too, the caret at its end
+ * (the user, 2026-12-22): folded, the names follow as rows do. Open at first. `id` is what the
+ * page's side nav and `#…` go to.
  */
 export function SettingGroup({
   id,
@@ -115,13 +116,14 @@ export function SettingGroup({
       </Collapsible>
       <Fold open={open} className="flex flex-col gap-1 px-2">
         <SettingGroupContext value={title}>{children}</SettingGroupContext>
+        <div aria-hidden className="h-8" />
       </Fold>
     </section>
   );
 }
 
-/** The groups under each other: a row (32px and its two gaps) free between them, on the grid. */
-export const SETTING_GROUPS = 'flex flex-col gap-10';
+/** The groups under each other, on the row grid; the row free between them is the group's own. */
+export const SETTING_GROUPS = 'flex flex-col gap-1';
 
 /**
  * One setting, one row: its name and, at the row's end, what one picks or switches. Without the
