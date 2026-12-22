@@ -43,7 +43,8 @@ import {
   deleteAttachments,
   dropUnkeptCopies,
 } from './attachments';
-import { agentFor, createIdleCloudAgent, orderCloudAgent } from './cloud-agents';
+import { placeAgents } from './agent-place';
+import { agentFor, createIdleCloudAgent, orderCloudAgent, seesAgent } from './cloud-agents';
 import {
   makeProjectPage,
   projectPages,
@@ -157,28 +158,13 @@ async function namedAgents(
 ): Promise<{ id: string; title: string }[]> {
   const agentIds = [...new Set(ids.filter(Boolean))] as string[];
   const found = agentIds.length
-    ? await deps.db
-        .select({
-          id: cloudAgents.id,
-          title: cloudAgents.title,
-          userId: cloudAgents.userId,
-          shared: cloudAgents.shared,
-          areaId: cloudAgents.areaId,
-        })
-        .from(cloudAgents)
-        .where(inArray(cloudAgents.id, agentIds))
+    ? await deps.db.select().from(cloudAgents).where(inArray(cloudAgents.id, agentIds))
     : [];
-  // A private agent's title comes from its private order: only who sees the agent reads it
-  // (as `seesAgent` in `cloud-agents.ts`); the others read that an agent does it.
-  return found.map((one) => ({
+  // A private agent's title comes from its private order: only who sees the agent reads it; the
+  // others read that an agent does it.
+  return (await placeAgents(deps.db, found)).map((one) => ({
     id: one.id,
-    title:
-      ((one.userId === ctx.userId && !one.shared) ||
-        ((one.userId === ctx.userId || one.shared) &&
-          (!one.areaId || Boolean(ctx.areas.get(one.areaId)?.access)))) &&
-      one.title
-        ? one.title
-        : 'Agent',
+    title: (seesAgent(ctx, ctx.userId, one) && one.title) || 'Agent',
   }));
 }
 

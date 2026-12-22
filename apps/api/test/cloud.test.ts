@@ -2829,6 +2829,74 @@ describe('Cloud – the workspace’s files', () => {
         expect(got[2]).toMatch(/^ERROR Not here/);
         expect(got[3]).toContain('@Agent, hallo');
       }
+      // An area only Anna sees: nothing of it by any tool while she asks – its files, pages,
+      // channel, to-dos and events; once Ben is in it too, the same calls read all of them.
+      const vault = await area('Tresor', { visibility: 'members' }, anna.cookie);
+      const inVault = (ids: string[]) =>
+        ctx.request(`/api/cloud/areas/${vault.id}/members`, {
+          method: 'PUT',
+          json: { members: ids.map((id) => ({ userId: id, title: null })) },
+          cookie: anna.cookie,
+        });
+      const kept = await uploaded(
+        'Tresorplan.md',
+        'Tresorinhalt',
+        { areaId: vault.id },
+        anna.cookie,
+      );
+      const read = async <T>(path: string) =>
+        (await (
+          await ctx.request(`/api/workspaces/${ctx.workspaceId}/${path}`, { cookie: anna.cookie })
+        ).json()) as T;
+      const vaultChannel =
+        (await read<SenderHome>('sender')).areas.find((each) => each.id === vault.id)?.channels[0]
+          ?.id ?? '';
+      await say(vaultChannel, 'Tresorcode', anna.cookie);
+      const secret = (await (
+        await post(
+          `/workspaces/${ctx.workspaceId}/todos`,
+          { title: 'Tresor leeren', areaId: vault.id },
+          anna.cookie,
+        )
+      ).json()) as { id: string };
+      const vaultCalendar = (await read<{ id: string; areaId: string | null }[]>('calendars')).find(
+        (each) => each.areaId === vault.id,
+      );
+      const today = ctx.clock.now().toISOString().slice(0, 10);
+      const after = new Date(ctx.clock.now().getTime() + 86_400_000).toISOString().slice(0, 10);
+      const booked = await post(
+        '/calendar-events',
+        {
+          calendarId: vaultCalendar?.id,
+          title: 'Tresortermin',
+          allDay: true,
+          start: today,
+          end: after,
+        },
+        anna.cookie,
+      );
+      expect(booked.status, await booked.clone().text()).toBeLessThan(300);
+      const intoVault = [
+        call('read_file', { file: kept.node.id }),
+        call('list_tree', { area: vault.id }),
+        call('read_conversation', { conversation: vaultChannel }),
+        call('read_todo', { todo: secret.id }),
+        call('search_files', { query: 'tresor' }),
+        call('list_conversations', {}),
+        call('list_todos', {}),
+        call('list_events', { from: today, to: today }),
+        call('list_calendars', {}),
+        call('list_pages', { area: vault.id }),
+        call('list_folder', { area: vault.id }),
+      ];
+      const shut = await orderLaunch(anna.cookie, ...intoVault);
+      expect(shut).toHaveLength(intoVault.length);
+      for (const each of shut) expect(each).not.toMatch(/Tresor/);
+      expect((await inVault([anna.user.id, ben.user.id])).status).toBe(200);
+      const both = await orderLaunch(anna.cookie, ...intoVault);
+      for (const each of both.slice(0, 9)) expect(each).toMatch(/Tresor/);
+      expect(both.filter((each) => each.startsWith('ERROR'))).toEqual([]);
+      await ctx.request(`/api/cloud/areas/${vault.id}`, { method: 'DELETE', cookie: anna.cookie });
       const [wrote] = await orderLaunch(
         anna.cookie,
         call('write_file', { name: 'Gemeinsam.md', content: 'Annas Teil', own: true }),
@@ -2847,7 +2915,19 @@ describe('Cloud – the workspace’s files', () => {
       // as what the others wrote since is not its owner's.
       const leave = (id: string, cookie: string) =>
         ctx.request(`/api/sender/channels/${id}/members/me`, { method: 'DELETE', cookie });
+      const [launchChat] = (await agentOf(launchAgent, anna.cookie)).chats;
       expect((await leave(launch.id, anna.cookie)).status).toBeLessThan(300);
+      // Nor by the chat's own address, nor by a search for what was said there.
+      expect(
+        (
+          await ctx.request(`/api/sender/channels/${launchChat?.id}/messages`, {
+            cookie: anna.cookie,
+          })
+        ).status,
+      ).toBe(404);
+      expect(await read<unknown[]>('sender/search?q=hallo')).not.toContainEqual(
+        expect.objectContaining({ channelId: launch.id }),
+      );
       expect([
         await statusOf(launchAgent, anna.cookie),
         await statusOf(launchAgent, ben.cookie),
