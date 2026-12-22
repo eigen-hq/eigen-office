@@ -64,5 +64,5 @@ export function SidePanel({
 
 /** The panel's header: title row and meta lines. */
 export function SidePanelHeader({ children }: { children: ReactNode }) {
-  return <header className="flex flex-col gap-0.5 p-4">{children}</header>;
+  return <header className="page-head flex flex-col gap-0.5 p-4">{children}</header>;
 }

@@ -750,7 +750,7 @@ function Shell({
 }) {
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
+      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
         {color && (
           <span
             aria-hidden

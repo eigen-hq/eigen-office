@@ -101,7 +101,7 @@ export function ProfileButton({
 /** The panel's head: whose profile, and ✕ – padded as shadcn's sheet header (`p-4`). */
 function Head({ name, onClose }: { name: string; onClose: () => void }) {
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-border p-4">
+    <header className="page-head flex shrink-0 items-center gap-2 border-b border-border p-4">
       <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{name}</h2>
       <Button
         aria-label="Profil schließen (Esc)"

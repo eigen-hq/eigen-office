@@ -119,10 +119,11 @@ export function MenuPanel({
         <SidePanel ref={panel} aria-labelledby={titleId} className="gap-1 text-sm">
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
               first row, what follows in the second – a mark or a line under the title takes both. The
-              title reads as the breadcrumbs' last (`BreadcrumbPage`). */}
+              title reads as the breadcrumbs' last (`BreadcrumbPage`). ✕ in the first row, its icon as far
+              from the edge as the title and the rows' ends (16px). */}
           <header
             className={cn(
-              'flex shrink-0 items-center gap-3 pr-12 pl-4',
+              'page-head flex shrink-0 items-center gap-3 pr-2 pl-4',
               mark || description ? 'h-17' : 'h-8',
             )}
           >
@@ -133,18 +134,18 @@ export function MenuPanel({
               </h2>
               {description && <p className="truncate text-muted-foreground">{description}</p>}
             </div>
+            <Button
+              aria-label="Schließen (Esc)"
+              title="Schließen (Esc)"
+              variant="ghost"
+              size="icon"
+              className="self-start"
+              onPress={close}
+            >
+              <XIcon />
+            </Button>
           </header>
           {children}
-          <Button
-            aria-label="Schließen (Esc)"
-            title="Schließen (Esc)"
-            variant="ghost"
-            size="icon-sm"
-            className="absolute top-0.5 right-3"
-            onPress={close}
-          >
-            <XIcon />
-          </Button>
         </SidePanel>
       )}
     </PanelPresence>,

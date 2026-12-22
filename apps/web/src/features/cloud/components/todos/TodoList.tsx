@@ -2945,7 +2945,7 @@ function TodoDetail({
   }, [upCount]);
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
+      <header className="page-head flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
         <span className="flex-1 text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
         <TodoJumps todo={todo} />
         <TodoActions todo={todo} button />

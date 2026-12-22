@@ -75,7 +75,7 @@ export function CallPanel() {
   return (
     <PanelPresence>
       <SidePanel aria-label="Anruf">
-        <header className="flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
+        <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
           <div className="flex items-center gap-2">
             <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
             <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Anruf</h2>
