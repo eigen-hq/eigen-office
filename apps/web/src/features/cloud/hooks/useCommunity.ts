@@ -13,7 +13,6 @@ export function useCommunityOpen(): {
 } {
   const ui = useCloud();
   const { pathname } = useLocation();
-  if (isSenderPath(pathname)) return { areaId: null, chatId: null, shown: false };
   const area =
     /\/bereich\/([^/?]+)/.exec(pathname)?.[1] ?? /\/bereich\/([^/?]+)/.exec(ui.barRow ?? '')?.[1];
   const chat = /\/chat\/([^/?]+)/.exec(pathname)?.[1];
@@ -31,9 +30,9 @@ const WIDE_PAGES = /\/(bereich\/[^/]+(\/(dateien|aufgaben|agenten))?|ordner\/[^/
 /**
  * An area over the whole page, „Gemeinschaft“'s column gone (the user, 2026-12-22) – one choice for
  * all areas, kept in this browser. `null` where there is none: its chat (the column stays beside
- * it), a window too narrow for the column, every other page. „Gemeinschaft“'s own address counts: it
- * passes on to an area (`AreasPage`) – as if beside, the column stood there a moment and glided away
- * (the user, 2026-12-22: „flackert“).
+ * it) – so never in Sender, whose areas are their chats –, a window too narrow for the column, every
+ * other page. „Gemeinschaft“'s own address counts: it passes on to an area (`AreasPage`) – as if
+ * beside, the column stood there a moment and glided away (the user, 2026-12-22: „flackert“).
  */
 export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
   const { areaId, chatId, shown } = useCommunityOpen();
@@ -45,7 +44,8 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
     'beside',
   );
   const passing = shown && !areaId && !chatId;
-  if (!beside || !(passing || (areaId && WIDE_PAGES.test(pathname)))) return null;
+  if (isSenderPath(pathname) || !beside || !(passing || (areaId && WIDE_PAGES.test(pathname))))
+    return null;
   const wide = width === 'wide';
   return { wide, toggle: () => setWidth(wide ? 'beside' : 'wide') };
 }

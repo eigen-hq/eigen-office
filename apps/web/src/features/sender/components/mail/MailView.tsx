@@ -76,7 +76,7 @@ function toListTop() {
 
 /**
  * The mailboxes as the page's title, side by side – the open one large, the others smaller links,
- * as a workspace's views (`ViewTitles`). Its own name or its default
+ * as a chat's views (`ChatViews`). Its own name or its default
  * (`mailboxLabels`); without a mailbox, „Post“. From two on „Alle“ leads them – every mailbox at
  * once, the default. A double click on the open one or „Umbenennen“ on any (right click) makes the
  * name a field where it stands. Too many for a phone: the row scrolls.

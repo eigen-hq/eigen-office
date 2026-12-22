@@ -32,7 +32,7 @@ export const chatViewPath = (path: string, to: Exclude<ChatView, 'areas'>) =>
   to === 'files' ? `${path}?${VIEW_PARAM}=dateien` : path;
 
 /**
- * A chat's title, as an area's (`SenderAreaViews`): its name is the chat, „Dateien“ beside it – the
+ * A chat's title: its name is the chat, „Dateien“ beside it – the
  * open one large, the other smaller and lighter, a link to it. The same
  * for a group, a person and an agent, in Sender and in Cloud (the user, 2026-11-23: „der name
  * selbst ist chat. und dann steht da rechts noch dateien“). A long name shortens, „Dateien“

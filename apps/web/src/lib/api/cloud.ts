@@ -354,11 +354,16 @@ export function useEmptyCloudTrash(workspaceId: string) {
 // ── Areas ───────────────────────────────────────────────────────────────────
 
 export function useCreateCloudArea(workspaceId: string) {
-  const { refresh } = useListPatch(workspaceId);
+  const { refresh, queryClient } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: (input: CloudAreaCreate) =>
       api.post<CloudArea>(`${base(workspaceId)}/areas`, input),
-    onSuccess: refresh,
+    // Its chat with it: in Sender the new area opens there, and without one its page leads away.
+    onSuccess: () =>
+      Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({ queryKey: ['sender', workspaceId, 'home'] }),
+      ]),
   });
 }
 

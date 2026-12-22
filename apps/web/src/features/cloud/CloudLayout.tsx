@@ -97,9 +97,7 @@ export function Component() {
           const to = routes.cloudAreas(workspace.id);
           // On an area's page the column beside it takes the name (`CommunityLayout`).
           const besideColumn =
-            !isSenderPath(location.pathname) &&
-            /\/bereich\//.test(location.pathname) &&
-            window.matchMedia(COMMUNITY_QUERY).matches;
+            /\/bereich\//.test(location.pathname) && window.matchMedia(COMMUNITY_QUERY).matches;
           if (location.pathname !== to && !besideColumn) void navigate(to);
         }}
       >

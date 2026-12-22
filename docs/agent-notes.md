@@ -647,7 +647,9 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   Aufgaben and Notizen and with Kontakte; „Anpassen“ keeps each app's own choice.
 - An area in Sender opens on its chat (`routes.cloudArea` → `…/chat`), its „Dateien“ are only
   those sent in that chat (`routes.cloudAreaFiles` → `?ansicht=dateien`, `ChatFiles`,
-  `GET /sender/channels/:id/files`). Its title shows only those two views (`AreaViews`).
+  `GET /sender/channels/:id/files`). „Gemeinschaft“ is Cloud's own there (the user, 2026-12-22): the
+  same column (`CommunityLayout`) and head, only the tabs are those two (`AreaTabs`); no
+  „Vergrößern“ – a chat never fills the page (`useAreaWide`).
 - Sender's old addresses (`/nachrichten/kanal/:id`, `/agent/:id`, each `/anruf/:callId` – push
   notifications, the desktop app) lead on through `features/sender/OldAddress.tsx`.
 - On top of Cloud only: the unread count before the tab's title and the desktop app's menu
@@ -927,7 +929,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   search and „Neuer Agent“, which opens the order's field over the agents (`AgentOrder`; open by
   itself while a draft waits in it, Esc closes it empty); an area's are its second view beside its files under the same
   title – „TestBereich Agenten“ (`AreaViews` →
-  `ViewTitles` from `WorkspaceViews`, the same morph; `/dateien/bereich/:id/agenten`,
+  `AreaTabs`; `/dateien/bereich/:id/agenten`,
   `AreaAgentsPage` with `AreaAgents`: no „Meine“/„Bereich“ switch – the agents standing in the
   area that one sees, one's own private ones there with a lock; the workspace's own area only the
   workspace's shared ones; not for folders).
@@ -2333,7 +2335,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   „Server prüfen“ above the password). No tool has a password field (asserted in `sender.test.ts`); only
   in the person's own private agent, like connections; no delete tool (no confirm pattern for
   agents). Switching
-  mailbox: the tabs morph like `ViewTitles` (`startViewSwitch` / `useViewSwitchTop` in
+  mailbox: the tabs morph like `ChatViews` (`startViewSwitch` / `useViewSwitchTop` in
   `workspaces/components/viewSwitch.ts`, names `mailbox-title-N`) and the first 12 rows flip like
   a split-flap board (`[data-mail-list] > li`, `mail-row-N` + `--flap` stagger in `index.css`, only
   while `data-transition='workspace-view'`; reduced motion: crossfade only); the other mailboxes'

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { hasAreaAccess } from './components/AreaDialog';
 import { AreaNameInput } from './components/NewAreaRow';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { searchFold, type CloudArea } from '@slider/shared';
 import { useMailThreads } from '@/lib/api';
 import { formatRelativeTime, pluralize } from '@/lib/format';
-import { isSenderPath, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './CommunityLayout';
 import {
@@ -293,12 +293,11 @@ export function Component() {
   const chatWith = useChatWithPerson();
   const named = fold ? areasNamed(areas, fold) : areas;
   const shows = Boolean(ui.home) && areas.length > 0;
-  // Cloud, wide: the column beside the page lists them (`CommunityLayout`) – one is always open,
-  // the workspace's own first (the user, 2026-12-21). Sender and narrow: this list alone.
+  // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, the
+  // workspace's own first (the user, 2026-12-21), in Sender too (2026-12-22). Narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
-  const inSender = isSenderPath(useLocation().pathname);
   const first = listedAreas(areas)[0];
-  const passing = wide && !inSender && Boolean(first);
+  const passing = wide && Boolean(first);
   // Passed on to an area (the column beside it lists the areas): the draft goes with it, typed there.
   useEffect(() => (passing ? undefined : endAreaDraft), [passing, endAreaDraft]);
   if (passing && first)

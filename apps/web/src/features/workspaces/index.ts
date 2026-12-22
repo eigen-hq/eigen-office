@@ -7,7 +7,6 @@ export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';
 export { ViewToolbar } from './components/ViewToolbar';
 export { ViewSearch } from './components/ViewSearch';
-export { ViewTitles } from './components/WorkspaceViews';
 export { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './components/viewSwitch';
 export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';

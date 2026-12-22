@@ -154,18 +154,27 @@ export const router = createBrowserRouter([
                 // 2026-12-16: „eine und dieselbe App“); its old addresses lead on.
                 path: 'nachrichten',
                 lazy: () => import('@/features/cloud/CloudLayout'),
+                // „Gemeinschaft“'s column as in Cloud (the user, 2026-12-22).
                 children: [
-                  // An area is its chat here: its Startseite, files, to-dos and agents lead to it.
-                  ...cloudPages.filter((page) => !SENDER_AREA_PAGES.includes(page.path ?? '')),
-                  ...SENDER_AREA_PAGES.map((path) => ({
-                    path,
-                    lazy: () => import('@/features/sender/OldAddress'),
-                  })),
                   {
-                    path: 'kanal/:channelId/*',
-                    lazy: () => import('@/features/sender/OldAddress'),
+                    lazy: () => import('@/features/cloud/CommunityLayout'),
+                    children: [
+                      // An area is its chat here: its Startseite, files, to-dos and agents lead to it.
+                      ...cloudPages.filter((page) => !SENDER_AREA_PAGES.includes(page.path ?? '')),
+                      ...SENDER_AREA_PAGES.map((path) => ({
+                        path,
+                        lazy: () => import('@/features/sender/OldAddress'),
+                      })),
+                      {
+                        path: 'kanal/:channelId/*',
+                        lazy: () => import('@/features/sender/OldAddress'),
+                      },
+                      {
+                        path: 'agent/:agentId/*',
+                        lazy: () => import('@/features/sender/OldAddress'),
+                      },
+                    ],
                   },
-                  { path: 'agent/:agentId/*', lazy: () => import('@/features/sender/OldAddress') },
                 ],
               },
               {

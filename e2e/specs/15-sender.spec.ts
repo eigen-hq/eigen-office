@@ -140,8 +140,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
 
   // Sender's own address leads to its bar's first place, „Kontakte“ (no „Aktuell“ any more). Sender
   // is Cloud's side bar with its own places on (Kontakte, Post, Entwürfe – no Agenten, Aufgaben,
-  // Dateien or Notizen); „Bereiche“ lists the areas, a row opens its chat, „Dateien“ beside it the
-  // files sent there.
+  // Dateien or Notizen); „Gemeinschaft“ is Cloud's – the column beside an area –, an area's tabs
+  // only its chat and „Dateien“, the files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
   await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
   const bar = page.getByRole('navigation', { name: 'Sender' });
@@ -149,12 +149,20 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveCount(0);
-  // The areas: one entry „Gemeinschaft“ in the bar, the page lists them (the workspace's own first).
+  // The areas: one entry „Gemeinschaft“ in the bar, the column lists them, the workspace's own open.
   await bar.getByRole('link', { name: 'Gemeinschaft', exact: true }).click();
-  await expect(page).toHaveURL(/\/nachrichten\/bereiche$/);
-  await page.getByRole('grid', { name: 'Bereiche' }).getByRole('row').first().click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
-  await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Gemeinschaft' })
+      .getByRole('grid', { name: 'Bereiche' })
+      // The first row is the line before a section, of no height.
+      .getByRole('row')
+      .last(),
+  ).toBeVisible();
+  const views = page.getByRole('tablist', { name: /^Ansichten von/ });
+  await expect(views.getByRole('tab')).toHaveText(['Chat', 'Dateien']);
+  await views.getByRole('tab', { name: 'Dateien' }).click();
   await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
   // The workspace's chat: the files dropped on it above, none of the area's others.
   await expect(page.getByText('Aufbauplan.txt').first()).toBeVisible();
