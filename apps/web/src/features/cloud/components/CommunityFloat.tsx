@@ -10,7 +10,7 @@ import {
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card';
 import { useSlideFromBar } from '@/components/motion';
-import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { cn } from '@/lib/utils';
 
 /*
@@ -116,23 +116,24 @@ function usePointerGone(card: HTMLElement | null, ms: number, onGone: () => void
 /**
  * Around „Gemeinschaft“'s link in the side bar: shadcn's hover card, as high as the window, its
  * column flush with the bar, so its rows stand where the column's do. Of the side panels' look
- * (`panel-glass`) only the clear, blurred ground – in the page's colour, as the bar has – and the round corners, here at the right – no
- * shadow, no line (the user, 2026-12-22). It slides out from behind the bar. On the way to it the
- * pointer has one choice less than the movements' time (`oneFaster`).
+ * (`panel-glass`) only the clear, blurred ground – in the page's colour, as the bar's – and the round
+ * corners, here at the right: no shadow, no line (the user, 2026-12-22). It slides out from behind
+ * the bar once the pointer has rested on the link for half the movements' time (`useMotionMs`), and
+ * goes once the pointer has been on neither for all of it (the user, 2026-12-22).
  */
 export function CommunityFloatCard({ children }: { children: ReactNode }) {
   const float = useCommunityFloat();
   const [peek, setPeek] = useState(false);
   const on = !!float?.on;
   const slide = useSlideFromBar();
-  const grace = oneFaster(useMotionMs());
+  const ms = useMotionMs();
   const card = float?.slot?.closest<HTMLElement>('[data-slot=hover-card-content]') ?? null;
   const close = useCallback(() => setPeek(false), []);
-  usePointerGone(peek && !float?.held ? card : null, grace, close);
+  usePointerGone(peek && !float?.held ? card : null, ms, close);
   return (
     <HoverCardTrigger
-      delay={100}
-      closeDelay={grace}
+      delay={ms / 2}
+      closeDelay={ms}
       isDisabled={!on}
       isOpen={on && (peek || !!float?.held)}
       onOpenChange={(open) => {

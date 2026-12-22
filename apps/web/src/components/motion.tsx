@@ -721,16 +721,18 @@ export function usePanelSlide(from: keyof typeof PANEL_FROM) {
 }
 
 /**
- * Hervorgleiten: a popover that lies under the side bar and reaches out past it comes out from
- * behind it and goes back there, without a fade – in a side panel's time and curve. `--bar-width`
- * of it stays under the bar all the way; what is in it (`inside`, past the bar) is cut at the bar's
- * edge. On React Aria's own states (`data-entering`, `data-exiting`): it keeps the popover until
- * this movement of its element is done. shadcn's zoom and fade, with a time of their own, are off.
+ * Hervorgleiten: a popover that lies under the side bar and reaches out past it comes out at the
+ * bar's edge and goes back there – not from the window's edge – in a side panel's time and curve.
+ * `--bar-width` of it stays under the bar all the way; what is in it (`inside`, past the bar) is cut
+ * at the bar's edge. It fades with the way: the curve slows down at its end, and a last strip stood
+ * at the bar and was gone at once (the user, 2026-12-22). On React Aria's own states
+ * (`data-entering`, `data-exiting`): it keeps the popover until this movement of its element is done.
+ * shadcn's zoom and fade, with a time of their own, are off.
  */
 export function useSlideFromBar() {
   return {
     className:
-      'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
+      'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] opacity-[calc(1-var(--panel-out))] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
     inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
     style: { ...usePanelTiming(), animation: 'none' } as CSSProperties,
   };
