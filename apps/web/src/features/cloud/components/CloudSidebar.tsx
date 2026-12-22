@@ -77,7 +77,6 @@ import {
 import { isMine } from './todos/order';
 import { ActionContextMenu } from '@/components/action-menu';
 import {
-  BooksIcon,
   PersonSimpleTaiChiIcon,
   FolderIcon,
   FoldersIcon,
@@ -528,7 +527,6 @@ export function CloudSidebar({
     routes.cloudAgents(workspace.id),
     routes.cloudTodos(workspace.id),
     routes.cloudFiles(workspace.id),
-    routes.cloudLibrary(workspace.id),
     routes.cloudContacts(workspace.id),
     routes.cloudNotes(workspace.id),
     routes.cloudCalendar(workspace.id),
@@ -746,19 +744,6 @@ export function CloudSidebar({
                           onFiles={(data) => filesInto(data, ui.ownFiles)}
                         >
                           Dateien
-                        </NavRow>
-                      ),
-                    },
-                    {
-                      // Fonts and presentations, wherever they lie (the user, 2026-12-22).
-                      id: 'library',
-                      route: routes.cloudLibrary(workspace.id),
-                      label: 'Bibliothek',
-                      icon: BooksIcon,
-                      shown: !inSender,
-                      row: (
-                        <NavRow {...way(routes.cloudLibrary(workspace.id))} icon={BooksIcon}>
-                          Bibliothek
                         </NavRow>
                       ),
                     },
