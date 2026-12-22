@@ -331,6 +331,8 @@ export async function seenChannel(
 /** Who may rename it, change its topic and delete it. */
 function manages(ctx: CloudCtx, userId: string, row: SenderChannelRow): boolean {
   if (row.kind === 'direct') return false;
+  // Made a viewer since, one's own channel is no longer one's to change.
+  if (row.areaId && ctx.role === 'viewer') return false;
   if (row.createdBy === userId) return true;
   const access = row.areaId ? ctx.areas.get(row.areaId)?.access : null;
   return Boolean(access && cloudAccessAtLeast(access, 'manage'));
@@ -2046,7 +2048,8 @@ export async function editAgentMessage(
       mentions: await mentionsHere(deps.db, row, text, people, agent.userId),
       editedAt: deps.clock.now(),
     })
-    .where(eq(senderMessages.id, message.id))
+    // Deleted meanwhile: its words do not come back.
+    .where(and(eq(senderMessages.id, message.id), isNull(senderMessages.deletedAt)))
     .returning();
   if (!updated) throw messageNotFound();
   const [dto] = await fullDtos(deps.db, people, new Map([[agent.id, agent.title]]), new Map(), [
@@ -2181,6 +2184,7 @@ async function ownMessage(deps: Deps, userId: string, messageId: string, moderat
     .where(eq(senderMessages.id, messageId));
   if (!message) throw messageNotFound();
   const { row, ctx } = await seen(deps, userId, message.channelId, true);
+  if (inArea(row) && ctx.role === 'viewer') throw forbidden(READS_ALONG);
   const allowed =
     (message.userId === userId && !message.agentId) ||
     (moderate && row.kind !== 'agent' && manages(ctx, userId, row));
@@ -2204,7 +2208,8 @@ export async function editMessage(
       mentions: await mentionsHere(deps.db, row, text, people, userId),
       editedAt: deps.clock.now(),
     })
-    .where(eq(senderMessages.id, message.id))
+    // Deleted meanwhile: its words do not come back.
+    .where(and(eq(senderMessages.id, message.id), isNull(senderMessages.deletedAt)))
     .returning();
   const [dto] = updated ? await fullDtos(deps.db, people, new Map(), new Map(), [updated]) : [];
   if (!dto) throw messageNotFound();
@@ -2576,29 +2581,32 @@ export async function openDirect(
   if (!inIt.has(otherId)) throw notFound('Diese Person ist nicht im Workspace.');
   const directKey = [userId, otherId].sort().join(':');
   const now = deps.clock.now();
-  const [made] = await deps.db
-    .insert(senderChannels)
-    .values({
-      id: crypto.randomUUID(),
-      workspaceId,
-      kind: 'direct',
-      directKey,
-      createdBy: userId,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing()
-    .returning();
-  if (made) {
-    await deps.db.insert(senderMembers).values(
+  // With its two people or not at all: one without them could never be opened.
+  const made = await deps.db.transaction(async (tx) => {
+    const [channel] = await tx
+      .insert(senderChannels)
+      .values({
+        id: crypto.randomUUID(),
+        workspaceId,
+        kind: 'direct',
+        directKey,
+        createdBy: userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!channel) return null;
+    await tx.insert(senderMembers).values(
       [...new Set([userId, otherId])].map((id) => ({
-        channelId: made.id,
+        channelId: channel.id,
         userId: id,
         createdAt: now,
       })),
     );
-    return oneChannel(deps, ctx, userId, made);
-  }
+    return channel;
+  });
+  if (made) return oneChannel(deps, ctx, userId, made);
   const [found] = await deps.db
     .select()
     .from(senderChannels)

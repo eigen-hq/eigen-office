@@ -241,7 +241,8 @@ async function fire(deps: AppDeps, row: SenderScheduledRow) {
       await checkPost(deps, row.userId, row.channelId, row.replyTo);
       await postAsAgent(
         deps,
-        { ...agent, title: agent.title || 'Agent' },
+        // By who planned it, as posted at once: who first called the agent may have left since.
+        { ...agent, userId: row.userId, title: agent.title || 'Agent' },
         row.channelId,
         row.text,
         row.id,

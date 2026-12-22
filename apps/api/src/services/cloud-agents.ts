@@ -1620,12 +1620,14 @@ export async function getCloudAgent(
   author: Author,
   agentId: string,
   chatId?: string,
+  /** `false`: called from elsewhere (a conversation, a to-do) – its page is not open. */
+  pageOpen = true,
 ): Promise<CloudAgentDetail> {
   const userId = author.id;
   const row = await agentFor(deps, userId, agentId);
   const [summary] = await summaries(deps, userId, [row]);
   if (!summary) throw agentNotFound();
-  touchHere(deps, row.id, author);
+  if (pageOpen) touchHere(deps, row.id, author);
   const chatRows = await agentChatsOf(deps.db, row.id);
   const chatIds = chatRows.map((chat) => chat.id);
   const opened = chatIds.filter((each) => each === row.id || each === chatId);
@@ -1637,7 +1639,7 @@ export async function getCloudAgent(
         .from(senderMembers)
         .where(and(inArray(senderMembers.channelId, chatIds), eq(senderMembers.userId, userId)))
     : [];
-  await readAgentHere(deps, userId, row);
+  if (pageOpen) await readAgentHere(deps, userId, row);
   // Of the others how they began (their name) and their last word (how they stand).
   const kept = await agentMessagesWhere(
     deps.db,
@@ -4018,7 +4020,10 @@ export async function orderCloudAgent(
     if (!before) await dropAgentChats(deps.db, eq(senderChannels.id, chat.id));
     throw error;
   }
-  return { agent: await getCloudAgent(deps, viewer.author, row.id, chat.id), chatId: chat.id };
+  return {
+    agent: await getCloudAgent(deps, viewer.author, row.id, chat.id, from?.kind !== 'todo'),
+    chatId: chat.id,
+  };
 }
 
 /**
@@ -4113,7 +4118,7 @@ export async function messageCloudAgent(
     replyTo,
     model,
   );
-  return getCloudAgent(deps, viewer.author, row.id, chatId);
+  return getCloudAgent(deps, viewer.author, row.id, chatId, !tag);
 }
 
 /** Stops a chat's agent where it is – who wrote to it, or the agent's owner; what it wrote stays. */

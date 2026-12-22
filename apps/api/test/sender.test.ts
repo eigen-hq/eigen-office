@@ -539,14 +539,15 @@ describe('Sender – the workspace’s messages', () => {
         .where(eq(workspaceMembers.userId, vera.user.id));
     await veraIs('reviewer');
     expect(channelOf(await home(vera.cookie), 'Vertrieb').canWrite).toBe(true);
-    await ok(
-      send(
-        'DELETE',
-        `/sender/messages/${(await write(salesChannel.id, 'Gesehen.', vera.cookie)).id}`,
-        undefined,
-        vera.cookie,
-      ),
-    );
+    const seenBy = await write(salesChannel.id, 'Gesehen.', vera.cookie);
+    // A viewer reads along: what they wrote before is no longer theirs to change either.
+    await veraIs('viewer');
+    for (const [method, body] of [['PATCH', { text: 'Anders' }], ['DELETE']] as const)
+      expect((await send(method, `/sender/messages/${seenBy.id}`, body, vera.cookie)).status).toBe(
+        403,
+      );
+    await veraIs('reviewer');
+    await ok(send('DELETE', `/sender/messages/${seenBy.id}`, undefined, vera.cookie));
     await veraIs('viewer');
 
     // Further channels: who may change things in the area opens them, names become „a-b“.

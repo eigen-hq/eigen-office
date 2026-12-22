@@ -501,7 +501,9 @@ export async function updateTodo(
     const [one] = await tx
       .update(todos)
       .set({
-        ...place,
+        // Only what this change is about: another one at the same time (an agent done with it)
+        // keeps what it set.
+        ...(replaced && place),
         ...(change.title !== undefined ? { title: change.title.trim() } : {}),
         ...(change.description !== undefined ? { description: change.description } : {}),
         ...(change.attachments !== undefined ? { attachments: files } : {}),
@@ -514,13 +516,15 @@ export async function updateTodo(
           : milestoneId !== row.milestoneId || replaced
             ? { position: lastPosition(row.workspaceId) }
             : {}),
-        milestoneId,
-        assigneeId,
-        assigneeAgentId,
-        status,
-        parentId,
-        triage,
-        completedAt: isOpenTodo(status) ? null : (row.completedAt ?? now),
+        ...(milestoneId !== row.milestoneId && { milestoneId }),
+        ...(assigneeId !== row.assigneeId && { assigneeId }),
+        ...(assigneeAgentId !== row.assigneeAgentId && { assigneeAgentId }),
+        ...(parentId !== row.parentId && { parentId }),
+        ...(triage !== row.triage && { triage }),
+        ...(change.status !== undefined && {
+          status,
+          completedAt: isOpenTodo(status) ? null : (row.completedAt ?? now),
+        }),
         updatedAt: now,
       })
       .where(eq(todos.id, row.id))
