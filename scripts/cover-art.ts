@@ -2510,13 +2510,41 @@ export function drawArt({
       }
       ctx.restore();
     };
+    /** The mark's L as one shape, its corner whole as in the logo: arms at two angles, in degrees. */
+    const elbow = (x: number, y: number, long: number, thick: number, arms: [number, number]) => {
+      const [a, b] = arms.map((turn) => {
+        const t = (turn * Math.PI) / 180;
+        return [Math.cos(t), Math.sin(t)] as const;
+      }) as [readonly [number, number], readonly [number, number]];
+      const t = thick / 2;
+      // Where the arms' edges meet, inside and outside the bend.
+      const across = t / Math.abs(a[0] * b[1] - a[1] * b[0]);
+      const bend = [(a[0] + b[0]) * across, (a[1] + b[1]) * across] as const;
+      const corners = [
+        [x - bend[0], y - bend[1]],
+        [x + a[0] * long + a[1] * t, y + a[1] * long - a[0] * t],
+        [x + a[0] * long - a[1] * t, y + a[1] * long + a[0] * t],
+        [x + bend[0], y + bend[1]],
+        [x + b[0] * long + b[1] * t, y + b[1] * long - b[0] * t],
+        [x + b[0] * long - b[1] * t, y + b[1] * long + b[0] * t],
+      ] as const;
+      const p = new Path2D();
+      const last = corners[5];
+      p.moveTo((last[0] + corners[0][0]) / 2, (last[1] + corners[0][1]) / 2);
+      corners.forEach((corner, i) => {
+        const next = corners[(i + 1) % corners.length]!;
+        p.arcTo(...corner, ...next, i === 3 ? 2 : 6);
+      });
+      p.closePath();
+      return p;
+    };
     /** The mark waking up, in the same measures. */
     const waking = (ink: C) => {
       ctx.save();
       ctx.translate(-80, -80);
       fill(box(12, 36, 60, 29, 6), ink);
       fill(box(94, 18, 32, 54, 8), ink);
-      grin(98, 137, 58, 27, [18, -54], 6, ink);
+      fill(elbow(98, 137, 71, 27, [198, -54]), ink);
       ctx.restore();
     };
 
