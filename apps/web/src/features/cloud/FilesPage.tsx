@@ -96,13 +96,12 @@ function Overview() {
         ? undefined
         : scope;
   const cover = useScopeCover(current);
-  const lists = useFileList(!!ui.home?.sharing || !!ui.home?.shared);
   return (
     // One page through every place and tab: the focus stays on what was picked.
     <Place
       areaId={areaId}
       all={scope === ALL_SCOPE}
-      overview={{ title: <PlaceTitle tabs={tabs} current={current} />, cover, lists }}
+      overview={{ title: <PlaceTitle tabs={tabs} current={current} />, cover }}
     />
   );
 }
@@ -118,29 +117,38 @@ function Place({
   /** Everything one reaches, each with where it lies („Alle“ of „Dateien“). */
   all?: boolean;
   /**
-   * On „Dateien“: the place as the title, its picture and its lists – an area's own things (people,
-   * menu) stay on its page.
+   * On „Dateien“: the place as the title and its picture – an area's own things (people, menu)
+   * stay on its page.
    */
   overview?: {
     title: ReactNode;
     cover: ReturnType<typeof useScopeCover>;
-    lists: ReturnType<typeof useFileList>;
   };
 }) {
   const ui = useCloud();
   const { workspace } = ui;
-  const list = overview?.lists.list ?? 'ordner';
+  // The lists as tabs, each of the place open: on „Dateien“ and, the same, on an area's own page
+  // (the user, 2026-12-22) – a folder is only what lies in it.
+  const lists = useFileList(!!ui.home?.sharing || !!ui.home?.shared);
+  const list = folderId ? 'ordner' : lists.list;
   // A list across folders instead of what lies here.
   const listed = FILE_LISTS.find((each) => each.value === list)?.scope ?? null;
+  const areas = withOwnArea(ui.home) ?? [];
+  // An area's top is known before its files are: its tabs stand at once, and the switch from its
+  // chat morphs them already the first time. One's own: its files are one's own (no area).
+  const known = areaId && !folderId ? areas.find((each) => each.id === areaId) : undefined;
+  // Where the lists across folders look: an area, or what is one's own.
+  const listArea = known?.personal ? undefined : areaId;
   const place: CloudPlace = listed
     ? // „Zuletzt“ is cut to the newest: the server picks them from the place.
       listed === 'recent' && !across
-      ? { scope: listed, area: areaId ?? 'own' }
+      ? { scope: listed, area: listArea ?? 'own' }
       : { scope: listed }
     : across
       ? { scope: 'all' }
       : { scope: 'folder', folder: folderId, area: areaId };
-  const listing = useCloudList(workspace.id, place);
+  // Whether the area is one's own is known with the areas: a list across folders waits for them.
+  const listing = useCloudList(workspace.id, place, !(listed && areaId && !ui.home));
   // „Geteilt“: with one and by one, in one list.
   const byMe = useCloudList(workspace.id, { scope: 'sharedByMe' }, listed === 'shared');
   const pending = listing.isPending || (listed === 'shared' && byMe.isPending);
@@ -176,11 +184,8 @@ function Place({
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
 
   const data = listing.data;
-  const areas = withOwnArea(ui.home) ?? [];
-  // An area's top is known before its files are: its tabs stand at once, and the switch from its
-  // chat morphs them already the first time. One's own: its files are one's own (no area).
-  const known = areaId && !folderId ? areas.find((each) => each.id === areaId) : undefined;
-  const area = (known?.personal ? known : data?.area) ?? (!data ? known : null) ?? null;
+  // A list across folders says no area: the page's own.
+  const area = (known?.personal || listed ? known : data?.area) ?? (!data ? known : null) ?? null;
   const folder = data?.folder ?? null;
   // In an area's „Chat-Dateien“: where the AI would rather put each file, one click away.
   const filing = useChatFileFiling(folder);
@@ -219,7 +224,7 @@ function Place({
             : ui.ownFiles
         : null;
 
-  const under = atAreaTop && area ? areasUnder(areas, area) : [];
+  const under = atAreaTop && area && !listed ? areasUnder(areas, area) : [];
   // A folder opened from „Dateien“ (any of its tabs) stays there: „Dateien › … › <Ordner>“, that
   // row lit – from its area it goes through the area.
   const folders = routes.cloudFolder(workspace.id, '');
@@ -280,7 +285,7 @@ function Place({
   const here = (node: CloudNode) =>
     !listed ||
     across ||
-    (areaId ? node.areaId === areaId : node.areaId === null && node.owner.id === ui.userId);
+    (listArea ? node.areaId === listArea : node.areaId === null && node.owner.id === ui.userId);
   const all = joined(data?.nodes ?? [], (listed === 'shared' && byMe.data?.nodes) || []).filter(
     here,
   );
@@ -376,14 +381,17 @@ function Place({
       }
       toolbar={
         <ListToolbar
-          lead={overview && ((tight) => <FileListTabs lists={overview.lists} iconOnly={tight} />)}
+          lead={
+            overview || atAreaTop
+              ? (tight) => <FileListTabs lists={lists} iconOnly={tight} />
+              : undefined
+          }
           search={
             <ViewSearch
               label={`${across ? 'Dateien' : name || 'Ordner'} durchsuchen`}
               value={query}
               onChange={setQuery}
-              // An area's stands at the end of its tabs (`CloudPage`), any other in this row.
-              fill={!atAreaTop}
+              fill
               className="max-sm:order-last"
             />
           }

@@ -68,12 +68,23 @@ export function AreaAgents({
         {bar}
         {/* Rows or cards, the search and „Neuer Agent“: one line, as on „Agenten“ – hidden under the
           bar, not gone. */}
-        <div className={cn('flex items-center gap-2', bar && 'hidden')}>
-          <AgentViews view={view} onChange={setView} />
-          <div className="flex flex-1 items-center justify-end gap-2">
-            {list.length > 0 && (
-              <ViewSearch label="Agenten durchsuchen" value={query} onChange={setQuery} />
-            )}
+        <div
+          className={cn(
+            'flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap',
+            bar && 'hidden',
+          )}
+        >
+          <div className="flex max-w-full min-w-0">
+            <AgentViews view={view} onChange={setView} />
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+            <ViewSearch
+              label="Agenten durchsuchen"
+              value={query}
+              onChange={setQuery}
+              fill
+              className="max-sm:order-last"
+            />
             {orders && <NewAgentButton ordering={ordering} />}
           </div>
         </div>
