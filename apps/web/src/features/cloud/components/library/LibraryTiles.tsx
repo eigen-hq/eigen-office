@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Collection, GridListLoadMoreItem } from 'react-aria-components';
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { Input } from '@/components/ui/input';
 import { TILE_GRID, TILE_ITEM, TILE_LAYOUT, TILES_HEAD_ROOM } from '../FileBrowser';
 
 export interface LibraryTile {
@@ -14,6 +15,13 @@ export interface LibraryTile {
   picture: ReactNode;
   /** In its menu; the first is what a click does. */
   actions: readonly MenuAction[];
+  /** „Umbenennen“ is on: the name is a field where it stands, as a file's. */
+  naming?: {
+    label: string;
+    maxLength: number;
+    /** Done: with the new name, or `null` – it stays as it was. */
+    onDone: (name: string | null) => void;
+  };
 }
 
 /** Shown at first and added each time the end comes near. */
@@ -68,7 +76,11 @@ function Tile({ tile }: { tile: LibraryTile }) {
         </div>
         <div className="flex min-w-0 items-center gap-1">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-sm font-medium text-foreground">{tile.name}</span>
+            {tile.naming ? (
+              <TileNameInput name={tile.name} {...tile.naming} />
+            ) : (
+              <span className="truncate text-sm font-medium text-foreground">{tile.name}</span>
+            )}
             {tile.meta && (
               <span className="truncate text-xs text-muted-foreground">{tile.meta}</span>
             )}
@@ -90,5 +102,56 @@ function Tile({ tile }: { tile: LibraryTile }) {
         )}
       </div>
     </GridListItem>
+  );
+}
+
+/** A tile's name typed anew, as a file's (`NodeNameInput`): Enter or leaving it saves, Escape not. */
+function TileNameInput({
+  name,
+  label,
+  maxLength,
+  onDone,
+}: { name: string } & NonNullable<LibraryTile['naming']>) {
+  const [typed, setTyped] = useState(name);
+  const ref = useRef<HTMLInputElement>(null);
+  // Enter and the blur that follows must not save twice.
+  const settled = useRef(false);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  const finish = (next: string | null) => {
+    if (settled.current) return;
+    settled.current = true;
+    // By a key, not by leaving it: the focus goes back to the tile.
+    if (document.activeElement === ref.current)
+      ref.current?.closest<HTMLElement>('[role="row"]')?.focus();
+    onDone(next);
+  };
+  const save = () => {
+    const next = typed.trim();
+    finish(next && next !== name ? next : null);
+  };
+  return (
+    <Input
+      ref={ref}
+      value={typed}
+      onChange={(event) => setTyped(event.target.value)}
+      onBlur={save}
+      // Its keys and presses its own: no typing ahead, no copying, no menu of the tile's.
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        if (event.key === 'Enter') save();
+        else finish(null);
+      }}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.stopPropagation()}
+      maxLength={maxLength}
+      aria-label={label}
+    />
   );
 }

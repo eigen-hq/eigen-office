@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { searchFold, type WorkspaceColor } from '@slider/shared';
+import { searchFold } from '@slider/shared';
 import { atLeast, EMOJI_PICTURES, NewEmoji, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useCloudList } from '@/lib/api';
@@ -90,8 +90,8 @@ export function Component() {
   const tiles = view === 'tiles';
   const columnSearch = useColumnSearch(NO_FILE_COLUMNS, tab.value);
   const target = files && ui.home?.ownFiles !== false ? ui.ownFiles : null;
-  // What is being added or named anew: its form stands in the page, over the tiles.
-  const [color, setColor] = useState<WorkspaceColor | 'new' | null>(null);
+  // What is being added: its form stands in the page, over the tiles.
+  const [mixing, setMixing] = useState(false);
   const [emoji, setEmoji] = useState<{ picture: File; preview: string } | null>(null);
   const closeEmoji = () => {
     if (emoji) URL.revokeObjectURL(emoji.preview);
@@ -147,7 +147,7 @@ export function Component() {
           onPress={() => {
             // A search left standing would hide what is added.
             setQuery('');
-            setColor('new');
+            setMixing(true);
           }}
         >
           {words('Farbe hinzufügen')}
@@ -195,7 +195,7 @@ export function Component() {
               }))}
               value={tab.value}
               onChange={(next) => {
-                setColor(null);
+                setMixing(false);
                 closeEmoji();
                 setParams((now) => {
                   const after = new URLSearchParams(now);
@@ -248,19 +248,8 @@ export function Component() {
           />
         ) : tab.value === 'farben' ? (
           <>
-            {color && (
-              <ColorForm
-                key={color === 'new' ? color : color.color}
-                {...(color !== 'new' && { color })}
-                onClose={() => setColor(null)}
-              />
-            )}
-            <LibraryColors
-              query={query}
-              adding={color !== null}
-              action={action(false, 'lg')}
-              onRename={setColor}
-            />
+            {mixing && <ColorForm onClose={() => setMixing(false)} />}
+            <LibraryColors query={query} adding={mixing} action={action(false, 'lg')} />
           </>
         ) : tab.value === 'emojis' ? (
           <>

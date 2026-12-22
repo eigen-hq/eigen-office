@@ -19,19 +19,20 @@ export function LibraryColors({
   query,
   adding,
   action,
-  onRename,
 }: {
   query: string;
   /** Its form is open above: no „Noch keine“ under it. */
   adding: boolean;
   action: ReactNode;
-  onRename: (color: WorkspaceColor) => void;
 }) {
   const ui = useCloud();
   const list = useWorkspaceColors(ui.workspace.id);
+  const put = usePutWorkspaceColor(ui.workspace.id);
   const remove = useDeleteWorkspaceColor(ui.workspace.id);
   const { copy } = useCopyToClipboard();
   const [deleting, setDeleting] = useState<WorkspaceColor | null>(null);
+  /** The colour whose name is being typed anew. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const found = useMemo(() => {
     const needle = searchFold(query.trim());
     return (list.data ?? []).filter(({ name, color }) =>
@@ -62,6 +63,20 @@ export function LibraryColors({
           name: each.name,
           meta: each.color.toUpperCase(),
           picture: <span className="size-full" style={{ backgroundColor: each.color }} />,
+          ...(renaming === each.color && {
+            naming: {
+              label: 'Name der Farbe',
+              maxLength: MAX_COLOR_NAME,
+              onDone: (name: string | null) => {
+                setRenaming(null);
+                if (name)
+                  put.mutate(
+                    { color: each.color, name },
+                    { onError: (error) => ui.notify(error.message, 'danger') },
+                  );
+              },
+            },
+          }),
           actions: [
             {
               label: 'Farbwert kopieren',
@@ -78,7 +93,7 @@ export function LibraryColors({
                   {
                     label: 'Umbenennen',
                     icon: <PencilSimpleIcon />,
-                    onSelect: () => onRename(each),
+                    onSelect: () => setRenaming(each.color),
                   },
                   {
                     label: 'Löschen',
@@ -114,13 +129,13 @@ export function LibraryColors({
 /** Where a new colour starts. */
 const START = '#3b82f7';
 
-/** A colour mixed and named – or, with `color`, one there already named anew. */
-export function ColorForm({ color, onClose }: { color?: WorkspaceColor; onClose: () => void }) {
+/** A new colour, mixed and named. */
+export function ColorForm({ onClose }: { onClose: () => void }) {
   const ui = useCloud();
   const list = useWorkspaceColors(ui.workspace.id);
   const put = usePutWorkspaceColor(ui.workspace.id);
-  const [value, setValue] = useState(color?.color ?? START);
-  const [typed, setTyped] = useState(color?.name ?? '');
+  const [value, setValue] = useState(START);
+  const [typed, setTyped] = useState('');
   const name = typed.trim();
 
   return (
@@ -130,7 +145,7 @@ export function ColorForm({ color, onClose }: { color?: WorkspaceColor; onClose:
       onSubmit={(event) => {
         event.preventDefault();
         if (!name) return;
-        const same = color ? undefined : list.data?.find((each) => each.color === value);
+        const same = list.data?.find((each) => each.color === value);
         if (same) {
           ui.notify(`Diese Farbe gibt es schon: „${same.name}“.`, 'danger');
           return;
@@ -142,11 +157,9 @@ export function ColorForm({ color, onClose }: { color?: WorkspaceColor; onClose:
         onClose();
       }}
     >
-      {!color && (
-        <div className="w-64 max-w-full">
-          <ColorMixer value={value} onChange={(next) => setValue(next.toLowerCase())} />
-        </div>
-      )}
+      <div className="w-64 max-w-full">
+        <ColorMixer value={value} onChange={(next) => setValue(next.toLowerCase())} />
+      </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span
           aria-hidden
@@ -157,7 +170,7 @@ export function ColorForm({ color, onClose }: { color?: WorkspaceColor; onClose:
           <Input maxLength={MAX_COLOR_NAME} placeholder="Name" />
         </TextField>
         <Button type="submit" isDisabled={!name}>
-          {color ? 'Umbenennen' : 'Hinzufügen'}
+          Hinzufügen
         </Button>
         <Button variant="ghost" onPress={onClose}>
           Abbrechen
