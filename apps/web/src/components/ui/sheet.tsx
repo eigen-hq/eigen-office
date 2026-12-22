@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { useMotionTiming } from '@/components/motion';
-import { usePanelLight } from '@/hooks/use-panel-light';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 import {
@@ -42,8 +41,8 @@ function SheetClose({
 /**
  * What differs from shadcn's sheet (the user, 2026-12-22): the page behind it is not darkened; it
  * stands as a card 8px from the window (as the side bar) with the round
- * corners of a page's picture (`rounded-lg`, it lies right over that one's), glass with an edge
- * lit at the pointer (`panel-glass`), at a side as wide as `w-panel` – the look of `SidePanel`; at the top or
+ * corners of a page's picture (`rounded-lg`, it lies right over that one's), glass with a border and
+ * a shadow (`panel-glass`), at a side as wide as `w-panel` – the look of `SidePanel`; at the top or
  * bottom it lies on that edge. It comes and goes as long as the app's movements are set to take
  * (`useMotionTiming`). The overlay does not fade: under one fading, the panel's blur would only
  * come at the end. At the right the page's head gives way to it as to a `SidePanel`
@@ -85,7 +84,6 @@ function Sheet({
   // Closing, the page comes back as the sheet slides out, not after it.
   const beside = side === 'right' && props.isOpen !== false;
   useSidePanelMoves(beside);
-  usePanelLight(props.isOpen !== false);
   const { ms } = useMotionTiming();
   return (
     <SheetOverlay {...props}>

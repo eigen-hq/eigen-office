@@ -1133,8 +1133,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
 - The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
-  under its glass (`panel-glass`, index.css: see-through, blurred, its edge lit at the pointer by
-  `usePanelLight`); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
+  under its glass (`panel-glass`, index.css: see-through, blurred, a plain border and
+  a shadow); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
   the panel slides (`useStepAside`). Its width is `w-panel`: 30% of the window, 32–64rem. No opacity
   transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
   corners are `rounded-lg` as the page's picture's – it lies right over that one's corner.

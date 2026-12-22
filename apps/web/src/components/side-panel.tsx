@@ -1,5 +1,4 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { usePanelLight } from '@/hooks/use-panel-light';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +22,6 @@ export function SidePanel({
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
   useSidePanelMoves();
-  usePanelLight();
   return (
     <aside
       data-side-panel
