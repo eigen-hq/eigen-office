@@ -79,7 +79,9 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await answer.hover();
   await answer.getByRole('button', { name: 'Reagieren' }).click();
   await page.getByRole('gridcell', { name: 'grünes-licht' }).click();
-  await expect(answer.getByRole('img', { name: ':grünes-licht:' })).toBeVisible();
+  await expect(
+    answer.getByRole('button', { name: ':grünes-licht: (1)' }).getByAltText(':grünes-licht:'),
+  ).toBeVisible();
   // „Anpinnen“: a line above the conversation, for everyone, until „Lösen“.
   await answer.getByText('Ich bringe die').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Anpinnen' }).click();
