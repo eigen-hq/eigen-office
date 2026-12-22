@@ -855,7 +855,9 @@ export function CloudPage({
         >
           <div
             ref={contentRef}
-            className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-140' : 'min-h-full')}
+            // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
+            // would stand under its edge; its columns scroll in themselves.
+            className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-80' : 'min-h-full')}
           >
             {/* The head has the menu's button: a conversation shown in the page (an area's chat,
                 a mail beside the list) brings none of its own. */}
