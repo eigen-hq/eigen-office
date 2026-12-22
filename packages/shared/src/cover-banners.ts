@@ -4,7 +4,8 @@
  * First the posters – one colour, its grain, one long thing in the middle –, then the art styles;
  * none looks like a photograph (the user, 2026-12-22). Those no longer offered (Wolken, Berge,
  * Meer, Gräser, Aquarell, Regen, Seide, Holzschnitt, Papierschnitt, the fixed colourings) still
- * show where one picked them.
+ * show where one picked them. The pictures of the pages' „Alle“ are not among them
+ * (`PAGE_COVERS` in apps/web).
  * Kept by name (`MailboxCover.preset`), not as an upload.
  */
 export const COVER_BANNERS = [

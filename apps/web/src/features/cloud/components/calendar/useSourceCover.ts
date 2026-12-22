@@ -7,7 +7,7 @@ import { WORKSPACE_SOURCE } from './sources';
 
 /**
  * The picture over the calendar's head by the source open in it (`sources.ts`): the workspace's as
- * on Aufgaben, a mailbox's as on Post, changed only there; „Alle“ none, as on Aufgaben.
+ * on Aufgaben, a mailbox's as on Post, changed only there; „Alle“ the page's own, as on Aufgaben.
  */
 export function useSourceCover(source: string | null) {
   const ui = useCloud();

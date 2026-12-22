@@ -3,10 +3,11 @@ import type { MailboxCover } from '@slider/shared';
 import type { MenuAction } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
 import { useMailboxCovers, useSetMailboxCover } from '@/lib/api';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** Where one picked none (and on „Alle“): the pencil (the user, 2026-12-22). */
+/** Where one picked none: the pencil (the user, 2026-12-22). */
 export const DEFAULT_COVER: MailboxCover = {
   url: '/covers/stift-tag-abend-hell.webp',
   dark: null,
@@ -24,10 +25,12 @@ function useOwnCover(view: MailViewState): MailboxCover | null | undefined {
 
 /**
  * The open mailbox's picture over the page's head: its own, else the default banner – `null`
- * only while the pictures load (no default flashing before one's own).
+ * only while the pictures load (no default flashing before one's own); on „Alle“ the page's
+ * (`PAGE_COVERS`).
  */
 export function useMailboxCover(view: MailViewState): MailboxCover | null {
   const own = useOwnCover(view);
+  if (view.all) return PAGE_COVERS.mail;
   return own === undefined ? null : (own ?? DEFAULT_COVER);
 }
 
