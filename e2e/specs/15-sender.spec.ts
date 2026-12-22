@@ -41,6 +41,25 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(answer.locator('strong')).toHaveText(['Kabel', 'mit']);
   await expect(answer).toContainText('Aufbau');
 
+  // A right click on a message: the emoji in a row, then what one does with it.
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await expect(page.getByRole('menuitem')).toHaveText([
+    /Daumen hoch/,
+    /Herz/,
+    /Lachen/,
+    /Staunen/,
+    /Traurig/,
+    /Danke/,
+    'Alle Emoji',
+    'Antworten',
+    'Weiterleiten …',
+    'Kopieren',
+    'Bearbeiten',
+    'Löschen',
+  ]);
+  await page.getByRole('menuitem', { name: 'Herz' }).click();
+  await expect(answer.getByRole('button', { name: /❤️/ })).toBeVisible();
+
   // „Später senden“ (right click on „Senden“): above the field until sent, not in the
   // conversation; „Bearbeiten“ puts it back into the field.
   await field.fill('Erinnerung an die Kabel');

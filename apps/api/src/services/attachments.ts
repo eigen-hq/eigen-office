@@ -263,10 +263,12 @@ export async function dropAttachmentRows(
  * Taken files handed on to something else that keeps them (a conversation's message to the agent
  * it calls, a to-do to the agent sent on it): a copy of each, so that deleting one of the two
  * never takes the other's. Cloud files pointed to stay pointers; gone ones are left out.
+ * `userId`: whose the copies are (a message passed on), else whoever's the file was.
  */
 export async function copyAttachments(
   deps: BlobDeletionDeps & Pick<AppDeps, 'clock' | 'config'>,
   list: readonly Attachment[],
+  userId?: string,
 ): Promise<Attachment[]> {
   const ids = list.filter((one) => !isCloudReference(one)).map((one) => one.id);
   const rows = ids.length
@@ -292,7 +294,7 @@ export async function copyAttachments(
           await tx.insert(attachments).values({
             id,
             workspaceId: row.workspaceId,
-            userId: row.userId,
+            userId: userId ?? row.userId,
             name: row.name,
             type: row.type,
             size: row.size,

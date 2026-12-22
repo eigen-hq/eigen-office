@@ -1,11 +1,21 @@
 import { SentAttachments } from '@/features/attachments';
 import { useFade } from '@/components/motion';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import {
   aiAuthor,
   aiNameOf,
   DEFAULT_AI_NAME,
   DELETED_ACCOUNT_NAME,
+  emojiCount,
   MAX_SENDER_MESSAGE,
   type AccountAuthor,
   type SenderMessage,
@@ -17,6 +27,8 @@ import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useRowMenu } from '@/hooks/use-row-menu';
+import { showToast } from '@/lib/toast';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
 import { markupTrim } from '../lib/markup';
 import { MessageText, type NamedAgent } from './MessageText';
@@ -26,6 +38,7 @@ import { ReplyQuote } from './ReplyQuote';
 import { EmojiPopover } from './reactions/EmojiPopover';
 import { ReactionChips } from './reactions/Reactions';
 import { QUICK_REACTIONS, reactionState, type ReactionState } from './reactions/reaction-state';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,
@@ -39,9 +52,9 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
+  ArrowBendUpRightIcon,
   ArrowUUpLeftIcon,
   CaretLineDownIcon,
-  CheckIcon,
   CopyIcon,
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
@@ -145,38 +158,26 @@ function Editor({
  */
 function Tools({
   own,
-  mine,
-  deletable,
   inLine,
   reaction,
-  copyText,
   onReply,
-  onEdit,
-  onDelete,
+  more,
 }: {
   own: boolean;
-  mine: boolean;
-  /** One's own, or anyone's where one manages the conversation. */
-  deletable: boolean;
   /** In the line of its time and face (the first of a row); otherwise beside the message. */
   inLine: boolean;
   /** The usual emoji and all others, before the rest. */
   reaction?: ReactionState;
-  /** What „Kopieren“ copies (its words as they read). */
-  copyText: string;
   onReply?: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  /** Everything else, behind „Mehr“ – one alone stands as its button. */
+  more: readonly MenuAction[];
 }) {
-  const { state, copy } = useCopyToClipboard();
-  const copied = state === 'copied';
-  // The picker open: they stay, though the pointer is on it.
-  const [picking, setPicking] = useState(false);
+  const [only] = more;
   return (
     <div
       className={cn(
-        'flex items-center gap-0.5',
-        !picking && 'invisible group-focus-within/message:visible group-hover/message:visible',
+        // Seen while a menu or the emoji of theirs is open, too.
+        'invisible flex items-center gap-0.5 group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
         // In the line, where the list is narrow (a column beside the calendar or a mail) the line
         // has no room to keep for them: over its end, on a popover's surface.
         inLine &&
@@ -208,7 +209,7 @@ function Tools({
               {emoji}
             </Button>
           ))}
-          <PopoverTrigger isOpen={picking} onOpenChange={setPicking}>
+          <PopoverTrigger>
             <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
               <SmileyIcon />
             </Button>
@@ -227,38 +228,118 @@ function Tools({
           <ArrowUUpLeftIcon />
         </Button>
       )}
-      <Button
-        aria-label={copied ? 'Kopiert' : 'Kopieren'}
-        size="icon-xs"
-        variant="ghost"
-        onPress={() => void copy(copyText)}
-        title={copied ? 'Kopiert' : 'Kopieren'}
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </Button>
-      {mine && (
-        <Button
-          aria-label="Bearbeiten"
-          size="icon-xs"
-          variant="ghost"
-          onPress={onEdit}
-          title="Bearbeiten"
-        >
-          <PencilSimpleIcon />
-        </Button>
-      )}
-      {deletable && (
-        <Button
-          aria-label="Löschen"
-          size="icon-xs"
-          variant="ghost"
-          onPress={onDelete}
-          title="Löschen"
-        >
-          <TrashIcon />
-        </Button>
+      {more.length > 1 ? (
+        <ActionMenu label="Mehr" actions={more} triggerSize="icon-xs" align="start" />
+      ) : (
+        only && (
+          <Button
+            aria-label={only.label}
+            size="icon-xs"
+            variant="ghost"
+            onPress={only.onSelect}
+            title={only.label}
+          >
+            {only.icon}
+          </Button>
+        )
       )}
     </div>
+  );
+}
+
+/** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
+const keepsOwnMenu = (event: MouseEvent<HTMLElement>) => {
+  const marked = window.getSelection();
+  return (
+    (marked && !marked.isCollapsed && marked.containsNode(event.currentTarget, true)) ||
+    !!(event.target as Element).closest('a, img, video, audio, input, [contenteditable="true"]')
+  );
+};
+
+/**
+ * A message, its menu on a right click or a long press – the emoji in a row on top, then what the
+ * tools beside it do. `actions` empty: none.
+ */
+function MessageBox({
+  menuLabel,
+  actions,
+  reaction,
+  className,
+  ...props
+}: ComponentProps<'article'> & {
+  menuLabel: string;
+  actions: readonly MenuAction[];
+  reaction?: ReactionState;
+}) {
+  const menu = useRowMenu();
+  // „Alle Emoji“: the picker where the menu was.
+  const [picking, setPicking] = useState<{ x: number; y: number } | null>(null);
+  const point = useRef<HTMLSpanElement>(null);
+  if (actions.length === 0) return <article className={className} {...props} />;
+  const emoji: MenuAction[] = reaction
+    ? [
+        ...QUICK_REACTIONS.map((quick): MenuAction => ({
+          label: reaction.mine === quick.emoji ? `${quick.label} zurücknehmen` : quick.label,
+          icon: quick.emoji,
+          tile: true,
+          onSelect: () => reaction.toggle(quick.emoji),
+        })),
+        {
+          label: 'Alle Emoji',
+          icon: <SmileyIcon />,
+          tile: true,
+          onSelect: () => setPicking(menu.at),
+        },
+      ]
+    : [];
+  return (
+    <>
+      <article
+        {...props}
+        {...menu.props}
+        onContextMenu={(event) => {
+          if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
+        }}
+        // A finger held on it opens the menu instead of marking words.
+        className={cn(
+          'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
+          className,
+        )}
+      />
+      {menu.at && (
+        <ActionContextMenu
+          label={menuLabel}
+          actions={[
+            ...emoji,
+            ...actions.map((action, index) =>
+              index === 0 && emoji.length > 0 ? { ...action, divider: true } : action,
+            ),
+          ]}
+          at={menu.at}
+          onClose={menu.close}
+        />
+      )}
+      {picking && reaction && (
+        <>
+          <span
+            ref={point}
+            aria-hidden
+            className="fixed"
+            style={{ left: picking.x, top: picking.y }}
+          />
+          <EmojiPopover
+            label="Reagieren"
+            triggerRef={point}
+            placement="bottom start"
+            isOpen
+            onOpenChange={(open) => {
+              if (!open) setPicking(null);
+            }}
+            onPick={reaction.toggle}
+          />
+        </>
+      )}
+    </>
   );
 }
 
@@ -287,6 +368,8 @@ export function MessageList({
   onDiscard,
   onReact,
   onReply,
+  onForward,
+  readBy,
   below,
   callHref,
   search,
@@ -343,6 +426,10 @@ export function MessageList({
   onReact?: (message: SenderMessage, emoji: string | null) => void;
   /** „Antworten“: the message quoted above the field. */
   onReply?: (message: SenderMessage) => void;
+  /** „Weiterleiten“: its words as they read, into another conversation. */
+  onForward?: (message: SenderMessage, text: string) => void;
+  /** Who has read up to a message: said under one's last one (`null`: nobody yet). */
+  readBy?: (message: SenderMessage) => { text: string; title: string } | null;
   /** Under a message's text – a mail's attachments. */
   below?: (message: SenderMessage) => ReactNode;
   /** Where a call in the conversation opens (its entry, `message.call`). */
@@ -390,6 +477,12 @@ export function MessageList({
   );
   const last = messages.at(-1);
   const lastPending = !!last && isPending(last);
+  const { copy } = useCopyToClipboard();
+  const lastOwn = messages.findLast(
+    (each) =>
+      !each.deleted && !isPending(each) && !each.agent && !each.call && each.author?.id === me.id,
+  );
+  const readLine = !searching && lastOwn ? readBy?.(lastOwn) : null;
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -499,22 +592,74 @@ export function MessageList({
         {timeOf(message.createdAt)}
       </time>
     );
+    const words = copyOf?.(message) ?? message.text;
+    const answers = reactable && onReply ? () => onReply(message) : undefined;
+    const touchable = !message.deleted && settled && editing !== message.id;
+    const canReact = touchable && reaction?.canReact ? reaction : undefined;
+    const more: MenuAction[] = [
+      ...(reactable && onForward
+        ? [
+            {
+              label: 'Weiterleiten …',
+              icon: <ArrowBendUpRightIcon />,
+              onSelect: () => onForward(message, words),
+            },
+          ]
+        : []),
+      ...(words
+        ? [
+            {
+              label: 'Kopieren',
+              icon: <CopyIcon />,
+              onSelect: () =>
+                void copy(words).then((copied) =>
+                  copied
+                    ? showToast('Nachricht kopiert')
+                    : showToast('Kopieren fehlgeschlagen', 'danger'),
+                ),
+            },
+          ]
+        : []),
+      ...(mine
+        ? [
+            {
+              label: 'Bearbeiten',
+              icon: <PencilSimpleIcon />,
+              onSelect: () => onEditing(message.id),
+            },
+          ]
+        : []),
+      ...(mine || (!readOnly && moderate && !message.call)
+        ? [
+            {
+              label: 'Löschen',
+              icon: <TrashIcon />,
+              tone: 'danger' as const,
+              onSelect: () => onDelete(message),
+            },
+          ]
+        : []),
+    ];
+    const menu: MenuAction[] =
+      // Read only (a mail shown as a chat): the browser's own menu does.
+      touchable && !readOnly
+        ? [
+            ...(answers
+              ? [{ label: 'Antworten', icon: <ArrowUUpLeftIcon />, onSelect: answers }]
+              : []),
+            ...more,
+          ]
+        : [];
     const tools = (inLine: boolean) =>
-      !message.deleted &&
-      settled &&
-      editing !== message.id && (
-        <Tools
-          own={own}
-          mine={mine}
-          deletable={mine || (!readOnly && moderate && !message.call)}
-          inLine={inLine}
-          reaction={reaction?.canReact ? reaction : undefined}
-          copyText={copyOf?.(message) ?? message.text}
-          onReply={reactable && onReply ? () => onReply(message) : undefined}
-          onEdit={() => onEditing(message.id)}
-          onDelete={() => onDelete(message)}
-        />
+      touchable && (
+        <Tools own={own} inLine={inLine} reaction={canReact} onReply={answers} more={more} />
       );
+    // A few emoji and nothing else: large, without a bubble.
+    const large =
+      !message.replyTo && !message.attachments?.length && editing !== message.id
+        ? emojiCount(message.text)
+        : 0;
+    const jumbo = large > 0 && large <= 3 && custom === undefined && !bubbles;
     rows.push(
       <Fragment key={message.id}>
         {newDay && (
@@ -537,7 +682,10 @@ export function MessageList({
             </span>
           </div>
         )}
-        <article
+        <MessageBox
+          menuLabel={`Nachricht von ${name}`}
+          actions={menu}
+          reaction={canReact}
           aria-label={`${name}, ${timeOf(message.createdAt)}`}
           data-message={message.id}
           style={fade.style}
@@ -589,7 +737,7 @@ export function MessageList({
                           'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
                         : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
                     )
-                  : own && 'rounded-xl bg-muted px-3 py-2',
+                  : own && !jumbo && 'rounded-xl bg-muted px-3 py-2',
             )}
           >
             {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
@@ -597,6 +745,12 @@ export function MessageList({
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <EnvelopeSimpleIcon className="size-3.5 shrink-0" />
                 <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
+              </p>
+            )}
+            {message.forwarded && editing !== message.id && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
+                Weitergeleitet
               </p>
             )}
             {message.replyTo && !message.deleted && editing !== message.id && (
@@ -632,7 +786,12 @@ export function MessageList({
             ) : (
               <>
                 {(message.text || !message.attachments?.length) && (
-                  <div className="text-sm break-words whitespace-pre-wrap text-foreground select-text">
+                  <div
+                    className={cn(
+                      'break-words whitespace-pre-wrap text-foreground select-text',
+                      jumbo ? 'text-4xl' : 'text-sm',
+                    )}
+                  >
                     <MessageText text={message.text} people={people} me={me} agents={agents} />
                     {message.editedAt && (
                       <span
@@ -654,6 +813,11 @@ export function MessageList({
             {below?.(message)}
           </div>
           {reaction && <ReactionChips state={reaction} />}
+          {readLine && message.id === lastOwn?.id && (
+            <p className="max-w-full truncate text-xs text-muted-foreground" title={readLine.title}>
+              {readLine.text}
+            </p>
+          )}
           {notSent !== undefined && (
             <p
               role="alert"
@@ -669,7 +833,7 @@ export function MessageList({
             </p>
           )}
           {!head && tools(false)}
-        </article>
+        </MessageBox>
       </Fragment>,
     );
     previous = message;

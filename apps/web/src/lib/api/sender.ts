@@ -465,6 +465,31 @@ export function useDeleteSenderMessage(
   });
 }
 
+/** „Weiterleiten“: a message into another conversation, by its words as they read. */
+export const useForwardSenderMessage = () =>
+  useMutation({
+    mutationFn: ({ id, channelId, text }: { id: string; channelId: string; text: string }) =>
+      api.post<SenderMessage>(`/sender/messages/${id}/forward`, { channelId, text }),
+  });
+
+/** Someone read a kept conversation up to `seq`: „Gelesen“ under one's last message. */
+function placeRead(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  userId: string,
+  seq: number,
+) {
+  queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) => {
+    const first = data?.pages[0];
+    if (!data || !first || (first.reads[userId] ?? 0) >= seq) return data;
+    return {
+      ...data,
+      pages: [{ ...first, reads: { ...first.reads, [userId]: seq } }, ...data.pages.slice(1)],
+    };
+  });
+}
+
 /** Sets a conversation's count in the side bar (`unread`) and moves it up when written in. */
 function patchChannel(
   queryClient: QueryClient,
@@ -786,10 +811,21 @@ export function useSenderLive(
             senderKeys.messages(workspaceId, event.channelId),
           );
           if (kept) placeMessage(queryClient, workspaceId, event.channelId, event.message);
+          // Who writes has read what stood there.
+          if (event.message.author && !event.message.agent && !event.message.ai)
+            placeRead(
+              queryClient,
+              workspaceId,
+              event.channelId,
+              event.message.author.id,
+              event.message.seq,
+            );
           const open = openChannel() === event.channelId && document.visibilityState === 'visible';
           const self = me();
           const mine = !event.message.agent && event.message.author?.id === self?.id;
-          const named = !!self && mentionsIn(event.message.text, [self]).length > 0;
+          // Passed on, its names call no one.
+          const named =
+            !!self && !event.message.forwarded && mentionsIn(event.message.text, [self]).length > 0;
           patchChannel(queryClient, workspaceId, event.channelId, (channel) => ({
             ...channel,
             updatedAt: event.message.createdAt,
@@ -807,6 +843,9 @@ export function useSenderLive(
           // Deleted: was it the chat's last, it is no chat any more (`SenderChannel.written`).
           if (event.message.deleted)
             void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+          break;
+        case 'read':
+          placeRead(queryClient, workspaceId, event.channelId, event.userId, event.seq);
           break;
         case 'typing':
           onTyping(event.channelId, event.author);

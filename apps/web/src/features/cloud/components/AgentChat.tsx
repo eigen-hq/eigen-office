@@ -24,7 +24,14 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
-import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
+import {
+  ForwardDialog,
+  MessageList,
+  quoteOf,
+  ReplyQuote,
+  TypingLine,
+  useSenderOrNull,
+} from '@/features/sender';
 import { cn } from '@/lib/utils';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
@@ -162,6 +169,9 @@ export function AgentChat({
   const composerRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [replying, setReplying] = useState<SenderMessage | null>(null);
+  const [forwarding, setForwarding] = useState<{ message: SenderMessage; text: string } | null>(
+    null,
+  );
   const [deleting, setDeleting] = useState<SenderMessage | null>(null);
   // The „Neu“ line stands before what was unread when the chat opened – an answer of the agent's
   // or another's words, done; not one's own, not the answer being written (that one is watched),
@@ -293,6 +303,7 @@ export function AgentChat({
               : undefined
           }
           onReply={canWrite ? reply : undefined}
+          onForward={(each, text) => setForwarding({ message: each, text })}
           callHref={ui.callHref}
           search={search}
           writing={(each) => byId.get(each.id)?.state === 'answering'}
@@ -392,6 +403,7 @@ export function AgentChat({
           Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
         </p>
       )}
+      {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {deleting && (
         <ConfirmDialog
           title="Nachricht löschen?"

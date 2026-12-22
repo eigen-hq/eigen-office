@@ -200,6 +200,8 @@ export interface SenderMessage {
   reactions?: SenderReaction[];
   /** „Antworten“: the message it answers, quoted above it. */
   replyTo?: SenderReplyQuote | null;
+  /** Passed on from another conversation („Weiterleiten“): said above its words. */
+  forwarded?: boolean;
 }
 
 /** A message found by the side bar's search, in any conversation one sees (newest first). */
@@ -231,6 +233,8 @@ export interface SenderMessagePage {
   more: boolean;
   /** What the caller had read before opening it – the „Neu“ line stands after it. */
   readSeq: number;
+  /** Up to where the others here have read, by their id: „Gelesen“ under one's last message. */
+  reads: Record<string, number>;
 }
 
 /** What the live stream of a workspace's Sender says. */
@@ -238,6 +242,8 @@ export type SenderEvent =
   | { type: 'message'; channelId: string; message: SenderMessage }
   | { type: 'changed'; channelId: string; message: SenderMessage }
   | { type: 'typing'; channelId: string; author: AccountAuthor }
+  /** Someone read a conversation up to `seq`: „Gelesen“ under what one wrote. */
+  | { type: 'read'; channelId: string; userId: string; seq: number }
   /** The workspace's AI works on an answer here (`on`) or stopped (answered, failed). */
   | { type: 'thinking'; channelId: string; on: boolean }
   | { type: 'channels' }
@@ -286,6 +292,15 @@ export const senderPostSchema = senderEditSchema.extend({
   replyTo: z.string().min(1).optional(),
   /** ⌘↵: the workspace's AI answers it in the conversation (`services/chat-ai.ts`). */
   askAi: z.boolean().optional(),
+});
+
+/**
+ * „Weiterleiten“ a message one sees into another conversation: its words as they read (an
+ * agent's without its marks), its files go along by themselves.
+ */
+export const senderForwardSchema = z.object({
+  channelId: z.string().min(1),
+  text: z.string().trim().max(MAX_SENDER_MESSAGE),
 });
 
 /** Longest ahead a message is planned („Später senden“): a year. */
@@ -377,6 +392,16 @@ export function isEmoji(text: string): boolean {
     /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) &&
     [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(text)].length === 1
   );
+}
+
+/** How many emoji a text is made of and nothing else; 0 with anything else in it. */
+export function emojiCount(text: string): number {
+  // Longer is no greeting of a few emoji; not worth taking apart.
+  if (text.length === 0 || text.length > 200) return 0;
+  const parts = [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(text)]
+    .map((part) => part.segment)
+    .filter((part) => part.trim() !== '');
+  return parts.every(isEmoji) ? parts.length : 0;
 }
 
 /** One's reaction on a message, any emoji, or none (`null`): another replaces it. */

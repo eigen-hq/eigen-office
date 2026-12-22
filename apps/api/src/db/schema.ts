@@ -2496,6 +2496,8 @@ export const senderMessages = pgTable(
     replyTo: text('reply_to').references((): AnyPgColumn => senderMessages.id, {
       onDelete: 'set null',
     }),
+    /** „Weiterleiten“: passed on from another conversation. */
+    forwarded: boolean('forwarded').notNull().default(false),
     /** An agent's answer in a chat with it: how it ended (`null`: anything else). */
     state: text('state').$type<ChatAnswerState>(),
     error: text('error'),

@@ -7,6 +7,7 @@ import {
   senderCreateDirectSchema,
   senderCreateGroupSchema,
   senderEditSchema,
+  senderForwardSchema,
   pushSubscriptionSchema,
   senderMuteSchema,
   senderReactSchema,
@@ -33,6 +34,7 @@ import {
   deleteChannel,
   deleteMessage,
   editMessage,
+  forwardMessage,
   leaveGroup,
   listMessages,
   openDirect,
@@ -337,6 +339,15 @@ export function senderRoutes(deps: AppDeps) {
         const { kind } = await readJson(c, senderReactSchema);
         limitWrites(c, me(c).id);
         return c.json(await reactToMessage(deps, me(c).id, c.req.param('messageId'), kind));
+      })
+      /** „Weiterleiten“ into another conversation. */
+      .post('/sender/messages/:messageId/forward', viewer, async (c) => {
+        const { channelId, text } = await readJson(c, senderForwardSchema);
+        limitWrites(c, me(c).id);
+        return c.json(
+          await forwardMessage(deps, me(c).id, c.req.param('messageId'), channelId, text),
+          201,
+        );
       })
       .delete('/sender/messages/:messageId', viewer, async (c) =>
         c.json(await deleteMessage(deps, me(c).id, c.req.param('messageId'))),

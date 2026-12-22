@@ -53,6 +53,11 @@ export interface MenuAction {
    * its `divider`) holds switches only.
    */
   checked?: boolean;
+  /**
+   * Its group (from its `divider`) stands side by side, each its icon alone with the label as its
+   * name – the emoji of a message's menu.
+   */
+  tile?: boolean;
   /** Gets and loses the focus – by the arrow keys or the pointer: a preview of what it picks. */
   onFocusChange?: (focused: boolean) => void;
 }
@@ -306,6 +311,7 @@ function useActionItems(
       <Fragment key={group[0]!.key ?? group[0]!.label}>
         {index > 0 && <Separator />}
         <Group
+          className={group[0]!.tile ? 'flex' : undefined}
           // Switches: React Aria's selection, so shadcn's item shows the check.
           {...(group.some((action) => action.checked !== undefined) && {
             selectionMode: 'multiple' as const,
@@ -349,8 +355,10 @@ function useActionItems(
                 onAction={() => select(action)}
                 onFocusChange={action.onFocusChange}
               >
-                {action.icon}
-                <span title={action.title}>{action.label}</span>
+                {action.tile ? <span title={action.label}>{action.icon}</span> : action.icon}
+                <span title={action.title} className={action.tile ? 'sr-only' : undefined}>
+                  {action.label}
+                </span>
               </Item>
             ),
           )}

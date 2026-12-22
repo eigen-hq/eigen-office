@@ -47,11 +47,13 @@ import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';
+import { ForwardDialog } from './components/ForwardDialog';
 import { MessageList } from './components/MessageList';
 import { ReplyQuote } from './components/ReplyQuote';
 import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
 import { quoteOf } from './lib/quote';
+import { readByLine } from './lib/read-by';
 import { ChatFiles } from './components/ChatFiles';
 import { ProfileButton } from './components/ProfilePanel';
 import { ChatTitle, useChatView } from './components/ChatTitle';
@@ -231,6 +233,10 @@ export function Conversation({
   const [editing, setEditing] = useState<string | null>(null);
   // „Antworten“: the message answered, quoted above the field – of this conversation only.
   const [replyingTo, setReplyingTo] = useState<SenderMessage | null>(null);
+  // „Weiterleiten …“: the message, and its words as they read.
+  const [forwarding, setForwarding] = useState<{ message: SenderMessage; text: string } | null>(
+    null,
+  );
   const composerRef = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState<'name' | 'topic' | null>(null);
   const [adding, setAdding] = useState(false);
@@ -611,6 +617,10 @@ export function Conversation({
                   }}
                   onDiscard={(message) => discard(message.id)}
                   onReply={channel.canWrite ? reply : undefined}
+                  onForward={(message, text) => setForwarding({ message, text })}
+                  readBy={(message) =>
+                    readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')
+                  }
                   callHref={callHref}
                   search={{ query: search, clear: () => setSearch('') }}
                 />
@@ -679,6 +689,7 @@ export function Conversation({
           )}
         </div>
       </div>
+      {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {asking?.kind === 'message' && (
         <ConfirmDialog
           title="Nachricht löschen?"

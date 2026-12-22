@@ -79,7 +79,8 @@ test. Made something new perfect the user cares about → add a line here.
 
 - **Only who may read a conversation sees its messages, anywhere** – side bar, search hits,
   quotes, reactions, pushes and agents keep to `visibleChannels` / `seen`; an area viewer reads
-  but neither writes nor reacts. Where: `services/sender.ts`, `routes/sender.ts`. Check: api
+  but neither writes nor reacts. „Weiterleiten“ takes only a message one sees to where one may
+  write, its files as copies. Where: `services/sender.ts`, `routes/sender.ts`. Check: api
   `sender.test.ts`.
 - **Nothing typed is lost** – sending is optimistic, a refused send stays in the list with „Erneut
   senden“ (text, files and quote kept); unread and mentions count only others' messages. Where:

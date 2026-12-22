@@ -1871,8 +1871,19 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `placeholder` attribute (`aria-placeholder`), `toHaveText` not `toHaveValue`; ⌘B/⌘I right
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
+- Like other messengers (2026-12-22, the user): the field is one row, at most two lines of text
+  („+“ holds file, video, @, formatting); a message's menu (`MessageBox` in `MessageList.tsx`:
+  right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
+  pictures; any emoji as a reaction (`sender_reactions.kind` is the emoji itself since 0222,
+  `isEmoji`). The picker's names and search words are ours, not a CDN's:
+  `apps/web/public/emoji/18/de` (emojibase-data, trimmed) – new data goes into a new folder number
+  (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
+  „Gelesen“ under one's last message: `SenderMessagePage.reads` + the live event `read`.
+  „Weiterleiten“ (`POST /sender/messages/:id/forward`, `sender_messages.forwarded`, 0224): files
+  are copied, names in it call nobody, same workspace only. Not there yet: threads, polls, pinned
+  messages, GIFs (need an outside API – the user: later).
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
-  not on one's own, deleted messages or call entries; area viewers can't) via `PUT
+  not on deleted messages or call entries; area viewers can't) via `PUT
 /sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the
   original goes, same channel only) – `fullDtos` adds `reactions` + `replyTo` quote to every DTO.
   Search: texts are encrypted, so `searchMessages` decrypts the newest 5000 the caller sees

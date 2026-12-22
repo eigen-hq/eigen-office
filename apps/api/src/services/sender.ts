@@ -24,6 +24,7 @@ import {
   type SenderHome,
   type SenderMessage,
   type SenderMessageMail,
+  type Attachment,
   type SenderMessagePage,
   type SenderReaction,
   type SenderUpdateChannel,
@@ -49,7 +50,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, notFound } from '../http/errors';
-import { claimAttachments, deleteAttachments, withFileNames } from './attachments';
+import { claimAttachments, copyAttachments, deleteAttachments, withFileNames } from './attachments';
 import { attachmentsOf } from './purge-attachments';
 import { dropAgentChats } from './agent-chats';
 import { keepSenderFiles } from './sender-files';
@@ -922,6 +923,7 @@ function messageDto(
     editedAt: row.editedAt?.toISOString() ?? null,
     deleted: Boolean(row.deletedAt),
     call: row.callId ? (calls.get(row.callId) ?? null) : null,
+    ...(row.forwarded && !row.deletedAt && { forwarded: true }),
   };
 }
 
@@ -1026,6 +1028,22 @@ async function agentTitles(db: Executor, rows: readonly SenderMessageRow[]) {
   return result;
 }
 
+/** Up to where the others who see a conversation now have read it. */
+async function readsOf(db: Executor, row: SenderChannelRow, userId: string) {
+  const [audience, rows] = await Promise.all([
+    audienceOf(db, row),
+    db
+      .select({ userId: senderMembers.userId, seq: senderMembers.readSeq })
+      .from(senderMembers)
+      .where(eq(senderMembers.channelId, row.id)),
+  ]);
+  return Object.fromEntries(
+    rows
+      .filter((each) => each.userId !== userId && each.seq > 0 && audience.has(each.userId))
+      .map((each) => [each.userId, each.seq]),
+  );
+}
+
 /** A page of a conversation's messages, the latest last (`before`: older than that seq). */
 export async function listMessages(
   deps: AppDeps,
@@ -1068,6 +1086,7 @@ export async function listMessages(
     messages: await fullDtos(deps.db, people, agents, calls, page),
     more,
     readSeq: since,
+    reads: await readsOf(deps.db, row, userId),
   };
 }
 
@@ -1100,10 +1119,13 @@ async function append(
   replyTo: string | null = null,
   /** A planned one's own id (sender-scheduled.ts): posted twice, the second is refused. */
   id: string = crypto.randomUUID(),
+  /** Passed on from another conversation: with these files, copied already. Its names call no one. */
+  forwarded: readonly Attachment[] | null = null,
 ): Promise<{ message: SenderMessageRow; people: Map<string, AccountAuthor> }> {
   const people = await peopleOf(deps.db, row.workspaceId);
   // The AI's words name no one: an „@alle“ it was talked into pings nobody.
-  const mentions = author.ai ? [] : await mentionsHere(deps.db, row, text, people, author.userId);
+  const mentions =
+    author.ai || forwarded ? [] : await mentionsHere(deps.db, row, text, people, author.userId);
   const now = deps.clock.now();
   const message = await deps.db.transaction(async (tx) => {
     const [bumped] = await tx
@@ -1112,8 +1134,9 @@ async function append(
       .where(eq(senderChannels.id, row.id))
       .returning({ seq: senderChannels.lastSeq });
     if (!bumped) throw channelNotFound();
-    const files =
-      author.userId && attachmentIds.length > 0
+    const files = forwarded
+      ? [...forwarded]
+      : author.userId && attachmentIds.length > 0
         ? await claimAttachments(tx, now, author.userId, row.workspaceId, attachmentIds)
         : [];
     const [inserted] = await tx
@@ -1131,6 +1154,7 @@ async function append(
         mentions,
         callId,
         replyTo,
+        forwarded: forwarded !== null,
         createdAt: now,
       })
       .returning();
@@ -1353,6 +1377,54 @@ export async function postMessage(
     void callAgents(deps, viewer, ctx, row, dto).catch((error: unknown) =>
       deps.log.warn(`Agent tagged in ${row.id}: ${String(error)}`),
     );
+  return dto;
+}
+
+/**
+ * „Weiterleiten“: a message the caller sees, into another conversation of the same workspace they
+ * may write in – as theirs, marked as passed on. Its files are copied, so neither message takes
+ * the other's when deleted; names in it call nobody, no agent answers it.
+ */
+export async function forwardMessage(
+  deps: AppDeps,
+  userId: string,
+  messageId: string,
+  channelId: string,
+  text: string,
+): Promise<SenderMessage> {
+  const [source] = await deps.db
+    .select()
+    .from(senderMessages)
+    .where(eq(senderMessages.id, messageId));
+  if (!source || source.deletedAt || source.callId) throw messageNotFound();
+  const { row: from } = await seen(deps, userId, source.channelId, true);
+  const { row } = await checkPost(deps, userId, channelId);
+  if (row.workspaceId !== from.workspaceId)
+    throw badRequest('Weiterleiten geht nur im selben Workspace.');
+  const files = await copyAttachments(deps, source.attachments ?? [], userId);
+  if (!text.trim() && files.length === 0) throw badRequest('Hier gibt es nichts weiterzuleiten.');
+  const { message, people } = await append(
+    deps,
+    row,
+    { userId, agentId: null },
+    text,
+    null,
+    null,
+    [],
+    null,
+    undefined,
+    files,
+  ).catch(async (error: unknown) => {
+    await deleteAttachments(deps, files);
+    throw error;
+  });
+  const [dto] = await fullDtos(deps.db, people, new Map(), new Map(), [message]);
+  if (!dto) throw messageNotFound();
+  await announce(deps, row, { type: 'message', channelId: row.id, message: dto });
+  void pushNew(deps, row, dto, []).catch((error: unknown) =>
+    deps.log.warn(`Web Push for ${row.id}: ${String(error)}`),
+  );
+  await keepSenderFiles(deps, row, message, userId, files);
   return dto;
 }
 
@@ -1931,7 +2003,7 @@ export async function readChannel(
   channelId: string,
   seq: number,
 ): Promise<void> {
-  const { row } = await seen(deps, userId, channelId);
+  const { row, readSeq } = await seen(deps, userId, channelId);
   const upTo = Math.min(seq, row.lastSeq);
   await deps.db
     .insert(senderMembers)
@@ -1940,6 +2012,14 @@ export async function readChannel(
       target: [senderMembers.channelId, senderMembers.userId],
       set: { readSeq: sql`greatest(${senderMembers.readSeq}, ${upTo})` },
     });
+  // Further than before: who wrote sees „Gelesen“ at once.
+  if (upTo <= (readSeq ?? 0) || !senderLive.open(row.workspaceId)) return;
+  senderLive.publish(
+    row.workspaceId,
+    await audienceOf(deps.db, row),
+    { type: 'read', channelId: row.id, userId, seq: upTo },
+    userId,
+  );
 }
 
 /**

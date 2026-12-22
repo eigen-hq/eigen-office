@@ -493,6 +493,11 @@ describe('Sender – the workspace’s messages', () => {
     );
     expect(channelOf(await home(anna.cookie), 'Vertrieb').unread).toBe(0);
     expect((await page(salesChannel.id, anna.cookie)).readSeq).toBe(2);
+    // „Gelesen“: the others see how far she is, live too; oneself is not among them.
+    expect((await page(salesChannel.id)).reads).toEqual({ [anna.user.id]: 2 });
+    const annaRead = { type: 'read', channelId: salesChannel.id, userId: anna.user.id, seq: 2 };
+    expect(heard.get(ctx.ownerId)).toContainEqual(annaRead);
+    expect(heard.get(anna.user.id)).not.toContainEqual(annaRead);
 
     // Viewers read along in an area's channel – the page shows no field to write in.
     const veraWrites = await send(
@@ -973,6 +978,40 @@ describe('Sender – the workspace’s messages', () => {
     expect(withFile).toMatchObject({ text: '', attachments: [{ id: up.id, name: 'Plan.txt' }] });
     expect((await page(secretChannel.id)).messages.at(-1)?.attachments?.[0]?.id).toBe(up.id);
     expect((await sendFile('Noch mal')).status).toBe(400);
+    expect(await (await ctx.request(`/api/attachments/${up.id}`)).text()).toBe('Zahlen 2026');
+    // „Weiterleiten“: only what one sees, only where one writes; the file is a copy of its own, a
+    // name in the words calls no one.
+    const forward = (channelId: string, text: string, cookie?: string) =>
+      send('POST', `/sender/messages/${withFile.id}/forward`, { channelId, text }, cookie);
+    expect((await forward(salesChannel.id, 'Meins', anna.cookie)).status).toBe(404);
+    expect((await forward(crypto.randomUUID(), 'Plan')).status).toBe(404);
+    const passed = await ok<SenderMessage>(forward(toAnna.id, 'Für @Anna'), 201);
+    expect(passed).toMatchObject({
+      text: 'Für @Anna',
+      forwarded: true,
+      author: { id: ctx.ownerId },
+      attachments: [{ name: 'Plan.txt' }],
+    });
+    const passedFile = passed.attachments?.[0]?.id ?? '';
+    expect(passedFile).not.toBe(up.id);
+    const annasCopy = await ctx.request(`/api/attachments/${passedFile}`, {
+      headers: { cookie: anna.cookie },
+    });
+    expect(await annasCopy.text()).toBe('Zahlen 2026');
+    const [passedRow] = await ctx.deps.db
+      .select()
+      .from(senderMessages)
+      .where(eq(senderMessages.id, passed.id));
+    expect(passedRow?.mentions).toEqual([]);
+    await ok(send('DELETE', `/sender/messages/${passed.id}`));
+    expect(
+      (
+        await send('POST', `/sender/messages/${passed.id}/forward`, {
+          channelId: toAnna.id,
+          text: 'x',
+        })
+      ).status,
+    ).toBe(404);
     expect(await (await ctx.request(`/api/attachments/${up.id}`)).text()).toBe('Zahlen 2026');
     // Anything but a picture is a download – never a page of its own under the app's address.
     const htmlForm = new FormData();
