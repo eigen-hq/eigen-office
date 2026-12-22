@@ -1,24 +1,52 @@
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useInteractOutside } from 'react-aria/useInteractOutside';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-/** Closes the one open: one panel beside the page, also where each button keeps its own state. */
-let closeOpen: (() => void) | null = null;
+/**
+ * What closes the ones open: one panel beside the page, also where each button keeps its own state –
+ * and the one opened from it (`PanelHost`).
+ */
+const openPanels = new Set<() => void>();
+
+/** Below md a side panel is a sheet over the page (`SidePanel`). */
+const SHEET_QUERY = '(max-width: 767px)';
+
+/**
+ * The panel this one is opened from (cutting one's picture, from the account's): it stands in its
+ * place, and that one is there again, as it was, once this one closes. `cover` hides it – with what
+ * gets the focus as it comes back; what it returns shows it.
+ */
+const PanelHost = createContext<{
+  cover: (focusAfter: () => Element | null) => () => void;
+} | null>(null);
 
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
  * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
  * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The caret, Esc
  * or a swipe closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
- * the address (a to-do, a file's details …) and gives way to the next. In the body: the side bar it
- * is opened from cuts at its sides.
+ * the address (a to-do, a file's details …) and gives way to the next; one opened from it takes its
+ * place till that closes (`PanelHost`). On phones, a sheet over the page, it closes as one goes to
+ * another page from it. In the body: the side bar it is opened from cuts at its sides.
  */
 export function MenuPanel({
   open,
@@ -52,6 +80,15 @@ export function MenuPanel({
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   const [params, setParams] = useSearchParams();
+  const host = use(PanelHost);
+  const [covered, setCovered] = useState(false);
+  const focusAfter = useRef<(() => Element | null) | null>(null);
+  const cover = useCallback((after: () => Element | null) => {
+    focusAfter.current = after;
+    setCovered(true);
+    return () => setCovered(false);
+  }, []);
+  const [asHost] = useState(() => ({ cover }));
 
   const opened = useEffectEvent(() => {
     opener.current = document.activeElement;
@@ -66,14 +103,39 @@ export function MenuPanel({
   const giveWay = useEffectEvent(() => (onLeave ?? onClose)());
   useEffect(() => {
     if (!open) return;
-    closeOpen?.();
+    // The one opened from another first: it keeps its work (`onLeave`).
+    if (!host) for (const each of [...openPanels].reverse()) each();
     const close = () => giveWay();
-    closeOpen = close;
+    openPanels.add(close);
     opened();
+    const uncover = host?.cover(() => returnFocusTo?.current ?? opener.current);
     return () => {
-      if (closeOpen === close) closeOpen = null;
+      openPanels.delete(close);
+      uncover?.();
     };
-  }, [open]);
+  }, [open, host, returnFocusTo]);
+
+  // The one opened from it is gone: the focus goes back to what opened that – hidden till now.
+  useEffect(() => {
+    if (covered || !focusAfter.current) return;
+    const button = focusAfter.current();
+    focusAfter.current = null;
+    const at = document.activeElement;
+    if (at && at !== document.body && !at.closest('[data-side-panel]')) return;
+    if (button instanceof HTMLElement && button.isConnected) button.focus({ preventScroll: true });
+  }, [covered]);
+
+  const { pathname } = useLocation();
+  const sheet = useMediaQuery(SHEET_QUERY);
+  const pageChanged = useEffectEvent(() => {
+    if (open && sheet) giveWay();
+  });
+  const page = useRef(pathname);
+  useEffect(() => {
+    if (page.current === pathname) return;
+    page.current = pathname;
+    pageChanged();
+  }, [pathname]);
 
   // Another one comes into the address while this one is open.
   const beside = SIDE_PANEL_PARAMS.map((each) => params.get(each) ?? '').join(' ');
@@ -84,7 +146,7 @@ export function MenuPanel({
 
   useInteractOutside({
     ref: panel,
-    isDisabled: !open || !onLeave,
+    isDisabled: !open || covered || !onLeave,
     onInteractOutside: () => onLeave?.(),
   });
 
@@ -101,7 +163,7 @@ export function MenuPanel({
     onClose();
   };
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!open || event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!open || covered || event.key !== 'Escape' || event.defaultPrevented) return;
     if (isTextTarget(event.target) || overlayOpen()) return;
     event.preventDefault();
     close();
@@ -114,7 +176,14 @@ export function MenuPanel({
   return createPortal(
     <PanelPresence loading={loading}>
       {open && (
-        <SidePanel ref={panel} aria-labelledby={titleId} onClose={close} className="gap-1 text-sm">
+        <SidePanel
+          ref={panel}
+          aria-labelledby={titleId}
+          onClose={close}
+          // Not `invisible`: its buttons' transition kept them hidden a moment, no focus went back.
+          className={cn('gap-1 text-sm', covered && 'opacity-0')}
+          {...(covered && { inert: true })}
+        >
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
               first row, what follows in the second – a mark or a line under the title takes both. The
               title reads as a page's (`CloudPage`). The caret that closes it stands over the rows' icons, the title flush with their right ends. */}
@@ -138,7 +207,7 @@ export function MenuPanel({
               </div>
             </div>
           </header>
-          {children}
+          <PanelHost value={asHost}>{children}</PanelHost>
         </SidePanel>
       )}
     </PanelPresence>,
