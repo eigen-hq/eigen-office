@@ -1,4 +1,5 @@
 import { usePeopleDirectory } from '@/features/sender';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 
@@ -13,6 +14,7 @@ export function Component() {
     <CloudPage
       docTitle="Kontakte"
       title="Kontakte"
+      cover={PAGE_COVERS.contacts}
       crumbs={[{ label: 'Kontakte' }]}
       nodes={[]}
       target={null}

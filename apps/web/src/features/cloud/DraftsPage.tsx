@@ -8,6 +8,7 @@ import {
 } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { CloudPage } from './components/CloudPage';
 import { ListToolbar } from './components/ListToolbar';
 
@@ -27,6 +28,7 @@ export function Component() {
     <CloudPage
       docTitle="Entwürfe"
       title="Entwürfe"
+      cover={PAGE_COVERS.drafts}
       crumbs={[{ label: 'Entwürfe' }]}
       nodes={[]}
       toolbar={

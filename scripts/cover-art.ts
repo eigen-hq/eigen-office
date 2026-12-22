@@ -251,11 +251,11 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     ),
   },
   // „Alle“'s own (`PAGE_COVERS`), one for each page: not among those to pick.
-  roboter: {
+  gesichter: {
     seed: 43,
     colors: pair(
-      '86cfc6 a4ded5 ffd766 c9d3d6 8fa3ac 566c78 1e2c38 ea5443 fffaf0 f1f9f7',
-      '17504c 216660 f7c94f aebbc0 7a8f99 455964 08141a ee5f4d f4eddd 091211',
+      '8fdcc4 b4ebd8 ffd45c ffa9b4 7fb4f7 b79bf2 1b2333 ff7f66 fffdf7 f0faf6',
+      '16564a 1f6a5b ffce52 f79dab 74a9ee ab8fea 0b1220 fb7a62 fbf5e8 09120f',
     ),
   },
   messer: {
@@ -284,6 +284,20 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
     colors: pair(
       '8c98e4 a9b3ef ffe3a0 e9dcc0 c9b896 5d68b8 2a3170 ffc56a fff8e6 f2f3fc',
       '1f2660 2b3478 ffdf98 e2d4b6 bda984 343d86 0c1034 ffc464 fbf1da 090b16',
+    ),
+  },
+  flieger: {
+    seed: 49,
+    colors: pair(
+      'cda9ec dfc4f6 ffd76a e6dcf2 b9a6d3 8a72b0 2c2145 ff7a66 fffdf8 f8f3fc',
+      '43285f 543574 f6cb5c cfc2e0 a08cbe 71599a 120b1f f9735f f8f1e6 0f0a14',
+    ),
+  },
+  telefon: {
+    seed: 50,
+    colors: pair(
+      'f6a9c0 fbc6d5 ffd766 7fd3cb 2f9f9b 1f7476 1d2836 ec5548 fffaf3 fdf3f6',
+      '78304a 8d3f5b f5c94f 74c6be 2f9894 1c686a 0b111a ee5f52 f7ecdf 130b0f',
     ),
   },
   luftpost: {
@@ -1583,12 +1597,14 @@ export function drawArt({
     saturn: [0.86, 160],
     stift: [0.94, 164],
     bruecke: [0.92, 188],
-    roboter: [0.74, 149],
+    gesichter: [0.95, 152],
     messer: [0.8, 160],
     zettel: [0.95, 189],
     ordner: [0.77, 160],
     mond: [0.86, 156],
     luftpost: [0.77, 158],
+    flieger: [0.98, 142],
+    telefon: [0.9, 140],
   };
   const path = (d: string) => new Path2D(d);
   const fill = (p: Path2D, c: C, alpha = 1) => {
@@ -2268,85 +2284,154 @@ export function drawArt({
 
   // „Alle“'s own, one for each page (`PAGE_COVERS`).
 
-  posters.roboter = () => {
-    // Agents: four tin robots carrying one long ladder.
-    under(-480, 480, 118);
-    const robot = (x: number, coat: C, face: number, stride: number) => {
-      const limb = (d: string, c: C, w: number) => line(path(d), c, w);
-      // Legs in step, feet flat.
-      for (const [side, c] of [
-        [-stride, near],
-        [stride, mid],
-      ] as const) {
-        limb(`M${x + side * 8},58 L${x + side * 26},108`, c, 13);
-        fill(box(x + side * 26 - 15, 104, 40, 15, 6), deep);
-      }
-      // Arms up to the ladder.
-      for (const side of [-1, 1]) {
-        limb(
-          `M${x + side * 38},6 L${x + side * 58},-28 L${x + side * 46},-84`,
-          side < 0 ? near : mid,
-          10,
-        );
-        fill(oval(x + side * 58, -28, 7.5), deep);
-        fill(oval(x + side * 46, -86, 10), deep);
-      }
-      const body = box(x - 40, -10, 80, 76, 10);
-      fill(body, coat);
-      spray(
-        body,
-        deep,
-        [x - 40, -10, x + 40, 66],
-        (px, y) => step(x - 34, x + 60, px + y * 0.3) * 0.5,
-      );
-      line(body, deep, 2, 0.45);
-      const chest = box(x - 26, 4, 52, 30, 5);
-      fill(chest, coat === pale ? near : pale);
-      if (face % 2) {
-        line(path(`M${x - 18},27 A18,18 0 0 1 ${x + 18},27`), coat === pale ? pale : deep, 3);
-        line(path(`M${x},27 L${x + 9},14`), accent, 3.4);
-      } else
-        for (const [k, c] of [accent, sun, coat === pale ? pale : deep].entries())
-          fill(oval(x - 15 + k * 15, 19, 5.4), c);
-      for (let k = 0; k < 4; k++) fill(box(x - 24 + k * 13, 46, 8, 10, 2), deep, 0.5);
-      // Head: a box, a dome or a tin, on a short neck.
-      fill(box(x - 9, -20, 18, 12), deep);
-      const head =
-        face === 1
-          ? path(
-              `M${x - 30},-18 L${x - 30},-44 C${x - 30},-82 ${x + 30},-82 ${x + 30},-44 L${x + 30},-18 Z`,
-            )
-          : box(x - 33, -66, 66, 48, face === 2 ? 22 : 8);
-      const tin = coat === pale ? far : pale;
-      fill(head, tin);
-      spray(head, near, [x - 34, -80, x + 34, -18], (px) => step(x - 10, x + 44, px) * 0.65);
-      line(head, deep, 2, 0.45);
-      for (const dx of [-8, 17]) {
-        fill(oval(x + dx, -46, 8.5), deep);
-        fill(oval(x + dx, -46, 5), sun);
-      }
-      if (face === 0) fill(box(x - 9, -31, 28, 5, 2), deep);
-      else line(path(`M${x - 8},-31 Q${x + 5},-23 ${x + 18},-31`), deep, 3.4);
-      for (const side of [-1, 1]) fill(box(x + side * 35 - 4, -48, 8, 16, 3), accent);
-    };
-    robot(-435, accent, 0, 1);
-    robot(-145, pale, 1, -1);
-    robot(145, sun, 2, 1);
-    robot(435, accent, 1, -1);
-    // The last one's key, still turning.
-    line(path('M-478,28 L-500,28'), deep, 7);
-    line(oval(-514, 15, 12, 13), deep, 6);
-    line(oval(-514, 41, 12, 13), deep, 6);
-    // The ladder over them all.
-    for (let x = -600; x <= 600; x += 50) fill(box(x - 5, -118, 10, 30), mid);
-    for (const y of [-124, -96]) {
-      const rail = box(-640, y, 1280, 12, 5);
-      fill(rail, pale);
-      spray(rail, near, [-640, y, 640, y + 12], (_, py) => step(y + 3, y + 12, py) * 0.75);
-      line(rail, deep, 1.5, 0.4);
+  posters.gesichter = () => {
+    // Agents: our mark waking up. At the left it is the logo still; its two bars turn into eyes,
+    // its L into a smile (the website's mascot, `contact-mascot.ts`, its measures and moods), and
+    // they stand hand in hand.
+    interface Look {
+      /** 0 the logo, 1 the face. */
+      face: number;
+      eyeW?: number;
+      eyeH?: number;
+      eyeL?: number;
+      eyeR?: number;
+      eyeY?: number;
+      smile?: number;
+      mouth?: number;
+      x?: number;
+      y?: number;
     }
-    for (const x of [-435, -145, 145, 435])
-      for (const side of [-1, 1]) fill(box(x + side * 46 - 9, -97, 18, 14, 5), deep);
+    const blend = (a: number, b: number, t: number) => a + (b - a) * t;
+    /** The mark in its 160 × 160, its middle at 0/0. */
+    const mark = (look: Look, ink: C) => {
+      const { face: p, eyeW = 1, eyeH = 1, eyeL = 1, eyeR = 1, eyeY = 0 } = look;
+      const { smile = 30, mouth = 0, x: gx = 0, y: gy = 0 } = look;
+      const at = (from: number, to: number) => blend(from, to, p);
+      const ex = 9 * gx * p;
+      const ey = (6 * gy + eyeY) * p;
+      ctx.save();
+      ctx.translate(-80, -80);
+      for (const [x, y, one] of [
+        [at(45, 52), at(20, 56), eyeL],
+        [at(45, 108), at(70, 56), eyeR],
+      ] as const) {
+        const w = at(90, 26 * eyeW);
+        const h = at(40, 58 * eyeH * one);
+        fill(box(x + ex - w / 2, y + ey - h / 2, w, h, Math.min(at(5, 13), w / 2, h / 2)), ink);
+      }
+      // The L's two arms around their joint: along its edges, then up to a smile.
+      const h = at(40, 15);
+      const l = at(80, 30 + mouth);
+      ctx.translate(at(140, 80 + ex * 0.6), at(140, 128 + ey * 0.5));
+      for (const [turn, x0] of [
+        [at(0, smile), -l - h / 2],
+        [at(-90, -smile), -h / 2],
+      ] as const) {
+        ctx.save();
+        ctx.rotate((turn * Math.PI) / 180);
+        fill(box(x0, -h / 2, l + h, h, at(5, h / 2)), ink);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    const crew: { x: number; size: number; up?: number; tilt?: number; coat: C; look: Look }[] = [
+      { x: -570, size: 128, coat: pale, look: { face: 0 } },
+      { x: -386, size: 132, coat: sun, look: { face: 0.86, y: 0.2 } },
+      { x: -198, size: 138, up: 8, coat: far, look: { face: 1, x: 0.8, y: -0.2 } },
+      {
+        x: 0,
+        size: 166,
+        coat: pale,
+        look: { face: 1, eyeH: 0.42, eyeW: 1.15, eyeY: -4, smile: 38, mouth: 10 },
+      },
+      {
+        x: 198,
+        size: 138,
+        up: 4,
+        tilt: 0.1,
+        coat: mid,
+        look: { face: 1, eyeL: 0.2, smile: 34, mouth: 4 },
+      },
+      {
+        x: 386,
+        size: 132,
+        up: 12,
+        coat: accent,
+        look: { face: 1, eyeH: 1.15, smile: 42, mouth: 6, x: -0.6 },
+      },
+      {
+        x: 570,
+        size: 128,
+        tilt: -0.14,
+        coat: sun,
+        look: { face: 1, eyeL: 0.85, eyeR: 1.15, x: -0.9, y: -0.3 },
+      },
+    ];
+    const floor = 72;
+    const middle = ({ size, up = 0 }: (typeof crew)[number]) => floor - size / 2 - up;
+    // Their shadows, softer the higher they hop.
+    for (const { x, size, up = 0 } of crew)
+      spray(
+        null,
+        deep,
+        [x - size * 0.6, 84, x + size * 0.6, 106],
+        (px, y) =>
+          step(1, 0.3, Math.hypot((px - x) / (size * 0.58), (y - 95) / 9)) * (0.6 - up * 0.02),
+        0.5,
+      );
+    // Hand in hand; the outer hands wave.
+    const arm = (d: string) => line(path(d), deep, 9);
+    for (let i = 1; i < crew.length; i++) {
+      const [a, b] = [crew[i - 1]!, crew[i]!];
+      const from = [a.x + a.size / 2 - 6, middle(a) + 22] as const;
+      const to = [b.x - b.size / 2 + 6, middle(b) + 22] as const;
+      arm(
+        `M${from[0]},${from[1]} Q${(from[0] + to[0]) / 2},${Math.max(from[1], to[1]) + 34} ${to[0]},${to[1]}`,
+      );
+    }
+    const last = crew[crew.length - 1]!;
+    arm(`M${last.x + 56},${middle(last) + 18} Q${last.x + 100},6 ${last.x + 98},-42`);
+    arm(`M${crew[0]!.x - 56},${middle(crew[0]!) + 18} Q-650,44 -652,62`);
+    for (const { size, x, up = 0, tilt = 0, coat, look } of crew) {
+      for (const side of [-1, 1]) {
+        const fx = x + side * size * 0.2;
+        line(path(`M${fx},${floor - up - 8} L${fx},${90 - up}`), deep, 9);
+        fill(box(fx - 9 + side * 2, 85 - up, 22, 11, 5.5), deep);
+      }
+      ctx.save();
+      ctx.translate(x, floor - size / 2 - up);
+      ctx.rotate(tilt);
+      const coatShape = box(-size / 2, -size / 2, size, size, size * 0.27);
+      fill(coatShape, coat);
+      // A little shade at its foot, a gleam at its shoulder: round, not worn.
+      spray(
+        coatShape,
+        mix(coat, deep, 0.45),
+        [-size / 2, 0, size / 2, size / 2],
+        (px, y) => step(size * 0.2, size * 0.62, y + px * 0.25) * 0.5,
+        0.5,
+      );
+      spray(
+        coatShape,
+        [255, 255, 255],
+        [-size / 2, -size / 2, size / 2, -size * 0.2],
+        (px, y) => step(-size * 0.42, -size * 0.6, y + px * 0.2) * 0.8,
+        0.7,
+      );
+      // Rosy cheeks, once awake.
+      if (look.face === 1)
+        for (const side of [-1, 1])
+          fill(
+            oval(side * size * 0.33, size * 0.13, size * 0.07, size * 0.05),
+            coat === accent || coat === far ? pale : accent,
+            0.45,
+          );
+      const wide = size * (look.face === 0 ? 0.64 : 0.76);
+      ctx.scale(wide / 160, wide / 160);
+      mark(look, deep);
+      ctx.restore();
+    }
   };
 
   posters.messer = () => {
@@ -2757,6 +2842,182 @@ export function drawArt({
     fill(oval(0, 14, 25), accent);
     spray(oval(0, 14, 25), deep, [-25, -11, 25, 39], (x, y) => step(-6, 34, x + y - 8) * 0.5);
     line(oval(0, 14, 16), pale, 2.6, 0.75);
+  };
+
+  posters.flieger = () => {
+    // Drafts: a sheet on its way to a paper plane – written, not sent off yet.
+    const sheet = (x: number, y: number, turn: number, drawing: () => void) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      drawing();
+      ctx.restore();
+    };
+    /** A face of the paper: its shade, its edge. */
+    const face = (d: string, c: C, shade: number) => {
+      const p = path(d);
+      fill(p, c);
+      spray(p, near, [-140, -100, 150, 100], (x, y) => step(-20, 150, y + x * 0.3) * shade, 0.45);
+      line(p, deep, 2, 0.4);
+      return p;
+    };
+    const cast = (d: string) => {
+      ctx.save();
+      ctx.translate(8, 9);
+      fill(path(d), deep, 0.16);
+      ctx.restore();
+    };
+    const words = (y: number, x0: number, x1: number, c = deep) => {
+      const p = new Path2D();
+      for (let x = x0; x <= x1; x += 3)
+        p.lineTo(x, y + Math.sin(x * 0.55 + y) * 3.2 + Math.sin(x * 0.21 + y * 2) * 2);
+      line(p, c, 2.8, 0.75);
+    };
+    sheet(-490, -4, -0.06, () => {
+      const d = 'M-60,-78 L60,-78 L60,78 L-60,78 Z';
+      cast(d);
+      face(d, pale, 0.4);
+      for (const [y, to] of [
+        [-52, 40],
+        [-28, 42],
+        [-4, 34],
+        [20, 42],
+        [44, 6],
+      ] as const)
+        words(y, -42, to);
+      // Thought better of it.
+      line(path('M-46,-3 L38,-7'), accent, 5);
+    });
+    sheet(-258, -4, 0.04, () => {
+      const d = 'M0,-78 L62,-16 L62,78 L-62,78 L-62,-16 Z';
+      cast(d);
+      face(d, pale, 0.4);
+      for (const [y, to] of [
+        [8, 42],
+        [32, 36],
+        [56, 4],
+      ] as const)
+        words(y, -44, to);
+      face('M0,-78 L0,-16 L-62,-16 Z', far, 0.6);
+      face('M0,-78 L62,-16 L0,-16 Z', far, 0.9);
+    });
+    sheet(-42, -4, -0.03, () => {
+      const d = 'M0,-84 L48,26 L48,78 L-48,78 L-48,26 Z';
+      cast(d);
+      face(d, pale, 0.4);
+      words(64, -34, 30);
+      face('M0,-84 L0,50 L-48,26 Z', far, 0.5);
+      face('M0,-84 L48,26 L0,50 Z', far, 0.9);
+    });
+    sheet(176, 6, -0.04, () => {
+      const d = 'M112,22 L-96,-40 L-96,52 Z';
+      cast(d);
+      face(d, pale, 0.4);
+      face('M112,22 L-96,16 L-96,52 Z', far, 1);
+    });
+    // Its first loop, in the air already.
+    const way = path('M300,44 C340,72 380,58 384,34 C388,8 356,8 360,34 C364,56 400,52 424,34');
+    ctx.save();
+    ctx.setLineDash([3, 13]);
+    line(way, pale, 5, 0.95);
+    ctx.restore();
+    sheet(500, -34, -0.06, () => {
+      cast('M130,-40 L-112,14 L-36,36 L-30,82 L-6,48 L62,86 Z');
+      face('M130,-40 L-112,14 L-36,36 Z', pale, 0.3);
+      face('M130,-40 L-36,36 L-30,82 Z', mid, 0.8);
+      face('M130,-40 L-6,48 L-30,82 Z', far, 1);
+      face('M130,-40 L-6,48 L62,86 Z', pale, 0.6);
+    });
+  };
+
+  posters.telefon = () => {
+    // Contacts: a dial telephone, its receiver off the hook, the long curly cord between.
+    const px = -300;
+    under(px - 150, px + 150, 96);
+    // The cord, from behind the telephone to the receiver.
+    const cord = new Path2D();
+    const steps = 1500;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const u = 1 - t;
+      const bx = u ** 3 * -165 + 3 * u * u * t * -20 + 3 * u * t * t * 90 + t ** 3 * 262;
+      const by = u ** 3 * 62 + 3 * u * u * t * 128 + 3 * u * t * t * 96 + t ** 3 * 34;
+      const wide = 15 * step(0, 0.06, t) * step(1, 0.94, t);
+      const a = t * 26 * Math.PI * 2;
+      cord.lineTo(bx + Math.cos(a) * wide * 0.8, by + Math.sin(a) * wide);
+    }
+    line(cord, deep, 6.5);
+    line(cord, mid, 3.4);
+    // Its cradle, its body, its dial.
+    for (const side of [-1, 1]) {
+      const x = px + side * 58;
+      fill(
+        path(
+          `M${x - 13},-30 L${x - 17},-70 L${x - 5},-70 L${x},-54 L${x + 5},-70 L${x + 17},-70 L${x + 13},-30 Z`,
+        ),
+        near,
+      );
+    }
+    fill(box(px - 84, -44, 168, 20, 8), near);
+    const body = path(
+      `M${px - 84},-32 L${px + 84},-32 C${px + 98},18 ${px + 150},32 ${px + 154},84 C${px + 154},94 ${px + 148},96 ${px + 140},96 L${px - 140},96 C${px - 148},96 ${px - 154},94 ${px - 154},84 C${px - 150},32 ${px - 98},18 ${px - 84},-32 Z`,
+    );
+    fill(body, mid);
+    spray(
+      body,
+      near,
+      [px - 156, -32, px + 156, 96],
+      (x, y) => step(10, 130, y + (x - px) * 0.25) * 0.8,
+      0.6,
+    );
+    spray(
+      body,
+      [255, 255, 255],
+      [px - 120, -32, px + 90, -20],
+      (_, y) => step(-20, -32, y) * 0.7,
+      0.6,
+    );
+    fill(oval(px, 30, 55), near);
+    fill(oval(px, 28, 52), pale);
+    for (let k = 0; k < 10; k++) {
+      const a = -1.15 - (k / 12) * Math.PI * 2;
+      const c = [accent, sun, far][k % 3]!;
+      fill(oval(px + Math.cos(a) * 37, 28 + Math.sin(a) * 37, 8.4), deep);
+      fill(oval(px + Math.cos(a) * 37, 28 + Math.sin(a) * 37, 5.6), c);
+    }
+    line(path(`M${px + 38},52 L${px + 50},60`), deep, 5);
+    // In its middle a heart instead of a number.
+    fill(oval(px, 28, 20), accent);
+    fill(
+      path(
+        `M${px},39 C${px - 5},34 ${px - 13},30 ${px - 12},22 C${px - 11},15 ${px - 3},15 ${px},21 C${px + 3},15 ${px + 11},15 ${px + 12},22 C${px + 13},30 ${px + 5},34 ${px},39 Z`,
+      ),
+      pale,
+    );
+    // The receiver, held up.
+    ctx.save();
+    ctx.translate(390, -12);
+    ctx.rotate(-0.2);
+    const receiver = path(
+      'M-152,46 C-160,46 -164,40 -163,32 C-160,-6 -138,-34 -96,-42 C-40,-52 40,-52 96,-42 C138,-34 160,-6 163,32 C164,40 160,46 152,46 L82,46 C74,46 71,40 71,33 C70,14 62,4 46,2 C16,-2 -16,-2 -46,2 C-62,4 -70,14 -71,33 C-71,40 -74,46 -82,46 Z',
+    );
+    fill(receiver, mid);
+    spray(receiver, near, [-164, -50, 164, 48], (x, y) => step(-24, 60, y + x * 0.12) * 0.8, 0.6);
+    spray(
+      receiver,
+      [255, 255, 255],
+      [-130, -50, 130, -34],
+      (_, y) => Math.exp(-(((y + 39) / 4) ** 2)) * 0.6,
+      0.7,
+    );
+    for (const x of [-158, 75]) fill(box(x, 42, 83, 15, 7), deep);
+    ctx.restore();
+    // Someone is there.
+    for (const [k, r0] of [30, 52, 74].entries()) {
+      const p = new Path2D();
+      p.arc(544, 26, r0, -0.35, 1.05);
+      line(p, pale, 6, 0.95 - k * 0.2);
+    }
   };
 
   const poster = posters[style];

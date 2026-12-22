@@ -7,14 +7,15 @@ const banner = (motif: string): MailboxCover => ({
 });
 
 /**
- * The picture over a page's head while „Alle“ is open in it – no place's own then, but the page's
+ * The picture over a page's head while „Alle“ is open in it, and over „Entwürfe“ and „Kontakte“,
+ * which know no places – no place's own then, but the page's
  * (the user, 2026-12-22): a poster of what it holds, drawn as the banners are
  * (`scripts/cover-art.ts`), in the light of the hour. Not among the banners to pick
  * (`COVER_BANNERS`): each belongs to its page.
  */
 export const PAGE_COVERS = {
-  /** Tin robots, one ladder between them. */
-  agents: banner('roboter'),
+  /** Our mark waking up: its bars turn into eyes, its L into a smile – agents hand in hand. */
+  agents: banner('gesichter'),
   /** A pocket knife, all of it out, ticked off. */
   todos: banner('messer'),
   /** Sheets on a washing line. */
@@ -25,4 +26,8 @@ export const PAGE_COVERS = {
   calendar: banner('mond'),
   /** A letter with wings. */
   mail: banner('luftpost'),
+  /** A sheet folded into a paper plane, not sent off yet. */
+  drafts: banner('flieger'),
+  /** A dial telephone, its receiver off the hook. */
+  contacts: banner('telefon'),
 } satisfies Record<string, MailboxCover>;
