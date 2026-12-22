@@ -134,12 +134,25 @@ export function useSenderHome(workspaceId: string, { enabled = true }: { enabled
 
 /** A conversation, the latest page first; older ones come with `fetchNextPage`. */
 export function useSenderMessages(workspaceId: string, channelId: string) {
+  const queryClient = useQueryClient();
   return useInfiniteQuery({
     queryKey: senderKeys.messages(workspaceId, channelId),
-    queryFn: ({ pageParam }) =>
-      api.get<SenderMessagePage>(
+    queryFn: async ({ pageParam }) => {
+      const page = await api.get<SenderMessagePage>(
         `/sender/channels/${channelId}/messages${pageParam === null ? '' : `?before=${pageParam}`}`,
-      ),
+      );
+      if (pageParam !== null) return page;
+      // Asked again (the stream was gone): an open chat has read up to its end, so the server
+      // names no answers from before – those not opened yet stay named.
+      const shown = new URLSearchParams(window.location.search).get(CLOUD_THREAD_PARAM);
+      const kept = queryClient.getQueryData<Pages>(senderKeys.messages(workspaceId, channelId));
+      const before = kept?.pages[0]?.newThreads ?? [];
+      const newThreads = [
+        ...page.newThreads,
+        ...before.filter((each) => !page.newThreads.some((now) => now.id === each.id)),
+      ].filter((each) => each.id !== shown);
+      return { ...page, newThreads };
+    },
     initialPageParam: null as number | null,
     getNextPageParam: (last) => (last.more ? (last.messages[0]?.seq ?? null) : null),
     // The stream keeps it current; asked again only when one comes back to it.
