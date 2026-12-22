@@ -16,7 +16,6 @@ import {
   type SenderThread,
   type SenderUpdateChannel,
   type MailThread,
-  type MailThreadSummary,
   type MailboxCover,
   type MailboxCovers,
 } from '@slider/shared';
@@ -33,7 +32,7 @@ import { api, apiRequest } from '../api-client';
 import { CLOUD_THREAD_PARAM } from '../routes';
 import { cloudAgentKeys } from './cloud-agents';
 import { emojiChanged } from './workspace-emoji';
-import { mailChanged, mailKeys } from './mail';
+import { mailChanged, mailKeys, updateMailLists } from './mail';
 import { todosChanged } from './todos';
 import { calendarChanged } from './calendar';
 
@@ -152,7 +151,9 @@ export function useSenderMessages(workspaceId: string, channelId: string) {
         ...page.newThreads,
         ...before.filter((each) => !page.newThreads.some((now) => now.id === each.id)),
       ].filter((each) => each.id !== shown);
-      return { ...page, newThreads };
+      // One's own still on their way or refused („Erneut senden“) are not the server's yet.
+      const waiting = messagesOf(kept).filter(isPending);
+      return { ...page, messages: [...page.messages, ...waiting], newThreads };
     },
     initialPageParam: null as number | null,
     getNextPageParam: (last) => (last.more ? (last.messages[0]?.seq ?? null) : null),
@@ -177,9 +178,17 @@ function withPin(pins: SenderMessage[], message: SenderMessage): SenderMessage[]
 
 /** A message's thread, beside its conversation. */
 export function useSenderThread(workspaceId: string, rootId: string | null) {
+  const queryClient = useQueryClient();
+  const queryKey = senderKeys.thread(workspaceId, rootId ?? '');
   return useQuery({
-    queryKey: senderKeys.thread(workspaceId, rootId ?? ''),
-    queryFn: () => api.get<SenderThread>(`/sender/messages/${rootId}/thread`),
+    queryKey,
+    queryFn: async () => {
+      const thread = await api.get<SenderThread>(`/sender/messages/${rootId}/thread`);
+      const waiting = (queryClient.getQueryData<SenderThread>(queryKey)?.messages ?? []).filter(
+        isPending,
+      );
+      return { ...thread, messages: [...thread.messages, ...waiting] };
+    },
     enabled: rootId !== null,
     // The stream keeps it current, as the conversation.
     staleTime: Infinity,
@@ -412,9 +421,17 @@ export function useFailedSends(): (id: string) => FailedSend | undefined {
   return (id) => failedSends.get(id);
 }
 
+/**
+ * A change of one conversation: under its own key, so one still on its way when another
+ * conversation is opened stays its own – TanStack hands a pending mutation the hook's new options
+ * otherwise, and a message sent in A was placed (offline: sent) in B.
+ */
+const inChannel = (channelId: string, what: string) => ['sender-channel', channelId, what];
+
 export function usePostSenderMessage(workspaceId: string, channelId: string, me: AccountAuthor) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'post'),
     mutationFn: ({
       text,
       attachments = [],
@@ -503,6 +520,7 @@ const byTime = (a: SenderScheduled, b: SenderScheduled) => a.sendAt.localeCompar
 export function useScheduleSenderMessage(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'schedule'),
     mutationFn: ({
       text,
       attachments,
@@ -555,6 +573,7 @@ export function useScheduleSenderMessage(workspaceId: string, channelId: string)
 export function useDeleteSenderScheduled(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'unplan'),
     mutationFn: (planned: SenderScheduled) =>
       api.delete<SenderScheduled>(`/sender/scheduled/${planned.id}`),
     onMutate: (planned) =>
@@ -572,6 +591,7 @@ export function useDeleteSenderScheduled(workspaceId: string, channelId: string)
 export function useSendSenderScheduledNow(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'send-planned'),
     mutationFn: (planned: SenderScheduled) =>
       api.post<void>(`/sender/scheduled/${planned.id}/send`, {}),
     onMutate: (planned) =>
@@ -608,6 +628,7 @@ function usePlace(workspaceId: string, channelId: string, place?: PlaceMessage):
 export function useEditSenderMessage(workspaceId: string, channelId: string, place?: PlaceMessage) {
   const put = usePlace(workspaceId, channelId, place);
   return useMutation({
+    mutationKey: inChannel(channelId, 'edit'),
     mutationFn: ({ id, text }: { id: string; text: string; before: SenderMessage }) =>
       api.patch<SenderMessage>(`/sender/messages/${id}`, { text }),
     onMutate: ({ before, text }) => put({ ...before, text, editedAt: new Date().toISOString() }),
@@ -625,6 +646,7 @@ export function useReactSenderMessage(
 ) {
   const put = usePlace(workspaceId, channelId, place);
   return useMutation({
+    mutationKey: inChannel(channelId, 'react'),
     mutationFn: ({ before, kind }: { before: SenderMessage; kind: string | null }) =>
       api.put<SenderMessage>(`/sender/messages/${before.id}/reaction`, { kind }),
     onMutate: ({ before, kind }) => {
@@ -645,6 +667,7 @@ export function usePinSenderMessage(
 ) {
   const put = usePlace(workspaceId, channelId, place);
   return useMutation({
+    mutationKey: inChannel(channelId, 'pin'),
     mutationFn: (before: SenderMessage) =>
       api.put<SenderMessage>(`/sender/messages/${before.id}/pin`, { pinned: !before.pinned }),
     onMutate: (before) =>
@@ -665,6 +688,7 @@ export function useDeleteSenderMessage(
 ) {
   const put = usePlace(workspaceId, channelId, place);
   return useMutation({
+    mutationKey: inChannel(channelId, 'delete'),
     mutationFn: (before: SenderMessage) =>
       api.delete(`/sender/messages/${before.id}`).then(() => before),
     onMutate: (before) => put({ ...before, text: '', attachments: [], deleted: true }),
@@ -787,6 +811,7 @@ export const useOpenSenderDirect = (workspaceId: string) =>
 export function useUpdateSenderChannel(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'update'),
     mutationFn: (input: SenderUpdateChannel) =>
       api.patch<SenderChannel>(`/sender/channels/${channelId}`, input),
     onMutate: (input) =>
@@ -812,6 +837,7 @@ function channelCame(queryClient: QueryClient, workspaceId: string, channel: Sen
 export function useRemoveSenderAgent(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'remove-agent'),
     mutationFn: (agentId: string) =>
       apiRequest<SenderChannel>(`/sender/channels/${channelId}/agents/${agentId}`, {
         method: 'DELETE',
@@ -846,19 +872,16 @@ export function usePinSender(workspaceId: string) {
       );
     } else if (kind === 'mail-message') {
       // One mail of a conversation (a row per mail): its row alone.
-      queryClient.setQueriesData<MailThreadSummary[]>(
-        { queryKey: mailKeys.threads(workspaceId) },
-        (list) => list?.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
+      updateMailLists(queryClient, workspaceId, (list) =>
+        list.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
       );
     } else {
-      queryClient.setQueriesData<MailThreadSummary[]>(
-        { queryKey: mailKeys.threads(workspaceId) },
-        (list) =>
-          list?.map((each) =>
-            each.id === id
-              ? { ...each, pinnedAt, ...(each.messageId && { threadPinnedAt: pinnedAt }) }
-              : each,
-          ),
+      updateMailLists(queryClient, workspaceId, (list) =>
+        list.map((each) =>
+          each.id === id
+            ? { ...each, pinnedAt, ...(each.messageId && { threadPinnedAt: pinnedAt }) }
+            : each,
+        ),
       );
       // The open mail's menu says it too.
       queryClient.setQueryData<MailThread>(
@@ -957,6 +980,7 @@ export const useLeaveSenderGroup = (workspaceId: string) =>
 export function useAddToSenderGroup(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'add'),
     mutationFn: (userIds: string[]) =>
       api.post<SenderChannel>(`/sender/channels/${channelId}/members`, { userIds }),
     onSuccess: (channel) =>
@@ -971,6 +995,7 @@ export function useAddToSenderGroup(workspaceId: string, channelId: string) {
 export function useRemoveFromSenderGroup(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: inChannel(channelId, 'remove'),
     mutationFn: (userId: string) =>
       api.delete<SenderChannel>(`/sender/channels/${channelId}/members/${userId}`),
     onSuccess: (channel) =>

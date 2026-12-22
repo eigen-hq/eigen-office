@@ -352,15 +352,18 @@ export const prefetchMailThread = (
   threadId: string,
 ) => void queryClient.prefetchQuery({ ...threadQuery(workspaceId, threadId), staleTime: 30_000 });
 
-/** Every list of conversations held – all of them, and each folder's. */
-const updateLists = (
+/**
+ * Every list of conversations held – all of them, and each folder's. How many lie in a folder
+ * (`inboxCount`) stands under the same key and is no list.
+ */
+export const updateMailLists = (
   queryClient: QueryClient,
   workspaceId: string,
   change: (list: MailThreadSummary[]) => MailThreadSummary[],
 ) =>
   queryClient.setQueriesData<MailThreadSummary[]>(
     { queryKey: mailKeys.threads(workspaceId) },
-    (list) => (list ? change(list) : list),
+    (list) => (Array.isArray(list) ? change(list) : list),
   );
 
 function useMailChange<Input, Output>(workspaceId: string, run: (input: Input) => Promise<Output>) {
@@ -623,7 +626,7 @@ export function useReadMailThread(workspaceId: string) {
     mutationFn: (target: MailTarget) =>
       api.post<void>(`/mail/threads/${targetOf(target).threadId}/read${mailParam(target)}`),
     onMutate: (target) =>
-      updateLists(queryClient, workspaceId, (list) =>
+      updateMailLists(queryClient, workspaceId, (list) =>
         list.map((each) => (isTarget(each, target) ? { ...each, unread: 0 } : each)),
       ),
   });
@@ -636,7 +639,7 @@ export function useUnreadMailThread(workspaceId: string) {
     mutationFn: (target: MailTarget) =>
       api.post<void>(`/mail/threads/${targetOf(target).threadId}/unread${mailParam(target)}`),
     onMutate: (target) =>
-      updateLists(queryClient, workspaceId, (list) => {
+      updateMailLists(queryClient, workspaceId, (list) => {
         const { messageId } = targetOf(target);
         // The conversation's: its newest row new again, as the server does.
         const newest = messageId ? undefined : list.find((each) => isTarget(each, target));
@@ -668,7 +671,7 @@ export function useMailSpam(workspaceId: string) {
         spam,
       }),
     onMutate: ({ threadId, messageId, spam }) => {
-      updateLists(queryClient, workspaceId, (list) =>
+      updateMailLists(queryClient, workspaceId, (list) =>
         list.map((each) =>
           isTarget(each, { threadId, messageId }) ? { ...each, spam, spamBy: 'person' } : each,
         ),
@@ -795,7 +798,7 @@ export function useDeleteMailThreads(workspaceId: string) {
         );
       }),
     onMutate: (targets) =>
-      updateLists(queryClient, workspaceId, (list) =>
+      updateMailLists(queryClient, workspaceId, (list) =>
         list.filter((each) => !targets.some((target) => isTarget(each, target))),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
@@ -1046,7 +1049,7 @@ export function useSetSenderLabel(workspaceId: string) {
       api.put<{ label: string | null }>(`/mail/threads/${threadId}/label`, { label, messageId }),
     onMutate: ({ address, label }) => {
       if (label)
-        updateLists(queryClient, workspaceId, (list) =>
+        updateMailLists(queryClient, workspaceId, (list) =>
           list.map((one) =>
             (one.messageId ? one.person.address : one.ruleSender?.address)?.toLowerCase() ===
             address.toLowerCase()
