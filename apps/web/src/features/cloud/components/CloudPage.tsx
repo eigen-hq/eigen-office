@@ -356,7 +356,7 @@ const COVER_FADE = easedFade(20, 80);
 const COVER_GLOW = easedFade(45, 100);
 
 /** Our banners carry their motif in the upper half: a wide, flat head cuts them at the foot, not at the top. */
-const BANNER_POSITION = 'object-[50%_20%]';
+const BANNER_POSITION = 'object-[50%_25%]';
 
 /** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
 function CoverLayers({
