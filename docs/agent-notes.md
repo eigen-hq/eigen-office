@@ -972,8 +972,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   every area and Unterbereich they reach – „Agenten“ and an area's tab list the same ones
   (`keptAgents` in `features/cloud/lib/agents.ts`: one's own, those of the areas' channels, those a
   person named; the rest folded under „Weitere Agenten“). „Neuer Agent“ is `POST
-  …/cloud/agents/named` (private, `areaId` null). The server still has `areaId`/`shared`/`standing`:
-  the agents behind `@Agent` in areas' channels stand on them. A *shared* agent goes on working with
+…/cloud/agents/named` (private, `areaId` null). The server still has `areaId`/`shared`/`standing`:
+  the agents behind `@Agent` in areas' channels stand on them. A _shared_ agent goes on working with
   the rights of who writes to it, never its maker's: that would hand their files to everyone who
   reads along. Not in the side bar's chats nor in „Team“ (the user took a tab for them back the same day).
 - „Agenten“ is laid out as Post: the list, wide (`SPLIT_QUERY`) the open agent's chat in the right
