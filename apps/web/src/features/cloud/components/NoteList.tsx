@@ -70,15 +70,18 @@ export function NoteList({
   turn,
   onSort,
   search: { column },
+  onPicked,
 }: {
   notes: readonly CloudNode[];
   selection: CloudItems;
+  /** Picked alone: opened beside the list, where there is room. */
+  onPicked: ((note: CloudNode) => void) | undefined;
   sort: NoteSort;
   turn: SortTurn;
   onSort: (sort: NoteSort) => void;
   search: ReturnType<typeof useColumnSearch<NoteColumn>>;
 }) {
-  const list = useFileList(notes, selection);
+  const list = useFileList(notes, selection, { onPicked });
   const sortBy = (by: NoteSort) => ({
     on: sort === by,
     reversed: turn === 'reversed',
@@ -181,25 +184,21 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
 
 /**
  * The notes as cards, as the to-dos on their board (`BoardCard`): the title, the top of its
- * words, where it lies and when it changed. `column`: one under the other, beside an open note.
+ * words, where it lies and when it changed.
  */
 export function NoteCards({
   notes,
   selection,
-  column = false,
+  onPicked,
 }: {
   notes: readonly CloudNode[];
   selection: CloudItems;
-  column?: boolean;
+  /** As the rows' (`NoteList`). */
+  onPicked: ((note: CloudNode) => void) | undefined;
 }) {
-  const list = useFileList(notes, selection);
+  const list = useFileList(notes, selection, { onPicked });
   return (
-    <GridList
-      aria-label="Notizen"
-      layout={column ? 'stack' : 'grid'}
-      {...list}
-      className={column ? pageRowsClass : CARD_GRID}
-    >
+    <GridList aria-label="Notizen" layout="grid" {...list} className={CARD_GRID}>
       {notes.map((note) => (
         <NoteCard key={note.id} note={note} selection={selection} />
       ))}

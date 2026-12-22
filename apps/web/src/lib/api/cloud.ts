@@ -18,6 +18,7 @@ import {
   type CloudShareInput,
   type CloudShareUpdate,
   type CloudVersion,
+  type WriterOpened,
 } from '@slider/shared';
 import {
   keepPreviousData,
@@ -27,6 +28,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, apiRequest } from '../api-client';
+import { writerKeys } from './writer';
 
 /**
  * Cloud – the workspace's files. Everything of one workspace lives under `['cloud', id]`, so a
@@ -223,6 +225,11 @@ export function useRenameCloudNode(workspaceId: string) {
         detail ? { ...detail, node: { ...detail.node, name } } : detail,
       );
     },
+    // So does the page itself (a note renamed in the list beside it): it is read only once.
+    onSuccess: (node) =>
+      queryClient.setQueryData<WriterOpened>(writerKeys.document(node.id), (opened) =>
+        opened ? { ...opened, document: { ...opened.document, fileName: node.name } } : opened,
+      ),
     onSettled: refresh,
   });
 }

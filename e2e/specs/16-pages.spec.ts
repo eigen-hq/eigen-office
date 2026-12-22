@@ -364,19 +364,25 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
   await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
   await shot(page, 'area-files');
-  // „Notizen“: one's own pages, quickly written – „Neue Notiz“'s field makes one (its first line
-  // the title) and opens it to write on; „/Seite“ makes a page from it, linked where it was typed.
+  // „Notizen“: one's own pages, quickly written – without any, an empty one stands beside the
+  // list, the caret in it; nothing is made before it is typed in, then it goes by its first line.
+  // „/Seite“ makes a page from it, linked where it was typed.
   await page.getByRole('link', { name: 'Notizen', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
-  await expect(page.getByRole('heading', { name: 'Noch keine Notiz' })).toBeVisible();
-  await shot(page, 'notes-empty');
-  await page.getByRole('button', { name: 'Neue Notiz' }).click();
-  await page.getByRole('form', { name: 'Neue Notiz' }).getByRole('combobox').fill('Meine Woche');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
-  await expect(page.getByRole('button', { name: 'Aktionen für „Meine Woche“' })).toBeVisible();
+  const column = page.getByRole('complementary', { name: 'Notizen' });
+  await expect(column.getByRole('heading', { name: 'Noch keine Notiz' })).toBeVisible();
   await inHand('Schreiben');
   await expect(body).toBeFocused();
+  await shot(page, 'notes-empty');
+  await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
+  await page.keyboard.type('Meine Woche');
+  await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Meine Woche');
+  await expect(column.getByRole('row', { name: /^Meine Woche(\.md)?$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aktionen für „Meine Woche“' })).toBeVisible();
+  await expect(body).toBeFocused();
+  await expect(body).toHaveText('Meine Woche');
+  await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
   await page.keyboard.type('Seite');
@@ -735,6 +741,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.getByRole('button', { name: 'Seitenleiste einklappen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Orte zeigen' })).toHaveCount(0);
   await inHand('Stift');
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Einkauf');
   await page.setViewportSize(viewport);
   await page.waitForTimeout(300);
   // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
@@ -746,41 +753,29 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
   await page
-    .getByRole('navigation', { name: 'Pfad' })
-    .getByRole('link', { name: 'Notizen' })
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name: 'Notizen', exact: true })
     .click();
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await page.reload();
-  // Both are notes – the page made from one lies beside it –, as cards with the top of their words.
+  // Both are notes – the page made from one lies beside it –, with the top of their words; the one
+  // changed last is open beside the list, to be read.
   const notes = page.getByRole('grid', { name: 'Notizen' });
   await expect(notes.getByRole('row')).toHaveCount(2);
   await expect(notes.getByRole('row').first()).toContainText('Milch und Brot');
-  await shot(page, 'notes');
-  // A double click opens one, as in the Finder (a click picks it); the notes stay at its left as they stood –
-  // „Neue Notiz“ on its row and the same cards, one wide – and a click there goes to the next.
-  const buttonAt = (await page.getByRole('button', { name: 'Neue Notiz' }).boundingBox())!;
-  const tileAt = (await notes.getByRole('row').first().boundingBox())!;
-  await notes.getByRole('row', { name: /^Einkauf(\.md)?$/ }).dblclick();
-  await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
+  await expect(column.locator('[data-selected]')).toContainText('Einkauf');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
-  const column = page.getByRole('complementary', { name: 'Notizen' });
-  await expect(column.locator('[data-selected]')).toContainText('Einkauf');
-  await expect(async () => {
-    const button = (await column.getByRole('button', { name: 'Neue Notiz' }).boundingBox())!;
-    const tile = (await column.getByRole('row').first().boundingBox())!;
-    for (const [a, b] of [
-      [button.y, buttonAt.y],
-      [button.height, buttonAt.height],
-      [tile.x, tileAt.x],
-      [tile.y, tileAt.y],
-      [tile.width, tileAt.width],
-      [tile.height, tileAt.height],
-    ] as const) {
-      near(a, b);
-    }
-  }).toPass();
-  await shot(page, 'note-open');
+  await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toBeVisible();
+  await shot(page, 'notes');
+  // „Neue Notiz“ on top of the list: an empty one, the caret in it – pressed again too.
+  for (let press = 0; press < 2; press++) {
+    await column.getByRole('button', { name: 'Neue Notiz' }).click();
+    await expect(body).toBeFocused();
+    await expect(body).toHaveText('');
+  }
+  await expect(notes.getByRole('row')).toHaveCount(2);
+  // A click opens the next one.
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
   await expect(column.locator('[data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Einkauf');

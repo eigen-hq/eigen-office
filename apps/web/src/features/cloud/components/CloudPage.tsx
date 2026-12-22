@@ -685,9 +685,6 @@ export function CloudPage({
         // On a phone one line: the tabs scroll beside the title, the actions keep their icons.
         'flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-x-3',
         giveWay.className,
-        // A page beside a column (an open note's notes, `--head-shift`): its path and title
-        // start where the content does, over the column – where the column's own page had them.
-        'ml-[calc(0px-var(--head-shift,0px))]',
         // Its words 10px in, as what stands in the field under them and the lists' marks.
         'pl-2.5',
       )}
@@ -737,7 +734,6 @@ export function CloudPage({
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
         'flex h-8 min-w-0 shrink-0 items-center pl-2.5',
         !coverPage && 'mt-1',
-        'ml-[calc(0px-var(--head-shift,0px))]',
         giveWay.className,
       )}
     >
@@ -813,8 +809,7 @@ export function CloudPage({
               <>
                 <div
                   aria-hidden
-                  // Over the column beside the page too (an open note's, `--head-shift`), as the head.
-                  className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-lg"
+                  className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
                 >
                   <FadeSwitch at={cover.preset ?? cover.url}>
                     <CoverPicture cover={cover} />

@@ -1,13 +1,19 @@
 import { cloudAccessAtLeast } from '@slider/shared';
-import { use, useEffect, useState, type ReactNode } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { cloudKeys, useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
+import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
+import { MAIL_SUBJECT, PAGE_HEADER } from '@/features/sender';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
+import { usePageChanges } from '../lib/page-watch';
+import { useGiveWayToPanel } from '../lib/panel';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
@@ -66,6 +72,30 @@ interface PageScreenProps {
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
+  /** The page without a file named by hand: that makes it too (a new note). */
+  onNamed?: (name: string) => void;
+  /**
+   * A new note goes by its first line until a title is typed: the title for that line, `null` for
+   * none (yet).
+   */
+  titleFrom?: (firstLine: string) => string | null;
+  /** In the right half of a page, beside its list (`ListSplit`), instead of a page of its own. */
+  beside?: boolean;
+}
+
+/** How long the first line stands still before the note is called by it. */
+const NAME_AFTER_MS = 600;
+
+/** What was typed is in the file by then (`page-live.ts`, `FLUSH_MS`): the list beside reads it. */
+const LIST_AFTER_MS = 1200;
+
+/** The first line with words in it, as it reads. */
+function firstLineOf(root: HTMLElement) {
+  for (const block of root.querySelectorAll('.page-body > *')) {
+    const line = block.textContent?.trim();
+    if (line) return line;
+  }
+  return '';
 }
 
 export function PageScreen({
@@ -83,6 +113,9 @@ export function PageScreen({
   rowStart,
   toolKey,
   onTyped,
+  onNamed,
+  titleFrom,
+  beside = false,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -101,6 +134,22 @@ export function PageScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, foldForPage]);
   const [sync, setSync] = useState<PageSyncState>('saved');
+  // Written in beside its list: the start of its words and its time there follow – once it stands
+  // still, and also when one has left it by then.
+  const queryClient = useQueryClient();
+  const listTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const synced = (state: PageSyncState) => {
+    setSync(state);
+    if (!beside || state !== 'saved') return;
+    clearTimeout(listTimer.current);
+    listTimer.current = setTimeout(
+      () =>
+        void queryClient.invalidateQueries({
+          queryKey: cloudKeys.lists(workspace.id),
+        }),
+      LIST_AFTER_MS,
+    );
+  };
   const [named, setNamed] = useState<string | null>(null);
   // The page's text, for the row's search; the row's place for the tools.
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -116,8 +165,19 @@ export function PageScreen({
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
-  const commitName = (next: string) => {
+  // Typed by hand: it no longer follows the first line. Typed before there is a file: kept for it.
+  const byHand = useRef(false);
+  const waiting = useRef<string | null>(null);
+  // Called so by its first line: named otherwise since (in the list), it no longer follows it.
+  const byLine = useRef<string | null>(null);
+  const commitName = (next: string, quiet = false) => {
     const clean = next.trim();
+    if (!document && clean && onNamed) {
+      setNamed(clean);
+      waiting.current = clean;
+      onNamed(clean);
+      return;
+    }
     if (!document || !clean || clean === pageTitle(document.fileName)) {
       setNamed(null);
       return;
@@ -127,13 +187,38 @@ export function PageScreen({
     rename.mutate(
       { id: document.id, name: `${clean}${ending}` },
       {
+        // The page knows its name now: renamed in the list beside it, it shows that one.
+        onSuccess: () => setNamed(null),
         onError: (error) => {
           setNamed(null);
-          host.notify(error.message, 'danger');
+          byLine.current = null;
+          if (!quiet) host.notify(error.message, 'danger');
         },
       },
     );
   };
+  const nameWaiting = useEffectEvent(() => {
+    if (waiting.current) commitName(waiting.current);
+    waiting.current = null;
+  });
+  const documentId = document?.id;
+  useEffect(() => {
+    if (documentId) nameWaiting();
+  }, [documentId]);
+  const changes = usePageChanges(titleFrom ? body : null);
+  const nameByLine = useEffectEvent(() => {
+    if (byLine.current !== null && byLine.current !== name) byHand.current = true;
+    if (!body || !titleFrom || byHand.current) return;
+    const line = titleFrom(firstLineOf(body));
+    if (!line || line === name) return;
+    byLine.current = line;
+    commitName(line, true);
+  });
+  useEffect(() => {
+    if (!documentId || changes === 0) return;
+    const still = setTimeout(nameByLine, NAME_AFTER_MS);
+    return () => clearTimeout(still);
+  }, [documentId, changes]);
 
   const heading =
     title ??
@@ -143,6 +228,7 @@ export function PageScreen({
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
+        onFocus={() => (byHand.current = true)}
         onBlur={(event) => commitName(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
@@ -207,6 +293,58 @@ export function PageScreen({
     </div>
   );
 
+  const row = opened.error ? (
+    rowStart
+  ) : (
+    <PageRow root={body} start={rowStart} tools={canEdit || !document ? setTools : undefined} />
+  );
+  const content =
+    opened.data || pageId === null ? (
+      <PageHostProvider value={host}>
+        {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
+            room right of the sheet, outside the page's text (not searched with it). */}
+        <div className="relative -mt-5 w-full">
+          <div ref={setBody} className="w-full">
+            <PageEditor
+              opened={opened.data ?? null}
+              label={docTitle}
+              tools={tools}
+              fresh={fresh}
+              toolKey={toolKey ?? pageId ?? undefined}
+              onTyped={onTyped}
+              onSync={synced}
+              onWriting={setWriting}
+            />
+          </div>
+          <PageOutline root={body} />
+        </div>
+      </PageHostProvider>
+    ) : status === 404 ? (
+      <Empty
+        icon={FileTextIcon}
+        title="Seite nicht gefunden"
+        message="Sie wurde gelöscht oder der Link stimmt nicht."
+      />
+    ) : status === 403 ? (
+      <Empty
+        icon={LockSimpleIcon}
+        title="Kein Zugriff"
+        message="Diese Seite ist nicht für dich freigegeben."
+      />
+    ) : opened.error ? (
+      <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
+    ) : (
+      <UiEmpty aria-busy>
+        <Spinner />
+      </UiEmpty>
+    );
+
+  if (beside)
+    return (
+      <PageBeside label={name || 'Neue Notiz'} title={heading} actions={actions} row={row}>
+        {content}
+      </PageBeside>
+    );
   return (
     <CloudPage
       docTitle={docTitle ?? (name || 'Seite')}
@@ -217,60 +355,49 @@ export function PageScreen({
       crumbs={crumbs?.(name)}
       barRow={barRow}
       actions={actions}
-      toolbar={
-        opened.error ? (
-          rowStart
-        ) : (
-          <PageRow
-            root={body}
-            start={rowStart}
-            tools={canEdit || !document ? setTools : undefined}
-          />
-        )
-      }
+      toolbar={row || undefined}
       nodes={[]}
     >
-      {() =>
-        opened.data || pageId === null ? (
-          <PageHostProvider value={host}>
-            {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
-                room right of the sheet, outside the page's text (not searched with it). */}
-            <div className="relative -mt-5 w-full">
-              <div ref={setBody} className="w-full">
-                <PageEditor
-                  opened={opened.data ?? null}
-                  label={docTitle}
-                  tools={tools}
-                  fresh={fresh}
-                  toolKey={toolKey ?? pageId ?? undefined}
-                  onTyped={onTyped}
-                  onSync={setSync}
-                  onWriting={setWriting}
-                />
-              </div>
-              <PageOutline root={body} />
-            </div>
-          </PageHostProvider>
-        ) : status === 404 ? (
-          <Empty
-            icon={FileTextIcon}
-            title="Seite nicht gefunden"
-            message="Sie wurde gelöscht oder der Link stimmt nicht."
-          />
-        ) : status === 403 ? (
-          <Empty
-            icon={LockSimpleIcon}
-            title="Kein Zugriff"
-            message="Diese Seite ist nicht für dich freigegeben."
-          />
-        ) : opened.error ? (
-          <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
-        ) : (
-          <UiEmpty aria-busy>
-            <Spinner />
-          </UiEmpty>
-        )
-      }
+      {() => content}
     </CloudPage>
+  );
+}
+
+/**
+ * A page in the right half beside its list, as Post's open mail: its title, its search and its ⋯ in
+ * the first row, its tools under it, the sheet scrolling in itself.
+ */
+function PageBeside({
+  label,
+  title,
+  actions,
+  row,
+  children,
+}: {
+  label: string;
+  title: ReactNode;
+  actions: ReactNode;
+  row: ReactNode;
+  children: ReactNode;
+}) {
+  const giveWay = useGiveWayToPanel();
+  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
+  return (
+    <PathEndProvider value={searchSlot}>
+      <section aria-label={label} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header style={giveWay.style} className={cn(PAGE_HEADER, 'pl-6', giveWay.className)}>
+          <h2 className={cn(MAIL_SUBJECT, 'flex-1')}>{title}</h2>
+          <div ref={setSearchSlot} className="flex min-w-0 items-center justify-end" />
+          {actions}
+        </header>
+        <div style={giveWay.style} className={cn('mt-1 shrink-0', giveWay.className)}>
+          {row}
+        </div>
+        {/* Its 24px at the left are the grips' beside the blocks (`BlockHandle`). */}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-6 pl-6">
+          {children}
+        </div>
+      </section>
+    </PathEndProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { CaretDownIcon, SquaresFourIcon } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -45,16 +45,27 @@ export const TITLE_TRIGGER =
 
 /**
  * An overview's title as „Aufgaben“'s (`TodoTitle`, the user, 2026-12-21): only the place open –
- * a click lists the others. What else the address says stays through a switch.
+ * a click lists the others. What else the address says stays through a switch – or, with `home`,
+ * the overview's address: the note open beside its list is the last place's.
  */
-export function PlaceTitle({ tabs, current }: { tabs: readonly ScopeTab[]; current: string }) {
+export function PlaceTitle({
+  tabs,
+  current,
+  home,
+}: {
+  tabs: readonly ScopeTab[];
+  current: string;
+  home?: string;
+}) {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const open = tabs.find((each) => each.key === current) ?? tabs[0];
   const pick = (key: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(home ? undefined : params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
     else next.set(SCOPE_PARAM, key);
-    setParams(next);
+    if (home) void navigate({ pathname: home, search: next.toString() });
+    else setParams(next);
   };
   return (
     <DropdownMenuTrigger>

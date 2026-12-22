@@ -180,10 +180,11 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   const tool = usePen().tool;
   const canEdit = opened ? opened.document.permissions.canEdit : true;
   // The tool it opens with: the one it was left with in this tab; the first time „Ansehen“ (a page
-  // just made, a Startseite not written yet „Schreiben“).
+  // just made, a Startseite not written yet „Schreiben“). A page just made too: a note goes from
+  // beside its list to a page of its own as the window narrows, the pen still in hand.
   const [opensWith] = useState<PenTool>(
     () =>
-      (toolKey && canEdit && !fresh ? pageTool(toolKey) : undefined) ??
+      (toolKey && canEdit ? pageTool(toolKey) : undefined) ??
       (writesAtOnce(props) ? 'select' : 'view'),
   );
   const name = opened?.document.title ?? label ?? 'Seite';
@@ -230,7 +231,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the palette waits for the pen store
     setToolSet(true);
     // Just made: the caret in it at once. Any other page opens without one, as it reads.
-    if (canEdit && fresh) editor.commands.focus('end');
+    if (canEdit && fresh && opensWith === 'select') editor.commands.focus('end');
     // Any tool but „Ansehen“ makes the page typable – for who may change it.
     const follow = () => {
       if (toolKey && canEdit) keepPageTool(toolKey, penState().tool);
