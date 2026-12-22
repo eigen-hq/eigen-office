@@ -5,11 +5,20 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react';
-import { AnimatePresence, animate, motion, useReducedMotion, type Variants } from 'motion/react';
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  usePresence,
+  useReducedMotion,
+  type Variants,
+} from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
@@ -33,6 +42,9 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
+ * - Hereingleiten: a panel comes in from its edge and goes back out there – `Sheet` and
+ *   `SidePanel` alike (`usePanelSlide`); a `SidePanel` stands in a `PanelPresence`, which keeps it
+ *   while it goes (`usePanelStay`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -509,13 +521,121 @@ export function useGlide() {
   return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
 }
 
-/** Ausweichen: what gives way to a side panel by its margin, as long and in the curve the panel slides. */
-export function useStepAside() {
+/**
+ * Where a panel comes from: from out of the window, past its edge and the 8px it stands from it –
+ * `sheet`, from below on a phone, from the right from `md`.
+ */
+const PANEL_FROM = {
+  right: '[--panel-x:calc(100%+0.5rem)] [--panel-y:0rem]',
+  left: '[--panel-x:calc(-100%-0.5rem)] [--panel-y:0rem]',
+  top: '[--panel-x:0rem] [--panel-y:-100%]',
+  bottom: '[--panel-x:0rem] [--panel-y:100%]',
+  sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:calc(100%+0.5rem)] md:[--panel-y:0rem]',
+};
+
+/** A panel's time and curve, and those of what gives way to it: they move as one. */
+function usePanelTiming(): CSSProperties {
   const { ms, still } = useMotionTiming();
   return {
-    className: 'transition-[margin-right] ease-in-out',
-    style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
+    transitionDuration: `${still ? 0 : ms}ms`,
+    transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
   };
+}
+
+/**
+ * Hereingleiten: a panel coming in from its edge and going back out there, all of it, without a
+ * fade: at the right it goes exactly as far as the head's buttons beside it (`panel-beside`), so it
+ * pushes them along (the user, 2026-12-22: 40px and a fade beside buttons going 524px looked like
+ * two movements). Out there it has no shadow, which would reach back into the window. What moves is
+ * how far out it is (`--panel-out`, index.css), not `translate` itself: that one the browser draws
+ * a frame ahead of the buttons' margin, and the room between them changed. It comes by itself
+ * (`starting:`, or React Aria's `data-entering`) and goes as long as it has `data-exiting`.
+ */
+export function usePanelSlide(from: keyof typeof PANEL_FROM) {
+  return {
+    className: cn(
+      'translate-x-[calc(var(--panel-out)*var(--panel-x))] translate-y-[calc(var(--panel-out)*var(--panel-y))] transition-[--panel-out,box-shadow] starting:[--panel-out:1] starting:[box-shadow:0_0_0_1px_var(--border)] data-entering:[--panel-out:1] data-entering:[box-shadow:0_0_0_1px_var(--border)] data-exiting:[--panel-out:1] data-exiting:[box-shadow:0_0_0_1px_var(--border)]',
+      PANEL_FROM[from],
+    ),
+    style: usePanelTiming(),
+  };
+}
+
+/** How many panels are asked for and still loading: the one open stays till they are there. */
+let coming = 0;
+const comingChanged = new Set<() => void>();
+const onComing = (changed: () => void) => {
+  comingChanged.add(changed);
+  return () => void comingChanged.delete(changed);
+};
+const addComing = (by: 1 | -1) => {
+  coming += by;
+  comingChanged.forEach((changed) => changed());
+};
+
+/**
+ * Around a `SidePanel` shown or not: gone, it stays as it was until it has slid out. `loading`:
+ * asked for, not there yet – another panel open waits for it instead of leaving.
+ */
+export function PanelPresence({
+  loading = false,
+  children,
+}: {
+  loading?: boolean;
+  children?: ReactNode;
+}) {
+  useLayoutEffect(() => {
+    if (!loading) return;
+    addComing(1);
+    return () => addComing(-1);
+  }, [loading]);
+  return <AnimatePresence>{children}</AnimatePresence>;
+}
+
+/** The other panels at its edge. */
+const panelsBeside = (panel: HTMLElement) =>
+  [...document.querySelectorAll(`[data-side-panel][data-side="${panel.dataset.side}"]`)].filter(
+    (each) => each !== panel,
+  );
+
+/**
+ * A panel in its `PanelPresence`: whether it is there – not, it is on its way out and taken from
+ * the page at its end. One panel opened for another at the same edge takes its place at once: the
+ * card stands, only what it shows is another.
+ */
+export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
+  const [present, remove] = usePresence();
+  const awaited = useSyncExternalStore(onComing, () => coming > 0);
+  const there = present || awaited;
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    if (panel && there && panelsBeside(panel).length)
+      panel.getAnimations?.().forEach((run) => run.finish());
+  }, [there, ref]);
+  // Not in a layout effect: `AnimatePresence` notes only in its own, after this one, who is leaving.
+  useEffect(() => {
+    const panel = ref.current;
+    if (!panel || there) return;
+    const runs = panel.getAnimations?.() ?? [];
+    if (!runs.length || panelsBeside(panel).some((each) => !each.hasAttribute('data-exiting'))) {
+      remove?.();
+      return;
+    }
+    // Opened again on its way out: it turns back from where it is.
+    let back = false;
+    void Promise.allSettled(runs.map((run) => run.finished)).then(() => {
+      if (!back) remove?.();
+    });
+    return () => {
+      back = true;
+    };
+  }, [there, remove, ref]);
+  return there;
+}
+
+/** Ausweichen: what gives way to a side panel by its margin, as the panel slides (`usePanelSlide`). */
+export function useStepAside() {
+  return { className: 'transition-[margin-right]', style: usePanelTiming() };
 }
 
 /** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */

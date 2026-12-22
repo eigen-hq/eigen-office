@@ -10,6 +10,7 @@ import {
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
+import { PanelPresence } from '@/components/motion';
 import { SidePanel } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
@@ -69,50 +70,52 @@ export function CallPanel() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  if (!shown.id) return null;
+  if (!shown.id) return <PanelPresence />;
   const call = record.data;
   return (
-    <SidePanel aria-label="Anruf" data-cloud-panel>
-      <header className="flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
-        <div className="flex items-center gap-2">
-          <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
-          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Anruf</h2>
-          <Button
-            aria-label="Anruf schließen (Esc)"
-            size="icon"
-            onPress={shown.close}
-            variant="ghost"
-            title="Anruf schließen (Esc)"
-          >
-            <XIcon />
-          </Button>
-        </div>
-        {call && <CallMeta record={call} />}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
-        {record.isPending ? (
-          <Skeleton aria-hidden className="h-40" />
-        ) : !call ? (
-          <div className="m-auto">
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle role="heading" aria-level={2}>
-                  Anruf nicht gefunden
-                </EmptyTitle>
-                <EmptyDescription>
-                  {record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+    <PanelPresence>
+      <SidePanel aria-label="Anruf">
+        <header className="flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
+          <div className="flex items-center gap-2">
+            <PhoneIcon className="size-4 shrink-0 text-muted-foreground" />
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Anruf</h2>
+            <Button
+              aria-label="Anruf schließen (Esc)"
+              size="icon"
+              onPress={shown.close}
+              variant="ghost"
+              title="Anruf schließen (Esc)"
+            >
+              <XIcon />
+            </Button>
           </div>
-        ) : (
-          <CallRecordStack
-            record={call}
-            workspaceId={ui.workspace.id}
-            agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
-          />
-        )}
-      </div>
-    </SidePanel>
+          {call && <CallMeta record={call} />}
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
+          {record.isPending ? (
+            <Skeleton aria-hidden className="h-40" />
+          ) : !call ? (
+            <div className="m-auto">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle role="heading" aria-level={2}>
+                    Anruf nicht gefunden
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </div>
+          ) : (
+            <CallRecordStack
+              record={call}
+              workspaceId={ui.workspace.id}
+              agentHref={(agentId) => routes.cloudAgent(ui.workspace.id, agentId)}
+            />
+          )}
+        </div>
+      </SidePanel>
+    </PanelPresence>
   );
 }

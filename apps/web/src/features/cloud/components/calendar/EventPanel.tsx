@@ -35,6 +35,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
+import { PanelPresence } from '@/components/motion';
 import { SidePanel } from '@/components/side-panel';
 import {
   AttachButton,
@@ -66,13 +67,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import {
-  CalendarBlankIcon,
-  MapPinIcon,
-  PlusIcon,
-  TrashIcon,
-  XIcon,
-} from '@phosphor-icons/react';
+import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -226,32 +221,32 @@ export function EventPanel() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  if (!shown.id || !calendars.data) return null;
-  if (shown.id === DAY && !shown.day) return null;
+  if (!shown.id || !calendars.data)
+    return <PanelPresence loading={!!shown.id && calendars.isPending} />;
+  if (shown.id === DAY && !shown.day) return <PanelPresence />;
   return (
-    <SidePanel
-      aria-label={shown.day ? 'Tag' : shown.draft ? 'Neuer Termin' : 'Termin'}
-      data-cloud-panel
-    >
-      {shown.day ? (
-        <DayAgenda day={shown.day} calendars={calendars.data} onClose={shown.close} />
-      ) : shown.draft ? (
-        <NewEventForm
-          key={`${shown.draft.day}:${shown.draft.minutes ?? ''}:${shown.draft.meeting ? 'm' : ''}`}
-          draft={shown.draft}
-          calendars={calendars.data}
-          onClose={shown.close}
-          onCreated={(event) => shown.toggle(event.id)}
-        />
-      ) : (
-        <ShownEvent
-          id={shown.id}
-          calendars={calendars.data}
-          onClose={shown.close}
-          onMoved={shown.toggle}
-        />
-      )}
-    </SidePanel>
+    <PanelPresence>
+      <SidePanel aria-label={shown.day ? 'Tag' : shown.draft ? 'Neuer Termin' : 'Termin'}>
+        {shown.day ? (
+          <DayAgenda day={shown.day} calendars={calendars.data} onClose={shown.close} />
+        ) : shown.draft ? (
+          <NewEventForm
+            key={`${shown.draft.day}:${shown.draft.minutes ?? ''}:${shown.draft.meeting ? 'm' : ''}`}
+            draft={shown.draft}
+            calendars={calendars.data}
+            onClose={shown.close}
+            onCreated={(event) => shown.toggle(event.id)}
+          />
+        ) : (
+          <ShownEvent
+            id={shown.id}
+            calendars={calendars.data}
+            onClose={shown.close}
+            onMoved={shown.toggle}
+          />
+        )}
+      </SidePanel>
+    </PanelPresence>
   );
 }
 

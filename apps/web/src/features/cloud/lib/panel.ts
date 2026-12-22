@@ -9,5 +9,5 @@ import { useStepAside } from '@/components/motion';
  */
 export function useGiveWayToPanel() {
   const { className, style } = useStepAside();
-  return { className: `${className} lg:[body:has([data-cloud-panel])_&]:mr-panel-beside`, style };
+  return { className: `${className} beside-panel:mr-panel-beside`, style };
 }

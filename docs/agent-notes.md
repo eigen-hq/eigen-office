@@ -1139,6 +1139,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
   corners are `rounded-lg` as the page's picture's – it lies right over that one's corner.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
+- A `SidePanel` slides in and out as `Sheet` (`usePanelSlide`, components/motion.tsx): from out of the
+  window, no fade, as far and in the same frames as the head's buttons (`beside-panel:`, index.css) – 8px
+  between them all the way. Never move it by `translate` or `transform` themselves: the compositor draws
+  those a frame ahead of the buttons' margin (seen in screenshots only, not in `getBoundingClientRect`).
+  Its place renders
+  `<PanelPresence>` always, with or without the panel in it – never `return null`, or it is gone at once.
+  Going, it is `inert`, `data-exiting` and no `data-cloud-panel` any more, so the head's buttons come back
+  along with it. Another kind of panel opened for it (to-do → event) takes its place without a slide
+  (`usePanelStay`); while that one loads (`<PanelPresence loading>`), the old one stays.
 - Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
   ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` variant skips).
 - Side bar open and folded are the same bar (the user, 2026-12-16: „exakt gleich“): every row and

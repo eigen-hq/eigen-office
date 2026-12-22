@@ -12,6 +12,7 @@ import {
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn } from '@/lib/utils';
+import { PanelPresence } from '@/components/motion';
 import { SidePanel } from '@/components/side-panel';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
@@ -225,16 +226,18 @@ export function ProfilePanel() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  if (!shown) return null;
+  if (!shown) return <PanelPresence />;
   return (
-    <SidePanel aria-label="Profil" data-cloud-panel>
-      {shown.kind === 'agent' ? (
-        <AgentBody key={shown.id} agentId={shown.id} onClose={close} />
-      ) : shown.kind === 'contact' ? (
-        <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
-      ) : (
-        <PersonBody key={shown.id} userId={shown.id} onClose={close} />
-      )}
-    </SidePanel>
+    <PanelPresence>
+      <SidePanel aria-label="Profil">
+        {shown.kind === 'agent' ? (
+          <AgentBody key={shown.id} agentId={shown.id} onClose={close} />
+        ) : shown.kind === 'contact' ? (
+          <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
+        ) : (
+          <PersonBody key={shown.id} userId={shown.id} onClose={close} />
+        )}
+      </SidePanel>
+    </PanelPresence>
   );
 }

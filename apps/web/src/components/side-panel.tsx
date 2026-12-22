@@ -1,15 +1,19 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useMemo, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { mergeRefs } from 'react-aria/mergeRefs';
+import { usePanelSlide, usePanelStay } from '@/components/motion';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
 /**
  * Side panel over the page (a file's details, a call, cropping a picture): a card at the right edge
  * from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
- * focus it from an effect; callers add their own `data-*` hook.
+ * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out
+ * as `Sheet`. At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
  */
 export function SidePanel({
   className,
   side = 'right',
+  style,
   ref,
   ...props
 }: ComponentPropsWithRef<'aside'> & {
@@ -21,14 +25,22 @@ export function SidePanel({
   side?: 'left' | 'right' | 'bottom';
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
-  useSidePanelMoves();
+  const own = useRef<HTMLElement>(null);
+  const refs = useMemo(() => mergeRefs(own, ref), [ref]);
+  const there = usePanelStay(own);
+  const slide = usePanelSlide(side === 'right' ? 'sheet' : side);
+  useSidePanelMoves(there);
   return (
     <aside
       data-side-panel
       data-side={side}
+      data-cloud-panel={side === 'right' && there ? '' : undefined}
+      data-exiting={there ? undefined : ''}
+      inert={!there}
       tabIndex={-1}
       {...props}
-      ref={ref}
+      ref={refs}
+      style={{ ...slide.style, ...style }}
       className={cn(
         'panel-glass fixed z-40 flex flex-col overflow-hidden text-foreground outline-none',
         side === 'left'
@@ -43,6 +55,7 @@ export function SidePanel({
                 // page's head gives way (`mr-panel-beside`).
                 'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-panel md:rounded-lg',
               ),
+        slide.className,
         className,
       )}
     />

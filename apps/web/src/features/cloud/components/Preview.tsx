@@ -6,6 +6,7 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { SegmentedControl } from '@/components/segmented-control';
+import { PanelPresence } from '@/components/motion';
 import { SidePanel } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
@@ -192,7 +193,7 @@ export function Preview() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (!nodeId || (!held && !detail.isError)) return null;
+  if (!nodeId || (!held && !detail.isError)) return <PanelPresence loading={!!nodeId} />;
   const data = detail.isError ? undefined : held?.detail;
   const node = data?.node;
   const editable = node ? cloudAccessAtLeast(node.access, 'edit') : false;
@@ -219,141 +220,143 @@ export function Preview() {
   return (
     // The side panel: the header's right end steps aside for it (`data-cloud-panel`,
     // `AppHeader`).
-    <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
-      {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
+    <PanelPresence>
+      <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'}>
+        {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
           (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
           88), „Öffnen“ and the way to the computer on the toolbar's (90–126). No line under it. */}
-      <header className="flex shrink-0 flex-col px-3 pt-3">
-        <div className="flex h-17 items-start gap-3">
-          {node ? (
-            <FileIcon kind={node.kind} type={node.fileType} size={56} />
-          ) : (
-            <span className="size-14" />
-          )}
-          <div className="flex h-14 min-w-0 flex-1 items-center">
-            <h2 className="flex min-w-0 text-lg font-semibold text-foreground">
-              {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
-                <NodeNameInput node={node} />
-              ) : (
-                <span className="flex min-w-0" title={node?.name}>
-                  {node ? <FileName node={node} /> : ' '}
-                </span>
-              )}
-            </h2>
+        <header className="flex shrink-0 flex-col px-3 pt-3">
+          <div className="flex h-17 items-start gap-3">
+            {node ? (
+              <FileIcon kind={node.kind} type={node.fileType} size={56} />
+            ) : (
+              <span className="size-14" />
+            )}
+            <div className="flex h-14 min-w-0 flex-1 items-center">
+              <h2 className="flex min-w-0 text-lg font-semibold text-foreground">
+                {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
+                  <NodeNameInput node={node} />
+                ) : (
+                  <span className="flex min-w-0" title={node?.name}>
+                    {node ? <FileName node={node} /> : ' '}
+                  </span>
+                )}
+              </h2>
+            </div>
+            {node && (
+              <ActionMenu
+                label={`Aktionen für „${node.name}“`}
+                triggerSize="icon-sm"
+                actions={actions.filter((action) => !AT_HAND.includes(action.label))}
+              />
+            )}
+            <Button
+              aria-label="Details schließen (Esc)"
+              size="icon-sm"
+              onPress={() => close()}
+              variant="ghost"
+              title="Details schließen (Esc)"
+            >
+              <XIcon />
+            </Button>
           </div>
           {node && (
-            <ActionMenu
-              label={`Aktionen für „${node.name}“`}
-              triggerSize="icon-sm"
-              actions={actions.filter((action) => !AT_HAND.includes(action.label))}
-            />
-          )}
-          <Button
-            aria-label="Details schließen (Esc)"
-            size="icon-sm"
-            onPress={() => close()}
-            variant="ghost"
-            title="Details schließen (Esc)"
-          >
-            <XIcon />
-          </Button>
-        </div>
-        {node && (
-          <div className="mt-0.5 flex h-9 items-center gap-1">
-            {/* „Öffnen“ always first; beside it the way to the computer – the download in the
+            <div className="mt-0.5 flex h-9 items-center gap-1">
+              {/* „Öffnen“ always first; beside it the way to the computer – the download in the
                 browser, the Finder in Cloud's app. Where nothing here opens it, that one leads. */}
-            <Button
-              variant={why ? 'outline' : 'default'}
-              isPending={ui.fetching.get(node.id) === 'loading'}
-              isDisabled={!!why}
-              title={why ?? undefined}
-              onPress={() => ui.open(node)}
-              className="flex-1"
-            >
-              {ui.fetching.get(node.id) === 'loading' ? (
-                <Spinner data-icon="inline-start" />
-              ) : node.kind === 'folder' ? (
-                <FolderOpenIcon data-icon="inline-start" />
-              ) : (
-                <ArrowSquareOutIcon data-icon="inline-start" />
-              )}
-              Öffnen
-            </Button>
-            {way && (
               <Button
-                variant={why ? 'default' : 'outline'}
-                onPress={way.onSelect}
+                variant={why ? 'outline' : 'default'}
+                isPending={ui.fetching.get(node.id) === 'loading'}
+                isDisabled={!!why}
+                title={why ?? undefined}
+                onPress={() => ui.open(node)}
                 className="flex-1"
               >
-                {isValidElement<{ 'data-icon'?: string }>(way.icon) &&
-                  cloneElement(way.icon, { 'data-icon': 'inline-start' })}
-                {way.label}
+                {ui.fetching.get(node.id) === 'loading' ? (
+                  <Spinner data-icon="inline-start" />
+                ) : node.kind === 'folder' ? (
+                  <FolderOpenIcon data-icon="inline-start" />
+                ) : (
+                  <ArrowSquareOutIcon data-icon="inline-start" />
+                )}
+                Öffnen
               </Button>
-            )}
-            {editable && ui.home?.sharing && (
-              <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
-                <UserPlusIcon data-icon="inline-start" />
-                Teilen
-              </Button>
-            )}
-          </div>
-        )}
-      </header>
-      {/* 12px from the panel's sides, as its head. Above, the row of air the page leaves under its
+              {way && (
+                <Button
+                  variant={why ? 'default' : 'outline'}
+                  onPress={way.onSelect}
+                  className="flex-1"
+                >
+                  {isValidElement<{ 'data-icon'?: string }>(way.icon) &&
+                    cloneElement(way.icon, { 'data-icon': 'inline-start' })}
+                  {way.label}
+                </Button>
+              )}
+              {editable && ui.home?.sharing && (
+                <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
+                  <UserPlusIcon data-icon="inline-start" />
+                  Teilen
+                </Button>
+              )}
+            </div>
+          )}
+        </header>
+        {/* 12px from the panel's sides, as its head. Above, the row of air the page leaves under its
           toolbar (8 + the tiles' 36): the preview starts where the first tile does, the tabs under
           it (the user, 2026-12-16). */}
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pt-11 pb-3">
-        {node && hasPagePreview(node) && (
-          <PagePreview
-            key={`${node.id}-${node.versionId}`}
-            node={node}
-            shape={held?.shape ?? null}
-          />
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pt-11 pb-3">
+          {node && hasPagePreview(node) && (
+            <PagePreview
+              key={`${node.id}-${node.versionId}`}
+              node={node}
+              shape={held?.shape ?? null}
+            />
+          )}
+          {node && (
+            <SegmentedControl
+              label="Zur Datei"
+              fill
+              segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
+              value={shownTab}
+              onChange={setTab}
+            />
+          )}
+          {!data || !node ? (
+            <p className="text-sm text-muted-foreground">
+              {detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}
+            </p>
+          ) : shownTab === 'details' ? (
+            <Details detail={data} />
+          ) : shownTab === 'activity' ? (
+            <ActivityFeed
+              events={data.events}
+              compact
+              empty="Mit dieser Datei ist noch nichts passiert."
+            />
+          ) : (
+            <Versions detail={data} />
+          )}
+        </div>
+        {/* Its foot (the user, 2026-12-16): what changes it, as icons – the rest behind „…“. */}
+        {node && actions.some((action) => AT_HAND.includes(action.label)) && (
+          <footer className="flex shrink-0 items-center gap-1 px-3 pb-3">
+            {actions
+              .filter((action) => AT_HAND.includes(action.label))
+              .map((action) => (
+                <Button
+                  key={action.label}
+                  aria-label={action.label.replace(' …', '')}
+                  size="icon"
+                  onPress={action.onSelect}
+                  variant="ghost"
+                  title={action.label.replace(' …', '')}
+                >
+                  {action.icon}
+                </Button>
+              ))}
+          </footer>
         )}
-        {node && (
-          <SegmentedControl
-            label="Zur Datei"
-            fill
-            segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
-            value={shownTab}
-            onChange={setTab}
-          />
-        )}
-        {!data || !node ? (
-          <p className="text-sm text-muted-foreground">
-            {detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}
-          </p>
-        ) : shownTab === 'details' ? (
-          <Details detail={data} />
-        ) : shownTab === 'activity' ? (
-          <ActivityFeed
-            events={data.events}
-            compact
-            empty="Mit dieser Datei ist noch nichts passiert."
-          />
-        ) : (
-          <Versions detail={data} />
-        )}
-      </div>
-      {/* Its foot (the user, 2026-12-16): what changes it, as icons – the rest behind „…“. */}
-      {node && actions.some((action) => AT_HAND.includes(action.label)) && (
-        <footer className="flex shrink-0 items-center gap-1 px-3 pb-3">
-          {actions
-            .filter((action) => AT_HAND.includes(action.label))
-            .map((action) => (
-              <Button
-                key={action.label}
-                aria-label={action.label.replace(' …', '')}
-                size="icon"
-                onPress={action.onSelect}
-                variant="ghost"
-                title={action.label.replace(' …', '')}
-              >
-                {action.icon}
-              </Button>
-            ))}
-        </footer>
-      )}
-    </SidePanel>
+      </SidePanel>
+    </PanelPresence>
   );
 }

@@ -29,6 +29,8 @@ and „Bewegung reduzieren“ are settled there:
   box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
   `WipePick`, `WipePart`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`.
+- **Hereingleiten** – a panel from its edge and back there, `Sheet` and `SidePanel` alike:
+  `usePanelSlide`; a `SidePanel` stands in a `PanelPresence`, which keeps it while it goes.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
   `useFade`.

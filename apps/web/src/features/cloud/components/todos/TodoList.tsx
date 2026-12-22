@@ -30,7 +30,7 @@ import {
   type TodoProject,
   type TodoStatus,
 } from '@slider/shared';
-import { Fold } from '@/components/motion';
+import { Fold, PanelPresence } from '@/components/motion';
 import {
   createContext,
   useContext,
@@ -608,11 +608,13 @@ export function TodoPanel() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-  if (!shown.id || !todo) return null;
+  if (!shown.id || !todo) return <PanelPresence loading={!!shown.id && todos.isPending} />;
   return (
-    <SidePanel aria-label={`Aufgabe #${todo.number}`} data-cloud-panel>
-      <TodoDetail key={todo.id} todo={todo} onChange={change} onClose={() => shown.close(null)} />
-    </SidePanel>
+    <PanelPresence>
+      <SidePanel aria-label={`Aufgabe #${todo.number}`}>
+        <TodoDetail key={todo.id} todo={todo} onChange={change} onClose={() => shown.close(null)} />
+      </SidePanel>
+    </PanelPresence>
   );
 }
 

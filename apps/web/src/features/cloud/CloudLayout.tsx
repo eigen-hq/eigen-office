@@ -14,6 +14,7 @@ import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { SearchOpener, useSearchKey } from '@/shell/SearchOpener';
+import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './lib/areas';
@@ -104,33 +105,35 @@ export function Component() {
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
           <div className="relative flex min-h-0 flex-1 items-start bg-background">
             {narrow ? (
-              open && (
-                // The panel of the file's details (`SidePanel`), at the left.
-                <SidePanel ref={panelRef} side="left" aria-labelledby={titleId}>
-                  <SidePanelHeader>
-                    <div className="flex items-center gap-2">
-                      <h2
-                        id={titleId}
-                        className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
-                      >
-                        Orte
-                      </h2>
-                      <Button
-                        aria-label="Schließen (Esc)"
-                        size="icon"
-                        onPress={() => setMenu(null)}
-                        variant="ghost"
-                        title="Schließen (Esc)"
-                      >
-                        <XIcon />
-                      </Button>
+              <PanelPresence>
+                {open && (
+                  // The panel of the file's details (`SidePanel`), at the left.
+                  <SidePanel ref={panelRef} side="left" aria-labelledby={titleId}>
+                    <SidePanelHeader>
+                      <div className="flex items-center gap-2">
+                        <h2
+                          id={titleId}
+                          className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
+                        >
+                          Orte
+                        </h2>
+                        <Button
+                          aria-label="Schließen (Esc)"
+                          size="icon"
+                          onPress={() => setMenu(null)}
+                          variant="ghost"
+                          title="Schließen (Esc)"
+                        >
+                          <XIcon />
+                        </Button>
+                      </div>
+                    </SidePanelHeader>
+                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+                      <CloudSidebar className="min-h-full w-full" onFold={() => {}} />
                     </div>
-                  </SidePanelHeader>
-                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-                    <CloudSidebar className="min-h-full w-full" onFold={() => {}} />
-                  </div>
-                </SidePanel>
-              )
+                  </SidePanel>
+                )}
+              </PanelPresence>
             ) : (
               // No header beside it: the bar holds the app, „Neu“ and the workspace, its rows
               // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's

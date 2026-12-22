@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useMotionTiming } from '@/components/motion';
+import { usePanelSlide } from '@/components/motion';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 import {
@@ -40,12 +40,12 @@ function SheetClose({
 
 /**
  * What differs from shadcn's sheet (the user, 2026-12-22): the page behind it is not darkened; it
- * stands as a card 8px from the window (as the side bar) with the round
- * corners of a page's picture (`rounded-lg`, it lies right over that one's), glass with a border and
- * a shadow (`panel-glass`), at a side as wide as `w-panel` – the look of `SidePanel`; at the top or
- * bottom it lies on that edge. It comes and goes as long as the app's movements are set to take
- * (`useMotionTiming`). The overlay does not fade: under one fading, the panel's blur would only
- * come at the end. At the right the page's head gives way to it as to a `SidePanel`
+ * stands as a card 8px from the window (as the side bar) with the round corners of a page's
+ * picture (`rounded-lg`, it lies right over that one's), glass with a border and a shadow
+ * (`panel-glass`), at a side as wide as `w-panel` – the look of `SidePanel`; at the top or bottom
+ * it lies on that edge. It comes and goes as a `SidePanel` does (`usePanelSlide`), as long as the
+ * app's movements are set to take. The overlay does not fade: under one fading, the panel's blur
+ * would only come at the end. At the right the page's head gives way to it as to a `SidePanel`
  * (`data-cloud-panel`): the buttons of its head move left, none lies under it.
  */
 function SheetOverlay({
@@ -84,16 +84,17 @@ function Sheet({
   // Closing, the page comes back as the sheet slides out, not after it.
   const beside = side === 'right' && props.isOpen !== false;
   useSidePanelMoves(beside);
-  const { ms } = useMotionTiming();
+  const slide = usePanelSlide(side);
   return (
     <SheetOverlay {...props}>
       <ModalPrimitive
         data-slot="sheet-content"
         data-cloud-panel={beside ? '' : undefined}
         data-side={side}
-        style={{ transitionDuration: `${ms}ms` }}
+        style={slide.style}
         className={cn(
-          'panel-glass fixed z-50 flex flex-col gap-4 overflow-hidden text-sm text-popover-foreground transition ease-in-out data-entering:opacity-0 data-exiting:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-xl data-[side=bottom]:data-entering:translate-y-[2.5rem] data-[side=bottom]:data-exiting:translate-y-[2.5rem] data-[side=left]:inset-y-2 data-[side=left]:left-2 data-[side=left]:w-panel data-[side=left]:rounded-lg data-[side=left]:data-entering:translate-x-[-2.5rem] data-[side=left]:data-exiting:translate-x-[-2.5rem] data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:w-panel data-[side=right]:rounded-lg data-[side=right]:data-entering:translate-x-[2.5rem] data-[side=right]:data-exiting:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-xl data-[side=top]:data-entering:translate-y-[-2.5rem] data-[side=top]:data-exiting:translate-y-[-2.5rem]',
+          'panel-glass fixed z-50 flex flex-col gap-4 overflow-hidden text-sm text-popover-foreground data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:rounded-t-xl data-[side=left]:inset-y-2 data-[side=left]:left-2 data-[side=left]:w-panel data-[side=left]:rounded-lg data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:w-panel data-[side=right]:rounded-lg data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:rounded-b-xl',
+          slide.className,
           className,
         )}
       >

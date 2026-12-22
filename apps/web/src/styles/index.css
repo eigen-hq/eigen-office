@@ -17,6 +17,24 @@
   --spacing-panel-beside: calc(var(--spacing-panel) + 0.5rem);
 }
 
+/* How far a panel is out of the window, 1 to 0 as it slides in (`usePanelSlide`): registered, so that
+   it moves instead of jumping. */
+@property --panel-out {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Beside a side panel at the right, from `lg` – from the moment it slides in to the moment it starts
+   out (React Aria marks both), so what gives way moves with it (`useStepAside`). */
+@custom-variant beside-panel {
+  @media (width >= 64rem) {
+    body:has([data-cloud-panel]:not([data-entering], [data-exiting])) & {
+      @slot;
+    }
+  }
+}
+
 /* The side panels' look (the user, 2026-12-22): glass – the page lies on under it, blurred – with the
    plain border and a shadow. The border lies outside, as shadcn's `ring-1`: it moves no row. */
 @utility panel-glass {
