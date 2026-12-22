@@ -41,11 +41,12 @@
   }
 }
 
-/* The side panels' look (the user, 2026-12-22): glass – the page lies on under it, blurred – with the
-   plain border and a shadow. The border lies outside, as shadcn's `ring-1`: it moves no row. */
+/* The side panels' look (the user, 2026-12-22): milk glass – of the page
+   under it only soft colour comes through, no words (nothing smears behind the rows) – with the plain
+   border and a shadow. The border lies outside, as shadcn's `ring-1`: it moves no row. */
 @utility panel-glass {
-  background-color: color-mix(in oklab, var(--popover) 60%, transparent);
-  backdrop-filter: blur(10px);
+  background-color: color-mix(in oklab, var(--popover) 80%, transparent);
+  backdrop-filter: blur(40px) saturate(1.5);
   /* Its grey words nearer to the ink: they stay readable over a picked row lying under the glass. */
   --muted-foreground: color-mix(in oklab, var(--foreground) 72%, var(--background));
   box-shadow:
