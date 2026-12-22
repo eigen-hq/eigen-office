@@ -49,7 +49,8 @@ export function NoColumnHits() {
 /**
  * One column's name – a button that turns into a field where the list searches in it (the user,
  * 2026-12-19: Post's „Absender“, „Betreff“, „Inhalt“), else a plain label. Where the list sorts by
- * it, a small button beside the name does (the user, 2026-12-22) – the name itself never sorts.
+ * it, a small button left of the name does (the user, 2026-12-22: one types to the right) – the name
+ * itself never sorts. The button hangs in the room before the column: the name stays over its values.
  */
 export function ColumnLabel({
   label,
@@ -57,7 +58,6 @@ export function ColumnLabel({
   search,
   icon: Icon,
   afterMark = false,
-  atEnd = false,
   className,
 }: {
   label: string;
@@ -67,8 +67,6 @@ export function ColumnLabel({
   search?: ColumnSearch | undefined;
   /** The first column: over the rows' names, after their mark (`rowMarkClass` and `gap-3`). */
   afterMark?: boolean;
-  /** Its values stand at the column's end: the name over them, its sort button before it. */
-  atEnd?: boolean;
   className?: string;
 }) {
   if (Icon)
@@ -82,30 +80,22 @@ export function ColumnLabel({
         <Icon className="size-4" aria-hidden />
       </span>
     );
-  const sortButton = sort && <SortButton label={label} sort={sort} />;
   return (
     <span
       role="columnheader"
       aria-sort={
         sort ? (sort.on ? (sort.reversed ? 'descending' : 'ascending') : 'none') : undefined
       }
-      className={cn(
-        'flex min-w-0 items-center',
-        afterMark && 'pl-9',
-        atEnd && 'flex-row-reverse',
-        className,
-      )}
+      className={cn('flex min-w-0 items-center', afterMark && 'pl-9', className)}
     >
-      {search ? (
-        <ColumnSearchField label={label} search={search}>
-          {sortButton}
-        </ColumnSearchField>
-      ) : (
-        <>
+      <span className={cn('relative flex min-w-0 items-center', search && 'flex-1')}>
+        {sort && <SortButton label={label} sort={sort} />}
+        {search ? (
+          <ColumnSearchField label={label} search={search} />
+        ) : (
           <span className="truncate py-0.5 text-xs text-muted-foreground">{label}</span>
-          {sortButton}
-        </>
-      )}
+        )}
+      </span>
     </span>
   );
 }
@@ -120,6 +110,7 @@ function SortButton({ label, sort }: { label: string; sort: ColumnSort }) {
       aria-label={`Nach ${label} sortieren`}
       title={`Nach ${label} sortieren`}
       onPress={sort.onSort}
+      className="absolute right-full"
     >
       <Caret className={cn(!sort.on && 'text-muted-foreground/60')} />
     </Button>
@@ -130,30 +121,14 @@ function SortButton({ label, sort }: { label: string; sort: ColumnSort }) {
  * A column head's search: its name as a ghost button until clicked, then shadcn's input group in
  * its place, focused – open while it holds words or the focus. Escape clears it, then closes it.
  */
-function ColumnSearchField({
-  label,
-  search,
-  children,
-}: {
-  label: string;
-  search: ColumnSearch;
-  /** Beside the name and beside the field: the column's sort button. */
-  children?: ReactNode;
-}) {
+function ColumnSearchField({ label, search }: { label: string; search: ColumnSearch }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
   // Clicked open: the field that takes the name's place gets the focus as it comes.
   const focusNext = useRef(false);
   const open = focused || search.value !== '';
   return (
-    <span
-      className="flex min-w-0 flex-1 items-center"
-      // Gone from the field to the sort button beside it, it stays open: closed on the press, the
-      // button would slide away from under the pointer.
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-      }}
-    >
+    <>
       {open ? (
         // As the name it stands for (the user, 2026-12-19): no frame, no icon, the name's size and
         // place – „Betreff durchsuchen …“ greyed until typed into.
@@ -170,6 +145,7 @@ function ColumnSearchField({
           placeholder={`${label} durchsuchen …`}
           value={search.value}
           onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(event) => search.onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
@@ -178,11 +154,7 @@ function ColumnSearchField({
             if (search.value !== '') search.onChange('');
             else inputRef.current?.blur();
           }}
-          className={cn(
-            '-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent',
-            // In a wide column its sort button stays near, not at the far end.
-            children && 'mr-0 max-w-56',
-          )}
+          className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
         />
       ) : (
         <Button
@@ -193,12 +165,11 @@ function ColumnSearchField({
             focusNext.current = true;
             setFocused(true);
           }}
-          className={cn('-mx-2 min-w-0 justify-start', children && 'mr-0')}
+          className="-mx-2 min-w-0 justify-start"
         >
           <span className="truncate">{label}</span>
         </Button>
       )}
-      {children}
-    </span>
+    </>
   );
 }

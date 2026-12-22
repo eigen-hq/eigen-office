@@ -94,7 +94,8 @@ export function NoteList({
           label="Titel"
           search={column('title')}
           sort={sortBy('name')}
-          className={COLUMNS.title}
+          // No mark before the titles: the room its sort button hangs in, else cut at the edge.
+          className={cn('pl-3.5', COLUMNS.title)}
         />
         <ColumnLabel label="Text" search={column('text')} className={COLUMNS.text} />
         <ColumnLabel label="Ort" search={column('place')} className={COLUMNS.place} />

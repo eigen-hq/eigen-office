@@ -1000,7 +1000,7 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
       {trash ? (
         <ColumnLabel label="Bleibt" className="justify-end @max-4xl:hidden" />
       ) : (
-        <ColumnLabel label="Größe" sort={sort('size')} atEnd className="@max-4xl:hidden" />
+        <ColumnLabel label="Größe" sort={sort('size')} className="justify-end @max-4xl:hidden" />
       )}
       <span aria-hidden />
     </ListHeader>

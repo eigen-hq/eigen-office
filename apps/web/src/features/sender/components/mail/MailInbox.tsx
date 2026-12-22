@@ -317,8 +317,8 @@ const COLUMNS = {
   text: '',
   label: 'w-36 min-w-0 overflow-hidden',
   files: 'w-16 min-w-0 overflow-hidden',
-  /** Room for one file only (`useFileSlots`): as wide as its paperclip. */
-  filesNarrow: 'w-4 shrink-0',
+  /** Room for one file only (`useFileSlots`): as wide as its paperclip, clear of „Datum“'s arrow. */
+  filesNarrow: 'mr-2 w-4 shrink-0',
   date: '',
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
