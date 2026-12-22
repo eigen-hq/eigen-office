@@ -246,11 +246,21 @@ function machineMail(mail: AutoIncoming): boolean {
     /^(bulk|list|junk|auto_reply)$/.test(field('precedence')) ||
     !!field('x-autoreply') ||
     !!field('x-autorespond') ||
-    /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+.-]|@)/i.test(
-      mail.from.address,
-    )
+    // The sender asks for none (Outlook's header).
+    /\b(all|oof|autoreply)\b/.test(field('x-auto-response-suppress')) ||
+    /^([^@]*[+._-])?(no|do[-_.]?not)[-_.]?reply([+._-]|@)/i.test(mail.from.address) ||
+    /^(mailer-daemon|postmaster|bounces?)([+._-]|@)/i.test(mail.from.address)
   );
 }
+
+/**
+ * A mail that did not arrive, said by a mail server. Never passed on: a rule's own forward to an
+ * address that is gone comes back so – passed on, it would come back again and again.
+ */
+const deliveryReport = (mail: AutoIncoming) =>
+  /^multipart\/report\b.*\breport-type="?delivery-status/i.test(
+    mail.headers.get('content-type') ?? '',
+  ) || /^(mailer-daemon|postmaster)@/i.test(mail.from.address);
 
 function withinHour(accountId: string, now: number): boolean {
   const recent = (sentLately.get(accountId) ?? []).filter((at) => now - at < 3_600_000);
@@ -299,11 +309,26 @@ function forwardHead(mail: AutoIncoming): string[] {
  * A mail just come in to the mailbox (`ingestMail`: new, in the inbox, not spam, not on its first
  * read): its rules answer it and pass it on. A failure is logged, never thrown – the mail is in.
  */
-export async function runMailAutoRules(
+export function runMailAutoRules(
   deps: AppDeps,
   account: MailAccountRow,
   mail: AutoIncoming,
 ): Promise<void> {
+  // One mail of a mailbox after the other: whom a rule answered is read, then written – two at
+  // once would answer the same sender twice.
+  const turn = (turns.get(account.id) ?? Promise.resolve()).then(() =>
+    runRules(deps, account, mail),
+  );
+  const settled = turn.catch(() => undefined);
+  turns.set(account.id, settled);
+  void settled.then(() => {
+    if (turns.get(account.id) === settled) turns.delete(account.id);
+  });
+  return turn;
+}
+const turns = new Map<string, Promise<void>>();
+
+async function runRules(deps: AppDeps, account: MailAccountRow, mail: AutoIncoming): Promise<void> {
   const nowDate = deps.clock.now();
   const now = nowDate.getTime();
   if (now - mail.sentAt.getTime() > NEWS_WITHIN_MS) return;
@@ -390,7 +415,7 @@ export async function runMailAutoRules(
       .map((rule) => rule.to.trim().toLowerCase())
       .filter((to) => to && to !== own && to !== from),
   );
-  if (targets.size === 0) return;
+  if (targets.size === 0 || deliveryReport(mail)) return;
   const head = forwardHead(mail);
   const attachments = [];
   for (const one of mail.attachments) {
