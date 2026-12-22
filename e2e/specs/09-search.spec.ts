@@ -67,10 +67,9 @@ test('Cloud’s header search keeps what is typed fast, a click on a file its de
   await expect(details).toHaveCount(0);
   await expect(page.locator('[role="row"][data-selected]')).toHaveCount(0);
   // Deleted right after the click, before its details came: they never ask for it (no 404).
-  // „X löschen?“ asks first, as everywhere.
+  // Into the „Papierkorb“ at once, nothing asked.
   await key.click();
   await page.keyboard.press('Delete');
-  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(key).toHaveCount(0);
   await expect(details).toHaveCount(0);
 });

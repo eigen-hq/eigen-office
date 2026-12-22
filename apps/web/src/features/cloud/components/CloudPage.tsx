@@ -541,7 +541,7 @@ export function CloudPage({
       // As the menu: only when every one of them is the caller's to delete.
       if (!ui.actionsFor(selected).some((action) => action.tone === 'danger')) return;
       event.preventDefault();
-      // Asked first; the picks stay on „Abbrechen“ and leave with what goes.
+      // Into the trash at once; for good it is asked first. The picks leave with what goes.
       if (selected[0]?.deleted) ui.purge(selected);
       else ui.trash(selected);
     }

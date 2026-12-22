@@ -183,14 +183,11 @@ export function PageScreen({
                 icon: <TrashIcon />,
                 tone: 'danger' as const,
                 onSelect: () =>
-                  ui.trash([node], () => {
-                    void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
-                    // Gone from where one lands: said, with the way back.
-                    ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
-                      label: 'Rückgängig',
-                      run: () => ui.restore([node]),
-                    });
-                  }),
+                  ui.trash(
+                    [node],
+                    () =>
+                      void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true }),
+                  ),
               },
             ]
           : []),

@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { useIsNarrow } from '@/hooks/use-media-query';
+import { useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Dialog } from 'react-aria-components';
+import { askedAt } from '@/lib/asked-at';
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -8,13 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
@@ -46,18 +42,18 @@ interface ConfirmDialogProps {
   children?: ReactNode;
   className?: string;
   /**
-   * Where it opens. Defaults to `panel` – shadcn's sheet at the right edge (a bottom sheet on
-   * phones), its footer below a list that scrolls – for a question confirmed by a danger action
+   * Where it opens. Defaults to `here` – shadcn's popover right where it was asked for (`askedAt`:
+   * the menu's item, the button, the picked row) – for a question confirmed by a danger action
    * („X löschen?“, „verlassen?“, „abmelden?“), else `center`: shadcn's alert dialog (forms and
-   * `primary` questions: rename, colour, save). Either lies over the page and a panel open there.
+   * `primary` questions: rename, colour, save) – also where nothing says where it was asked.
    */
-  placement?: 'center' | 'panel';
+  placement?: 'center' | 'here';
 }
 
 /**
  * A question that must be answered (`role="alertdialog"`): title, description, what it needs,
  * and the standard footer – ghost „Abbrechen“ and a danger (or primary) action. A press beside it
- * closes it as „Abbrechen“ does.
+ * closes it as „Abbrechen“ does. What goes into the „Papierkorb“ is not asked about at all.
  */
 export function ConfirmDialog({
   open = true,
@@ -74,10 +70,17 @@ export function ConfirmDialog({
   error,
   children,
   className,
-  placement = tone === 'danger' && form === undefined ? 'panel' : 'center',
+  placement = tone === 'danger' && form === undefined ? 'here' : 'center',
 }: ConfirmDialogProps) {
-  const narrow = useIsNarrow();
   const hasError = error !== undefined && error !== null && error !== false && error !== '';
+  // Where it was asked, as it opens – what stood there may be gone from the page after.
+  const [place, setPlace] = useState(() => (open ? askedAt() : null));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setPlace(askedAt());
+  }
+  const spot = useRef<HTMLSpanElement>(null);
   const modal = {
     isOpen: open,
     onOpenChange: (next: boolean) => {
@@ -117,18 +120,34 @@ export function ConfirmDialog({
     </>
   );
 
-  if (placement === 'panel')
+  if (placement === 'here' && place)
     return (
-      <Sheet {...modal} side={narrow ? 'bottom' : 'right'} className={className}>
-        <SheetHeader className="shrink-0">
-          <SheetTitle>{title}</SheetTitle>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
-          {body}
-        </div>
-        <SheetFooter className="shrink-0">{footer}</SheetFooter>
-      </Sheet>
+      <>
+        {open &&
+          // In the body: `fixed` counts from the window there, not from a panel of glass.
+          createPortal(
+            <span ref={spot} aria-hidden className="fixed" style={place} />,
+            document.body,
+          )}
+        <Popover
+          isOpen={open}
+          onOpenChange={modal.onOpenChange}
+          triggerRef={spot}
+          placement="bottom start"
+          className={className}
+        >
+          <Dialog role="alertdialog" className="flex min-h-0 flex-col gap-2.5 outline-hidden">
+            <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto">
+              <PopoverHeader>
+                <PopoverTitle slot="title">{title}</PopoverTitle>
+                {description && <PopoverDescription>{description}</PopoverDescription>}
+              </PopoverHeader>
+              {body}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">{footer}</div>
+          </Dialog>
+        </Popover>
+      </>
     );
 
   return (

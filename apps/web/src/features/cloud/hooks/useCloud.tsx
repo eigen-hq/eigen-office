@@ -13,7 +13,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   API_PREFIX,
-  CLOUD_TRASH_DAYS,
   cloudAccessAtLeast,
   cloudExtension,
   cloudPaths,
@@ -115,7 +114,6 @@ type DialogState =
   | { kind: 'place'; nodes: CloudNode[]; copy: boolean }
   | { kind: 'share'; node: CloudNode }
   | { kind: 'color'; node: CloudNode }
-  | { kind: 'trash'; nodes: CloudNode[]; onTrashed?: () => void }
   | { kind: 'purge'; nodes: CloudNode[] }
   | { kind: 'emptyTrash' }
   | { kind: 'area'; area: CloudArea }
@@ -176,8 +174,8 @@ export interface CloudUi {
   /** A drag out of this page ended on another: the lists here ask again. */
   sentAway: () => void;
   /**
-   * „X löschen?“ – asked first; once confirmed into the trash.
-   * `onTrashed` runs then (not on „Abbrechen“): leave a page that went, clear a selection.
+   * „Löschen“: into the trash at once, not asked (the user, 2026-12-22) – the toast's „Rückgängig“
+   * brings it back. `onTrashed`: leave a page that went.
    */
   trash: (nodes: readonly CloudNode[], onTrashed?: () => void) => void;
   /**
@@ -280,20 +278,6 @@ const isPage = (node: CloudNode) => node.kind === 'file' && pageTitle(node.name)
 /** As the lists show it: a page by its title, a file without its ending unless that is asked for. */
 const askedName = (node: CloudNode, extensions: boolean) =>
   isPage(node) ? pageTitle(node.name) : shownName(node, extensions);
-
-/** What „Löschen“ does with them. */
-const inTrash = (nodes: readonly CloudNode[]) => {
-  const [first] = nodes;
-  const days = `noch ${CLOUD_TRASH_DAYS} Tage im Papierkorb`;
-  if (nodes.length !== 1 || !first) {
-    return `Sie liegen ${days} und lassen sich so lange wiederherstellen.`;
-  }
-  if (first.kind === 'folder') {
-    return `Der Ordner liegt mit allem darin ${days} und lässt sich so lange wiederherstellen.`;
-  }
-  const what = isPage(first) ? 'Die Seite' : 'Die Datei';
-  return `${what} liegt ${days} und lässt sich so lange wiederherstellen.`;
-};
 
 /** A list fetched this long after a delete was asked after it too – one in flight then may not be. */
 const GONE_SETTLE_MS = 2000;
@@ -586,14 +570,14 @@ export function CloudProvider({
                 ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
               ),
           );
-          // Seen gone from the list: no word about it („Papierkorb“ holds it) – only about what stayed.
-          if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
-          else if (skipped) {
-            showToast(
-              withSkipped(named(result.nodes, 'gelöscht', 'gelöscht'), result.skipped),
-              'danger',
-            );
-          }
+          if (skipped && result.nodes.length === 0) return showToast(skipped.reason, 'danger');
+          // Nothing asked before: said, with the way back.
+          const names = result.nodes.map((node) => ({ name: askedName(node, extensions) }));
+          showToast(
+            withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped),
+            skipped ? 'danger' : 'neutral',
+            { label: 'Rückgängig', run: () => restore(result.nodes) },
+          );
         },
         onError: (error) => {
           setGone((now) => without(now, ids));
@@ -601,13 +585,15 @@ export function CloudProvider({
         },
       });
     },
-    [failed, mutateTrash],
+    [extensions, failed, mutateTrash, restore],
   );
 
   const trash = useCallback(
-    (nodes: readonly CloudNode[], onTrashed?: () => void) =>
-      setDialog({ kind: 'trash', nodes: [...nodes], onTrashed }),
-    [],
+    (nodes: readonly CloudNode[], onTrashed?: () => void) => {
+      trashNow(nodes);
+      onTrashed?.();
+    },
+    [trashNow],
   );
 
   const moveInto = useCallback(
@@ -1149,38 +1135,6 @@ export function CloudProvider({
           userId={user.id}
           onClose={close}
           notify={showToast}
-        />
-      )}
-      {dialog?.kind === 'trash' && (
-        <ConfirmDialog
-          onClose={close}
-          title={
-            dialog.nodes.length === 1
-              ? `„${askedName(dialog.nodes[0]!, extensions)}“ löschen?`
-              : `${dialog.nodes.length} Elemente löschen?`
-          }
-          description={
-            <div className="flex flex-col gap-2">
-              {dialog.nodes.length > 1 && (
-                <ul className="flex flex-col gap-0.5 text-foreground">
-                  {dialog.nodes.map((node) => (
-                    <li key={node.id} className="truncate">
-                      „{askedName(node, extensions)}“
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <span>{inTrash(dialog.nodes)}</span>
-            </div>
-          }
-          confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
-          onConfirm={() => {
-            // Gone at once, as every delete here: a refusal toasts and brings it back.
-            trashNow(dialog.nodes);
-            dialog.onTrashed?.();
-            close();
-          }}
         />
       )}
       {dialog?.kind === 'purge' && (

@@ -23,6 +23,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { askAt } from '@/lib/asked-at';
 import { cn } from '@/lib/utils';
 import {
   CaretDownIcon,
@@ -268,7 +269,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
 /**
  * The items of `actions` – groups by `divider`, a `heading`, danger tone, disabled with its reason.
  * A pick hands the focus back to the trigger before the action runs, so a dialog it opens gives the
- * focus back there.
+ * focus back there; a question it asks opens where the item was (`askAt`).
  */
 function useActionItems(
   actions: readonly MenuAction[],
@@ -284,6 +285,8 @@ function useActionItems(
   const SubContent = context ? ContextMenuSubContent : DropdownMenuSubContent;
 
   const select = (action: MenuAction) => {
+    const item = document.activeElement?.closest('[role^="menuitem"]');
+    if (item) askAt(item);
     triggerRef?.current?.focus();
     action.onSelect();
   };
