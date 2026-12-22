@@ -34,7 +34,6 @@ const OWN_MOTION: Record<string, string> = {
   // Animationen auf shared Animations um“) – everything else takes them from there.
   'components/motion.tsx': 'the movements',
   // Follows the pointer (outside the rule, design-system.md §7).
-  'hooks/use-drag-sort.ts': 'pointer',
   // Came over from Slider's viewer with the chat, the recorder and the reactions
   // Cloud and Sender use (2026-12-17): their own motion, not yet brought into the catalog.
   'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',

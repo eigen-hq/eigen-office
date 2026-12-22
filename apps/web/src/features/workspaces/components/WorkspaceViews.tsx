@@ -1,13 +1,7 @@
 import type { HTMLAttributes } from 'react';
 import { Link } from 'react-router';
-import { keptViewOrderSchema } from '@slider/shared';
-import { useKept } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-import { useDragSort } from '@/hooks/use-drag-sort';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './viewSwitch';
-import { ActionContextMenu } from '@/components/action-menu';
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUUpLeftIcon } from '@phosphor-icons/react';
 
 /** A view's name in the title and where it leads. */
 interface ViewTitle {
@@ -17,21 +11,11 @@ interface ViewTitle {
 }
 
 /**
- * Views as a page's title – the open one large, the others links beside it. An area's in Cloud: its files and its agents. With `kept`, in one's own
- * order (`KeptViewTitles`).
+ * Views as a page's title – the open one large, the others links beside it. An area's in Sender: its chat and
+ * its files.
  */
-export function ViewTitles({
-  views,
-  current,
-  kept,
-}: {
-  views: readonly ViewTitle[];
-  current: string;
-  /** The key (`/me/kept`) one's own order of these views is kept under. */
-  kept?: string;
-}) {
+export function ViewTitles({ views, current }: { views: readonly ViewTitle[]; current: string }) {
   useViewSwitchTop(current);
-  if (kept) return <KeptViewTitles views={views} current={current} kept={kept} />;
   return (
     <span className={VIEW_ROW_CLASS}>
       {views.map((view) => (
@@ -75,123 +59,3 @@ function ViewLabel({
  */
 const VIEW_ROW_CLASS =
   '-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 max-sm:pr-8 max-sm:mask-r-from-80%';
-
-const NOTHING_KEPT: string[] = [];
-
-/** The views in the kept order; one the app added since stands after the one before it. */
-function inKeptOrder<T extends { key: string }>(views: readonly T[], kept: readonly string[]) {
-  const ordered = kept.flatMap((key) => views.filter((view) => view.key === key));
-  views.forEach((view, index) => {
-    if (ordered.includes(view)) return;
-    const before = views
-      .slice(0, index)
-      .reverse()
-      .find((each) => ordered.includes(each));
-    ordered.splice(before ? ordered.indexOf(before) + 1 : 0, 0, view);
-  });
-  return ordered;
-}
-
-/** `ids` with `id` moved to `to`; unchanged where it cannot go. */
-function moved(ids: readonly string[], id: string, to: number) {
-  const from = ids.indexOf(id);
-  if (from < 0 || to < 0 || to >= ids.length || from === to) return [...ids];
-  const next = [...ids];
-  next.splice(from, 1);
-  next.splice(to, 0, id);
-  return next;
-}
-
-/**
- * Views in one's own order (the user, 2026-12-15: „die reihenfolge anpassen können für mich
- * custom“): a label dragged to its place as a browser's tab (`useDragSort`), or right click (long press, Shift+F10) › „Nach links“,
- * „Nach rechts“, „Reihenfolge zurücksetzen“. Kept with the account, the same on every device; views
- * not here (an area without „Bereiche“) keep their place in it.
- */
-function KeptViewTitles({
-  views,
-  current,
-  kept: key,
-}: {
-  views: readonly ViewTitle[];
-  current: string;
-  kept: string;
-}) {
-  const [kept, keep] = useKept(
-    key,
-    `slider.views.${key}`,
-    (value) => keptViewOrderSchema.parse(value),
-    NOTHING_KEPT,
-  );
-  const ordered = inKeptOrder(views, kept);
-  const ids = ordered.map((view) => view.key);
-  /** Keeps `order` for the views here, the others kept after in their old order. */
-  const keepOrder = (order: readonly string[]) =>
-    keep((before) => [...order, ...before.filter((each) => !order.includes(each))]);
-  const sort = useDragSort({ ids, onSort: keepOrder });
-  return (
-    <span className={VIEW_ROW_CLASS}>
-      {ordered.map((view, index) => (
-        <KeptViewLabel
-          key={view.key}
-          view={view}
-          current={current}
-          drag={sort.item(view.key)}
-          left={index > 0 ? () => keepOrder(moved(ids, view.key, index - 1)) : undefined}
-          right={
-            index < ids.length - 1 ? () => keepOrder(moved(ids, view.key, index + 1)) : undefined
-          }
-          reset={kept.length > 0 ? () => keep(() => []) : undefined}
-        />
-      ))}
-    </span>
-  );
-}
-
-/** A label one can drag, with its menu (right click, long press, Shift+F10). */
-function KeptViewLabel({
-  view,
-  current,
-  drag,
-  left,
-  right,
-  reset,
-}: {
-  view: ViewTitle;
-  current: string;
-  drag: ReturnType<ReturnType<typeof useDragSort>['item']>;
-  left?: () => void;
-  right?: () => void;
-  reset?: () => void;
-}) {
-  const menu = useRowMenu();
-  return (
-    <>
-      <ViewLabel
-        view={view}
-        current={current}
-        {...menu.props}
-        {...drag}
-        onPointerDown={(event) => {
-          menu.props.onPointerDown(event);
-          drag.onPointerDown(event);
-        }}
-        className={ROW_MENU_CLASS}
-      />
-      {menu.at && (
-        <ActionContextMenu
-          label={view.label}
-          actions={[
-            ...(left ? [{ label: 'Nach links', icon: <ArrowLeftIcon />, onSelect: left }] : []),
-            ...(right ? [{ label: 'Nach rechts', icon: <ArrowRightIcon />, onSelect: right }] : []),
-            ...(reset
-              ? [{ label: 'Reihenfolge zurücksetzen', icon: <ArrowUUpLeftIcon />, onSelect: reset }]
-              : []),
-          ]}
-          at={menu.at}
-          onClose={menu.close}
-        />
-      )}
-    </>
-  );
-}

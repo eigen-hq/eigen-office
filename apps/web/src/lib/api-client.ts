@@ -151,14 +151,6 @@ export function onAccountChanged(tell: () => void): void {
   accountChanged.add(tell);
 }
 
-/**
- * This page just signed in (a code typed, on „Weiteres Konto hinzufügen“): who it is for is
- * asked anew, its next requests go as whoever is signed in now.
- */
-export function signedInAnew(): void {
-  pageAccount = null;
-}
-
 /** `ACCOUNT_HEADER` for requests made without `apiRequest` (uploads, streams, live posts). */
 export const accountHeader = (): Record<string, string> =>
   pageAccount ? { [ACCOUNT_HEADER]: pageAccount } : {};
@@ -177,11 +169,6 @@ export const accountKey = (key: string): string => {
 
 /** The account this page is for – or, not known yet, the one this browser was last on. */
 export const currentAccount = (): string | null => pageAccount ?? readString(LAST_ACCOUNT_KEY);
-
-/** The page changes the account itself (switching): requests on their way must not start it over. */
-export function leavingAccount(leaving: boolean): void {
-  startingOver = leaving;
-}
 
 function startOver(): void {
   if (startingOver) return;

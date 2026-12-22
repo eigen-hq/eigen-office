@@ -71,12 +71,6 @@ export const withMailChats = (
     byLatest<SenderChannel | SenderAgent | MailThreadSummary>([...chats, ...mailGroupsOf(threads)]),
   );
 
-/** How many mail conversations (not spam, not colleagues only) have something unread. */
-export const unreadMailOf = (threads: readonly MailThreadSummary[] | undefined) =>
-  (threads ?? []).filter(
-    (each) => !each.spam && each.unread > 0 && mailThreadKind(each.people) === 'mail',
-  ).length;
-
 /** A web address's host, without „www.“ – under a link's name. */
 export const hostOf = (url: string): string => {
   try {

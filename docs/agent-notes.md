@@ -1075,7 +1075,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `PUT /workspaces/:id/agent-avatars`). Every agent picture goes through `useAgentAvatars`
   (`AgentAvatar`, calls, menus) – never `generatedAgentAvatar` alone, or it ignores the choice.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
-  a full window button (Esc leaves). Folded, the side bar shows storage as a ring (`StorageRing`).
+  a full window button (Esc leaves).
 - `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
   file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. The account,
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
@@ -1233,8 +1233,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.
 - Which app a page belongs to: `lib/apps.ts` (`AppId` is `cloud` or `sender`; `/sender`,
   `/w/:id/nachrichten…` = Sender, every other page of a workspace Cloud's; settings, usage,
-  instance pages keep the app one came from – `back="app"` on `SettingsLayout`, `AppTabs` via
-  `?app=`). Pages between the apps (`NEUTRAL`: `/`, login,
+  instance pages keep the app one came from – `back="app"` on `SettingsLayout`). Pages between the apps (`NEUTRAL`: `/`, login,
   mail links, legal, account…) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
   (`appTitle`). One web app (the user's call 2026-11-29: the office is one
@@ -1451,12 +1450,6 @@ in `state: 'proposed'` that reaches nothing until the person connects it on the 
 address and kind, its key typed there). A new address that does not answer is not kept: 422
 `connection_failed` – the page then offers the API fields (`looksLikeApi`) or opens an agent under
 the field (`?agent=`, `AgentChat` from `components/AgentChat.tsx`) with the person's words as order.
-
-„Zuletzt“'s „Ungelesen“ (user 2026-11-20: unread mails and chats belong on Cloud's start): the
-same server list and rows as Sender's „Aktuell“ – `useUnreadNow` (`/sender/unread`, asked anew by
-the side bar's counts + mail threads' stamp, so a read one goes) and `UnreadRow`, links through
-Cloud's `SenderProvider` paths. At most 5 (all when its widget has a fixed height), newest first,
-no „all“ link (the side bar has the rest); „Alles gelesen.“ when nothing is unread. A colleagues-only mail shows the group mark as in the side bar.
 
 Gone since 2026-12-15 (the user: the starts empty): `/cloud/focus`, `/cloud/summary`, `cloud-focus.ts`,
 `cloud-news.ts` – history below. „Zuletzt“'s „Für dich“ (user 2026-11-24: an AI overview „was steht für mich an“ over all apps,

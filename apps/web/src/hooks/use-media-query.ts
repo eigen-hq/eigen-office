@@ -11,6 +11,3 @@ export function useMediaQuery(query: string): boolean {
   );
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
 }
-
-/** Below this width connector lines are hidden and the thread panel becomes a bottom sheet. */
-export const useIsNarrow = () => useMediaQuery('(max-width: 767px)');

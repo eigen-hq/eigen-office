@@ -777,17 +777,6 @@ export function useMailSnooze(workspaceId: string) {
   });
 }
 
-/** Gone from the list at once. */
-export function useDeleteMailThread(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (threadId: string) => api.delete(`/mail/threads/${threadId}`),
-    onMutate: (threadId) =>
-      updateLists(queryClient, workspaceId, (list) => list.filter((each) => each.id !== threadId)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
-  });
-}
-
 /**
  * Several deleted at once (picked together) – conversations, or single mails of them (a row per
  * mail): gone at once, asked again once.
