@@ -52,7 +52,16 @@ const HOVER_CATALOG: RegExp[] = [
   /^hover:opacity-80$/,
   // „Bildnachweis“.
   /^hover:text-foreground$/,
+  // A mail's attachments ringed in their row's ground, under the pointer too (the user, 2026-12-20).
+  /^group-hover:\[&_\[data-slot=avatar(?:-group-count)?\]\]:ring-muted$/,
 ];
+/** The shared rows' own hovers, each once in its one place – the user's calls, 2026-12-19 to 22. */
+const OWN_HOVER = new Set([
+  'lib/page-row.ts', // a list's row as the ghost button, its buttons a step past it
+  'lib/selection-classes.ts', // the buttons on the open row's black ground
+  'shell/SideBar.tsx', // the picked place keeps its ground
+  'shell/SideBarHead.tsx', // the head shows no ground
+]);
 
 /** The code without its comments – a comment may name what it does not do. */
 const code = (text: string) =>
@@ -75,6 +84,7 @@ describe('motion catalog', () => {
             const hit = line.match(pattern);
             if (hit) loose.push(`${name}:${index + 1} ${hit[0]}`);
           }
+          if (OWN_HOVER.has(name)) return;
           for (const [, token] of line.matchAll(HOVER))
             if (!HOVER_CATALOG.some((form) => form.test(token!)))
               hovers.push(`${name}:${index + 1} ${token}`);
