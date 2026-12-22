@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
-import { Wipe } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { AccountMenu, useActiveWorkspace, WorkspaceMenu } from '@/features/workspaces';
@@ -12,7 +11,7 @@ import { AppLogo } from './AppHeader';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
-import { CaretDownIcon, CaretUpIcon, GearSixIcon } from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -105,9 +104,8 @@ export function SideBarSearchRow({
 /**
  * The bar's foot: one's picture (the profile), the workspace's picture (its menu) and the settings.
  * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
- * end – no arrow, no calendar (the user, 2026-12-22). Folded, the arrow over the fold button shows
- * them as the bar's icons and folds them away again (the user, 2026-12-21); going to another page
- * does too. Each opens the side panel at the right (`Sheet`, the user, 2026-12-22).
+ * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
+ * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right (`Sheet`).
  */
 export function SideBarFoot({
   onFold,
@@ -118,10 +116,6 @@ export function SideBarFoot({
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const [preferences, setPreferences] = useState(false);
-  const { pathname } = useLocation();
-  // Folded: the buttons over the arrow, shown on the page they were opened on.
-  const [shownOn, setShownOn] = useState<string | null>(null);
-  const shown = folded && shownOn === pathname;
   if (!workspace) return null;
   const settings = (
     <Button
@@ -139,21 +133,9 @@ export function SideBarFoot({
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {folded && (
         <>
-          {/* As the bar's icons, over the arrow – wiping in from the side as the arrow says, as the
-              bar turns to the apps (`Wipe`). */}
-          <Wipe shown={shown} className="flex flex-col gap-1">
-            <AccountMenu row="folded" />
-            <WorkspaceMenu row="foot" />
-            {settings}
-          </Wipe>
-          <Button
-            aria-label={shown ? 'Weniger zeigen' : 'Mehr zeigen'}
-            aria-expanded={shown}
-            {...FOOT_ICON}
-            onPress={() => setShownOn(shown ? null : pathname)}
-          >
-            {shown ? <CaretDownIcon /> : <CaretUpIcon />}
-          </Button>
+          <AccountMenu row="folded" />
+          <WorkspaceMenu row="foot" />
+          {settings}
         </>
       )}
       <div className="flex items-center gap-1">
