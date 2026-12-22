@@ -1,4 +1,6 @@
 import {
+  createContext,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -26,8 +28,10 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`), one
  *   tab's list for another („Bereiche | Team“, `PageSwitch`).
- * - Wischen: a part comes in from one side and goes out to the other – the side bar turning to the
- *   apps and back (`useWipe`); a part shown or not, only sideways, never folding (`Wipe`).
+ * - Wischen: a part comes in from one side and goes out to the other (`useWipe`); a part shown or
+ *   not, only sideways, never folding (`Wipe`); two lists in one place, their rows' boxes standing
+ *   still and only what is in them wiping – the side bar turning to the apps and back
+ *   (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePart`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -348,6 +352,61 @@ export function useWipe() {
           ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
           : '',
   });
+}
+
+type WipeState = 'in' | 'out' | 'rest';
+
+/**
+ * Two lists in one place, one shown (`on`: the second): as it changes, the one wipes out while the
+ * other wipes in; then the one shown rests and the other is `gone`. `turning`: it comes in turning
+ * already at the first show. `onAnimationEnd` goes around both.
+ */
+export function useWipeTurn(on: boolean, turning = false) {
+  const [was, setWas] = useState(on);
+  const [moving, setMoving] = useState(turning);
+  if (was !== on) {
+    setWas(on);
+    setMoving(true);
+  }
+  const stateOf = (shown: boolean): WipeState => (moving ? (shown ? 'in' : 'out') : 'rest');
+  return {
+    first: { state: stateOf(!on), gone: on && !moving },
+    second: { state: stateOf(on), gone: !on && !moving },
+    onAnimationEnd: () => setMoving(false),
+  };
+}
+
+/** How the rows in it wipe: each in its own box (`useFrameWipe`), all at once. */
+export const WipeInFrames = createContext<WipeState>('rest');
+
+/**
+ * Wischen in a box that stands still (the user, 2026-12-22: „der Rahmen bleibt, nur die Icons
+ * rotieren“): the row is the frame and cuts, `content` goes on what fills it. While it wipes, the
+ * ground belongs to the content, not the frame (`wiping`) – two picked rows in one place then make
+ * one box that stands, and neither list covers the other.
+ */
+export function useFrameWipe() {
+  const state = use(WipeInFrames);
+  const { className, style } = useWipe()(state);
+  const wiping = state !== 'rest';
+  // Square: only the frame is round – two round ends meeting inside it would notch the box.
+  return { wiping, content: { style, className: cn(className, wiping && 'rounded-none') } };
+}
+
+/**
+ * The ground of a picked row's content while it wipes: a pixel over its sides (the frame cuts it),
+ * so two of them meeting between two pixels show no hairline through the box.
+ */
+export const WIPE_GROUND = 'bg-primary ring-1 ring-primary';
+
+/** What stands among such rows and is none (a heading, a line): cut at its own sides as they are. */
+export function WipePart({ className, children }: { className?: string; children: ReactNode }) {
+  const { content } = useFrameWipe();
+  return (
+    <div className={cn('shrink-0 overflow-x-clip', className)}>
+      <div {...content}>{children}</div>
+    </div>
+  );
 }
 
 /** Seitenleiste: what glides in width (the bar), linear, as `useGlide` times it. */

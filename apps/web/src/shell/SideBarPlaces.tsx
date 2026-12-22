@@ -14,6 +14,7 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
+import { WipePart } from '@/components/motion';
 import { Tree } from '@/components/ui/tree';
 import {
   GridList,
@@ -160,68 +161,70 @@ export function SideBarPlaces({
 
   if (editing && !folded) {
     return (
-      <div
-        className={cn('flex flex-col gap-1', className)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            setEditing(false);
-          }
-        }}
-      >
-        <GridList
-          ref={listRef}
-          aria-label="Orte anpassen"
-          items={ordered.map(({ place, shown }) => ({ id: place.id, place, shown }))}
-          dragAndDropHooks={dragAndDropHooks}
-          // Tab steps from a handle to its switch and on, as it did.
-          keyboardNavigationBehavior="tab"
-          className="flex flex-col gap-1"
+      <WipePart>
+        <div
+          className={cn('flex flex-col gap-1', className)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              setEditing(false);
+            }
+          }}
         >
-          {({ place, shown }) => (
-            <GridListItem
-              id={place.id}
-              textValue={place.label}
-              className={cn(pageRowClass, 'flex shrink-0 gap-1')}
-            >
-              <GridListDragHandle
-                label={`${place.label} verschieben`}
-                // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
-                // key goes on.
-                onKeyDown={(event) => {
-                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  move(place.id, event.key === 'ArrowUp' ? -1 : 1);
-                }}
-              />
-              <Field orientation="horizontal" className="min-w-0 flex-1">
-                <place.icon className="size-4 shrink-0 text-muted-foreground" />
-                <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
-                <Switch
-                  id={`${switchId}-${place.id}`}
-                  size="sm"
-                  isSelected={shown}
-                  onChange={(on) => toggle(place.id, on)}
-                />
-              </Field>
-            </GridListItem>
-          )}
-        </GridList>
-        <div className="mt-1 flex items-center justify-between gap-2 px-1">
-          <Button
-            variant="ghost"
-            size="xs"
-            onPress={() => keep(() => [])}
-            isDisabled={kept.length === 0}
+          <GridList
+            ref={listRef}
+            aria-label="Orte anpassen"
+            items={ordered.map(({ place, shown }) => ({ id: place.id, place, shown }))}
+            dragAndDropHooks={dragAndDropHooks}
+            // Tab steps from a handle to its switch and on, as it did.
+            keyboardNavigationBehavior="tab"
+            className="flex flex-col gap-1"
           >
-            Zurücksetzen
-          </Button>
-          <Button variant="secondary" size="xs" onPress={() => setEditing(false)}>
-            Fertig
-          </Button>
+            {({ place, shown }) => (
+              <GridListItem
+                id={place.id}
+                textValue={place.label}
+                className={cn(pageRowClass, 'flex shrink-0 gap-1')}
+              >
+                <GridListDragHandle
+                  label={`${place.label} verschieben`}
+                  // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
+                  // key goes on.
+                  onKeyDown={(event) => {
+                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    move(place.id, event.key === 'ArrowUp' ? -1 : 1);
+                  }}
+                />
+                <Field orientation="horizontal" className="min-w-0 flex-1">
+                  <place.icon className="size-4 shrink-0 text-muted-foreground" />
+                  <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
+                  <Switch
+                    id={`${switchId}-${place.id}`}
+                    size="sm"
+                    isSelected={shown}
+                    onChange={(on) => toggle(place.id, on)}
+                  />
+                </Field>
+              </GridListItem>
+            )}
+          </GridList>
+          <div className="mt-1 flex items-center justify-between gap-2 px-1">
+            <Button
+              variant="ghost"
+              size="xs"
+              onPress={() => keep(() => [])}
+              isDisabled={kept.length === 0}
+            >
+              Zurücksetzen
+            </Button>
+            <Button variant="secondary" size="xs" onPress={() => setEditing(false)}>
+              Fertig
+            </Button>
+          </div>
         </div>
-      </div>
+      </WipePart>
     );
   }
 
@@ -241,10 +244,12 @@ export function SideBarPlaces({
         )}
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
-          <Button variant="ghost" size="xs" onPress={() => setEditing(true)} className="self-start">
-            <SlidersHorizontalIcon data-icon="inline-start" />
-            Orte anpassen
-          </Button>
+          <WipePart>
+            <Button variant="ghost" size="xs" onPress={() => setEditing(true)}>
+              <SlidersHorizontalIcon data-icon="inline-start" />
+              Orte anpassen
+            </Button>
+          </WipePart>
         )}
       </div>
       {menu.at && (

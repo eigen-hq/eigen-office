@@ -24,7 +24,9 @@ and „Bewegung reduzieren“ are settled there:
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
-- **Wischen** – in from one side, out to the other (the side bar turning to the apps): `useWipe`.
+- **Wischen** – in from one side, out to the other: `useWipe`, `Wipe`. Two lists in one place (the side
+  bar turning to the apps): the rows' boxes stand still, only icon and text wipe inside them –
+  `useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePart`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
   `useFade`.

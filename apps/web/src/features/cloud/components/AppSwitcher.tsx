@@ -13,6 +13,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import type { Key } from 'react-aria-components';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { useFrameWipe, WIPE_GROUND } from '@/components/motion';
 import { sideBarFoldedRow, sideBarHide, sideBarRow, useSideBarFolded } from '@/shell/SideBar';
 
 /**
@@ -230,7 +231,8 @@ export function AppSwitcher({
 /**
  * The apps as the side bar's rows (the user, 2026-12-21): the logo turns the bar to them – no
  * menu over it –, a press on one (or on the logo again) turns it on to that app's bar. The open
- * one picked, as a place; folded their marks alone.
+ * one picked, as a place; folded their marks alone. Turning, each wipes inside its row, whose box
+ * stands, as the bar's rows do (`useFrameWipe`).
  */
 export function SideBarApps({
   workspaceId,
@@ -243,6 +245,7 @@ export function SideBarApps({
   const app = useCurrentApp();
   const openApp = useOpenApp();
   const folded = useSideBarFolded();
+  const { wiping, content } = useFrameWipe();
   return (
     <div role="list" aria-label="Apps" className="flex flex-col gap-1">
       {suiteApps(workspaceId).map((each) => (
@@ -250,19 +253,33 @@ export function SideBarApps({
           <SidebarMenuButton
             aria-current={each.id === app ? 'page' : undefined}
             title={folded ? each.name : undefined}
-            className={cn(sideBarRow({ isActive: each.id === app }), folded && sideBarFoldedRow)}
+            className={cn(
+              sideBarRow({ isActive: each.id === app }),
+              'p-0',
+              folded && sideBarFoldedRow,
+              wiping && each.id === app && 'bg-transparent!',
+            )}
             onPress={() => {
               onPick(each.id !== app && !desktopApp);
               openApp(each);
             }}
           >
-            <AppMark app={each.id} width={16} />
-            <span className={cn('truncate', folded && sideBarHide)}>{each.name}</span>
-            {each.stage && (
-              <Badge variant="secondary" className={cn('ml-auto', folded && sideBarHide)}>
-                {each.stage}
-              </Badge>
-            )}
+            <span
+              style={content.style}
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2 self-stretch p-2',
+                content.className,
+                wiping && each.id === app && WIPE_GROUND,
+              )}
+            >
+              <AppMark app={each.id} width={16} />
+              <span className={cn('truncate', folded && sideBarHide)}>{each.name}</span>
+              {each.stage && (
+                <Badge variant="secondary" className={cn('ml-auto', folded && sideBarHide)}>
+                  {each.stage}
+                </Badge>
+              )}
+            </span>
           </SidebarMenuButton>
         </div>
       ))}
