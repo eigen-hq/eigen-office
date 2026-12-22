@@ -320,8 +320,15 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // An area opens on its Startseite; before there is one it is empty – nothing filled in, and
   // nothing made by looking at it or clicking into it.
   await page.goto(`/w/${workspace!.id}/dateien/meine`);
-  await page.getByRole('navigation').getByRole('link', { name: 'Mein Workspace' }).first().click();
-  await expect(page.getByRole('link', { name: 'Dateien', exact: true }).last()).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name: 'Bereiche', exact: true })
+    .click();
+  await page
+    .getByRole('grid', { name: 'Bereiche' })
+    .getByRole('row', { name: 'Mein Workspace' })
+    .click();
+  await expect(page.getByRole('tab', { name: 'Startseite', selected: true })).toBeVisible();
   await expect(page.locator('.page-frame .page-body')).toHaveText('');
   // Nothing to read yet: „Schreiben“ in hand; its one empty line not picked.
   await inHand('Schreiben');
@@ -337,7 +344,6 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // until the file is there goes with it as the page's document (`page/adopt`).
   const adopted = page.waitForResponse((response) => /\/page\/adopt$/.test(response.url()));
   await page.keyboard.type('Willkommen im Bereich');
-  await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toBeVisible();
   await expect(body).toHaveText('Willkommen im Bereich');
   // What is typed after goes to the page's live document at once (the server writes the file from
   // it); Esc lets go of the caret – „Ansehen“ again.
@@ -352,17 +358,16 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // Written as typed – the first keystroke the file was made with is not left over.
   await page.reload();
   await expect(body).toHaveText('Willkommen im Bereich!');
-  // The place's own page: downloaded, emptied – never deleted.
-  await page.getByRole('button', { name: 'Aktionen für „Startseite“' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Löschen' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  // The place's own page: emptied, never deleted – no ⋯ of its own there.
+  await expect(page.getByRole('button', { name: 'Aktionen für „Startseite“' })).toHaveCount(0);
   await shot(page, 'area-home-written');
 
   // „Dateien“: the area's files – its Startseite is no file among them, it is the area's page.
-  await page.locator('h1').getByRole('link', { name: 'Dateien', exact: true }).click();
+  await page.getByRole('tab', { name: 'Dateien', exact: true }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
-  await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Dateien', selected: true })).toBeVisible();
+  // (The one there is the tab.)
+  await expect(page.getByText(/^Startseite(\.md)?$/)).toHaveCount(1);
   await shot(page, 'area-files');
   // „Notizen“: one's own pages, quickly written – without any, an empty one stands beside the
   // list, the caret in it; nothing is made before it is typed in, then it goes by its first line.
