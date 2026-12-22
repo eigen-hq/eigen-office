@@ -14,7 +14,7 @@ const banner = (motif: string): MailboxCover => ({
  * (`COVER_BANNERS`): each belongs to its page.
  */
 export const PAGE_COVERS = {
-  /** Our mark waking up: its bars turn into eyes, its L into a smile – agents hand in hand. */
+  /** Agents hand in hand, in their middle our mark just waking up: half logo, half face. */
   agents: banner('gesichter'),
   /** A pocket knife, all of it out, ticked off. */
   todos: banner('messer'),

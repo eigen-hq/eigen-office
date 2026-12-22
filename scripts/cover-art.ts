@@ -2453,12 +2453,11 @@ export function drawArt({
   // „Alle“'s own, one for each page (`PAGE_COVERS`).
 
   posters.gesichter = () => {
-    // Agents: our mark waking up. At the left it is the logo still; its two bars turn into eyes,
-    // its L into a smile (the website's mascot, `contact-mascot.ts`, its measures and moods), and
-    // they stand hand in hand.
+    // Agents hand in hand, their faces the website's mascot (`contact-mascot.ts`, its measures and
+    // moods). The one in the middle is our mark just waking up, both to be seen in it (the user,
+    // 2026-12-22: not the plain logo, no change from left to right): still in the logo's blocks,
+    // one bar lying as there, the other up as an eye, its L tipped into a grin.
     interface Look {
-      /** 0 the logo, 1 the face. */
-      face: number;
       eyeW?: number;
       eyeH?: number;
       eyeL?: number;
@@ -2469,71 +2468,91 @@ export function drawArt({
       x?: number;
       y?: number;
     }
-    const blend = (a: number, b: number, t: number) => a + (b - a) * t;
-    /** The mark in its 160 × 160, its middle at 0/0. */
-    const mark = (look: Look, ink: C) => {
-      const { face: p, eyeW = 1, eyeH = 1, eyeL = 1, eyeR = 1, eyeY = 0 } = look;
+    /** A face in 160 × 160, its middle at 0/0. */
+    const face = (look: Look, ink: C) => {
+      const { eyeW = 1, eyeH = 1, eyeL = 1, eyeR = 1, eyeY = 0 } = look;
       const { smile = 30, mouth = 0, x: gx = 0, y: gy = 0 } = look;
-      const at = (from: number, to: number) => blend(from, to, p);
-      const ex = 9 * gx * p;
-      const ey = (6 * gy + eyeY) * p;
+      const ex = 9 * gx;
+      const ey = 6 * gy + eyeY;
       ctx.save();
       ctx.translate(-80, -80);
-      for (const [x, y, one] of [
-        [at(45, 52), at(20, 56), eyeL],
-        [at(45, 108), at(70, 56), eyeR],
+      for (const [x, one] of [
+        [52, eyeL],
+        [108, eyeR],
       ] as const) {
-        const w = at(90, 26 * eyeW);
-        const h = at(40, 58 * eyeH * one);
-        fill(box(x + ex - w / 2, y + ey - h / 2, w, h, Math.min(at(5, 13), w / 2, h / 2)), ink);
+        const w = 26 * eyeW;
+        const h = 58 * eyeH * one;
+        fill(box(x + ex - w / 2, 56 + ey - h / 2, w, h, Math.min(13, w / 2, h / 2)), ink);
       }
-      // The L's two arms around their joint: along its edges, then up to a smile.
-      const h = at(40, 15);
-      const l = at(80, 30 + mouth);
-      ctx.translate(at(140, 80 + ex * 0.6), at(140, 128 + ey * 0.5));
+      grin(80 + ex * 0.6, 128 + ey * 0.5, 30 + mouth, 15, [smile, -smile], 7.5, ink);
+      ctx.restore();
+    };
+    /** The L: two arms from their joint, the left and the right one turned. */
+    const grin = (
+      x: number,
+      y: number,
+      long: number,
+      thick: number,
+      [left, right]: [number, number],
+      round: number,
+      ink: C,
+    ) => {
+      ctx.save();
+      ctx.translate(x, y);
       for (const [turn, x0] of [
-        [at(0, smile), -l - h / 2],
-        [at(-90, -smile), -h / 2],
+        [left, -long - thick / 2],
+        [right, -thick / 2],
       ] as const) {
         ctx.save();
         ctx.rotate((turn * Math.PI) / 180);
-        fill(box(x0, -h / 2, l + h, h, at(5, h / 2)), ink);
+        fill(box(x0, -thick / 2, long + thick, thick, round), ink);
         ctx.restore();
       }
       ctx.restore();
     };
+    /** The mark waking up, in the same measures. */
+    const waking = (ink: C) => {
+      ctx.save();
+      ctx.translate(-80, -80);
+      fill(box(12, 36, 60, 29, 6), ink);
+      fill(box(94, 18, 32, 54, 8), ink);
+      grin(98, 137, 58, 27, [18, -54], 6, ink);
+      ctx.restore();
+    };
 
-    const crew: { x: number; size: number; up?: number; tilt?: number; coat: C; look: Look }[] = [
-      { x: -570, size: 128, coat: pale, look: { face: 0 } },
-      { x: -386, size: 132, coat: sun, look: { face: 0.86, y: 0.2 } },
-      { x: -198, size: 138, up: 8, coat: far, look: { face: 1, x: 0.8, y: -0.2 } },
+    const crew: { x: number; size: number; up?: number; tilt?: number; coat: C; look?: Look }[] = [
       {
-        x: 0,
-        size: 166,
-        coat: pale,
-        look: { face: 1, eyeH: 0.42, eyeW: 1.15, eyeY: -4, smile: 38, mouth: 10 },
+        x: -570,
+        size: 128,
+        tilt: 0.1,
+        coat: near,
+        look: { eyeH: 0.42, eyeW: 1.15, eyeY: -4, smile: 38, mouth: 8, x: 0.6 },
       },
+      { x: -386, size: 132, up: 8, coat: sun, look: { eyeH: 1.05, smile: 36, mouth: 4, x: 0.8 } },
+      { x: -198, size: 138, coat: far, look: { x: 0.9, y: -0.3 } },
+      // Our mark, waking up.
+      { x: 0, size: 166, coat: pale },
       {
         x: 198,
         size: 138,
         up: 4,
         tilt: 0.1,
         coat: mid,
-        look: { face: 1, eyeL: 0.2, smile: 34, mouth: 4 },
+        look: { x: -0.9, y: 0.2, smile: 34, mouth: 2 },
       },
       {
         x: 386,
         size: 132,
         up: 12,
         coat: accent,
-        look: { face: 1, eyeH: 1.15, smile: 42, mouth: 6, x: -0.6 },
+        look: { eyeH: 1.15, smile: 42, mouth: 6, x: -0.6 },
       },
       {
         x: 570,
         size: 128,
         tilt: -0.14,
         coat: sun,
-        look: { face: 1, eyeL: 0.85, eyeR: 1.15, x: -0.9, y: -0.3 },
+        look: { eyeL: 0.2, smile: 34, mouth: 4, x: -0.5 },
       },
     ];
     const floor = 72;
@@ -2587,17 +2606,17 @@ export function drawArt({
         (px, y) => step(-size * 0.42, -size * 0.6, y + px * 0.2) * 0.8,
         0.7,
       );
-      // Rosy cheeks, once awake.
-      if (look.face === 1)
-        for (const side of [-1, 1])
-          fill(
-            oval(side * size * 0.33, size * 0.13, size * 0.07, size * 0.05),
-            coat === accent || coat === far ? pale : accent,
-            0.45,
-          );
-      const wide = size * (look.face === 0 ? 0.64 : 0.76);
+      // Rosy cheeks.
+      for (const side of [-1, 1])
+        fill(
+          oval(side * size * 0.33, size * 0.13, size * 0.07, size * 0.05),
+          coat === accent || coat === far ? pale : accent,
+          0.45,
+        );
+      const wide = size * (look ? 0.76 : 0.72);
       ctx.scale(wide / 160, wide / 160);
-      mark(look, deep);
+      if (look) face(look, deep);
+      else waking(deep);
       ctx.restore();
     }
   };
