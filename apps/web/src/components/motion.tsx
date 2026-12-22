@@ -43,7 +43,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
- *   first one, or one after an empty place, unfolds (`ListSwitch`, `WipeRow`).
+ *   first one, or one after an empty place, unfolds, and before an empty place it folds back up
+ *   (`ListSwitch`, `WipeRow`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
@@ -129,8 +130,11 @@ function useFold(
       return;
     }
     const timing = { duration: ms / 1000, ease: MOTION_EASE };
+    const box = part.getBoundingClientRect();
     const from = {
-      height: part.getBoundingClientRect().height,
+      // Closing: from as far as the window shows it, as it opens (below) – a long list would shrink
+      // unseen under the window first.
+      height: open ? box.height : Math.min(box.height, Math.max(0, window.innerHeight - box.top)),
       opacity: Number(getComputedStyle(part).opacity),
       marginTop: parseFloat(getComputedStyle(part).marginTop) || 0,
     };
@@ -182,23 +186,31 @@ function useFold(
  * Aufklappen of a block among others in a column (a reply's draft, a group's rows): open, its
  * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
  * open at its first show, it unfolds from the top – a page's list as the page opens (Aufgaben,
- * Post, Gemeinschaft, the user 2026-12-21).
+ * Post, Gemeinschaft, the user 2026-12-21). `onClosed`: once it has gone to no height.
  */
 export function Fold({
   open,
   appear = false,
+  onClosed,
   className,
   children,
 }: {
   open: boolean;
   appear?: boolean;
+  onClosed?: () => void;
   className?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
-  useFold(() => box.current, open, { appear, onClosed: () => setShown(false) });
+  useFold(() => box.current, open, {
+    appear,
+    onClosed: () => {
+      setShown(false);
+      onClosed?.();
+    },
+  });
   return (
     <div ref={box} className={className}>
       {shown && children}
@@ -528,24 +540,32 @@ export function WipeRow({ index, children }: { index: number; children: ReactNod
   return state === 'out' ? null : <WipeInFrames value="rest">{children}</WipeInFrames>;
 }
 
-/** One list of a `ListSwitch`: wiping in, wiping out over the next one (then gone), or at rest. */
+/** How the last list goes: not yet (the next one loads), under the next one, or none follows. */
+type ListGoes = 'wait' | 'wipe' | 'fold';
+/** Told past `AnimatePresence`: a list on its way out keeps the props it had. */
+const ListGoing = createContext<ListGoes>('wipe');
+
+/**
+ * One list of a `ListSwitch`: wiping in, at rest, and as it goes wiping out under the next one or,
+ * with none to follow, folding back up to the top (then gone).
+ */
 function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }) {
   const [present, remove] = usePresence();
+  const goes = use(ListGoing);
   const side = useRef<HTMLDivElement>(null);
-  const [was, setWas] = useState<{ present: boolean; state: WipeState }>({
-    present: true,
-    state: comes === 'wipe' ? 'in' : 'rest',
-  });
-  // Turned back to while it still went out: it comes in again.
-  if (was.present !== present) setWas({ present, state: present ? 'in' : 'out' });
-  const { state } = was;
+  const [state, setState] = useState<WipeState | 'fold'>(comes === 'wipe' ? 'in' : 'rest');
+  const leaving = state === 'out' || state === 'fold';
+  // Turned back to while it still went: it comes in again. Once it goes, it goes that way.
+  if (present && leaving) setState(state === 'out' ? 'in' : 'rest');
+  else if (!present && !leaving && goes !== 'wait') setState(goes === 'wipe' ? 'out' : 'fold');
   // Nothing in it to wipe (a line saying there are no hits): gone before the next one is drawn.
   useLayoutEffect(() => {
     const box = side.current;
-    if (box) box.style.visibility = present || box.querySelector('[data-wipe]') ? '' : 'hidden';
-  }, [present]);
+    if (box)
+      box.style.visibility = state !== 'out' || box.querySelector('[data-wipe]') ? '' : 'hidden';
+  }, [state]);
   useEffect(() => {
-    if (state === 'rest') return;
+    if (state === 'rest' || state === 'fold') return;
     let turned = false;
     // A frame later: React Aria has drawn the rows by then. Nothing in it wipes: done at once.
     const frame = requestAnimationFrame(() => {
@@ -554,7 +574,7 @@ function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }
       void Promise.allSettled(runs.map((run) => run.finished)).then(() => {
         if (turned) return;
         if (state === 'out') remove?.();
-        else setWas((now) => ({ ...now, state: 'rest' }));
+        else setState('rest');
       });
     });
     return () => {
@@ -564,8 +584,8 @@ function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }
   }, [state, remove]);
   return (
     <div ref={side} inert={!present} className={cn(!present && 'absolute inset-x-0 top-0')}>
-      <WipeInFrames value={state}>
-        <Fold open appear={comes === 'unfold'}>
+      <WipeInFrames value={state === 'fold' ? 'rest' : state}>
+        <Fold open={state !== 'fold'} appear={comes === 'unfold'} onClosed={() => remove?.()}>
           {children}
         </Fold>
       </WipeInFrames>
@@ -579,8 +599,10 @@ type ListComes = 'unfold' | 'wipe' | 'stand';
  * Liste wechseln: a page's list as the page opens, or after a place with nothing in it, unfolds from
  * the top (`Fold`); one place's list for another's wipes column by column – the rows stand, each part
  * in them (`useFrameWipe`) goes out and comes in inside its own frame (the user, 2026-12-22: „nicht
- * die ganze Zeile, sondern jede Spalte für sich“). `at` alone says it is another list: sorted,
- * filtered, searched, it changes at once.
+ * die ganze Zeile, sondern jede Spalte für sich“). Before a place with nothing in it the list folds
+ * back up to the top, as it came (the user, 2026-12-22); while the next one loads it stands until
+ * that is known – no longer than a movement takes, then it wipes out for what loads. `at` alone says
+ * it is another list: sorted, filtered, searched, it changes at once.
  */
 export function ListSwitch({
   at,
@@ -618,19 +640,31 @@ export function ListSwitch({
       comes: was.last === null ? 'unfold' : 'wipe',
       leaving: at === null && (was.leaving || was.at !== null),
     });
+  const { ms } = useMotionTiming();
+  const waiting = at === null && loading && was.leaving;
+  const [waited, setWaited] = useState(false);
+  if (!waiting && waited) setWaited(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setWaited(true), ms);
+    return () => clearTimeout(timer);
+  }, [waiting, ms]);
+  const goes: ListGoes = at !== null || waited ? 'wipe' : loading ? 'wait' : 'fold';
   return (
     <>
       {(at !== null || was.leaving) && (
         <div className={className}>
           {head}
           <div className="relative">
-            <AnimatePresence onExitComplete={() => setWas((now) => ({ ...now, leaving: false }))}>
-              {at !== null && (
-                <ListSide key={at} comes={was.comes}>
-                  {children}
-                </ListSide>
-              )}
-            </AnimatePresence>
+            <ListGoing value={goes}>
+              <AnimatePresence onExitComplete={() => setWas((now) => ({ ...now, leaving: false }))}>
+                {at !== null && (
+                  <ListSide key={at} comes={was.comes}>
+                    {children}
+                  </ListSide>
+                )}
+              </AnimatePresence>
+            </ListGoing>
           </div>
         </div>
       )}

@@ -30,8 +30,10 @@ and „Bewegung reduzieren“ are settled there:
   box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
   `WipePick`, `WipePart`.
 - **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an
-  empty place, unfolds; one after another wipes column by column, the rows standing – `ListSwitch`
-  (`at`: which list), `WipeRow` in each row, `useFrameWipe` in each column.
+  empty place, unfolds, and before an empty place it folds back up; one after another wipes column by
+  column, the rows standing, a mark and its name (a person's picture) apart – `ListSwitch` (`at`: which
+  list, `loading`: the last one stands until it is known), `WipeRow` in each row, `useFrameWipe` in
+  each column.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:

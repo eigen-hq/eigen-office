@@ -747,18 +747,19 @@ function Where({ node }: { node: CloudNode }) {
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
   const own = isOwnFile(node, ui.userId);
   const root = ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false;
+  const mark =
+    location.areaName && location.areaColor ? (
+      <AreaMark
+        area={{ name: location.areaName, id: location.areaId ?? undefined, root }}
+        size="md"
+      />
+    ) : own ? (
+      <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
+    ) : null;
   return (
-    <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-      {location.areaName && location.areaColor ? (
-        <AreaMark
-          area={{ name: location.areaName, id: location.areaId ?? undefined, root }}
-          size="md"
-        />
-      ) : (
-        own && <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
-      )}
+    <MarkedCells className="gap-2 text-sm text-muted-foreground" mark={mark}>
       <span className="truncate">{whereWords(node, ui.userId)}</span>
-    </span>
+    </MarkedCells>
   );
 }
 
@@ -785,10 +786,12 @@ export function fileColumnText(node: CloudNode, name: FileColumn, userId: string
 function Person({ node }: { node: CloudNode }) {
   const author = personOf(node);
   return (
-    <span className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-      <UserAvatar author={author} size="sm" nativeTitle={false} />
+    <MarkedCells
+      className="gap-2.5 text-sm text-muted-foreground"
+      mark={<UserAvatar author={author} size="sm" nativeTitle={false} />}
+    >
       <span className="truncate">{author.name}</span>
-    </span>
+    </MarkedCells>
   );
 }
 
@@ -831,24 +834,49 @@ function Cell({
   );
 }
 
-/** The first column: the mark and the name, each in a frame of its own (`Cell`). */
-function NameCell({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+/**
+ * A column of a mark and a name (a file's symbol, a person's picture), each in a frame of its own
+ * (`Cell`): they wipe apart (the user, 2026-12-22). Wiping, the name has all the room beside it.
+ */
+function MarkedCells({
+  className,
+  mark,
+  markInner = 'flex',
+  children,
+}: {
+  className?: string;
+  mark: ReactNode;
+  /** How the mark's frame is laid out. */
+  markInner?: string;
+  children: ReactNode;
+}) {
   const { wiping } = useFrameWipe();
   return (
-    // As wide as its name, never wider than its column – wiping, the name has all of it.
-    <div
-      className={cn(
-        'flex max-w-full min-w-0 items-center gap-3',
-        wiping ? 'w-full' : 'justify-self-start',
+    <span className={cn('flex min-w-0 items-center', className)}>
+      {mark && (
+        <Cell className="shrink-0" inner={markInner}>
+          {mark}
+        </Cell>
       )}
-    >
-      <Cell className="shrink-0" inner={rowMarkClass}>
-        {mark}
-      </Cell>
       <Cell className={cn('min-w-0', wiping && 'flex-1')} inner="flex min-w-0">
         {children}
       </Cell>
-    </div>
+    </span>
+  );
+}
+
+/** The first column: the symbol and the name. */
+function NameCell({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+  const { wiping } = useFrameWipe();
+  return (
+    <MarkedCells
+      // As wide as its name, never wider than its column – wiping, the name has all of it.
+      className={cn('max-w-full gap-3', wiping ? 'w-full' : 'justify-self-start')}
+      mark={mark}
+      markInner={rowMarkClass}
+    >
+      {children}
+    </MarkedCells>
   );
 }
 
@@ -913,9 +941,9 @@ function FileRow({
         >
           {formatRelativeTime(when)}
         </Cell>
-        <Cell className="min-w-0 @max-4xl:hidden">
+        <span className="min-w-0 @max-4xl:hidden">
           {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
-        </Cell>
+        </span>
         <Cell className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
           {node.deleted
             ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
