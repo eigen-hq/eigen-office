@@ -11,7 +11,7 @@ import { CalendarBlankIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
  * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
  * Each use is added and removed where it lives: the mailbox in Post › Postfächer, the calendars in
- * Kalender › Konten – the menu leads there.
+ * Kalender › Einstellungen – the menu leads there.
  */
 
 interface Linked {

@@ -7,7 +7,6 @@ import type {
   CalendarEventChange,
   CalendarEventInput,
   CalendarInput,
-  CalendarOverview,
   EventScope,
 } from '@slider/shared';
 import {
@@ -90,29 +89,6 @@ export function useCalendarPage(workspaceId: string, from: string, to: string) {
       }
       return seen.size ? [...seen.values()] : undefined;
     },
-  });
-}
-
-/**
- * The AI's word on the days ahead for what one sees (`hidden`: this browser's hidden calendars and
- * to-dos). Asked again with the calendar; the server asks the model only when that changed.
- */
-export function useCalendarOverview(
-  workspaceId: string,
-  hidden: ReadonlySet<string>,
-  enabled = true,
-) {
-  const list = [...hidden].sort();
-  return useQuery({
-    queryKey: [...calendarKeys.all(workspaceId), 'overview', list] as const,
-    queryFn: () =>
-      api.post<CalendarOverview>(`/workspaces/${workspaceId}/calendar-overview`, {
-        hidden: list,
-      }),
-    enabled,
-    staleTime: 60_000,
-    retry: false,
-    placeholderData: keepPreviousData,
   });
 }
 

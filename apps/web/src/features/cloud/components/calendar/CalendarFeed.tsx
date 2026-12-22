@@ -24,7 +24,7 @@ import {
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
 /**
- * „Kalender abonnieren“ under „Konten“: one's private calendar and one's areas' as one calendar in
+ * „Kalender abonnieren“ on the calendar's „Einstellungen“: one's private calendar and one's areas' as one calendar in
  * Apple's or Google's – added once (iCloud carries it to every device), there only to look at.
  * „Abonnieren“ hands it to the calendar app of this device; the link goes into others („Per URL“).
  * A new link ends the old one.

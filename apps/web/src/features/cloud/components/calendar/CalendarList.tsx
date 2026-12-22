@@ -12,10 +12,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
-import { routes } from '@/lib/routes';
-import { pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaColorPicker } from '../AreaColorPicker';
@@ -27,9 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  KeyIcon,
   ListChecksIcon,
   PaletteIcon,
   PencilSimpleIcon,
@@ -107,76 +103,85 @@ function tree(
   return roots;
 }
 
+/** Node by node, what stands under each after it – as the lists show them. */
+const flat = (nodes: readonly Node[]): Calendar[] =>
+  nodes.flatMap((node) => [node.calendar, ...flat(node.children)]);
+
 /**
- * The calendars one sees, beside the calendar as Apple's: the workspace's areas, one's private
- * ones, each account's under its name, the to-dos – each shown or hidden with its box, one under
- * the other (none under another: the user, 2026-11-26). A new one is typed in place: an area's by
- * the area's „+“, one's own by „Meine Kalender“'s, an account's by the account's. A calendar's „…“ or a
- * right click on it renames it in place, colours it (not an area's: the area's colour; not one's
- * private one: one's own) and deletes it. The accounts themselves – connected, signed in anew,
- * renamed, deleted – are on „Konten“.
+ * The calendars as every list of them groups them: the workspace's areas', one's own, each
+ * account's under its name – in a source (`sources.ts`) its groups alone, the workspace's with the
+ * to-dos (`todos`).
+ */
+export function useCalendarGroups(calendars: readonly Calendar[], source: string | null = null) {
+  const ui = useCloud();
+  const areas = ui.home?.areas ?? [];
+  const areaIndex = (areaId: string) => areas.findIndex((area) => area.id === areaId);
+  const areaParent = (areaId: string) => areas.find((area) => area.id === areaId)?.parentId ?? null;
+  const ofKind = (kind: Calendar['kind']) =>
+    tree(
+      calendars.filter((each) => each.kind === kind),
+      areaIndex,
+      areaParent,
+    );
+  const todos = !source || source === WORKSPACE_SOURCE;
+  const shared = todos ? ofKind('area') : [];
+  const mine = todos ? ofKind('private') : [];
+  const accounts = (useCalendarAccounts(ui.workspace.id, calendars) ?? []).filter(
+    (account) => account.calendars.length > 0 && (!source || source === account.id),
+  );
+  const groups = [
+    { key: 'workspace', title: ui.workspace.name, calendars: flat(shared) },
+    { key: 'mine', title: 'Meine Kalender', calendars: flat(mine) },
+    ...accounts.map((account) => ({
+      key: account.id,
+      title: account.name,
+      calendars: account.calendars,
+    })),
+  ];
+  return { shared, mine, accounts, groups, todos };
+}
+
+/**
+ * The calendars one sees, under the calendar's „Einstellungen“: the workspace's areas, one's
+ * private ones, each account's under its name, the to-dos – each shown or hidden with its box (as
+ * in the page's filter), one under the other (none under another: the user, 2026-11-26). A new one
+ * is typed in place: an area's by the area's „+“, one's own by „Meine Kalender“'s, an account's by
+ * the account's. A calendar's „…“ or a right click on it renames it in place, colours it (not an
+ * area's: the area's colour; not one's private one: one's own) and deletes it. The accounts
+ * themselves – renamed, their calendars removed – stand under it (`CalendarAccounts`).
  */
 export function CalendarList({
   calendars,
   hidden,
-  source = null,
   onToggle,
 }: {
   calendars: readonly Calendar[];
   hidden: ReadonlySet<string>;
-  /** The page's source (`sources.ts`): its groups alone – the workspace's with the to-dos. */
-  source?: string | null;
   onToggle: (id: string) => void;
 }) {
   const ui = useCloud();
-  const areas = ui.home?.areas ?? [];
-  const areaIndex = (areaId: string) => {
-    const index = areas.findIndex((area) => area.id === areaId);
-    return index < 0 ? -1 : index;
-  };
-  const areaParent = (areaId: string) => areas.find((area) => area.id === areaId)?.parentId ?? null;
-  const own = calendars.filter((each) => each.kind !== 'mail');
-  const shared = tree(
-    own.filter((each) => each.kind === 'area'),
-    areaIndex,
-    areaParent,
-  );
-  const mine = tree(
-    own.filter((each) => each.kind === 'private'),
-    areaIndex,
-    areaParent,
-  );
-  const accounts = useCalendarAccounts(ui.workspace.id, calendars) ?? [];
-  const ofWorkspace = !source || source === WORKSPACE_SOURCE;
+  const { shared, mine, accounts } = useCalendarGroups(calendars);
   return (
-    <nav aria-label="Kalender" className="flex flex-col gap-4">
-      {ofWorkspace && (
-        <>
-          <Group title={ui.workspace.name}>
-            {shared.map((node) => (
-              <Row key={node.calendar.id} node={node} hidden={hidden} onToggle={onToggle} />
-            ))}
-          </Group>
-          <MineGroup nodes={mine} hidden={hidden} onToggle={onToggle} />
-        </>
-      )}
-      {accounts
-        .filter((account) => account.calendars.length > 0 && (!source || source === account.id))
-        .map((account) => (
-          <AccountGroup key={account.id} account={account} hidden={hidden} onToggle={onToggle} />
+    <section aria-label="Kalender" className="flex flex-col gap-10">
+      <Group title={ui.workspace.name}>
+        {shared.map((node) => (
+          <Row key={node.calendar.id} node={node} hidden={hidden} onToggle={onToggle} />
         ))}
-      {ofWorkspace && (
-        <Group title="Weiteres">
-          <Check
-            label="Aufgaben"
-            color="var(--muted-foreground)"
-            checked={!hidden.has(TODOS)}
-            onChange={() => onToggle(TODOS)}
-            lead={<ListChecksIcon className="size-3 shrink-0 text-muted-foreground" />}
-          />
-        </Group>
-      )}
-    </nav>
+      </Group>
+      <MineGroup nodes={mine} hidden={hidden} onToggle={onToggle} />
+      {accounts.map((account) => (
+        <AccountGroup key={account.id} account={account} hidden={hidden} onToggle={onToggle} />
+      ))}
+      <Group title="Weiteres">
+        <Check
+          label="Aufgaben"
+          color="var(--muted-foreground)"
+          checked={!hidden.has(TODOS)}
+          onChange={() => onToggle(TODOS)}
+          lead={<ListChecksIcon className="size-3 shrink-0 text-muted-foreground" />}
+        />
+      </Group>
+    </section>
   );
 }
 
@@ -235,7 +240,7 @@ function MineGroup({
 
 /**
  * An account's calendars under its name: a new one made in it with its „+“ (typed in place, as a
- * sub-calendar). Signed out or kept to reading: a quiet mark to „Konten“, where it signs in anew.
+ * sub-calendar). How the account is doing says its row under the calendars (`CalendarAccounts`).
  */
 function AccountGroup({
   account,
@@ -250,28 +255,9 @@ function AccountGroup({
   const create = useCreateCalendar(ui.workspace.id);
   const [adding, setAdding] = useState(false);
   const canAdd = account.calendars.some((each) => each.canAddCalendar);
-  const why = account.signedOut
-    ? 'Nicht verbunden – mehr unter „Konten“'
-    : account.readOnly
-      ? 'Nur zum Ansehen'
-      : null;
   return (
     <Group
       title={account.name}
-      hint={
-        why && (
-          <TooltipTrigger>
-            <Link
-              to={routes.cloudCalendarAccounts(ui.workspace.id)}
-              aria-label={why}
-              className="flex shrink-0 text-muted-foreground"
-            >
-              <KeyIcon className="size-3 shrink-0" />
-            </Link>
-            <Tooltip placement="bottom">{why}</Tooltip>
-          </TooltipTrigger>
-        )
-      }
       action={
         canAdd && (
           <Button
@@ -315,31 +301,25 @@ function AccountGroup({
 
 function Group({
   title,
-  hint,
   action,
   children,
 }: {
   title: string;
-  /** Right after the title, always there (an account to sign in anew). */
-  hint?: ReactNode;
   /** At the end, e.g. the group's „+“ – there on pointing or focus. */
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-0.5">
-      {action || hint ? (
-        <div className="group flex h-6 min-w-0 items-center gap-1">
-          <h3 className="min-w-0 truncate text-xs font-medium text-muted-foreground">{title}</h3>
-          {hint}
-          {/* As a calendar's „…“: there on pointing or focus. */}
+    <section className="flex flex-col gap-1">
+      <div className={cn('group flex h-8 items-center gap-1', PLAIN_ROW_INSET)}>
+        <h3 className="min-w-0 truncate text-xs text-muted-foreground">{title}</h3>
+        {/* As a calendar's „…“: there on pointing or focus. */}
+        {action && (
           <span className="ml-auto flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
             {action}
           </span>
-        </div>
-      ) : (
-        <h3 className="truncate pb-1 text-xs font-medium text-muted-foreground">{title}</h3>
-      )}
+        )}
+      </div>
       <ul className={pageRowsClass}>{children}</ul>
     </section>
   );
@@ -367,20 +347,21 @@ function Check({
   const id = useId();
   return (
     <li
-      // Free in the aside, its box level with the words above: no inset of its own.
-      className="group flex h-8 min-w-0 items-center gap-2"
+      className={cn(pageRowClass, 'flex min-w-0 gap-2')}
       style={{ '--check': color } as CSSProperties}
       title={checked ? `${label} ausblenden` : `${label} einblenden`}
       onContextMenu={onContextMenu}
     >
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
-      <Checkbox
-        id={id}
-        isSelected={checked}
-        onChange={onChange}
-        aria-labelledby={`${id}-label`}
-        className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
-      />
+      <span className={rowMarkClass}>
+        <Checkbox
+          id={id}
+          isSelected={checked}
+          onChange={onChange}
+          aria-labelledby={`${id}-label`}
+          className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
+        />
+      </span>
       <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
         <span

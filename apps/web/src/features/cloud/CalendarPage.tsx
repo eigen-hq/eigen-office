@@ -1,24 +1,13 @@
 import type { Calendar, Todo } from '@slider/shared';
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCalendarPage, useCalendars, useTodos } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
-import { createStoredStore } from '@/lib/storage';
-import {
-  CLOUD_DAY_PARAM,
-  CLOUD_EVENT_PARAM,
-  CLOUD_FILE_PARAM,
-  CLOUD_TODO_PARAM,
-  CLOUD_VIEW_PARAM,
-  routes,
-} from '@/lib/routes';
-import { SegmentedControl } from '@/components/segmented-control';
+import { CLOUD_DAY_PARAM, CLOUD_VIEW_PARAM, routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { useMediaQuery } from '@/hooks/use-media-query';
-import { CloudPage } from './components/CloudPage';
-import { TILES_HEAD_ROOM } from './components/FileBrowser';
-import { InHead } from '@/lib/head-row';
-import { CalendarAside } from './components/calendar/CalendarAside';
+import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
+import { CalendarFilter } from './components/calendar/CalendarFilter';
+import { CalendarToolbar, VIEW_KEYS } from './components/calendar/CalendarToolbar';
 import { useHiddenCalendars } from './components/calendar/CalendarList';
 import {
   AgendaView,
@@ -33,10 +22,8 @@ import {
   CALENDAR_VIEWS,
   stepped,
   toEntries,
-  VIEW_LABELS,
   viewDays,
   viewRange,
-  viewTitle,
   type CalendarView,
 } from './components/calendar/entries';
 import { useShownEvent, type NewEvent } from './components/calendar/EventPanel';
@@ -44,18 +31,14 @@ import { useZoomGestures, ZOOM_CHAIN, zoomLevel } from './components/calendar/zo
 import { useBusyDays } from './components/calendar/useBusyDays';
 import { CalendarSourceTabs } from './components/calendar/CalendarSourceTabs';
 import { hiddenIn, useCalendarSource } from './components/calendar/sources';
+import { useSourceCover } from './components/calendar/useSourceCover';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
-import { Button, LinkButton } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
-import {
-  CaretLeftIcon,
-  CaretRightIcon,
-  GearSixIcon,
-  SidebarSimpleIcon,
-} from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -65,19 +48,11 @@ const VIEWS = {
   agenda: AgendaView,
 } satisfies Record<CalendarView, (props: ViewProps) => React.ReactNode>;
 
-/** Keys as Google's calendar: T today, ← → back and on, D W M J A the views. */
-const VIEW_KEYS: Record<string, CalendarView> = {
-  d: 'tag',
-  w: 'woche',
-  m: 'monat',
-  j: 'jahr',
-  a: 'agenda',
-};
-
 /**
  * „Kalender“: the areas' calendars, one's own and the mail accounts' – by day, week, month, year or
- * as a list, with the weeks' numbers; beside them which are shown, the to-dos as one of them. An
- * event opens beside it, a click where nothing is makes a new one there.
+ * as a list, with the weeks' numbers. Laid out as Post and Aufgaben: the sources as the title, in
+ * the row under it the views as tabs, on its right the days shown and the filter (which calendars,
+ * the to-dos as one of them). An event opens beside it, a double click where nothing is makes one.
  */
 export function Component() {
   const ui = useCloud();
@@ -100,40 +75,7 @@ export function Component() {
   const shownHidden = hiddenIn(hidden, calendars.data, source);
   const shownEvent = useShownEvent();
   const busy = useBusyDays(workspaceId, anchor, true, source);
-  const wide = useMediaQuery(WIDE);
-  const [asideOpen, setAsideOpen] = useCalendarAside();
-  // Narrow, the column lies over the days: opened from its switch each time, not remembered.
-  const [narrowOpen, setNarrowOpen] = useState(false);
-  const setShown = wide ? setAsideOpen : setNarrowOpen;
-  // A panel open beside (an event, a to-do, a file, the AI's chat): wide, the column stays and the
-  // panel slides in over it; narrow, the column gives way to an
-  // event, to-do or file (one thing over the days at a time) and comes back as it closes.
-  const besidePanel = [CLOUD_EVENT_PARAM, CLOUD_TODO_PARAM, CLOUD_FILE_PARAM].some((key) =>
-    params.has(key),
-  );
-  const shown = wide ? asideOpen : narrowOpen && !besidePanel;
-  const toggleAside = () => {
-    if (wide || !besidePanel) return setShown(!shown);
-    setShown(true);
-    setParams(
-      (current) => {
-        const after = new URLSearchParams(current);
-        // With a new event's day and hour (`EventPanel`).
-        for (const key of [
-          CLOUD_EVENT_PARAM,
-          CLOUD_TODO_PARAM,
-          CLOUD_FILE_PARAM,
-          'neu-tag',
-          'neu-um',
-          'neu-meeting',
-          'am',
-        ])
-          after.delete(key);
-        return after;
-      },
-      { replace: true },
-    );
-  };
+  const cover = useSourceCover(source);
   const go = (next: { view?: CalendarView; day?: string | null }) => {
     if (next.view) setLastView(next.view);
     setParams(
@@ -228,160 +170,92 @@ export function Component() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
   const canPut = (calendars.data ?? []).some((each) => each.canEdit);
-  const isToday = iso(anchor) === iso(todayNoon());
   return (
     <CloudPage
       docTitle="Kalender"
       title={<CalendarSourceTabs calendars={calendars.data} source={source} />}
+      cover={cover}
       crumbs={[{ label: 'Kalender' }]}
-      // As „Postfächer“ beside Post: the accounts whose calendars stand here.
+      // As Post's: the calendars themselves and the accounts they come from.
       actions={
-        <LinkButton href={routes.cloudCalendarAccounts(workspaceId)} variant="ghost">
-          <GearSixIcon data-icon="inline-start" />
-          Konten
+        <LinkButton
+          href={routes.cloudCalendarAccounts(workspaceId)}
+          variant="ghost"
+          size="icon"
+          aria-label="Einstellungen"
+          title="Einstellungen"
+        >
+          <GearSixIcon />
         </LinkButton>
       }
+      toolbar={
+        <CalendarToolbar
+          view={view}
+          onView={(next) => navigate(next, anchor)}
+          anchor={anchor}
+          onDay={(next) => navigate(view, at(next), { chosen: true })}
+          onToday={() => navigate(view, todayNoon())}
+          onStep={step}
+          busy={busy}
+          filter={
+            <CalendarFilter
+              calendars={calendars.data ?? []}
+              hidden={hidden}
+              source={source}
+              onToggle={toggle}
+            />
+          }
+        />
+      }
       nodes={[]}
-      headRow
       fill
     >
       {() => (
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {/* In the head, on its picture – as Aufgaben's and Dateien's first row (`headRow`). */}
-          <InHead>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-              {/* The views on the left; on the right the title, stepping through and the calendars' switch. A new event or meeting: „Neu“ in the side bar or a click in the grid (the user: no buttons for them here). */}
-              {/* On a phone the views take a line of their own (scrolling sideways where even that
-                is too narrow), the title and the paging the next. */}
-              <div className="flex flex-wrap items-center gap-2 max-sm:basis-full">
-                <SegmentedControl
-                  label="Ansicht"
-                  value={view}
-                  onChange={(next) => navigate(next, anchor)}
-                  segments={CALENDAR_VIEWS.map((each) => ({
-                    value: each,
-                    label: VIEW_LABELS[each],
-                    title: `${VIEW_LABELS[each]} (${Object.keys(VIEW_KEYS)
-                      .find((key) => VIEW_KEYS[key] === each)!
-                      .toUpperCase()})`,
-                  }))}
-                  className="shrink-0"
-                />
-              </div>
-              <h2
-                className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-foreground max-sm:min-w-0 max-sm:text-left"
-                aria-live="polite"
-              >
-                {viewTitle(view, anchor)}
-              </h2>
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    isDisabled={isToday}
-                    onPress={() => navigate(view, todayNoon())}
-                    title="Heute (T)"
-                  >
-                    Heute
-                  </Button>
-                  <div role="group" aria-label="Blättern" className="flex items-center gap-1">
-                    <Button
-                      aria-label="Zurück (←)"
-                      size="icon"
-                      onPress={() => step(-1)}
-                      variant="ghost"
-                      title="Zurück (←)"
-                    >
-                      <CaretLeftIcon />
-                    </Button>
-                    <Button
-                      aria-label="Weiter (→)"
-                      size="icon"
-                      onPress={() => step(1)}
-                      variant="ghost"
-                      title="Weiter (→)"
-                    >
-                      <CaretRightIcon />
-                    </Button>
-                  </div>
-                </div>
-                <AsideButton shown={shown} onToggle={toggleAside} />
-              </div>
-            </div>
-          </InHead>
-          {/* Under the head, as „KI zur Mail“ under the folders: the days, the AI's column beside. */}
-          {/* Not a list (all but „Agenda“): as tiles on „Dateien“, the first row left free. */}
-          <div
-            className={cn(
-              'relative flex min-h-0 flex-1 gap-6',
-              view !== 'agenda' && TILES_HEAD_ROOM,
-            )}
-          >
-            {/* The pages side by side (swiped through), pinched for another view (`zoom.ts`). */}
-            <div
-              ref={frameRef}
-              className="relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col"
-            >
-              {!calendars.data ? (
-                <Empty aria-busy>
-                  <Spinner />
-                </Empty>
-              ) : (
-                <CalendarStrip
-                  ref={stripRef}
-                  onStep={onStep}
-                  onStay={() => (sliding.current = null)}
-                  pages={
-                    ([-1, 0, 1] as const).map((by) => {
-                      const day = by ? stepped(view, anchor, by as 1 | -1) : anchor;
-                      return {
-                        key: pageKey(view, day),
-                        node: (
-                          <CalendarPane
-                            workspaceId={workspaceId}
-                            view={view}
-                            anchor={day}
-                            calendars={calendars.data}
-                            todos={todos.data ?? []}
-                            hidden={shownHidden}
-                            picked={shownEvent.day ?? chosen}
-                            onOpen={(nextView, nextDay) =>
-                              // A day's number is a day chosen; a year's month is not (its 1st).
-                              navigate(nextView, at(nextDay), { chosen: nextView === 'tag' })
-                            }
-                            onDay={shownEvent.showDay}
-                            onNew={canPut ? shownEvent.create : null}
-                          />
-                        ),
-                      };
-                    }) as [StripPageNode, StripPageNode, StripPageNode]
-                  }
-                />
-              )}
-            </div>
-            {shown && (
-              <aside
-                className={
-                  wide
-                    ? 'flex min-h-0 w-80 shrink-0 flex-col'
-                    : 'absolute inset-0 z-10 flex min-h-0 flex-col bg-background'
-                }
-              >
-                <CalendarAside
-                  anchor={anchor}
-                  onPick={(next) => {
-                    navigate(view, at(next), { chosen: true });
-                    if (!wide) setNarrowOpen(false);
-                  }}
-                  busy={busy}
-                  calendars={calendars.data}
-                  hidden={hidden}
-                  source={source}
-                  onToggle={toggle}
-                />
-              </aside>
-            )}
-          </div>
+        // The pages side by side (swiped through), pinched for another view (`zoom.ts`) – down to
+        // the window's foot, as the lists.
+        <div
+          ref={frameRef}
+          className={cn(
+            'relative flex min-h-0 min-w-0 flex-1 touch-pan-x touch-pan-y flex-col',
+            LIST_AT_FOOT,
+          )}
+        >
+          {!calendars.data ? (
+            <Empty aria-busy>
+              <Spinner />
+            </Empty>
+          ) : (
+            <CalendarStrip
+              ref={stripRef}
+              onStep={onStep}
+              onStay={() => (sliding.current = null)}
+              pages={
+                ([-1, 0, 1] as const).map((by) => {
+                  const day = by ? stepped(view, anchor, by as 1 | -1) : anchor;
+                  return {
+                    key: pageKey(view, day),
+                    node: (
+                      <CalendarPane
+                        workspaceId={workspaceId}
+                        view={view}
+                        anchor={day}
+                        calendars={calendars.data}
+                        todos={todos.data ?? []}
+                        hidden={shownHidden}
+                        picked={shownEvent.day ?? chosen}
+                        onOpen={(nextView, nextDay) =>
+                          // A day's number is a day chosen; a year's month is not (its 1st).
+                          navigate(nextView, at(nextDay), { chosen: nextView === 'tag' })
+                        }
+                        onDay={shownEvent.showDay}
+                        onNew={canPut ? shownEvent.create : null}
+                      />
+                    ),
+                  };
+                }) as [StripPageNode, StripPageNode, StripPageNode]
+              }
+            />
+          )}
         </div>
       )}
     </CloudPage>
@@ -441,32 +315,5 @@ function CalendarPane({
       onDay={onDay}
       onNew={onNew}
     />
-  );
-}
-
-/** Wide enough for the AI's column beside the days. */
-const WIDE = '(min-width: 1024px)';
-const asideStore = createStoredStore<boolean>({
-  key: 'slider.calendar.aside',
-  parse: (value) => value !== false,
-  fallback: true,
-});
-function useCalendarAside() {
-  const open = useSyncExternalStore(asideStore.subscribe, asideStore.getSnapshot);
-  return [open, asideStore.set] as const;
-}
-
-/** The switch for the AI's column at the head's end – as „KI zur Mail“ in the folders' row. */
-function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
-  return (
-    <Button
-      title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-      aria-expanded={shown}
-      onPress={onToggle}
-      variant="ghost"
-    >
-      <SidebarSimpleIcon data-icon="inline-start" />
-      KI
-    </Button>
   );
 }

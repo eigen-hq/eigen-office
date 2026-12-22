@@ -21,7 +21,7 @@ export { AgentAvatar } from './components/AgentAvatar';
 export { AgentChat } from './components/AgentChat';
 export { CallEntry } from './components/CallRecord';
 export { AgentComposer } from './components/AgentComposer';
-export { AsideAgent, AsideBullets, AsidePart } from './components/AsidePart';
+export { AsidePart } from './components/AsidePart';
 export { AgentDesk } from './components/AgentDesk';
 export { AgentAuto } from './components/AgentAuto';
 export { AgentWays } from './components/AgentWays';

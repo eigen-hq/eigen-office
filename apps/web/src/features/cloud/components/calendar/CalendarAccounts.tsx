@@ -191,7 +191,7 @@ function stateLine(account: CalendarAccount) {
 const KEPT_AT = 'Auf dem Server bleibt alles.';
 
 /**
- * „Konten“ of the calendar: the accounts whose calendars stand in it – how each is doing, renamed, their calendars removed („Entfernen“: a mailbox stays in Post, calendars alone go);
+ * On the calendar's „Einstellungen“: the accounts whose calendars stand in it – how each is doing, renamed, their calendars removed („Entfernen“: a mailbox stays in Post, calendars alone go);
  * below, dimmed, the mailboxes whose calendars were removed – „Verbinden“ brings them back.
  */
 export function CalendarAccounts() {

@@ -2589,7 +2589,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   the other's param. Rows (list, area tab, „Deine Aufgaben“ on „Zuletzt“) toggle it; Esc or ✕
   closes, Esc in a field keeps what was typed. It reads the to-do from the overview list.
 - Dates: `components/calendar/` – `days.ts` (local `YYYY-MM-DD`, noon dates, Monday weeks),
-  `MonthGrid` (the small month: due picker, the header's `DateButton`, the calendar's side).
+  `MonthGrid` (the small month: due picker, the header's `DateButton`).
   The header shows today in Cloud and Sender; the calendar has no side-bar row – a click on the
   date opens it, the pointer resting there shows the small month (a mouse only, no button in it).
 - Calendars (`services/calendars.ts`, `/dateien/kalender`): an area's own calendar and one's
@@ -2597,14 +2597,14 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   sub-calendars carry their parent's area/owner, depth ≤ 3. All-day events are stored as UTC
   midnights (end exclusive), sent as `YYYY-MM-DD`. The page (`?ansicht=tag|woche|monat|jahr|
 agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events + due to-dos into
-  entries, `CalendarViews.tsx` draws them, `CalendarList` hides calendars/„Aufgaben“ per browser
-  (`slider.calendar.hidden:<ws>`); under the head, on the right, „KI zum Kalender“ as „KI zur
-  Mail“ (`CalendarAside`, the shared `AsidePart`/`AsideAgent` in `cloud/components/AsidePart.tsx`):
-  small month, the AI's „Überblick“ of 7 days and „Vorschläge“ (a click orders an agent with it;
-  `POST /workspaces/:id/calendar-overview`, `services/calendar/overview.ts` – kept in memory by a
-  hash of what it read, never stored), the calendars, „Nachfragen“ pinned at the foot
-  (`slider.calendar.agents`). Folded from the head's last button (`slider.calendar.aside`); below
-  lg it lies over the days, not remembered. An event opens in the side panel (`?termin=<id>`, `neu` with
+  entries, `CalendarViews.tsx` draws them straight on the page, no card. The row under the title
+  (`CalendarToolbar`, as `TodoToolbar`): the views as tabs (signs alone below 800 px of row – an
+  event beside, a phone), on the right the days shown (a click: the small month, dots where
+  something is), „Heute“, ‹ ›, and `CalendarFilter` – which calendars/„Aufgaben“ show, per browser
+  (`slider.calendar.hidden:<ws>`). The gear at the top right leads to „Einstellungen“. Gone since
+  2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right
+  (`CalendarAside`, `AsideAgent`); its `POST /workspaces/:id/calendar-overview`
+  (`services/calendar/overview.ts`) still stands, no page asks it. An event opens in the side panel (`?termin=<id>`, `neu` with
   `neu-tag`/`neu-um`, `tag` with `am`: a day's entries) – one panel with `?aufgabe=`/`?datei=`.
   Month and time grid as Apple's: a click shows the day beside, a double click makes a new event
   where the _first_ click was (`useDayClicks`) – the panel coming in shifts the days (`mr-14`)
@@ -2633,7 +2633,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   provider where `remote_rights.rename` lets (user's call: at the source where it can, only else here) (and clears `local_name`), else – or refused there
   after all – stays here; colours
   (palette accents or `#rrggbb`) are always here alone. So every own mail calendar has
-  `canManage`. The side list (`CalendarList`) offers its „…“ on right click too: „Umbenennen“ in
+  `canManage`. The list on „Einstellungen“ (`CalendarList`) offers its „…“ on right click too: „Umbenennen“ in
   place, „Farbe …“ (`AreaColorPicker` in a dialog, as a folder's) for private sub-calendars and
   mail calendars only – an area's sub-calendars stay renamable but uncoloured in the UI (the API
   and the AI's `update_calendar` still colour them). The list and the panel's `CalendarPicker`
@@ -2685,8 +2685,9 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   logos); `GET /workspaces/:id/calendar-connections` lists it; renamed by
   `PATCH /mail/accounts/:id` with `label` alone. `GET /me/mail-accounts` lists every workspace's
   rows with their uses for „Verknüpfte Konten“.
-- „Konten“ (`/dateien/kalender/konten`, „Konten“ at the calendar's top right as „Postfächer“ in Post;
-  `CalendarAccounts.tsx`): every account with calendars – mailboxes with calendars, calendars
+- „Einstellungen“ (`/dateien/kalender/konten`, the gear at the calendar's top right; since 2026-12-22,
+  before „Konten“): all calendars with their „…“ and „+“ (`CalendarList`), below them the accounts
+  (`CalendarAccounts.tsx`): every account with calendars – mailboxes with calendars, calendars
   alone – state („Nicht verbunden“: an old Microsoft/Google one), „Auch Postfach“ in its line,
   „Umbenennen“ (the mailbox's `label`, shared with Post), „Postfach hinzufügen“ (calendars alone),
   „In Post verwalten“, „Entfernen“ (its calendars; the mailbox stays). Below, dimmed, mailboxes
@@ -2694,10 +2695,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   „Kalender verwalten“, „Entfernen“ (the mailbox; calendars stay), calendars alone dimmed with
   „Verbinden“. „Entfernen“ everywhere here: the link goes, the account at the provider stays.
   `/konto` „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
-  one row per address with its uses, the menu leads to Post/Kalender of each workspace. The side
-  list only groups: an account's
+  one row per address with its uses, the menu leads to Post/Kalender of each workspace.
+  `CalendarList` and the filter only group (`useCalendarGroups`): an account's
   calendars under its `label` or address (`useCalendarAccounts` – no group until mail accounts and
-  connections loaded, never a made-up name), a quiet key to „Konten“ when signed out or read-only.
+  connections loaded, never a made-up name).
 - AI tools `list_calendars/list_events/create_event/update_event/delete_event`: definitions in
   `calendar/agent-tool-defs.ts` (kept free of service imports – `APP_TOOLS` is built at load and
   `calendars.ts` → `sender` → agents is a cycle), run by `calendar/agent-tools.ts` for apps/the

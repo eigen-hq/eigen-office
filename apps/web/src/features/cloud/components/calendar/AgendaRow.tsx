@@ -36,7 +36,7 @@ export function AgendaRow({
         // A row of the page's lists, led by words (`PLAIN_ROW_INSET`).
         pageRowClass,
         PLAIN_ROW_INSET,
-        'flex w-full min-w-0 gap-3 text-left text-sm',
+        'flex w-full min-w-0 gap-3 text-left text-sm hover:no-underline',
         pressed && 'bg-accent!',
       )}
     >

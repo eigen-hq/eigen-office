@@ -66,8 +66,9 @@ function useDayClicks(onDay: ViewProps['onDay'], onNew: ViewProps['onNew']) {
   });
 }
 
+/** An entry's ground: its colour on the page's own – closed, the page's dots and lines end at it. */
 const tint = (color: string, percent: number) =>
-  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+  `color-mix(in srgb, ${color} ${percent}%, var(--background))`;
 
 /** An entry's look: its calendar's colour as a bar and a tint, as Apple's. */
 function useOpenEntry() {
@@ -94,9 +95,9 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       title={entry.allDay ? entry.title : `${clock(entry.start)} ${entry.title}`}
       style={{ '--entry': entry.color } as CSSProperties}
       className={cn(
-        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs',
+        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs hover:no-underline',
         entry.allDay && !entry.todo
-          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-foreground'
+          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,var(--background))] text-foreground'
           : '',
         picked && 'shadow-[inset_0_0_0_1.5px_var(--entry)]',
         done ? 'text-muted-foreground line-through decoration-muted-foreground' : 'text-foreground',
@@ -118,6 +119,10 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
   );
 }
 
+/** A quiet ground under Saturday and Sunday, as the to-dos' timeline: the page's dots show through. */
+const WEEKEND = 'bg-muted/60 dark:bg-muted/35';
+const isWeekend = (day: Date) => day.getDay() % 6 === 0;
+
 /** A day's number: today's red, a click opens the day. */
 function DayNumber({
   day,
@@ -131,7 +136,7 @@ function DayNumber({
   const isToday = iso(day) === iso(todayNoon());
   return (
     <Button
-      variant={isToday ? 'secondary' : 'ghost'}
+      variant={isToday ? 'destructive' : 'ghost'}
       size="icon-xs"
       onPress={() => onOpen('tag', iso(day))}
       // Not the click of the day around it.
@@ -181,20 +186,24 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       ref={gridRef}
       role="grid"
       aria-label={monthFormat.format(anchor)}
-      className="grid min-h-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
+      // On the page itself, no box around it – its foot level with the side bar's (`LIST_FOOT_ROOM`).
+      className="mb-2 grid min-h-0 flex-1 overflow-hidden"
       style={{
         gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))',
         gridTemplateRows: `2.25rem repeat(${weeks}, minmax(0, 1fr))`,
       }}
     >
-      <span aria-hidden className={cn(KW, 'items-center')}>
+      <span aria-hidden className={cn(KW, 'h-8 items-center')}>
         KW
       </span>
-      {WEEKDAYS.map((weekday) => (
+      {WEEKDAYS.map((weekday, index) => (
         <span
           key={weekday}
           aria-hidden
-          className="flex items-center px-3 text-xs text-muted-foreground"
+          className={cn(
+            'flex items-center border-l border-transparent px-2.5 pb-1 text-xs text-muted-foreground',
+            index > 4 && WEEKEND,
+          )}
         >
           {weekday}
         </span>
@@ -218,7 +227,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             {...clicks(() => ({ day: key }))}
             className={cn(
               '@container flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-t border-l border-border p-1',
-              outside ? 'bg-muted' : '',
+              isWeekend(date) && WEEKEND,
               key === framed && 'shadow-[inset_0_0_0_2px_var(--ring)]',
             )}
           >
@@ -319,7 +328,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   };
   const week = days.length > 1;
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
@@ -339,9 +348,12 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
             <div
               key={key}
               data-day={key}
-              className="flex min-w-0 flex-col gap-0.5 border-l border-border p-1"
+              className={cn(
+                'flex min-w-0 flex-col gap-0.5 border-l border-border p-1',
+                week && isWeekend(day) && WEEKEND,
+              )}
             >
-              <div className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground max-sm:flex-col max-sm:gap-0">
                 {week && <span>{WEEKDAYS[(day.getDay() + 6) % 7]}</span>}
                 <DayNumber day={day} onOpen={onOpen} />
               </div>
@@ -385,18 +397,11 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                   const half = Math.floor(((event.clientY - box.top) / HOUR) * 2);
                   return { day: key, minutes: Math.min(23 * 60 + 30, Math.max(0, half * 30)) };
                 })}
-                className="relative border-l border-border bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,var(--border)_47px,var(--border)_48px)]"
+                className={cn(
+                  'relative border-l border-border bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,var(--border)_47px,var(--border)_48px)]',
+                  week && isWeekend(day) && WEEKEND,
+                )}
               >
-                {/* The hour one points at, under the events: a double click makes a new one there. */}
-                {onNew &&
-                  Array.from({ length: 24 }, (_, hour) => (
-                    <span
-                      key={hour}
-                      aria-hidden
-                      className="absolute inset-x-0"
-                      style={{ top: hour * HOUR, height: HOUR }}
-                    />
-                  ))}
                 {layoutDay(timed, day).map(({ entry, top, bottom, column, columns: of }) => (
                   <TimedEntry
                     key={entry.key}
@@ -442,7 +447,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
         backgroundColor: tint(entry.color, picked ? 40 : 22),
       }}
       className={cn(
-        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground',
+        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground hover:no-underline',
         short && 'flex-row items-center gap-1.5',
         picked && 'z-10',
       )}
@@ -474,7 +479,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   return (
     <div
       ref={scrollRef}
-      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto"
+      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-2"
     >
       {Array.from({ length: 12 }, (_, index) => {
         const month = new Date(anchor.getFullYear(), index, 1, 12);
@@ -518,7 +523,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                   ) : (
                     <Button
                       key={key}
-                      variant={key === today ? 'secondary' : 'ghost'}
+                      variant={key === today ? 'destructive' : 'ghost'}
                       size="icon-sm"
                       onPress={() => onOpen('tag', key)}
                       aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
@@ -565,7 +570,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
       {filled.map((day) => {
         const key = iso(day);
         return (
@@ -575,7 +580,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
               className={cn(
                 pageRowClass,
                 PLAIN_ROW_INSET,
-                'flex gap-2 self-start text-left text-sm whitespace-nowrap',
+                'flex gap-2 self-start text-left text-sm whitespace-nowrap hover:no-underline',
                 key === today ? 'font-semibold text-destructive' : 'text-foreground',
               )}
             >
