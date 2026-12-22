@@ -1659,10 +1659,14 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `pagehide` sends what is typed and takes one's caret away; `pageshow` from the bfcache shows it
   again. Carets: `CollaborationCaret` (`.page-caret`, the person's tone); the server keeps an
   `Awareness` per page, hands it to who opens (`PageSyncAnswer.awareness`) and drops a tab's
-  carets when its live stream ends (`PageLive.left`). Under Bun the API runs on
-  `@hono/node-server`, which does not see a browser go away – the stream's `onAbort`/`finally`
-  never run (seen 2026-11-30, all live streams), so only `pagehide`/unmount and Yjs' own 30 s
-  timeout take a caret away.
+  carets when its live stream ends (`PageLive.left`); a caret sent by a tab without a stream
+  (come late, after it went) is not taken. Under Bun the API runs on `@hono/node-server`, which
+  does not see a browser go away – a stream's `onAbort`/`finally` never run (seen 2026-11-30, all
+  live streams), but the connection's `close` comes at once (`c.env.incoming.socket`): the page's
+  stream listens to it (`routes/documents.ts`, 2026-12-22), Sender's and the calls' do not yet.
+  The caret's `pagehide` request alone is not enough: Chrome often drops it when the tab goes to
+  another page. Behind Vite's proxy (dev) the connection stays, there only `pagehide` and Yjs'
+  30 s take a caret away.
 - A `.md` on the server is a `MarkdownDocument` (`packages/odt/src/markdown.ts`, `documents.ts`
   `TextFile`): a line a paragraph, one plain run; bytes kept (EOL, BOM, trailing EOL). Line ids
   lie beside the version as `${storageKey}.ids.json` (written after the bytes, deleted with the

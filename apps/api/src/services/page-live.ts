@@ -114,6 +114,8 @@ export class PageLive {
   private readonly sessions = new Map<string, Promise<Session>>();
   /** Who may write which page, believed a while (`RIGHTS_MS`). */
   private readonly rights = new Map<string, { edit: boolean; until: number }>();
+  /** How many live streams each open tab has (`document:user:tab`; two while it reconnects). */
+  private readonly streams = new Map<string, number>();
   private readonly stopWatching: () => void;
   private readonly clock: ReturnType<typeof setInterval>;
 
@@ -179,6 +181,8 @@ export class PageLive {
   async awareness(userId: string, documentId: string, update: string, tab: string): Promise<void> {
     await this.mayWrite(userId, documentId);
     const session = await this.session(documentId);
+    // Come late, from a tab that is gone: nobody would take its caret away again.
+    if (!this.streams.has(`${documentId}:${userId}:${tab}`)) return;
     session.usedAt = Date.now();
     try {
       applyAwarenessUpdate(session.awareness, fromBase64(update), `${userId}:${tab}`);
@@ -188,8 +192,21 @@ export class PageLive {
     this.live.publish(documentId, { type: 'page-awareness', update });
   }
 
+  /** A tab's live stream began: its carets count until its last one ended (`left`). */
+  came(userId: string, documentId: string, tab: string): void {
+    const stream = `${documentId}:${userId}:${tab}`;
+    this.streams.set(stream, (this.streams.get(stream) ?? 0) + 1);
+  }
+
   /** A tab's live stream ended (closed, gone to sleep, offline): its carets go for the others. */
   async left(userId: string, documentId: string, tab: string): Promise<void> {
+    const stream = `${documentId}:${userId}:${tab}`;
+    const others = (this.streams.get(stream) ?? 1) - 1;
+    if (others > 0) {
+      this.streams.set(stream, others);
+      return;
+    }
+    this.streams.delete(stream);
     const session = await this.sessions.get(documentId)?.catch(() => null);
     if (!session || session.closed) return;
     const key = `${userId}:${tab}`;

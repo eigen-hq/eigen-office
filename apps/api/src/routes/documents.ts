@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { streamSSE } from 'hono/streaming';
@@ -147,6 +148,7 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
         const tab = pageTabSchema.safeParse(c.req.query('tab'));
         return streamSSE(c, async (stream) => {
           const open = () => !stream.aborted && !stream.closed;
+          if (tab.success) pages.came(userId, documentId, tab.data);
           const unjoin = live.join(documentId, author, (event) => {
             if (!open()) return;
             stream.writeSSE({ event: DOCUMENT_EVENT, data: JSON.stringify(event) }).catch(() => {});
@@ -165,6 +167,11 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
             }
           };
           stream.onAbort(leave);
+          // Under Bun `@hono/node-server` never says that the browser went; its connection does.
+          const env = c.env as { incoming?: IncomingMessage } | undefined;
+          const connection = env?.incoming?.socket;
+          if (connection?.destroyed) stream.abort();
+          else connection?.once('close', () => stream.abort());
           let checkedAt = Date.now();
           try {
             while (open()) {

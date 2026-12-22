@@ -116,7 +116,7 @@ describe('pages', () => {
     Y.applyUpdate(browser, fromBase64(again.update));
     expect(await content()).toBe(source);
     // Where one is in the page: passed on, and handed to who opens it after (their carets at
-    // once); a caret without its tab is refused.
+    // once); a caret without its tab is refused, a tab's goes with its live stream.
     const here = new Awareness(browser);
     here.setLocalStateField('user', { name: 'Anna' });
     const caret = (tab?: string) =>
@@ -124,15 +124,19 @@ describe('pages', () => {
         method: 'POST',
         json: { update: toBase64(encodeAwarenessUpdate(here, [browser.clientID])), tab },
       });
+    const carets = async () => (await sync({ lineage: null, sv: '' })).awareness;
+    const stream = await ctx.request(`/api/documents/${page.id}/live?tab=tab0000000000001`);
     expect((await caret()).status).toBe(400);
     expect((await caret('tab0000000000001')).status).toBe(204);
     const later = new Awareness(new Y.Doc());
-    applyAwarenessUpdate(
-      later,
-      fromBase64((await sync({ lineage: null, sv: '' })).awareness!),
-      'server',
-    );
+    applyAwarenessUpdate(later, fromBase64((await carets())!), 'server');
     expect(later.getStates().get(browser.clientID)).toEqual({ user: { name: 'Anna' } });
+    await stream.body!.cancel();
+    await expect.poll(carets).toBeUndefined();
+    // Sent before the tab went and come after it: no caret nobody takes away.
+    here.setLocalStateField('user', { name: 'Anna' });
+    expect((await caret('tab0000000000001')).status).toBe(204);
+    expect(await carets()).toBeUndefined();
     here.destroy();
     later.destroy();
 
