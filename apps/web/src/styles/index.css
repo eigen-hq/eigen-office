@@ -45,7 +45,7 @@
    under it only soft colour comes through, no words (nothing smears behind the rows) – with the plain
    border and a shadow. The border lies outside, as shadcn's `ring-1`: it moves no row. */
 @utility panel-glass {
-  background-color: color-mix(in oklab, var(--popover) 50%, transparent);
+  background-color: color-mix(in oklab, var(--popover) 10%, transparent);
   backdrop-filter: blur(40px) saturate(1.5);
   /* Its grey words nearer to the ink: they stay readable over a picked row lying under the glass. */
   --muted-foreground: color-mix(in oklab, var(--foreground) 72%, var(--background));

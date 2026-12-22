@@ -1145,7 +1145,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
 - The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
-  under its glass (`panel-glass`, index.css: milk glass – 50 %, blur 40px, so no words smear through behind the rows –, a plain border and
+  under its glass (`panel-glass`, index.css: milk glass – 10 %, blur 40px, so no words smear through behind the rows –, a plain border and
   a shadow); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
   the panel slides (`useStepAside`). Sideways the page scrolls out from under it (`useRoomBesidePanel`: empty
   room right of `CloudPage`'s content, out of the flow – nothing gets narrower), from over any scroller in it;
