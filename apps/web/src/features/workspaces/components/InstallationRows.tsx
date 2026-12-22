@@ -13,14 +13,7 @@ import { GlobeIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
  * stood: an address or a link to it, and one is there; „Entfernen“ takes one off the list
  * (the installation stays).
  */
-export function InstallationRows({
-  close,
-  bar = false,
-}: {
-  close: () => void;
-  /** At a side bar's foot: the bar's own rows (`SidebarMenuButton`, its action at the end). */
-  bar?: boolean;
-}) {
+export function InstallationRows({ close }: { close: () => void }) {
   const { others, join, remove, goTo } = useInstallations();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
@@ -52,8 +45,8 @@ export function InstallationRows({
           title: `${host} entfernen`,
           onPress: () => remove(origin),
         };
-        return bar ? (
-          // A row of the bar with its action at the end (shadcn's menu item).
+        return (
+          // A row with its action at the end (shadcn's menu item).
           <div key={origin} className="group/menu-item relative">
             <SidebarMenuButton title={`Zu ${host} wechseln`} onPress={go}>
               <GlobeIcon />
@@ -62,22 +55,6 @@ export function InstallationRows({
             <SidebarMenuAction {...removeProps}>
               <XIcon />
             </SidebarMenuAction>
-          </div>
-        ) : (
-          // As an account's row: its own button at the end – here „Entfernen“.
-          <div key={origin} className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              title={`Zu ${host} wechseln`}
-              onPress={go}
-              className="min-w-0 flex-1 justify-start"
-            >
-              <GlobeIcon />
-              <span className="truncate">{host}</span>
-            </Button>
-            <Button variant="ghost" size="icon-sm" {...removeProps}>
-              <XIcon />
-            </Button>
           </div>
         );
       })}
@@ -112,16 +89,11 @@ export function InstallationRows({
             Beitreten
           </Button>
         </form>
-      ) : bar ? (
+      ) : (
         <SidebarMenuButton onPress={() => setTyping(true)}>
           <PlusIcon />
           <span>Workspace beitreten …</span>
         </SidebarMenuButton>
-      ) : (
-        <Button variant="ghost" onPress={() => setTyping(true)} className="w-full justify-start">
-          <PlusIcon />
-          Workspace beitreten …
-        </Button>
       )}
     </>
   );

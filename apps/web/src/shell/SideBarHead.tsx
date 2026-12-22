@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
 import { Wipe } from '@/components/motion';
@@ -9,6 +9,7 @@ import { AccountMenu, useActiveWorkspace, WorkspaceMenu } from '@/features/works
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
+import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { CaretDownIcon, CaretUpIcon, GearSixIcon } from '@phosphor-icons/react';
@@ -106,7 +107,7 @@ export function SideBarSearchRow({
  * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
  * end – no arrow, no calendar (the user, 2026-12-22). Folded, the arrow over the fold button shows
  * them as the bar's icons and folds them away again (the user, 2026-12-21); going to another page
- * does too.
+ * does too. Each opens the side panel at the right (`Sheet`, the user, 2026-12-22).
  */
 export function SideBarFoot({
   onFold,
@@ -116,7 +117,7 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
-  const navigate = useNavigate();
+  const [preferences, setPreferences] = useState(false);
   const { pathname } = useLocation();
   // Folded: the buttons over the arrow, shown on the page they were opened on.
   const [shownOn, setShownOn] = useState<string | null>(null);
@@ -128,7 +129,8 @@ export function SideBarFoot({
       {...FOOT_ICON}
       // Open, beside the fold button: grey as it.
       className={cn(!folded && 'text-muted-foreground')}
-      onPress={() => void navigate(routes.preferences())}
+      aria-expanded={preferences}
+      onPress={() => setPreferences(true)}
     >
       <GearSixIcon />
     </Button>
@@ -141,7 +143,7 @@ export function SideBarFoot({
               bar turns to the apps (`Wipe`). */}
           <Wipe shown={shown} className="flex flex-col gap-1">
             <AccountMenu row="folded" />
-            <WorkspaceMenu row="foot" footAlign="left" />
+            <WorkspaceMenu row="foot" />
             {settings}
           </Wipe>
           <Button
@@ -164,6 +166,7 @@ export function SideBarFoot({
           </span>
         )}
       </div>
+      <PreferencesPanel open={preferences} onClose={() => setPreferences(false)} />
     </div>
   );
 }

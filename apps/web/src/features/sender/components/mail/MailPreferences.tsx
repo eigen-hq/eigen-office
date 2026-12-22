@@ -27,7 +27,7 @@ const DELAY_SEGMENTS = [
 ] as const satisfies readonly { value: `${MailDelay}`; label: string }[];
 
 const SYNC_SEGMENTS = [
-  { value: '1', label: 'Jede Min.' },
+  { value: '1', label: '1 Min.' },
   { value: '5', label: '5 Min.' },
   { value: '15', label: '15 Min.' },
   { value: '60', label: '1 Std.' },

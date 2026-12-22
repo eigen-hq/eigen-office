@@ -18,7 +18,6 @@ export function HeaderPopover({
   triggerSize,
   sideBarRow = false,
   align = 'left',
-  side = 'bottom',
   panelClassName,
   onOpenChange,
   children,
@@ -36,8 +35,6 @@ export function HeaderPopover({
   /** The trigger as a row of a side bar: shadcn's sidebar menu button, as every row there. */
   sideBarRow?: boolean;
   align?: 'left' | 'right';
-  /** `top`: over the trigger – at a side bar's foot; `right`: beside it – a folded bar's. */
-  side?: 'top' | 'bottom' | 'right';
   panelClassName?: string;
   onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
@@ -81,11 +78,7 @@ export function HeaderPopover({
       {open && (
         <Popover
           {...popoverProps}
-          placement={
-            side === 'right'
-              ? `right ${align === 'left' ? 'top' : 'bottom'}`
-              : `${side} ${align === 'left' ? 'start' : 'end'}`
-          }
+          placement={align === 'left' ? 'bottom start' : 'bottom end'}
           className={cn('overflow-y-auto', panelClassName)}
         >
           {children(closeAndRefocus)}
