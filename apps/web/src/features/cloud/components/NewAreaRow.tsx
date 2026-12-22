@@ -7,6 +7,7 @@ import { routes } from '@/lib/routes';
 import { DEFAULT_COVER } from '@/features/sender';
 import { Input } from 'react-aria-components';
 import { rowMarkClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
 import { freeAreaColor } from './AreaColorPicker';
@@ -30,7 +31,14 @@ export function NewAreaRowContent() {
   const shown = name.trim() || (parentId ? 'Neuer Unterbereich' : 'Neuer Bereich');
   return (
     <>
-      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+      {/* An Unterbereich's row folds: its picture stands at its full height, only uncovered. */}
+      <span
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute -z-10',
+          parentId ? 'inset-x-0 top-0 h-8 overflow-hidden' : 'inset-0',
+        )}
+      >
         {/* An Unterbereich's: its area's picture, as it will have (`areaCover`). */}
         <CoverPicture
           cover={
