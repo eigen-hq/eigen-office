@@ -1,7 +1,12 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
-import { Link as LinkPrimitive, type LinkProps } from 'react-aria-components';
+import {
+  Button as ButtonPrimitive,
+  Link as LinkPrimitive,
+  type ButtonProps as ButtonPrimitiveProps,
+  type LinkProps,
+} from 'react-aria-components';
 
 import { Separator } from '@/components/ui/separator';
 
@@ -31,7 +36,7 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-  'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+  'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted [button]:text-left [button]:enabled:hover:bg-muted',
   {
     variants: {
       variant: {
@@ -60,6 +65,22 @@ function Item({
 }: Omit<LinkProps, 'children'> &
   React.HTMLAttributes<HTMLElement> &
   VariantProps<typeof itemVariants>) {
+  // Ours: with `onPress` (no `href`) the item is React Aria's Button, as with `href` its Link
+  // (upstream's `render`/`asChild`) – a plain box would leave the press unheard.
+  if ('onPress' in props && !('href' in props)) {
+    const { title, ...rest } = props;
+    return (
+      <ButtonPrimitive
+        data-slot="item"
+        data-variant={variant}
+        data-size={size}
+        className={cn(itemVariants({ variant, size, className }))}
+        // The native hint: React Aria leaves `title` off its element.
+        render={title === undefined ? undefined : (theirs) => <button {...theirs} title={title} />}
+        {...(rest as Omit<ButtonPrimitiveProps, 'className' | 'render'>)}
+      />
+    );
+  }
   const Element = 'href' in props ? LinkPrimitive : 'div';
   return (
     <Element
