@@ -9,6 +9,7 @@ import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
 import { useAreaHead } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
+import { AreaWideButton } from './components/AreaWideButton';
 import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
@@ -369,6 +370,8 @@ function Place({
       target={target}
       actions={
         <>
+          {/* In an area's folder too, as at its top. */}
+          {folder && <AreaWideButton />}
           {folder && editable && ui.home?.sharing && (
             <Button variant="outline" onPress={() => ui.share(folder)}>
               <UserPlusIcon data-icon="inline-start" />

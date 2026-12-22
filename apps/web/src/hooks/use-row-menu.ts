@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type SyntheticEvent,
 } from 'react';
 
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
@@ -15,6 +16,13 @@ export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
 const LONG_PRESS_MS = 500;
 /** Finger travel (px) that turns a long press into a scroll. */
 const LONG_PRESS_SLOP = 10;
+
+/**
+ * From what the row opened over the page (a card, a menu): React passes its events on to the row
+ * though it lies elsewhere – they are not the row's.
+ */
+const fromElsewhere = (event: SyntheticEvent<HTMLElement>) =>
+  !event.currentTarget.contains(event.target as Node);
 
 /**
  * A row's menu at the pointer (`ContextMenu`): a right click (Shift + right
@@ -33,13 +41,14 @@ export function useRowMenu() {
   const props = {
     'aria-keyshortcuts': 'Shift+F10',
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
-      if (event.shiftKey) return;
+      if (event.shiftKey || fromElsewhere(event)) return;
       event.preventDefault();
       // Android's long press: ours may have opened it already – keep it where it is.
       if (press.current?.opened) return;
       setAt({ x: event.clientX, y: event.clientY });
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      if (fromElsewhere(event)) return;
       // macOS has no menu key and fires no `contextmenu` for Shift+F10: both here (prevented, so
       // Windows sends no `contextmenu` on top).
       if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
@@ -48,6 +57,7 @@ export function useRowMenu() {
       setAt({ x: box.left + 12, y: box.bottom });
     },
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (fromElsewhere(event)) return;
       endPress();
       press.current = null;
       if (event.pointerType === 'mouse') return;

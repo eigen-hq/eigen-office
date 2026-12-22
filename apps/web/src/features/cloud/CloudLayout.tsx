@@ -20,6 +20,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
+import { CommunityFloatProvider } from './components/CommunityFloat';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
@@ -103,81 +104,83 @@ export function Component() {
       >
         <PageBefore value={before}>
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
-          <div className="relative flex min-h-0 flex-1 items-start bg-background">
-            {narrow ? (
-              <PanelPresence>
-                {open && (
-                  // The panel of the file's details (`SidePanel`), at the left.
-                  <SidePanel
-                    ref={panelRef}
-                    side="left"
-                    aria-labelledby={titleId}
-                    onClose={() => setMenu(null)}
-                  >
-                    <SidePanelHeader>
-                      <div className="flex items-center gap-2">
-                        <h2
-                          id={titleId}
-                          className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
-                        >
-                          Orte
-                        </h2>
-                        <Button
-                          aria-label="Schließen (Esc)"
-                          size="icon"
-                          onPress={() => setMenu(null)}
-                          variant="ghost"
-                          title="Schließen (Esc)"
-                        >
-                          <XIcon />
-                        </Button>
+          <CommunityFloatProvider>
+            <div className="relative flex min-h-0 flex-1 items-start bg-background">
+              {narrow ? (
+                <PanelPresence>
+                  {open && (
+                    // The panel of the file's details (`SidePanel`), at the left.
+                    <SidePanel
+                      ref={panelRef}
+                      side="left"
+                      aria-labelledby={titleId}
+                      onClose={() => setMenu(null)}
+                    >
+                      <SidePanelHeader>
+                        <div className="flex items-center gap-2">
+                          <h2
+                            id={titleId}
+                            className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
+                          >
+                            Orte
+                          </h2>
+                          <Button
+                            aria-label="Schließen (Esc)"
+                            size="icon"
+                            onPress={() => setMenu(null)}
+                            variant="ghost"
+                            title="Schließen (Esc)"
+                          >
+                            <XIcon />
+                          </Button>
+                        </div>
+                      </SidePanelHeader>
+                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+                        <CloudSidebar className="min-h-full w-full" onFold={() => {}} />
                       </div>
-                    </SidePanelHeader>
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-                      <CloudSidebar className="min-h-full w-full" onFold={() => {}} />
-                    </div>
-                  </SidePanel>
-                )}
-              </PanelPresence>
-            ) : (
-              // No header beside it: the bar holds the app, „Neu“ and the workspace, its rows
-              // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's
-              // crossfade when a view switches (index.css).
-              <div data-cloud-sidebar className="sticky top-0 z-20 flex h-dvh shrink-0 p-2">
-                <CloudSidebar
-                  className="h-full"
-                  folded={folded}
-                  head
-                  onFold={(fold) => {
-                    // Unfolded by hand: open from now on, till folded by hand again.
-                    foldedByPage.allowed = fold;
-                    if (!fold) setFoldedFor(null);
-                    setSidebar(fold ? 'icons' : 'open');
-                  }}
-                />
-              </div>
-            )}
-            {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
+                    </SidePanel>
+                  )}
+                </PanelPresence>
+              ) : (
+                // No header beside it: the bar holds the app, „Neu“ and the workspace, its rows
+                // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's
+                // crossfade when a view switches (index.css).
+                <div data-cloud-sidebar className="sticky top-0 z-20 flex h-dvh shrink-0 p-2">
+                  <CloudSidebar
+                    className="h-full"
+                    folded={folded}
+                    head
+                    onFold={(fold) => {
+                      // Unfolded by hand: open from now on, till folded by hand again.
+                      foldedByPage.allowed = fold;
+                      if (!fold) setFoldedFor(null);
+                      setSidebar(fold ? 'icons' : 'open');
+                    }}
+                  />
+                </div>
+              )}
+              {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
               give way to it (`useGiveWayToPanel`). */}
-            <div className="relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2">
-              <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
-              {/* On a phone or tablet the places' button stands at the start of the page's head, as in
+              <div className="relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2">
+                <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
+                {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
-              <SenderMenuContext.Provider
-                value={
-                  narrow
-                    ? {
-                        open,
-                        toggle: () => setMenu(open ? null : location.pathname),
-                        label: 'Orte zeigen',
-                      }
-                    : null
-                }
-              >
-                <FoldForPage value={foldForPage}>{page}</FoldForPage>
-              </SenderMenuContext.Provider>
+                <SenderMenuContext.Provider
+                  value={
+                    narrow
+                      ? {
+                          open,
+                          toggle: () => setMenu(open ? null : location.pathname),
+                          label: 'Orte zeigen',
+                        }
+                      : null
+                  }
+                >
+                  <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                </SenderMenuContext.Provider>
+              </div>
             </div>
-          </div>
+          </CommunityFloatProvider>
         </PageBefore>
         <Preview />
         <TodoPanel />

@@ -2,15 +2,17 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type Ref,
 } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { createPortal } from 'react-dom';
+import { Outlet, useNavigate } from 'react-router';
 import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
-import { isSenderPath, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import {
@@ -58,6 +60,7 @@ import { AreaMark } from './components/AreaMark';
 import { AreaContextMenu } from './components/AreaSettings';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
+import { useCommunityFloat } from './components/CommunityFloat';
 import { CoverPicture } from './components/CloudPage';
 import { ColumnSearch } from './components/ColumnSearch';
 import { AreaNameInput, NewAreaRowContent } from './components/NewAreaRow';
@@ -79,9 +82,11 @@ import {
   MovingGridListItem,
   PageSwitch,
   useCameIn,
+  useGlideOpen,
   useMotionTiming,
 } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
+import { useAreaWide, useCommunityOpen } from './hooks/useCommunity';
 import {
   areaCover,
   canHaveAreasUnder,
@@ -101,22 +106,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]['value'];
 
 export { COMMUNITY_QUERY };
-
-/** What of „Gemeinschaft“ the address opens: an area (its tabs, a folder in it) or a chat. */
-function useCommunityOpen(): { areaId: string | null; chatId: string | null; shown: boolean } {
-  const ui = useCloud();
-  const { pathname } = useLocation();
-  if (isSenderPath(pathname)) return { areaId: null, chatId: null, shown: false };
-  const area =
-    /\/bereich\/([^/?]+)/.exec(pathname)?.[1] ?? /\/bereich\/([^/?]+)/.exec(ui.barRow ?? '')?.[1];
-  const chat = /\/chat\/([^/?]+)/.exec(pathname)?.[1];
-  const list = /\/bereiche\/?$/.test(pathname);
-  return {
-    areaId: area ?? null,
-    chatId: chat && !area ? chat : null,
-    shown: Boolean(area || chat || list),
-  };
-}
 
 /**
  * „Gemeinschaft“ (the user, 2026-12-21): a column at the page's left – its tabs „Bereiche“ and
@@ -237,46 +226,125 @@ const COLUMN_MIN = 192;
 const COLUMN_MAX = 480;
 
 export function Component() {
-  const open = useCommunityOpen();
-  const wide = useMediaQuery(COMMUNITY_QUERY);
-  const beside = open.shown && wide;
-  const columnRef = useRef<HTMLElement>(null);
-  const [width, setWidth] = useKeptWidth(COLUMN_WIDTH_KEY);
-  // No dots behind the names: they start after the column (the user, 2026-12-21).
-  useDotsStart(columnRef, beside);
   return (
     <GroupDraftProvider>
-      <div className={cn(beside && 'flex')}>
-        {beside && (
-          <>
-            <CommunityColumn
-              ref={columnRef}
-              width={width ?? COLUMN_WIDTH}
-              areaId={open.areaId}
-              chatId={open.chatId}
-            />
-            {/* Between the names and the page, as between Post's list and a mail. */}
-            <BarHandle
-              axis="x"
-              before
-              even
-              label="Breite der Liste"
-              target={columnRef}
-              min={COLUMN_MIN}
-              max={() => COLUMN_MAX}
-              onSize={setWidth}
-              onReset={() => setWidth(null)}
-            />
-          </>
-        )}
-        <div className={cn(beside && 'min-w-0 flex-1')}>
+      <Community />
+    </GroupDraftProvider>
+  );
+}
+
+function Community() {
+  const ui = useCloud();
+  const open = useCommunityOpen();
+  const wide = useMediaQuery(COMMUNITY_QUERY);
+  const { draft } = useGroupDraft();
+  const areaWide = useAreaWide();
+  // An area over the whole page (`AreaWideButton`): the column comes floating from the side bar
+  // (`CommunityFloatCard`). What is typed or picked in it – an area's name, a new group's people –
+  // brings it back beside the page meanwhile.
+  const floats = !!areaWide?.wide && !ui.areaDraft && !ui.areaNaming && !draft;
+  const shown = open.shown && wide;
+  const beside = shown && !floats;
+  const [width, setWidth] = useKeptWidth(COLUMN_WIDTH_KEY);
+  const menu = useAreaMenu();
+  const float = useCommunityFloat();
+  const { setOn, setHeld } = float ?? {};
+  useEffect(() => {
+    setOn?.(floats);
+    return () => setOn?.(false);
+  }, [setOn, floats]);
+  const menuOpen = !!menu.at;
+  useEffect(() => {
+    setHeld?.(menuOpen);
+    return () => setHeld?.(false);
+  }, [setHeld, menuOpen]);
+  const column = {
+    width: width ?? COLUMN_WIDTH,
+    areaId: open.areaId,
+    chatId: open.chatId,
+    menuProps: menu.propsFor,
+  };
+  return (
+    <>
+      <div className={cn(shown && 'flex')}>
+        {shown && <ColumnBeside open={beside} column={column} onWidth={setWidth} />}
+        <div className={cn(shown && 'min-w-0 flex-1')}>
           {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
           <PageAlignHere.Provider value={beside ? 'left' : null}>
             <CommunityPage beside={beside} />
           </PageAlignHere.Provider>
         </div>
       </div>
-    </GroupDraftProvider>
+      {floats && float?.slot && createPortal(<CommunityColumn floating {...column} />, float.slot)}
+      {/* Not in the column: floating, it is gone before a picture's picker opened here is done. */}
+      <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />
+    </>
+  );
+}
+
+/**
+ * An area's menu at the pointer – its „Einstellungen“ (`AreaContextMenu`): one for the column, with
+ * the area it was opened on.
+ */
+function useAreaMenu() {
+  const menu = useRowMenu();
+  const [area, setArea] = useState<CloudArea | null>(null);
+  const propsFor = (on: CloudArea) =>
+    on.access === 'manage'
+      ? {
+          ...menu.props,
+          onContextMenu: (event: MouseEvent<HTMLElement>) => {
+            if (!event.shiftKey) setArea(on);
+            menu.props.onContextMenu(event);
+          },
+          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) setArea(on);
+            menu.props.onKeyDown(event);
+          },
+          onPointerDown: (event: PointerEvent<HTMLElement>) => {
+            if (event.pointerType !== 'mouse') setArea(on);
+            menu.props.onPointerDown(event);
+          },
+        }
+      : {};
+  return { area, at: menu.at, close: menu.close, propsFor };
+}
+
+/** The room `BarHandle` takes after the column (`even`), in px. */
+const HANDLE_ROOM = 16;
+
+/** The column beside the page with its handle, gliding away as an area takes the whole page. */
+function ColumnBeside({
+  open,
+  column,
+  onWidth,
+}: {
+  open: boolean;
+  column: Omit<ComponentProps<typeof CommunityColumn>, 'ref' | 'floating'>;
+  onWidth: (width: number | null) => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLElement>(null);
+  const glide = useGlideOpen(open, column.width + HANDLE_ROOM);
+  // No dots behind the names: they start after the column (the user, 2026-12-21).
+  useDotsStart(boxRef, glide.there);
+  if (!glide.there) return null;
+  return (
+    <div ref={boxRef} inert={!open} className={cn('flex', glide.className)} style={glide.style}>
+      <CommunityColumn ref={columnRef} {...column} />
+      {/* Between the names and the page, as between Post's list and a mail. */}
+      <BarHandle
+        axis="x"
+        before
+        even
+        label="Breite der Liste"
+        target={columnRef}
+        min={COLUMN_MIN}
+        max={() => COLUMN_MAX}
+        onSize={onWidth}
+        onReset={() => onWidth(null)}
+      />
+    </div>
   );
 }
 
@@ -291,11 +359,17 @@ function CommunityColumn({
   width,
   areaId,
   chatId,
+  menuProps,
+  floating = false,
 }: {
-  ref: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement>;
   width: number;
   areaId: string | null;
   chatId: string | null;
+  /** A row's menu at the pointer. */
+  menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
+  /** Over the page, from the side bar (`CommunityFloatCard`): as high as its card. */
+  floating?: boolean;
 }) {
   const ui = useCloud();
   const navigate = useNavigate();
@@ -315,29 +389,6 @@ function CommunityColumn({
   // user 2026-12-21: „ruckelt“).
   const above = areas.find((each) => each.id === areaId)?.parentId ?? null;
   const [openAreas, changeArea] = useOpenAreas(above);
-  // An area's menu at the pointer – its „Einstellungen“ (`AreaContextMenu`): one for the column,
-  // with the area it was opened on.
-  const menu = useRowMenu();
-  const [menuArea, setMenuArea] = useState<CloudArea | null>(null);
-  const menuProps = (area: CloudArea) =>
-    area.access === 'manage'
-      ? {
-          ...menu.props,
-          onContextMenu: (event: MouseEvent<HTMLElement>) => {
-            if (!event.shiftKey) setMenuArea(area);
-            menu.props.onContextMenu(event);
-          },
-          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
-              setMenuArea(area);
-            menu.props.onKeyDown(event);
-          },
-          onPointerDown: (event: PointerEvent<HTMLElement>) => {
-            if (event.pointerType !== 'mouse') setMenuArea(area);
-            menu.props.onPointerDown(event);
-          },
-        }
-      : {};
   useEffect(() => {
     if (above) changeArea(above, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per area opened
@@ -596,7 +647,10 @@ function CommunityColumn({
       ref={ref}
       aria-label="Gemeinschaft"
       style={{ width }}
-      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1 pb-2"
+      className={cn(
+        'flex shrink-0 flex-col gap-1 pb-2',
+        floating ? 'h-full' : 'h-[calc(100dvh-var(--app-header)-8px)]',
+      )}
     >
       <div className="page-head flex min-h-8 items-center gap-2">
         <SegmentedControl
@@ -653,7 +707,7 @@ function CommunityColumn({
         {/* Another tab: its list wipes in from its side, as Post's folders (the user, 2026-12-21). */}
         {/* As the page opens, its list unfolds from the top once it is there, as Aufgaben's and
             Post's (the user, 2026-12-21); the tabs switch sideways within it. */}
-        <Fold open={!!ui.home} appear>
+        <Fold open={!!ui.home} appear={!floating}>
           <PageSwitch at={tab} way={tab === 'chats' ? 1 : -1}>
             {tab === 'areas' ? (
               <GridList
@@ -736,7 +790,6 @@ function CommunityColumn({
           )
         : sender &&
           !drafting && <NewRow label="Neue Gruppe" icon={PlusIcon} onAction={groupDraft.start} />}
-      <AreaContextMenu area={menuArea} at={menu.at} onClose={menu.close} />
     </aside>
   );
 }

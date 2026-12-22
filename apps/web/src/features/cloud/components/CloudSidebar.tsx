@@ -66,6 +66,7 @@ import { useCloudNewActions } from '../hooks/useNewActions';
 import { withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
+import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
 import {
   ChatSign,
   chatName,
@@ -249,6 +250,7 @@ function NavRow({
   count,
   onNodes,
   onFiles,
+  community = false,
   children,
 }: {
   to: string;
@@ -257,6 +259,8 @@ function NavRow({
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
+  /** „Gemeinschaft“: its column floats beside the row while an area fills the page. */
+  community?: boolean;
   children: string;
 }) {
   const folded = use(Folded);
@@ -274,6 +278,7 @@ function NavRow({
           count={count}
           onNodes={onNodes}
           onFiles={onFiles}
+          community={community}
           label={children}
         />
       )}
@@ -287,6 +292,7 @@ function NavRowBody({
   count,
   onNodes,
   onFiles,
+  community,
   label,
 }: {
   isCurrent: boolean;
@@ -294,17 +300,26 @@ function NavRowBody({
   count?: number;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
+  community: boolean;
   label: string;
 }) {
   const drop = useRowDrop({ enabled: !!onNodes, onNodes: onNodes ?? (() => {}), onFiles });
   const folded = use(Folded);
+  const floating = !!useCommunityFloat()?.on && community;
+  const link = (
+    <TreeLink
+      // „Gemeinschaft“'s fills its row, padding and all: the pointer anywhere on it brings the column.
+      className={cn(barLinkClass, community && '-m-2 p-2')}
+      aria-label={folded ? label : undefined}
+    >
+      <Icon className={sideBarIcon} />
+      <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
+      <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
+    </TreeLink>
+  );
   return (
-    <BarRow isCurrent={isCurrent} drop={drop} title={label}>
-      <TreeLink className={barLinkClass} aria-label={folded ? label : undefined}>
-        <Icon className={sideBarIcon} />
-        <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
-        <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
-      </TreeLink>
+    <BarRow isCurrent={isCurrent} drop={drop} title={floating ? undefined : label}>
+      {community ? <CommunityFloatCard>{link}</CommunityFloatCard> : link}
     </BarRow>
   );
 }
@@ -664,7 +679,7 @@ export function CloudSidebar({
                       label: 'Gemeinschaft',
                       icon: UsersFourIcon,
                       row: (
-                        <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
+                        <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon} community>
                           Gemeinschaft
                         </NavRow>
                       ),

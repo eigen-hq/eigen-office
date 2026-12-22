@@ -6,6 +6,7 @@ import { DEFAULT_COVER, useChatView } from '@/features/sender';
 import { ViewTitles } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAreaSettings } from './AreaSettings';
+import { AreaWideButton } from './AreaWideButton';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
 import {
@@ -63,7 +64,7 @@ export function useAreaHead(
   title: ReactNode;
   subtitle?: ReactNode;
   cover?: typeof DEFAULT_COVER;
-  /** Its „Einstellungen“ at the head's end (`useAreaSettings`). */
+  /** At the head's end: over the whole page (`AreaWideButton`), its „Einstellungen“ (`useAreaSettings`). */
   actions?: ReactNode;
 } {
   const inSender = isSenderPath(useLocation().pathname);
@@ -77,7 +78,12 @@ export function useAreaHead(
     subtitle: <AreaTabs area={area} current={current} />,
     // Its own picture, else the pencil – the one the menu's focus is on meanwhile.
     cover: settings.preview ?? areaCover(area, areas) ?? DEFAULT_COVER,
-    ...(settings.menu && { actions: settings.menu }),
+    actions: (
+      <>
+        <AreaWideButton />
+        {settings.menu}
+      </>
+    ),
   };
 }
 

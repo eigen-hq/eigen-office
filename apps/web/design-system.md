@@ -29,7 +29,8 @@ and „Bewegung reduzieren“ are settled there:
   bar turning to the apps): only icon and text wipe, each inside its row, and the picked row's
   box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
   `WipePick`, `WipePart`.
-- **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`.
+- **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
+  beside the page gliding away and back the same way: `useGlideOpen`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
