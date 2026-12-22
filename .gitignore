@@ -18,10 +18,17 @@ dist/
 .claude/settings.local.json
 coverage/
 *.tsbuildinfo
-e2e/.data/
-e2e/.results/
+# Test runs: their data folder holds a key of its own. `*`: a run beside another's.
+e2e/.data*/
+e2e/.results*/
+test-results/
 e2e/.report/
 e2e/.shots/
 e2e/.live-data/
 e2e/.live-results/
 apps/web/live-parity/
+
+# Left on this machine by what the repo no longer has: the speech server's models (`deploy/`,
+# gone since da8a71762) and the shell's copied logo animations.
+/deploy/
+/desktop/generated/
