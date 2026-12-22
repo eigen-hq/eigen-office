@@ -1555,6 +1555,13 @@
       "when": 1803902400000,
       "tag": "0221_mail_auto_rule_again",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1803988800000,
+      "tag": "0222_sender_emoji_reactions",
+      "breakpoints": true
     }
   ]
 }

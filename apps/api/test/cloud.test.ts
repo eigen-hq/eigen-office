@@ -1167,7 +1167,7 @@ describe('Cloud – the workspace’s files', () => {
         content: [
           call('read_conversation', { conversation: channelId }),
           call('edit_message', { message: ownPost, text: 'Bericht liegt im Ordner.' }),
-          call('react_message', { message: ownPost, reaction: 'up' }),
+          call('react_message', { message: ownPost, reaction: '👍' }),
           call('mark_read', { conversation: channelId, read: true }),
           call('open_direct', { person: 'Vera' }),
           call('delete_message', { message: ownPost }),
@@ -1441,7 +1441,7 @@ describe('Cloud – the workspace’s files', () => {
     const react = (id: string, cookie: string) =>
       ctx.request(`/api/sender/messages/${id}/reaction`, {
         method: 'PUT',
-        json: { kind: 'up' },
+        json: { kind: '👍' },
         cookie,
       });
     expect((await react(forBen!.id, ben.cookie)).status).toBe(200);
@@ -1476,7 +1476,7 @@ describe('Cloud – the workspace’s files', () => {
         replyTo: each.replyTo?.text ?? null,
       })),
     ).toEqual([
-      { text: 'Für Ben.', edited: false, reactions: [['up', 'Ben']], replyTo: null },
+      { text: 'Für Ben.', edited: false, reactions: [['👍', 'Ben']], replyTo: null },
       { text: 'Wirklich?', edited: false, reactions: [], replyTo: 'Für Ben.' },
       { text: 'Ja.', edited: false, reactions: [], replyTo: null },
     ]);

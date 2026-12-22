@@ -8,7 +8,6 @@ import {
   DELETED_ACCOUNT_NAME,
   MAX_SENDER_MESSAGE,
   type AccountAuthor,
-  type CommentReactionKind,
   type SenderMessage,
 } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
@@ -24,8 +23,9 @@ import { MessageText, type NamedAgent } from './MessageText';
 import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
-import { ReactionChipsOf } from './reactions/Reactions';
-import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
+import { EmojiPopover } from './reactions/EmojiPopover';
+import { ReactionChips } from './reactions/Reactions';
+import { QUICK_REACTIONS, reactionState, type ReactionState } from './reactions/reaction-state';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,
@@ -34,6 +34,7 @@ import {
   InputGroupText,
 } from '@/components/ui/input-group';
 import { InlineButton } from '@/components/ui/link';
+import { PopoverTrigger } from '@/components/ui/popover';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -44,6 +45,7 @@ import {
   CopyIcon,
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
+  SmileyIcon,
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
@@ -158,7 +160,7 @@ function Tools({
   deletable: boolean;
   /** In the line of its time and face (the first of a row); otherwise beside the message. */
   inLine: boolean;
-  /** 👍 / 👎 / egal, before the rest (not on one's own). */
+  /** The usual emoji and all others, before the rest. */
   reaction?: ReactionState;
   /** What „Kopieren“ copies (its words as they read). */
   copyText: string;
@@ -168,10 +170,13 @@ function Tools({
 }) {
   const { state, copy } = useCopyToClipboard();
   const copied = state === 'copied';
+  // The picker open: they stay, though the pointer is on it.
+  const [picking, setPicking] = useState(false);
   return (
     <div
       className={cn(
-        'invisible flex items-center gap-0.5 group-hover/message:visible group-focus-within/message:visible',
+        'flex items-center gap-0.5',
+        !picking && 'invisible group-focus-within/message:visible group-hover/message:visible',
         // In the line, where the list is narrow (a column beside the calendar or a mail) the line
         // has no room to keep for them: over its end, on a popover's surface.
         inLine &&
@@ -188,19 +193,29 @@ function Tools({
           ),
       )}
     >
-      {reaction &&
-        reactionMenuActions(reaction).map((action) => (
-          <Button
-            key={action.label}
-            variant="ghost"
-            size="icon-xs"
-            aria-label={action.label}
-            title={action.label}
-            onPress={action.onSelect}
-          >
-            {action.icon}
-          </Button>
-        ))}
+      {reaction && (
+        <>
+          {QUICK_REACTIONS.slice(0, 3).map(({ emoji, label }) => (
+            <Button
+              key={emoji}
+              variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
+              size="icon-xs"
+              aria-label={label}
+              aria-pressed={reaction.mine === emoji}
+              title={label}
+              onPress={() => reaction.toggle(emoji)}
+            >
+              {emoji}
+            </Button>
+          ))}
+          <PopoverTrigger isOpen={picking} onOpenChange={setPicking}>
+            <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
+              <SmileyIcon />
+            </Button>
+            <EmojiPopover label="Reagieren" onPick={reaction.toggle} />
+          </PopoverTrigger>
+        </>
+      )}
       {onReply && (
         <Button
           aria-label="Antworten"
@@ -324,8 +339,8 @@ export function MessageList({
   /** „Erneut senden“ / „Löschen“ under a message that was not sent. */
   onRetry?: (message: SenderMessage) => void;
   onDiscard?: (message: SenderMessage) => void;
-  /** 👍 / 👎 / egal, or taken back (`null`) – where one may write. */
-  onReact?: (message: SenderMessage, kind: CommentReactionKind | null) => void;
+  /** An emoji on a message, or taken back (`null`) – where one may write. */
+  onReact?: (message: SenderMessage, emoji: string | null) => void;
   /** „Antworten“: the message quoted above the field. */
   onReply?: (message: SenderMessage) => void;
   /** Under a message's text – a mail's attachments. */
@@ -468,8 +483,8 @@ export function MessageList({
     const reactable = !message.call && !message.deleted && settled;
     const custom = message.deleted || editing === message.id ? undefined : body?.(message);
     const reaction = reactable
-      ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (kind) =>
-          onReact?.(message, kind),
+      ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (emoji) =>
+          onReact?.(message, emoji),
         )
       : undefined;
     const name = message.ai
@@ -493,7 +508,7 @@ export function MessageList({
           mine={mine}
           deletable={mine || (!readOnly && moderate && !message.call)}
           inLine={inLine}
-          reaction={!own && reaction?.canReact ? reaction : undefined}
+          reaction={reaction?.canReact ? reaction : undefined}
           copyText={copyOf?.(message) ?? message.text}
           onReply={reactable && onReply ? () => onReply(message) : undefined}
           onEdit={() => onEditing(message.id)}
@@ -638,7 +653,7 @@ export function MessageList({
             )}
             {below?.(message)}
           </div>
-          {reaction && <ReactionChipsOf state={reaction} />}
+          {reaction && <ReactionChips state={reaction} />}
           {notSent !== undefined && (
             <p
               role="alert"

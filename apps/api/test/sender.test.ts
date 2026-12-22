@@ -5356,21 +5356,21 @@ describe('Sender – the workspace’s messages', () => {
     // everyone in the conversation sees them on the page; who is not in it cannot.
     const reactMsg = await write(pushChat.id, 'Wer reagiert?', anna.cookie);
     const reacted = await ok<SenderMessage>(
-      send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: 'up' }, ben.cookie),
+      send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: '👍🏽' }, ben.cookie),
     );
     expect(reacted.reactions).toEqual([
-      { kind: 'up', author: expect.objectContaining({ id: ben.user.id }) },
+      { kind: '👍🏽', author: expect.objectContaining({ id: ben.user.id }) },
     ]);
-    await ok(send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: 'down' }, ben.cookie));
-    await ok(send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: 'up' }, anna.cookie));
+    await ok(send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: '👩‍💻' }, ben.cookie));
+    await ok(send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: '❤️' }, anna.cookie));
     const reactPage = await page(pushChat.id, anna.cookie);
     expect(
       reactPage.messages
         .find((each) => each.id === reactMsg.id)
         ?.reactions?.map((each) => [each.kind, each.author.id]),
     ).toEqual([
-      ['down', ben.user.id],
-      ['up', anna.user.id],
+      ['👩‍💻', ben.user.id],
+      ['❤️', anna.user.id],
     ]);
     const reactBack = await ok<SenderMessage>(
       send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: null }, ben.cookie),
@@ -5383,14 +5383,17 @@ describe('Sender – the workspace’s messages', () => {
     const reactOutsider = await send(
       'PUT',
       `/sender/messages/${reactMsg.id}/reaction`,
-      { kind: 'up' },
+      { kind: '👍' },
       vera.cookie,
     );
     expect([403, 404]).toContain(reactOutsider.status);
-    expect(
-      (await send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind: 'love' }, ben.cookie))
-        .status,
-    ).toBe(400);
+    // Exactly one emoji: no words, no two, none of an emoji's parts alone.
+    for (const kind of ['up', '👍👍', '👍 ', '1', '🏽', ''])
+      expect(
+        (await send('PUT', `/sender/messages/${reactMsg.id}/reaction`, { kind }, ben.cookie))
+          .status,
+        kind,
+      ).toBe(400);
 
     // „Antworten“: the answered message quoted above (same conversation only); gone with it.
     const replyAnswer = await ok<SenderMessage>(

@@ -9,4 +9,5 @@ e2e/.report
 e2e/.shots
 desktop/build
 desktop/generated
+apps/web/public/emoji
 apps/web/src/features/icons/sets

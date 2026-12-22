@@ -10,7 +10,6 @@ import {
   cloudFileType,
   cloudNameSchema,
   cloudPaths,
-  COMMENT_REACTIONS,
   CONVERSATION_AGENT_TAG,
   isOpenTodo,
   isTagChat,
@@ -23,6 +22,7 @@ import {
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
   MAX_TODO_TITLE,
+  senderReactionSchema,
   todoCommentInputSchema,
   PRODUCT_NAME,
   TODO_STATUSES,
@@ -325,7 +325,7 @@ const SENDER_INPUTS = {
   }),
   edit_message: z.object({ message: id, text: z.string().trim().min(1).max(MAX_SENDER_POST) }),
   delete_message: z.object({ message: id }),
-  react_message: z.object({ message: id, reaction: z.enum(COMMENT_REACTIONS).nullable() }),
+  react_message: z.object({ message: id, reaction: senderReactionSchema.nullable() }),
   mark_read: z.object({ conversation: id, read: z.boolean() }),
   open_direct: z.object({ person: z.string().trim().min(1).max(200) }),
   create_group: z.object({
@@ -578,12 +578,12 @@ const SENDER_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'react_message',
     description:
-      "Reacts to a message in Sender as the person – 👍 (up), 👎 (down) or „egal“ (neutral), one each; null takes theirs back. Only on the person's own word.",
+      "Reacts to a message in Sender as the person with one emoji, one each; null takes theirs back. Only on the person's own word.",
     input_schema: {
       type: 'object',
       properties: {
         message: { type: 'string' },
-        reaction: { type: ['string', 'null'], enum: [...COMMENT_REACTIONS, null] },
+        reaction: { type: ['string', 'null'], description: 'A single emoji, e.g. 👍' },
       },
       required: ['message', 'reaction'],
     },

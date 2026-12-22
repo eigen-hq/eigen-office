@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  commentReactionKindSchema,
-  type AccountAuthor,
-  type Author,
-  type CommentReaction,
-} from './model';
+import type { AccountAuthor, Author } from './model';
 import type { CloudAreaColor } from './cloud';
 import {
   MAX_MAIL_UPLOADS,
@@ -175,6 +170,13 @@ export interface SenderHome {
   aiReady?: boolean;
 }
 
+/** Someone's emoji on a message. */
+export interface SenderReaction {
+  /** The emoji itself ({@link isEmoji}). */
+  kind: string;
+  author: AccountAuthor;
+}
+
 export interface SenderMessage {
   id: string;
   seq: number;
@@ -194,8 +196,8 @@ export interface SenderMessage {
   deleted: boolean;
   /** A call in the conversation, over: shown as one entry that opens its page. */
   call?: CallBrief | null;
-  /** 👍 / 👎 / egal, one per person, as on comments. */
-  reactions?: CommentReaction[];
+  /** Emoji people put under it, one each, the oldest first. */
+  reactions?: SenderReaction[];
   /** „Antworten“: the message it answers, quoted above it. */
   replyTo?: SenderReplyQuote | null;
 }
@@ -363,8 +365,23 @@ export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
 /** „Stummschalten“ / „Laut schalten“ a conversation, for the caller alone. */
 export const senderMuteSchema = z.object({ muted: z.boolean() });
 
-/** One's reaction on a message, or none (`null`): another replaces it. */
-export const senderReactSchema = z.object({ kind: commentReactionKindSchema.nullable() });
+/**
+ * A single emoji and nothing else. By Unicode's properties, not by a list: a browser may know
+ * newer emoji than the server.
+ */
+export function isEmoji(text: string): boolean {
+  return (
+    text.length <= 32 &&
+    /^[\p{Extended_Pictographic}\p{Emoji_Component}]+$/u.test(text) &&
+    // Digits, joiners and skin tones alone are parts of one, no emoji.
+    /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) &&
+    [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(text)].length === 1
+  );
+}
+
+/** One's reaction on a message, any emoji, or none (`null`): another replaces it. */
+export const senderReactionSchema = z.string().refine(isEmoji, 'Das ist kein Emoji.');
+export const senderReactSchema = z.object({ kind: senderReactionSchema.nullable() });
 
 /** The people whose name a text carries after „@“ – the first name will do. */
 export function mentionsIn(text: string, people: Iterable<AccountAuthor>): string[] {

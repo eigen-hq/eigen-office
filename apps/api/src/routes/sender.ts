@@ -332,7 +332,7 @@ export function senderRoutes(deps: AppDeps) {
         limitWrites(c, me(c).id);
         return c.json(await editMessage(deps, me(c).id, c.req.param('messageId'), text));
       })
-      /** 👍 / 👎 / egal on a message, or taken back (`kind: null`). */
+      /** An emoji on a message, or taken back (`kind: null`). */
       .put('/sender/messages/:messageId/reaction', viewer, async (c) => {
         const { kind } = await readJson(c, senderReactSchema);
         limitWrites(c, me(c).id);

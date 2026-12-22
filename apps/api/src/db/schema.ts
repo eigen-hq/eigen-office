@@ -2542,7 +2542,7 @@ export const senderScheduled = pgTable(
 );
 export type SenderScheduledRow = typeof senderScheduled.$inferSelect;
 
-/** One reaction per person on a message (👍 / 👎 / egal, as on comments); gone with either. */
+/** One reaction per person on a message; gone with either. */
 export const senderReactions = pgTable(
   'sender_reactions',
   {
@@ -2552,7 +2552,8 @@ export const senderReactions = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind').$type<CommentReactionKind>().notNull(),
+    /** The emoji itself (`isEmoji`). */
+    kind: text('kind').notNull(),
     createdAt: createdAt(),
   },
   (t) => [

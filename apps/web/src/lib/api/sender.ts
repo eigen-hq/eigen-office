@@ -2,7 +2,6 @@ import {
   API_PREFIX,
   mentionsIn,
   type AccountAuthor,
-  type CommentReactionKind,
   type SenderReplyQuote,
   type SenderMessageHit,
   type SenderChannel,
@@ -441,7 +440,7 @@ export function useReactSenderMessage(
 ) {
   const put = usePlace(workspaceId, channelId, place);
   return useMutation({
-    mutationFn: ({ before, kind }: { before: SenderMessage; kind: CommentReactionKind | null }) =>
+    mutationFn: ({ before, kind }: { before: SenderMessage; kind: string | null }) =>
       api.put<SenderMessage>(`/sender/messages/${before.id}/reaction`, { kind }),
     onMutate: ({ before, kind }) => {
       const others = (before.reactions ?? []).filter((each) => each.author.id !== me.id);

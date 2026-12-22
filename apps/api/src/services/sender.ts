@@ -12,8 +12,6 @@ import {
   MAX_AGENTS_CALLED,
   newAgentTitle,
   type AccountAuthor,
-  type CommentReaction,
-  type CommentReactionKind,
   type SenderReplyQuote,
   type SenderMessageHit,
   type CallBrief,
@@ -27,6 +25,7 @@ import {
   type SenderMessage,
   type SenderMessageMail,
   type SenderMessagePage,
+  type SenderReaction,
   type SenderUpdateChannel,
   type Viewer,
 } from '@slider/shared';
@@ -931,8 +930,8 @@ async function reactionsOf(
   db: Executor,
   people: ReadonlyMap<string, AccountAuthor>,
   messageIds: readonly string[],
-): Promise<Map<string, CommentReaction[]>> {
-  const result = new Map<string, CommentReaction[]>();
+): Promise<Map<string, SenderReaction[]>> {
+  const result = new Map<string, SenderReaction[]>();
   if (messageIds.length === 0) return result;
   const rows = await db
     .select()
@@ -1808,14 +1807,14 @@ export async function editMessage(
 }
 
 /**
- * A reaction of the caller on a message (👍 / 👎 / egal), or none (`null`) – one each, another
+ * A reaction of the caller on a message (any emoji), or none (`null`) – one each, another
  * replaces it. Who may write in the conversation; everyone there sees it at once.
  */
 export async function reactToMessage(
   deps: AppDeps,
   userId: string,
   messageId: string,
-  kind: CommentReactionKind | null,
+  kind: string | null,
 ): Promise<SenderMessage> {
   const [message] = await deps.db
     .select()
