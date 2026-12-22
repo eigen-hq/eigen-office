@@ -2848,7 +2848,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `POST /calls/:id/heard?peer=` (multipart `audio`), transcribed by the workspace's voice/speech key
   (Whisper works) – so agents and notes hear without Mistral. No key: one toast per call.
 - Every conversation can call: the header of `ChannelPage` (Sender and Cloud's chats alike)
-  has „Anrufen“ / „Videoanruf“ (`CallButtons`), „Beitreten“ with the faces while one runs there,
+  has one „Anrufen“ (`CallButtons`, the same button as an agent's; the user, 2026-12-22: no
+  „Videoanruf“ beside it – the camera goes on in the call), „Beitreten“ with the faces while one runs there,
   „Im Anruf“ while one is in it. Direct and group conversations ring their people (45 s,
   `CALL_RING_MS`); an area's or `#channel`'s call is a meeting – it rings nobody, whoever sees the
   conversation may join. One person is in one call at a time (joining elsewhere leaves the

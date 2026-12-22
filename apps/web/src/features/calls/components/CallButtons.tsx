@@ -3,12 +3,39 @@ import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { AvatarStack } from '@/components/user-avatar';
-import { PhoneIcon, VideoCameraIcon } from '@phosphor-icons/react';
+import { PhoneIcon } from '@phosphor-icons/react';
 
 /**
- * In a conversation's header: „Anrufen“ and „Videoanruf“ – a direct conversation or a group rings
- * at its people, an area's channel opens a meeting its people join. While a call runs there:
- * who is in it and „Beitreten“; while one is in it oneself: „Im Anruf“ (the call grows).
+ * „Anrufen“ – the one button for every call, with a person, a group, an area or an agent (the
+ * user, 2026-12-22): it starts with sound, the camera goes on in the call.
+ */
+function StartCall({
+  size = 'icon',
+  isDisabled,
+  onPress,
+}: {
+  size?: 'icon' | 'icon-sm';
+  isDisabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size={size}
+      aria-label="Anrufen"
+      isDisabled={isDisabled}
+      onPress={onPress}
+      title="Anrufen"
+    >
+      <PhoneIcon />
+    </Button>
+  );
+}
+
+/**
+ * In a conversation's header: „Anrufen“ – a direct conversation or a group rings at its people,
+ * an area's channel opens a meeting its people join. While a call runs there: who is in it and
+ * „Beitreten“; while one is in it oneself: „Im Anruf“ (the call grows).
  */
 export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | 'canWrite'> }) {
   const calls = useCallsOrNull();
@@ -39,28 +66,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
   }
   if (!channel.canWrite) return null;
   return (
-    <div className="flex items-center">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Anrufen"
-        isDisabled={busy}
-        onPress={() => void client.join(channel.id, { video: false })}
-        title="Anrufen"
-      >
-        <PhoneIcon />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Videoanruf"
-        isDisabled={busy}
-        onPress={() => void client.join(channel.id, { video: true })}
-        title="Videoanruf"
-      >
-        <VideoCameraIcon />
-      </Button>
-    </div>
+    <StartCall isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })} />
   );
 }
 
@@ -92,15 +98,10 @@ export function AgentCallButton({
     );
   }
   return (
-    <Button
-      variant="ghost"
+    <StartCall
       size={size}
-      aria-label="Anrufen"
       isDisabled={snap.joining !== null}
       onPress={() => void client.callAgent(agent.id)}
-      title="Anrufen"
-    >
-      <PhoneIcon />
-    </Button>
+    />
   );
 }
