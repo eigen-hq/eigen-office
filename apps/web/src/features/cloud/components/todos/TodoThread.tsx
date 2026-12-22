@@ -115,10 +115,7 @@ function AgentsAtWork({ todo }: { todo: Todo }) {
           to={routes.cloudAgent(ui.workspace.id, agent.id, order.id)}
           className="flex items-center gap-2"
         >
-          <AgentAvatar
-            id={agent.id}
-            className={order.state === 'working' ? 'animate-pulse' : undefined}
-          />
+          <AgentAvatar id={agent.id} />
           <span className="min-w-0 truncate">
             <span className="font-medium text-foreground">{agent.title}</span> {does}
           </span>
