@@ -111,7 +111,7 @@ export async function askChatAi(
       .where(eq(workspaces.id, row.workspaceId));
     const name = aiNameOf(workspace?.aiName);
     const [page, people] = await Promise.all([
-      listMessages(deps, userId, row.id),
+      listMessages(deps, userId, row.id, undefined, { threads: true }),
       audienceOf(deps.db, row),
     ]);
     const areas = await sharedAreas(deps, row.workspaceId, people);
@@ -122,7 +122,7 @@ export async function askChatAi(
       .slice(-CHAT_AI_SEES)
       .map(
         (each) =>
-          `[${each.createdAt}] ${speaker(each, name)}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
+          `[${each.createdAt}] ${speaker(each, name)}${each.threadId ? ' (im Thread)' : ''}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
       );
     const where =
       row.kind === 'direct'

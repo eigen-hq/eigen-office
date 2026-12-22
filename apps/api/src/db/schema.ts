@@ -2496,6 +2496,10 @@ export const senderMessages = pgTable(
     replyTo: text('reply_to').references((): AnyPgColumn => senderMessages.id, {
       onDelete: 'set null',
     }),
+    /** „Im Thread antworten“: the message whose thread it stands in – not in the list itself. */
+    threadId: text('thread_id').references((): AnyPgColumn => senderMessages.id, {
+      onDelete: 'cascade',
+    }),
     /** „Weiterleiten“: passed on from another conversation. */
     forwarded: boolean('forwarded').notNull().default(false),
     /** „Anpinnen“: stands above the conversation for everyone in it. */
@@ -2506,7 +2510,10 @@ export const senderMessages = pgTable(
     error: text('error'),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('sender_messages_channel_seq_idx').on(t.channelId, t.seq)],
+  (t) => [
+    uniqueIndex('sender_messages_channel_seq_idx').on(t.channelId, t.seq),
+    index('sender_messages_thread_idx').on(t.threadId, t.seq),
+  ],
 );
 export type SenderMessageRow = typeof senderMessages.$inferSelect;
 

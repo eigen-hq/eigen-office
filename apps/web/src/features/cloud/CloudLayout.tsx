@@ -9,6 +9,7 @@ import {
   SenderProvider,
   useSenderOrNull,
   ProfilePanel,
+  ThreadPanel,
 } from '@/features/sender';
 import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
@@ -188,6 +189,7 @@ export function Component() {
         <EventPanel />
         <CallPanel />
         <ProfilePanel />
+        <ThreadPanel />
         {/* One search for everything (`useBarSearch`): narrow in the header, wide ⇧⌘F alone. */}
         {narrow && (
           <HeaderCenter>

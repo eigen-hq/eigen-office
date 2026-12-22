@@ -52,6 +52,7 @@ test('Sender: a message is formatted, answered with its quote, found from the he
     /Danke/,
     'Alle Emoji',
     'Antworten',
+    'Im Thread antworten',
     'Weiterleiten …',
     'Anpinnen',
     'Kopieren',
@@ -68,6 +69,17 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(answer).toContainText('Angepinnt von');
   await pins.getByRole('button', { name: 'Lösen' }).click();
   await expect(pins).toBeHidden();
+  // „Im Thread antworten“: beside the chat, counted under its message, not in the list; Esc closes.
+  await answer.getByText('Ich bringe die').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Im Thread antworten' }).click();
+  const thread = page.getByRole('complementary', { name: 'Thread' });
+  await thread.getByRole('combobox').fill('Auch den Adapter');
+  await page.keyboard.press('Enter');
+  await expect(thread.getByText('Auch den Adapter')).toBeVisible();
+  await expect(page.getByRole('button', { name: /1 Antwort$/ })).toBeVisible();
+  await expect(page.getByText('Auch den Adapter')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(thread).toBeHidden();
 
   // „Später senden“ (right click on „Senden“): above the field until sent, not in the
   // conversation; „Bearbeiten“ puts it back into the field.

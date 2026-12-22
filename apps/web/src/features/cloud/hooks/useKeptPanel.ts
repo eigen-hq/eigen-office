@@ -6,6 +6,7 @@ import {
   CLOUD_FILE_PARAM,
   CLOUD_PROFILE_PARAM,
   CLOUD_TODO_PARAM,
+  SIDE_PANEL_PARAMS,
   routes,
 } from '@/lib/routes';
 
@@ -22,6 +23,7 @@ const PANELS = [
  * Where a way leads with the panel open beside the page taken along: from one Cloud page to
  * another, the panel stays until ✕ or Esc closes it. Untouched (`null`): a way within the same
  * page (the panel's own close is one), out of Cloud, relative, or one that names a panel itself.
+ * A thread stays with its conversation.
  */
 function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string) {
   const target = typeof to === 'string' ? parsePath(to) : to;
@@ -31,7 +33,7 @@ function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string
   if (target.pathname === from.pathname) return null;
   const now = new URLSearchParams(from.search);
   const next = new URLSearchParams(target.search);
-  if (PANELS.some(([key]) => next.has(key))) return null;
+  if (SIDE_PANEL_PARAMS.some((key) => next.has(key))) return null;
   const open = PANELS.find(([key]) => now.has(key));
   if (!open) return null;
   // A file's details are not kept on the file's own page (a page, a diagram opened from them).

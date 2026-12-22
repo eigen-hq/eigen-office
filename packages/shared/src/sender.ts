@@ -204,6 +204,17 @@ export interface SenderMessage {
   forwarded?: boolean;
   /** „Anpinnen“: stands above the conversation for everyone in it – since when, by whom. */
   pinned?: SenderMessagePin;
+  /** „Im Thread antworten“: the message whose thread it stands in – beside the list, not in it. */
+  threadId?: string;
+  /** Its own thread: how many answered there, the latest when, who. */
+  thread?: SenderThreadSummary;
+}
+
+export interface SenderThreadSummary {
+  count: number;
+  lastAt: string;
+  /** Who answered, the first first. */
+  people: AccountAuthor[];
 }
 
 export interface SenderMessagePin {
@@ -221,6 +232,8 @@ export interface SenderMessageHit {
   /** The words around the match. */
   text: string;
   createdAt: string;
+  /** It stands in this message's thread. */
+  threadId?: string;
 }
 
 /** The message another answers, as quoted above it: who, and the start of its words. */
@@ -245,7 +258,22 @@ export interface SenderMessagePage {
   reads: Record<string, number>;
   /** The pinned ones, the latest pinned first – with the latest page alone, however old they are. */
   pins: SenderMessage[];
+  /** The conversation's last message, one in a thread too: having it open reads up to there. */
+  lastSeq: number;
+  /**
+   * Messages with answers in their thread the caller has not read, the latest first – with the
+   * latest page alone: the message itself may stand far up.
+   */
+  newThreads: SenderMessage[];
 }
+
+/** A message's thread: it, and what was answered there (the latest `MAX_SENDER_THREAD`). */
+export interface SenderThread {
+  channelId: string;
+  root: SenderMessage;
+  messages: SenderMessage[];
+}
+export const MAX_SENDER_THREAD = 500;
 
 /** What the live stream of a workspace's Sender says. */
 export type SenderEvent =
@@ -300,6 +328,8 @@ export const senderPostSchema = senderEditSchema.extend({
   attachments: attachmentIdsSchema,
   /** „Antworten“: a message of the same conversation. */
   replyTo: z.string().min(1).optional(),
+  /** „Im Thread antworten“: the message of the same conversation whose thread it goes to. */
+  threadId: z.string().min(1).optional(),
   /** ⌘↵: the workspace's AI answers it in the conversation (`services/chat-ai.ts`). */
   askAi: z.boolean().optional(),
 });

@@ -23,7 +23,7 @@ import {
 import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { ApiError, notFound } from '../http/errors';
+import { ApiError, badRequest, notFound } from '../http/errors';
 import { aiLimits } from '../http/ai-limits';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
@@ -36,6 +36,7 @@ import {
   deleteMessage,
   editMessage,
   forwardMessage,
+  getThread,
   leaveGroup,
   listMessages,
   openDirect,
@@ -193,11 +194,12 @@ export function senderRoutes(deps: AppDeps) {
         return c.json(await listMessages(deps, me(c).id, c.req.param('channelId'), before));
       })
       .post('/sender/channels/:channelId/messages', viewer, async (c) => {
-        const { text, attachments, replyTo, askAi } = await readJson(c, senderPostSchema);
+        const { text, attachments, replyTo, threadId, askAi } = await readJson(c, senderPostSchema);
         limitWrites(c, me(c).id);
         const channelId = c.req.param('channelId');
         // ⌘↵: refused before it goes (no AI set up, too many asks) – the words stay in the field.
         if (askAi) {
+          if (threadId) throw badRequest('In einem Thread antwortet die KI nicht.');
           assertWithinLimit(
             c,
             asks.hit(me(c).id),
@@ -213,6 +215,8 @@ export function senderRoutes(deps: AppDeps) {
           c.var.viewer,
           attachments,
           replyTo,
+          undefined,
+          threadId,
         );
         if (askAi)
           void askChatAi(deps, c.var.viewer, channelId, message).catch((error: unknown) =>
@@ -342,6 +346,10 @@ export function senderRoutes(deps: AppDeps) {
         limitWrites(c, me(c).id);
         return c.json(await reactToMessage(deps, me(c).id, c.req.param('messageId'), kind));
       })
+      /** A message's thread: it and what was answered there. */
+      .get('/sender/messages/:messageId/thread', viewer, async (c) =>
+        c.json(await getThread(deps, me(c).id, c.req.param('messageId'))),
+      )
       /** „Anpinnen“ / „Lösen“: above its conversation, for everyone there. */
       .put('/sender/messages/:messageId/pin', viewer, async (c) => {
         const { pinned } = await readJson(c, senderPinMessageSchema);

@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { useCloudSearch, useMembers, useOpenSenderDirect, useSenderMessageSearch } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { routes } from '@/lib/routes';
+import { CLOUD_THREAD_PARAM, routes } from '@/lib/routes';
 import {
   HIT,
   markupPlain,
@@ -397,8 +397,16 @@ export function SearchResults() {
                     variant="ghost"
                     {...{ [HIT]: '' }}
                     // The conversation opens with the words searched there.
+                    // One in a thread: that thread beside it, at the message.
                     onPress={() =>
-                      void navigate(sender.pathOf(channel), { state: { find: settled.trim() } })
+                      hit.threadId
+                        ? void navigate(
+                            `${sender.pathOf(channel)}?${CLOUD_THREAD_PARAM}=${encodeURIComponent(hit.threadId)}`,
+                            { state: { message: hit.messageId } },
+                          )
+                        : void navigate(sender.pathOf(channel), {
+                            state: { find: settled.trim() },
+                          })
                     }
                     size="lg"
                     className={rowClass}

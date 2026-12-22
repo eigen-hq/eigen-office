@@ -153,6 +153,11 @@ export const CLOUD_CALL_PARAM = 'anruf';
  * side panel beside the page (`ProfilePanel`) – their picture large, the details under it.
  */
 export const CLOUD_PROFILE_PARAM = 'profil';
+/**
+ * `?thread=<message>` beside a conversation: the thread under one of its messages
+ * (`ThreadPanel`) – with its conversation alone, not taken along to another page.
+ */
+export const CLOUD_THREAD_PARAM = 'thread';
 /** The panels beside a page that stand in the address, one at a time. */
 export const SIDE_PANEL_PARAMS = [
   CLOUD_TODO_PARAM,
@@ -160,6 +165,7 @@ export const SIDE_PANEL_PARAMS = [
   CLOUD_EVENT_PARAM,
   CLOUD_CALL_PARAM,
   CLOUD_PROFILE_PARAM,
+  CLOUD_THREAD_PARAM,
 ] as const;
 
 /** The current location as a `returnTo` value. */

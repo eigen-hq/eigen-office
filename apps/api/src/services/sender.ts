@@ -1,7 +1,22 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import {
   MAX_SENDER_GROUP,
   MAX_SENDER_MESSAGE,
+  MAX_SENDER_THREAD,
   SENDER_PAGE,
   channelName,
   mentionsAll,
@@ -13,6 +28,8 @@ import {
   newAgentTitle,
   type AccountAuthor,
   type SenderReplyQuote,
+  type SenderThread,
+  type SenderThreadSummary,
   type SenderMessageHit,
   type CallBrief,
   type SenderAgent,
@@ -727,6 +744,7 @@ export async function searchMessages(
               : null,
         text: `${from > 0 ? '…' : ''}${flat.slice(from, to).trim()}${to < flat.length ? '…' : ''}`,
         createdAt: row.createdAt.toISOString(),
+        ...(row.threadId && { threadId: row.threadId }),
       });
       if (hits.length >= SEARCH_HITS) break;
     }
@@ -928,6 +946,7 @@ function messageDto(
     deleted: Boolean(row.deletedAt),
     call: row.callId ? (calls.get(row.callId) ?? null) : null,
     ...(row.forwarded && !row.deletedAt && { forwarded: true }),
+    ...(row.threadId && { threadId: row.threadId }),
     ...(row.pinnedAt &&
       !row.deletedAt && {
         pinned: {
@@ -1004,7 +1023,44 @@ async function quotesOf(
   return result;
 }
 
-/** Messages as shown in the list: with their reactions and the message each answers. */
+/** The threads under these messages, by message: how many answers, the latest, who. */
+async function threadsOf(
+  db: Executor,
+  people: ReadonlyMap<string, AccountAuthor>,
+  messageIds: readonly string[],
+): Promise<Map<string, SenderThreadSummary>> {
+  const result = new Map<string, SenderThreadSummary>();
+  if (messageIds.length === 0) return result;
+  const rows = await db
+    .select({
+      threadId: senderMessages.threadId,
+      userId: senderMessages.userId,
+      count: sql<number>`count(*)::int`,
+      firstSeq: sql<number>`min(${senderMessages.seq})::int`,
+      lastAt: max(senderMessages.createdAt),
+    })
+    .from(senderMessages)
+    .where(and(inArray(senderMessages.threadId, [...messageIds]), isNull(senderMessages.deletedAt)))
+    .groupBy(senderMessages.threadId, senderMessages.userId)
+    .orderBy(sql`min(${senderMessages.seq})`);
+  for (const row of rows) {
+    if (!row.threadId || !row.lastAt) continue;
+    const lastAt = row.lastAt.toISOString();
+    const thread = result.get(row.threadId) ?? { count: 0, lastAt, people: [] };
+    const author = row.userId ? people.get(row.userId) : undefined;
+    result.set(row.threadId, {
+      count: thread.count + row.count,
+      lastAt: thread.lastAt > lastAt ? thread.lastAt : lastAt,
+      people: author ? [...thread.people, author] : thread.people,
+    });
+  }
+  return result;
+}
+
+/**
+ * Messages as shown in the list: with their reactions, the message each answers and the thread
+ * under it.
+ */
 async function fullDtos(
   db: Executor,
   people: ReadonlyMap<string, AccountAuthor>,
@@ -1012,18 +1068,17 @@ async function fullDtos(
   calls: ReadonlyMap<string, CallBrief>,
   rows: readonly SenderMessageRow[],
 ): Promise<SenderMessage[]> {
-  const [reactions, quotes] = await Promise.all([
-    reactionsOf(
-      db,
-      people,
-      rows.map((row) => row.id),
-    ),
+  const ids = rows.map((row) => row.id);
+  const [reactions, quotes, threads] = await Promise.all([
+    reactionsOf(db, people, ids),
     quotesOf(db, people, rows),
+    threadsOf(db, people, ids),
   ]);
   return rows.map((row) => ({
     ...messageDto(row, people, agents, calls),
     reactions: reactions.get(row.id) ?? [],
     replyTo: row.replyTo && !row.deletedAt ? (quotes.get(row.replyTo) ?? null) : null,
+    ...(threads.has(row.id) && { thread: threads.get(row.id) }),
   }));
 }
 
@@ -1058,12 +1113,20 @@ async function readsOf(db: Executor, row: SenderChannelRow, userId: string) {
 /** At most so many pinned messages stand above a conversation. */
 const MAX_PINS_SHOWN = 50;
 
-/** A page of a conversation's messages, the latest last (`before`: older than that seq). */
+/** At most so many messages with unread answers in their thread come with a conversation. */
+const MAX_NEW_THREADS = 10;
+
+/**
+ * A page of a conversation's messages, the latest last (`before`: older than that seq). What
+ * stands in threads is left out – for who reads all that was said (an agent, the AI), `threads`
+ * brings it in its place among the others, each with its `threadId`.
+ */
 export async function listMessages(
   deps: AppDeps,
   userId: string,
   channelId: string,
   before?: number,
+  { threads = false }: { threads?: boolean } = {},
 ): Promise<SenderMessagePage> {
   const { row, ctx, readSeq } = await seen(deps, userId, channelId);
   const rows = await deps.db
@@ -1072,6 +1135,7 @@ export async function listMessages(
     .where(
       and(
         eq(senderMessages.channelId, row.id),
+        threads ? undefined : isNull(senderMessages.threadId),
         before === undefined ? undefined : lt(senderMessages.seq, before),
       ),
     )
@@ -1095,7 +1159,6 @@ export async function listMessages(
           .limit(MAX_PINS_SHOWN)
       : [];
   const people = await peopleOf(deps.db, row.workspaceId);
-  const agents = await agentTitles(deps.db, [...page, ...pinned]);
   const calls = await callBriefs(
     deps,
     page.flatMap((each) => (each.callId ? [each.callId] : [])),
@@ -1110,19 +1173,85 @@ export async function listMessages(
       .where(and(eq(senderMessages.channelId, row.id), lt(senderMessages.createdAt, joined)));
     since = last?.seq ?? 0;
   }
+  const answered =
+    before === undefined && !threads ? await answeredSince(deps.db, row.id, userId, since) : [];
+  const agents = await agentTitles(deps.db, [...page, ...pinned, ...answered]);
   return {
     channel: await oneChannel(deps, ctx, userId, row),
     messages: await fullDtos(deps.db, people, agents, calls, page),
     pins: await fullDtos(deps.db, people, agents, new Map(), pinned),
+    newThreads: await fullDtos(deps.db, people, agents, new Map(), answered),
+    lastSeq: row.lastSeq,
     more,
     readSeq: since,
     reads: await readsOf(deps.db, row, userId),
   };
 }
 
+/** The messages of a conversation answered in their thread after `since` by someone else. */
+async function answeredSince(db: Executor, channelId: string, userId: string, since: number) {
+  const threads = await db
+    .select({ id: senderMessages.threadId, last: max(senderMessages.seq) })
+    .from(senderMessages)
+    .where(
+      and(
+        eq(senderMessages.channelId, channelId),
+        isNotNull(senderMessages.threadId),
+        gt(senderMessages.seq, since),
+        isNull(senderMessages.deletedAt),
+        or(isNull(senderMessages.userId), ne(senderMessages.userId, userId)),
+      ),
+    )
+    .groupBy(senderMessages.threadId)
+    .orderBy(desc(max(senderMessages.seq)))
+    .limit(MAX_NEW_THREADS);
+  const ids = threads.flatMap((each) => (each.id ? [each.id] : []));
+  if (ids.length === 0) return [];
+  const rows = await db.select().from(senderMessages).where(inArray(senderMessages.id, ids));
+  return ids.flatMap((id) => rows.find((each) => each.id === id) ?? []);
+}
+
+/** A message's thread – asked by the message itself, or by one that stands in it (a hit). */
+export async function getThread(
+  deps: AppDeps,
+  userId: string,
+  messageId: string,
+): Promise<SenderThread> {
+  const [asked] = await deps.db
+    .select()
+    .from(senderMessages)
+    .where(eq(senderMessages.id, messageId));
+  if (!asked) throw messageNotFound();
+  const { row } = await seen(deps, userId, asked.channelId);
+  const rootId = asked.threadId ?? asked.id;
+  const rows = await deps.db
+    .select()
+    .from(senderMessages)
+    .where(or(eq(senderMessages.id, rootId), eq(senderMessages.threadId, rootId)))
+    .orderBy(desc(senderMessages.seq))
+    .limit(MAX_SENDER_THREAD);
+  const root = asked.threadId
+    ? await deps.db
+        .select()
+        .from(senderMessages)
+        .where(eq(senderMessages.id, rootId))
+        .then((found) => found[0])
+    : asked;
+  if (!root) throw messageNotFound();
+  const people = await peopleOf(deps.db, row.workspaceId);
+  const [first, ...messages] = await fullDtos(
+    deps.db,
+    people,
+    await agentTitles(deps.db, [root, ...rows]),
+    new Map(),
+    [root, ...rows.filter((each) => each.id !== rootId).reverse()],
+  );
+  if (!first) throw messageNotFound();
+  return { channelId: row.id, root: first, messages };
+}
+
 // ── Writing ─────────────────────────────────────────────────────────────────
 
-/** Appends a message with the next seq; the conversation moves up in the side bar. */
 /** Who a message names: by „@Name“, and with „@alle“ everyone in the conversation but its writer. */
 async function mentionsHere(
   db: Executor,
@@ -1137,6 +1266,7 @@ async function mentionsHere(
   return [...named];
 }
 
+/** Appends a message with the next seq; the conversation moves up in the side bar. */
 async function append(
   deps: Deps,
   row: SenderChannelRow,
@@ -1151,6 +1281,8 @@ async function append(
   id: string = crypto.randomUUID(),
   /** Passed on from another conversation: with these files, copied already. Its names call no one. */
   forwarded: readonly Attachment[] | null = null,
+  /** The message whose thread it stands in. */
+  threadId: string | null = null,
 ): Promise<{ message: SenderMessageRow; people: Map<string, AccountAuthor> }> {
   const people = await peopleOf(deps.db, row.workspaceId);
   // The AI's words name no one: an „@alle“ it was talked into pings nobody.
@@ -1184,6 +1316,7 @@ async function append(
         mentions,
         callId,
         replyTo,
+        threadId,
         forwarded: forwarded !== null,
         createdAt: now,
       })
@@ -1318,6 +1451,34 @@ export async function checkPost(
   }
   return found;
 }
+
+/** That this message can have a thread: of this conversation, still there, no call, in none. */
+async function checkThread(db: Executor, row: SenderChannelRow, threadId: string) {
+  const [root] = await db
+    .select()
+    .from(senderMessages)
+    .where(and(eq(senderMessages.id, threadId), eq(senderMessages.channelId, row.id)));
+  if (!root || root.deletedAt) throw badRequest('Diese Nachricht gibt es nicht (mehr).');
+  if (root.threadId || root.callId) throw badRequest('Hier geht kein Thread.');
+}
+
+/** One in a thread came, changed or went: the message above it tells its answers anew. */
+async function announceThread(
+  deps: Deps,
+  row: SenderChannelRow,
+  message: Pick<SenderMessageRow, 'threadId'>,
+  people: ReadonlyMap<string, AccountAuthor>,
+) {
+  if (!message.threadId || !senderLive.open(row.workspaceId)) return;
+  const roots = await deps.db
+    .select()
+    .from(senderMessages)
+    .where(eq(senderMessages.id, message.threadId));
+  const agents = await agentTitles(deps.db, roots);
+  const [root] = await fullDtos(deps.db, people, agents, new Map(), roots);
+  if (root) await announce(deps, row, { type: 'changed', channelId: row.id, message: root });
+}
+
 /** Of these people, who muted the conversation. */
 async function mutedBy(db: Executor, channelId: string, userIds: readonly string[]) {
   const rows = await db
@@ -1381,9 +1542,12 @@ export async function postMessage(
   replyTo?: string,
   /** A planned one posts under its own id. */
   id?: string,
+  /** „Im Thread antworten“: into this message's thread – no agent named there is called. */
+  threadId?: string,
 ): Promise<SenderMessage> {
   if (!text.trim() && attachmentIds.length === 0) throw badRequest('Schreib etwas.');
   const { row, ctx } = await checkPost(deps, userId, channelId, replyTo);
+  if (threadId) await checkThread(deps.db, row, threadId);
   const { message, people } = await append(
     deps,
     row,
@@ -1394,16 +1558,19 @@ export async function postMessage(
     attachmentIds,
     replyTo ?? null,
     id,
+    null,
+    threadId ?? null,
   );
   const [dto] = await fullDtos(deps.db, people, new Map(), new Map(), [message]);
   if (!dto) throw messageNotFound();
+  await announceThread(deps, row, message, people);
   await announce(deps, row, { type: 'message', channelId: row.id, message: dto });
   void pushNew(deps, row, dto, message.mentions ?? []).catch((error: unknown) =>
     deps.log.warn(`Web Push for ${row.id}: ${String(error)}`),
   );
   // Its files in the conversation's „Dateien“ – in an area's chat in Cloud too.
   await keepSenderFiles(deps, row, message, userId, message.attachments ?? []);
-  if (viewer && viewer.author.id === userId)
+  if (viewer && viewer.author.id === userId && !threadId)
     void callAgents(deps, viewer, ctx, row, dto).catch((error: unknown) =>
       deps.log.warn(`Agent tagged in ${row.id}: ${String(error)}`),
     );
@@ -1542,7 +1709,7 @@ async function callAgents(
   if (called.length === 0) return;
   const [where, page] = await Promise.all([
     oneChannel(deps, ctx, viewer.author.id, row),
-    listMessages(deps, viewer.author.id, row.id),
+    listMessages(deps, viewer.author.id, row.id, undefined, { threads: true }),
   ]);
   const titles = new Map([...here, ...seen].map((agent) => [agent.id, agent.title]));
   for (const agentId of called) {
@@ -1645,7 +1812,7 @@ async function callAgent(
     .slice(-AGENT_SEES)
     .map(
       (each) =>
-        `[${each.createdAt}] ${each.ai ? 'KI des Workspace' : each.agent ? `${each.agent.title} (Agent)` : (each.author?.name ?? 'jemand, der nicht mehr da ist')}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
+        `[${each.createdAt}] ${each.ai ? 'KI des Workspace' : each.agent ? `${each.agent.title} (Agent)` : (each.author?.name ?? 'jemand, der nicht mehr da ist')}${each.threadId ? ' (im Thread)' : ''}: ${withFileNames(each.text.replace(/\s+/g, ' '), each.attachments ?? [])}`,
     );
   // The files on the message that called it: the agent looks at them too – the message's own,
   // no copies: a tag run keeps nothing in the agent's chat (what it says stands here), so a copy
@@ -1780,7 +1947,10 @@ export async function editAgentMessage(
     .where(eq(senderMessages.id, message.id))
     .returning();
   if (!updated) throw messageNotFound();
-  const dto = messageDto(updated, people, new Map([[agent.id, agent.title]]));
+  const [dto] = await fullDtos(deps.db, people, new Map([[agent.id, agent.title]]), new Map(), [
+    updated,
+  ]);
+  if (!dto) throw messageNotFound();
   await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
   return dto;
 }
@@ -1804,7 +1974,10 @@ export async function deleteAgentMessage(
     .where(eq(senderMessages.id, message.id))
     .returning();
   if (!updated) throw messageNotFound();
-  const dto = messageDto(updated, await peopleOf(deps.db, row.workspaceId), new Map());
+  const people = await peopleOf(deps.db, row.workspaceId);
+  const titles = new Map([[agent.id, agent.title]]);
+  const [dto] = await fullDtos(deps.db, people, titles, new Map(), [updated]);
+  if (!dto) throw messageNotFound();
   await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
   return dto;
 }
@@ -1963,6 +2136,7 @@ export async function pinMessage(
   pinned: boolean,
 ): Promise<SenderMessage> {
   const { message, row } = await messageToMark(deps, userId, messageId);
+  if (message.threadId) throw badRequest('In einem Thread lässt sich nichts anpinnen.');
   const [updated] =
     pinned === Boolean(message.pinnedAt)
       ? [message]
@@ -2040,7 +2214,10 @@ export async function deleteMessage(
   // Its files go with its words – also from the conversation's „Dateien“.
   await deps.db.delete(senderFiles).where(eq(senderFiles.messageId, message.id));
   await deleteAttachments(deps, message.attachments);
-  const dto = messageDto(updated, await peopleOf(deps.db, row.workspaceId), new Map());
+  const people = await peopleOf(deps.db, row.workspaceId);
+  const [dto] = await fullDtos(deps.db, people, new Map(), new Map(), [updated]);
+  if (!dto) throw messageNotFound();
+  await announceThread(deps, row, updated, people);
   await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
   return dto;
 }

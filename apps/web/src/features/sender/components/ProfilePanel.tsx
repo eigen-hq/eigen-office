@@ -8,6 +8,7 @@ import {
   CLOUD_EVENT_PARAM,
   CLOUD_FILE_PARAM,
   CLOUD_PROFILE_PARAM,
+  CLOUD_THREAD_PARAM,
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
@@ -32,6 +33,7 @@ function withProfile(search: string, profile: string | null): string {
   after.delete(CLOUD_TODO_PARAM);
   after.delete(CLOUD_EVENT_PARAM);
   after.delete(CLOUD_CALL_PARAM);
+  after.delete(CLOUD_THREAD_PARAM);
   return after.size ? `?${after}` : '';
 }
 

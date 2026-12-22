@@ -35,6 +35,7 @@ import {
   useDeleteSenderScheduled,
   useScheduleSenderMessage,
   useSendSenderScheduledNow,
+  useSeenSenderThread,
   useSenderScheduled,
 } from '@/lib/api';
 import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
@@ -43,14 +44,15 @@ import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
-import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
+import { ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { MessageList } from './components/MessageList';
-import { PinnedLines } from './components/PinnedLines';
+import { NewThreadLines, PinnedLines } from './components/PinnedLines';
+import { useShownThread } from './hooks/useShownThread';
 import { ReplyQuote } from './components/ReplyQuote';
 import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
@@ -233,6 +235,9 @@ export function Conversation({
   const deleteChannel = useDeleteSenderChannel(workspaceId);
   const leave = useLeaveSenderGroup(workspaceId);
   const read = useReadSenderChannel(workspaceId);
+  // „Im Thread antworten“: the message's thread beside the page (`ThreadPanel`).
+  const thread = useShownThread();
+  const seenThread = useSeenSenderThread(workspaceId);
   const [editing, setEditing] = useState<string | null>(null);
   // „Antworten“: the message answered, quoted above the field – of this conversation only.
   const [replyingTo, setReplyingTo] = useState<SenderMessage | null>(null);
@@ -314,7 +319,8 @@ export function Conversation({
   }, [channelId, setOpenChannel]);
 
   // What stands on screen is read – now, and whenever the tab comes back.
-  const lastSeq = [...messages].reverse().find((each) => !isPending(each))?.seq ?? 0;
+  // Its threads too (`lastSeq`): what is new in them is said above the messages.
+  const lastSeq = page?.lastSeq ?? 0;
   useEffect(() => {
     const mark = () => {
       if (document.visibilityState === 'visible' && lastSeq > 0) read(channelId, lastSeq);
@@ -601,6 +607,11 @@ export function Conversation({
                   channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
                 }
               />
+              <NewThreadLines
+                threads={page?.newThreads ?? []}
+                onShow={(message) => thread.open(message.id)}
+                onSeen={(message) => seenThread(channelId, message.id)}
+              />
               <div className="flex min-h-0 flex-1 flex-col">
                 <MessageList
                   show={missing ? null : goingTo}
@@ -637,6 +648,7 @@ export function Conversation({
                   }}
                   onDiscard={(message) => discard(message.id)}
                   onReply={channel.canWrite ? reply : undefined}
+                  onThread={(message) => thread.open(message.id)}
                   onForward={(message, text) => setForwarding({ message, text })}
                   onPin={
                     channel.canWrite

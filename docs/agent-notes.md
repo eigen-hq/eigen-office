@@ -1895,8 +1895,15 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`PUT /sender/messages/:id/pin`, `sender_messages.pinned_at/by`, 0225; not `/sender/pins`, which
   pins conversations in the side bar): for everyone there, by whoever may write, agent chats too;
   `PinnedLines` over the messages, all of them with the latest page (`SenderMessagePage.pins`),
-  a click loads the older pages up to it. Not there yet: threads, polls, GIFs (need an outside
-  API – the user: later).
+  a click loads the older pages up to it. „Im Thread antworten“ (`threadId` on posting,
+  `sender_messages.thread_id`, 0226; `GET /sender/messages/:id/thread`): one level, same `seq` row as
+  all others, so unread counts and news see them; the list leaves them out (`listMessages`), what
+  reads all that was said (the chat's AI, agents, MCP) asks with `threads: true`. Beside the chat
+  (`ThreadPanel`, `?thread=`); `SenderMessagePage.newThreads` says above the chat where one has
+  unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
+  as „Nachricht gelöscht“. Not in threads: agents called with @, the AI (⌘↵), „Später senden“, pins,
+  quotes; no threads in agent chats and mails; drafts there stay in the browser. Not there yet:
+  polls, GIFs (need an outside API – the user: later).
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the

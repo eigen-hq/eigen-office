@@ -1,0 +1,190 @@
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
+import type { Attachment, SenderMessage, SenderThread } from '@slider/shared';
+import {
+  isPending,
+  newPendingId,
+  useCloudAgents,
+  useDeleteSenderMessage,
+  useDiscardFailedSend,
+  useEditSenderMessage,
+  useFailedSends,
+  usePostSenderMessage,
+  useReactSenderMessage,
+  useSeenSenderThread,
+  useSenderThread,
+} from '@/lib/api';
+import { isTextTarget } from '@/lib/dom';
+import { overlayOpen } from '@/lib/overlays';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { PanelPresence } from '@/components/motion';
+import { SidePanel, SidePanelClose } from '@/components/side-panel';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
+import { useSender } from '../hooks/useSender';
+import { useShownThread } from '../hooks/useShownThread';
+import { Composer } from './Composer';
+import { ForwardDialog } from './ForwardDialog';
+import { MessageList } from './MessageList';
+
+/** The thread: its message, the answers under it, the field – as the conversation beside it. */
+function ThreadBody({ thread, onClose }: { thread: SenderThread; onClose: () => void }) {
+  const ui = useSender();
+  const { channelId, root } = thread;
+  const workspaceId = ui.workspace.id;
+  const channel = ui.channel(channelId);
+  const cloudAgents = useCloudAgents(workspaceId);
+  const post = usePostSenderMessage(workspaceId, channelId, ui.me);
+  const edit = useEditSenderMessage(workspaceId, channelId);
+  const remove = useDeleteSenderMessage(workspaceId, channelId);
+  const react = useReactSenderMessage(workspaceId, channelId, ui.me);
+  const discard = useDiscardFailedSend(workspaceId, channelId);
+  const failedOf = useFailedSends();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<SenderMessage | null>(null);
+  const [forwarding, setForwarding] = useState<{ message: SenderMessage; text: string } | null>(
+    null,
+  );
+  const composerRef = useRef<HTMLDivElement>(null);
+  const attach = useAttachments({
+    workspaceId,
+    keep: `sender:thread:${root.id}`,
+    onError: (text) => ui.notify(text, 'danger'),
+  });
+  // Come from a search's hit: at that message.
+  const found = (useLocation().state as { message?: string } | null)?.message;
+  const messages = useMemo(() => [root, ...thread.messages], [root, thread.messages]);
+  const { agentPath } = ui;
+  const named = useMemo(
+    () =>
+      (cloudAgents.data ?? []).map((agent) => ({ title: agent.title, to: agentPath(agent.id) })),
+    [cloudAgents.data, agentPath],
+  );
+  // Open, its answers are no news any more – those that come while it is, too.
+  const seen = useSeenSenderThread(workspaceId);
+  useEffect(() => seen(channelId, root.id), [seen, channelId, root.id, thread.messages.length]);
+
+  const canWrite = Boolean(channel?.canWrite) && !root.deleted;
+  const drop = useFileDrop(canWrite ? attach : undefined, () =>
+    composerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus(),
+  );
+  const fail = (error: Error) => ui.notify(error.message, 'danger');
+  const send = (text: string, attachments: Attachment[]) =>
+    post.mutate({ text, attachments, pendingId: newPendingId(), threadId: root.id });
+  const lastOwn = thread.messages.findLast(
+    (each) => !each.deleted && !isPending(each) && each.author?.id === ui.me.id,
+  );
+  return (
+    <div {...drop.props} className="relative flex min-h-0 flex-1 flex-col gap-3 p-4 pt-0">
+      {drop.over && <FileDropHint />}
+      <MessageList
+        conversationId={root.id}
+        threadOf={root.id}
+        focusId={found}
+        messages={messages}
+        aiName={ui.workspace.aiName}
+        // No „Neu“ line: what is new here is said in the conversation.
+        readSeq={Number.MAX_SAFE_INTEGER}
+        me={ui.me}
+        people={ui.home?.people ?? []}
+        agents={named}
+        editing={editing}
+        older={{ more: false, loading: false, load: () => {} }}
+        intro={null}
+        onEditing={setEditing}
+        onSave={(message, text) =>
+          edit.mutate({ id: message.id, text, before: message }, { onError: fail })
+        }
+        onDelete={setDeleting}
+        moderate={channel?.canManage}
+        onReact={
+          canWrite
+            ? (message, kind) => react.mutate({ before: message, kind }, { onError: fail })
+            : undefined
+        }
+        failed={(message) => failedOf(message.id)?.reason}
+        onRetry={(message) => {
+          const again = failedOf(message.id);
+          if (again) post.mutate({ ...again, pendingId: message.id });
+        }}
+        onDiscard={(message) => discard(message.id)}
+        onForward={(message, text) => setForwarding({ message, text })}
+      />
+      {canWrite && (
+        <div ref={composerRef} className="shrink-0">
+          <Composer
+            // Kept in this browser: „Entwürfe“ lists conversations.
+            conversationId={`thread:${root.id}`}
+            label="Im Thread antworten"
+            placeholder="Im Thread antworten"
+            people={(ui.home?.people ?? []).filter((person) => person.id !== ui.me.id)}
+            onSend={send}
+            everyone
+            attach={attach}
+            onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
+            onEscape={onClose}
+          />
+        </div>
+      )}
+      {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
+      {deleting && (
+        <ConfirmDialog
+          title="Nachricht löschen?"
+          description="Sie verschwindet für alle in dieser Unterhaltung."
+          confirmLabel="Löschen"
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            remove.mutate(deleting, {
+              onSuccess: () => ui.notify('Nachricht gelöscht'),
+              onError: fail,
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * „Im Thread antworten“: the thread under a message in the side panel beside its conversation
+ * (`?thread=`), as a call or a profile. Esc or the caret closes it.
+ */
+export function ThreadPanel() {
+  const ui = useSender();
+  const { id, close } = useShownThread();
+  const thread = useSenderThread(ui.workspace.id, id);
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!id || event.key !== 'Escape' || event.defaultPrevented) return;
+    if (isTextTarget(event.target) || overlayOpen()) return;
+    event.preventDefault();
+    close();
+  });
+  useEffect(() => {
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  if (!id) return <PanelPresence />;
+  return (
+    <PanelPresence>
+      <SidePanel aria-label="Thread" onClose={close}>
+        <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-4 pl-2">
+          <SidePanelClose label="Thread schließen (Esc)" onPress={close} />
+          <h2 className="ml-auto min-w-0 truncate text-sm font-semibold text-foreground">Thread</h2>
+        </header>
+        {thread.data ? (
+          <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />
+        ) : thread.isError ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Thread nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>{thread.error.message}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
+      </SidePanel>
+    </PanelPresence>
+  );
+}

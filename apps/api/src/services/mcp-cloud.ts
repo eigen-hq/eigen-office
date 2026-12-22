@@ -1643,7 +1643,7 @@ async function writeFile(
  * message or video with what was said in it (`spokenWords`).
  */
 const messageLine = (each: SenderMessage, spoken: ReadonlyMap<string, string>) =>
-  `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
+  `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
 
 /**
  * Runs one of the person's own tools: Sender, mail, agents, settings – as the person, within the
@@ -1694,7 +1694,9 @@ async function runPerson(
     case 'read_conversation': {
       const input = PERSON_INPUTS.read_conversation.parse(raw);
       await conversationIn(input.conversation);
-      const page = await listMessages(deps, userId, input.conversation);
+      const page = await listMessages(deps, userId, input.conversation, undefined, {
+        threads: true,
+      });
       const shown = page.messages.filter((each) => !each.deleted);
       const spoken = await spokenOnMessages(deps, shown);
       return (

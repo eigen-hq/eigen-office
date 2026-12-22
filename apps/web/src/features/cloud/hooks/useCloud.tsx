@@ -47,6 +47,7 @@ import {
   CLOUD_EVENT_PARAM,
   CLOUD_FILE_PARAM,
   CLOUD_PROFILE_PARAM,
+  CLOUD_THREAD_PARAM,
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
@@ -435,6 +436,7 @@ export function CloudProvider({
           next.delete(CLOUD_EVENT_PARAM);
           next.delete(CLOUD_CALL_PARAM);
           next.delete(CLOUD_PROFILE_PARAM);
+          next.delete(CLOUD_THREAD_PARAM);
           return next;
         },
         { replace },

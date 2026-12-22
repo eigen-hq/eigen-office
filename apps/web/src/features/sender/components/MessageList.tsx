@@ -22,6 +22,7 @@ import {
 } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { isPending } from '@/lib/api';
+import { pluralize } from '@/lib/format';
 import { isModEnter } from '@/lib/keyboard';
 import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
@@ -48,13 +49,14 @@ import {
 } from '@/components/ui/input-group';
 import { InlineButton } from '@/components/ui/link';
 import { PopoverTrigger } from '@/components/ui/popover';
-import { UserAvatar } from '@/components/user-avatar';
+import { AvatarStack, UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
   ArrowBendUpRightIcon,
   ArrowUUpLeftIcon,
   CaretLineDownIcon,
+  ChatsIcon,
   CopyIcon,
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
@@ -369,6 +371,8 @@ export function MessageList({
   onDiscard,
   onReact,
   onReply,
+  onThread,
+  threadOf,
   onForward,
   onPin,
   readBy,
@@ -431,6 +435,10 @@ export function MessageList({
   onReact?: (message: SenderMessage, emoji: string | null) => void;
   /** „Antworten“: the message quoted above the field. */
   onReply?: (message: SenderMessage) => void;
+  /** „Im Thread antworten“ and „N Antworten“ under a message: its thread beside the page. */
+  onThread?: (message: SenderMessage) => void;
+  /** The list is this message's thread: it stands first, its answers under a line. */
+  threadOf?: string;
   /** „Weiterleiten“: its words as they read, into another conversation. */
   onForward?: (message: SenderMessage, text: string) => void;
   /** „Anpinnen“ / „Lösen“, for everyone in the conversation. */
@@ -572,12 +580,15 @@ export function MessageList({
 
   const rows: ReactNode[] = [];
   let previous: SenderMessage | undefined;
+  let before: string | undefined;
   for (const message of messages) {
-    // Deleted: gone, nothing left in its place (the user, 2026-12-21).
-    if (message.deleted) continue;
+    // Deleted: gone, nothing left in its place (the user, 2026-12-21) – but where a thread hangs
+    // on it: there it says so, the answers stay within reach.
+    if (message.deleted && !message.thread) continue;
     if (searching && !chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query))
       continue;
-    const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+    const newDay = before === undefined || before !== dayKey(message.createdAt);
+    before = dayKey(message.createdAt);
     const isFirstNew = !searching && message === firstNew;
     const head =
       newDay ||
@@ -614,6 +625,15 @@ export function MessageList({
     const touchable = !message.deleted && settled && editing !== message.id;
     const canReact = touchable && reaction?.canReact ? reaction : undefined;
     const more: MenuAction[] = [
+      ...(reactable && onThread
+        ? [
+            {
+              label: 'Im Thread antworten',
+              icon: <ChatsIcon />,
+              onSelect: () => onThread(message),
+            },
+          ]
+        : []),
       ...(reactable && onForward
         ? [
             {
@@ -802,7 +822,9 @@ export function MessageList({
                 }
               />
             )}
-            {editing === message.id ? (
+            {message.deleted ? (
+              <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
+            ) : editing === message.id ? (
               <Editor
                 message={message}
                 onCancel={() => onEditing(null)}
@@ -848,6 +870,17 @@ export function MessageList({
             {below?.(message)}
           </div>
           {reaction && <ReactionChips state={reaction} />}
+          {message.thread && onThread && (
+            <Button
+              variant="outline"
+              size="sm"
+              title={`Letzte Antwort: ${stampOf(message.thread.lastAt)}`}
+              onPress={() => onThread(message)}
+            >
+              <AvatarStack authors={message.thread.people} max={3} />
+              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
+            </Button>
+          )}
           {readLine && message.id === lastOwn?.id && (
             <p className="max-w-full truncate text-xs text-muted-foreground" title={readLine.title}>
               {readLine.text}
@@ -869,9 +902,18 @@ export function MessageList({
           )}
           {!head && tools(false)}
         </MessageBox>
+        {threadOf === message.id && message.thread && (
+          <div className="flex items-center gap-3 pt-3">
+            <Badge variant="secondary">
+              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
+            </Badge>
+            <Separator className="flex-1" />
+          </div>
+        )}
       </Fragment>,
     );
-    previous = message;
+    // Under the line of a thread one starts anew: who wrote it, when.
+    previous = threadOf === message.id ? undefined : message;
   }
 
   return (

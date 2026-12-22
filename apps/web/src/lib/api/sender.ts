@@ -13,6 +13,7 @@ import {
   type SenderMessagePage,
   type SenderPin,
   type SenderScheduled,
+  type SenderThread,
   type SenderUpdateChannel,
   type MailThread,
   type MailThreadSummary,
@@ -29,6 +30,7 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { api, apiRequest } from '../api-client';
+import { CLOUD_THREAD_PARAM } from '../routes';
 import { cloudAgentKeys } from './cloud-agents';
 import { mailChanged, mailKeys } from './mail';
 import { todosChanged } from './todos';
@@ -52,6 +54,9 @@ export const senderKeys = {
   home: (workspaceId: string) => ['sender', workspaceId, 'home'] as const,
   messages: (workspaceId: string, channelId: string) =>
     ['sender', workspaceId, 'messages', channelId] as const,
+  /** The thread under a message, by that message. */
+  thread: (workspaceId: string, rootId: string) =>
+    ['sender', workspaceId, 'thread', rootId] as const,
   scheduled: (workspaceId: string, channelId: string) =>
     ['sender', workspaceId, 'scheduled', channelId] as const,
   covers: (workspaceId: string) => ['sender', workspaceId, 'people-covers'] as const,
@@ -156,7 +161,124 @@ function withPin(pins: SenderMessage[], message: SenderMessage): SenderMessage[]
   );
 }
 
-/** Puts a message into the open conversation – a new one at the end, a known one in its place. */
+/** A message's thread, beside its conversation. */
+export function useSenderThread(workspaceId: string, rootId: string | null) {
+  return useQuery({
+    queryKey: senderKeys.thread(workspaceId, rootId ?? ''),
+    queryFn: () => api.get<SenderThread>(`/sender/messages/${rootId}/thread`),
+    enabled: rootId !== null,
+    // The stream keeps it current, as the conversation.
+    staleTime: Infinity,
+  });
+}
+
+/** The thread is open: its answers are no news above the conversation any more. */
+export function useSeenSenderThread(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (channelId: string, rootId: string) =>
+      patchNewThreads(queryClient, workspaceId, channelId, (list) =>
+        list.some((each) => each.id === rootId) ? list.filter((each) => each.id !== rootId) : list,
+      ),
+    [queryClient, workspaceId],
+  );
+}
+
+function patchNewThreads(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  change: (list: SenderMessage[]) => SenderMessage[],
+) {
+  queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) => {
+    const first = data?.pages[0];
+    if (!data || !first) return data;
+    const newThreads = change(first.newThreads);
+    if (newThreads === first.newThreads) return data;
+    return { ...data, pages: [{ ...first, newThreads }, ...data.pages.slice(1)] };
+  });
+}
+
+/** Someone answered in a thread not open: said above the conversation, wherever its message is. */
+async function threadAnswered(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  rootId: string,
+) {
+  if (new URLSearchParams(window.location.search).get(CLOUD_THREAD_PARAM) === rootId) return;
+  const kept = queryClient.getQueryData<Pages>(senderKeys.messages(workspaceId, channelId));
+  if (!kept) return;
+  const root =
+    messagesOf(kept).find((each) => each.id === rootId) ??
+    (await queryClient
+      .fetchQuery({
+        queryKey: senderKeys.thread(workspaceId, rootId),
+        queryFn: () => api.get<SenderThread>(`/sender/messages/${rootId}/thread`),
+        staleTime: Infinity,
+      })
+      .then(
+        (thread) => thread.root,
+        () => null,
+      ));
+  if (root)
+    patchNewThreads(queryClient, workspaceId, channelId, (list) => [
+      root,
+      ...list.filter((each) => each.id !== rootId),
+    ]);
+}
+
+/** Into its thread, where that is kept: a new one at the end, a known one in its place. */
+function placeInThread(
+  queryClient: QueryClient,
+  workspaceId: string,
+  rootId: string,
+  message: SenderMessage,
+  replaces?: string,
+) {
+  queryClient.setQueryData<SenderThread>(senderKeys.thread(workspaceId, rootId), (thread) => {
+    if (!thread) return thread;
+    const known = (each: SenderMessage) => each.id === message.id || each.id === replaces;
+    return {
+      ...thread,
+      messages: thread.messages.some(known)
+        ? thread.messages.map((each) => (known(each) ? message : each))
+        : [...thread.messages, message],
+    };
+  });
+}
+
+/** Takes a message (a pending one, one there twice) out of the conversation and its threads. */
+function dropMessage(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  gone: (message: SenderMessage) => boolean,
+) {
+  queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            messages: page.messages.filter((each) => !gone(each)),
+          })),
+        }
+      : data,
+  );
+  queryClient.setQueriesData<SenderThread>(
+    { queryKey: ['sender', workspaceId, 'thread'] },
+    (thread) =>
+      thread?.messages.some(gone)
+        ? { ...thread, messages: thread.messages.filter((each) => !gone(each)) }
+        : thread,
+  );
+}
+
+/**
+ * Puts a message into the open conversation – a new one at the end, a known one in its place; one
+ * in a thread into that.
+ */
 function placeMessage(
   queryClient: QueryClient,
   workspaceId: string,
@@ -164,12 +286,28 @@ function placeMessage(
   message: SenderMessage,
   replaces?: string,
 ) {
+  const { threadId } = message;
+  if (threadId) placeInThread(queryClient, workspaceId, threadId, message, replaces);
+  else
+    queryClient.setQueryData<SenderThread>(
+      senderKeys.thread(workspaceId, message.id),
+      (thread) => thread && { ...thread, root: message },
+    );
   queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) => {
     if (!data) return data;
+    const lastSeq = (page: SenderMessagePage) =>
+      isPending(message) ? page.lastSeq : Math.max(page.lastSeq, message.seq);
+    if (threadId)
+      return {
+        ...data,
+        pages: data.pages.map((page, index) =>
+          index === 0 ? { ...page, lastSeq: lastSeq(page) } : page,
+        ),
+      };
     let found = false;
     const pages = data.pages.map((page, index) => ({
       ...page,
-      ...(index === 0 && { pins: withPin(page.pins, message) }),
+      ...(index === 0 && { pins: withPin(page.pins, message), lastSeq: lastSeq(page) }),
       messages: page.messages.map((each) => {
         if (each.id !== message.id && each.id !== replaces) return each;
         found = true;
@@ -207,6 +345,7 @@ interface FailedSend {
   replyTo?: SenderReplyQuote;
   /** Sent with ⌘↵: asked again, the AI is asked again. */
   askAi?: boolean;
+  threadId?: string;
 }
 const failedSends = new Map<string, FailedSend>();
 const failedListeners = new Set<() => void>();
@@ -238,6 +377,7 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
       attachments = [],
       replyTo,
       askAi,
+      threadId,
     }: {
       text: string;
       attachments?: Attachment[];
@@ -246,14 +386,17 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
       replyTo?: SenderReplyQuote;
       /** ⌘↵: the workspace's AI answers it in the conversation. */
       askAi?: boolean;
+      /** „Im Thread antworten“: under this message. */
+      threadId?: string;
     }) =>
       api.post<SenderMessage>(`/sender/channels/${channelId}/messages`, {
         text,
         attachments: attachments.map((one) => one.id),
         ...(replyTo ? { replyTo: replyTo.id } : {}),
         ...(askAi ? { askAi: true } : {}),
+        ...(threadId ? { threadId } : {}),
       }),
-    onMutate: ({ text, attachments, pendingId, replyTo }) => {
+    onMutate: ({ text, attachments, pendingId, replyTo, threadId }) => {
       // Sent again: on its way once more.
       setFailed(pendingId, null);
       placeMessage(queryClient, workspaceId, channelId, {
@@ -267,28 +410,24 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
         editedAt: null,
         deleted: false,
         replyTo: replyTo ?? null,
+        ...(threadId ? { threadId } : {}),
       });
     },
     onSuccess: (message, { pendingId }) => {
       // The stream may have brought it already: then the pending one simply goes.
-      queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                messages: page.messages.filter(
-                  (each) => each.id !== message.id || each.id === pendingId,
-                ),
-              })),
-            }
-          : data,
-      );
+      dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
       placeMessage(queryClient, workspaceId, channelId, message, pendingId);
       bumpChannel(queryClient, workspaceId, channelId, message.createdAt);
     },
-    onError: (error, { pendingId, text, attachments = [], replyTo, askAi }) =>
-      setFailed(pendingId, { reason: error.message, text, attachments, replyTo, askAi }),
+    onError: (error, { pendingId, text, attachments = [], replyTo, askAi, threadId }) =>
+      setFailed(pendingId, {
+        reason: error.message,
+        text,
+        attachments,
+        replyTo,
+        askAi,
+        threadId,
+      }),
   });
 }
 
@@ -406,17 +545,7 @@ export function useDiscardFailedSend(workspaceId: string, channelId: string) {
   const queryClient = useQueryClient();
   return (pendingId: string) => {
     setFailed(pendingId, null);
-    queryClient.setQueryData<Pages>(senderKeys.messages(workspaceId, channelId), (data) =>
-      data
-        ? {
-            ...data,
-            pages: data.pages.map((page) => ({
-              ...page,
-              messages: page.messages.filter((each) => each.id !== pendingId),
-            })),
-          }
-        : data,
-    );
+    dropMessage(queryClient, workspaceId, channelId, (each) => each.id === pendingId);
   };
 }
 
@@ -809,6 +938,20 @@ export function useRemoveFromSenderGroup(workspaceId: string, channelId: string)
   });
 }
 
+/** One's own message still on its way that this is, by its words: its `pending:` id. */
+function onItsWay(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  { threadId, text }: SenderMessage,
+): string | undefined {
+  const list = threadId
+    ? queryClient.getQueryData<SenderThread>(senderKeys.thread(workspaceId, threadId))?.messages
+    : messagesOf(queryClient.getQueryData<Pages>(senderKeys.messages(workspaceId, channelId)));
+  return list?.find((each) => isPending(each) && !failedSends.has(each.id) && each.text === text)
+    ?.id;
+}
+
 /**
  * The workspace's live stream while Sender is open: new and changed messages go into the
  * conversations kept, counts into the side bar; typing goes to `onTyping`.
@@ -842,10 +985,16 @@ export function useSenderLive(
     const onEvent = (event: SenderEvent) => {
       switch (event.type) {
         case 'message': {
-          const kept = queryClient.getQueryData<Pages>(
-            senderKeys.messages(workspaceId, event.channelId),
+          const self = me();
+          const mine = !event.message.agent && event.message.author?.id === self?.id;
+          // One's own, here before the answer to sending it: in the place of the one on its way.
+          placeMessage(
+            queryClient,
+            workspaceId,
+            event.channelId,
+            event.message,
+            mine ? onItsWay(queryClient, workspaceId, event.channelId, event.message) : undefined,
           );
-          if (kept) placeMessage(queryClient, workspaceId, event.channelId, event.message);
           // Who writes has read what stood there.
           if (event.message.author && !event.message.agent && !event.message.ai)
             placeRead(
@@ -856,8 +1005,8 @@ export function useSenderLive(
               event.message.seq,
             );
           const open = openChannel() === event.channelId && document.visibilityState === 'visible';
-          const self = me();
-          const mine = !event.message.agent && event.message.author?.id === self?.id;
+          if (event.message.threadId && !mine)
+            void threadAnswered(queryClient, workspaceId, event.channelId, event.message.threadId);
           // Passed on, its names call no one.
           const named =
             !!self && !event.message.forwarded && mentionsIn(event.message.text, [self]).length > 0;

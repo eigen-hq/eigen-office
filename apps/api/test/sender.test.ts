@@ -21,7 +21,9 @@ import type {
   SenderEvent,
   SenderHome,
   SenderMessage,
+  SenderMessageHit,
   SenderMessagePage,
+  SenderThread,
   SenderScheduled,
   SenderUnread,
   SenderDraft,
@@ -5456,6 +5458,62 @@ describe('Sender – the workspace’s messages', () => {
     expect(await pinsNow()).toEqual([]);
     expect((await pinMsg(pinSecond.id, true, ben.cookie)).status).toBe(404);
     expect([403, 404]).toContain((await pinMsg(reactMsg.id, true, vera.cookie)).status);
+
+    // „Im Thread antworten“: beside the list, counted under its message, news to the others until
+    // read; a thread has no thread, no agent called; its message deleted, the answers stay.
+    const inThread = (text: string, threadId: string, cookie?: string, askAi?: boolean) =>
+      send(
+        'POST',
+        `/sender/channels/${pushChat.id}/messages`,
+        { text, threadId, ...(askAi && { askAi }) },
+        cookie,
+      );
+    const threadRoot = await write(pushChat.id, 'Wo treffen wir uns?', anna.cookie);
+    await write(pushChat.id, 'Etwas anderes', anna.cookie);
+    await page(pushChat.id, ben.cookie);
+    const threadFirst = await ok<SenderMessage>(inThread('Am Tor', threadRoot.id, ben.cookie), 201);
+    expect(threadFirst.threadId).toBe(threadRoot.id);
+    const threadOwn = await ok<SenderMessage>(inThread('Gut', threadRoot.id, anna.cookie), 201);
+    const threadPage = await page(pushChat.id, ben.cookie);
+    expect(threadPage.messages.map((each) => each.id)).not.toContain(threadOwn.id);
+    expect(threadPage.messages.find((each) => each.id === threadRoot.id)?.thread).toMatchObject({
+      count: 2,
+      lastAt: threadOwn.createdAt,
+      people: [{ id: ben.user.id }, { id: anna.user.id }],
+    });
+    expect(threadPage.lastSeq).toBe(threadOwn.seq);
+    expect(threadPage.newThreads.map((each) => each.id)).toEqual([threadRoot.id]);
+    await send('POST', `/sender/channels/${pushChat.id}/read`, { seq: threadOwn.seq }, ben.cookie);
+    expect((await page(pushChat.id, ben.cookie)).newThreads).toEqual([]);
+    const threadOf = (id: string, cookie?: string) =>
+      send('GET', `/sender/messages/${id}/thread`, undefined, cookie);
+    // Asked by the message or by one in it: the same thread.
+    for (const id of [threadRoot.id, threadOwn.id]) {
+      const thread = await ok<SenderThread>(threadOf(id, ben.cookie));
+      expect(thread.root.id).toBe(threadRoot.id);
+      expect(thread.messages.map((each) => each.text)).toEqual(['Am Tor', 'Gut']);
+    }
+    expect([403, 404]).toContain((await threadOf(threadRoot.id, vera.cookie)).status);
+    expect((await inThread('Tiefer', threadOwn.id, ben.cookie)).status).toBe(400);
+    expect((await inThread('KI?', threadRoot.id, ben.cookie, true)).status).toBe(400);
+    expect((await pinMsg(threadOwn.id, true, ben.cookie)).status).toBe(400);
+    const threadHits = await ok<SenderMessageHit[]>(
+      send(
+        'GET',
+        `/workspaces/${ctx.workspaceId}/sender/search?q=${encodeURIComponent('Am Tor')}`,
+        undefined,
+        anna.cookie,
+      ),
+    );
+    expect(threadHits.find((hit) => hit.messageId === threadFirst.id)?.threadId).toBe(
+      threadRoot.id,
+    );
+    await ok(send('DELETE', `/sender/messages/${threadFirst.id}`, undefined, ben.cookie));
+    const threadGone = await ok<SenderMessage>(
+      send('DELETE', `/sender/messages/${threadRoot.id}`, undefined, anna.cookie),
+    );
+    expect(threadGone).toMatchObject({ deleted: true, thread: { count: 1 } });
+    expect((await inThread('Zu spät', threadRoot.id, ben.cookie)).status).toBe(400);
 
     // „Antworten“: the answered message quoted above (same conversation only); gone with it.
     const replyAnswer = await ok<SenderMessage>(
