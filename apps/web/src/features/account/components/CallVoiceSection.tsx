@@ -43,7 +43,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   else {
     rows = (
       <>
-        <SettingRow label="Stimme der Agenten">
+        <SettingRow label="Stimme der Agenten" wrap>
           <Button
             variant="ghost"
             isPending={sample.loading}

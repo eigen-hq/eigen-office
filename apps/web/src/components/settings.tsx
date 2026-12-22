@@ -143,7 +143,12 @@ export function SettingRow({
         wrap && 'max-sm:flex-wrap',
       )}
     >
-      <div className={cn('flex min-w-0 flex-1 flex-col', wrap && 'max-sm:basis-full')}>
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          wrap && 'max-sm:min-h-8 max-sm:basis-full max-sm:justify-center',
+        )}
+      >
         {controlId ? (
           <FieldLabel htmlFor={controlId} className="font-normal">
             {label}

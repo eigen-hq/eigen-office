@@ -38,7 +38,7 @@ export function AccountRows({
           <CloudLoginRows />
         ) : (
           <SettingRow label="Name, E-Mail und Passwort">
-            <SettingValue>In eurer Firmen-Anmeldung</SettingValue>
+            <SettingValue>Firmen-Anmeldung</SettingValue>
           </SettingRow>
         )}
         <ExportDataRow />

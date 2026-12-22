@@ -32,7 +32,7 @@ export function ContactFields({
     <SettingGroup
       id="kontakt"
       title="Kontakt"
-      note="Sehen die anderen in deinem Profil, den Geburtstag ohne Jahr."
+      note="Steht in deinem Profil, der Geburtstag ohne Jahr."
     >
       <SettingRow label="Telefon">
         <SettingTextField
