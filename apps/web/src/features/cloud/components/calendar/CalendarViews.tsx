@@ -575,7 +575,10 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
         const key = iso(day);
         return (
           // On a phone the day stands over its entries: beside them nothing is left for the title.
-          <section key={key} className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <section
+            key={key}
+            className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)]"
+          >
             <InlineButton
               onPress={() => onOpen('tag', key)}
               className={cn(

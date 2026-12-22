@@ -55,7 +55,10 @@ export function HeaderPopover({
   };
 
   return (
-    <div ref={wrapperRef} className={cn('relative min-w-0', before && 'flex items-center', className)}>
+    <div
+      ref={wrapperRef}
+      className={cn('relative min-w-0', before && 'flex items-center', className)}
+    >
       {before}
       {sideBarRow ? (
         <SidebarMenuButton
