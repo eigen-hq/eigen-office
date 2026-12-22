@@ -161,7 +161,7 @@ const fromChat: McpTool[] = Object.entries(NAMES).map(([name, inChat]) => {
   return {
     name,
     title: TITLES[name]!,
-    description: `Files (Cloud): ${tool.description ?? ''}`,
+    description: `Files (Workspace): ${tool.description ?? ''}`,
     inputSchema: {
       type: 'object',
       properties: { ...schema.properties, ...workspaceProperty },
@@ -188,7 +188,7 @@ const CLOUD_MCP_TOOLS: McpTool[] = [
   {
     name: 'write_file',
     title: TITLES.write_file!,
-    description: `Files (Cloud): writes a new text file (${writable}) with \`content\` as its whole text into a folder (folder), to the top of an area (area) or to the top of the person's own files (own: true) – say exactly one of the three. A name taken there gets a number. Returns its id and link. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables.`,
+    description: `Files (Workspace): writes a new text file (${writable}) with \`content\` as its whole text into a folder (folder), to the top of an area (area) or to the top of the person's own files (own: true) – say exactly one of the three. A name taken there gets a number. Returns its id and link. A Markdown file (.md) opens in the app „Workspace“ as a page – headings, lists, check lists, tables.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -223,7 +223,7 @@ const peopleProperty = {
 /** A page's title: its file's name without „.md“. */
 const PAGE_TITLE_CHARS = 120;
 /** How a page is written: Markdown, as Cloud shows it (`@slider/shared/page`). */
-const PAGE_MARKDOWN = `Markdown as Cloud's pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
+const PAGE_MARKDOWN = `Markdown as the pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
 /** As much of a document as one answer carries. */
 const DOCUMENT_CHARS = 100_000;
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
@@ -375,7 +375,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'list_areas',
     'List the areas',
-    'Files (Cloud): the areas („Bereiche“) the person sees – id, name, whether everyone in the workspace sees it or only its people, who its people are, how many files lie in it and what the person may do there.',
+    'Files (Workspace): the areas („Bereiche“) the person sees – id, name, whether everyone in the workspace sees it or only its people, who its people are, how many files lie in it and what the person may do there.',
     {},
     [],
     read,
@@ -383,7 +383,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'create_area',
     'Create an area',
-    'Files (Cloud): makes a new area, with the person as its first member – at the top (the side bar lists it under the workspace’s own area), or with `parent` an area under that one („Unterbereich“: its own people, colour and files). Open to everyone in the workspace, or with `people_only: true` seen only by its people (`members`, besides the person). Its name must be free. Returns its id: put things there with area, write its pages with create_page.',
+    'Files (Workspace): makes a new area, with the person as its first member – at the top (the side bar lists it under the workspace’s own area), or with `parent` an area under that one („Unterbereich“: its own people, colour and files). Open to everyone in the workspace, or with `people_only: true` seen only by its people (`members`, besides the person). Its name must be free. Returns its id: put things there with area, write its pages with create_page.',
     {
       name: { type: 'string', maxLength: 60 },
       people_only: { type: 'boolean' },
@@ -425,7 +425,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'update_area',
     'Rename an area, say who sees it',
-    'Files (Cloud): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it). For whoever made the area, or an admin.',
+    'Files (Workspace): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it). For whoever made the area, or an admin.',
     {
       area: { type: 'string', description: 'The area’s id.' },
       name: { type: 'string', maxLength: 60 },
@@ -437,7 +437,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'file_details',
     'Details of a file or folder',
-    'Files (Cloud): where a file or folder lies, who reaches it there, with whom it is shared besides, and a file’s versions (id, number, date, who) – the newest first.',
+    'Files (Workspace): where a file or folder lies, who reaches it there, with whom it is shared besides, and a file’s versions (id, number, date, who) – the newest first.',
     { item: { type: 'string', description: 'A file or folder id.' } },
     ['item'],
     read,
@@ -445,7 +445,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'share_file',
     'Share a file or folder with a person',
-    'Files (Cloud): shares a file or folder with one person of the workspace – `role` view (default) or edit; they find it under „Geteilt“. Sharing again changes the role. Only when the person asked for it.',
+    'Files (Workspace): shares a file or folder with one person of the workspace – `role` view (default) or edit; they find it under „Geteilt“. Sharing again changes the role. Only when the person asked for it.',
     {
       item: { type: 'string', description: 'A file or folder id.' },
       person: { type: 'string', description: 'Name, e-mail address or id.' },
@@ -456,7 +456,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'unshare_file',
     'Stop sharing with a person',
-    'Files (Cloud): ends a share with one person at once (file_details shows the shares). Links for people outside are the person’s own to end, in Cloud.',
+    'Files (Workspace): ends a share with one person at once (file_details shows the shares). Links for people outside are the person’s own to end, in the app „Workspace“.',
     {
       item: { type: 'string', description: 'A file or folder id.' },
       person: { type: 'string', description: 'Name, e-mail address or id.' },
@@ -467,7 +467,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'list_deleted',
     'List what was deleted',
-    'Files (Cloud): what lies in the „Papierkorb“ – id, name, when it went and how many days it stays.',
+    'Files (Workspace): what lies in the „Papierkorb“ – id, name, when it went and how many days it stays.',
     {},
     [],
     read,
@@ -475,14 +475,14 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'restore_files',
     'Bring deleted files back',
-    'Files (Cloud): brings files and folders back from the „Papierkorb“ to where they were – or, with that folder gone, to the top of its area.',
+    'Files (Workspace): brings files and folders back from the „Papierkorb“ to where they were – or, with that folder gone, to the top of its area.',
     { items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 200 } },
     ['items'],
   ),
   tool(
     'copy_files',
     'Copy files or folders',
-    'Files (Cloud): copies files and folders, as „Kopieren“ does – into a folder (`folder`), the top of an area (`area`) or of the person’s own files (`own: true`); a copy beside another of its name gets a free one.',
+    'Files (Workspace): copies files and folders, as „Kopieren“ does – into a folder (`folder`), the top of an area (`area`) or of the person’s own files (`own: true`); a copy beside another of its name gets a free one.',
     {
       items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 200 },
       folder: { type: 'string' },
@@ -494,21 +494,21 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'set_color',
     'Colour a folder',
-    'Files (Cloud): gives a folder or file a colour – an accent (red, yellow, green, cyan, blue, violet) or #rrggbb; null takes it off.',
+    'Files (Workspace): gives a folder or file a colour – an accent (red, yellow, green, cyan, blue, violet) or #rrggbb; null takes it off.',
     { item: { type: 'string' }, color: { type: ['string', 'null'] } },
     ['item', 'color'],
   ),
   tool(
     'pin_folder',
     'Pin a folder to the side bar',
-    'Files (Cloud): pins a folder to the person’s side bar under „Angeheftet“, or takes it off (`pinned: false`).',
+    'Files (Workspace): pins a folder to the person’s side bar under „Angeheftet“, or takes it off (`pinned: false`).',
     { item: { type: 'string' }, pinned: { type: 'boolean' } },
     ['item', 'pinned'],
   ),
   tool(
     'share_link',
     'Make a link for anyone',
-    'Files (Cloud): a link that opens a file or folder to anyone who has it, without signing in – viewing only; `expires` (YYYY-MM-DD) ends it, null never. Asking again changes when it ends. Only when the person asked for it.',
+    'Files (Workspace): a link that opens a file or folder to anyone who has it, without signing in – viewing only; `expires` (YYYY-MM-DD) ends it, null never. Asking again changes when it ends. Only when the person asked for it.',
     { item: { type: 'string' }, expires: { type: ['string', 'null'] } },
     ['item'],
     { destructiveHint: true, openWorldHint: true },
@@ -516,7 +516,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'end_link',
     'End the link for anyone',
-    'Files (Cloud): ends a file’s or folder’s link for anyone at once – who has it can no longer open it.',
+    'Files (Workspace): ends a file’s or folder’s link for anyone at once – who has it can no longer open it.',
     { item: { type: 'string' } },
     ['item'],
     { idempotentHint: true, openWorldHint: false },
@@ -524,7 +524,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'label_version',
     'Name a version',
-    'Files (Cloud): gives one of a file’s versions a name („Fassung für Kunde“), kept apart from the automatic ones; null takes it off.',
+    'Files (Workspace): gives one of a file’s versions a name („Fassung für Kunde“), kept apart from the automatic ones; null takes it off.',
     {
       item: { type: 'string', description: 'The file’s id.' },
       version: { type: 'string', description: 'The version’s id (file_details).' },
@@ -535,7 +535,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'delete_version',
     'Delete a version',
-    'Files (Cloud): deletes one earlier version of a file for good (never its newest).',
+    'Files (Workspace): deletes one earlier version of a file for good (never its newest).',
     {
       item: { type: 'string', description: 'The file’s id.' },
       version: { type: 'string', description: 'The version’s id (file_details).' },
@@ -546,7 +546,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'delete_area',
     'Delete an area',
-    'Files (Cloud): deletes an area with its files, for good – only one without areas under it, by whoever made it or an admin.',
+    'Files (Workspace): deletes an area with its files, for good – only one without areas under it, by whoever made it or an admin.',
     { area: { type: 'string', description: 'The area’s id.' } },
     ['area'],
     { destructiveHint: true, openWorldHint: false },
@@ -554,7 +554,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'restore_version',
     'Bring an earlier version back',
-    'Files (Cloud): makes an earlier version of a file its newest again (file_details lists a file’s versions). Nothing is overwritten: the one it replaces stays among the versions. Works for a page too.',
+    'Files (Workspace): makes an earlier version of a file its newest again (file_details lists a file’s versions). Nothing is overwritten: the one it replaces stays among the versions. Works for a page too.',
     {
       item: { type: 'string', description: 'The file’s id.' },
       version: { type: 'string', description: 'The version’s id.' },
@@ -809,7 +809,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'list_agents',
     'List the agents',
-    "Cloud's agents the person sees: their own and those shared with them – id, name, what it is about, whether it works right now, whose it is and where it is shared.",
+    'The agents the person sees: their own and those shared with them – id, name, what it is about, whether it works right now, whose it is and where it is shared.',
     {},
     [],
     read,

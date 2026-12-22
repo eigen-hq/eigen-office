@@ -83,7 +83,7 @@ function cloudHere(
   const link = (node: CloudNode) =>
     hereLink(node.kind === 'folder' ? 'folder' : 'file', node.id, node.name);
   const lines = [
-    `Cloud: ${path}${target?.parentId ? ` (${hereLink('folder', target.parentId, target.name)})` : ''}`,
+    `${APP_NAMES.cloud}: ${path}${target?.parentId ? ` (${hereLink('folder', target.parentId, target.name)})` : ''}`,
   ];
   if (nodes.length > 0) {
     const names = nodes.slice(0, HERE_ITEMS).map((node) => node.name);

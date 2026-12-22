@@ -536,7 +536,7 @@ async function referenceBlocks(
     return [
       {
         type: 'text',
-        text: `<datei name="${name}" art="Ordner in Cloud" cloud="${node.id}">\n${lines.join('\n') || '(leer)'}\n</datei>`,
+        text: `<datei name="${name}" art="Ordner im Workspace" cloud="${node.id}">\n${lines.join('\n') || '(leer)'}\n</datei>`,
       },
     ];
   }
@@ -549,7 +549,7 @@ async function referenceBlocks(
       return [
         {
           type: 'text',
-          text: `<datei name="${name}" art="Bild in Cloud" cloud="${node.id}"></datei>`,
+          text: `<datei name="${name}" art="Bild im Workspace" cloud="${node.id}"></datei>`,
         },
         picture,
       ];
