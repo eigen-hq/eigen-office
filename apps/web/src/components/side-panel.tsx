@@ -52,16 +52,16 @@ export function SidePanel({
       className={cn(
         'panel-glass fixed z-40 flex flex-col overflow-hidden text-foreground outline-none',
         side === 'left'
-          ? 'inset-y-2 left-2 w-3/4 rounded-2xl sm:max-w-sm'
+          ? 'inset-y-2 left-2 w-3/4 rounded-3xl sm:max-w-sm'
           : side === 'bottom'
-            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-2xl'
+            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-3xl'
             : cn(
                 // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl',
+                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl',
                 // Tablet and up: flush with the window's right edge and its whole height, round only
                 // at the left (the user, 2026-12-22); as wide as the page's head gives way
                 // (`mr-panel`). Its first row 8px down, level with the page's.
-                'md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-panel md:rounded-l-2xl md:rounded-r-none md:pt-2',
+                'md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-panel md:rounded-l-3xl md:rounded-r-none md:pt-2',
               ),
         slide.className,
         className,
