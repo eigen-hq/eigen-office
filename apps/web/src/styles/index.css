@@ -6,6 +6,9 @@
 @custom-variant bar-over (@media (max-width: 767px) and (pointer: coarse));
 @custom-variant bar-beside (@media not all and (max-width: 767px) and (pointer: coarse));
 
+/* The keyboard's ring, but for a button Esc gave the focus back to (`watchEscapeFocus`). */
+@custom-variant focus-visible (&:focus-visible:not([data-ring-off]));
+
 /*
  * shadcn's theme as it ships (shadcn.css) – nothing of ours on top (design-system.md). What stands
  * here is not look:

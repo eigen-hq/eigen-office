@@ -52,6 +52,37 @@ export function watchPointer(): void {
 }
 
 /**
+ * Esc closing something gives the focus back to the button that opened it, and as a key was pressed
+ * last the browser draws the keyboard's ring there – also when it was clicked open (the user,
+ * 2026-12-22: not wanted). Such a button is marked `data-ring-off` until the focus leaves it; the
+ * `focus-visible:` variant (index.css) skips it. One reached by keyboard before keeps its ring,
+ * fields show their focus always.
+ */
+export function watchEscapeFocus(): void {
+  let escaped = false;
+  const ringed = new WeakSet<Element>();
+  document.addEventListener('keydown', (event) => (escaped = event.key === 'Escape'), true);
+  document.addEventListener('pointerdown', () => (escaped = false), true);
+  document.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (!(target instanceof Element) || isTextTarget(target)) return;
+      if (escaped && !ringed.has(target)) target.setAttribute('data-ring-off', '');
+      else if (target.matches(':focus-visible')) ringed.add(target);
+      else ringed.delete(target);
+    },
+    true,
+  );
+  document.addEventListener(
+    'focusout',
+    ({ target }) => {
+      if (target instanceof Element) target.removeAttribute('data-ring-off');
+    },
+    true,
+  );
+}
+
+/**
  * Tab / ⇧Tab stepping round through a row of choices – the drawing tools, the editing tools, a
  * panel's parts: 1 or -1, else `null`. Only while nothing has the focus and once the pointer was
  * used – a focused control moves the focus on as usual, keyboard-only visitors start on the skip
