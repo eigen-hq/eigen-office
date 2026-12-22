@@ -131,6 +131,8 @@ jobs:
           path: |
             e2e/.report
             e2e/.results
+          # Both start with a dot: left out without this, and the traces with them.
+          include-hidden-files: true
           retention-days: 7
 
   # The production driver, migration idempotency, upserts and transaction rollback.
