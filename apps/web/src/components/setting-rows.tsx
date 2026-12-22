@@ -1,13 +1,17 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { searchFold } from '@slider/shared';
 import { Fold } from '@/components/motion';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   BellIcon,
   CaretRightIcon,
   ChartBarIcon,
   DotsSixIcon,
+  DownloadSimpleIcon,
+  EnvelopeSimpleIcon,
   FoldersIcon,
   GearSixIcon,
   InfoIcon,
@@ -16,8 +20,10 @@ import {
   PaletteIcon,
   PersonSimpleTaiChiIcon,
   PhoneIcon,
+  SignInIcon,
   SparkleIcon,
   UserGearIcon,
+  UserIcon,
   UsersFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
@@ -43,6 +49,12 @@ export const SETTING_ICONS = {
   dateien: FoldersIcon,
   mail: MailboxIcon,
   version: InfoIcon,
+  // „Konto & Anmeldung“
+  profil: UserIcon,
+  anmeldung: SignInIcon,
+  konten: EnvelopeSimpleIcon,
+  'ki-apps': SparkleIcon,
+  daten: DownloadSimpleIcon,
   // The workspace's
   nutzung: ChartBarIcon,
   allgemein: GearSixIcon,
@@ -128,7 +140,8 @@ export const SETTING_GROUPS = 'flex flex-col gap-1';
 /**
  * One setting, one row: its name and, at the row's end, what one picks or switches. Without the
  * room for both, the control stands in the next row. `hint` only where the name and the choices do
- * not say what follows from it. Searched, it shows where its name, its hint or its group's name match.
+ * not say what follows from it: behind an info button at the name (`SettingInfo`). Searched, it
+ * shows where its name, its hint or its group's name match.
  */
 export function SettingRow({
   label,
@@ -154,8 +167,12 @@ export function SettingRow({
   const group = use(SettingGroupContext);
   if (![words, hint ?? '', group].some((text) => searchFold(text).includes(search))) return null;
   return (
-    <div data-setting-row="" className="flex flex-col gap-1">
-      <Field orientation="horizontal" className="min-h-8 flex-wrap gap-x-4 gap-y-1">
+    <Field
+      data-setting-row=""
+      orientation="horizontal"
+      className="min-h-8 flex-wrap gap-x-4 gap-y-1"
+    >
+      <div className="flex min-w-0 flex-auto items-center gap-1">
         {controlId ? (
           <FieldLabel htmlFor={controlId} className="min-h-8 items-center">
             {label}
@@ -165,10 +182,10 @@ export function SettingRow({
             {label}
           </FieldTitle>
         )}
-        {children}
-      </Field>
-      {hint && <SettingHint id={hintId}>{hint}</SettingHint>}
-    </div>
+        {hint && <SettingInfo id={hintId}>{hint}</SettingInfo>}
+      </div>
+      {children}
+    </Field>
   );
 }
 
@@ -177,11 +194,31 @@ export function SettingValue({ children }: { children: ReactNode }) {
   return <span className="min-w-0 text-sm text-muted-foreground tabular-nums">{children}</span>;
 }
 
-/** A row of words under a setting (`hint`) or a group's title. */
-export function SettingHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+/**
+ * What a setting's name does not say, in the tooltip of an info button beside it (the user,
+ * 2026-12-22) – no row of words under it. A finger has no hover: a tap opens and closes it.
+ */
+function SettingInfo({ id, children }: { id?: string | undefined; children: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <FieldDescription id={id} className="flex min-h-8 items-center">
-      {children}
-    </FieldDescription>
+    <TooltipTrigger isOpen={open} onOpenChange={setOpen} shouldCloseOnPress={false}>
+      <Button
+        id={id}
+        variant="ghost"
+        size="icon-xs"
+        aria-label={children}
+        onPress={(event) => {
+          if (event.pointerType === 'touch') setOpen(!open);
+        }}
+      >
+        <InfoIcon />
+      </Button>
+      <Tooltip>{children}</Tooltip>
+    </TooltipTrigger>
   );
+}
+
+/** A row of words under a group's title. */
+export function SettingHint({ children }: { children: ReactNode }) {
+  return <FieldDescription className="flex min-h-8 items-center">{children}</FieldDescription>;
 }
