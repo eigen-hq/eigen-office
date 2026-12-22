@@ -1,5 +1,4 @@
 import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from 'react';
-import { readPageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
 
@@ -43,11 +42,10 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * PAGE_WIDTH wide inside (same line breaks everywhere, ink stays on its words) and is drawn scaled –
  * a transform, not `zoom` (iOS Safari wraps zoomed text anew). Its left margin lies out in the
  * room's own; a narrower room shrinks it, its right edge at the scroll box's. A wider room leaves
- * the rest free – the sheet in the middle of the window (`screen`, the default: the text stays put
- * as the side bar folds), in the middle of the room (`center`), or the text under the page's title
- * (`left`), as set in `/einstellungen` (`lib/preferences/page-align.ts`). The box
- * outside takes the scaled size, so the page under it flows as before; what lies over the page at
- * its own size (the drawing tools) stands outside the sheet.
+ * the rest free – the sheet in the middle of the window: the text stays put as the side bar folds
+ * (settled, no setting: the user, 2026-12-22); `PageAlignHere` puts it under the page's title. The
+ * box outside takes the scaled size, so the page under it flows as before; what lies over the page
+ * at its own size (the drawing tools) stands outside the sheet.
  *
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
@@ -55,10 +53,10 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
  */
 /**
- * Where the sheet stands whatever is set: beside a list of places (Gemeinschaft's column) on the
- * title's edge, as the list beside it (the user, 2026-12-21). `null`: as set.
+ * Beside a list of places (Gemeinschaft's column) the sheet stands on the title's edge, as the list
+ * beside it (`left`, the user, 2026-12-21). `null`: in the middle of the window.
  */
-export const PageAlignHere = createContext<PageAlign | null>(null);
+export const PageAlignHere = createContext<'left' | null>(null);
 
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const here = useContext(PageAlignHere);
@@ -78,7 +76,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
-    const align = here ?? readPageAlign();
     /** Across only (scale, width, place): writes no size the observer watches, so it
      *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
      *  read before anything is written: no layout forced in between. */
@@ -101,18 +98,16 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       if (page.style.transform !== transform) page.style.transform = transform;
       drawn = PAGE_WIDTH * scale;
       box.style.width = `${drawn}px`;
-      // Its left edge from the room's (its margin out beside the title), as set: the middle of the
-      // window – never past the room's edges –, the middle of the room, or none.
+      // Its left edge from the room's (its margin out beside the title): the middle of the window,
+      // never past the room's edges – or none.
       const free = Math.max(0, wide - drawn);
       const fromLeft =
-        align === 'screen'
-          ? Math.min(
+        here === 'left'
+          ? 0
+          : Math.min(
               free,
               Math.max(0, window.innerWidth / 2 - drawn / 2 - (at.left - PAGE_MARGIN * fitted)),
-            )
-          : align === 'center'
-            ? free / 2
-            : 0;
+            );
       box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
       return scale;
     };

@@ -14,7 +14,6 @@ import {
 } from '@/features/cloud';
 import { APP_NAMES } from '@/lib/apps';
 import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
-import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { ValueChoice } from '@/components/value-choice';
@@ -75,35 +74,6 @@ export function ViewDefaultChoice() {
       <ValueChoice
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
-        value={choice}
-        onChange={pick}
-      />
-    </SettingRow>
-  );
-}
-
-const PAGE_ALIGN_SEGMENTS = [
-  { value: 'screen', label: 'Fenstermitte' },
-  { value: 'center', label: 'Flächenmitte' },
-  { value: 'left', label: 'Linksbündig' },
-] as const satisfies readonly { value: PageAlign; label: string }[];
-
-/**
- * Where a page stands in a window wider than it (`usePageScale`), in this browser: in the middle of
- * the window (the text stays put as the side bar folds), in the middle of the room beside the side
- * bar, or left under its title. Never larger than its own size either way.
- */
-export function PageAlignChoice() {
-  const [choice, setChoice] = useState(readPageAlign);
-  const pick = (next: PageAlign) => {
-    setChoice(next);
-    storePageAlign(next);
-  };
-  return (
-    <SettingRow label="Seiten ausrichten">
-      <ValueChoice
-        label="Seiten ausrichten"
-        segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
         onChange={pick}
       />

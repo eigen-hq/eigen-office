@@ -19,7 +19,6 @@ import {
   AppsSection,
   ColorPicker,
   MotionChoice,
-  PageAlignChoice,
   SidebarChoice,
   ViewDefaultChoice,
 } from './PreferenceSections';
@@ -45,7 +44,6 @@ export function PreferenceRows() {
         <ThemeChoice />
         <SidebarChoice />
         <ViewDefaultChoice />
-        <PageAlignChoice />
         <MotionChoice />
       </SettingGroup>
       <CallVoiceSection onNotify={showToast} />
