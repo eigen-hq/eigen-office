@@ -802,7 +802,7 @@ export function CloudPage({
                 <div
                   aria-hidden
                   // Over the column beside the page too (an open note's, `--head-shift`), as the head.
-                  className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-xl"
+                  className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-2xl"
                 >
                   <CoverPicture cover={cover} />
                 </div>
