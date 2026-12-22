@@ -300,6 +300,13 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '78304a 8d3f5b f5c94f 74c6be 2f9894 1c686a 0b111a ee5f52 f7ecdf 130b0f',
     ),
   },
+  diaprojektor: {
+    seed: 53,
+    colors: pair(
+      'e8c79b f2dcb8 ffd35a 8cc7bd 4f8fa8 2f5f78 2a2430 e4553f fffaf0 fbf5ea',
+      '4a3222 5c402c f5c84f 7dbab0 5b9ab2 2c5a72 120d10 ea5f48 f8efdd 100c09',
+    ),
+  },
   jahresplan: {
     seed: 51,
     colors: pair(
@@ -1772,6 +1779,7 @@ export function drawArt({
     luftpost: [0.77, 158],
     flieger: [0.98, 142],
     telefon: [0.9, 140],
+    diaprojektor: [0.95, 150],
     jahresplan: [0.98, 146],
   };
   const path = (d: string) => new Path2D(d);
@@ -3352,6 +3360,90 @@ export function drawArt({
       p.arc(544, 26, r0, -0.35, 1.05);
       line(p, pale, 6, 0.95 - k * 0.2);
     }
+  };
+
+  posters.diaprojektor = () => {
+    // The library: a slide projector throws an „Aa“ on its screen, letters of other faces on their
+    // way there in the light – presentations and fonts, what the page holds.
+    under(-590, -330, 92);
+    under(250, 470, 98);
+    const [lens, sheet] = [-300, 196];
+    // The light, from the lens to the screen, dust in it.
+    const beam = path(`M${lens},-26 L${sheet},-104 L${sheet},72 L${lens},2 Z`);
+    const glow = ctx.createLinearGradient(lens, 0, sheet, 0);
+    glow.addColorStop(0, css(pale, 0.95));
+    glow.addColorStop(1, css(pale, 0.42));
+    ctx.fillStyle = glow;
+    ctx.fill(beam);
+    spray(beam, sun, [lens, -104, sheet, 72], (x) => step(sheet, lens, x) * 0.4, 0.6);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const letter = (
+      text: string,
+      face: string,
+      size: number,
+      x: number,
+      y: number,
+      c: C,
+      turn = 0,
+    ) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      ctx.font = `${face.replace('$', `${size}px`)}`;
+      ctx.fillStyle = css(c);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
+    letter('g', '700 $ Georgia, serif', 40, -236, -4, accent, -0.12);
+    letter('R', '800 $ "Avenir Next", sans-serif', 54, -166, 6, near, 0.1);
+    letter('&', 'italic 700 $ Baskerville, serif', 78, -84, 10, accent, -0.08);
+    letter('k', '700 $ "American Typewriter", serif', 88, 10, 14, near, 0.1);
+    letter('Q', '900 $ Didot, serif', 98, 112, 14, accent, -0.06);
+
+    // The screen on its stand: a slide on it.
+    line(path('M360,70 L360,92 M360,74 L300,100 M360,74 L420,100'), deep, 7);
+    const cloth = box(sheet, -108, 330, 184, 4);
+    fill(cloth, pale);
+    line(cloth, deep, 6);
+    fill(box(sheet - 12, -118, 354, 15, 7), deep);
+    const slide = box(sheet + 14, -92, 302, 152, 3);
+    fill(slide, far);
+    inside(slide, () => {
+      fill(oval(sheet + 262, -40, 74), sun);
+      fill(path(`M${sheet + 206},64 L${sheet + 274},-18 L${sheet + 342},64 Z`), near);
+    });
+    spray(slide, pale, [sheet, -92, 530, 60], (x) => step(sheet + 200, sheet, x) * 0.25, 0.5);
+    letter('Aa', '700 $ Georgia, serif', 132, sheet + 118, 30, deep);
+
+    // The projector: its drum full of slides, its body, its lens.
+    for (let k = 0; k < 13; k++) {
+      const x = -548 + k * 14;
+      fill(box(x, -88 - (k === 6 ? 14 : 0), 9, 40, 1.5), k === 6 ? accent : pale);
+    }
+    const drum = box(-566, -68, 206, 30, 7);
+    fill(drum, deep);
+    for (let k = 0; k < 15; k++) fill(box(-556 + k * 13, -61, 5, 16, 2), near);
+    fill(box(lens - 52, -30, 34, 36, 4), deep);
+    fill(box(lens - 24, -36, 26, 48, 5), near);
+    fill(box(lens - 3, -32, 6, 40, 3), sun);
+    const body = box(-590, -38, 252, 116, 16);
+    fill(body, mid);
+    spray(
+      body,
+      near,
+      [-590, -38, -338, 78],
+      (x, y) => step(0, 92, y + (x + 464) * 0.12) * 0.8,
+      0.6,
+    );
+    spray(body, [255, 255, 255], [-590, -38, -338, -24], (_, y) => step(-24, -38, y) * 0.7, 0.6);
+    for (let k = 0; k < 5; k++) fill(box(-566, -8 + k * 13, 62, 6, 3), deep, 0.8);
+    fill(oval(-420, 20, 25), pale);
+    fill(oval(-420, 20, 17), accent);
+    line(path('M-420,20 L-409,9'), pale, 5);
+    fill(oval(-466, 8, 6), sun);
+    fill(oval(-466, 30, 6), far);
+    for (const x of [-568, -384]) fill(box(x, 76, 26, 14, 4), deep);
   };
 
   posters.jahresplan = () => {

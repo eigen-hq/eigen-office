@@ -22,6 +22,8 @@ export const PAGE_COVERS = {
   notes: banner('zettel'),
   /** A shelf of ring binders. */
   files: banner('ordner'),
+  /** A slide projector, letters of many faces in its light, an „Aa“ on the screen. */
+  library: banner('diaprojektor'),
   /** A tree for each month – unless one picked another (`CALENDAR_COVERS`). */
   calendar: banner('jahreszeiten'),
   /** A letter with wings. */
