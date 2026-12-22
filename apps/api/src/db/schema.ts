@@ -346,62 +346,6 @@ export const sessions = pgTable(
 );
 
 /**
- * Unused, as `app_connections` and `app_codes` below: AI apps come through the platform's MCP
- * gateway (2026-12-22), Office signs none in and makes no tokens.
- * AI apps that registered themselves to sign in over OAuth (RFC 7591 – Claude, ChatGPT …): a
- * public client (PKCE, no secret) with the addresses it may be sent back to. Its name is what it
- * calls itself – shown to the person it asks, beside where it goes back to.
- */
-export const appClients = pgTable('app_clients', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  redirectUris: jsonb('redirect_uris').$type<string[]>().notNull(),
-  createdAt: createdAt(),
-});
-
-/**
- * Unused. An AI app once let into an account over MCP: over OAuth (`client_id`, a
- * short-lived access token renewed with its refresh token) or a token made by its person (no
- * expiry, until removed). Only the tokens' SHA-256 is kept, like `sessions`. `workspace_id`:
- * only that workspace; `null`: all of the account's.
- */
-export const appConnections = pgTable(
-  'app_connections',
-  {
-    id: text('id').primaryKey(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind').$type<'oauth' | 'token'>().notNull(),
-    clientId: text('client_id'),
-    name: text('name').notNull(),
-    workspaceId: text('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }),
-    accessHash: text('access_hash').notNull().unique(),
-    /** `null`: a token made by hand, valid until removed. */
-    accessExpiresAt: timestamptz('access_expires_at'),
-    refreshHash: text('refresh_hash').unique(),
-    createdAt: createdAt(),
-    lastUsedAt: timestamptz('last_used_at'),
-  },
-  (t) => [index('app_connections_user_idx').on(t.userId)],
-);
-
-/** Unused. An OAuth code handed back to an app, swapped for its tokens once, within minutes. */
-export const appCodes = pgTable('app_codes', {
-  codeHash: text('code_hash').primaryKey(),
-  clientId: text('client_id').notNull(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  workspaceId: text('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }),
-  redirectUri: text('redirect_uri').notNull(),
-  /** PKCE: SHA-256 of the app's verifier, base64url. */
-  codeChallenge: text('code_challenge').notNull(),
-  expiresAt: timestamptz('expires_at').notNull(),
-  createdAt: createdAt(),
-});
-
-/**
  * How an account signs in: `microsoft` (`<tid>:<oid>`), `google` (Google `sub`), `oidc` (`sub` of
  * the configured issuer), `nextcloud` (retired, deleted at start) or
  * `email` (the lower-case address, login link by mail – BER-168). One account may have several.

@@ -1597,6 +1597,13 @@
       "when": 1804420800000,
       "tag": "0227_workspace_emoji",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1804507200000,
+      "tag": "0228_drop_app_connections",
+      "breakpoints": true
     }
   ]
 }

@@ -570,8 +570,6 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   above) – the session cookie is never read there, `sameOriginWrites` skips it; no open CORS, no
   discovery (`/.well-known/*`). Off the platform (dev, desktop) every call is a 401;
   `mcp.test.ts` signs a token of its own.
-- The tables `app_connections`, `app_clients` and `app_codes` are left from Office's own sign-in
-  for apps; nothing reads or writes them.
 - The connector's icon: `serverInfo.icons` (`favicon.svg`, `icon-192.png`, absolute on
   `webOrigin`); `index.html` names the same icons. `/favicon.ico` (`scripts/logo-png.ts`) is for
   fetchers that only have the site.
