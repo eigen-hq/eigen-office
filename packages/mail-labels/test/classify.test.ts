@@ -206,6 +206,11 @@ describe('mail-labels', () => {
         headers: { 'List-Unsubscribe': '<x>' },
       }).label,
     ).toBeNull();
+    // A mail made to be slow (a long run of digits) is not.
+    const digits = '1'.repeat(1_000_000);
+    const started = performance.now();
+    createClassifier()({ from: 'a@b.de', subject: digits, text: digits });
+    expect(performance.now() - started).toBeLessThan(2000);
     // Every default rule has what a reader needs to change it.
     const ids = DEFAULT_RULES.map((rule) => rule.id);
     expect(new Set(ids).size).toBe(ids.length);

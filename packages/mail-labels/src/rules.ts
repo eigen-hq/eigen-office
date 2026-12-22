@@ -182,15 +182,18 @@ const NEWS_SENDER =
 const PROMOTION_SENDER = /^(marketing|offers?|angebote?|promo(tions?)?|deals?|sale|shop|store)$/;
 
 const PROMOTION_SUBJECT =
-  /(\d+\s?%|rabatt|gutschein|sale\b|black friday|cyber monday|angebot|deal|sparen|gratis|kostenlos testen|nur heute|last chance|letzte chance|discount|coupon|% off|free shipping|versandkostenfrei)/i;
+  /(\d\s?%|rabatt|gutschein|sale\b|black friday|cyber monday|angebot|deal|sparen|gratis|kostenlos testen|nur heute|last chance|letzte chance|discount|coupon|% off|free shipping|versandkostenfrei)/i;
 const NOTIFICATION_SUBJECT =
   /(passwort|password|anmeldung|sign[- ]?in|login|verif|bestätig|confirm|sicherheitscode|security code|verification code|einmalcode|ihre bestellung|your order|order confirmation|bestellbestätigung|versandt|shipped|sendung|delivery|lieferung|zahlung eingegangen|payment received|reset)/i;
 /** An issue of something one reads: numbered, a briefing, a look back at the week. */
 const NEWS_SUBJECT =
   /(ausgabe\s*(nr\.?\s*)?#?\d|issue\s*#?\d|#\d+\b|\bnr\.\s*\d|newsletter|briefing|digest|morgenlage|abendlage|wochenrückblick|wochenende|die woche|this week|weekly|daily|edition|lagebild|kolumne)/i;
-/** A text that sells: prices, carts, codes. */
+/**
+ * A text that sells: prices, carts, codes. A digit, never `\d+`: over a long run of digits that
+ * starts anew at each one – a mail of them would hold the server for minutes.
+ */
 const SELLING_TEXT =
-  /(jetzt (kaufen|bestellen|shoppen|sichern)|zum shop|in den warenkorb|warenkorb|gutscheincode|rabattcode|\d+[,.]\d{2}\s?€|€\s?\d+|shop now|buy now|add to cart|promo code|discount code)/i;
+  /(jetzt (kaufen|bestellen|shoppen|sichern)|zum shop|in den warenkorb|warenkorb|gutscheincode|rabattcode|\d[,.]\d{2}\s?€|€\s?\d|shop now|buy now|add to cart|promo code|discount code)/i;
 /** Links into articles: many of them make an issue of news. */
 const READ_ON =
   /(weiterlesen|mehr lesen|zum artikel|zum beitrag|read more|continue reading|read the full)/gi;
