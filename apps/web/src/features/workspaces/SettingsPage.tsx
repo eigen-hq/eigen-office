@@ -9,12 +9,12 @@ import { CloudUsage } from './components/CloudUsage';
 import { MembersSection } from './components/MembersSection';
 import { UsageSection } from './components/UsageSection';
 import { GeneralSection } from './components/WorkspaceSections';
-import { Part } from './components/SettingsPart';
+import { SETTING_GROUPS } from '@/components/setting-rows';
 import { WorkspaceMark } from './components/WorkspaceMark';
 import { useWorkspace } from './hooks/useWorkspace';
 import { showToast } from '@/lib/toast';
 import {
-  CloudIcon,
+  ChartBarIcon,
   FolderIcon,
   GearSixIcon,
   RobotIcon,
@@ -23,9 +23,9 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
-/** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
+/** The page's sections, in order, for the nav at the side – `id` and title are the groups' (`SettingGroup`). */
 const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Nutzung', icon: CloudIcon },
+  usage: { id: 'nutzung', title: 'Nutzung', icon: ChartBarIcon },
   general: { id: 'allgemein', title: 'Allgemein', icon: GearSixIcon },
   files: { id: 'dateien', title: 'Dateien', icon: FolderIcon },
   agents: { id: 'agenten', title: 'Agenten', icon: RobotIcon },
@@ -88,31 +88,16 @@ export function Component() {
       header="none"
       nav={shown.map((key) => SECTIONS[key])}
     >
-      {show('usage') && (
-        <Part section={SECTIONS.usage}>
-          <UsageSection workspace={workspace} />
-        </Part>
-      )}
-      <Part section={SECTIONS.general}>
+      <div className={SETTING_GROUPS}>
+        {show('usage') && <UsageSection workspace={workspace} />}
         <GeneralSection key={workspace.id} workspace={workspace} onNotify={showToast} />
-      </Part>
-      <Part section={SECTIONS.files}>
-        {/* Two cards of its own (files, areas): spaced like the page's sections. */}
-        <div className="flex flex-col gap-6">
-          <CloudUsage workspaceId={workspace.id} admin={workspace.role === 'admin'} />
-        </div>
-      </Part>
-      <Part section={SECTIONS.agents}>
+        <CloudUsage workspaceId={workspace.id} admin={workspace.role === 'admin'} />
         <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
-      </Part>
-      <Part section={SECTIONS.ai}>
         <AiSection workspace={workspace} onNotify={showToast} />
-      </Part>
-      {show('members') && (
-        <Part section={SECTIONS.members}>
+        {show('members') && (
           <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
-        </Part>
-      )}
+        )}
+      </div>
     </SettingsLayout>
   );
 }

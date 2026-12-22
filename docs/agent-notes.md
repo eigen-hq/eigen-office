@@ -1083,7 +1083,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
   two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards, no descriptions – a hint row
-  only where name and choices do not say what follows. The side bar's state is both apps' („Darstellung“).
+  only where name and choices do not say what follows. The workspace's settings (`features/workspaces/SettingsPage.tsx`)
+  are the same rows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).

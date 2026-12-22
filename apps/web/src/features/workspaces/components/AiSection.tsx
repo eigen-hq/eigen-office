@@ -7,24 +7,14 @@ import {
   type WorkspaceAi,
 } from '@slider/shared';
 import { useUpdateWorkspaceAi, useWorkspaceAi } from '@/lib/api';
-import { Empty } from '@/components/ui/empty';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from '@/components/ui/field';
+import { FieldError } from '@/components/ui/field';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/lib/toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
  * „KI“: what the workspace calls its AI and – where spoken words become text – whether an agent
@@ -36,47 +26,28 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
   const editable = workspace.role === 'admin';
 
   return (
-    <Card role="region" aria-label="KI" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          KI
-        </CardTitle>
-        <CardDescription>
-          {editable
-            ? 'So heißt die KI in Kommentaren, Chats und Anrufen.'
-            : 'So heißt die KI in Kommentaren, Chats und Anrufen. Nur Admins können das ändern.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        {ai.isError ? (
-          <FieldError>{ai.error.message}</FieldError>
-        ) : !ai.data ? (
-          <Empty aria-busy>
-            <Spinner />
-          </Empty>
-        ) : (
-          <FieldGroup>
-            <NameForm
-              workspaceId={workspace.id}
-              saved={ai.data}
-              editable={editable}
-              onNotify={onNotify}
-            />
-            {ai.data.hearsCalls && (
-              <>
-                <FieldSeparator />
-                <CallNotesToggle
-                  workspaceId={workspace.id}
-                  saved={ai.data.callNotes}
-                  editable={editable}
-                  onNotify={onNotify}
-                />
-              </>
-            )}
-          </FieldGroup>
-        )}
-      </CardContent>
-    </Card>
+    <SettingGroup id="ki" title="KI">
+      {ai.isError ? (
+        <FieldError className="px-2">{ai.error.message}</FieldError>
+      ) : (
+        <SettingRow label="Name der KI">
+          {ai.data &&
+            (editable ? (
+              <NameForm workspaceId={workspace.id} saved={ai.data} onNotify={onNotify} />
+            ) : (
+              <SettingValue>{ai.data.aiName}</SettingValue>
+            ))}
+        </SettingRow>
+      )}
+      {ai.data?.hearsCalls && (
+        <CallNotesToggle
+          workspaceId={workspace.id}
+          saved={ai.data.callNotes}
+          editable={editable}
+          onNotify={onNotify}
+        />
+      )}
+    </SettingGroup>
   );
 }
 
@@ -84,12 +55,10 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
 function NameForm({
   workspaceId,
   saved,
-  editable,
   onNotify,
 }: {
   workspaceId: string;
   saved: WorkspaceAi;
-  editable: boolean;
   onNotify: ShowToast;
 }) {
   const [name, setName] = useState(saved.aiName);
@@ -109,17 +78,19 @@ function NameForm({
         });
       }}
     >
-      <TextField value={name} onChange={setName} isReadOnly={!editable} isInvalid={!parsed.success}>
-        <Label>Name</Label>
+      <TextField
+        aria-label="Name der KI"
+        value={name}
+        onChange={setName}
+        isInvalid={!parsed.success}
+      >
         {/* The field and its button in one row (shadcn's input with a button). */}
         <div className="flex items-center gap-2">
           <Input maxLength={MAX_AI_NAME_LENGTH} placeholder={DEFAULT_AI_NAME} />
-          {editable && (
-            <Button type="submit" isDisabled={!changed} isPending={update.isPending}>
-              {update.isPending && <Spinner data-icon="inline-start" />}
-              Speichern
-            </Button>
-          )}
+          <Button type="submit" isDisabled={!changed} isPending={update.isPending}>
+            {update.isPending && <Spinner data-icon="inline-start" />}
+            Speichern
+          </Button>
         </div>
         <FieldError>{parsed.success ? null : parsed.error.issues[0]?.message}</FieldError>
       </TextField>
@@ -143,15 +114,12 @@ function CallNotesToggle({
   const [on, setOn] = useState(saved);
   const update = useUpdateWorkspaceAi(workspaceId);
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={switchId}>Notizen in Anrufen</FieldLabel>
-        <FieldDescription id={`${switchId}-description`}>
-          In jedem Anruf in einer Unterhaltung schreibt ein Agent mit und antwortet, wenn man ihn
-          anspricht. Danach stehen Notizen, Beschlüsse und Aufgaben beim Anruf. Alle im Anruf sehen
-          es an einem Zeichen; gilt ab dem nächsten Anruf.
-        </FieldDescription>
-      </FieldContent>
+    <SettingRow
+      label="Notizen in Anrufen"
+      controlId={switchId}
+      hint="Ein Agent schreibt in jedem Anruf mit – alle darin sehen es an einem Zeichen."
+      hintId={`${switchId}-hint`}
+    >
       <Switch
         id={switchId}
         isSelected={on}
@@ -168,8 +136,8 @@ function CallNotesToggle({
             },
           );
         }}
-        aria-describedby={`${switchId}-description`}
+        aria-describedby={`${switchId}-hint`}
       />
-    </Field>
+    </SettingRow>
   );
 }

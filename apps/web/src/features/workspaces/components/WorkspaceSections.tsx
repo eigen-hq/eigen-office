@@ -15,11 +15,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { CropIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 
 export function GeneralSection({
@@ -36,53 +34,45 @@ export function GeneralSection({
   const changed = parsed.success && parsed.data !== workspace.name;
 
   return (
-    <Card role="region" aria-label="Allgemein" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Allgemein
-        </CardTitle>
-        <CardDescription>
-          {editable
-            ? 'Name und Logo sehen alle Mitglieder.'
-            : 'Nur Admins können Name und Logo ändern.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <LogoRow workspace={workspace} editable={editable} onNotify={onNotify} />
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!changed) return;
-            rename.mutate(parsed.data, { onError: (error) => onNotify(error.message, 'danger') });
-          }}
-        >
-          <TextField
-            value={name}
-            isReadOnly={!editable}
-            onChange={setName}
-            isInvalid={!parsed.success}
+    <SettingGroup id="allgemein" title="Allgemein">
+      <SettingRow label="Logo">
+        <Logo workspace={workspace} editable={editable} onNotify={onNotify} />
+      </SettingRow>
+      <SettingRow label="Name">
+        {editable ? (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!changed) return;
+              rename.mutate(parsed.data, { onError: (error) => onNotify(error.message, 'danger') });
+            }}
           >
-            <Label>Name</Label>
-            {/* The field and its button in one row (shadcn's input with a button). */}
-            <div className="flex items-center gap-2">
-              <Input maxLength={80} />
-              {editable && (
+            <TextField
+              aria-label="Name des Workspace"
+              value={name}
+              onChange={setName}
+              isInvalid={!parsed.success}
+            >
+              {/* The field and its button in one row (shadcn's input with a button). */}
+              <div className="flex items-center gap-2">
+                <Input maxLength={80} />
                 <Button type="submit" isDisabled={!changed} isPending={rename.isPending}>
                   {rename.isPending && <Spinner data-icon="inline-start" />}
                   Speichern
                 </Button>
-              )}
-            </div>
-            <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
-          </TextField>
-        </form>
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="secondary">{ROLE_LABELS[workspace.role]}</Badge>
-          {ROLE_HINTS[workspace.role]}
-        </p>
-      </CardContent>
-    </Card>
+              </div>
+              <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
+            </TextField>
+          </form>
+        ) : (
+          <SettingValue>{workspace.name}</SettingValue>
+        )}
+      </SettingRow>
+      <SettingRow label="Deine Rolle" hint={ROLE_HINTS[workspace.role]}>
+        <SettingValue>{ROLE_LABELS[workspace.role]}</SettingValue>
+      </SettingRow>
+    </SettingGroup>
   );
 }
 
@@ -96,7 +86,7 @@ const LOGO_SIDE = 512;
  * (`CropPanel`) – „Zuschneiden“ cuts the one there again. Shown square in the header and the
  * switcher.
  */
-function LogoRow({
+function Logo({
   workspace,
   editable,
   onNotify,
@@ -143,98 +133,78 @@ function LogoRow({
     }
   };
 
+  const uploading = logo.isPending && logo.variables !== null;
+  const removing = logo.isPending && logo.variables === null;
+  const mark = <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="default" />;
+  if (!editable) return mark;
   return (
-    <div className="flex items-center gap-4">
-      <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />
-      {editable ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <FileTrigger
-              accept={WORKSPACE_LOGO_TYPES}
-              onFiles={([file]) => {
-                if (!file) return;
-                if (file.size > LOGO_PICK_MAX_BYTES)
-                  return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
-                void cut(file);
-              }}
-            >
-              <Button
-                ref={uploadRef}
-                variant="outline"
-                isPending={logo.isPending && logo.variables !== null}
-                size="lg"
-              >
-                {logo.isPending && logo.variables !== null ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <UploadSimpleIcon data-icon="inline-start" />
-                )}
-                {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
-              </Button>
-            </FileTrigger>
-            {workspace.logoUrl && (
-              <Button
-                variant="ghost"
-                isDisabled={logo.isPending}
-                onPress={() => {
-                  const url = workspace.logoUrl;
-                  if (!url) return;
-                  fetch(url)
-                    .then((response) => {
-                      if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
-                      return response.blob();
-                    })
-                    .then(cut, fail);
-                }}
-                size="lg"
-              >
-                <CropIcon data-icon="inline-start" />
-                Zuschneiden
-              </Button>
-            )}
-            {workspace.logoUrl && (
-              <Button
-                variant="ghost"
-                isPending={logo.isPending && logo.variables === null}
-                onPress={() => save(null)}
-                size="lg"
-              >
-                {logo.isPending && logo.variables === null && <Spinner data-icon="inline-start" />}
-                Entfernen
-              </Button>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            PNG, JPEG oder WebP. Den Ausschnitt wählst du danach.
-          </p>
-          {cutting && (
-            <CropPanel
-              title="Logo zuschneiden"
-              image={cutting}
-              returnFocusTo={uploadRef}
-              preview={(picture) => (
-                <>
-                  <WorkspaceMark name={workspace.name} size="lg">
-                    {picture}
-                  </WorkspaceMark>
-                  <WorkspaceMark name={workspace.name} size="default">
-                    {picture}
-                  </WorkspaceMark>
-                  <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-                    <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
-                    <span className="truncate">{workspace.name}</span>
-                  </span>
-                </>
-              )}
-              onApply={(crop) => void apply(cutting, crop)}
-              onClose={stopCutting}
-            />
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {mark}
+      <FileTrigger
+        accept={WORKSPACE_LOGO_TYPES}
+        onFiles={([file]) => {
+          if (!file) return;
+          if (file.size > LOGO_PICK_MAX_BYTES)
+            return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
+          void cut(file);
+        }}
+      >
+        <Button ref={uploadRef} variant="outline" isPending={uploading}>
+          {uploading ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <UploadSimpleIcon data-icon="inline-start" />
           )}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {workspace.logoUrl ? 'Logo des Workspace' : 'Noch kein Logo'}
-        </p>
+          {workspace.logoUrl ? 'Ersetzen' : 'Hochladen'}
+        </Button>
+      </FileTrigger>
+      {workspace.logoUrl && (
+        <Button
+          variant="ghost"
+          isDisabled={logo.isPending}
+          onPress={() => {
+            const url = workspace.logoUrl;
+            if (!url) return;
+            fetch(url)
+              .then((response) => {
+                if (!response.ok) throw new Error('Das Logo ließ sich nicht laden.');
+                return response.blob();
+              })
+              .then(cut, fail);
+          }}
+        >
+          <CropIcon data-icon="inline-start" />
+          Zuschneiden
+        </Button>
+      )}
+      {workspace.logoUrl && (
+        <Button variant="ghost" isPending={removing} onPress={() => save(null)}>
+          {removing && <Spinner data-icon="inline-start" />}
+          Entfernen
+        </Button>
+      )}
+      {cutting && (
+        <CropPanel
+          title="Logo zuschneiden"
+          image={cutting}
+          returnFocusTo={uploadRef}
+          preview={(picture) => (
+            <>
+              <WorkspaceMark name={workspace.name} size="lg">
+                {picture}
+              </WorkspaceMark>
+              <WorkspaceMark name={workspace.name} size="default">
+                {picture}
+              </WorkspaceMark>
+              <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+                <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
+                <span className="truncate">{workspace.name}</span>
+              </span>
+            </>
+          )}
+          onApply={(crop) => void apply(cutting, crop)}
+          onClose={stopCutting}
+        />
       )}
     </div>
   );

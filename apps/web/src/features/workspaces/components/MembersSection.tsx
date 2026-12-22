@@ -13,19 +13,7 @@ import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import { Empty } from '@/components/ui/empty';
-import { Spinner } from '@/components/ui/spinner';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-} from '@/components/ui/item';
+import { SettingGroup, SettingHint, SettingRow, SettingValue } from '@/components/setting-rows';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -44,25 +32,17 @@ export function MembersSection({
   const list = members.data ?? [];
 
   return (
-    <Card role="region" aria-label="Mitglieder" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Mitglieder
-        </CardTitle>
-        <CardDescription>
-          Wer in diesem Workspace mit Dateien, Bereichen und Chats arbeitet. Wer dazugehört und wer
-          Admin ist, legt eure Firmen-Anmeldung fest.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        {members.isPending ? (
-          <Empty aria-busy>
-            <Spinner />
-          </Empty>
-        ) : members.isLoadingError ? (
-          <FieldError>{members.error.message}</FieldError>
+    <>
+      <SettingGroup id="mitglieder" title="Mitglieder">
+        <div className="px-2">
+          <SettingHint>
+            Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest.
+          </SettingHint>
+        </div>
+        {members.isLoadingError ? (
+          <FieldError className="px-2">{members.error.message}</FieldError>
         ) : (
-          <ItemGroup>
+          <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
             {list.map((member) => (
               <MemberRow
                 key={member.userId}
@@ -72,19 +52,15 @@ export function MembersSection({
                 onNotify={onNotify}
               />
             ))}
-          </ItemGroup>
+          </div>
         )}
-
-        <dl className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-[auto_1fr]">
-          {WORKSPACE_ROLES.toReversed().map((role) => (
-            <div key={role} className="contents">
-              <dt className="font-medium text-muted-foreground">{ROLE_LABELS[role]}</dt>
-              <dd className="text-muted-foreground max-sm:mb-1">{ROLE_HINTS[role]}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+      </SettingGroup>
+      <SettingGroup id="rollen" title="Rollen">
+        {WORKSPACE_ROLES.toReversed().map((role) => (
+          <SettingRow key={role} label={ROLE_LABELS[role]} hint={ROLE_HINTS[role]} />
+        ))}
+      </SettingGroup>
+    </>
   );
 }
 
@@ -112,38 +88,37 @@ function MemberRow({
     if (role === member.role) return;
     updateRole.mutate(
       { userId: member.userId, role },
-      {
-        onSuccess: () => onNotify(`${member.name} ist jetzt ${ROLE_LABELS[role]}`),
-        onError: (error) => onNotify(error.message, 'danger'),
-      },
+      { onError: (error) => onNotify(error.message, 'danger') },
     );
   };
 
+  // At once, till the list has it – or the old one again where it was refused.
+  const shown = updateRole.isPending ? updateRole.variables.role : member.role;
+
   return (
-    <Item role="listitem" size="sm" className="flex-nowrap">
-      <ItemMedia>
-        <UserAvatar author={{ ...member, type: 'owner' }} size="default" />
-      </ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle className="max-w-full min-w-0">
-          <span className="truncate">
-            {member.name}
-            {self && <span className="font-normal text-muted-foreground"> (du)</span>}
-          </span>
-        </ItemTitle>
-        <ItemDescription className="line-clamp-none truncate">{member.email}</ItemDescription>
-      </ItemContent>
-      <ItemActions>
+    <div role="listitem">
+      <SettingRow
+        label={
+          <>
+            <UserAvatar author={{ ...member, type: 'owner' }} />
+            <span className="truncate">
+              {member.name}
+              {self && <span className="font-normal text-muted-foreground"> (du)</span>}
+            </span>
+            <span className="truncate font-normal text-muted-foreground max-sm:hidden">
+              {member.email}
+            </span>
+          </>
+        }
+      >
         {roles.length > 0 ? (
           <Select
             aria-label={`Rolle von ${member.name}`}
-            // Phones: as wide as the longest role, so the name keeps the room.
-            className="shrink-0 sm:w-32"
             isDisabled={updateRole.isPending}
-            value={member.role}
+            value={shown}
             onChange={(key) => pickRole(key as WorkspaceRole)}
           >
-            <SelectTrigger size="sm">
+            <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -157,11 +132,9 @@ function MemberRow({
             </SelectContent>
           </Select>
         ) : (
-          <span className="flex shrink-0 justify-end sm:w-32">
-            <Badge variant="secondary">{ROLE_LABELS[member.role]}</Badge>
-          </span>
+          <SettingValue>{ROLE_LABELS[member.role]}</SettingValue>
         )}
-      </ItemActions>
-    </Item>
+      </SettingRow>
+    </div>
   );
 }

@@ -156,9 +156,10 @@ export function useUpdateMemberRole(workspaceId: string) {
     mutationFn: ({ userId, role }: { userId: string; role: WorkspaceRole }) =>
       api.patch<WorkspaceMember>(`/workspaces/${workspaceId}/members/${userId}`, { role }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
       // The caller's own role may have changed.
       void reloadMe();
+      // Pending till the list has the new role: what is shown meanwhile does not jump back.
+      return queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
     },
   });
 }

@@ -61,17 +61,27 @@ export function SettingRow({
             {label}
           </FieldLabel>
         ) : (
-          <FieldTitle id={labelId} className="min-h-8">
+          <FieldTitle id={labelId} className="min-h-8 min-w-0">
             {label}
           </FieldTitle>
         )}
         {children}
       </Field>
-      {hint && (
-        <FieldDescription id={hintId} className="flex min-h-8 items-center">
-          {hint}
-        </FieldDescription>
-      )}
+      {hint && <SettingHint id={hintId}>{hint}</SettingHint>}
     </div>
+  );
+}
+
+/** What a row says instead of offering a choice: a number, a name one may not change. */
+export function SettingValue({ children }: { children: ReactNode }) {
+  return <span className="min-w-0 text-sm text-muted-foreground tabular-nums">{children}</span>;
+}
+
+/** A row of words under a setting (`hint`) or a group's title, there in a `px-2` as the rows have. */
+export function SettingHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+  return (
+    <FieldDescription id={id} className="flex min-h-8 items-center">
+      {children}
+    </FieldDescription>
   );
 }

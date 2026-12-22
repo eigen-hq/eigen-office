@@ -20,7 +20,7 @@ import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Switch } from '@/components/ui/switch';
-import { SettingGroup, SettingRow } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
 
@@ -229,9 +229,7 @@ export function AppsSection() {
                 onChange={(where) => pick(app, where)}
               />
             ) : (
-              <span className="text-sm text-muted-foreground">
-                In {APP_NAMES.cloud}, die App ist nicht installiert
-              </span>
+              <SettingValue>In {APP_NAMES.cloud}, die App ist nicht installiert</SettingValue>
             )}
           </SettingRow>,
         ];
