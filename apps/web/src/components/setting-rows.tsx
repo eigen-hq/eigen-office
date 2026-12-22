@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils';
 
 /*
  * „Einstellungen“ as rows (the user, 2026-12-22): on the row grid as every list – 32px, 4px apart,
- * no cards, no lines (design-system.md): a group's name and the room hold it together.
+ * no cards, no lines between them: a group's name on its line and the room hold it together.
  */
 
 /**
