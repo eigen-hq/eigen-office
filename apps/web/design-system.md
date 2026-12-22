@@ -29,6 +29,9 @@ and „Bewegung reduzieren“ are settled there:
   bar turning to the apps): only icon and text wipe, each inside its row, and the picked row's
   box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
   `WipePick`, `WipePart`.
+- **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an
+  empty place, unfolds; one after another wipes column by column, the rows standing – `ListSwitch`
+  (`at`: which list), `WipeRow` in each row, `useFrameWipe` in each column.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:

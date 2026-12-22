@@ -357,6 +357,51 @@ function Place({
         ? `Geteilt von ${data.sharedBy.name}`
         : null;
 
+  // Without any files to show: they load, could not, or nothing lies here.
+  const instead = pending ? (
+    <FileBrowserSkeleton view={view} />
+  ) : failed?.error ? (
+    <LoadFailed message={failed.error.message} onRetry={() => void failed.refetch()} />
+  ) : list !== 'ordner' && all.length === 0 ? (
+    <Empty
+      icon={FILE_LISTS.find((each) => each.value === list)?.icon ?? FolderIcon}
+      {...EMPTY_LIST[list]}
+    />
+  ) : all.length === 0 && (asColumns || under.length === 0) ? (
+    <Empty
+      icon={folder ? FolderOpenIcon : CloudIcon}
+      title="Noch nichts hier"
+      message={
+        target ? 'Zieh Dateien oder ganze Ordner hierher.' : 'Hier wurde noch nichts abgelegt.'
+      }
+      action={
+        target && (
+          <div className="flex gap-2">
+            <Button onPress={() => ui.pickAndUpload(target)} size="lg">
+              <UploadSimpleIcon data-icon="inline-start" />
+              Dateien hochladen
+            </Button>
+            <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
+              Neuer Ordner
+              <FolderIcon data-icon="inline-end" />
+            </Button>
+          </div>
+        )
+      }
+    />
+  ) : null;
+  const noHits =
+    needle && named.length === 0 && areasFound.length === 0 ? (
+      <Empty
+        icon={MagnifyingGlassIcon}
+        title={`Keine Treffer für „${query.trim()}“`}
+        message="Gesucht wird in den Namen von dem, was hier liegt."
+      />
+    ) : null;
+  // Back from the columns the rows just stand there: only the view changed (`ListSwitch`).
+  const [columned, setColumned] = useState(false);
+  if (asColumns && !columned) setColumned(true);
+
   return (
     <CloudPage
       // Columns take the room the window leaves and scroll in themselves, as Finder's.
@@ -454,65 +499,24 @@ function Place({
       {(selection) => (
         <>
           {asColumns && under.length > 0 && <AreasUnder areas={under} />}
-          {pending ? (
-            <FileBrowserSkeleton view={view} />
-          ) : failed?.error ? (
-            <LoadFailed message={failed.error.message} onRetry={() => void failed.refetch()} />
-          ) : list !== 'ordner' && all.length === 0 ? (
-            <Empty
-              icon={FILE_LISTS.find((each) => each.value === list)?.icon ?? FolderIcon}
-              {...EMPTY_LIST[list]}
-            />
-          ) : all.length === 0 && (asColumns || under.length === 0) ? (
-            <Empty
-              icon={folder ? FolderOpenIcon : CloudIcon}
-              title="Noch nichts hier"
-              message={
-                target
-                  ? 'Zieh Dateien oder ganze Ordner hierher.'
-                  : 'Hier wurde noch nichts abgelegt.'
-              }
-              action={
-                target && (
-                  <div className="flex gap-2">
-                    <Button onPress={() => ui.pickAndUpload(target)} size="lg">
-                      <UploadSimpleIcon data-icon="inline-start" />
-                      Dateien hochladen
-                    </Button>
-                    <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
-                      Neuer Ordner
-                      <FolderIcon data-icon="inline-end" />
-                    </Button>
-                  </div>
-                )
-              }
-            />
-          ) : needle && named.length === 0 && areasFound.length === 0 ? (
-            <Empty
-              icon={MagnifyingGlassIcon}
-              title={`Keine Treffer für „${query.trim()}“`}
-              message="Gesucht wird in den Namen von dem, was hier liegt."
-            />
-          ) : asColumns ? (
-            <ColumnBrowser
-              columns={columns}
-              trail={trail}
-              selection={selection}
-              into={target}
-              // The free first row goes over the areas when they stand above.
-              headRoom={under.length === 0}
-              onPick={(depth, node) =>
-                setTrail((now) => [
-                  ...now.slice(0, depth),
-                  ...(node.kind === 'folder' ? [node.id] : []),
-                ])
-              }
-            />
-          ) : ofKind.length === 0 && areasFound.length === 0 ? (
-            <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-              <FunnelIcon className="size-4 shrink-0" />
-              Hier liegt nichts von dieser Art.
-            </p>
+          {asColumns ? (
+            (instead ??
+            noHits ?? (
+              <ColumnBrowser
+                columns={columns}
+                trail={trail}
+                selection={selection}
+                into={target}
+                // The free first row goes over the areas when they stand above.
+                headRoom={under.length === 0}
+                onPick={(depth, node) =>
+                  setTrail((now) => [
+                    ...now.slice(0, depth),
+                    ...(node.kind === 'folder' ? [node.id] : []),
+                  ])
+                }
+              />
+            ))
           ) : (
             <FileBrowser
               nodes={visible}
@@ -530,6 +534,18 @@ function Place({
               heads={{ sort, turn, onSort: sortBy, search: columnSearch }}
               areas={areasShown}
               into={target}
+              turn={{
+                at: instead ? null : `${list}:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
+                loading: pending,
+                still: columned,
+                instead,
+                none: noHits ?? (
+                  <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+                    <FunnelIcon className="size-4 shrink-0" />
+                    Hier liegt nichts von dieser Art.
+                  </p>
+                ),
+              }}
             />
           )}
         </>

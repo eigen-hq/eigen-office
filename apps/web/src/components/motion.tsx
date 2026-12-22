@@ -42,6 +42,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   not, only sideways, never folding (`Wipe`); two lists in one place, only what is in their rows
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
+ * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
+ *   first one, or one after an empty place, unfolds (`ListSwitch`, `WipeRow`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
@@ -513,6 +515,127 @@ export function WipePart({ className, children }: { className?: string; children
     <div className={cn('shrink-0 overflow-x-clip', className)}>
       <div {...content}>{children}</div>
     </div>
+  );
+}
+
+/** So many rows of a list wipe at once – more than a window shows; what is below just changes. */
+const WIPING_AT_MOST = 60;
+
+/** Around what is in a list's row (inside the row: React Aria draws it apart), the `index`-th. */
+export function WipeRow({ index, children }: { index: number; children: ReactNode }) {
+  const state = use(WipeInFrames);
+  if (index < WIPING_AT_MOST) return children;
+  return state === 'out' ? null : <WipeInFrames value="rest">{children}</WipeInFrames>;
+}
+
+/** One list of a `ListSwitch`: wiping in, wiping out over the next one (then gone), or at rest. */
+function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }) {
+  const [present, remove] = usePresence();
+  const side = useRef<HTMLDivElement>(null);
+  const [was, setWas] = useState<{ present: boolean; state: WipeState }>({
+    present: true,
+    state: comes === 'wipe' ? 'in' : 'rest',
+  });
+  // Turned back to while it still went out: it comes in again.
+  if (was.present !== present) setWas({ present, state: present ? 'in' : 'out' });
+  const { state } = was;
+  // Nothing in it to wipe (a line saying there are no hits): gone before the next one is drawn.
+  useLayoutEffect(() => {
+    const box = side.current;
+    if (box) box.style.visibility = present || box.querySelector('[data-wipe]') ? '' : 'hidden';
+  }, [present]);
+  useEffect(() => {
+    if (state === 'rest') return;
+    let turned = false;
+    // A frame later: React Aria has drawn the rows by then. Nothing in it wipes: done at once.
+    const frame = requestAnimationFrame(() => {
+      const parts = side.current?.querySelectorAll('[data-wipe]') ?? [];
+      const runs = [...parts].flatMap((part) => part.getAnimations?.() ?? []);
+      void Promise.allSettled(runs.map((run) => run.finished)).then(() => {
+        if (turned) return;
+        if (state === 'out') remove?.();
+        else setWas((now) => ({ ...now, state: 'rest' }));
+      });
+    });
+    return () => {
+      turned = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [state, remove]);
+  return (
+    <div ref={side} inert={!present} className={cn(!present && 'absolute inset-x-0 top-0')}>
+      <WipeInFrames value={state}>
+        <Fold open appear={comes === 'unfold'}>
+          {children}
+        </Fold>
+      </WipeInFrames>
+    </div>
+  );
+}
+
+type ListComes = 'unfold' | 'wipe' | 'stand';
+
+/**
+ * Liste wechseln: a page's list as the page opens, or after a place with nothing in it, unfolds from
+ * the top (`Fold`); one place's list for another's wipes column by column – the rows stand, each part
+ * in them (`useFrameWipe`) goes out and comes in inside its own frame (the user, 2026-12-22: „nicht
+ * die ganze Zeile, sondern jede Spalte für sich“). `at` alone says it is another list: sorted,
+ * filtered, searched, it changes at once.
+ */
+export function ListSwitch({
+  at,
+  loading = false,
+  still = false,
+  head,
+  instead,
+  className,
+  children,
+}: {
+  /** Which list shows; `null`: none – it loads (`loading`), or the place is empty. */
+  at: string | null;
+  loading?: boolean;
+  /** Its first list just stands there: only the view changed. */
+  still?: boolean;
+  /** Over the rows, standing while one list goes and the next comes. */
+  head?: ReactNode;
+  /** What stands there without a list, once the last one is out. */
+  instead?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [was, setWas] = useState<{
+    at: string | null;
+    /** The list a next one wipes in for: kept while that loads, not past an empty place. */
+    last: string | null;
+    comes: ListComes;
+    leaving: boolean;
+  }>({ at, last: at, comes: still && at !== null ? 'stand' : 'unfold', leaving: false });
+  const last = at ?? (loading ? was.last : null);
+  if (was.at !== at || was.last !== last)
+    setWas({
+      at,
+      last,
+      comes: was.last === null ? 'unfold' : 'wipe',
+      leaving: at === null && (was.leaving || was.at !== null),
+    });
+  return (
+    <>
+      {(at !== null || was.leaving) && (
+        <div className={className}>
+          {head}
+          <div className="relative">
+            <AnimatePresence onExitComplete={() => setWas((now) => ({ ...now, leaving: false }))}>
+              {at !== null && (
+                <ListSide key={at} comes={was.comes}>
+                  {children}
+                </ListSide>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      )}
+      {at === null && !was.leaving && instead}
+    </>
   );
 }
 

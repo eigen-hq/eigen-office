@@ -19,6 +19,7 @@ import {
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
+import { ListSwitch, useFrameWipe, WipeRow } from '@/components/motion';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
@@ -115,6 +116,21 @@ interface BrowserProps {
   headRoom?: boolean;
   /** Where files dropped on the list between its items go (the open folder); unset, nowhere. */
   into?: CloudTarget | null | undefined;
+  /** On a page that shows one place's files after another's (`ListSwitch`). */
+  turn?: ListTurn | undefined;
+}
+
+/** Which place's files show, and what stands there without any. */
+interface ListTurn {
+  /** `null`: none – they load, or nothing lies there. */
+  at: string | null;
+  loading: boolean;
+  /** The first list just stands there (`ListSwitch`). */
+  still: boolean;
+  /** While they load, or nothing lies there. */
+  instead: ReactNode;
+  /** Something lies there, but nothing of what was filtered or searched for. */
+  none: ReactNode;
 }
 
 /** The rows' columns one can search in, by their head (`useColumnSearch`): empty, none. */
@@ -790,14 +806,62 @@ const ROW_GRID: Record<BrowserMode, string> = {
     'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
 };
 
+/**
+ * What stands in one column of a row: its list changing for another place's, it wipes inside that
+ * column (`ListSwitch`), the row standing still. `inner`: how what is in it is laid out.
+ */
+function Cell({
+  className,
+  inner = 'block',
+  title,
+  children,
+}: {
+  className?: string;
+  inner?: string;
+  title?: string | undefined;
+  children?: ReactNode;
+}) {
+  const { wiping, content } = useFrameWipe();
+  return (
+    <span className={cn(className, wiping && 'overflow-x-clip')} title={title}>
+      <span {...content} className={cn(inner, content.className)}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/** The first column: the mark and the name, each in a frame of its own (`Cell`). */
+function NameCell({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+  const { wiping } = useFrameWipe();
+  return (
+    // As wide as its name, never wider than its column – wiping, the name has all of it.
+    <div
+      className={cn(
+        'flex max-w-full min-w-0 items-center gap-3',
+        wiping ? 'w-full' : 'justify-self-start',
+      )}
+    >
+      <Cell className="shrink-0" inner={rowMarkClass}>
+        {mark}
+      </Cell>
+      <Cell className={cn('min-w-0', wiping && 'flex-1')} inner="flex min-w-0">
+        {children}
+      </Cell>
+    </div>
+  );
+}
+
 function FileRow({
   node,
+  index,
   mode,
   selection,
   note,
   aside,
 }: {
   node: CloudNode;
+  index: number;
   mode: BrowserMode;
   selection: CloudItems;
   note?: string | undefined;
@@ -820,48 +884,49 @@ function FileRow({
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
     >
-      {/* As wide as its name, never wider than its column. */}
-      <div className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
-        <span className={rowMarkClass}>
-          <RowIcon node={node} size={20} />
-        </span>
-        <NodeName node={node} className="text-sm text-foreground" />
-      </div>
-      {more && (
-        // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
-        // second row – one line or two, always there.
-        <span
-          className={cn(
-            'col-span-full row-start-2 flex min-w-0 items-start gap-2 self-start',
-            'pl-9',
-          )}
+      <WipeRow index={index}>
+        <NameCell mark={<RowIcon node={node} size={20} />}>
+          <NodeName node={node} className="text-sm text-foreground" />
+        </NameCell>
+        {more && (
+          // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
+          // second row – one line or two, always there.
+          <Cell
+            className="col-span-full row-start-2 min-w-0 self-start"
+            inner="flex min-w-0 items-start gap-2 pl-9"
+          >
+            {note && (
+              <span className="line-clamp-2 min-w-0 text-xs text-muted-foreground" title={note}>
+                {note}
+              </span>
+            )}
+            {aside && <span {...OWN_PRESSES}>{aside}</span>}
+          </Cell>
+        )}
+        <Cell inner="flex">
+          <Marks node={node} />
+        </Cell>
+        <Cell
+          className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
+          inner="block truncate"
+          title={formatDateTime(when)}
         >
-          {note && (
-            <span className="line-clamp-2 min-w-0 text-xs text-muted-foreground" title={note}>
-              {note}
-            </span>
-          )}
-          {aside && <span {...OWN_PRESSES}>{aside}</span>}
-        </span>
-      )}
-      <Marks node={node} />
-      <span
-        className="truncate text-sm text-muted-foreground @max-xl:hidden"
-        title={formatDateTime(when)}
-      >
-        {formatRelativeTime(when)}
-      </span>
-      <span className="min-w-0 @max-4xl:hidden">
-        {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
-      </span>
-      <span className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
-        {node.deleted
-          ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
-          : node.kind === 'folder' && node.sizeBytes === 0
-            ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
-            : formatFileSize(node.sizeBytes)}
-      </span>
-      <ItemControls node={node} row />
+          {formatRelativeTime(when)}
+        </Cell>
+        <Cell className="min-w-0 @max-4xl:hidden">
+          {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
+        </Cell>
+        <Cell className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
+          {node.deleted
+            ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
+            : node.kind === 'folder' && node.sizeBytes === 0
+              ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
+              : formatFileSize(node.sizeBytes)}
+        </Cell>
+        <Cell>
+          <ItemControls node={node} row />
+        </Cell>
+      </WipeRow>
       {menu}
     </GridListItem>
   );
@@ -1079,12 +1144,28 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
   );
 }
 
+/** A tile: its list changing for another place's, what is in it wipes inside it (`Cell`). */
+function TileFrame({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <WipeRow index={index}>
+      <Cell className="flex flex-1 flex-col" inner={TILE_LAYOUT}>
+        {children}
+      </Cell>
+    </WipeRow>
+  );
+}
+/** A tile's picture and the name under it. */
+const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-2.5';
+const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
+
 function FileTile({
   node,
+  index,
   mode,
   selection,
 }: {
   node: CloudNode;
+  index: number;
   mode: BrowserMode;
   selection: CloudItems;
 }) {
@@ -1117,13 +1198,12 @@ function FileTile({
     'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
   );
   // The ring stands on the picture, not around the tile with its name.
-  const item = 'group relative flex flex-col gap-2.5 data-focus-visible:ring-0';
   if (folder) {
     // As tall as a file's tile with its name under it – the name stands in the folder instead.
     return (
-      <GridListItem {...props} className={item}>
+      <GridListItem {...props} className={TILE_ITEM}>
         {({ isDropTarget }) => (
-          <>
+          <TileFrame index={index}>
             <span aria-hidden className="invisible aspect-[5/3]" />
             <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
               <span className="text-sm font-medium">&nbsp;</span>
@@ -1144,36 +1224,38 @@ function FileTile({
               )}
             </div>
             {menu}
-          </>
+          </TileFrame>
         )}
       </GridListItem>
     );
   }
   return (
-    <GridListItem {...props} className={item}>
-      <div
-        data-flown
-        className={cn(
-          'relative aspect-[5/3] overflow-hidden bg-muted',
-          // Its edge is a shadow too: it would take the place of the picked ring.
-          !(selected && !alone) && 'ring-1 ring-border',
-          frame,
-        )}
-      >
-        {selected && !alone && <SelectedMark />}
-        <FilePicture
-          node={node}
-          className={cn(fetching === 'loading' && 'scale-95 brightness-50')}
-        />
-        {fetching && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <Fetching state={fetching} />
-          </span>
-        )}
-        <AgentsBar node={node} />
-      </div>
-      {caption('')}
-      {menu}
+    <GridListItem {...props} className={TILE_ITEM}>
+      <TileFrame index={index}>
+        <div
+          data-flown
+          className={cn(
+            'relative aspect-[5/3] overflow-hidden bg-muted',
+            // Its edge is a shadow too: it would take the place of the picked ring.
+            !(selected && !alone) && 'ring-1 ring-border',
+            frame,
+          )}
+        >
+          {selected && !alone && <SelectedMark />}
+          <FilePicture
+            node={node}
+            className={cn(fetching === 'loading' && 'scale-95 brightness-50')}
+          />
+          {fetching && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Fetching state={fetching} />
+            </span>
+          )}
+          <AgentsBar node={node} />
+        </div>
+        {caption('')}
+        {menu}
+      </TileFrame>
     </GridListItem>
   );
 }
@@ -1187,10 +1269,12 @@ function FileTile({
  */
 function AreaFolder({
   area,
+  index,
   view,
   mode,
 }: {
   area: CloudArea;
+  index: number;
   view: 'list' | 'tiles';
   mode: BrowserMode;
 }) {
@@ -1220,50 +1304,51 @@ function AreaFolder({
   if (view === 'list') {
     return (
       <GridListItem {...props} className={cn(pageRowClass, 'grid gap-x-3', ROW_GRID[mode])}>
-        <div className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
-          <span className={rowMarkClass}>
-            <TintedFolderGlyph tint={tint} />
-          </span>
-          {name('text-sm text-foreground')}
-        </div>
-        <span className="flex shrink-0 items-center gap-1.5">{lock}</span>
-        <span
-          className="truncate text-sm text-muted-foreground @max-xl:hidden"
-          title={area.activeAt ? formatDateTime(area.activeAt) : undefined}
-        >
-          {area.activeAt ? formatRelativeTime(area.activeAt) : ''}
-        </span>
-        <span className="min-w-0 @max-4xl:hidden" />
-        <span className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
-          {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
-        </span>
-        <span aria-hidden />
+        <WipeRow index={index}>
+          <NameCell mark={<TintedFolderGlyph tint={tint} />}>
+            {name('text-sm text-foreground')}
+          </NameCell>
+          <Cell className="shrink-0" inner="flex items-center gap-1.5">
+            {lock}
+          </Cell>
+          <Cell
+            className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
+            inner="block truncate"
+            title={area.activeAt ? formatDateTime(area.activeAt) : undefined}
+          >
+            {area.activeAt ? formatRelativeTime(area.activeAt) : ''}
+          </Cell>
+          <span className="min-w-0 @max-4xl:hidden" />
+          <Cell className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
+            {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
+          </Cell>
+          <span aria-hidden />
+        </WipeRow>
       </GridListItem>
     );
   }
   // As a folder's tile (`FileTile`): as tall as a file's with its name, the name in the folder.
   return (
-    <GridListItem
-      {...props}
-      className="group relative flex flex-col gap-2.5 data-focus-visible:ring-0"
-    >
-      <span aria-hidden className="invisible aspect-[5/3]" />
-      <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-        <span className="text-sm font-medium">&nbsp;</span>
-        <span className="text-xs">&nbsp;</span>
-      </span>
-      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
-        <FolderBack peek={[]} tint={tint} over={false} />
-        <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
-          <span className="flex min-w-0 items-center gap-1.5">
-            {name('text-sm font-medium text-foreground')}
-            {lock}
-          </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
-          </span>
+    <GridListItem {...props} className={TILE_ITEM}>
+      <TileFrame index={index}>
+        <span aria-hidden className="invisible aspect-[5/3]" />
+        <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
+          <span className="text-sm font-medium">&nbsp;</span>
+          <span className="text-xs">&nbsp;</span>
+        </span>
+        <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
+          <FolderBack peek={[]} tint={tint} over={false} />
+          <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
+            <span className="flex min-w-0 items-center gap-1.5">
+              {name('text-sm font-medium text-foreground')}
+              {lock}
+            </span>
+            <span className="truncate text-xs text-muted-foreground">
+              {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
+            </span>
+          </div>
         </div>
-      </div>
+      </TileFrame>
     </GridListItem>
   );
 }
@@ -1295,6 +1380,7 @@ export function FileBrowser({
   heads,
   headRoom = true,
   into,
+  turn,
 }: BrowserProps) {
   const list = useFileList(nodes, selection, { into, draggable: mode !== 'trash' });
   const tiles = view === 'tiles';
@@ -1309,16 +1395,23 @@ export function FileBrowser({
       disabledBehavior="selection"
       className={className}
     >
-      {areas.map((area) => (
-        <AreaFolder key={area.id} area={area} view={shownAs} mode={mode} />
+      {areas.map((area, index) => (
+        <AreaFolder key={area.id} area={area} index={index} view={shownAs} mode={mode} />
       ))}
-      {nodes.map((node) =>
+      {nodes.map((node, index) =>
         tiles ? (
-          <FileTile key={node.id} node={node} mode={mode} selection={selection} />
+          <FileTile
+            key={node.id}
+            node={node}
+            index={areas.length + index}
+            mode={mode}
+            selection={selection}
+          />
         ) : (
           <FileRow
             key={node.id}
             node={node}
+            index={areas.length + index}
             mode={mode}
             selection={selection}
             note={notes?.[node.id] || undefined}
@@ -1329,6 +1422,33 @@ export function FileBrowser({
     </GridList>
   );
   const none = nodes.length === 0 && areas.length === 0;
+  const searching = heads?.search.searching;
+  if (turn) {
+    const { at, loading, still, instead } = turn;
+    return (
+      <ListSwitch
+        at={at}
+        loading={loading}
+        still={still}
+        instead={instead}
+        // Its columns by the room it has – narrower beside the details' panel than the window.
+        className="@container"
+        head={
+          !tiles && heads && (!none || searching || at === null) ? (
+            <FilesHeader mode={mode} heads={heads} />
+          ) : undefined
+        }
+      >
+        {!none ? (
+          grid(tiles ? cn(TILE_GRID, headRoom && TILES_HEAD_ROOM) : pageRowsClass)
+        ) : searching ? (
+          <NoColumnHits />
+        ) : (
+          turn.none
+        )}
+      </ListSwitch>
+    );
+  }
   return (
     <div className="flex flex-col gap-5">
       {(!none || heads?.search.searching) &&
