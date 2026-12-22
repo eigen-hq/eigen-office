@@ -59,7 +59,6 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   dataDir: '/unused',
   secret: 'test-secret-test-secret-test-secret!',
   webOrigin: 'http://localhost:5173',
-  maxUploadBytes: 1024 * 1024,
   devOwner: { name: 'Robert Hofmann', email: 'robert@example.org' },
   // Requests without a session act as the dev owner, like `bun run dev` without a login.
   auth: {

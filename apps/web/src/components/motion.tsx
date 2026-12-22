@@ -39,8 +39,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`).
- * - Wischen: a part comes in from one side and goes out to the other (`useWipe`); a part shown or
- *   not, only sideways, never folding (`Wipe`); two lists in one place, only what is in their rows
+ * - Wischen: a part comes in from one side and goes out to the other (`useWipe`);
+ *   two lists in one place, only what is in their rows
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
@@ -1377,42 +1377,3 @@ export const PAGE_SLIDE: Variants = {
   center: { x: 0, opacity: 1 },
   exit: (way: number) => ({ x: way * -64, opacity: way ? 0 : 1 }),
 };
-
-/**
- * Wischen of a part shown or not (the folded side bar's profile, workspace and settings): it comes
- * in from the side and goes out to the other (`useWipe`) – only sideways, never folding: its room
- * is there at once as it comes and gone once it has gone (the user, 2026-12-21: „kein richtiges
- * Aufklappen“). At first, not shown, it just is not there; shown at first, it just stands.
- */
-export function Wipe({
-  shown,
-  className,
-  children,
-}: {
-  shown: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  const wipe = useWipe();
-  const [was, setWas] = useState(shown);
-  const [turned, setTurned] = useState(false);
-  const [gone, setGone] = useState(!shown);
-  if (was !== shown) {
-    setWas(shown);
-    setTurned(true);
-    if (shown) setGone(false);
-  }
-  const { className: turn, style } = wipe(!turned ? 'rest' : shown ? 'in' : 'out');
-  return (
-    <div
-      inert={!shown}
-      style={style}
-      className={cn(className, turn, gone && 'hidden')}
-      onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget && !shown) setGone(true);
-      }}
-    >
-      {children}
-    </div>
-  );
-}

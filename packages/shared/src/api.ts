@@ -159,9 +159,6 @@ export interface ApiError {
   };
 }
 
-/** Upload limit from BER-91. */
-export const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
-
 /**
  * Deck files from this size go up in parts over tus (`POST /api/decks/tus`), each part well
  * under a proxy's limit per request (Cloudflare: 100 MB). Smaller ones take one request.

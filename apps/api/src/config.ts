@@ -7,7 +7,6 @@ import { z } from 'zod';
 import {
   HOSTED_URL,
   MAX_MEDIA_BYTES,
-  MAX_UPLOAD_BYTES,
   PRODUCT_NAME,
   type CallIceServer,
 } from '@slider/shared';
@@ -66,7 +65,6 @@ export interface Config {
   secret: string;
   /** The public address (`OFFICE_URL`, formerly `WEB_ORIGIN`), without a trailing slash. */
   webOrigin: string;
-  maxUploadBytes: number;
   /**
    * Cloud (the workspace's files): the largest file one upload may bring (`CLOUD_MAX_FILE_BYTES`,
    * 5 GB when unset), and whether files can be opened to people outside by a link
@@ -336,7 +334,6 @@ const envSchema = z.object({
   /** The public address; `WEB_ORIGIN` is the older name of the same setting. */
   OFFICE_URL: z.url().optional(),
   WEB_ORIGIN: z.url().optional(),
-  MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(MAX_UPLOAD_BYTES),
   CLOUD_MAX_FILE_BYTES: z.coerce.number().int().positive().optional(),
   CLOUD_PUBLIC_LINKS: z.enum(['true', 'false']).optional(),
   CLOUD_SHARING: z.enum(['true', 'false']).optional(),
@@ -572,7 +569,6 @@ export function loadConfig(
     dataDir,
     secret: secret ?? DEV_SECRET,
     webOrigin,
-    maxUploadBytes: parsed.MAX_UPLOAD_BYTES,
     cloud: {
       ...(parsed.CLOUD_MAX_FILE_BYTES ? { maxFileBytes: parsed.CLOUD_MAX_FILE_BYTES } : {}),
       publicLinks: parsed.CLOUD_PUBLIC_LINKS === 'true',

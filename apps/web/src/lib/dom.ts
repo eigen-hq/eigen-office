@@ -96,13 +96,11 @@ export function watchEscapeFocus(): void {
  * Tab / ⇧Tab stepping round through a row of choices – the drawing tools, the editing tools, a
  * panel's parts: 1 or -1, else `null`. Only while nothing has the focus and once the pointer was
  * used – a focused control moves the focus on as usual, keyboard-only visitors start on the skip
- * link. Panels that hold the focus go round with `useFocusLoop` instead. A new frame's kinds
- * (`KindChooser`, `data-frame-chooser`) go first: while it is open, no other row steps.
+ * link. Panels that hold the focus go round with `useFocusLoop` instead.
  */
 export function tabStep(event: KeyboardEvent): 1 | -1 | null {
   if (event.key !== 'Tab' || event.defaultPrevented) return null;
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
-  if (document.querySelector('[data-frame-chooser]')) return null;
   const unfocused = event.target === document.body || event.target === document.documentElement;
   if (!unfocused || !pointerWasUsed) return null;
   return event.shiftKey ? -1 : 1;

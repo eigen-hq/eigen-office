@@ -24,7 +24,6 @@
     "@lexical/selection": "0.52.0",
     "@lexical/utils": "0.52.0",
     "@phosphor-icons/react": "^2.1.10",
-    "@simplewebauthn/browser": "^14.0.0",
     "@eigen/mail-parts": "workspace:*",
     "@slider/shared": "workspace:*",
     "@tanstack/react-query": "^5.104.1",

@@ -20,9 +20,7 @@ const place = (workspaceId: string) => `/w/${workspaceId}/${inSender() ? SENDER_
 export const routes = {
   /** `/`: Cloud of the workspace last open. */
   home: () => '/',
-  workspace: (workspaceId: string) => `/w/${workspaceId}`,
   login: (returnTo?: string | null) => loginPath(returnTo),
-  /** Ask for a copy or deletion of one's data without login (BER-146). */
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
@@ -82,7 +80,6 @@ export const routes = {
   cloudFile: (workspaceId: string, nodeId: string) =>
     `${place(workspaceId)}?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
   /** „Papierkorb“: a tab of „Dateien“. */
-  cloudTrash: (workspaceId: string) => `${place(workspaceId)}/meine?${CLOUD_LIST_PARAM}=papierkorb`,
   /** „Entwürfe“: what was written in any conversation and not sent. */
   cloudDrafts: (workspaceId: string) => `${place(workspaceId)}/entwuerfe`,
   cloudTodos: (workspaceId: string) => `${place(workspaceId)}/aufgaben`,
@@ -121,11 +118,8 @@ export const routes = {
   /** „Team“: the chats with the workspace's people and groups. */
   cloudTeam: (workspaceId: string) => `${place(workspaceId)}/team`,
   /** Sender – where the installed app starts: on to the messages of the workspace last open. */
-  senderStart: () => '/sender',
   /** Sender: Cloud's pages under `/nachrichten`, Sender's defaults on them (`SENDER_PLACE`). */
   messages: (workspaceId: string) => `/w/${workspaceId}/nachrichten`,
-  /** What a link shows to someone outside. */
-  cloudLink: (token: string) => `/s/${token}`,
 };
 
 /** `?datei=<id>` on any page of Cloud opens that file over it. */

@@ -24,7 +24,7 @@ const OWNER = '/__slider-owner';
  * Reads the app needs to stand, offline too. Nothing that changes an account, nothing of the
  * instance's administration, no live stream.
  */
-const API_READS = new RegExp('^/api/(me|legal|auth/providers|workspaces/[^/]+/(folders|members))$');
+const API_READS = new RegExp('^/api/(me|auth/providers|workspaces/[^/]+/members)$');
 
 self.addEventListener('install', () => {
   void self.skipWaiting();
@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   } else if (API_READS.test(url.pathname)) {
     const me = url.pathname === '/api/me';
     event.respondWith(networkFirst(request, API, new Request(url.href), { me }));
-  } else if (url.pathname.startsWith('/fonts/') || url.pathname === '/favicon.svg') {
+  } else if (url.pathname === '/favicon.svg') {
     event.respondWith(networkFirst(request, SHELL, new Request(url.origin + url.pathname)));
   }
 });

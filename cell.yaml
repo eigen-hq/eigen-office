@@ -141,7 +141,6 @@ spec:
           value: '{{ .mailboxes.smtpPort }}'
         - name: CELL_MAIL_DOMAIN
           value: '{{ .mailboxes.domain }}'
-      # The server Chrome draws slides and PDFs (RENDER_WORKERS pages).
       resources:
         requests: { cpu: 500m, memory: 1Gi }
         limits: { memory: 4Gi }

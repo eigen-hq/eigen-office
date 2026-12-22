@@ -16,7 +16,7 @@ const KEY = 'slider.app';
  * Pages that belong to no app – the start page, signing in: they keep the app one came from (or
  * wear the one they lead to, `appOfTarget`).
  */
-const NEUTRAL = ['/', '/login', '/verbinden', '/desktop-anmelden'];
+const NEUTRAL = ['/', '/login', '/desktop-anmelden'];
 
 /**
  * Where Cloud starts – the one web app, installed or not (`cloud.webmanifest`): on to the files of
