@@ -6,11 +6,14 @@ import { useStepAside } from '@/components/motion';
  * it. Nothing else does: the page, its picture and what it shows stay where they are and lie on
  * under the panel's glass (the user, 2026-12-22) – scrolled sideways, what lies there comes out
  * (`useRoomBesidePanel`). From `lg`: on a narrower window no room would be
- * left for the head.
+ * left for the head. Swiped to and fro, the panel takes them along (`--panel-away`, `usePanelSwipe`).
  */
 export function useGiveWayToPanel() {
   const { className, style } = useStepAside();
-  return { className: `${className} beside-panel:mr-panel`, style };
+  return {
+    className: `${className} beside-panel:mr-[calc(var(--spacing-panel)*(1-var(--panel-away,0)))]`,
+    style,
+  };
 }
 
 /**
@@ -22,7 +25,7 @@ export function useGiveWayToPanel() {
 export function useRoomBesidePanel() {
   const { className, style } = useStepAside();
   return {
-    className: `${className} pointer-events-none absolute top-0 left-full h-px w-0 beside-panel:w-[calc(var(--spacing-panel)+1rem)]`,
+    className: `${className} pointer-events-none absolute top-0 left-full h-px w-0 beside-panel:w-[calc((var(--spacing-panel)+1rem)*(1-var(--panel-away,0)))]`,
     style,
   };
 }

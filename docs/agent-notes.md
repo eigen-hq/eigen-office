@@ -1170,6 +1170,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Going, it is `inert`, `data-exiting` and no `data-cloud-panel` any more, so the head's buttons come back
   along with it. Another kind of panel opened for it (to-do → event) takes its place without a slide
   (`usePanelStay`); while that one loads (`<PanelPresence loading>`), the old one stays.
+- Swiped sideways (trackpad, finger) a `SidePanel` follows to and fro (`usePanelSwipe`, 2026-12-22), the
+  head's buttons with it: both read one number (`--panel-out` on the panel, `--panel-away` on the body),
+  `--panel-ms: 0ms` holds their transitions meanwhile. All the way out it stays mounted for
+  `oneFaster(ms)` (150 ms at the default 300) and can be swiped back from anywhere; only then `onClose`,
+  which every `SidePanel` needs. A swipe begun over the panel is the panel's to its end, the trackpad's
+  running on too – else the page or `CalendarStrip` under it moves. Not on phones (the sheet from below).
 - Esc gives the focus back to the button that opened a panel, dialog or menu; clicked open, it shows no
   ring (`watchEscapeFocus`, `lib/dom.ts`: `data-ring-off`, which index.css' `focus-visible:` and
   `data-focus-visible:` variants skip) – nor does a card or row that kept the focus beside its panel.

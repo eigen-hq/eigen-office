@@ -219,7 +219,7 @@ export function ProfilePanel() {
   if (!shown) return <PanelPresence />;
   return (
     <PanelPresence>
-      <SidePanel aria-label="Profil">
+      <SidePanel aria-label="Profil" onClose={close}>
         {shown.kind === 'agent' ? (
           <AgentBody key={shown.id} agentId={shown.id} onClose={close} />
         ) : shown.kind === 'contact' ? (

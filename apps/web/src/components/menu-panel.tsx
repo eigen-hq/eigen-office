@@ -15,8 +15,8 @@ let closeOpen: (() => void) | null = null;
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
  * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
- * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The caret or Esc
- * closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
+ * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). The caret, Esc
+ * or a swipe closes it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
  * the address (a to-do, a file's details …) and gives way to the next. In the body: the side bar it
  * is opened from cuts at its sides.
  */
@@ -114,7 +114,7 @@ export function MenuPanel({
   return createPortal(
     <PanelPresence loading={loading}>
       {open && (
-        <SidePanel ref={panel} aria-labelledby={titleId} className="gap-1 text-sm">
+        <SidePanel ref={panel} aria-labelledby={titleId} onClose={close} className="gap-1 text-sm">
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
               first row, what follows in the second – a mark or a line under the title takes both. The
               title reads as a page's (`CloudPage`). The caret that closes it stands over the rows' icons, the title flush with their right ends. */}

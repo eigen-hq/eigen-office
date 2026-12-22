@@ -2,6 +2,7 @@ import {
   createContext,
   use,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -45,6 +46,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
+ * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -531,11 +533,15 @@ const PANEL_FROM = {
   sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:100%] md:[--panel-y:0rem]',
 };
 
-/** A panel's time and curve, and those of what gives way to it: they move as one. */
-function usePanelTiming(): CSSProperties {
+/**
+ * A panel's time and curve, and those of what gives way to it: they move as one – at once while a
+ * swipe holds them (`--panel-ms`, `usePanelSwipe`), a panel's shadow (the second) in its own time.
+ */
+function usePanelTiming(shadow = false): CSSProperties {
   const { ms, still } = useMotionTiming();
+  const time = `${still ? 0 : ms}ms`;
   return {
-    transitionDuration: `${still ? 0 : ms}ms`,
+    transitionDuration: `var(--panel-ms, ${time})${shadow ? `, ${time}` : ''}`,
     transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
   };
 }
@@ -552,10 +558,10 @@ function usePanelTiming(): CSSProperties {
 export function usePanelSlide(from: keyof typeof PANEL_FROM) {
   return {
     className: cn(
-      'translate-x-[calc(var(--panel-out)*var(--panel-x))] translate-y-[calc(var(--panel-out)*var(--panel-y))] transition-[--panel-out,box-shadow] starting:[--panel-out:1] starting:[box-shadow:0_0_0_1px_var(--border)] data-exiting:[--panel-out:1] data-exiting:[box-shadow:0_0_0_1px_var(--border)]',
+      'translate-x-[calc(var(--panel-out)*var(--panel-x))] translate-y-[calc(var(--panel-out)*var(--panel-y))] transition-[--panel-out,box-shadow] starting:[--panel-out:1] starting:[box-shadow:none] data-exiting:[--panel-out:1] data-exiting:[box-shadow:none] data-out:[box-shadow:none]',
       PANEL_FROM[from],
     ),
-    style: usePanelTiming(),
+    style: usePanelTiming(true),
   };
 }
 
@@ -629,6 +635,250 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
     };
   }, [there, remove, ref]);
   return there;
+}
+
+/** The wheel quiet this long: a trackpad's swipe, and its running on after it, is over. */
+const SWIPE_QUIET_MS = 160;
+/** A finger let go at this speed (px/ms) sends the panel its way, however far it is. */
+const FLICK = 0.5;
+
+/** The wheel's way sideways in px (Shift and a mouse's wheel too). */
+const wheelX = (event: WheelEvent) =>
+  (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) *
+  (event.deltaMode === 1 ? 20 : 1);
+
+/** Whether something in the panel takes the swipe itself: it still scrolls that way, or is dragged. */
+function takesSwipe(target: EventTarget | null, panel: HTMLElement, by: number): boolean {
+  for (
+    let at = target instanceof Element ? target : null;
+    at && at !== panel;
+    at = at.parentElement
+  ) {
+    const { overflowX, touchAction } = getComputedStyle(at);
+    if (touchAction === 'none') return true;
+    const room = at.scrollWidth - at.clientWidth;
+    if (room <= 1 || (overflowX !== 'auto' && overflowX !== 'scroll')) continue;
+    if (by < 0 ? at.scrollLeft > 0 : at.scrollLeft < room - 1) return true;
+  }
+  return false;
+}
+
+/** The panel closed by a swipe: what the trackpad still runs on moves nothing under it. */
+function swallowSwipe(way: number) {
+  let quiet = 0;
+  const end = () => {
+    window.clearTimeout(quiet);
+    window.removeEventListener('wheel', onWheel, true);
+  };
+  const onWheel = (event: WheelEvent) => {
+    const dx = wheelX(event);
+    if (Math.sign(dx) !== way || Math.abs(dx) < Math.abs(event.deltaY)) return end();
+    event.preventDefault();
+    event.stopPropagation();
+    window.clearTimeout(quiet);
+    quiet = window.setTimeout(end, SWIPE_QUIET_MS);
+  };
+  window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+  quiet = window.setTimeout(end, SWIPE_QUIET_MS);
+}
+
+/**
+ * Hinauswischen: a panel at the side follows a swipe sideways – two fingers on a trackpad, a finger –
+ * to and fro, and what gives way to it goes along (`--panel-away`, index.css). Let go on the way, it
+ * goes on out or back in. All the way out it is closed, but one choice faster than the movements set
+ * (`oneFaster`, as the side bar glides) it can still be swiped in again, from anywhere: only then
+ * `onClose` (the user, 2026-12-22). A press elsewhere closes it at once. Not the phone's sheet: that
+ * one comes from below.
+ *
+ * No library has it: Motion's drag knows no wheel and moves by `transform` (`usePanelSlide`).
+ */
+export function usePanelSwipe(
+  ref: RefObject<HTMLElement | null>,
+  { side, there, onClose }: { side: keyof typeof PANEL_FROM; there: boolean; onClose: () => void },
+) {
+  const { ms, still } = useMotionTiming();
+  const times = useEffectEvent(() => ({ slide: still ? 0 : ms, grace: oneFaster(ms) }));
+  const closed = useEffectEvent(onClose);
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    if (!panel || !there || side === 'bottom') return;
+    const body = document.body.style;
+    /** Which way a finger goes to push it out. */
+    const outward = side === 'left' ? -1 : 1;
+    let phase: 'rest' | 'follow' | 'settle' | 'out' = 'rest';
+    let out = 0;
+    let way = 0;
+    let timer = 0;
+    let quiet = 0;
+    let axis: 'x' | 'y' | null = null;
+    let wheeled = false;
+    let finger: { x: number; y: number; at: number; speed: number; axis: 'x' | 'y' | null } | null =
+      null;
+    let dropFinger: (() => void) | null = null;
+
+    const put = (to: number) => {
+      out = to;
+      panel.style.setProperty('--panel-out', `${to}`);
+      panel.toggleAttribute('data-out', to === 1);
+      if (side === 'sheet') body.setProperty('--panel-away', `${to}`);
+    };
+    const reset = () => {
+      window.clearTimeout(timer);
+      phase = 'rest';
+      out = 0;
+      panel.style.removeProperty('--panel-out');
+      panel.removeAttribute('data-out');
+      body.removeProperty('--panel-away');
+      body.removeProperty('--panel-ms');
+      window.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('pointerdown', onPress, true);
+    };
+    /** On its way: the swipe is the panel's, wherever the pointer is by now. */
+    const take = () => {
+      window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+      window.addEventListener('pointerdown', onPress, true);
+    };
+    const close = (pressed = false) => {
+      window.clearTimeout(timer);
+      if (wheeled) swallowSwipe(-outward);
+      // A field in it keeps what was typed (its blur saves).
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && panel.contains(at)) at.blur();
+      // Still there after all: it comes back in – soon where the press opened another thing in it.
+      timer = window.setTimeout(() => settle(0), pressed ? 150 : 1000);
+      closed();
+    };
+    const leave = () => {
+      phase = 'out';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => close(), times().grace);
+    };
+    const settle = (to: 0 | 1) => {
+      phase = 'settle';
+      window.clearTimeout(timer);
+      body.removeProperty('--panel-ms');
+      put(to);
+      timer = window.setTimeout(to ? leave : reset, times().slide);
+    };
+    /** Let go: on the way it went, once it is some way there. */
+    const letGo = (flick = 0) => {
+      if (phase !== 'follow') return;
+      if (Math.abs(flick) > FLICK) settle(flick > 0 ? 1 : 0);
+      else settle(out > (way > 0 ? 0.3 : 0.7) ? 1 : 0);
+    };
+    /** Follows the swipe, `by` px towards out. */
+    const move = (by: number) => {
+      if (!by) return;
+      if (phase === 'settle')
+        // Taken hold of on its way: from where it is.
+        out = Number(getComputedStyle(panel).getPropertyValue('--panel-out')) || 0;
+      way = Math.sign(by);
+      const next = Math.max(0, Math.min(1, out + by / panel.offsetWidth));
+      if (phase === 'out' && next === 1) return;
+      if (phase === 'rest') {
+        if (!next) return;
+        take();
+      }
+      window.clearTimeout(timer);
+      phase = 'follow';
+      body.setProperty('--panel-ms', '0ms');
+      put(next);
+      if (next < 1) return;
+      phase = 'out';
+      if (!finger) leave();
+    };
+
+    const sheet = () => side === 'sheet' && !window.matchMedia('(width >= 48rem)').matches;
+    function onWheel(event: WheelEvent) {
+      if (event.ctrlKey || event.defaultPrevented) return;
+      const dx = wheelX(event);
+      if (axis === null) {
+        axis = Math.abs(dx) > Math.abs(event.shiftKey ? 0 : event.deltaY) ? 'x' : 'y';
+        if (phase === 'rest' && (sheet() || takesSwipe(event.target, panel!, dx))) axis = 'y';
+      }
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(() => {
+        axis = null;
+        wheeled = false;
+        letGo();
+      }, SWIPE_QUIET_MS);
+      if (axis === 'y') return;
+      // Not the browser's way back in its history, nor the page's or the calendar's under it.
+      event.preventDefault();
+      event.stopPropagation();
+      wheeled = true;
+      move(-dx * outward);
+    }
+    /** Over the panel at rest; on its way the window's takes it. */
+    const onPanelWheel = (event: WheelEvent) => {
+      if (phase === 'rest') onWheel(event);
+    };
+    function onPress(event: PointerEvent) {
+      if (event.pointerType === 'mouse' && phase === 'out') close(true);
+    }
+    const onTouchStart = (event: TouchEvent) => {
+      dropFinger?.();
+      const target = event.target;
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || !touch || !(target instanceof Element)) return;
+      if (phase === 'rest' && (sheet() || !panel.contains(target))) return;
+      const held = {
+        x: touch.clientX,
+        y: touch.clientY,
+        at: event.timeStamp,
+        speed: 0,
+        axis: null,
+      };
+      finger = held;
+      // Out, and a finger down again: it may be the one bringing it back.
+      if (phase === 'out') window.clearTimeout(timer);
+      const onMove = (moved: TouchEvent) => {
+        const now = moved.touches[0];
+        if (!finger || !now) return;
+        const dx = now.clientX - finger.x;
+        const dy = now.clientY - finger.y;
+        if (!finger.axis) {
+          if (Math.hypot(dx, dy) < 3) return;
+          const mine = phase !== 'rest' || !takesSwipe(target, panel, -dx);
+          finger.axis = Math.abs(dx) > Math.abs(dy) && mine ? 'x' : 'y';
+        }
+        if (finger.axis === 'y') return;
+        if (moved.cancelable) moved.preventDefault();
+        const speed = (dx * outward) / Math.max(1, moved.timeStamp - finger.at);
+        finger = { ...finger, x: now.clientX, y: now.clientY, at: moved.timeStamp, speed };
+        move(dx * outward);
+      };
+      const onEnd = (ended: TouchEvent) => {
+        const speed = finger && ended.timeStamp - finger.at < 80 ? finger.speed : 0;
+        const swiped = finger?.axis === 'x';
+        dropFinger?.();
+        if (phase !== 'out') letGo(speed);
+        else if (swiped) leave();
+        else close(true);
+      };
+      const on = target as HTMLElement;
+      on.addEventListener('touchmove', onMove, { passive: false });
+      on.addEventListener('touchend', onEnd);
+      on.addEventListener('touchcancel', onEnd);
+      dropFinger = () => {
+        finger = null;
+        dropFinger = null;
+        on.removeEventListener('touchmove', onMove);
+        on.removeEventListener('touchend', onEnd);
+        on.removeEventListener('touchcancel', onEnd);
+      };
+    };
+    panel.addEventListener('wheel', onPanelWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+    return () => {
+      window.clearTimeout(quiet);
+      dropFinger?.();
+      // Closed by the caret or Esc meanwhile: it goes on out from where it is.
+      reset();
+      panel.removeEventListener('wheel', onPanelWheel);
+      window.removeEventListener('touchstart', onTouchStart, true);
+    };
+  }, [ref, side, there]);
 }
 
 /**

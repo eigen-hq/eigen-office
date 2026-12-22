@@ -1,7 +1,7 @@
 import { useMemo, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
-import { usePanelSlide, usePanelStay } from '@/components/motion';
+import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
@@ -10,11 +10,13 @@ import { cn } from '@/lib/utils';
  * Side panel over the page (a file's details, a call, cropping a picture): at the right edge, as high
  * as the window, from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
  * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out.
+ * Swiped out sideways it closes (`usePanelSwipe`), but on phones.
  * At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
  */
 export function SidePanel({
   className,
   side = 'right',
+  onClose,
   style,
   ref,
   ...props
@@ -25,12 +27,16 @@ export function SidePanel({
    * whole width and the upper half stays the page's.
    */
   side?: 'left' | 'right' | 'bottom';
+  /** Swiped out: what its caret does. */
+  onClose: () => void;
 }) {
   // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
   const own = useRef<HTMLElement>(null);
   const refs = useMemo(() => mergeRefs(own, ref), [ref]);
   const there = usePanelStay(own);
-  const slide = usePanelSlide(side === 'right' ? 'sheet' : side);
+  const from = side === 'right' ? 'sheet' : side;
+  const slide = usePanelSlide(from);
+  usePanelSwipe(own, { side: from, there, onClose });
   useSidePanelMoves(there);
   return (
     <aside

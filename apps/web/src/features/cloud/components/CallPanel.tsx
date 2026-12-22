@@ -73,7 +73,7 @@ export function CallPanel() {
   const call = record.data;
   return (
     <PanelPresence>
-      <SidePanel aria-label="Anruf">
+      <SidePanel aria-label="Anruf" onClose={shown.close}>
         <header className="page-head flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5">
           <div className="flex items-center gap-2 pr-5 pl-3">
             <SidePanelClose label="Anruf schließen (Esc)" onPress={shown.close} />

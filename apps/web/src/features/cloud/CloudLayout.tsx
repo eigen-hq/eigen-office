@@ -108,7 +108,12 @@ export function Component() {
               <PanelPresence>
                 {open && (
                   // The panel of the file's details (`SidePanel`), at the left.
-                  <SidePanel ref={panelRef} side="left" aria-labelledby={titleId}>
+                  <SidePanel
+                    ref={panelRef}
+                    side="left"
+                    aria-labelledby={titleId}
+                    onClose={() => setMenu(null)}
+                  >
                     <SidePanelHeader>
                       <div className="flex items-center gap-2">
                         <h2

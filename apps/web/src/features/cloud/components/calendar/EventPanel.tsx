@@ -227,7 +227,10 @@ export function EventPanel() {
   if (shown.id === DAY && !shown.day) return <PanelPresence />;
   return (
     <PanelPresence>
-      <SidePanel aria-label={shown.day ? 'Tag' : shown.draft ? 'Neuer Termin' : 'Termin'}>
+      <SidePanel
+        aria-label={shown.day ? 'Tag' : shown.draft ? 'Neuer Termin' : 'Termin'}
+        onClose={shown.close}
+      >
         {shown.day ? (
           <DayAgenda day={shown.day} calendars={calendars.data} onClose={shown.close} />
         ) : shown.draft ? (

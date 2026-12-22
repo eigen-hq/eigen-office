@@ -202,7 +202,7 @@ export function TodoPanel() {
   if (!shown.id || !todo) return <PanelPresence loading={!!shown.id && todos.isPending} />;
   return (
     <PanelPresence>
-      <SidePanel aria-label={`Aufgabe #${todo.number}`}>
+      <SidePanel aria-label={`Aufgabe #${todo.number}`} onClose={() => shown.close(null)}>
         <TodoDetail key={todo.id} todo={todo} onChange={change} onClose={() => shown.close(null)} />
       </SidePanel>
     </PanelPresence>
