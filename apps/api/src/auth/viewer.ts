@@ -56,10 +56,20 @@ export async function resolveViewer(
     return userViewer(user);
   }
   if (deps.config.auth.devLogin && deps.ownerId && fromThisMachine(c)) {
-    return loadOwnerViewer(deps, deps.ownerId);
+    return loadOwnerViewer(deps, devPerson(c, deps) ?? deps.ownerId);
   }
   return null;
 }
+
+/** Names whom a request under the dev login acts as, by `users.id` (`scripts/dev-callers.ts`). */
+const DEV_PERSON_HEADER = 'x-dev-person';
+
+/**
+ * Developing only – never in production nor in the desktop app, whose one person is the dev owner
+ * too: another account of this local instance, so one person can try what takes two (a call).
+ */
+const devPerson = (c: Context, { config }: AppDeps): string | undefined =>
+  config.env !== 'production' && !config.desktop ? c.req.header(DEV_PERSON_HEADER) : undefined;
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const LOOPBACK_ADDRESS = /^(?:127\.|::1$|::ffff:127\.)/;
@@ -82,6 +92,6 @@ export const userViewer = (user: UserRow): Viewer => ({ kind: 'owner', author: o
 
 async function loadOwnerViewer(deps: AppDeps, userId: string): Promise<Viewer> {
   const [owner] = await deps.db.select().from(users).where(eq(users.id, userId));
-  if (!owner) throw new Error(`Dev owner ${userId} does not exist`);
+  if (!owner || owner.blockedAt) throw new Error(`Dev owner ${userId} does not exist`);
   return userViewer(owner);
 }

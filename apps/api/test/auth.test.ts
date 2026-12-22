@@ -1365,6 +1365,31 @@ describe('first logins', () => {
     // A session wins over the dev owner.
     expect((await me(cookie)).body.viewer.author.id).toBe(user.id);
     expect((await me()).body.viewer.author.id).toBe(ctx.ownerId);
+    // Developing, a request may name whom it acts as (`scripts/dev-callers.ts`) – never in
+    // production or the desktop app, nor without the dev login or from another host.
+    const asLena = async (host = 'localhost') => {
+      const response = await ctx.request('/api/me', {
+        headers: { 'x-dev-person': user.id, host },
+      });
+      return ((await response.json()) as MeResponse).viewer?.author.id;
+    };
+    const config = ctx.deps.config as {
+      env: string;
+      desktop: boolean;
+      auth: { devLogin: boolean };
+    };
+    expect(await asLena()).toBe(user.id);
+    expect(await asLena('office.firma.de')).toBeUndefined();
+    const { env } = config;
+    config.env = 'production';
+    expect(await asLena()).toBe(ctx.ownerId);
+    config.env = env;
+    config.desktop = true;
+    expect(await asLena()).toBe(ctx.ownerId);
+    config.desktop = false;
+    config.auth.devLogin = false;
+    expect(await asLena()).toBeUndefined();
+    config.auth.devLogin = true;
     expect((await ctx.request('/api/workspaces', { cookie })).status).toBe(200);
     expect(await admins()).toEqual([]);
     // Started by `bun run dev`: the dev owner's workspace becomes the company's, like a person's
