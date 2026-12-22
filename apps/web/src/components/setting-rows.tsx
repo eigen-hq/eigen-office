@@ -4,6 +4,7 @@ import { Fold } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   BellIcon,
@@ -36,8 +37,7 @@ import { cn } from '@/lib/utils';
  */
 
 /**
- * Each group's icon where the groups are listed (`SectionNav`, `SectionTabs`) – not at its name: the
- * rows under it had an empty column there (the user, 2026-12-22).
+ * Each group's icon at its name and where the groups are listed (`SectionNav`, `SectionTabs`).
  * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“, „Agenten“ …).
  */
 export const SETTING_ICONS = {
@@ -79,8 +79,9 @@ export const useSettingSearch = () => use(SettingSearchContext);
 const SettingGroupContext = createContext('');
 
 /**
- * A group of settings: its name one row high, its rows under it, flush with the name, and one row
- * free to the next group. A press on the name folds them, the free row too, the caret at its end
+ * A group of settings: its name one row high – its icon flush with the rows under it, the name in the
+ * middle of a line (the user, 2026-12-22) – and one row free to the next
+ * group. A press on the name folds them, the free row too, the caret at its end
  * (the user, 2026-12-22): folded, the names follow as rows do. Open at first. `id` is what the
  * page's side nav and `#…` go to.
  */
@@ -93,6 +94,7 @@ export function SettingGroup({
   title: string;
   children: ReactNode;
 }) {
+  const Icon = SETTING_ICONS[id];
   const [shut, setShut] = useState(false);
   const search = useSettingSearch();
   // Searched: open, whatever is folded – a hit is seen.
@@ -114,13 +116,16 @@ export function SettingGroup({
         // Searched, there is nothing to fold: no caret, no ground under the pointer.
         className={cn(search === '' ? pageRowClass : 'h-8', 'flex px-2')}
       >
-        {/* As shadcn's `FieldLegend`: a step above its rows' names. */}
-        <h2 className="flex h-full min-w-0 flex-1 text-base font-medium">
+        <h2 className="flex h-full min-w-0 flex-1">
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none">
-            <span className="truncate">{title}</span>
+            <Icon className="size-4 shrink-0" />
+            {/* As shadcn's `FieldSeparator`, whose name has a white ground: a patch on a panel's glass. */}
+            <Separator className="flex-1" />
+            <span className="truncate text-sm text-muted-foreground">{title}</span>
+            <Separator className="flex-1" />
             {search === '' && (
               <CaretRightIcon
-                className={cn('ml-auto size-4 shrink-0 text-muted-foreground', open && 'rotate-90')}
+                className={cn('size-4 shrink-0 text-muted-foreground', open && 'rotate-90')}
               />
             )}
           </CollapsibleTrigger>
