@@ -234,7 +234,9 @@ export function SideBarPlaces({
       <div className={cn('flex flex-col gap-1', className)} {...(folded ? {} : menu.captureProps)}>
         {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
         {shown.length > 0 && (
-          <Tree aria-label="Orte" selectedRoute={selectedRoute}>
+          // Each app its own tree: one kept across them showed the last app's rows a moment longer,
+          // its picked one too, and the turning bar's box (`WipePick`) went there first.
+          <Tree key={app} aria-label="Orte" selectedRoute={selectedRoute}>
             {shown.map((each) => (
               // Keyed by the app too: a row's id is its route, which moves with the app (Cloud's
               // /dateien/mail, Sender's /nachrichten/mail) – React Aria refuses an item a new id.

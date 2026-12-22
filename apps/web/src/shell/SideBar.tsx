@@ -98,6 +98,18 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   );
 
 /**
+ * A row while the bar turns to the apps or back (`useFrameWipe`): no ground of its own, under the
+ * pointer neither – the picked one's box glides under the rows (`WipePick`, `sideBarPick`).
+ */
+export const sideBarTurningRow = ({ isActive }: { isActive: boolean }) =>
+  cn(sideBarRow({ isActive: false }), 'bg-transparent!', isActive && 'font-medium');
+/** The picked row's box on its own, as `sideBarRow` draws it. */
+export const sideBarPick = 'rounded-md bg-primary';
+/** What is in a turning row while that box is under it: as in a picked row. */
+export const sideBarInked =
+  'data-inked:text-primary-foreground data-inked:[&_[data-slot=sidebar-menu-badge]]:text-primary-foreground data-inked:[&_svg]:text-primary-foreground';
+
+/**
  * Folds the bar to its icons and back – at its foot (`SideBarFoot`), on the rows' icons' axis open or folded (32px square, as a folded row).
  * The icon tells the state: its left part filled while the bar is open; no
  * background.

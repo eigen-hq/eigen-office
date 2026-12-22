@@ -29,9 +29,9 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`), one
  *   tab's list for another („Bereiche | Team“, `PageSwitch`).
  * - Wischen: a part comes in from one side and goes out to the other (`useWipe`); a part shown or
- *   not, only sideways, never folding (`Wipe`); two lists in one place, their rows' boxes standing
- *   still and only what is in them wiping – the side bar turning to the apps and back
- *   (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePart`).
+ *   not, only sideways, never folding (`Wipe`); two lists in one place, only what is in their rows
+ *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
+ *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -372,32 +372,121 @@ export function useWipeTurn(on: boolean, turning = false) {
   return {
     first: { state: stateOf(!on), gone: on && !moving },
     second: { state: stateOf(on), gone: !on && !moving },
+    moving,
     onAnimationEnd: () => setMoving(false),
   };
 }
 
-/** How the rows in it wipe: each in its own box (`useFrameWipe`), all at once. */
+/** How the rows in it wipe: each in its own frame (`useFrameWipe`), all at once. */
 export const WipeInFrames = createContext<WipeState>('rest');
 
 /**
- * Wischen in a box that stands still (the user, 2026-12-22: „der Rahmen bleibt, nur die Icons
- * rotieren“): the row is the frame and cuts, `content` goes on what fills it. While it wipes, the
- * ground belongs to the content, not the frame (`wiping`) – two picked rows in one place then make
- * one box that stands, and neither list covers the other.
+ * Wischen in a row that stands still (the user, 2026-12-22: „der Rahmen bleibt, nur die Icons
+ * rotieren“): the row is the frame and cuts, `content` goes on what fills it. While it wipes
+ * (`wiping`) no row has a ground of its own – the picked one's (`picked`) is `WipePick`, under both
+ * lists; what is in a row stands `data-inked` while that box is under it.
  */
-export function useFrameWipe() {
+export function useFrameWipe(picked = false) {
   const state = use(WipeInFrames);
   const { className, style } = useWipe()(state);
-  const wiping = state !== 'rest';
-  // Square: only the frame is round – two round ends meeting inside it would notch the box.
-  return { wiping, content: { style, className: cn(className, wiping && 'rounded-none') } };
+  return {
+    wiping: state !== 'rest',
+    content: {
+      style,
+      className,
+      'data-wipe': state,
+      'data-wipe-picked': picked || undefined,
+    },
+  };
 }
 
 /**
- * The ground of a picked row's content while it wipes: a pixel over its sides (the frame cuts it),
- * so two of them meeting between two pixels show no hairline through the box.
+ * The picked row's box while two lists turn (`useWipeTurn`): it glides from the row picked in the
+ * one to the row picked in the other, up or down – in the same place, it stands (the user,
+ * 2026-12-22). Without one to go to or come from it fades. First in the lists' (`relative`) place,
+ * so it lies under them; `on` as `useWipeTurn`'s. `className`: the box's look.
  */
-export const WIPE_GROUND = 'bg-primary ring-1 ring-primary';
+export function WipePick({ on, className }: { on: boolean; className: string }) {
+  const { ms } = useGlide();
+  const layer = useRef<HTMLDivElement>(null);
+  const pick = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const area = layer.current?.parentElement;
+    const box = pick.current;
+    if (!area || !box) return;
+    const rowsOf = (which: string) => [...area.querySelectorAll<HTMLElement>(which)];
+    const topOf = (part: Element) =>
+      part.getBoundingClientRect().top - area.getBoundingClientRect().top;
+    const stand = (top: number, opacity: number) => {
+      box.style.transform = `translateY(${top}px)`;
+      box.style.opacity = String(opacity);
+    };
+    const began = performance.now();
+    let run: ReturnType<typeof animate> | undefined;
+    let goal: { top: number; opacity: number } | undefined;
+    const stop = () => {
+      if (!run) return;
+      const [top, opacity] = [topOf(box), Number(getComputedStyle(box).opacity)];
+      run.stop();
+      stand(top, opacity);
+    };
+    // To the row picked in the list coming in, looked up anew each frame: another app's rows are
+    // drawn a moment after this (React Aria) – then on to there from where the box is.
+    const aim = () => {
+      const [out] = rowsOf('[data-wipe=out][data-wipe-picked]');
+      const [into] = rowsOf('[data-wipe=in][data-wipe-picked]');
+      const row = into ?? out;
+      if (!row) return;
+      if (!box.style.height) {
+        box.style.height = `${row.offsetHeight}px`;
+        // There at once: Motion sets its first look only a moment later.
+        stand(topOf(out ?? row), out ? 1 : 0);
+      }
+      const gone = performance.now() - began;
+      // None yet: it may still come (above) – it waits, and fades in the time's second half.
+      if (!into && gone < ms / 2) return;
+      const next = { top: topOf(row), opacity: into ? 1 : 0 };
+      if (goal && Math.abs(goal.top - next.top) < 1 && goal.opacity === next.opacity) return;
+      goal = next;
+      stop();
+      run = animate(
+        box,
+        {
+          transform: [`translateY(${topOf(box)}px)`, `translateY(${next.top}px)`],
+          opacity: [Number(getComputedStyle(box).opacity), next.opacity],
+        },
+        { duration: Math.max(0, ms - gone) / 1000, ease: MOTION_EASE },
+      );
+    };
+    // Each row's ink as the box passes: its own over the box, the page's beside it.
+    const ink = () => {
+      const at = topOf(box);
+      const there = Number(getComputedStyle(box).opacity) > 0.5;
+      for (const row of rowsOf('[data-wipe]'))
+        row.toggleAttribute(
+          'data-inked',
+          there && Math.abs(topOf(row) - at) < row.offsetHeight / 2,
+        );
+    };
+    let frame = 0;
+    const step = () => {
+      aim();
+      ink();
+      frame = requestAnimationFrame(step);
+    };
+    step();
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a turn only
+  }, [on]);
+  return (
+    <div ref={layer} aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
+      <span ref={pick} className={cn('absolute inset-x-0 top-0 opacity-0', className)} />
+    </div>
+  );
+}
 
 /** What stands among such rows and is none (a heading, a line): cut at its own sides as they are. */
 export function WipePart({ className, children }: { className?: string; children: ReactNode }) {

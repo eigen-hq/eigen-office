@@ -13,8 +13,15 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import type { Key } from 'react-aria-components';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { useFrameWipe, WIPE_GROUND } from '@/components/motion';
-import { sideBarFoldedRow, sideBarHide, sideBarRow, useSideBarFolded } from '@/shell/SideBar';
+import { useFrameWipe } from '@/components/motion';
+import {
+  sideBarFoldedRow,
+  sideBarHide,
+  sideBarInked,
+  sideBarRow,
+  sideBarTurningRow,
+  useSideBarFolded,
+} from '@/shell/SideBar';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -231,58 +238,85 @@ export function AppSwitcher({
 /**
  * The apps as the side bar's rows (the user, 2026-12-21): the logo turns the bar to them – no
  * menu over it –, a press on one (or on the logo again) turns it on to that app's bar. The open
- * one picked, as a place; folded their marks alone. Turning, each wipes inside its row, whose box
- * stands, as the bar's rows do (`useFrameWipe`).
+ * one picked, as a place; folded their marks alone. Turning, each wipes inside its row, as
+ * the bar's rows do (`useFrameWipe`).
  */
 export function SideBarApps({
   workspaceId,
+  leaving,
   onPick,
 }: {
   workspaceId: string;
+  /** The app just left for another: still the picked one as these turn away. */
+  leaving?: AppId | null;
   /** Picked: whether it opens another app here (its bar comes in anew). */
   onPick: (other: boolean) => void;
 }) {
   const app = useCurrentApp();
   const openApp = useOpenApp();
   const folded = useSideBarFolded();
-  const { wiping, content } = useFrameWipe();
   return (
     <div role="list" aria-label="Apps" className="flex flex-col gap-1">
       {suiteApps(workspaceId).map((each) => (
         <div key={each.id} role="listitem" className="flex">
-          <SidebarMenuButton
-            aria-current={each.id === app ? 'page' : undefined}
+          <AppRow
+            isActive={each.id === (leaving ?? app)}
             title={folded ? each.name : undefined}
-            className={cn(
-              sideBarRow({ isActive: each.id === app }),
-              'p-0',
-              folded && sideBarFoldedRow,
-              wiping && each.id === app && 'bg-transparent!',
-            )}
             onPress={() => {
               onPick(each.id !== app && !desktopApp);
               openApp(each);
             }}
           >
-            <span
-              style={content.style}
-              className={cn(
-                'flex min-w-0 flex-1 items-center gap-2 self-stretch p-2',
-                content.className,
-                wiping && each.id === app && WIPE_GROUND,
-              )}
-            >
-              <AppMark app={each.id} width={16} />
-              <span className={cn('truncate', folded && sideBarHide)}>{each.name}</span>
-              {each.stage && (
-                <Badge variant="secondary" className={cn('ml-auto', folded && sideBarHide)}>
-                  {each.stage}
-                </Badge>
-              )}
-            </span>
-          </SidebarMenuButton>
+            <AppMark app={each.id} width={16} />
+            <span className={cn('truncate', folded && sideBarHide)}>{each.name}</span>
+            {each.stage && (
+              <Badge variant="secondary" className={cn('ml-auto', folded && sideBarHide)}>
+                {each.stage}
+              </Badge>
+            )}
+          </AppRow>
         </div>
       ))}
     </div>
+  );
+}
+
+/** An app's row: what is in it wipes inside it while the bar turns. */
+function AppRow({
+  isActive,
+  title,
+  onPress,
+  children,
+}: {
+  isActive: boolean;
+  /** Folded: the name under the pointer. */
+  title: string | undefined;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const folded = useSideBarFolded();
+  const { wiping, content } = useFrameWipe(isActive);
+  return (
+    <SidebarMenuButton
+      aria-current={isActive ? 'page' : undefined}
+      title={title}
+      className={cn(
+        (wiping ? sideBarTurningRow : sideBarRow)({ isActive }),
+        'p-0',
+        folded && sideBarFoldedRow,
+      )}
+      onPress={onPress}
+    >
+      <span
+        {...content}
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-2 self-stretch p-2',
+          content.className,
+          wiping && sideBarInked,
+        )}
+      >
+        {children}
+      </span>
+    </SidebarMenuButton>
   );
 }

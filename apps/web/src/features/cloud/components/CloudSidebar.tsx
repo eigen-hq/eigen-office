@@ -19,10 +19,11 @@ import {
   useFrameWipe,
   useGlide,
   useWipeTurn,
-  WIPE_GROUND,
   WipeInFrames,
   WipePart,
+  WipePick,
 } from '@/components/motion';
+import { useCurrentApp, type AppId } from '@/lib/apps';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarNewRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
@@ -32,7 +33,10 @@ import {
   sideBarHide as foldedHide,
   sideBarNav,
   useFoldLook,
+  sideBarInked,
+  sideBarPick,
   sideBarRow as rowClass,
+  sideBarTurningRow,
 } from '@/shell/SideBar';
 import {
   chatsOf,
@@ -88,8 +92,8 @@ import {
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 
-/** An app picked in the bar (`SideBarApps`): its bar, mounted anew, comes in turning. */
-let turnOnMount = false;
+/** Another app picked in the bar (`SideBarApps`): its bar, mounted anew, comes in turning from this. */
+let turnOnMount: AppId | null = null;
 
 /**
  * A row of the side bar as a place to drop onto: what is dragged inside the page goes to
@@ -169,7 +173,7 @@ function currentOf(hrefs: readonly string[], pathname: string) {
 
 /**
  * A row of the bar on the kit's tree: on the ink where one is, its icon alone when folded. While
- * the bar turns (`wiping`) the ink is its content's (`BarRow`).
+ * the bar turns (`wiping`) the ink is a box of its own under the rows (`WipePick`).
  */
 const barItemClass =
   (
@@ -179,10 +183,9 @@ const barItemClass =
   ) =>
   (state: TreeItemRenderProps) =>
     cn(
-      rowClass({ isActive: state.isCurrent }),
+      (wiping ? sideBarTurningRow : rowClass)({ isActive: state.isCurrent }),
       'gap-0 p-0',
       folded && 'bar-beside:w-8',
-      wiping && state.isCurrent && 'bg-transparent!',
       extra?.(state),
     );
 
@@ -203,7 +206,7 @@ const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
 /**
  * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
  * Aria passes no drag events on), its name for the pointer when folded, a menu's handlers. The bar
- * turning, it wipes inside its row, whose box stands (`useFrameWipe`).
+ * turning, it wipes inside its row (`useFrameWipe`).
  */
 function BarRow({
   isCurrent,
@@ -219,19 +222,19 @@ function BarRow({
   title?: string;
 }) {
   const folded = use(Folded);
-  const { wiping, content } = useFrameWipe();
+  const { wiping, content } = useFrameWipe(isCurrent);
   return (
     <div
       {...rest}
       {...drop?.handlers}
-      style={content.style}
+      {...content}
       title={folded ? title : undefined}
       className={cn(
         'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit]',
         barPadClass,
         drop?.over && overClass,
         content.className,
-        wiping && isCurrent && WIPE_GROUND,
+        wiping && sideBarInked,
       )}
     >
       {children}
@@ -534,16 +537,25 @@ export function CloudSidebar({
   const look = useFoldLook(folded, motionMs);
   // The logo turns the bar to the apps (`SideBarApps`), a press there or on it again turns it on
   // to the app's bar – always onward, as a tab after another (the user, 2026-12-21). Going to
-  // another page turns it back. Another app's bar is mounted anew: it comes in turning too. The
-  // rows' boxes stand, only what is in them wipes (the user, 2026-12-22).
+  // another page turns it back. Another app's bar is mounted anew: it comes in turning too. Only
+  // what is in the rows wipes, the picked one's box glides to the next (the user, 2026-12-22).
   const [appsOn, setAppsOn] = useState<string | null>(null);
   const apps = appsOn === pathname;
-  const [turning] = useState(() => turnOnMount);
+  const [from] = useState(() => turnOnMount);
   useEffect(() => {
-    turnOnMount = false;
+    turnOnMount = null;
   }, []);
   const turn = (next: boolean) => setAppsOn(next ? pathname : null);
-  const { first: barTurn, second: appsTurn, onAnimationEnd } = useWipeTurn(apps, turning);
+  const {
+    first: barTurn,
+    second: appsTurn,
+    moving,
+    onAnimationEnd,
+  } = useWipeTurn(apps, from !== null);
+  // Another app opened: the one left is still the picked one as the apps turn away, so the box
+  // starts from it.
+  const [leaving, setLeaving] = useState(from);
+  const app = useCurrentApp();
   // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -605,7 +617,18 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="relative flex min-h-0 flex-1 flex-col" onAnimationEnd={onAnimationEnd}>
+        <div
+          className="relative flex min-h-0 flex-1 flex-col"
+          onAnimationEnd={() => {
+            onAnimationEnd();
+            // Turned in the bar that stayed: none is mounted anew for it.
+            if (!apps) {
+              turnOnMount = null;
+              setLeaving(null);
+            }
+          }}
+        >
+          {moving && <WipePick on={apps} className={sideBarPick} />}
           <WipeInFrames value={barTurn.state}>
             <div
               inert={apps}
@@ -792,9 +815,14 @@ export function CloudSidebar({
             >
               <SideBarApps
                 workspaceId={workspace.id}
+                leaving={leaving}
                 onPick={(other) => {
-                  turnOnMount = other;
-                  turn(false);
+                  // Another app: these stay till its bar is there and turns on from them – while it
+                  // loaded, this bar turned back first and the box went twice.
+                  if (other) {
+                    turnOnMount = app;
+                    setLeaving(app);
+                  } else turn(false);
                 }}
               />
             </div>
