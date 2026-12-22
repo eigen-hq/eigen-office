@@ -17,7 +17,7 @@ import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/mot
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { ValueChoice } from '@/components/value-choice';
+import { SegmentedControl } from '@/components/segmented-control';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
@@ -72,7 +72,7 @@ export function ViewDefaultChoice() {
   };
   return (
     <SettingRow label="Liste oder Kacheln">
-      <ValueChoice
+      <SegmentedControl
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
         value={choice}
@@ -101,7 +101,7 @@ export function PageAlignChoice() {
   };
   return (
     <SettingRow label="Seiten ausrichten">
-      <ValueChoice
+      <SegmentedControl
         label="Seiten ausrichten"
         segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
@@ -123,7 +123,7 @@ export function MotionChoice() {
   const ms = useMotionMs();
   return (
     <SettingRow label="Animationsdauer">
-      <ValueChoice
+      <SegmentedControl
         label="Animationsdauer"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
@@ -143,7 +143,7 @@ export function SidebarChoice() {
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   return (
     <SettingRow label="Seitenleiste">
-      <ValueChoice
+      <SegmentedControl
         label="Seitenleiste"
         segments={SIDEBAR_SEGMENTS}
         value={sidebar}
@@ -206,7 +206,7 @@ export function AppsSection() {
             }
           >
             {placed.installed ? (
-              <ValueChoice<AppWhere>
+              <SegmentedControl<AppWhere>
                 label={label}
                 segments={[
                   { value: 'tab', label: `In ${APP_NAMES.cloud}` },
