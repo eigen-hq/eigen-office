@@ -73,8 +73,15 @@ const cloudPages: RouteObject[] = [
     lazy: () => import('@/features/cloud/NewMailboxPage'),
   },
   { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
-  { path: 'agenten', lazy: () => import('@/features/cloud/AgentsPage') },
-  { path: 'agenten/:agentId', lazy: () => import('@/features/cloud/AgentPage') },
+  {
+    // The list – wide, with the open agent's chat beside it, as Post.
+    path: 'agenten',
+    lazy: () => import('@/features/cloud/AgentsPage'),
+    children: [
+      { index: true, element: null },
+      { path: ':agentId', lazy: () => import('@/features/cloud/AgentPage') },
+    ],
+  },
   {
     path: 'agenten/:agentId/anruf/:callId',
     lazy: () => import('@/features/cloud/AgentCallPage'),

@@ -29,6 +29,7 @@ import {
   getCloudAgent,
   listCloudAgents,
   messageCloudAgent,
+  namedCloudAgent,
   orderCloudAgent,
   readCloudAgentFile,
   repeatCloudAgent,
@@ -73,6 +74,12 @@ export function cloudAgentRoutes(deps: AppDeps) {
         const { areaId } = await readJson(c, cloudAgentStandingSchema);
         const agentId = await standingAgent(deps, c.var.viewer, c.req.param('id'), areaId);
         return c.json(await getCloudAgent(deps, c.var.viewer.author, agentId));
+      })
+      // One the person names and keeps, with nothing to do yet.
+      .post('/workspaces/:id/cloud/agents/named', viewer, async (c) => {
+        requireOwner(c.var.viewer);
+        const { title } = await readJson(c, cloudAgentTitleSchema);
+        return c.json(await namedCloudAgent(deps, c.var.viewer, c.req.param('id'), title), 201);
       })
       .post('/workspaces/:id/cloud/agents', viewer, async (c) => {
         requireOwner(c.var.viewer);

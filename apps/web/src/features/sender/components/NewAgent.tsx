@@ -11,8 +11,8 @@ import { useSender } from '../hooks/useSender';
 export function NewAgent() {
   const ui = useSender();
   const navigate = useNavigate();
-  const ordering = useAgentOrdering('meine');
-  const shown = useAgentGroups('meine');
+  const ordering = useAgentOrdering();
+  const shown = useAgentGroups();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {ordering.can && (

@@ -1,5 +1,4 @@
 export { AttachButton, AttachmentChips, FileDropHint, SentAttachments } from './AttachmentParts';
-export { handToChat, useHandedToChat } from './lib/hand-to-chat';
 export { referenceRoute, useFileDrop } from './useFileDrop';
 export { useAttachments, type Attachments } from './useAttachments';
 // Recording a voice memo or a video to send, and playing one (a message in Sender).

@@ -28,7 +28,8 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { initialsOf } from './MailAccounts';
-import { SettingsSplit } from './SettingsSplit';
+import { ListSplit } from '../ListSplit';
+import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -335,7 +336,8 @@ export function MailSignatures() {
   ];
   return (
     <>
-      <SettingsSplit
+      <ListSplit
+        widthKey={SETTINGS_WIDTH}
         // Esc closes the open one, as a mail's.
         onListKeyDown={(event) => {
           if (event.key === 'Escape' && open) setOpen(null);

@@ -76,7 +76,8 @@ import { useSender } from '../../hooks/useSender';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
-import { SettingsSplit } from './SettingsSplit';
+import { ListSplit } from '../ListSplit';
+import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { RichField, type RichFieldHandle } from '../RichField';
 
 /** How soon the same sender is answered again (`againDays`), as segments. */
@@ -673,7 +674,8 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
   ];
   return (
     <>
-      <SettingsSplit
+      <ListSplit
+        widthKey={SETTINGS_WIDTH}
         // Esc closes the open one, as a signature's.
         onListKeyDown={(event) => {
           if (event.key === 'Escape' && open) setOpen(null);

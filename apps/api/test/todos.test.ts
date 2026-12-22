@@ -403,6 +403,21 @@ describe('To-dos', () => {
     expect(await blobs()).toEqual([]);
     for (const key of kept) expect(await ctx.deps.storage.get(key)).toBeNull();
     expect(await pictures()).toEqual({});
+    // One made by its name belongs to no area and is its maker's alone.
+    const booking = await ok<CloudAgentDetail>(
+      send('POST', `/workspaces/${ctx.workspaceId}/cloud/agents/named`, { title: 'Buchhaltung' }),
+      201,
+    );
+    expect(booking).toMatchObject({
+      title: 'Buchhaltung',
+      named: true,
+      shared: false,
+      areaId: null,
+    });
+    expect((await send('GET', `/cloud/agents/${booking.id}`, undefined, vera.cookie)).status).toBe(
+      404,
+    );
+    await ok(send('DELETE', `/cloud/agents/${booking.id}`), 204);
     // „Neuer Agent“: one's own, plainly „Agent“, in its area, given it – nothing runs.
     told.length = 0;
     const fresh = await ok<Todo>(send('POST', `/todos/${plan2.id}/agent`), 201);

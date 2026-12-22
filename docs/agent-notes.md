@@ -864,11 +864,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   own failure (`error`).
 - A move takes the rows out of the folder lists at once (`useMoveCloudNodes`, only keys of scope
   `folder` – „Zuletzt“ keeps its rows); the side bar's „Mein Bereich“, „Gelöscht“, pins and
-  areas take drops through one hook (`useRowDrop`). A chat's row takes files only where one may
-  write (an agent: member and up, as its `canWrite`; a conversation: `canWrite`) – handed files
-  nobody takes would be lost; they wait in `hand-to-chat.ts` for the chat's own page
-  (`AgentChat takesHanded`: Cloud's and Sender's agent page – not one under „Für dich“ or beside a
-  mailbox, which would take them and lose them with the page being left).
+  areas take drops through one hook (`useRowDrop`). Chats' rows take none (since
+  2026-12-22): files go onto the open chat.
 - Looking at the app from an agent: the desktop app's window stops `requestAnimationFrame` when
   hidden (the selection box then never draws). A headless Chrome with the session cookie copied
   over CDP sees the app.
@@ -923,16 +920,27 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   itself while a draft waits in it, Esc closes it empty); an area's are its second view beside its files under the same
   title – „TestBereich Agenten“ (`AreaViews` →
   `AreaTabs`; `/dateien/bereich/:id/agenten`,
-  `AreaAgentsPage` with `AreaAgents`: no „Meine“/„Bereich“ switch – the agents standing in the
-  area that one sees, one's own private ones there with a lock; the workspace's own area only the
-  workspace's shared ones; not for folders).
+  `AreaAgentsPage` with `AreaAgents`). **All of this about tabs by place and an area's own agents is
+  history since 2026-12-22** – see „Agents belong to no area“ below.
   `AgentShare` is the menu that picks who sees it: „Nur ich“ (it stays where it stands – a private
   one still works in its area, only its owner sees it),
   „Workspace“, the areas one may change – „…“ on a tile, a named button on the agent's page; a
   toast says where it went. An agent out of an area and its owner's alone: no way in the menu
-  yet. An area's agent is told its area in its prompt (`home` in `system`) and its crumbs lead
-  through its area to the area's agents. Each has its own picture: our own DiceBear style „Glaze
+  yet. An area's agent is told its area in its prompt (`home` in `system`). Each has its own picture: our own DiceBear style „Glaze
   Flowers“ (CC0), seeded by its id (`AgentAvatar`, `generatedAgentAvatar`).
+- Agents belong to no area (the user, 2026-12-22): each works with the rights of who made it, in
+  every area and Unterbereich they reach – „Agenten“ and an area's tab list the same ones
+  (`keptAgents` in `features/cloud/lib/agents.ts`: one's own, those of the areas' channels, those a
+  person named; the rest folded under „Weitere Agenten“). „Neuer Agent“ is `POST
+  …/cloud/agents/named` (private, `areaId` null). The server still has `areaId`/`shared`/`standing`:
+  the agents behind `@Agent` in areas' channels stand on them. A *shared* agent goes on working with
+  the rights of who writes to it, never its maker's: that would hand their files to everyone who
+  reads along. Not in the side bar nor in „Gemeinschaft“ (the user took that tab back the same day).
+- „Agenten“ is laid out as Post: the list, wide (`SPLIT_QUERY`) the open agent's chat in the right
+  half (`ListSplit`, also Post's „Einstellungen“; route `agenten` with the child `:agentId`), narrow
+  the chat alone. The search over the list `yields` ⌘F to the open chat's. Its tab „Workflows“
+  (`?tab=workflows`, `AgentRules`): what agents do by themselves, from `repeat` and `watches` of the
+  summaries – one repeat per agent (a second replaces it), pausing is the whole agent's.
 - Agents ask before what cannot be undone or reaches out (`NEEDS_OK` in
   `services/cloud-agent-asks.ts`: delete, delete_event, delete_mail, send_mail,
   delete_item, …): the tool call only writes a `cloud_agent_asks` row
@@ -1237,9 +1245,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   follows the way one came (the user, 2026-11-24, after trying home-only paths – „springt hin und
   her“): opened from „Agenten“ „Agenten › <Agent>“ with „Agenten“ lit; from „Dateien“ (any tab)
   „Dateien › … › <Ordner>“ with „Dateien“ lit; from anywhere else (its area, a link, the search)
-  through its home – an area's agent „<Workspace> › <Area> › Agenten › <Agent>“, the area's row
-  lit; a workspace agent is one shared in no area (`areaId` null + `shared`, `agentArea`), its home
-  the workspace's own area; an area's folder its area, one's own „Dateien“, a shared one
+  through its home – (agents, since 2026-12-22, always „Agenten › <Agent>“) – an area's folder its area, one's own „Dateien“, a shared one
   „Geteilt“. How: `useOpenedFrom` (the page before, from `CloudLayout`'s `PageBefore`; kept in the
   history entry's state, so reload and „Zurück“ keep it; passed on to an agent's call and a
   folder's folder) and `CloudPage`'s `barRow` → `useCloud().barRow` → `NavRow`/`AreaRow` light

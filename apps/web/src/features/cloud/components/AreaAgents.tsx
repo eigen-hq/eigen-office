@@ -3,24 +3,14 @@ import type { CloudArea } from '@slider/shared';
 import { ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
-import { WORKSPACE_SCOPE } from '../lib/scopes';
-import { AgentGroups, useAgentGroups } from './AgentGroups';
+import { AgentGroups, type useAgentGroups } from './AgentGroups';
 import { AgentOrder, NewOrderButton, useAgentOrdering } from './AgentOrder';
 import type { CloudItems } from './FileBrowser';
 
-const scopeOf = (area: CloudArea | null) => (area?.root ? WORKSPACE_SCOPE : (area?.id ?? ''));
-
 /**
- * The agents an area shows, and what its search leaves of them – known to the page (`CloudPage`
- * picks among them) as to the list.
- */
-export const useAreaAgents = (area: CloudArea | null) => useAgentGroups(scopeOf(area));
-
-/**
- * An area's agents – the view beside its files (`AreaAgentsPage`), laid out as „Agenten“ is: the
- * area's own with what it has to do, then those made for one thing here. An order written here
- * goes to the area's, by who may change things in it; its people read along. The workspace's own
- * area shows the workspace's, as „Agenten“'s „Workspace“.
+ * „Agenten“ in an area – the view beside its files (`AreaAgentsPage`): the same agents as on their
+ * own page. They belong to no area and are in each one their person reaches (the user,
+ * 2026-12-22).
  */
 export function AreaAgents({
   area,
@@ -29,12 +19,12 @@ export function AreaAgents({
   bar,
 }: {
   area: CloudArea;
-  shown: ReturnType<typeof useAreaAgents>;
+  shown: ReturnType<typeof useAgentGroups>;
   selection: CloudItems;
   /** What is picked and what to do with it, in the row's place – as on „Agenten“. */
   bar: ReactNode;
 }) {
-  const ordering = useAgentOrdering(scopeOf(area));
+  const ordering = useAgentOrdering(area);
   const [opened, setOpened] = useState<string | null>(null);
   return (
     <>
@@ -55,9 +45,7 @@ export function AreaAgents({
         </div>
       </InHead>
       <div className="flex flex-col gap-1">
-        {ordering.can && (
-          <AgentOrder ordering={ordering} onOrdered={({ place }) => setOpened(place)} />
-        )}
+        {ordering.can && <AgentOrder ordering={ordering} onOrdered={({ to }) => setOpened(to)} />}
         <AgentGroups shown={shown} opened={opened} selection={selection} />
       </div>
     </>

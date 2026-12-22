@@ -51,7 +51,8 @@ import { MailboxHelper } from './MailboxHelper';
 import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
-import { SettingsSplit } from './SettingsSplit';
+import { ListSplit } from '../ListSplit';
+import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
@@ -1544,7 +1545,8 @@ export function MailAccounts() {
     });
   return (
     <>
-      <SettingsSplit
+      <ListSplit
+        widthKey={SETTINGS_WIDTH}
         listClassName="gap-6"
         list={
           <>

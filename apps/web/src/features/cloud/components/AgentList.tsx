@@ -2,7 +2,6 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type CloudAgentSummary } from '@slider/shared';
 import { dateTimeOf } from '@/features/sender';
-import { routes } from '@/lib/routes';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import {
   GridList,
@@ -14,17 +13,17 @@ import {
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
-import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
-import { useCloud } from '../hooks/useCloud';
+import { useOpenedAgent } from '../hooks/useOpenedAgent';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { agentState, autoWords, SORT_TURNS } from '../lib/kinds';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
-import { AreaMark } from './AreaMark';
 import { DeskSheet } from './DeskPicture';
 import type { CloudItems } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
+import { UserAvatar } from '@/components/user-avatar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -51,6 +50,8 @@ function Repeats({ agent }: { agent: CloudAgentSummary }) {
 interface AgentItemProps {
   agent: CloudAgentSummary;
   selection: CloudItems | undefined;
+  /** Its chat stands beside the list. */
+  open: boolean;
 }
 
 /**
@@ -81,12 +82,12 @@ function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefine
 
 /**
  * The columns of agents and their orders, one head over all of them. Narrow (a panel open beside
- * it), the name keeps its room: the place goes, then the words and the date.
+ * it), the name keeps its room: whose it is goes, then the words and the date.
  */
 export const AGENT_COLUMNS = {
   name: 'flex w-72 min-w-0 items-center gap-3 @max-2xl:w-auto @max-2xl:flex-1',
   text: 'flex min-w-0 flex-1 items-center text-sm @max-2xl:hidden',
-  place: 'flex w-36 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
+  from: 'flex w-36 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
   state: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-lg:w-auto',
   date: 'w-28 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
@@ -111,30 +112,20 @@ export function RowEnd({
   );
 }
 
-/** Where an agent stands: its area, the workspace it is given to, else one's own place. */
-type Placed = Pick<CloudAgentSummary, 'areaId' | 'shared'>;
-function placeOf(agent: Placed, ui: ReturnType<typeof useCloud>) {
-  const area = ui.home?.areas.find((each) =>
-    agent.areaId ? each.id === agent.areaId : agent.shared && each.root,
-  );
-  return { area, name: area?.name ?? (agent.shared ? ui.workspace.name : ui.ownFiles.name) };
-}
-/** Its words: the place, and whose it is where another made it. */
-export const placeWords = (
-  agent: Placed & Partial<Pick<CloudAgentSummary, 'mine' | 'owner' | 'standing'>>,
-  ui: ReturnType<typeof useCloud>,
-) => {
-  const { name } = placeOf(agent, ui);
-  return agent.owner && !agent.mine && !agent.standing ? `${name} | ${agent.owner.name}` : name;
-};
+type Owned = Pick<CloudAgentSummary, 'mine' | 'owner' | 'shared'>;
+/** Whose it is – it works with their rights – and whether others read along (`null`: one's own). */
+export const ownerWords = (agent: Owned | null) =>
+  !agent || agent.mine ? (agent?.shared ? 'Du | geteilt' : 'Du') : agent.owner.name;
 
-export function AgentPlaceCell({ agent }: { agent: Parameters<typeof placeWords>[0] }) {
-  const ui = useCloud();
-  const { area } = placeOf(agent, ui);
-  const words = placeWords(agent, ui);
+export function AgentOwnerCell({ agent }: { agent: Owned | null }) {
+  const words = ownerWords(agent);
   return (
-    <span title={words} className={AGENT_COLUMNS.place}>
-      {area ? <AreaMark area={area} /> : <MeAvatar />}
+    <span title={words} className={AGENT_COLUMNS.from}>
+      {!agent || agent.mine ? (
+        <MeAvatar />
+      ) : (
+        <UserAvatar author={agent.owner} size="sm" nativeTitle={false} />
+      )}
       <span className="truncate">{words}</span>
     </span>
   );
@@ -155,8 +146,11 @@ function Desk({ agent }: { agent: CloudAgentSummary }) {
   );
 }
 
+/** The row of the chat open beside the list, as Post's: its words light on that ground. */
+export const OPEN_ROW = cn(openRowClass, '[&_span]:text-primary-foreground!');
+
 /** An agent as a row: its picture and order, how its last answer begins, where, how far. */
-function AgentRow({ agent, selection }: AgentItemProps) {
+function AgentRow({ agent, selection, open }: AgentItemProps) {
   const { props, contextMenu, renaming, setRenaming, selected, alone } = useAgentItem(
     agent,
     selection,
@@ -168,6 +162,7 @@ function AgentRow({ agent, selection }: AgentItemProps) {
         pageRowClass,
         'flex gap-3',
         selected && (alone ? highlightedRowClass : selectedRowClass),
+        open && OPEN_ROW,
       )}
     >
       <span className={AGENT_COLUMNS.name}>
@@ -190,7 +185,7 @@ function AgentRow({ agent, selection }: AgentItemProps) {
           <span className="truncate">{agent.summary}</span>
         )}
       </span>
-      <AgentPlaceCell agent={agent} />
+      <AgentOwnerCell agent={agent} />
       <span className={AGENT_COLUMNS.state}>
         <Repeats agent={agent} />
         {agent.running && <Working />}
@@ -223,23 +218,24 @@ type AgentSort = (typeof AGENT_SORTS)[number];
 export interface AgentCells {
   name: string;
   text: string;
-  place: string;
+  from: string;
   state: string;
   /** When something last happened; an agent not made yet: never. */
   at: string | null;
 }
 
 /** The columns one can search in, by their head (`useColumnSearch`): empty, none. */
-const NO_COLUMNS = { name: '', text: '', place: '', state: '' };
+const NO_COLUMNS = { name: '', text: '', from: '', state: '' };
 
 /**
  * What the table's head and the page's search field (`query`) say: which rows are left, and in
- * what order – the last at work first unless changed. Typed anew at another `place`.
+ * what order – the last at work first unless changed, `rules` by when they are next due.
  */
-export function useAgentHeads(place: string, query: string) {
-  const search = useColumnSearch(NO_COLUMNS, place);
-  const [sort, setSort] = useStoredChoice('slider.cloud.sort:agents', AGENT_SORTS, 'changed');
-  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:agents', SORT_TURNS, 'as-is');
+export function useAgentHeads(table: 'agents' | 'rules', query: string) {
+  const search = useColumnSearch(NO_COLUMNS, table);
+  const [sort, setSort] = useStoredChoice(`slider.cloud.sort:${table}`, AGENT_SORTS, 'changed');
+  const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn:${table}`, SORT_TURNS, 'as-is');
+  const next = table === 'rules' ? -1 : 1;
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   const way = turn === 'reversed' ? -1 : 1;
   return {
@@ -257,7 +253,7 @@ export function useAgentHeads(place: string, query: string) {
       },
     }),
     hits: (cells: AgentCells) => {
-      const said = searchFold(`${cells.name} ${cells.text} ${cells.place} ${cells.state}`);
+      const said = searchFold(`${cells.name} ${cells.text} ${cells.from} ${cells.state}`);
       return (
         words.every((word) => said.includes(word)) &&
         search.within([cells], (each, name) => each[name]).length > 0
@@ -268,21 +264,18 @@ export function useAgentHeads(place: string, query: string) {
       sort === 'name'
         ? way * a.name.localeCompare(b.name, 'de', { numeric: true })
         : a.at && b.at
-          ? way * b.at.localeCompare(a.at)
+          ? way * next * b.at.localeCompare(a.at)
           : Number(!a.at) - Number(!b.at),
   };
 }
 export type AgentHeads = ReturnType<typeof useAgentHeads>;
 
 /** An agent's row in words. */
-export const agentCells = (
-  agent: CloudAgentSummary,
-  ui: ReturnType<typeof useCloud>,
-): AgentCells => ({
+export const agentCells = (agent: CloudAgentSummary): AgentCells => ({
   name: agent.title,
   text:
     agent.desk.length > 0 ? agent.desk.map((file) => file.name).join(' ') : (agent.summary ?? ''),
-  place: placeWords(agent, ui),
+  from: ownerWords(agent),
   state: agentState(agent),
   at: agent.updatedAt,
 });
@@ -299,7 +292,7 @@ export function AgentTableHead({ heads }: { heads: AgentHeads }) {
         className={AGENT_COLUMNS.name}
       />
       <ColumnLabel label="Inhalt" search={heads.column('text')} className={AGENT_COLUMNS.text} />
-      <ColumnLabel label="Ort" search={heads.column('place')} className={AGENT_COLUMNS.place} />
+      <ColumnLabel label="Von" search={heads.column('from')} className={AGENT_COLUMNS.from} />
       <ColumnLabel label="Status" search={heads.column('state')} className={AGENT_COLUMNS.state} />
       <ColumnLabel
         label="Geändert"
@@ -334,19 +327,19 @@ export function AgentList({
   /** Picked as files are, where the page picks them (`CloudPage`'s `picks`). */
   selection?: CloudItems | undefined;
 }) {
-  const ui = useCloud();
   const navigate = useNavigate();
+  const { hrefOf, chatId } = useOpenedAgent();
   const ids = agents.map((agent) => agent.id);
   // As the Finder: a click picks, a double click or Enter opens – where nothing is picked, a click.
   return (
     <GridList
       aria-label={label}
       {...(selection && gridSelectionProps(selection, ids))}
-      onAction={(key) => void navigate(routes.cloudAgent(ui.workspace.id, String(key)))}
+      onAction={(key) => void navigate(hrefOf(String(key)))}
       className={pageRowsClass}
     >
       {agents.map((agent) => (
-        <AgentRow key={agent.id} agent={agent} selection={selection} />
+        <AgentRow key={agent.id} agent={agent} selection={selection} open={agent.id === chatId} />
       ))}
     </GridList>
   );

@@ -27,7 +27,9 @@ export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/Ma
 export { MailSignatures, NewSignatureButton } from './components/mail/MailSignatures';
 export { MailAutoRules, NewAutoRuleButton } from './components/mail/MailAutoRules';
 export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
-export { useMailSplit, useMailView } from './hooks/useMailView';
+export { SPLIT_QUERY, useMailSplit, useMailView } from './hooks/useMailView';
+export { ListSplit } from './components/ListSplit';
+export { MAIL_SUBJECT, PAGE_HEADER } from './lib/title';
 export { MailThreadView } from './components/mail/MailThreadView';
 export {
   DEFAULT_COVER,

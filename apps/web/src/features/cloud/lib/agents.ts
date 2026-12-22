@@ -1,43 +1,35 @@
-import {
-  cloudAccessAtLeast,
-  type CloudAgentOrder,
-  type CloudAgentStanding,
-  type CloudAgentSummary,
-  type CloudArea,
-  type CloudHome,
+import type {
+  CloudAgentOrder,
+  CloudAgentStanding,
+  CloudAgentSummary,
+  CloudArea,
+  CloudHome,
 } from '@slider/shared';
-import type { StandingPlace } from '@/lib/api';
-import { pluralize } from '@/lib/format';
-import { listedAreas } from './areas';
-import { ALL_SCOPE, OWN_SCOPE, WORKSPACE_SCOPE } from './scopes';
 
 /*
- * Agents are few and stay: one's own, one for each area, one for the workspace – the same AI,
- * apart in what it knows. What is to be done is an order („Auftrag“) at one of them.
+ * Agents are few and stay: one's own from the start, and those a person names. They belong to no
+ * area (the user, 2026-12-22): each works with the rights of who made it, in every area and
+ * Unterbereich they reach. What is to be done is an order („Auftrag“) at one of them.
  */
 
-/** A place with an agent – there, or made the first time it is wanted (`agent: null`). */
-export interface AgentPlace {
-  /** `own`, else its area's id. */
+/** An agent that stays – there, or one's own before it is first wanted (`agent: null`). */
+export interface KeptAgent {
+  /** `own`, else its id. */
   key: string;
-  standing: CloudAgentStanding;
-  /** The area; one's own: none. */
-  area: CloudArea | null;
   name: string;
   agent: CloudAgentSummary | null;
-  /** Its agent's id, also before there is one: its picture is drawn by it. */
+  /** Its id, also before there is one: its picture is drawn by it. */
   agentId: string;
-  /** How it is asked for (`useStandingAgent`). */
-  at: StandingPlace;
   /** Whether the caller may give it something to do. */
   orders: boolean;
 }
 
-export const OWN_PLACE = 'own';
+/** One's own, made the first time it is wanted (`useStandingAgent('own')`). */
+export const OWN_AGENT = 'own';
 /** What the AI is called where nobody gave it a name (`ownCloudAgent`). */
 const UNNAMED_AI = 'KI';
 
-/** What an agent is called: a standing one nobody named as its place. */
+/** What an agent is called: one of an area's channels nobody named (`@Agent` there) as the area. */
 export function agentName(
   agent: Pick<CloudAgentSummary, 'title' | 'named' | 'standing' | 'areaId'>,
   areas: readonly CloudArea[],
@@ -49,86 +41,50 @@ export function agentName(
   return areas.find((area) => area.id === agent.areaId)?.name ?? agent.title;
 }
 
-/** The places with an agent: one's own, the areas in the side bar's order, the workspace. */
-export function agentPlaces(
+/** Whether it stays: one's own, one in an area's channels, one a person named. */
+const isKept = (agent: { standing: CloudAgentStanding | null; named: boolean }) =>
+  agent.standing !== null || agent.named;
+
+/** The agents that stay: one's own first, the others as they come. */
+export function keptAgents(
   agents: readonly CloudAgentSummary[],
   home: CloudHome | undefined,
   workspaceName: string,
   /** The caller may give agents work at all (members and admins). */
   makes: boolean,
-): AgentPlace[] {
-  const areas = home?.areas ?? [];
-  const placeOf = (
-    standing: CloudAgentStanding,
-    area: CloudArea | null,
-    fallback: string,
-  ): AgentPlace => {
-    const agent =
-      agents.find(
-        (each) => each.standing === standing && (standing === 'own' || each.areaId === area?.id),
-      ) ?? null;
-    return {
-      key: area?.id ?? OWN_PLACE,
-      standing,
-      area,
-      agent,
-      agentId: agent?.id ?? home?.agentIds?.[area?.id ?? OWN_PLACE] ?? area?.id ?? OWN_PLACE,
-      name: agent ? agentName(agent, areas, workspaceName) : fallback,
-      at: area ? { areaId: area.id } : 'own',
-      orders: makes && (!area || cloudAccessAtLeast(area.access, 'edit')),
-    };
-  };
-  const root = areas.find((area) => area.root);
+): KeptAgent[] {
+  const own = agents.find((agent) => agent.standing === 'own') ?? null;
   return [
-    placeOf('own', null, 'Mein Agent'),
-    ...listedAreas(areas)
-      .filter((area) => !area.root && !area.personal)
-      .map((area) => placeOf('area', area, area.name)),
-    ...(root ? [placeOf('workspace', root, workspaceName)] : []),
-    // Not there and not one's to make: nothing to show.
-  ].filter((place) => place.agent || place.orders);
+    ...(own || makes
+      ? [
+          {
+            key: OWN_AGENT,
+            name: own ? agentName(own, [], workspaceName) : 'Mein Agent',
+            agent: own,
+            agentId: own?.id ?? home?.agentIds?.[OWN_AGENT] ?? OWN_AGENT,
+            orders: makes,
+          },
+        ]
+      : []),
+    ...agents
+      .filter((agent) => agent !== own && isKept(agent))
+      .map((agent) => ({
+        key: agent.id,
+        name: agentName(agent, home?.areas ?? [], workspaceName),
+        agent,
+        agentId: agent.id,
+        orders: agent.canWrite,
+      })),
+  ];
 }
 
-/** The places a page shows (`useScope`; the workspace's own area: `WORKSPACE_SCOPE`). */
-export const placesIn = (places: readonly AgentPlace[], scope: string) =>
-  places.filter((place) =>
-    scope === ALL_SCOPE
-      ? true
-      : scope === OWN_SCOPE
-        ? place.standing === 'own'
-        : scope === WORKSPACE_SCOPE
-          ? place.standing === 'workspace'
-          : place.key === scope,
-  );
+/** The agents made for one thing: named by their order, not by a person. */
+export const otherAgents = (agents: readonly CloudAgentSummary[]) =>
+  agents.filter((agent) => !isKept(agent));
 
-/** The agents that stand for no place, made for one thing – those of the page's place. */
-export function otherAgents(
-  agents: readonly CloudAgentSummary[],
-  areas: readonly CloudArea[],
-  scope: string,
-) {
-  const rootId = areas.find((area) => area.root)?.id;
-  return agents.filter((agent) => {
-    if (agent.standing) return false;
-    if (scope === ALL_SCOPE) return true;
-    if (scope === OWN_SCOPE) return !agent.shared;
-    if (scope === WORKSPACE_SCOPE)
-      return agent.shared && (!agent.areaId || agent.areaId === rootId);
-    return agent.areaId === scope;
-  });
-}
-
-/** What it knows, and how much it noted down for itself. */
-export function agentKnows(place: AgentPlace): string {
-  const knows =
-    place.standing === 'own'
-      ? 'Kennt deine Dateien, Aufgaben und Mails'
-      : place.standing === 'workspace'
-        ? 'Kennt, was alle im Workspace sehen'
-        : `Kennt den Bereich ${place.area?.name ?? place.name}`;
-  const notes = place.agent?.memoryFiles ?? 0;
-  return notes > 0 ? `${knows} | ${pluralize(notes, 'Notiz', 'Notizen')} im Gedächtnis` : knows;
-}
+/** What it said last – before that, what it can do. */
+export const agentSays = ({ agent }: KeptAgent): string =>
+  agent?.summary ?? (!agent || (agent.mine && !agent.shared) ? 'Kennt alles, was du siehst' : '');
 
 /** How many of an agent's chats wait for the caller, and how many it works in. */
 export function agentLoad(agent: CloudAgentSummary) {

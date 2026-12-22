@@ -23,7 +23,7 @@ import {
 import { draftKeys } from '@/lib/drafts';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachments';
+import { FileDropHint, useFileDrop } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
 import {
   ForwardDialog,
@@ -130,7 +130,6 @@ export function AgentChat({
   onSend,
   search,
   typeInto,
-  takesHanded = false,
 }: {
   agent: CloudAgentDetail;
   chat: CloudAgentChat | null;
@@ -149,12 +148,6 @@ export function AgentChat({
   search?: { query: string; clear: () => void };
   /** Typing with the focus on no field writes here – by default where it is not inline. */
   typeInto?: boolean;
-  /**
-   * Takes the files dropped on its row in Cloud's side bar (`useHandedToChat`) – its own page
-   * only: a chat of it elsewhere on the page being left (beside a mailbox, in a column)
-   * would take them and lose them with that page.
-   */
-  takesHanded?: boolean;
 }) {
   const ui = useChatPlace(agent.id);
   const chatId = chat?.id ?? agent.id;
@@ -277,8 +270,6 @@ export function AgentChat({
     chat ? draftKeys.agent(agent.id, chat.id) : undefined,
   );
   const drop = useFileDrop(canWrite ? attach : undefined, toField);
-  // Dropped on its row in Cloud's side bar: on the field of its own page (not one beside a mail).
-  useHandedToChat(`agent:${agent.id}`, canWrite && takesHanded ? attach : undefined, toField);
   const lastOwn = ui.me
     ? [...messages]
         .reverse()

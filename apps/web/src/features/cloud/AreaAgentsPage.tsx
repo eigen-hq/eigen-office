@@ -1,7 +1,8 @@
 import { Navigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { useAgentPicks } from './components/AgentActions';
-import { AreaAgents, useAreaAgents } from './components/AreaAgents';
+import { useAgentGroups } from './components/AgentGroups';
+import { AreaAgents } from './components/AreaAgents';
 import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
@@ -9,8 +10,8 @@ import { useCloud } from './hooks/useCloud';
 import { areaTrail, withOwnArea } from './lib/areas';
 
 /**
- * An area's agents: the view beside its files, under the same title. Everyone who sees the
- * area reads along; the workspace's own area's are the workspace's, under its tabs.
+ * „Agenten“ in an area: the view beside its files, under the same title – the agents one has, who
+ * work here as everywhere one may.
  */
 export function Component() {
   const { areaId } = useParams();
@@ -18,7 +19,7 @@ export function Component() {
   const { workspace } = ui;
   const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
-  const shown = useAreaAgents(area);
+  const shown = useAgentGroups();
   const head = useAreaHead(area, 'agents');
   // Picked as files are, then deleted together – as on „Agenten“.
   const { picks, dialog } = useAgentPicks(shown.found);

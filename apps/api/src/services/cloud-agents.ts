@@ -3686,6 +3686,8 @@ export async function makeConversationAgent(
     title: string;
     shared: boolean;
     areaId: string | null;
+    /** A person gave it its name: the agent never names itself. */
+    named?: boolean;
   },
 ): Promise<CloudAgentRow> {
   const userId = viewer.author.id;
@@ -3703,6 +3705,7 @@ export async function makeConversationAgent(
         areaId: made.areaId,
         shared: made.shared,
         title: made.title,
+        named: made.named ?? false,
         createdAt: now,
         updatedAt: now,
       })
@@ -3714,6 +3717,25 @@ export async function makeConversationAgent(
   await openAgentChat(deps.db, row, { id: row.id, userId, at: now });
   await announceAgent(deps, row);
   return row;
+}
+
+/**
+ * „Neuer Agent“: one the person names and keeps – theirs alone, in no area: it works with their
+ * rights, wherever they may (the user, 2026-12-22). Nothing to do until it is written to.
+ */
+export async function namedCloudAgent(
+  deps: AppDeps,
+  viewer: Viewer,
+  workspaceId: string,
+  title: string,
+): Promise<CloudAgentDetail> {
+  const row = await makeConversationAgent(deps, viewer, workspaceId, {
+    title,
+    shared: false,
+    areaId: null,
+    named: true,
+  });
+  return getCloudAgent(deps, viewer.author, row.id);
 }
 
 /** An area's own agent: its channels hold it (`areaOwnAgent`, sender.ts). */

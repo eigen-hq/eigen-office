@@ -1,6 +1,6 @@
 import { expect, test } from '../support';
 
-test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, its own address opens „Kontakte“, Sender’s side bar has its own places and an area opens on its chat, and files dropped on a chat row in Cloud open it with them', async ({
+test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, its own address opens „Kontakte“, Sender’s side bar has its own places and an area opens on its chat, and an agent opens its chat beside the list in Cloud', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
@@ -188,7 +188,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   // The workspace's chat: the files dropped on it above, none of the area's others.
   await expect(page.getByText('Aufbauplan.txt').first()).toBeVisible();
 
-  // Dropped on a chat's row in Cloud's side bar: the chat opens with them on the message.
+  // Agents are not in the side bar nor in „Gemeinschaft“ (the user, 2026-12-22): „Agenten“ lists
+  // them, one opened stands beside the list with its chat.
   const made = await page.request.post(`/api/workspaces/${workspace!.id}/cloud/agents/own`);
   // An agent needs an AI connection (409 `ai_not_configured` without one, as in CI): this part
   // runs where one is set up (a key in `.env`).
@@ -196,10 +197,12 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   const agent = (await made.json()) as { id: string };
   await page.request.post(`/api/cloud/agents/${agent.id}/messages`, { data: { text: 'Hallo' } });
   await page.goto(`/w/${workspace!.id}/dateien`);
-  // Its chat row: the only link to it in the side bar.
-  const row = page.getByRole('navigation', { name: 'Workspace' }).locator(`a[href$="${agent.id}"]`);
-  await row.dispatchEvent('drop', { dataTransfer: await filesOf('Rechnung.txt') });
-  await expect(
-    page.getByRole('form', { name: 'Nachricht an den Agenten' }).getByText('Rechnung.txt'),
-  ).toHaveCount(1);
+  const cloudBar = page.getByRole('navigation', { name: 'Workspace' });
+  await expect(cloudBar.locator(`a[href$="${agent.id}"]`)).toHaveCount(0);
+  await cloudBar.getByRole('link', { name: 'Agenten' }).click();
+  const rows = page.getByRole('grid', { name: 'Mein Agent', exact: true });
+  await rows.getByRole('row').first().click();
+  await expect(page).toHaveURL(new RegExp(`/agenten/${agent.id}$`));
+  await expect(page.getByRole('form', { name: 'Nachricht an den Agenten' })).toBeVisible();
+  await expect(rows).toBeVisible();
 });

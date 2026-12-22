@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useMatch, useNavigate } from 'react-router';
 import {
   CLOUD_AGENT_TITLE_MAX,
   cloudAgentTitleSchema,
   type CloudAgentSummary,
-  type SenderAgent,
 } from '@slider/shared';
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
@@ -149,44 +147,6 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
 }
 
 /**
- * „Löschen“ in an agent's chat menu in a side bar (Cloud's and Sender's), for who may: the same
- * question as on its page; its chat open, the page goes to `homePath`.
- */
-export function useDeleteAgentAction({
-  agent,
-  to,
-  homePath,
-  workspaceId,
-  notify,
-}: {
-  agent: Pick<SenderAgent, 'id' | 'canDelete'> | null;
-  /** Its chat's path – open, it is left once it is gone. */
-  to: string;
-  homePath: string;
-  workspaceId: string;
-  notify: (message: string, tone?: 'danger') => void;
-}): { actions: MenuAction[]; dialog: ReactNode } {
-  const [deleting, setDeleting] = useState(false);
-  const open = useMatch({ path: to, end: false }) !== null;
-  const navigate = useNavigate();
-  if (!agent?.canDelete) return { actions: [], dialog: null };
-  return {
-    actions: [
-      { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
-    ],
-    dialog: deleting && (
-      <DeleteAgentDialog
-        agent={agent}
-        workspaceId={workspaceId}
-        notify={notify}
-        onClose={() => setDeleting(false)}
-        onDeleted={open ? () => void navigate(homePath, { replace: true }) : undefined}
-      />
-    ),
-  };
-}
-
-/**
  * „Umbenennen“ in place, as a file's name does it: the name itself turns into a field.
  * Enter or leaving the field saves, Escape cancels; an empty or unchanged name just ends the edit.
  * The lists and its page show the new name at once; a refusal toasts and the old one is back.
@@ -250,7 +210,7 @@ export function AgentTitleInput({
 }
 
 /**
- * The ⋯ menu of an agent's tile or row: „Umbenennen“, its picture and who
+ * The ⋯ menu of an agent, in its row and over its chat: „Umbenennen“, its picture and who
  * sees it, for its owner, and „Löschen“ for who may. The same actions open at `contextAt` for a right click.
  * Nothing for who can do neither – the list it stands in says whose it is.
  */
@@ -259,6 +219,7 @@ export function AgentActions({
   contextAt,
   onContextClose,
   onRename,
+  onDeleted,
   triggerSize,
 }: {
   agent: CloudAgentSummary;
@@ -266,8 +227,10 @@ export function AgentActions({
   triggerSize?: 'icon-sm' | undefined;
   contextAt: { x: number; y: number } | null;
   onContextClose: () => void;
-  /** „Umbenennen“: the tile or row turns its title into a field. */
+  /** „Umbenennen“: the row or head turns its title into a field. */
   onRename: () => void;
+  /** Its chat is open: left once it is gone. */
+  onDeleted?: () => void;
 }) {
   const ui = useCloud();
   const [deleting, setDeleting] = useState(false);
@@ -315,6 +278,7 @@ export function AgentActions({
           workspaceId={ui.workspace.id}
           notify={ui.notify}
           onClose={() => setDeleting(false)}
+          {...(onDeleted && { onDeleted })}
         />
       )}
       {share.dialog}

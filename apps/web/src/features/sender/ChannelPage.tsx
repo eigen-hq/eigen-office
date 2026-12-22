@@ -48,7 +48,7 @@ import { ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
-import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';
+import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { MessageList } from './components/MessageList';
 import { NewThreadLines, PinnedLines } from './components/PinnedLines';
@@ -349,8 +349,6 @@ export function Conversation({
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
   // Files dropped anywhere on the conversation (not its „Dateien“): on the message being written.
   const drop = useFileDrop(channel?.canWrite && tab !== 'files' ? attach : undefined, toField);
-  // Dropped on its row in Cloud's side bar: on the field as it opens.
-  useHandedToChat(`channel:${channelId}`, attach, toField);
 
   if (query.isError && !query.data) {
     return (

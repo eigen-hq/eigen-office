@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
-import { useCloudAgents, useSendTodoAgent, useStandingAgent, useTodos } from '@/lib/api';
+import { useCloudAgents, useSendTodoAgent, useTodos } from '@/lib/api';
 import { AgentCallButton } from '@/features/calls';
 import { dateTimeOf } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
@@ -17,19 +17,12 @@ import {
 import { NoColumnHits } from '@/components/list-header';
 import { formatDay, pluralize } from '@/lib/format';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
-import { CLOUD_TODO_PARAM, routes } from '@/lib/routes';
+import { CLOUD_TODO_PARAM } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
-import {
-  agentKnows,
-  agentLoad,
-  agentPlaces,
-  otherAgents,
-  placesIn,
-  type AgentPlace,
-} from '../lib/agents';
-import { repeatWords, watchWords } from '../lib/kinds';
+import { useOpenedAgent, useOpenKept } from '../hooks/useOpenedAgent';
+import { agentLoad, agentSays, keptAgents, otherAgents, type KeptAgent } from '../lib/agents';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { AgentAvatar } from './AgentAvatar';
 import {
@@ -37,9 +30,10 @@ import {
   agentCells,
   AgentList,
   AgentListSkeleton,
-  AgentPlaceCell,
+  AgentOwnerCell,
   AgentTableHead,
-  placeWords,
+  OPEN_ROW,
+  ownerWords,
   RowEnd,
   useAgentHeads,
   type AgentCells,
@@ -48,15 +42,12 @@ import { Empty, LoadFailed } from './Empty';
 import type { CloudItems } from './FileBrowser';
 import { ORDER_STATES, orderFrom, OrderMark } from './OrderMark';
 import {
-  ArrowCounterClockwiseIcon,
   CaretDownIcon,
   CaretRightIcon,
   CircleDashedIcon,
   DotsThreeIcon,
-  EyeIcon,
   ListChecksIcon,
   MagnifyingGlassIcon,
-  PauseIcon,
   SparkleIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
@@ -64,12 +55,12 @@ import {
 /** Finished orders shown under an agent until „ältere Aufträge“ is pressed. */
 const DONE_SHOWN = 3;
 
-/** A line under an agent: an order, a to-do given to it and not sent, what it does by itself. */
+/** A line under an agent: an order, or a to-do given to it and not sent. */
 interface Line {
   id: string;
   cells: AgentCells;
   mark: ReactNode;
-  /** Where it came from, before its words (`cells.place`). */
+  /** Where it came from, before its words (`cells.from`). */
   from: PhosphorIcon;
   /** It waits for the caller: in the page's own ink. */
   strong?: boolean;
@@ -87,19 +78,16 @@ interface Lines {
 }
 
 /** An agent's row in words, whether it is there yet or not. */
-function placeCells(place: AgentPlace, ui: ReturnType<typeof useCloud>): AgentCells {
-  const { agent } = place;
+function keptCells(kept: KeptAgent): AgentCells {
+  const { agent } = kept;
   return {
-    name: place.name,
-    text: agentKnows(place),
-    place: placeWords(placedAt(place), ui),
+    name: kept.name,
+    text: agentSays(kept),
+    from: ownerWords(agent),
     state: agent ? loadWords(agent) : IDLE,
     at: agent?.updatedAt ?? null,
   };
 }
-
-const placedAt = (place: AgentPlace) =>
-  place.agent ?? { areaId: place.area?.id ?? null, shared: place.standing !== 'own' };
 
 const IDLE = 'Nichts zu tun';
 /** What an agent is at, over all of its chats. */
@@ -111,7 +99,11 @@ function loadWords(agent: CloudAgentSummary): string {
   return IDLE;
 }
 
-function linesOf(agent: CloudAgentSummary, todos: readonly Todo[], workspaceId: string): Lines {
+function linesOf(
+  agent: CloudAgentSummary,
+  todos: readonly Todo[],
+  hrefOf: ReturnType<typeof useOpenedAgent>['hrefOf'],
+): Lines {
   const open: Line[] = [];
   const done: Line[] = [];
   for (const order of agent.orders) {
@@ -127,14 +119,14 @@ function linesOf(agent: CloudAgentSummary, todos: readonly Todo[], workspaceId: 
             : order.state === 'working'
               ? order.doing
               : order.said) ?? '',
-        place: from.label,
+        from: from.label,
         state: ORDER_STATES[order.state].label,
         at: order.updatedAt,
       },
       mark: <OrderMark state={order.state} />,
       from: from.icon,
       strong: order.state === 'waiting',
-      to: routes.cloudAgent(workspaceId, agent.id, order.id),
+      to: hrefOf(agent.id, order.id),
     });
   }
   const sent = new Set(
@@ -148,7 +140,7 @@ function linesOf(agent: CloudAgentSummary, todos: readonly Todo[], workspaceId: 
       cells: {
         name: todo.title,
         text: todo.description,
-        place: `Aufgabe #${todo.number}`,
+        from: `Aufgabe #${todo.number}`,
         state: 'Nicht losgeschickt',
         at: null,
       },
@@ -158,59 +150,30 @@ function linesOf(agent: CloudAgentSummary, todos: readonly Todo[], workspaceId: 
       todo,
     });
   }
-  // By itself: at a time, or when something it watches changes.
-  const chat = routes.cloudAgent(workspaceId, agent.id);
-  const itself = (id: string, text: string, words: string, icon: PhosphorIcon): Line => {
-    const Mark = agent.paused ? PauseIcon : icon;
-    return {
-      id,
-      cells: {
-        name: text,
-        text: '',
-        place: words,
-        state: agent.paused ? 'Pausiert' : 'Von selbst',
-        at: null,
-      },
-      mark: <Mark className="size-4 shrink-0" />,
-      from: icon,
-      to: chat,
-    };
-  };
-  if (agent.repeat)
-    open.push({
-      ...itself('repeat', agent.repeat.text, repeatWords(agent.repeat), ArrowCounterClockwiseIcon),
-      ...(!agent.paused && { when: `ab ${formatDay(agent.repeat.nextRunAt)}` }),
-    });
-  for (const watch of agent.watches)
-    open.push(itself(`watch:${watch.id}`, watch.text, watchWords(watch), EyeIcon));
   return { open, done };
 }
 
-/** What a page of agents shows (`scope`), as its table's head and its search leave it. */
-export function useAgentGroups(scope: string) {
+/** What a page of agents shows, as its table's head and its search leave it. */
+export function useAgentGroups() {
   const ui = useCloud();
+  const { hrefOf } = useOpenedAgent();
   const agents = useCloudAgents(ui.workspace.id);
   const todos = useTodos(ui.workspace.id).data ?? [];
   const list = agents.data ?? [];
   const [query, setQuery] = useState('');
-  const heads = useAgentHeads(scope, query);
+  const heads = useAgentHeads('agents', query);
   const { searching, hits, order } = heads;
-  const places = placesIn(
-    agentPlaces(list, ui.home, ui.workspace.name, canCreateDecks(ui.workspace.role)),
-    scope,
-  );
-  const others = otherAgents(list, ui.home?.areas ?? [], scope);
+  const kept = keptAgents(list, ui.home, ui.workspace.name, canCreateDecks(ui.workspace.role));
+  const others = otherAgents(list);
   const byHead = (lines: Line[]) => [...lines].sort((a, b) => order(a.cells, b.cells));
-  const groups = places
-    .map((place) => {
-      const cells = placeCells(place, ui);
-      const { open, done } = place.agent
-        ? linesOf(place.agent, todos, ui.workspace.id)
-        : { open: [], done: [] };
+  const groups = kept
+    .map((one) => {
+      const cells = keptCells(one);
+      const { open, done } = one.agent ? linesOf(one.agent, todos, hrefOf) : { open: [], done: [] };
       const within = (lines: Line[]) => lines.filter((line) => hits(line.cells));
       const some = searching && (within(open).length > 0 || within(done).length > 0);
       return {
-        place,
+        kept: one,
         cells,
         // Found by an order: those alone; by its own words: all of them.
         open: byHead(some ? within(open) : open),
@@ -221,7 +184,7 @@ export function useAgentGroups(scope: string) {
     .filter((group) => group.found)
     .sort((a, b) => order(a.cells, b.cells));
   const found = others
-    .map((agent) => ({ agent, cells: agentCells(agent, ui) }))
+    .map((agent) => ({ agent, cells: agentCells(agent) }))
     .filter(({ cells }) => hits(cells))
     .sort((a, b) => order(a.cells, b.cells))
     .map(({ agent }) => agent);
@@ -235,15 +198,16 @@ export function useAgentGroups(scope: string) {
     others,
     found,
     /** Nothing here at all, whatever is typed. */
-    none: places.length === 0 && others.length === 0,
+    none: kept.length === 0 && others.length === 0,
   };
 }
 type AgentGroup = ReturnType<typeof useAgentGroups>['groups'][number];
 
 /**
  * The agents as a table, as every page's list (the user, 2026-12-22): one head to search in and
- * sort by, under it those that stand for a place with what they have to do, then – folded – the
- * ones made for one thing. The same on „Agenten“, in an area and in Sender's „Neu“.
+ * sort by, under it those that stay with what they have to do, then – folded – the ones made for
+ * one thing. The same on „Agenten“, in an area and in Sender's „Neu“. The one whose chat stands
+ * beside is lit.
  */
 export function AgentGroups({
   shown,
@@ -251,7 +215,7 @@ export function AgentGroups({
   selection,
 }: {
   shown: ReturnType<typeof useAgentGroups>;
-  /** The place an order was just given to: it stands open. */
+  /** The agent an order was just given to (its `key`): it stands open. */
   opened?: string | null;
   /** Picks among the agents made for one thing (`CloudPage`'s `picks`). */
   selection?: CloudItems | undefined;
@@ -283,12 +247,12 @@ export function AgentGroups({
       {nothing && <NoColumnHits />}
       <div className={pageRowsClass}>
         {groups.map((group) => (
-          <PlaceGroup
-            key={group.place.key}
+          <KeptGroup
+            key={group.kept.key}
             group={group}
             byHead={byHead}
             searching={heads.searching}
-            opened={opened === group.place.key}
+            opened={opened === group.kept.key}
           />
         ))}
         {found.length > 0 && (
@@ -325,8 +289,8 @@ function FoldButton({
 }
 
 /** One agent: its row – a click opens its chat, the arrow folds – and its lines under it. */
-function PlaceGroup({
-  group: { place, cells, open: now, done },
+function KeptGroup({
+  group: { kept, cells, open: now, done },
   byHead,
   searching,
   opened,
@@ -336,11 +300,11 @@ function PlaceGroup({
   searching: boolean;
   opened: boolean;
 }) {
-  const ui = useCloud();
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
-  const make = useStandingAgent(ui.workspace.id);
-  const { agent } = place;
+  const openKept = useOpenKept();
+  const { chatId } = useOpenedAgent();
+  const { agent } = kept;
   const [turned, setTurned] = useState<boolean | null>(null);
   const [all, setAll] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -355,33 +319,25 @@ function PlaceGroup({
   const more = now.length + done.length - lines.length;
   const open = lines.length > 0 && (turned ?? true);
   const waiting = agent ? agentLoad(agent).waiting : 0;
-  const goTo = () => {
-    if (agent) return void navigate(routes.cloudAgent(ui.workspace.id, agent.id));
-    // The first time: made, then open.
-    make.mutate(place.at, {
-      onSuccess: (made) => void navigate(routes.cloudAgent(ui.workspace.id, made.id)),
-      onError: (error) => ui.notify(error.message, 'danger'),
-    });
-  };
   return (
-    <section aria-label={place.name} className={pageRowsClass}>
-      <GridList aria-label={place.name} onAction={goTo}>
+    <section aria-label={kept.name} className={pageRowsClass}>
+      <GridList aria-label={kept.name} onAction={() => openKept(kept)}>
         <GridListItem
-          id={place.key}
-          textValue={place.name}
+          id={kept.key}
+          textValue={kept.name}
           onContextMenu={(event) => {
             if (agent && hasAgentActions(agent)) onContextMenu(event);
           }}
-          className={cn(pageRowClass, 'flex gap-3')}
+          className={cn(pageRowClass, 'flex gap-3', agent && agent.id === chatId && OPEN_ROW)}
         >
           <span className={AGENT_COLUMNS.name}>
             <span className={rowMarkClass}>
-              <AgentAvatar id={place.agentId} />
+              <AgentAvatar id={kept.agentId} />
             </span>
             {renaming && agent ? (
               <span {...itemFieldProps} className="flex min-w-0 flex-1">
                 <AgentTitleInput
-                  agent={{ id: agent.id, title: place.name }}
+                  agent={{ id: agent.id, title: kept.name }}
                   onDone={() => setRenaming(false)}
                 />
               </span>
@@ -392,7 +348,7 @@ function PlaceGroup({
           <span title={cells.text} className={cn(AGENT_COLUMNS.text, 'text-muted-foreground')}>
             <span className="truncate">{cells.text}</span>
           </span>
-          <AgentPlaceCell agent={placedAt(place)} />
+          <AgentOwnerCell agent={agent} />
           <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
             {waiting > 0 && <Badge>{waiting}</Badge>}
             <span className="truncate">{cells.state}</span>
@@ -414,7 +370,7 @@ function PlaceGroup({
               lines.length > 0 && (
                 <FoldButton
                   open={open}
-                  label={`Aufträge von „${place.name}“`}
+                  label={`Aufträge von „${kept.name}“`}
                   onPress={() => setTurned(!open)}
                 />
               )
@@ -424,7 +380,7 @@ function PlaceGroup({
       </GridList>
       <Fold open={open}>
         <GridList
-          aria-label={`Aufträge von „${place.name}“`}
+          aria-label={`Aufträge von „${kept.name}“`}
           onAction={(key) => {
             if (key === 'more') return setAll(true);
             const line = lines.find((each) => each.id === key);
@@ -444,7 +400,7 @@ function PlaceGroup({
               key={line.id}
               id={line.id}
               textValue={line.cells.name}
-              className={cn(pageRowClass, 'flex gap-3')}
+              className={cn(pageRowClass, 'flex gap-3', line.id === chatId && OPEN_ROW)}
             >
               <LineRow line={line} />
             </GridListItem>
@@ -487,11 +443,11 @@ function LineRow({ line }: { line: Line }) {
       <span title={cells.text} className={cn(AGENT_COLUMNS.text, ink)}>
         <span className="truncate">{cells.text}</span>
       </span>
-      <span title={cells.place} className={AGENT_COLUMNS.place}>
+      <span title={cells.from} className={AGENT_COLUMNS.from}>
         <span className="flex size-6 shrink-0 items-center justify-center">
           <From className="size-4" />
         </span>
-        <span className="truncate">{cells.place}</span>
+        <span className="truncate">{cells.from}</span>
       </span>
       <span className={cn(AGENT_COLUMNS.state, strong && 'text-foreground')}>
         {todo?.canEdit ? (

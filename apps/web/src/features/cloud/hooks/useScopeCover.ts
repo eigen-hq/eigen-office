@@ -8,7 +8,6 @@ import { useCloud } from './useCloud';
 
 /** The overviews with „Alle“, each with its own picture there. */
 const PAGES = [
-  [routes.cloudAgents, PAGE_COVERS.agents],
   [routes.cloudTodos, PAGE_COVERS.todos],
   [routes.cloudNotes, PAGE_COVERS.notes],
   [routes.cloudFiles, PAGE_COVERS.files],
@@ -16,9 +15,9 @@ const PAGES = [
 ] as const;
 
 /**
- * The picture over an overview's head („Aufgaben“, „Notizen“, „Agenten“) by the place open in it: the area's
- * as on its own page (the workspace's and one's own too), changed only there; on „Alle“ the
- * page's own (`PAGE_COVERS`, the user, 2026-12-22).
+ * The picture over an overview's head („Aufgaben“, „Notizen“) by the place open in it: the area's as
+ * on its own page (the workspace's and one's own too), changed only there; on „Alle“ the page's own
+ * (`PAGE_COVERS`, the user, 2026-12-22).
  */
 export function useScopeCover(current: string) {
   const { home, workspace } = useCloud();

@@ -36,6 +36,8 @@ interface ViewSearchProps {
    * Post's, between the folders and „Neue Mail“ (the user, 2026-12-19).
    */
   fill?: boolean;
+  /** ⌘F is another search's while it shows (an open chat's beside this list). */
+  yields?: boolean;
   className?: string;
 }
 
@@ -60,6 +62,7 @@ export function ViewSearch({
   count,
   onStep,
   fill = false,
+  yields = false,
   className,
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +82,7 @@ export function ViewSearch({
     setFocused(true);
     setFocusField(true);
   };
-  useSearchShortcut(unfold, true, 'page');
+  useSearchShortcut(unfold, !yields, 'page');
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
   const pathEnd = usePathEnd();
   const inPath = !!pathEnd && !narrow && !fill;

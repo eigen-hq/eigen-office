@@ -6,9 +6,7 @@ import { CallMeta, CallRecordView } from './components/CallRecord';
 import { callWhen } from './lib/calls';
 import { CloudPage } from './components/CloudPage';
 import { LoadFailed } from './components/Empty';
-import { agentArea, agentHome } from './lib/areas';
 import { useCloud } from './hooks/useCloud';
-import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PhoneIcon } from '@phosphor-icons/react';
 
@@ -19,12 +17,6 @@ export function Component() {
   const record = useCallRecord(callId);
   const agent = useCloudAgent(ui.workspace.id, agentId).data;
   const stacked = useMediaQuery('(max-width: 1023px)');
-  const area = agentArea(ui.home?.areas ?? [], agent);
-  // From „Agenten“ the path stays there; from its area (or a link) it goes through the area.
-  const from = useOpenedFrom([routes.cloudAgents(ui.workspace.id)], (path) =>
-    path.startsWith(routes.cloudAgent(ui.workspace.id, agentId)),
-  );
-  const where = agentHome(ui.workspace.id, ui.home?.areas ?? [], area, from);
   const call = record.data;
   return (
     <CloudPage
@@ -32,11 +24,10 @@ export function Component() {
       title={record.isPending ? ' ' : 'Anruf'}
       lead={<PhoneIcon className="shrink-0 text-muted-foreground" />}
       crumbs={[
-        ...where.crumbs,
+        { label: 'Agenten', to: routes.cloudAgents(ui.workspace.id) },
         { label: agent?.title ?? 'Agent', to: routes.cloudAgent(ui.workspace.id, agentId) },
         { label: 'Anruf' },
       ]}
-      barRow={where.barRow}
       subtitle={call ? <CallMeta record={call} /> : null}
       nodes={[]}
       fill={!stacked}

@@ -208,6 +208,19 @@ export function useStandingAgent(workspaceId: string) {
   });
 }
 
+/** „Neuer Agent“: one the person names, theirs alone – there in every list as it is made. */
+export function useNamedCloudAgent(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (title: string) =>
+      api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/named`, { title }),
+    onSuccess: (agent) => {
+      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
+      keepInList(queryClient, workspaceId, agent);
+    },
+  });
+}
+
 /** „Auftrag“: something to do, given to a place's agent – in a chat of its own there. */
 export function useOrderStandingAgent(workspaceId: string) {
   const queryClient = useQueryClient();

@@ -5,7 +5,7 @@ import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaMark } from './AreaMark';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { type MenuAction } from '@/components/action-menu';
 import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 
 /**
@@ -86,32 +86,4 @@ export function useAgentShare(agent: CloudAgentSummary) {
     })),
   ];
   return { whose, mark, actions, dialog };
-}
-
-/** Who sees the agent, on its page: a menu for its owner, words for everyone else. */
-export function AgentShare({ agent }: { agent: CloudAgentSummary }) {
-  const { whose, mark, actions, dialog } = useAgentShare(agent);
-  if (!agent.mine) {
-    return (
-      <span className="flex h-8 shrink-0 items-center gap-2 px-1 text-sm text-muted-foreground">
-        {mark}
-        {whose}
-      </span>
-    );
-  }
-  return (
-    <>
-      <ActionMenu
-        label="Wer den Agenten sieht"
-        actions={actions}
-        triggerText={
-          <span className="flex items-center gap-2">
-            {mark}
-            <span className="max-w-40 truncate">{whose}</span>
-          </span>
-        }
-      />
-      {dialog}
-    </>
-  );
 }
