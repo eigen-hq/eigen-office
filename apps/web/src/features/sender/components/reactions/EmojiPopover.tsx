@@ -4,13 +4,18 @@ import { Popover } from '@/components/ui/popover';
 
 const EmojiPanel = lazy(() => import('./EmojiPanel'));
 
-/** The emoji picker over the page – for a reaction, or an emoji into the field. */
+/**
+ * The emoji picker over the page – for a reaction, or an emoji into the field. `own`: with the
+ * workspace's own – not where the words leave it (a mail).
+ */
 export function EmojiPopover({
   label,
+  own = true,
   onPick,
   ...props
 }: {
   label: string;
+  own?: boolean;
   onPick: (emoji: string) => void;
 } & Pick<ComponentProps<typeof Popover>, 'placement' | 'triggerRef' | 'isOpen' | 'onOpenChange'>) {
   return (
@@ -19,6 +24,7 @@ export function EmojiPopover({
         {({ close }) => (
           <Suspense>
             <EmojiPanel
+              own={own}
               onPick={(emoji) => {
                 close();
                 onPick(emoji);

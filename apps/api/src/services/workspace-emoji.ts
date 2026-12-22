@@ -157,5 +157,5 @@ export async function deleteWorkspaceEmoji(
       );
   });
   await deps.storage.delete(row.key).catch(() => undefined);
-  senderLive.publish(workspaceId, null, { type: 'emoji' });
+  senderLive.publish(workspaceId, null, { type: 'emoji', deleted: name });
 }

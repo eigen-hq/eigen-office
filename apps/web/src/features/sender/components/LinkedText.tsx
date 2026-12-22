@@ -1,5 +1,6 @@
 import { useMemo, type MouseEvent } from 'react';
 import { LinkChip, TEXT_LINK_CLASS, withoutPointy, WRITTEN_URL } from '@/lib/links';
+import { OwnEmojiText } from '@/components/own-emoji';
 import { linkify, shortUrl } from '@/lib/linkify';
 import { useWriteMailTo } from '../hooks/useWriteMailTo';
 
@@ -14,7 +15,8 @@ const plain = (event: MouseEvent) =>
  * in „An“, where the workspace has a mailbox (else, and with ⌘ or a middle click, `mailto:`).
  * `chips`: an address written out (`https://…`) is a chip – its site's icon and the page's title
  * (`LinkChip`), as in every text people write here; a received mail's addresses stay as written
- * (its links are never read by the server: one may sign in or unsubscribe).
+ * (its links are never read by the server: one may sign in or unsubscribe). The workspace's own
+ * emoji (`:name:`) are their pictures there, too.
  */
 export function LinkedText({ text, chips = false }: { text: string; chips?: boolean }) {
   const parts = useMemo(
@@ -29,7 +31,8 @@ export function LinkedText({ text, chips = false }: { text: string; chips?: bool
   return (
     <>
       {parts.map((part, index) => {
-        if (part.kind === 'text') return part.text;
+        if (part.kind === 'text')
+          return chips ? <OwnEmojiText key={index} text={part.text} /> : part.text;
         if (chips && part.kind === 'url' && WRITTEN_URL.test(part.text)) {
           return <LinkChip key={index} url={part.href} />;
         }

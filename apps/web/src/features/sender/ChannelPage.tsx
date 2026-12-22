@@ -698,6 +698,7 @@ export function Conversation({
                   )}
                   <Composer
                     conversationId={channelId}
+                    ownEmoji
                     target={{ kind: 'conversation', workspaceId }}
                     placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                     people={people}

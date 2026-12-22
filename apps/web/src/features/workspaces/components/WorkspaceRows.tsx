@@ -5,6 +5,7 @@ import { SETTING_GROUPS } from '@/components/setting-rows';
 import { AgentAvatarsSection } from './AgentAvatarsSection';
 import { AiSection } from './AiSection';
 import { CloudUsage } from './CloudUsage';
+import { EmojiSection } from './EmojiSection';
 import { MembersSection } from './MembersSection';
 import { UsageSection } from './UsageSection';
 import { GeneralSection } from './WorkspaceSections';
@@ -23,6 +24,7 @@ export function WorkspaceRows({ workspace }: { workspace: Workspace }) {
       <CloudUsage workspaceId={workspace.id} admin={workspace.role === 'admin'} />
       <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
       <AiSection workspace={workspace} onNotify={showToast} />
+      <EmojiSection workspace={workspace} onNotify={showToast} />
       {!platform && <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />}
     </div>
   );

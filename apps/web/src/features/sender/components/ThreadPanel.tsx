@@ -120,6 +120,7 @@ function ThreadBody({ thread, onClose }: { thread: SenderThread; onClose: () => 
             people={(ui.home?.people ?? []).filter((person) => person.id !== ui.me.id)}
             onSend={send}
             everyone
+            ownEmoji
             attach={attach}
             onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
             onEscape={onClose}

@@ -16,6 +16,7 @@ import {
   DEFAULT_AI_NAME,
   DELETED_ACCOUNT_NAME,
   emojiCount,
+  ownEmojiPattern,
   MAX_SENDER_MESSAGE,
   type AccountAuthor,
   type SenderMessage,
@@ -30,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
+import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
 import { markupTrim } from '../lib/markup';
 import { MessageText, type NamedAgent } from './MessageText';
@@ -180,9 +182,9 @@ function Tools({
   return (
     <div
       className={cn(
-        // Seen while a menu or the emoji of theirs is open, too, and a moment longer than the
-        // pointer is there: the way to them may leave a short message.
-        'invisible absolute bottom-full z-10 flex w-full min-w-max transition-[visibility] delay-300 duration-0 group-focus-within/message:visible group-hover/message:visible group-hover/message:z-20 group-hover/message:delay-0 has-aria-expanded:visible',
+        // Seen while a menu or the emoji of theirs is open, too. Right on the message, no gap: the
+        // pointer gets there.
+        'invisible absolute bottom-full z-10 flex w-full min-w-max group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
         own ? 'right-0 justify-start' : 'left-0 justify-end',
         head && (own ? 'pr-7.5' : 'pl-7.5'),
       )}
@@ -461,6 +463,7 @@ export function MessageList({
 }) {
   // Its messages dimming and back (sending, another answered): Überblenden as everywhere.
   const fade = useFade();
+  const ownEmoji = useOwnEmoji().urls;
   const listRef = useRef<HTMLDivElement>(null);
   const newRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -691,7 +694,11 @@ export function MessageList({
     // A few emoji and nothing else: large, without a bubble.
     const large =
       !message.replyTo && !message.attachments?.length && editing !== message.id
-        ? emojiCount(message.text)
+        ? emojiCount(
+            message.text.replace(ownEmojiPattern(), (whole, name: string) =>
+              ownEmoji.has(name) ? '👍' : whole,
+            ),
+          )
         : 0;
     const jumbo = large > 0 && large <= 3 && custom === undefined && !bubbles;
     rows.push(
@@ -760,10 +767,20 @@ export function MessageList({
               (editing === message.id || message.call) && 'w-full',
             )}
           >
+            {/* Beside a short message, as wide as the bar over it: the pointer's way there. */}
+            {touchable && (
+              <span
+                aria-hidden
+                className={cn(
+                  'invisible absolute inset-y-0 min-w-52 group-hover/message:visible',
+                  own ? 'right-0' : 'left-0',
+                )}
+              />
+            )}
             <div
               title={head ? undefined : stampOf(message.createdAt)}
               className={cn(
-                'min-w-0',
+                'relative min-w-0',
                 editing === message.id || message.call
                   ? 'w-full'
                   : bubbles

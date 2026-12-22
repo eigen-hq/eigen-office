@@ -285,8 +285,8 @@ export type SenderEvent =
   /** The workspace's AI works on an answer here (`on`) or stopped (answered, failed). */
   | { type: 'thinking'; channelId: string; on: boolean }
   | { type: 'channels' }
-  /** The workspace's own emoji changed: fetched anew. */
-  | { type: 'emoji' }
+  /** One of the workspace's own emoji came, or went (`deleted`: its name) with its reactions. */
+  | { type: 'emoji'; deleted?: string }
   | { type: 'agent'; agentId: string }
   /** Mail conversations changed (a mail came, one was read): the list is fetched anew. */
   | { type: 'mail'; threadId: string | null }

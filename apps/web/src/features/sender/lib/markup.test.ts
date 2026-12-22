@@ -3,6 +3,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { OwnEmojiText } from '@/components/own-emoji';
+import { setOwnEmoji } from '@/lib/workspace-emoji';
 import { MessageText } from '../components/MessageText';
 import { markupLines, markupPlain, markupRuns, markupTrim } from './markup';
 import { $getMarkup, $setMarkup, RICH_MARKUP_NODES } from './rich-markup';
@@ -72,6 +74,13 @@ describe('Sender markup', () => {
       { kind: 'link', url: 'https://w.de/Foo_(bar)', runs: [{ kind: 'text', text: 'Foo' }] },
     ]);
     expect(markupLines('- a\r\n> b').map((line) => line.kind)).toEqual(['bullet', 'quote']);
+    // The workspace's own emoji by name; an unknown one stays as written.
+    setOwnEmoji({ urls: new Map([['party', '/files/p.png']]), addAt: null });
+    expect(
+      renderToStaticMarkup(createElement(OwnEmojiText, { text: 'Ja:party: :weg: 10:30:15' })),
+    ).toMatch(/Ja<img src="\/files\/p\.png" alt=":party:"[^>]*\/> :weg: 10:30:15$/);
+    setOwnEmoji(null);
+
     // An agent named with @ is a link to its page – a person's name goes first, and one not
     // given (not seen) stays plain words.
     const anna = { type: 'owner', id: 'u1', name: 'Anna Berg', color: 'blue' } as const;

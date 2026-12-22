@@ -1910,7 +1910,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`ThreadPanel`, `?thread=`); `SenderMessagePage.newThreads` says above the chat where one has
   unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
   as „Nachricht gelöscht“. Not in threads: agents called with @, the AI (⌘↵), „Später senden“, pins,
-  quotes; no threads in agent chats and mails; drafts there stay in the browser. Not there yet:
+  quotes; no threads in agent chats and mails; drafts there stay in the browser. The workspace's own
+  emoji (`workspace_emoji`, 0227; Einstellungen › Emoji): written `:name:` in the text and as
+  `sender_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
+  `components/own-emoji.tsx` from the store `lib/workspace-emoji.ts`, unknown names stay words –
+  as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
+  has them as an own category (`EmojiPanel`, `resolveEmojiData`), a mail's field not. Not there yet:
   polls, GIFs (need an outside API – the user: later).
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT

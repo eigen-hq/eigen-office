@@ -6,6 +6,7 @@ const GROUPS = [
   { id: 'dateien', title: 'Dateien', icon: SETTING_ICONS.dateien },
   { id: 'agenten', title: 'Agenten', icon: SETTING_ICONS.agenten },
   { id: 'ki', title: 'KI', icon: SETTING_ICONS.ki },
+  { id: 'emoji', title: 'Emoji', icon: SETTING_ICONS.emoji },
   { id: 'mitglieder', title: 'Mitglieder', icon: SETTING_ICONS.mitglieder },
 ] as const;
 

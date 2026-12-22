@@ -4,6 +4,7 @@ import { useAccount } from '@/features/auth';
 import { AppHeader } from '@/shell/AppHeader';
 import { useHeadInBar } from '@/shell/SideBarHead';
 import { BlockedWorkspace } from './components/BlockedWorkspace';
+import { WorkspaceEmojiSync } from './components/WorkspaceEmojiSync';
 import { routes } from '@/lib/routes';
 import { rememberWorkspace } from './lib/last-workspace';
 
@@ -35,6 +36,7 @@ export function Component() {
       className="flex min-h-full flex-col bg-background"
       style={{ '--app-header': headInBar ? '0px' : '60px' } as CSSProperties}
     >
+      <WorkspaceEmojiSync workspace={workspace} />
       {!headInBar && <AppHeader />}
       {/* The page fills what is left below the header (its drop zone, marquee). */}
       <div className="flex flex-1 flex-col *:flex-1">

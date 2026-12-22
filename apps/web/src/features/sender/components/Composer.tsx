@@ -13,6 +13,7 @@ import {
 import {
   EVERYONE_TAG,
   MAX_SENDER_MESSAGE,
+  ownEmojiName,
   searchFold,
   type AccountAuthor,
   type Attachment,
@@ -165,6 +166,7 @@ export function Composer({
   signature,
   signatureChoice,
   everyone = false,
+  ownEmoji = false,
   rich = true,
   styled = false,
   onAsk,
@@ -261,6 +263,8 @@ export function Composer({
   signatureChoice?: ReactNode;
   /** „@alle“ offered first among the people (a conversation's field). */
   everyone?: boolean;
+  /** The workspace's own emoji are offered, too: what is written shows them (`MessageText`). */
+  ownEmoji?: boolean;
   /**
    * Typed as it will show (`RichField`): bold, lists, headings… – off where the words go out as
    * plain text (a mail's reply).
@@ -816,8 +820,10 @@ export function Composer({
           </Button>
           <EmojiPopover
             label="Emoji"
+            own={ownEmoji}
             placement="top end"
-            onPick={(emoji) => afterMenu(() => putEmoji(emoji))}
+            // An own one is words here: a space ends it.
+            onPick={(emoji) => afterMenu(() => putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji))}
           />
         </PopoverTrigger>
       )}

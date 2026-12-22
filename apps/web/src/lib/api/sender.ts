@@ -32,6 +32,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { api, apiRequest } from '../api-client';
 import { CLOUD_THREAD_PARAM } from '../routes';
 import { cloudAgentKeys } from './cloud-agents';
+import { emojiChanged } from './workspace-emoji';
 import { mailChanged, mailKeys } from './mail';
 import { todosChanged } from './todos';
 import { calendarChanged } from './calendar';
@@ -259,6 +260,35 @@ function placeInThread(
         : [...thread.messages, message],
     };
   });
+}
+
+/** Takes every reaction of a kind out of the conversations kept: its emoji was deleted. */
+export function dropReactions(queryClient: QueryClient, workspaceId: string, kind: string) {
+  const has = (message: SenderMessage) => message.reactions?.some((each) => each.kind === kind);
+  const without = (message: SenderMessage): SenderMessage =>
+    has(message)
+      ? { ...message, reactions: message.reactions?.filter((each) => each.kind !== kind) }
+      : message;
+  // `undefined`: none in there, left as it is.
+  queryClient.setQueriesData<Pages>({ queryKey: ['sender', workspaceId, 'messages'] }, (data) =>
+    data?.pages.some((page) => page.messages.some(has) || page.pins.some(has))
+      ? {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            messages: page.messages.map(without),
+            pins: page.pins.map(without),
+          })),
+        }
+      : undefined,
+  );
+  queryClient.setQueriesData<SenderThread>(
+    { queryKey: ['sender', workspaceId, 'thread'] },
+    (thread) =>
+      thread && [thread.root, ...thread.messages].some(has)
+        ? { ...thread, root: without(thread.root), messages: thread.messages.map(without) }
+        : undefined,
+  );
 }
 
 /** Takes a message (a pending one, one there twice) out of the conversation and its threads. */
@@ -1057,6 +1087,10 @@ export function useSenderLive(
         case 'agent':
           void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
           void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
+          break;
+        case 'emoji':
+          void emojiChanged(queryClient, workspaceId);
+          if (event.deleted) dropReactions(queryClient, workspaceId, `:${event.deleted}:`);
           break;
         case 'mail':
           mailChanged(queryClient, workspaceId, event.threadId);

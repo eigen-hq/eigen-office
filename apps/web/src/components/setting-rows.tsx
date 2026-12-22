@@ -22,6 +22,7 @@ import {
   PersonSimpleTaiChiIcon,
   PhoneIcon,
   SignInIcon,
+  SmileyIcon,
   SparkleIcon,
   UserGearIcon,
   UserIcon,
@@ -61,6 +62,7 @@ export const SETTING_ICONS = {
   bereiche: UsersFourIcon,
   agenten: PersonSimpleTaiChiIcon,
   ki: SparkleIcon,
+  emoji: SmileyIcon,
   mitglieder: UserGearIcon,
   rollen: KeyIcon,
 } as const satisfies Record<string, PhosphorIcon>;

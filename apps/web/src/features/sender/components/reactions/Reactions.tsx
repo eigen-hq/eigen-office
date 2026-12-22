@@ -1,4 +1,5 @@
 import type { ReactionState } from './reaction-state';
+import { EmojiMark } from '@/components/own-emoji';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -13,7 +14,9 @@ export function ReactionChips({ state }: { state: ReactionState }) {
         const ariaLabel = `${emoji} (${authors.length})`;
         const content = (
           <>
-            <span aria-hidden>{emoji}</span>
+            <span aria-hidden>
+              <EmojiMark emoji={emoji} />
+            </span>
             <span className="tabular-nums">{authors.length}</span>
           </>
         );

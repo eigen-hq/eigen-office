@@ -5,12 +5,14 @@ import {
   type EmojiPickerListEmojiProps,
   type EmojiPickerListRowProps,
 } from 'frimousse';
+import { EmojiMark } from '@/components/own-emoji';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 /*
  * shadcn's emoji picker (registry: frimousse.liveblocks.io/r/emoji-picker) – in German, its data
- * from here (`public/emoji`, emojibase-data 18 cut to the fields it reads) instead of a CDN.
+ * from here (`public/emoji`, emojibase-data 18 cut to the fields it reads) instead of a CDN. The
+ * workspace's own (`:name:`) are drawn as their picture.
  */
 
 function EmojiPicker({
@@ -68,7 +70,7 @@ function EmojiPickerEmoji({ emoji, className, ...props }: EmojiPickerListEmojiPr
       )}
       data-slot="emoji-picker-emoji"
     >
-      {emoji.emoji}
+      <EmojiMark emoji={emoji.emoji} />
     </button>
   );
 }
@@ -114,7 +116,7 @@ function EmojiPickerContent({
   );
 }
 
-function EmojiPickerFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function EmojiPickerFooter({ className, children, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
@@ -129,7 +131,7 @@ function EmojiPickerFooter({ className, ...props }: React.ComponentProps<'div'>)
           emoji ? (
             <>
               <div className="flex size-7 flex-none items-center justify-center text-lg">
-                {emoji.emoji}
+                <EmojiMark emoji={emoji.emoji} />
               </div>
               <span className="truncate text-xs text-secondary-foreground">{emoji.label}</span>
             </>
@@ -140,6 +142,7 @@ function EmojiPickerFooter({ className, ...props }: React.ComponentProps<'div'>)
           )
         }
       </EmojiPickerPrimitive.ActiveEmoji>
+      {children}
     </div>
   );
 }

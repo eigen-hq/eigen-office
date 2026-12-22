@@ -11,6 +11,7 @@ export * from './app-connections';
 export * from './me';
 export * from './session';
 export * from './pictures';
+export * from './workspace-emoji';
 export * from './status';
 export * from './workspaces';
 export * from './writer';

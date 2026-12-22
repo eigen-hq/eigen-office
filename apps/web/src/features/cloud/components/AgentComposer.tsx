@@ -72,6 +72,7 @@ export function AgentComposer({
       keepDraft={!!keep}
       prefill={draft}
       label="Nachricht an den Agenten"
+      ownEmoji
       people={[]}
       attach={attach}
       maxLength={MAX_CHAT_MESSAGE}
