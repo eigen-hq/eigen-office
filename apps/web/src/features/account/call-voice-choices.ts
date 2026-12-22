@@ -81,11 +81,6 @@ export function placeOf(speakers: readonly VoiceSpeaker[], id: string) {
   return null;
 }
 
-/** „Paul“, or „Paul (Traurig)“ where the speaker has moods. */
-export function voiceName(speaker: VoiceSpeaker, mood: VoiceMood): string {
-  return speaker.moods.length > 1 ? `${speaker.name} (${moodLabel(mood.mood)})` : speaker.name;
-}
-
 /** The voice to take on another speaker: the same mood where it has it, else its first. */
 export function sameMood(speaker: VoiceSpeaker, mood: VoiceMood | null): VoiceMood {
   const wanted = mood?.mood?.toLowerCase();

@@ -8,18 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  genderLabel,
-  moodLabel,
-  placeOf,
-  sameMood,
-  voiceChoices,
-  voiceName,
-} from '../call-voice-choices';
+import { genderLabel, moodLabel, placeOf, sameMood, voiceChoices } from '../call-voice-choices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
-import { SettingGroup, SettingRow } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { type ShowToast } from '@/lib/toast';
 import { InfoIcon, PlayIcon, SquareIcon } from '@phosphor-icons/react';
 
@@ -46,11 +39,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   const choose = (next: string) => {
     if (next === current) return;
     sample.play(next);
-    const shown = placeOf(speakers, next);
-    pick.mutate(next, {
-      onSuccess: () => onNotify(`Stimme: ${shown ? voiceName(shown.speaker, shown.mood) : next}`),
-      onError: (error) => onNotify(error.message, 'danger'),
-    });
+    pick.mutate(next, { onError: (error) => onNotify(error.message, 'danger') });
   };
 
   let rows;
@@ -67,33 +56,38 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       <>
         <SettingRow labelId={voiceId} label="Stimme der Agenten">
           <div className="flex min-w-0 items-center gap-2">
-            <Select
-              aria-labelledby={voiceId}
-              className="min-w-0"
-              isDisabled={!voices.data}
-              value={speaker?.key ?? ''}
-              onChange={(key) => {
-                const next = speakers.find((each) => each.key === key);
-                if (next) choose(sameMood(next, place?.mood ?? null).id);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {voices.data ? (
-                    speakers.map((each) => (
-                      <SelectItem key={each.key} id={each.key}>
-                        {[each.name, genderLabel(each.gender)].filter(Boolean).join(' | ')}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem id="">Wird geladen …</SelectItem>
-                  )}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            {/* One speaker alone (the usual: the one German preset) is no choice: said, not offered. */}
+            {speakers.length === 1 ? (
+              <SettingValue>{speakerLabel(speakers[0]!)}</SettingValue>
+            ) : (
+              <Select
+                aria-labelledby={voiceId}
+                className="min-w-0"
+                isDisabled={!voices.data}
+                value={speaker?.key ?? ''}
+                onChange={(key) => {
+                  const next = speakers.find((each) => each.key === key);
+                  if (next) choose(sameMood(next, place?.mood ?? null).id);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {voices.data ? (
+                      speakers.map((each) => (
+                        <SelectItem key={each.key} id={each.key}>
+                          {speakerLabel(each)}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem id="">Wird geladen …</SelectItem>
+                    )}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
             <Button
               variant="outline"
               isPending={sample.loading}
@@ -147,6 +141,9 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
     </SettingGroup>
   );
 }
+
+const speakerLabel = ({ name, gender }: ReturnType<typeof voiceChoices>[number]) =>
+  [name, genderLabel(gender)].filter(Boolean).join(' | ');
 
 /** Reads a voice's sample – one at a time; each fetched once while the settings are open. */
 function useSample(onNotify: ShowToast) {

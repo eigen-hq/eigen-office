@@ -4,24 +4,18 @@ import { useUpdateMe } from '@/lib/api';
 import {
   AppMark,
   cloudBridge,
-  SIDEBAR_KEY,
-  SIDEBAR_STATES,
-  useStoredChoice,
   type AppName,
   type AppWhere,
   type CloudApps,
   type PlacedApp,
 } from '@/features/cloud';
 import { APP_NAMES } from '@/lib/apps';
-import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
-import { writeString } from '@/lib/storage';
-import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { ValueChoice } from '@/components/value-choice';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
 
-/** Sections of „Einstellungen“: your colour, how lists and pages show, where apps open. */
+/** Of „Einstellungen“: your colour, and where apps open. */
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 
@@ -48,76 +42,6 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
         onChange={pick}
         labelledBy={labelId}
         disabled={updateMe.isPending}
-      />
-    </SettingRow>
-  );
-}
-
-const VIEW_DEFAULT_SEGMENTS = [
-  { value: 'auto', label: 'Automatisch' },
-  { value: 'list', label: 'Liste' },
-  { value: 'tiles', label: 'Kacheln' },
-] as const satisfies readonly { value: ViewDefault; label: string }[];
-
-/**
- * How every page with „Liste“ / „Kacheln“ opens, in this browser (`useViewChoice`): as one had it
- * there last, or always as rows or tiles – switched on a page, it stays so until one leaves it.
- */
-export function ViewDefaultChoice() {
-  const [choice, setChoice] = useState(readViewDefault);
-  const pick = (next: ViewDefault) => {
-    setChoice(next);
-    writeString(VIEW_DEFAULT_KEY, next);
-  };
-  return (
-    <SettingRow label="Liste oder Kacheln">
-      <ValueChoice
-        label="Liste oder Kacheln"
-        segments={VIEW_DEFAULT_SEGMENTS}
-        value={choice}
-        onChange={pick}
-      />
-    </SettingRow>
-  );
-}
-
-const MOTION_SEGMENTS = [
-  { value: '150', label: '150 ms' },
-  { value: '300', label: '300 ms' },
-  { value: '500', label: '500 ms' },
-  { value: '750', label: '750 ms' },
-] as const satisfies readonly { value: `${MotionMs}`; label: string }[];
-
-/** How long the app's own movements take (`useMotionMs`), in this browser. */
-export function MotionChoice() {
-  const ms = useMotionMs();
-  return (
-    <SettingRow label="Animationsdauer">
-      <ValueChoice
-        label="Animationsdauer"
-        segments={MOTION_SEGMENTS}
-        value={`${ms}`}
-        onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
-      />
-    </SettingRow>
-  );
-}
-
-const SIDEBAR_SEGMENTS = [
-  { value: 'open', label: 'Ausgeklappt' },
-  { value: 'icons', label: 'Eingeklappt' },
-] as const satisfies readonly { value: (typeof SIDEBAR_STATES)[number]; label: string }[];
-
-/** The side bar with names or as icons alone – one for both apps, as its own button sets it. */
-export function SidebarChoice() {
-  const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
-  return (
-    <SettingRow label="Seitenleiste">
-      <ValueChoice
-        label="Seitenleiste"
-        segments={SIDEBAR_SEGMENTS}
-        value={sidebar}
-        onChange={setSidebar}
       />
     </SettingRow>
   );

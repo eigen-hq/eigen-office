@@ -2,7 +2,7 @@
 
 Was sich in der App bewegt, nach Bereich. Die Dauer unserer eigenen Bewegungen stellt man unter
 Einstellungen → Darstellung → **Animationsdauer** ein (pro Browser, `lib/preferences/motion-ms.ts`):
-Aus, Schnell 200 ms, Normal 400 ms (Vorgabe), Langsam 700 ms. „Bewegung reduzieren“ des Geräts
+Kurz 150 ms, Normal 300 ms (Vorgabe), Lang 500 ms, Sehr lang 750 ms; ein Punkt daneben fährt so lange. „Bewegung reduzieren“ des Geräts
 schaltet sie immer ab. Neue eigene Animationen nehmen ihre Dauer von `useMotionMs()` und kommen
 hier in die Liste.
 

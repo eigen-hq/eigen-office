@@ -13,18 +13,14 @@ import {
 import { useShownSections } from '@/shell/layouts/useShownSections';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { PREFERENCE_GROUPS } from '../preference-groups';
-import { ThemeChoice } from './AppearanceChoices';
+import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
 import { CallVoiceSection } from './CallVoiceSection';
-import {
-  AppsSection,
-  ColorPicker,
-  MotionChoice,
-  SidebarChoice,
-  ViewDefaultChoice,
-} from './PreferenceSections';
+import { AppsSection, ColorPicker } from './PreferenceSections';
 
 /**
- * All of „Einstellungen“, group by group in rows (`SettingRow`), in the side panel the side bar's settings button opens (`PreferencesPanel`, the user, 2026-12-22).
+ * All of „Einstellungen“, group by group in rows (`SettingRow`), in the side panel the side bar's
+ * settings button opens (`PreferencesPanel`, the user, 2026-12-22) – what one is likeliest to look
+ * for first; a choice shows what it does (pictures, a sample) rather than naming it.
  */
 export function PreferenceRows() {
   const { user, version } = useAccount();
@@ -40,16 +36,16 @@ export function PreferenceRows() {
       )}
       <SettingGroup id="darstellung" title="Darstellung">
         <ColorPicker color={user.color} onNotify={showToast} />
-        <ThemeChoice />
-        <SidebarChoice />
-        <ViewDefaultChoice />
-        <MotionChoice />
+        <ThemeChoice color={user.color} />
+        <SidebarChoice color={user.color} />
+        <ViewDefaultChoice color={user.color} />
+        <MotionChoice color={user.color} />
       </SettingGroup>
-      <CallVoiceSection onNotify={showToast} />
       <NotifyPreferences />
-      <AppsSection />
-      <FilesPreferences onNotify={showToast} />
       <MailPreferences />
+      <FilesPreferences onNotify={showToast} />
+      <CallVoiceSection onNotify={showToast} />
+      <AppsSection />
       <SettingGroup id="version" title="Version">
         <SettingRow
           words="Version"

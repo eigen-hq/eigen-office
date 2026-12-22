@@ -72,6 +72,11 @@ default look pleased), views, filters, folders and sections `SegmentedControl` (
 the page's tools and link bar (`InkPalette`, `WebLinkBar`) and the recorder's picture source, whose
 disabled choices say why on hover (`ValueChoice` takes none).
 
+**A look is picked by its picture** (the user, 2026-12-22: the settings made for who sets them): light or
+dark, the side bar, rows or tiles – `PictureGroup` (`ui/picture-group`, React Aria's radio group; shadcn has
+none) with the app in small (`AppPicture`), drawn as the other settings stand. Two rows of picture, its name in
+the third. What shows only as it happens has a sample beside its choice (`MotionSample`, „Anhören“, „Ausprobieren“).
+
 **Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
 tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
 `font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay

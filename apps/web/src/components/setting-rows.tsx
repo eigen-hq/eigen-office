@@ -105,7 +105,7 @@ export function SettingGroup({
       id={id}
       aria-label={title}
       className={cn(
-        'flex scroll-mt-4 flex-col gap-1',
+        'flex flex-col gap-1',
         // Neither its name nor one of its rows is meant.
         !searchFold(title).includes(search) && 'not-has-data-setting-row:hidden',
       )}
@@ -176,7 +176,8 @@ export function SettingRow({
     <Field
       data-setting-row=""
       orientation="horizontal"
-      className="min-h-8 flex-wrap gap-x-4 gap-y-1"
+      // Pictures to pick from are three rows high: the name in the first.
+      className="min-h-8 flex-wrap gap-x-4 gap-y-1 has-data-[slot=picture-group]:items-start"
     >
       <div className="flex min-w-0 flex-auto items-center gap-1">
         {controlId ? (

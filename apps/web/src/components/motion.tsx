@@ -22,6 +22,8 @@ import {
 } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
+import type { AccentColor } from '@slider/shared';
+import { accentColor } from '@/lib/accent';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 
 /*
@@ -1263,6 +1265,28 @@ export function useStripGlide() {
  */
 export function useStepAside() {
   return { className: 'transition-[margin-right,width]', style: usePanelTiming() };
+}
+
+/**
+ * How long a movement takes, to look at beside the choice of it: a dot in one's colour crossing its
+ * track each time another is picked, in that time, on the curve of all.
+ */
+export function MotionSample({ color }: { color: AccentColor }) {
+  const { ms, transition } = useMotionTiming();
+  const [at, setAt] = useState({ ms, end: false });
+  if (at.ms !== ms) setAt({ ms, end: !at.end });
+  return (
+    <span aria-hidden className="relative flex h-3 w-12 shrink-0 items-center">
+      <span className="h-px w-full bg-foreground/25" />
+      <motion.span
+        className="absolute top-0 left-0 size-3 rounded-full"
+        style={{ background: accentColor(color) }}
+        initial={false}
+        animate={{ x: at.end ? 36 : 0 }}
+        transition={transition}
+      />
+    </span>
+  );
 }
 
 /** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */

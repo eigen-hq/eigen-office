@@ -59,6 +59,18 @@ export async function askToNotify(): Promise<NotifyState> {
   return permission;
 }
 
+/** Shows one, to see how they come and whether the computer lets them through. */
+export function tryNotify() {
+  const sample = new Notification('So meldet sich Sender', {
+    body: 'Neue Nachrichten, Erwähnungen und Anrufe kommen hier an.',
+    tag: 'sender:sample',
+  });
+  sample.onclick = () => {
+    window.focus();
+    sample.close();
+  };
+}
+
 /**
  * Notifications in this browser, for the settings: the browser's answer and whether they are
  * silenced – each change shows everywhere at once.

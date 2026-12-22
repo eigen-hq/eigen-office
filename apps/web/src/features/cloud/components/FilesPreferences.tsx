@@ -12,7 +12,7 @@ import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SORT_LABELS } from '../lib/kinds';
 import { Switch } from '@/components/ui/switch';
-import { SettingGroup, SettingRow } from '@/components/setting-rows';
+import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { type ShowToast } from '@/lib/toast';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
@@ -51,6 +51,8 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
         </Select>
       </SettingRow>
       <SettingRow label="Dateiendungen zeigen" controlId={switchId}>
+        {/* What it does to a name, as it is set. */}
+        <SettingValue>{extensions ? 'Bericht.pdf' : 'Bericht'}</SettingValue>
         <Switch
           id={switchId}
           isSelected={extensions}

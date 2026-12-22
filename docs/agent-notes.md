@@ -733,10 +733,10 @@ account – user 2026-11-26: each device its own) through `useViewChoice(key, op
 inherit?)`: Cloud's files (one
 `slider.cloud.view` for every folder, area, „Alle“, „Geteilt“, „Gelöscht“ – user 2026-12-16:
 stepping through folders keeps the view, no flip to what a folder had last), Entwürfe,
-Aufgaben, Agenten. „Einstellungen“ → Darstellung „Liste oder Kacheln“
-(`slider.view.default`, also per browser): „Automatisch“ (default) opens each page as it was
+Aufgaben, Agenten. „Einstellungen“ → Darstellung „Seiten öffnen als“
+(`slider.view.default`, also per browser): „Wie zuletzt“ (default) opens each page as it was
 there last; „Liste“/„Kacheln“ open every page so, and a switch holds only until the page is left
-(it is still written, so „Automatisch“ finds it again). „Kacheln“ maps to the page's own word
+(it is still written, so „Wie zuletzt“ finds it again). „Kacheln“ maps to the page's own word
 (`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
 Cloud's own „Darstellung“ row is gone – one setting for all.
 
@@ -1136,6 +1136,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   icon (`SETTING_ICONS`) only in the tabs; no descriptions – a hint row
   only where name and choices do not say what follows. The workspace's settings (`WorkspaceRows`)
   are the same rows. The side bar's state is both apps' („Darstellung“).
+  Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
+  the app (`AppPicture` in `ui/picture-group`, three rows high, drawn as the other settings stand), else a sample
+  beside it (`MotionSample`, a file's name with or without its ending, „Ausprobieren“ → `tryNotify`, „Anhören“);
+  a single voice is said, not offered in a select.
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).

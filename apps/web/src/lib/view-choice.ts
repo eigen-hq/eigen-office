@@ -48,7 +48,7 @@ export function openingView<T extends string>(
 /**
  * A page's „Liste“ / „Kacheln“ (and whatever else its switch offers), remembered for that page
  * under `key` – read as the setting says when the page opens (or `key` changes), written on every
- * switch, so „Automatisch“ finds it again. `inherit` is read when the page has none of its own yet
+ * switch, so „Wie zuletzt“ finds it again. `inherit` is read when the page has none of its own yet
  * and written along: a folder never switched opens as the last one did.
  */
 export function useViewChoice<T extends string>(

@@ -10,7 +10,7 @@ const PICTURE_SEGMENTS = [
 ] as const satisfies readonly { value: MailPictures; label: string }[];
 
 const DELAY_SEGMENTS = [
-  { value: '0', label: 'Sofort' },
+  { value: '0', label: 'Nie' },
   { value: '10', label: '10 Sek.' },
   { value: '30', label: '30 Sek.' },
   { value: '60', label: '1 Min.' },
@@ -48,9 +48,13 @@ export function MailPreferences() {
           onChange={(pictures) => setLook({ pictures })}
         />
       </SettingRow>
-      <SettingRow label="Senden verzögern">
+      <SettingRow
+        label="Mail zurückholen"
+        words="Mail zurückholen Senden verzögern rückgängig"
+        hint="So lange wartet eine Mail nach „Senden“ noch und lässt sich zurückholen."
+      >
         <ValueChoice
-          label="Senden verzögern"
+          label="Mail zurückholen"
           segments={DELAY_SEGMENTS}
           value={String(look.delay) as `${MailDelay}`}
           onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}

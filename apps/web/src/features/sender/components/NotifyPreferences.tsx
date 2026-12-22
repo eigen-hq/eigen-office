@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
+import { askToNotify, NOTIFY_ABOUT as ABOUT, tryNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { SettingGroup, SettingRow } from '@/components/setting-rows';
@@ -20,6 +20,11 @@ export function NotifyPreferences() {
           hint={ABOUT}
           hintId={`${switchId}-hint`}
         >
+          {!muted && (
+            <Button variant="outline" onPress={tryNotify}>
+              Ausprobieren
+            </Button>
+          )}
           <Switch
             id={switchId}
             isSelected={!muted}
