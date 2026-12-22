@@ -11,7 +11,7 @@
 @custom-variant focus-visible (&:focus-visible:not([data-ring-off]));
 @custom-variant data-focus-visible (&[data-focus-visible]:not([data-ring-off]));
 
-/* The side panels' width (`Sheet` at a side, `SidePanel`): 30% of the window, at least twice the
+/* The side panels' width (`SidePanel`): 30% of the window, at least twice the
    side bar's (`w-64`), at most four times, never past the window; `beside`: what a page's head gives way
    by, the panel and its 8px from the edge (the user, 2026-12-22). */
 @theme {
@@ -32,10 +32,10 @@
 }
 
 /* Beside a side panel at the right, from `lg` – from the moment it slides in to the moment it starts
-   out (React Aria marks both), so what gives way moves with it (`useStepAside`). */
+   out (it drops `data-cloud-panel` then), so what gives way moves with it (`useStepAside`). */
 @custom-variant beside-panel {
   @media (width >= 64rem) {
-    body:has([data-cloud-panel]:not([data-entering], [data-exiting])) & {
+    body:has([data-cloud-panel]) & {
       @slot;
     }
   }

@@ -5,7 +5,7 @@
 type OverlayKind = 'dialog' | 'menu';
 
 const SLOTS: Record<OverlayKind, readonly string[]> = {
-  dialog: ['dialog-content', 'alert-dialog-content', 'sheet-content'],
+  dialog: ['dialog-content', 'alert-dialog-content'],
   menu: [
     'popover-content',
     'dropdown-menu-content',

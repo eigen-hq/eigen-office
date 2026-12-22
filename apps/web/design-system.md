@@ -19,6 +19,7 @@ of the side bar's. A head with more room under it than between the rows breaks t
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
 only what moves and when; duration (`/einstellungen` → Animationsdauer), curve (`MOTION_EASE`), the gap
 and „Bewegung reduzieren“ are settled there:
+
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
@@ -29,8 +30,8 @@ and „Bewegung reduzieren“ are settled there:
   box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
   `WipePick`, `WipePart`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`.
-- **Hereingleiten** – a panel from its edge and back there, `Sheet` and `SidePanel` alike:
-  `usePanelSlide`; a `SidePanel` stands in a `PanelPresence`, which keeps it while it goes.
+- **Hereingleiten** – a `SidePanel` from its edge and back there:
+  `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
   `useFade`.

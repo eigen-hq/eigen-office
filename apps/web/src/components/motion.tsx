@@ -42,9 +42,9 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   wiping, the picked row's box gliding to the one picked next – the side bar turning to the apps
  *   and back (`useWipeTurn`, `WipeInFrames`, `useFrameWipe`, `WipePick`, `WipePart`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
- * - Hereingleiten: a panel comes in from its edge and goes back out there – `Sheet` and
- *   `SidePanel` alike (`usePanelSlide`); a `SidePanel` stands in a `PanelPresence`, which keeps it
- *   while it goes (`usePanelStay`).
+ * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
+ *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
+ *   (`usePanelStay`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -526,9 +526,7 @@ export function useGlide() {
  * `sheet`, from below on a phone, from the right from `md`.
  */
 const PANEL_FROM = {
-  right: '[--panel-x:calc(100%+0.5rem)] [--panel-y:0rem]',
   left: '[--panel-x:calc(-100%-0.5rem)] [--panel-y:0rem]',
-  top: '[--panel-x:0rem] [--panel-y:-100%]',
   bottom: '[--panel-x:0rem] [--panel-y:100%]',
   sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:calc(100%+0.5rem)] md:[--panel-y:0rem]',
 };
@@ -549,12 +547,12 @@ function usePanelTiming(): CSSProperties {
  * two movements). Out there it has no shadow, which would reach back into the window. What moves is
  * how far out it is (`--panel-out`, index.css), not `translate` itself: that one the browser draws
  * a frame ahead of the buttons' margin, and the room between them changed. It comes by itself
- * (`starting:`, or React Aria's `data-entering`) and goes as long as it has `data-exiting`.
+ * (`starting:`) and goes as long as it has `data-exiting`.
  */
 export function usePanelSlide(from: keyof typeof PANEL_FROM) {
   return {
     className: cn(
-      'translate-x-[calc(var(--panel-out)*var(--panel-x))] translate-y-[calc(var(--panel-out)*var(--panel-y))] transition-[--panel-out,box-shadow] starting:[--panel-out:1] starting:[box-shadow:0_0_0_1px_var(--border)] data-entering:[--panel-out:1] data-entering:[box-shadow:0_0_0_1px_var(--border)] data-exiting:[--panel-out:1] data-exiting:[box-shadow:0_0_0_1px_var(--border)]',
+      'translate-x-[calc(var(--panel-out)*var(--panel-x))] translate-y-[calc(var(--panel-out)*var(--panel-y))] transition-[--panel-out,box-shadow] starting:[--panel-out:1] starting:[box-shadow:0_0_0_1px_var(--border)] data-exiting:[--panel-out:1] data-exiting:[box-shadow:0_0_0_1px_var(--border)]',
       PANEL_FROM[from],
     ),
     style: usePanelTiming(),

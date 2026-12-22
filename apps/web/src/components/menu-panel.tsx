@@ -16,7 +16,7 @@ let closeOpen: (() => void) | null = null;
 /**
  * What one of the app's own buttons opens beside the page – the settings, the account, the
  * workspace, cutting a picture: a `SidePanel` as a to-do's, so the page beside it stays in use (the
- * user, 2026-12-22; `Sheet` is modal: nothing beside it hovers or can be clicked). ✕ or Esc closes
+ * user, 2026-12-22; under a modal one nothing beside it hovers or can be clicked). ✕ or Esc closes
  * it, not a press beside it (but `onLeave`). One panel at a time: it takes the place of the one in
  * the address (a to-do, a file's details …) and gives way to the next. In the body: the side bar it
  * is opened from cuts at its sides.

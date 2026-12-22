@@ -1083,7 +1083,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
   ✕, Esc or the button again close it, not a press beside it. Cutting a picture (`CropPanel`) is one as
   well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
-  ✕, Esc and „Abbrechen“ drop it. shadcn's `Sheet` (`ui/sheet.tsx`, modal, the same look) has no use any more (2026-12-22).
+  ✕, Esc and „Abbrechen“ drop it. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
   one – goes at once, unasked, with „Rückgängig“ in the toast (`ui.trash`). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
@@ -1150,11 +1150,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   room right of `CloudPage`'s content, out of the flow – nothing gets narrower), from over any scroller in it;
   `CalendarStrip` takes the wheel itself and moves the page first, then turns the days.
   The panel's width is `w-panel`: 30% of the window, 32–64rem. No opacity
-  transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
+  transition on what a panel stands in: under a fading parent `backdrop-filter` only shows at the end. Its
   corners are `rounded-2xl` (the user, 2026-12-22; cards and dialogs `rounded-xl`) and so are the page's picture's – it lies right over
   that one's corner: change both together.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
-- A `SidePanel` slides in and out as `Sheet` (`usePanelSlide`, components/motion.tsx): from out of the
+- A `SidePanel` slides in and out (`usePanelSlide`, components/motion.tsx): from out of the
   window, no fade, as far and in the same frames as the head's buttons (`beside-panel:`, index.css) – 8px
   between them all the way. Never move it by `translate` or `transform` themselves: the compositor draws
   those a frame ahead of the buttons' margin (seen in screenshots only, not in `getBoundingClientRect`).
