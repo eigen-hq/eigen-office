@@ -31,7 +31,7 @@ import {
 import { FileDropHint } from '@/features/attachments';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
-import { useMailPane, useMailView } from '../../hooks/useMailView';
+import { useMailView } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { NEW_MAIL } from '../../lib/mail';
 import { addressesIn, MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
@@ -134,7 +134,6 @@ export function MailCompose() {
   const ui = useSender();
   const navigate = useNavigate();
   const view = useMailView();
-  const pane = useMailPane();
   const { search } = useLocation();
   const workspaceId = ui.workspace.id;
   const accounts = useMailAccounts(workspaceId).data;

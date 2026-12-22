@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
 import { searchFold, type AccountAuthor, type SenderChannel } from '@slider/shared';
@@ -50,7 +50,11 @@ export function GroupDraftProvider({ children }: { children: ReactNode }) {
   };
   // Another page opened: the draft goes.
   const { pathname } = useLocation();
-  useEffect(() => setOpen(false), [pathname]);
+  const [openedAt, setOpenedAt] = useState(pathname);
+  if (openedAt !== pathname) {
+    setOpenedAt(pathname);
+    setOpen(false);
+  }
   const draft = open ? { picked, setPicked, query, setQuery, name, setName, end } : null;
   return (
     <GroupDraftContext.Provider

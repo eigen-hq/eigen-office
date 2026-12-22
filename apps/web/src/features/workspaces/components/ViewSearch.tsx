@@ -74,16 +74,20 @@ export function ViewSearch({
   const narrow = useMediaQuery('(max-width: 639px)');
   const open = narrow || focused || value !== '';
   // The folded button gave way to the field: the focus follows it there.
-  const [focusField, setFocusField] = useState(false);
-  useLayoutEffect(() => {
-    if (!open || !focusField) return;
+  const focusOnOpen = useRef(false);
+  const focusField = () => {
     inputRef.current?.focus();
     inputRef.current?.select();
-    setFocusField(false);
-  }, [open, focusField]);
+  };
+  useLayoutEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    focusField();
+  }, [open]);
   const unfold = () => {
+    if (open) return focusField();
+    focusOnOpen.current = true;
     setFocused(true);
-    setFocusField(true);
   };
   useSearchShortcut(unfold, !yields, 'page', first);
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.

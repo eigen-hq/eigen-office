@@ -28,7 +28,6 @@ import {
   slides,
   slideVersions,
   users,
-  workspaces,
   type UserRow,
 } from '../src/db/schema';
 import type { AppDeps } from '../src/deps';

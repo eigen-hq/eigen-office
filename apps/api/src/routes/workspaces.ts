@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
@@ -166,7 +165,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
           c.req.param('id'),
           c.req.param('userId'),
           c.req.query('successor') || undefined,
-          deps.clock.now(),
         );
         const removedId = c.req.param('userId');
         presence.forget(c.req.param('id'), removedId);

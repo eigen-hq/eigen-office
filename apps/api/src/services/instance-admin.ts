@@ -30,17 +30,9 @@ import {
 } from '@slider/shared';
 import type { Viewer } from '@slider/shared';
 import type { Executor } from '../db/client';
-import {
-  calendarFeeds,
-  decks,
-  sessions,
-  users,
-  workspaceMembers,
-  workspaces,
-  type WorkspaceRow,
-} from '../db/schema';
+import { decks, users, workspaceMembers, workspaces, type WorkspaceRow } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { badRequest, forbidden, notFound } from '../http/errors';
+import { forbidden, notFound } from '../http/errors';
 import { fileUrl } from '../storage/blob-storage';
 import { DAY_MS } from './retention-rules';
 import { emptyBreakdown, totalBytes, workspaceStorage } from './workspace-storage';

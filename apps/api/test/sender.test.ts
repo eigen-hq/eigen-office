@@ -28,7 +28,6 @@ import type {
   SenderUnread,
   SenderDraft,
   WorkspaceRole,
-  LinkedMailAccount,
   MailAccount,
   MailSignature,
   MailContact,

@@ -51,6 +51,7 @@ export function AutocompleteEditor({
   const ref = useCallback(
     (element: HTMLElement | null) => {
       if (typeof target === 'function') target(element);
+      // eslint-disable-next-line react-hooks/immutability -- the ref React Aria hands its field to set
       else if (target) target.current = element;
     },
     [target],

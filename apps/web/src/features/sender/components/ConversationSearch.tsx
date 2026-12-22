@@ -1,6 +1,5 @@
 import type { SenderAgent, SenderChannel } from '@slider/shared';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
-import { WorkspaceMark } from '@/features/workspaces';
 import { useSender } from '../hooks/useSender';
 import { UserAvatar } from '@/components/user-avatar';
 import { ChatCircleIcon, UsersIcon } from '@phosphor-icons/react';

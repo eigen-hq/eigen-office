@@ -59,15 +59,13 @@ export const sideBarEdge =
  */
 export function useFoldLook(folded: boolean, ms: number): boolean {
   const [look, setLook] = useState(folded);
+  // Opening: open this very render, not one later.
+  if (!folded && look) setLook(false);
   useEffect(() => {
-    if (!folded) {
-      setLook(folded);
-      return;
-    }
+    if (!folded) return;
     const done = window.setTimeout(() => setLook(true), ms);
     return () => window.clearTimeout(done);
   }, [folded, ms]);
-  // Opening: open this very render, not one later.
   return folded && look;
 }
 

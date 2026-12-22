@@ -16,7 +16,7 @@ import {
   type WorkspaceRow,
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
-import { badRequest, forbidden, isUniqueViolation } from '../../http/errors';
+import { badRequest, isUniqueViolation } from '../../http/errors';
 import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';

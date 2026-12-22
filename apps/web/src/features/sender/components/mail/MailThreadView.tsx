@@ -1004,6 +1004,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (!wantsTime || !thread) return;
     const params = new URLSearchParams(search);
     const mail = params.get('mail') ?? undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, as the address asks for it
     setPickingTime({
       threadId,
       messageId: mail,

@@ -261,7 +261,7 @@ export async function updateMemberRole(
  * admins removing each other can't leave none. Returns the deleted decks, whose files go after
  * the commit (`deleteDeckFiles`) – as do the attachments of their mailboxes in
  * the workspace, which go with them (`mailBlobs`) – and the sign-ins of their connections in
- * Cloud there, handed back to the services (`revokeCloudConnection`). `now`: the app's clock.
+ * Cloud there, handed back to the services (`revokeCloudConnection`).
  */
 export async function removeMember(
   db: Executor,
@@ -269,7 +269,6 @@ export async function removeMember(
   workspaceId: string,
   targetId: string,
   successorId?: string,
-  now = new Date(),
 ): Promise<{
   deletedDeckIds: string[];
   deletedMailAccountIds: string[];

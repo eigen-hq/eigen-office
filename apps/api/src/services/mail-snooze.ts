@@ -1,10 +1,5 @@
 import { and, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
-import {
-  mailAccounts,
-  mailMessages,
-  type MailAccountRow,
-  type MailFolderEntry,
-} from '../db/schema';
+import { mailAccounts, mailMessages, type MailFolderEntry } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 import { LATER_FOLDER } from '../mail/servers';
