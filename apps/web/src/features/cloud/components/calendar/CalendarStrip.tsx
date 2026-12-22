@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { useStripGlide } from '@/components/motion';
 
 interface StripPage {
   /** The same page keeps its key as it moves from beside to the middle (its hours stay scrolled). */
@@ -15,8 +16,10 @@ interface StripPage {
 }
 
 export interface StripHandle {
-  /** One page back or on, sliding as a swipe does; false where it cannot (no room to slide). */
+  /** One page back or on, gliding as a swipe does; false where it cannot (no room to slide). */
   slide: (by: 1 | -1) => boolean;
+  /** Still gliding to a page: stopped, back on the middle – which way it was going, else 0. */
+  halt: () => 1 | -1 | 0;
 }
 
 /** A swipe by wheel this far (of the page's width, at most `TURN_PX`) turns the page; short of it, it springs back. */
@@ -24,6 +27,8 @@ const TURN = 0.12;
 const TURN_PX = 80;
 /** The wheel quiet this long: the swipe (and a trackpad's running on after it) is over. */
 const QUIET_MS = 160;
+/** A swipe's speed is that of its last steps, in ms. */
+const SPEED_MS = 60;
 
 /**
  * The calendar's pages side by side, as Apple's: swiped sideways (a trackpad's two fingers, a
@@ -33,8 +38,9 @@ const QUIET_MS = 160;
  *
  * A finger is the browser's own (snapping to the pages). The wheel is not: it comes as steps
  * without a beginning or end, which snapping takes one by one and sends back – so the page follows
- * the wheel here, turns once past `TURN` and takes nothing more of that swipe: a trackpad's
- * running on after it is let pass, a new swipe (rising again, or the other way) turns again.
+ * the wheel here, once past `TURN` glides on to the next at the speed it has (`useStripGlide`) and
+ * takes nothing more of that swipe: its getting faster and a trackpad's running on after it are let
+ * pass, a new swipe (rising again after it faded, or the other way) turns again.
  * A swipe keeps the axis it began on: scrolling the hours never pulls the page sideways.
  */
 export function CalendarStrip({
@@ -53,15 +59,17 @@ export function CalendarStrip({
   const step = useEffectEvent(onStep);
   const stay = useEffectEvent(() => onStay?.());
   const middle = pages[1].key;
-  const glider = useRef<(left: number) => void>(null);
+  const glideTo = useEffectEvent(useStripGlide());
+  const glider = useRef<(by: 1 | -1) => void>(null);
+  const halter = useRef<() => 1 | -1 | 0>(null);
   const arrived = useRef<() => void>(null);
 
   useLayoutEffect(() => {
     const el = scroller.current;
+    if (el) el.scrollLeft = el.clientWidth;
     // Another page in the middle: a glide still on its way (another view or day asked meanwhile)
     // ends here instead of turning the new one.
     arrived.current?.();
-    if (el) el.scrollLeft = el.clientWidth;
   }, [middle]);
 
   useEffect(() => {
@@ -75,8 +83,13 @@ export function CalendarStrip({
     let pulled = 0;
     let quiet = 0;
     let last = 0;
-    let least = Infinity;
-    let frame = 0;
+    // Since the page was turned: the swipe's largest step, and the least one after that.
+    let peak = 0;
+    let least = 0;
+    let steps: { at: number; by: number }[] = [];
+    /** Stops the glide on its way, and where that goes: 1 the next page, -1 the one before, 0 back. */
+    let stopGlide: (() => void) | null = null;
+    let toward: 1 | -1 | 0 = 0;
     // Turned, the new middle not in yet (the router renders it as a transition): the glide's last
     // `scrollend` comes meanwhile and would turn again, past the day a slide was for.
     let turned = false;
@@ -89,7 +102,7 @@ export function CalendarStrip({
       !!page &&
       (by < 0 ? page.scrollLeft > 0 : page.scrollLeft < page.scrollWidth - page.clientWidth - 1);
     const settle = () => {
-      if (phase === 'pull' || frame || turned) return; // following the wheel, gliding or turned
+      if (phase === 'pull' || stopGlide || turned) return; // following the wheel, gliding or turned
       const at = Math.round(el.scrollLeft / el.clientWidth);
       el.style.scrollSnapType = '';
       if (phase === 'glide') phase = axis ? 'tail' : 'idle';
@@ -108,28 +121,59 @@ export function CalendarStrip({
       timer = window.setTimeout(settle, 140);
     };
     el.addEventListener(hasEnd ? 'scrollend' : 'scroll', hasEnd ? settle : onScroll);
-    // A step goes there at once – no glide (the user, 2026-12-16: Cloud without motion).
     const stop = () => {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
+      stopGlide?.();
+      stopGlide = null;
     };
-    const glide = (left: number) => {
-      phase = 'glide';
+    const glide = (to: 1 | -1 | 0, speed = 0) => {
       stop();
-      el.scrollLeft = left;
-      settle();
+      phase = 'glide';
+      toward = to;
+      // Snapping would pull each step of it back.
+      el.style.scrollSnapType = 'none';
+      let there = false;
+      const halt = glideTo(el, el.clientWidth * (1 + to), speed, () => {
+        there = true;
+        stopGlide = null;
+        settle();
+      });
+      if (!there) stopGlide = halt;
+    };
+    const far = () => Math.abs(pulled) >= Math.min(el.clientWidth * TURN, TURN_PX);
+    const turn = () => {
+      const now = steps.at(-1)?.at ?? 0;
+      const recent = steps.filter((each) => now - each.at <= SPEED_MS);
+      const took = now - (recent[0]?.at ?? now);
+      const speed = took ? recent.slice(1).reduce((sum, each) => sum + each.by, 0) / took : 0;
+      peak = least = Math.abs(last);
+      glide(pulled > 0 ? 1 : -1, speed);
     };
     glider.current = glide;
+    halter.current = () => {
+      if (!stopGlide) return 0;
+      stop();
+      el.scrollLeft = el.clientWidth;
+      el.style.scrollSnapType = '';
+      phase = axis ? 'tail' : 'idle';
+      return toward;
+    };
     arrived.current = () => {
       turned = false;
       window.clearTimeout(unturn);
-      if (!frame) return;
+      // The next swipe was on already while this page came in: it goes on here.
+      if (phase === 'pull') {
+        if (far()) turn();
+        else if (axis) el.scrollLeft = el.clientWidth + pulled;
+        else glide(0);
+        return;
+      }
+      if (!stopGlide) return;
       stop();
       el.style.scrollSnapType = '';
-      phase = 'idle';
+      phase = axis ? 'tail' : 'idle';
     };
     const onTouch = () => {
-      if (!frame) return;
+      if (!stopGlide) return;
       stop();
       el.style.scrollSnapType = '';
       phase = 'idle';
@@ -143,9 +187,9 @@ export function CalendarStrip({
       quiet = window.setTimeout(() => {
         axis = null;
         paging = false;
-        if (phase === 'pull')
-          glide(el.clientWidth); // not far enough: back to the page one is on
-        else if (phase === 'tail') phase = 'idle';
+        if (phase === 'pull') {
+          if (!turned) glide(0); // not far enough: back to the page one is on
+        } else if (phase === 'tail') phase = 'idle';
       }, QUIET_MS);
       if (axis === 'y' || !dx) return;
       event.preventDefault();
@@ -154,26 +198,37 @@ export function CalendarStrip({
         page.scrollLeft += dx * (event.deltaMode === 1 ? 20 : 1);
         return;
       }
-      const size = Math.abs(dx);
+      const by = dx * (event.deltaMode === 1 ? 20 : 1);
+      const size = Math.abs(by);
+      // A swipe gets faster, then fades: only one rising again after it faded is a new one.
       const again =
-        Math.sign(dx) !== Math.sign(last) ||
-        (size > Math.max(3 * least, 6) && size > Math.abs(last));
-      last = dx;
-      least = Math.min(least, size);
-      if (phase === 'glide' || (phase === 'tail' && !again)) return;
-      if (phase !== 'pull') {
-        phase = 'pull';
-        pulled = 0;
+        Math.sign(by) !== Math.sign(last) ||
+        (least < peak / 2 && size > Math.max(3 * least, 6) && size > Math.abs(last));
+      last = by;
+      if (size >= peak) peak = least = size;
+      else least = Math.min(least, size);
+      if (phase === 'tail' && !again) return;
+      if (phase === 'glide' && toward) {
+        if (!again) return;
+        // Swiped again before the page was quite there: it is there now.
+        stop();
+        el.scrollLeft = el.clientWidth * (1 + toward);
+        settle();
       }
       const width = el.clientWidth;
-      el.style.scrollSnapType = 'none';
-      pulled = Math.max(-width, Math.min(width, pulled + dx * (event.deltaMode === 1 ? 20 : 1)));
-      if (Math.abs(pulled) < Math.min(width * TURN, TURN_PX)) {
-        el.scrollLeft = width + pulled;
-        return;
+      if (phase !== 'pull') {
+        stop();
+        phase = 'pull';
+        // Caught on its way back: from where it is.
+        pulled = turned ? 0 : el.scrollLeft - width;
+        steps = [];
       }
-      least = Infinity;
-      glide(width * (pulled > 0 ? 2 : 0));
+      steps.push({ at: event.timeStamp, by });
+      pulled = Math.max(-width, Math.min(width, pulled + by));
+      el.style.scrollSnapType = 'none';
+      if (turned) return; // the page turned to is not in yet (`arrived` goes on)
+      if (far()) turn();
+      else el.scrollLeft = width + pulled;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     const resized = new ResizeObserver(() => {
@@ -186,6 +241,7 @@ export function CalendarStrip({
       window.clearTimeout(unturn);
       stop();
       glider.current = null;
+      halter.current = null;
       arrived.current = null;
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener(hasEnd ? 'scrollend' : 'scroll', hasEnd ? settle : onScroll);
@@ -198,9 +254,10 @@ export function CalendarStrip({
     slide: (by) => {
       const el = scroller.current;
       if (!el || !el.clientWidth || !glider.current) return false;
-      glider.current(el.clientWidth * (1 + by));
+      glider.current(by);
       return true;
     },
+    halt: () => halter.current?.() ?? 0,
   }));
 
   return (

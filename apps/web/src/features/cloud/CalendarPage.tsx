@@ -76,8 +76,17 @@ export function Component() {
   const shownEvent = useShownEvent();
   const busy = useBusyDays(workspaceId, anchor, true, source);
   const cover = useSourceCover(source);
+  /** The day gone to while the page still shows the one before (the router's transition). */
+  const going = useRef<Date | null>(null);
+  useEffect(() => {
+    going.current = null;
+  }, [day]);
   const go = (next: { view?: CalendarView; day?: string | null }) => {
     if (next.view) setLastView(next.view);
+    if (next.day !== undefined) {
+      const to = next.day ? at(next.day) : todayNoon();
+      going.current = iso(to) === iso(anchor) ? null : to;
+    }
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
@@ -110,6 +119,7 @@ export function Component() {
   ) => {
     // A slide cut short by this (a zoom, a day further away) is for nothing any more.
     sliding.current = null;
+    stripRef.current?.halt();
     if (choosing) setChosen(iso(nextDay));
     const day = iso(nextDay) === iso(todayNoon()) ? null : iso(nextDay);
     if (nextView === view) {
@@ -144,7 +154,14 @@ export function Component() {
     return true;
   });
   const step = (by: 1 | -1) => {
+    const asked = sliding.current;
     sliding.current = null;
+    // Pressed again before the last page was there: on from that one, at once.
+    const on = stripRef.current?.halt();
+    const from =
+      going.current ??
+      (on ? (asked ? (asked.day ? at(asked.day) : todayNoon()) : stepped(view, anchor, on)) : null);
+    if (from) return go({ day: iso(stepped(view, from, by)) });
     if (!stripRef.current?.slide(by)) go({ day: iso(stepped(view, anchor, by)) });
   };
   const onStep = (by: 1 | -1) => {

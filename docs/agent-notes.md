@@ -2609,10 +2609,10 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   midnights (end exclusive), sent as `YYYY-MM-DD`. The page (`?ansicht=tag|woche|monat|jahr|
 agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events + due to-dos into
   entries, `CalendarViews.tsx` draws them straight on the page, no card. The row under the title
-  (`CalendarToolbar`, as `TodoToolbar`): the views as tabs (signs alone below 800 px of row – an
+  (`CalendarToolbar`, as `TodoToolbar`): the views as tabs (signs alone below 920 px of row – an
   event beside, a phone), on the right the days shown (a click: the small month, dots where
   something is), „Heute“, ‹ ›, and `CalendarFilter` – which calendars/„Aufgaben“ show, per browser
-  (`slider.calendar.hidden:<ws>`). The gear at the top right leads to „Einstellungen“. Gone since
+  (`slider.calendar.hidden:<ws>`), then „Neuer Termin“ (the day open beside, else the one one is on). The gear at the top right leads to „Einstellungen“. Gone since
   2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right
   (`CalendarAside`, `AsideAgent`); its `POST /workspaces/:id/calendar-overview`
   (`services/calendar/overview.ts`) still stands, no page asks it. An event opens in the side panel (`?termin=<id>`, `neu` with
@@ -2660,10 +2660,13 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   panes (`CalendarStrip.tsx`, `data-strip`, middle `data-pane="0"`), each loading its own range
   (`useCalendarPage`: what other ranges hold shows while it loads). A finger swipes natively
   (snap); a wheel/trackpad does not – snapping takes its steps one by one and springs back – so
-  the strip's `wheel` handler follows it, turns once past 12 % of the width and ignores the
-  momentum until 160 ms quiet. The turn (and `slide()`: arrows, keys) is the strip's own rAF glide
-  (≤ 240 ms, ease-out, snap off meanwhile, a touch cancels it) – the browser's smooth scroll took
-  ~480 ms + ~60 ms to `scrollend` (user: „soll schneller gehen“); it settles the frame it arrives.
+  the strip's `wheel` handler follows it, turns once past 12 % of the width and lets the
+  rest of that swipe pass (its getting faster too: only one rising again after it faded is a new
+  one). The turn (and `slide()`: arrows, keys) is a glide on from the swipe's speed, `useStripGlide`
+  in `motion.tsx` (as long as Animationsdauer, snap off meanwhile, a touch cancels it; from
+  2026-12-16 to 22 there was none: the page sprang from 80 px to the next – the user: „das wischen
+  zwischen monaten ist noch kaputt“). Swiped or pressed again before it is there: at once there, and
+  on (`halt()`, `going` in `CalendarPage`), so no turn is lost.
   Settled (`scrollend`, else a 140 ms pause) → `onStep` → the URL
   moves and the strip recentres unseen. Programmatic `scrollLeft` writes fire `scrollend` every
   frame and router navigations render as transitions: after a turn the strip ignores settles until

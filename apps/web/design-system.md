@@ -41,6 +41,8 @@ and „Bewegung reduzieren“ are settled there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
   every `SidePanel` (its `onClose`).
+- **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
+  had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
   `useFade`.

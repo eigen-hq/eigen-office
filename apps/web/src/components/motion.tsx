@@ -52,6 +52,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
+ * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
+ *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -1195,6 +1197,59 @@ export function usePanelSwipe(
       window.removeEventListener('touchstart', onTouchStart, true);
     };
   }, [ref, side, there]);
+}
+
+/**
+ * Blättern: `el`'s pages, side by side, glide sideways to `left` (px) – on from the `speed` (px/ms) a
+ * swipe had when it turned the page, no stop between (Apple's spring without a bounce, as a swiped
+ * panel's). `onArrive` as it is there; the return stops it where it is. With „Bewegung reduzieren“
+ * it is there at once.
+ */
+export function useStripGlide() {
+  const { ms, still } = useMotionTiming();
+  return (el: HTMLElement, left: number, speed: number, onArrive: () => void): (() => void) => {
+    const from = el.scrollLeft;
+    const way = left - from;
+    if (still || Math.abs(way) < 1) {
+      el.scrollLeft = left;
+      onArrive();
+      return () => {};
+    }
+    // There (to the pixel, a page's width away) in about the time the movements set.
+    const pace = 9 / (ms / 1000);
+    // No faster than it can still come to rest there, and never away from it.
+    const most = pace * Math.abs(way);
+    const kick = Math.sign(way) * Math.max(0, Math.min(most, speed * 1000 * Math.sign(way)));
+    let going = true;
+    const arrive = () => {
+      if (!going) return;
+      going = false;
+      run.stop();
+      el.scrollLeft = left;
+      onArrive();
+    };
+    const run = animate(from, left, {
+      type: 'spring',
+      stiffness: pace ** 2,
+      damping: 2 * pace,
+      mass: 1,
+      velocity: kick,
+      restDelta: 1,
+      restSpeed: 20,
+      onUpdate: (at) => {
+        if (!going) return;
+        if (Math.abs(left - at) < 1) arrive();
+        else el.scrollLeft = at;
+      },
+      onComplete: arrive,
+    });
+    // It moves on in the very next frame, not one later.
+    run.time = 1 / 60;
+    return () => {
+      going = false;
+      run.stop();
+    };
+  };
 }
 
 /**
