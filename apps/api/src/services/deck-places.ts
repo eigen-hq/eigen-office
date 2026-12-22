@@ -160,7 +160,11 @@ async function topFolder(
   return (await createFolder(deps, userId, workspaceId, { name, ...(areaId && { areaId }) })).id;
 }
 
-const OLDER_PLACED = 'CLOUD_OLDER_DECKS_PLACED';
+/**
+ * `_2`: once more on instances that had this done before (up to 0.1.10). What was left without a
+ * place then could still be opened in Slider; now Cloud is the only way to a file.
+ */
+const OLDER_PLACED = 'CLOUD_OLDER_DECKS_PLACED_2';
 
 /**
  * Once, at start, in the background: presentations from before they had a place in Cloud get
@@ -194,6 +198,7 @@ export async function placeOlderDecks(deps: AppDeps): Promise<number> {
       const [deck] = await deps.db.select().from(decks).where(eq(decks.id, listed.id));
       if (!deck || deck.cloudNodeId || deck.deletedAt) continue;
       if (await placeOlder(deps, deck, folder)) placed += 1;
+      else deps.log.warn(`An older presentation has nobody to go to (${listed.id}): no place.`);
     } catch (error) {
       failed += 1;
       deps.log.warn(`An older presentation got no place (${listed.id}): ${String(error)}`);
