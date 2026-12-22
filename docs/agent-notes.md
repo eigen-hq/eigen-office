@@ -668,8 +668,9 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   one area (Select), sort by name, newest, next birthday. The search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
-- Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click /
-  long press › „Anpassen“ switches each on or off and reorders them, kept per account under
+- Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click
+  anywhere on the bar (pins and chats keep their own menu; folded, the bar opens for it) or long
+  press on a place › „Anpassen“ switches each on or off and reorders them, kept per account under
   `side-bar-places:sender|cloud` (`/me/kept`). A new place gets an `id` that never changes;
   `shown: false` offers it off (Cloud's „Kontakte“). An account that once saved its order keeps
   what it saved (Sender's „Kontakte“ was off before 2026-12-01). Cloud's „Geteilt“ and pins are

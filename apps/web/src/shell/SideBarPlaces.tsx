@@ -1,12 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode,
-} from 'react';
+import { Fragment, useEffect, useId, useRef, type ComponentType, type ReactNode } from 'react';
 import {
   keptSideBarPlacesKey,
   keptSideBarPlacesSchema,
@@ -24,7 +16,7 @@ import {
 } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
 import { cn } from '@/lib/utils';
-import { useRowMenu } from '@/hooks/use-row-menu';
+import type { useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowClass } from '@/lib/page-row';
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
@@ -74,8 +66,9 @@ const NOTHING_KEPT: KeptSideBarPlaces = [];
 
 /**
  * The places at the top of Sender's and Cloud's side bar, as one wants them (the user,
- * 2026-11-30): a right click on one › „Anpassen“ lists them all where they stand, each with its
- * switch and a handle to move it (dragged, or ↑ ↓ on the handle); „Fertig“ or Esc ends it.
+ * 2026-11-30): a right click anywhere on the bar (the user, 2026-12-22; `CloudSidebar` holds the
+ * menu) › „Anpassen“ lists them all where they stand, each with its switch and a handle to move it
+ * (dragged, or ↑ ↓ on the handle); „Fertig“ or Esc ends it.
  * Kept with the account (`/me/kept`), each app its own; nothing kept: the app's own order, every
  * place on but those it offers off („Kontakte“).
  */
@@ -83,12 +76,20 @@ export function SideBarPlaces({
   app,
   places,
   selectedRoute,
+  menu,
+  editing,
+  onEditing,
   className,
 }: {
   app: SideBarApp;
   places: readonly SideBarPlace[];
   /** The row of the page one is on (its `href`), if one of them. */
   selectedRoute: string | null;
+  /** The bar's menu with „Anpassen“: here by long press and Shift+F10 too, as a chat's row. */
+  menu: ReturnType<typeof useRowMenu>;
+  /** „Anpassen“ is on – folded, the bar has no room for it. */
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
   className?: string;
 }) {
   const switchId = useId();
@@ -99,14 +100,15 @@ export function SideBarPlaces({
     (value) => keptSideBarPlacesSchema.parse(value),
     NOTHING_KEPT,
   );
-  // Right click, long press, Shift+F10 – as a chat's row in Sender.
-  const menu = useRowMenu();
-  const [editing, setEditing] = useState(false);
+  const customizing = editing && !folded;
   const listRef = useRef<HTMLDivElement>(null);
-  // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once.
+  // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once – a frame later, as
+  // React Aria's list has its rows only after its first render.
   useEffect(() => {
-    if (editing) listRef.current?.querySelector('button')?.focus();
-  }, [editing]);
+    if (!customizing) return;
+    const frame = requestAnimationFrame(() => listRef.current?.querySelector('button')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [customizing]);
   const ordered = arrange(places, kept);
 
   type Entry = { id: string; shown: boolean };
@@ -159,15 +161,16 @@ export function SideBarPlaces({
       return inOrder(list, moved(ids, id, ids.indexOf(id) + by));
     });
 
-  if (editing && !folded) {
+  if (customizing) {
     return (
       <WipePart>
         <div
           className={cn('flex flex-col gap-1', className)}
-          onKeyDown={(event) => {
+          // On its way down: a row's button keeps Esc to itself.
+          onKeyDownCapture={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
-              setEditing(false);
+              onEditing(false);
             }
           }}
         >
@@ -219,7 +222,7 @@ export function SideBarPlaces({
             >
               Zurücksetzen
             </Button>
-            <Button variant="secondary" size="xs" onPress={() => setEditing(false)}>
+            <Button variant="secondary" size="xs" onPress={() => onEditing(false)}>
               Fertig
             </Button>
           </div>
@@ -231,7 +234,7 @@ export function SideBarPlaces({
   const shown = ordered.filter((each) => each.shown);
   return (
     <>
-      <div className={cn('flex flex-col gap-1', className)} {...(folded ? {} : menu.captureProps)}>
+      <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
         {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
         {shown.length > 0 && (
           // Each app its own tree: one kept across them showed the last app's rows a moment longer,
@@ -247,7 +250,7 @@ export function SideBarPlaces({
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
           <WipePart>
-            <Button variant="ghost" size="xs" onPress={() => setEditing(true)}>
+            <Button variant="ghost" size="xs" onPress={() => onEditing(true)}>
               <SlidersHorizontalIcon data-icon="inline-start" />
               Orte anpassen
             </Button>
@@ -261,7 +264,7 @@ export function SideBarPlaces({
             {
               label: 'Anpassen …',
               icon: <SlidersHorizontalIcon />,
-              onSelect: () => setEditing(true),
+              onSelect: () => onEditing(true),
             },
           ]}
           at={menu.at}

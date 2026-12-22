@@ -612,10 +612,18 @@ export function CloudSidebar({
     pathname,
   );
   const chatRoute = currentOf(chats.map(chatPath), pathname);
+  // „Anpassen“ (`SideBarPlaces`): a right click anywhere on the bar (the user, 2026-12-22) that no
+  // row of it took for its own menu; not over the apps, nor while it is on.
+  const placesMenu = useRowMenu();
+  const [customizing, setCustomizing] = useState(false);
   return (
     <Folded value={look}>
       <nav
         aria-label={inSender ? 'Sender' : 'Workspace'}
+        onContextMenu={(event) => {
+          if (event.defaultPrevented || apps || (customizing && !folded)) return;
+          placesMenu.props.onContextMenu(event);
+        }}
         className={cn(sideBarNav(folded, look), className)}
         style={glide.style}
       >
@@ -654,10 +662,17 @@ export function CloudSidebar({
               )}
             >
               <div className="flex shrink-0 flex-col gap-1">
-                {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
+                {/* Right click on the bar › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
                 <SideBarPlaces
                   app={inSender ? 'sender' : 'cloud'}
                   selectedRoute={placeShown}
+                  menu={placesMenu}
+                  editing={customizing}
+                  onEditing={(on) => {
+                    setCustomizing(on);
+                    // Folded to its icons it has no room for the switches: it opens.
+                    if (on && folded) onFold(false);
+                  }}
                   places={[
                     {
                       // What works shows on the agents' page, not as a count here.
