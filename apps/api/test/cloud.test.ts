@@ -2844,6 +2844,18 @@ describe('Cloud – the workspace’s files', () => {
         { areaId: vault.id },
         anna.cookie,
       );
+      const vaultPage = await uploaded(
+        'Tresorseite.md',
+        '# Tresortext',
+        { areaId: vault.id, app: 'pages' },
+        anna.cookie,
+      );
+      const ownNote = await uploaded(
+        'Tresornotiz.md',
+        '# Tresortext',
+        { path: 'Notizen', app: 'pages' },
+        anna.cookie,
+      );
       const read = async <T>(path: string) =>
         (await (
           await ctx.request(`/api/workspaces/${ctx.workspaceId}/${path}`, { cookie: anna.cookie })
@@ -2887,10 +2899,17 @@ describe('Cloud – the workspace’s files', () => {
         call('list_events', { from: today, to: today }),
         call('list_calendars', {}),
         call('list_pages', { area: vault.id }),
+        call('read_document', { document: vaultPage.node.id }),
         call('list_folder', { area: vault.id }),
       ];
-      const shut = await orderLaunch(anna.cookie, ...intoVault);
-      expect(shut).toHaveLength(intoVault.length);
+      // Her own notes: shut to it whoever is in the area.
+      const intoNotes = [
+        call('list_pages', { own: true }),
+        call('read_document', { document: ownNote.node.id }),
+        call('read_file', { file: ownNote.node.id }),
+      ];
+      const shut = await orderLaunch(anna.cookie, ...intoVault, ...intoNotes);
+      expect(shut).toHaveLength(intoVault.length + intoNotes.length);
       for (const each of shut) expect(each).not.toMatch(/Tresor/);
       // Called in the group itself it reads files as well, by the same rule – and changes none.
       let offeredThere: string[] = [];
@@ -2920,21 +2939,40 @@ describe('Cloud – the workspace’s files', () => {
         call('list_todos', {}),
         call('post_message', { conversation: benAnna.id, text: 'x' }),
       ];
-      for (const each of await callThere(anna.cookie, ...intoVault, ...snooping.slice(0, 3)))
+      for (const each of await callThere(
+        anna.cookie,
+        ...intoVault,
+        ...intoNotes,
+        ...snooping.slice(0, 3),
+      ))
         expect(each).not.toMatch(/Tresor|Planung|Ablage/);
-      expect(offeredThere).toEqual(expect.arrayContaining(['read_file', 'search_files']));
+      expect(offeredThere).toEqual(
+        expect.arrayContaining(['read_file', 'search_files', 'read_document', 'list_pages']),
+      );
       expect(offeredThere).not.toEqual(expect.arrayContaining(['write_file']));
       expect((await inVault([anna.user.id, ben.user.id])).status).toBe(200);
       const both = await orderLaunch(anna.cookie, ...intoVault);
-      for (const each of both.slice(0, 9)) expect(each).toMatch(/Tresor/);
+      for (const each of both) expect(each).toMatch(/Tresor/);
       expect(both.filter((each) => each.startsWith('ERROR'))).toEqual([]);
-      const looked = await callThere(ben.cookie, intoVault[0]!, intoVault[1]!, ...changing);
-      expect(looked[0]).toContain('Tresorinhalt');
-      expect(looked[1]).toContain('Tresorplan.md');
-      expect(looked.slice(2).map((each) => /^ERROR Not here/.test(each))).toEqual(
+      const reading = intoVault.filter((each) =>
+        [
+          'read_file',
+          'list_tree',
+          'search_files',
+          'list_folder',
+          'list_pages',
+          'read_document',
+        ].includes(each.name),
+      );
+      const looked = await callThere(ben.cookie, ...reading, ...changing);
+      for (const each of looked.slice(0, reading.length)) expect(each).toMatch(/Tresor/);
+      for (const each of await callThere(anna.cookie, ...intoNotes))
+        expect(each).not.toMatch(/Tresor/);
+      expect(looked.slice(reading.length).map((each) => /^ERROR Not here/.test(each))).toEqual(
         changing.map(() => true),
       );
       await ctx.request(`/api/cloud/areas/${vault.id}`, { method: 'DELETE', cookie: anna.cookie });
+      await ctx.deps.db.delete(cloudNodes).where(eq(cloudNodes.id, ownNote.node.id));
       const [wrote] = await orderLaunch(
         anna.cookie,
         call('write_file', { name: 'Gemeinsam.md', content: 'Annas Teil', own: true }),
