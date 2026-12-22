@@ -571,8 +571,8 @@ function FileListTabs({
         value,
         label,
         icon,
-        // „Papierkorb“: its sign is enough, as in Post (the user, 2026-12-20).
-        iconOnly: iconOnly || value === 'papierkorb',
+        // „Papierkorb“ with its name too; only in Post its sign alone (the user, 2026-12-22).
+        iconOnly,
       }))}
     />
   );
