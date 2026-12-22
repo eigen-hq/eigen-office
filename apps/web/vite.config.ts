@@ -1,7 +1,7 @@
 import http from 'node:http';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type ProxyOptions } from 'vite';
 
 const apiTarget = process.env.OFFICE_API_URL ?? 'http://localhost:8787';
 
@@ -12,11 +12,22 @@ const apiTarget = process.env.OFFICE_API_URL ?? 'http://localhost:8787';
  * flight (its handler answers, the JS side never hears of the close): a 502 „socket hang up“
  * (docs/agent-notes.md). Kept-alive connections avoid that churn; Bun's server never closes an
  * idle one, so no request lands on a socket being closed.
+ *
+ * The API gone mid-answer (`bun --watch` starts it anew at every change): http-proxy leaves the
+ * page's side open, so a live stream looked alive and stayed silent – no call rang any more until
+ * the page was loaded again. Cut there too, the page connects anew.
  */
-const apiProxy = {
+const apiProxy: ProxyOptions = {
   target: apiTarget,
   changeOrigin: true,
   agent: new http.Agent({ keepAlive: true }),
+  configure: (proxy) => {
+    proxy.on('proxyRes', (answer, _request, response) => {
+      answer.on('close', () => {
+        if (!answer.complete) response.destroy();
+      });
+    });
+  },
 };
 
 export default defineConfig({
