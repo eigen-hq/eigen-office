@@ -95,7 +95,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       title={entry.allDay ? entry.title : `${clock(entry.start)} ${entry.title}`}
       style={{ '--entry': entry.color } as CSSProperties}
       className={cn(
-        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs hover:no-underline',
+        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs',
         entry.allDay && !entry.todo
           ? 'bg-[color-mix(in_srgb,var(--entry)_22%,var(--background))] text-foreground'
           : '',
@@ -447,7 +447,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
         backgroundColor: tint(entry.color, picked ? 40 : 22),
       }}
       className={cn(
-        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground hover:no-underline',
+        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground',
         short && 'flex-row items-center gap-1.5',
         picked && 'z-10',
       )}
@@ -580,7 +580,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
               className={cn(
                 pageRowClass,
                 PLAIN_ROW_INSET,
-                'flex gap-2 self-start text-left text-sm whitespace-nowrap hover:no-underline',
+                'flex gap-2 self-start text-left text-sm whitespace-nowrap',
                 key === today ? 'font-semibold text-destructive' : 'text-foreground',
               )}
             >
