@@ -237,6 +237,30 @@ export function usePinCloudNode(workspaceId: string) {
   });
 }
 
+/**
+ * „Zu Favoriten“ / „Aus Favoriten entfernen“ – shown at once, in its details too; taken out, it
+ * leaves the „Favoriten“.
+ */
+export function useStarCloudNode(workspaceId: string) {
+  const { patch, refresh, queryClient } = useListPatch(workspaceId);
+  return useMutation({
+    mutationFn: ({ id, starred }: { id: string; starred: boolean }) =>
+      api.put<CloudNode>(`/cloud/nodes/${id}/star`, { starred }),
+    onMutate: ({ id, starred }) => {
+      patch((node) => (node.id === id ? { ...node, starred } : node));
+      if (!starred)
+        queryClient.setQueryData<CloudListing>(
+          cloudKeys.list(workspaceId, { scope: 'starred' }),
+          (list) => list && { ...list, nodes: list.nodes.filter((node) => node.id !== id) },
+        );
+      queryClient.setQueryData<CloudNodeDetail>(cloudKeys.node(workspaceId, id), (detail) =>
+        detail ? { ...detail, node: { ...detail.node, starred } } : detail,
+      );
+    },
+    onSettled: refresh,
+  });
+}
+
 /** A folder's colour – shown at once. */
 export function useColorCloudNode(workspaceId: string) {
   const { patch, refresh } = useListPatch(workspaceId);

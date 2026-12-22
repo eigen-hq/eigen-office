@@ -4,7 +4,7 @@ import { canCreateDecks } from '@/features/workspaces';
 import { routes } from '@/lib/routes';
 import { useShownEvent } from '../components/calendar/EventPanel';
 import { isWorkspaceOwn } from '../lib/areas';
-import { useCloud } from './useCloud';
+import { useCloud, type CloudTarget, type CloudUi } from './useCloud';
 import { type MenuAction } from '@/components/action-menu';
 import {
   CalendarBlankIcon,
@@ -18,6 +18,23 @@ import {
   UsersIcon,
   VideoCameraIcon,
 } from '@phosphor-icons/react';
+
+/** What can be brought or made in a place: the first of „Neu“, and „Hinzufügen“ over the files. */
+export function filesInto(ui: CloudUi, target: CloudTarget): MenuAction[] {
+  return [
+    {
+      label: 'Dateien hochladen',
+      icon: <FileArrowUpIcon />,
+      onSelect: () => ui.pickAndUpload(target),
+    },
+    {
+      label: 'Ordner hochladen',
+      icon: <FolderSimplePlusIcon />,
+      onSelect: () => ui.pickAndUpload(target, true),
+    },
+    { label: 'Neuer Ordner', icon: <FolderPlusIcon />, onSelect: () => ui.newFolder(target) },
+  ];
+}
 
 /**
  * „Neu“: what can be made or brought here – into the open folder or area. One list for the side
@@ -93,17 +110,7 @@ export function useCloudNewActions(): MenuAction[] {
   const startsGroup = (group: MenuAction[]) =>
     group.map((action, index) => (index === 0 ? { ...action, divider: true } : action));
   return [
-    {
-      label: 'Dateien hochladen',
-      icon: <FileArrowUpIcon />,
-      onSelect: () => ui.pickAndUpload(place),
-    },
-    {
-      label: 'Ordner hochladen',
-      icon: <FolderSimplePlusIcon />,
-      onSelect: () => ui.pickAndUpload(place, true),
-    },
-    { label: 'Neuer Ordner', icon: <FolderPlusIcon />, onSelect: () => ui.newFolder(place) },
+    ...filesInto(ui, place),
     ...startsGroup(made),
     ...startsGroup(done),
     ...startsGroup(talk),

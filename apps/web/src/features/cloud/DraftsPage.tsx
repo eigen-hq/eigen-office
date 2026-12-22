@@ -16,7 +16,7 @@ const DRAFT_VIEWS = ['list', 'tiles'] as const;
 
 /**
  * Cloud's „Entwürfe“: what was written and not sent – in a conversation, to an agent, as a mail –,
- * as in Sender. Over it as over „Geteilt“: what kind on the left, the search, rows or tiles right.
+ * as in Sender. Over it as over „Dateien“: what kind on the left, the search, rows or tiles right.
  */
 export function Component() {
   const all = useWorkspaceDrafts();
@@ -45,7 +45,15 @@ export function Component() {
                 className="shrink-0"
               />
             }
-            search={<ViewSearch label="Entwürfe durchsuchen" value={query} onChange={setQuery} />}
+            search={
+              <ViewSearch
+                label="Entwürfe durchsuchen"
+                value={query}
+                onChange={setQuery}
+                fill
+                className="max-sm:order-last"
+              />
+            }
             view={view}
             onViewChange={(next) => setView(next === 'tiles' ? 'tiles' : 'list')}
           />

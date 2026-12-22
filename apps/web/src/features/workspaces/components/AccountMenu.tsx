@@ -19,8 +19,8 @@ import { GearSixIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react';
  * The account's panel behind one's picture: who is signed in, „Konto & Anmeldung“, at the foot
  * signing out – no more (the user, 2026-12-22): the theme and the notifications are the settings'.
  * In the header (phones, the settings' own pages), where no settings button stands beside it, also
- * „Einstellungen“. No „Papierkorb“: it is to stand where the deleted things lay (the user,
- * 2026-12-22); until then its page (`routes.cloudTrash`) has no link. The other Eigen Offices are
+ * „Einstellungen“. No „Papierkorb“: it stands where the deleted things lay (the user,
+ * 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
  * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
  * any left unsent would go with it, so it asks first.
  */

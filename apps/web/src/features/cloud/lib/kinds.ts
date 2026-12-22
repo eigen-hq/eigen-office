@@ -136,6 +136,12 @@ const KIND_ORDER = Object.keys(FILE_KINDS);
 const kindRank = (node: CloudNode) => KIND_ORDER.indexOf(node.fileType ?? 'other');
 
 /**
+ * When a row says it happened: in „Papierkorb“ when it was deleted, in „Zuletzt“ when it was opened
+ * or changed, else its last change.
+ */
+export const shownAt = (node: CloudNode) => node.deleted?.at ?? node.recentAt ?? node.updatedAt;
+
+/**
  * Folders first (they are places), then by the chosen order – or its reverse; „Typ“ also puts
  * each kind together, „Person“ goes by who changed it last, „Ort“ by where it lies – its area
  * (or whose own files) and the folders down to it (the lists' columns).
@@ -160,9 +166,7 @@ export function sortNodes(
     if (sort === 'place') return collator.compare(where(a), where(b)) || byName(a, b);
     if (sort === 'size') return b.sizeBytes - a.sizeBytes || byName(a, b);
     if (sort === 'type') return kindRank(a) - kindRank(b) || byName(a, b);
-    // In „Papierkorb“ when it was deleted, as its row says.
-    const when = (node: CloudNode) => node.deleted?.at ?? node.updatedAt;
-    return when(b).localeCompare(when(a)) || byName(a, b);
+    return shownAt(b).localeCompare(shownAt(a)) || byName(a, b);
   };
   const order = (a: CloudNode, b: CloudNode) =>
     turn === 'reversed' ? ordered(b, a) : ordered(a, b);

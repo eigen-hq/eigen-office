@@ -38,7 +38,13 @@ import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { folderSummary, type CloudSort, type CloudView, type SortTurn } from '../lib/kinds';
+import {
+  folderSummary,
+  shownAt,
+  type CloudSort,
+  type CloudView,
+  type SortTurn,
+} from '../lib/kinds';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
@@ -62,12 +68,19 @@ import {
   FolderIcon,
   LinkSimpleIcon,
   LockSimpleIcon,
+  StarIcon,
   UsersIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
 
-/** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
-export type BrowserMode = 'folder' | 'across' | 'trash';
+/**
+ * What the columns beside the name say: in a folder, in a list across folders, in „Zuletzt“ (as
+ * across, its time when opened or changed), in „Papierkorb“.
+ */
+export type BrowserMode = 'folder' | 'across' | 'recent' | 'trash';
+
+/** Where each thing lies stands beside it. */
+const saysWhere = (mode: BrowserMode) => mode === 'across' || mode === 'recent';
 
 /**
  * The page's picks (`CloudPage`) as a list of files takes them: one set over every list of the
@@ -627,12 +640,19 @@ function RefusedMark({ id }: { id: string }) {
   );
 }
 
-/** What else there is to know at a glance: shared, by link, how many versions. */
+/** What else there is to know at a glance: a favourite, shared, by link, how many versions. */
 export function Marks({ node }: { node: CloudNode }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="outline">bald weg</Badge>}
       <OnComputer node={node} />
+      {node.starred && !node.deleted && (
+        <StarIcon
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-label="Favorit"
+          role="img"
+        />
+      )}
       {node.shared.link && (
         <TooltipTrigger>
           <LinkSimpleIcon
@@ -738,11 +758,13 @@ function Person({ node }: { node: CloudNode }) {
 // ── Rows ────────────────────────────────────────────────────────────────────
 
 /** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
+const ACROSS_GRID =
+  'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_minmax(0,220px)_80px_72px]';
 const ROW_GRID: Record<BrowserMode, string> = {
   folder:
     'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
-  across:
-    'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_minmax(0,220px)_80px_72px]',
+  across: ACROSS_GRID,
+  recent: ACROSS_GRID,
   trash:
     'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
 };
@@ -761,7 +783,7 @@ function FileRow({
   aside?: ReactNode;
 }) {
   const { selected, alone, props, menu } = useItem(node, selection);
-  const when = node.deleted?.at ?? node.updatedAt;
+  const when = shownAt(node);
   const more = Boolean(note || aside);
   return (
     <GridListItem
@@ -809,7 +831,7 @@ function FileRow({
         {formatRelativeTime(when)}
       </span>
       <span className="min-w-0 @max-4xl:hidden">
-        {mode === 'across' ? <Where node={node} /> : <Person node={node} />}
+        {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
       </span>
       <span className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
         {node.deleted
@@ -841,11 +863,11 @@ function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSortin
       <ColumnLabel label="Name" sort={sort('name')} afterMark />
       <span aria-hidden />
       <ColumnLabel
-        label={trash ? 'Gelöscht' : 'Geändert'}
+        label={trash ? 'Gelöscht' : mode === 'recent' ? 'Zuletzt' : 'Geändert'}
         sort={sort('changed')}
         className="@max-xl:hidden"
       />
-      {mode === 'across' ? (
+      {saysWhere(mode) ? (
         <ColumnLabel label="Ort" sort={sort('place')} className="@max-4xl:hidden" />
       ) : (
         <ColumnLabel
@@ -1040,7 +1062,7 @@ function FileTile({
 }) {
   const { ui, selected, alone, props, menu } = useItem(node, selection);
   const fetching = ui.fetching.get(node.id);
-  const when = node.deleted?.at ?? node.updatedAt;
+  const when = shownAt(node);
   const folder = node.kind === 'folder';
   const meta: ReactNode = folder
     ? folderSummary(node, formatFileSize(node.sizeBytes))

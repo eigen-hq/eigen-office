@@ -38,6 +38,7 @@ import {
   useRestoreCloudNodes,
   useRenameCloudNode,
   usePinCloudNode,
+  useStarCloudNode,
   useTrashCloudNodes,
   useMailAccounts,
   useOrderCloudAgent,
@@ -93,6 +94,7 @@ import {
   PencilSimpleIcon,
   PushPinIcon,
   SparkleIcon,
+  StarIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
 
@@ -392,6 +394,7 @@ export function CloudProvider({
   const createFolder = useCreateCloudFolder(workspace.id);
   const renameNode = useRenameCloudNode(workspace.id);
   const pinNode = usePinCloudNode(workspace.id);
+  const starNode = useStarCloudNode(workspace.id);
   const moveNodes = useMoveCloudNodes(workspace.id);
   const copyNodes = useCopyCloudNodes(workspace.id);
   const trashNodes = useTrashCloudNodes(workspace.id);
@@ -405,6 +408,7 @@ export function CloudProvider({
   const { mutate: mutateTrash } = trashNodes;
   const { mutate: moveNow } = moveNodes;
   const { mutate: pinNow } = pinNode;
+  const { mutate: starNow } = starNode;
   const { mutate: renameNow } = renameNode;
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
@@ -877,6 +881,22 @@ export function CloudProvider({
           });
         }
       }
+      // Files and folders, not an app's (a note): „Favoriten“ is a list of „Dateien“.
+      if (nodes.every((node) => !node.app)) {
+        const starred = nodes.every((node) => node.starred);
+        actions.push({
+          label: starred ? 'Aus Favoriten entfernen' : 'Zu Favoriten',
+          icon: <StarIcon />,
+          onSelect: () => {
+            for (const node of nodes)
+              if (!!node.starred === starred)
+                starNow(
+                  { id: node.id, starred: !starred },
+                  { onError: (error) => showToast(error.message, 'danger') },
+                );
+          },
+        });
+      }
       if (!many) {
         // Only where the instance has sharing by hand: else role and area say who sees what.
         if (editable && home?.sharing) {
@@ -974,6 +994,7 @@ export function CloudProvider({
       open,
       openFile,
       pinNow,
+      starNow,
       rename,
       restore,
       trash,

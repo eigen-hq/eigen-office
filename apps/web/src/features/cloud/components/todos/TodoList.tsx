@@ -831,7 +831,7 @@ export function useTodoPlace(area: CloudArea | null) {
   };
 }
 
-/** The overview's tabs (`ScopeTabs`) and the open one – as „Agenten“'s. */
+/** The overview's tabs (`PlaceTitle`) and the open one – as „Agenten“'s. */
 export function useTodoScope() {
   const ui = useCloud();
   return scopeTabs(

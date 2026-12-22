@@ -84,7 +84,8 @@ export const routes = {
   /** A file by itself, from elsewhere (an agent's desk): its details over the files' start. */
   cloudFile: (workspaceId: string, nodeId: string) =>
     `${place(workspaceId)}?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
-  cloudTrash: (workspaceId: string) => `${place(workspaceId)}/geloescht`,
+  /** „Papierkorb“: a tab of „Dateien“. */
+  cloudTrash: (workspaceId: string) => `${place(workspaceId)}/meine?${CLOUD_LIST_PARAM}=papierkorb`,
   /** „Entwürfe“: what was written in any conversation and not sent. */
   cloudDrafts: (workspaceId: string) => `${place(workspaceId)}/entwuerfe`,
   cloudTodos: (workspaceId: string) => `${place(workspaceId)}/aufgaben`,
@@ -128,6 +129,8 @@ export const routes = {
 
 /** `?datei=<id>` on any page of Cloud opens that file over it. */
 export const CLOUD_FILE_PARAM = 'datei';
+/** The open tab of „Dateien“ (`FILE_LISTS`). */
+export const CLOUD_LIST_PARAM = 'liste';
 /** `?aufgabe=<id>` on any page of Cloud opens that to-do in the side panel beside it. */
 export const CLOUD_TODO_PARAM = 'aufgabe';
 /**

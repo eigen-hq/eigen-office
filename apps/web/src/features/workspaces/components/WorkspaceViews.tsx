@@ -70,7 +70,7 @@ function ViewLabel({
 }
 
 /**
- * The row of labels, as the mailboxes' and scopes' (`MailView`, `ScopeTabs`): all of the title's
+ * The row of labels, as the mailboxes' and scopes' (`MailView`): all of the title's
  * size, so where they don't fit it scrolls sideways (on a phone fading at its end).
  */
 const VIEW_ROW_CLASS =

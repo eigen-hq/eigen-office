@@ -47,7 +47,8 @@ const cloudPages: RouteObject[] = [
   },
   { path: 'chat/:channelId', lazy: () => import('@/features/cloud/ChatPage') },
   { path: 'ordner/:folderId', lazy: () => import('@/features/cloud/FilesPage') },
-  { path: 'geloescht', lazy: () => import('@/features/cloud/TrashPage') },
+  // Links from before the „Papierkorb“ was a tab of „Dateien“.
+  { path: 'geloescht', element: <Navigate to="../meine?liste=papierkorb" replace /> },
   { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
   { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
   { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },
