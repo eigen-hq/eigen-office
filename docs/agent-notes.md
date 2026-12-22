@@ -1881,8 +1881,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `placeholder` attribute (`aria-placeholder`), `toHaveText` not `toHaveValue`; ⌘B/⌘I right
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
-- Like other messengers (2026-12-22, the user): the field is one row, at most two lines of text
-  („+“ holds file, video, @, formatting); a message's menu (`MessageBox` in `MessageList.tsx`:
+- Like other messengers (2026-12-22, the user): the words have the field's whole
+  width and grow to five lines, its buttons stand in a row of their own under them („+“ holds
+  file, video, @, formatting); a message's menu (`MessageBox` in `MessageList.tsx`:
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
   pictures; any emoji as a reaction (`sender_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:

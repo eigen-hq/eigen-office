@@ -151,7 +151,7 @@ export function Composer({
   working = false,
   onStop,
   focusOnOpen = true,
-  maxHeight = '2lh',
+  maxHeight = '5lh',
   maxLength = MAX_SENDER_MESSAGE,
   sendKey = 'enter',
   assist,
@@ -214,7 +214,7 @@ export function Composer({
   /** The caret in the field when the conversation opens (not beside a list stepped with ↑/↓). */
   focusOnOpen?: boolean;
   /**
-   * How tall the words grow before they scroll: two lines (the user, 2026-12-22); a mail's reply
+   * How tall the words grow before they scroll: five lines (the user, 2026-12-22); a mail's reply
    * grows with its words (`Infinity`).
    */
   maxHeight?: number | string;
@@ -598,24 +598,27 @@ export function Composer({
     }
   };
 
-  // One row (the user, 2026-12-22): „+“ before the words with what one puts into them, after them
-  // the mic, the AI and „Senden“. Too narrow for those (a column beside a note), they go into „+“
-  // too. Not while a memo or a video is taken: those keep their own buttons.
+  // A row of their own under the words, which have the field's whole width (the user, 2026-12-22):
+  // „+“ with what one puts into them, at its end emoji, mic, the AI and „Senden“. Too narrow for
+  // those (beside `leading` in a column), they go into „+“ too. Not while a memo or a video is
+  // taken: those keep their own buttons.
   const recording = voice || filming;
   const attachRef = useRef<HTMLInputElement>(null);
   const canMemo = !!attach?.enabled && canFilm;
   const [narrow, setNarrow] = useState(false);
+  const leads = Boolean(leading);
   const beside = 2 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
-    // 36px a button: shadcn's 28 and the group's gap.
-    const measure = () => setNarrow(beside > 2 && form.offsetWidth < 3 * beside * 36);
+    // 36px a button (shadcn's 28 and the group's gap), „+“ too; `leading` its room beside them.
+    const room = (beside + 1) * 36 + (leads ? 160 : 0);
+    const measure = () => setNarrow(beside > 2 && form.offsetWidth < room);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(form);
     return () => watch.disconnect();
-  }, [beside]);
+  }, [beside, leads]);
   const crowded = narrow && !recording;
   // Picked in the menu: the page under it takes the focus only once it is closed.
   const afterMenu = (run: () => void) =>
@@ -766,7 +769,6 @@ export function Composer({
         ))}
     </>
   );
-  const stacked = variant === 'page' || !!leading;
   // Whether „+“ holds anything (`tools`).
   const hasTools = Boolean(
     attach?.enabled || onFiles || assist || rich || agents.length || people.length || onAsk,
@@ -1032,8 +1034,7 @@ export function Composer({
             </Popover>
           )}
           <div className="flex w-full min-w-0 flex-1">
-            {!stacked && plus && <InputGroupAddon className="self-end">{plus}</InputGroupAddon>}
-            <div className={cn('flex min-w-0 flex-1 flex-col', !stacked && 'self-center')}>
+            <div className="flex min-w-0 flex-1 flex-col">
               {voice && (
                 // In the words' place, in their room.
                 <div className={cn(TEXTAREA_CONTROL, 'min-h-0')}>
@@ -1194,11 +1195,6 @@ export function Composer({
                 </Autocomplete>
               </div>
             </div>
-            {!stacked && (
-              <InputGroupAddon align="inline-end" className="self-end">
-                {after}
-              </InputGroupAddon>
-            )}
           </div>
           {(signature || signatureChoice) && body.trim() && (
             // Empty (no signature to choose or show): not there – its room pushed the field down
@@ -1221,7 +1217,7 @@ export function Composer({
           {formatting && rich && !voice && !formatBar && (
             <InputGroupAddon align="block-end" className="border-t" ref={setBarRow} />
           )}
-          {stacked && !headTools && (
+          {!headTools && (
             <InputGroupAddon align="block-end">
               {plus}
               {leading}
