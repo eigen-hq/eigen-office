@@ -55,8 +55,9 @@ export function ListToolbar({
   /** Where no header over the rows sorts (tiles, columns). */
   sort?: CloudSort;
   onSortChange?: (sort: CloudSort) => void;
-  view: CloudView;
-  onViewChange: (view: CloudView) => void;
+  /** Without them the page has only its rows: no switch. */
+  view?: CloudView;
+  onViewChange?: (view: CloudView) => void;
   /** The place can be shown as columns; elsewhere that choice shows as the list. */
   columns?: boolean;
   /** At the right end: „Hinzufügen“. */
@@ -73,7 +74,7 @@ export function ListToolbar({
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
-  const views = (
+  const views = view && onViewChange && (
     <SegmentedControl<CloudView>
       label="Ansicht"
       // Beside tabs their signs alone; as the row's only tabs, as on „Notizen“, with their names.
@@ -112,7 +113,7 @@ export function ListToolbar({
             </SelectContent>
           </Select>
         )}
-        {lead && <div className="flex shrink-0">{views}</div>}
+        {lead && views && <div className="flex shrink-0">{views}</div>}
         {filter && onFilterChange && <TypeFilterMenu filter={filter} onChange={onFilterChange} />}
         {action?.(tight)}
       </div>

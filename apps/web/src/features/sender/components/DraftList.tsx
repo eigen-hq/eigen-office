@@ -1,50 +1,60 @@
 import { useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
-import {
-  AgentAvatar,
-  Empty,
-  TILE_CARD_HEIGHT,
-  TILE_GRID,
-  TILES_HEAD_ROOM,
-  usePagePicks,
-} from '@/features/cloud';
+import { AreaMark, Empty, usePagePicks } from '@/features/cloud';
 import { dropDraft } from '@/lib/drafts';
-import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
-import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
-import {
-  highlightedCardClass,
-  highlightedRowClass,
-  selectedRowClass,
-} from '@/lib/selection-classes';
+import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { useSender } from '../hooks/useSender';
 import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts';
-import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '../lib/draft-kinds';
+import { DRAFT_KINDS, draftsOf, kindOf, summary, type DraftKind } from '../lib/draft-kinds';
 import { NEW_MAIL } from '../lib/mail';
-import { ConversationMark } from './ConversationSearch';
+import { dateTimeOf } from '../lib/time';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import {
-  EnvelopeSimpleIcon,
-  MagnifyingGlassIcon,
-  PencilSimpleIcon,
-  SparkleIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 
-/** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
-function PlaceMark({ place }: { place: DraftPlace }) {
-  if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
-  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} />;
-  if (place.kind === 'mail' || place.kind === 'mail-new')
-    return <EnvelopeSimpleIcon className="size-4 shrink-0" />;
-  return <SparkleIcon className="size-4 shrink-0" />;
+/** Narrow (a panel open beside it), the words keep their room: the place, then the name go. */
+const COLUMNS = {
+  text: 'min-w-0 flex-1',
+  name: 'w-56 min-w-0 @max-2xl:w-36 @max-md:hidden',
+  place: 'w-36 min-w-0 @max-3xl:hidden',
+  date: 'w-40 shrink-0 @max-lg:w-8',
+};
+
+/** Where it is written, at a glance: the sign of its tab – a chat, an agent, a mail. */
+function KindMark({ place }: { place: DraftPlace }) {
+  const kind = DRAFT_KINDS.find((each) => each.value === kindOf(place));
+  if (!kind) return null;
+  return <kind.icon role="img" aria-label={kind.label} className="size-4 shrink-0" />;
+}
+
+/** The area its chat or agent belongs to, else the workspace. */
+function DraftArea({ place }: { place: DraftPlace }) {
+  const ui = useSender();
+  const areaId =
+    place.kind === 'conversation'
+      ? place.channel.areaId
+      : place.kind === 'agent'
+        ? place.agent?.areaId
+        : place.kind === 'agent-new'
+          ? place.areaId
+          : null;
+  const areas = ui.home?.areas ?? [];
+  const area = areas.find((each) => (areaId ? each.id === areaId : each.root)) ?? {
+    name: ui.workspace.name,
+    root: true,
+  };
+  return (
+    <>
+      <AreaMark area={area} />
+      <span className="truncate">{area.name}</span>
+    </>
+  );
 }
 
 /**
@@ -55,12 +65,10 @@ function PlaceMark({ place }: { place: DraftPlace }) {
 export function DraftList({
   query = '',
   kind = 'all',
-  view = 'list',
 }: {
   /** The page's search: only drafts with every word in their name or text. */
   query?: string;
   kind?: DraftKind;
-  view?: DraftView;
 }) {
   const ui = useSender();
   const all = useWorkspaceDrafts();
@@ -143,11 +151,11 @@ export function DraftList({
       if (entry) void navigate(pathOf(entry.place));
     },
   };
-  const menuOf = (key: string, title: string, row = false) => (
+  const menuOf = (key: string, title: string) => (
     <ActionMenu
       label={`Aktionen für den Entwurf in „${title}“`}
       // At a row's end as small as every row's (`pageRowClass`).
-      {...(row ? { triggerSize: 'icon-sm' as const } : {})}
+      triggerSize="icon-sm"
       actions={[
         {
           label: 'Löschen',
@@ -160,95 +168,65 @@ export function DraftList({
   );
   return (
     <>
-      {view === 'tiles' ? (
-        // As the agents' cards: as many side by side as fit, each as high as the next.
-        <GridList
-          aria-label="Entwürfe"
-          layout="grid"
-          {...listProps}
-          className={cn(TILE_GRID, TILES_HEAD_ROOM)}
-        >
+      <div className="@container">
+        <ListHeader className="flex gap-3">
+          <ColumnLabel label="Text" afterMark className={COLUMNS.text} />
+          <ColumnLabel label="Name" className={COLUMNS.name} />
+          <ColumnLabel label="Ort" className={COLUMNS.place} />
+          <span className={cn('flex items-center justify-end gap-2', COLUMNS.date)}>
+            <ColumnLabel label="Geändert" atEnd className="@max-lg:hidden" />
+            <span aria-hidden className="w-8 shrink-0" />
+          </span>
+        </ListHeader>
+        {/* Rows as every page's (`pageRowClass`, `pageRowsClass`): what kind it is, what was
+            written, to whom or what, where that lies, when – its menu at the end. */}
+        <GridList aria-label="Entwürfe" {...listProps} className={pageRowsClass}>
           {entries.map(({ key, place, name: title, draft }) => (
             <GridListItem
               key={key}
               {...itemOf(key, title)}
               className={cn(
-                'group relative flex flex-col',
-                TILE_CARD_HEIGHT,
-                // Picked: as an agent's card – one alone lit, several marked.
-                isPicked(key) && (alone(key) ? highlightedCardClass : 'ring-2 ring-(--selection)'),
+                pageRowClass,
+                'flex gap-3',
+                isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
               )}
             >
-              {isPicked(key) && !alone(key) && <SelectedMark />}
-              {/* shadcn's card as it ships. */}
-              <Card size="sm" className="h-full">
-                {/* Its place's mark and name as the title, its menu at the end of the same line –
-                    on the title's middle (shadcn's card action stands at the top of two rows). */}
-                <CardHeader className="flex items-center gap-2">
-                  <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
-                    <PlaceMark place={place} />
-                    <span className="truncate">{title}</span>
-                  </CardTitle>
-                  <div {...itemControlProps} className="relative shrink-0">
-                    {menuOf(key, title)}
-                  </div>
-                </CardHeader>
-                <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-                  <p title={draft.text} className="line-clamp-3 text-xs text-muted-foreground">
-                    {summary(draft)}
-                  </p>
-                  <span className="mt-auto text-xs text-muted-foreground">
-                    {formatRelativeTime(draft.at)}
-                  </span>
-                </CardContent>
-              </Card>
+              <span className={cn('flex items-center gap-3', COLUMNS.text)}>
+                <span className={rowMarkClass}>
+                  <KindMark place={place} />
+                </span>
+                {/* Only a subject or files so far: said, not left empty. */}
+                <span title={draft.text} className="truncate text-sm text-foreground">
+                  {summary(draft) || <span className="text-muted-foreground">Ohne Text</span>}
+                </span>
+              </span>
+              <span
+                title={title}
+                className={cn('truncate text-sm text-muted-foreground', COLUMNS.name)}
+              >
+                {title}
+              </span>
+              <span
+                className={cn(
+                  'flex items-center gap-1.5 text-sm text-muted-foreground',
+                  COLUMNS.place,
+                )}
+              >
+                <DraftArea place={place} />
+              </span>
+              <span
+                {...itemControlProps}
+                className={cn('flex items-center justify-end gap-2', COLUMNS.date)}
+              >
+                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
+                  {dateTimeOf(draft.at)}
+                </span>
+                <span className="flex w-8 shrink-0 justify-center">{menuOf(key, title)}</span>
+              </span>
             </GridListItem>
           ))}
         </GridList>
-      ) : (
-        <div>
-          {/* Over the rows' name and time, inset as every page's rows (`PAGE_ROW_INSET`). */}
-          <ListHeader className="flex gap-2">
-            <ColumnLabel label="Name" afterMark className="flex-1" />
-            <ColumnLabel label="Geändert" className="justify-end" />
-            <span aria-hidden className="w-7 shrink-0" />
-          </ListHeader>
-          {/* Rows as every page's (`pageRowClass`, `pageRowsClass`): one line – its place's mark,
-              the name, what was written muted after it, the time and the menu at the end. */}
-          <GridList aria-label="Entwürfe" {...listProps} className={cn('w-full', pageRowsClass)}>
-            {entries.map(({ key, place, name: title, draft }) => (
-              <GridListItem
-                key={key}
-                {...itemOf(key, title)}
-                className={cn(
-                  pageRowClass,
-                  'flex gap-3 data-focus-visible:ring-inset',
-                  isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
-                )}
-              >
-                <span className={rowMarkClass}>
-                  <PlaceMark place={place} />
-                </span>
-                <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                  <span className="shrink-0 truncate text-sm text-foreground">{title}</span>
-                  <span
-                    title={draft.text}
-                    className="min-w-0 truncate text-sm text-muted-foreground"
-                  >
-                    {summary(draft)}
-                  </span>
-                </span>
-                <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {formatRelativeTime(draft.at)}
-                  </span>
-                  {menuOf(key, title, true)}
-                </span>
-              </GridListItem>
-            ))}
-          </GridList>
-        </div>
-      )}
+      </div>
       {deleting && deleting.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}

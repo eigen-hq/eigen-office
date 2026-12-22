@@ -29,7 +29,8 @@ export const DRAFT_KINDS = [
 ] as const satisfies readonly { value: string; label: string; icon: PhosphorIcon }[];
 export type DraftKind = (typeof DRAFT_KINDS)[number]['value'];
 
-const kindOf = (place: DraftPlace): Exclude<DraftKind, 'all'> =>
+/** Which of them a draft is – its row's icon, as the tab over the list. */
+export const kindOf = (place: DraftPlace): Exclude<DraftKind, 'all'> =>
   place.kind === 'conversation'
     ? 'chats'
     : place.kind === 'mail' || place.kind === 'mail-new'
@@ -45,5 +46,3 @@ export function draftsOf(entries: readonly DraftEntry[], kind: DraftKind, query:
       words.every((word) => searchFold(`${entry.name} ${summary(entry.draft)}`).includes(word)),
   );
 }
-
-export type DraftView = 'list' | 'tiles';
