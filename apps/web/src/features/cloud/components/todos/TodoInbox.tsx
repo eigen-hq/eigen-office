@@ -4,6 +4,7 @@ import {
   isOpenTodo,
   searchFold,
   TODO_STATUS_LABELS,
+  type CloudArea,
   type Todo,
   type TodoChange,
   type TodoStatus,
@@ -54,6 +55,7 @@ import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
+import { placeIdOf } from '../../lib/areas';
 import { ALL_SCOPE, OWN_SCOPE, useAssignedOnly, WORKSPACE_SCOPE } from '../../lib/scopes';
 import { AreaMark } from '../AreaMark';
 import { PlaceMark, PlaceTitle, TITLE_TRIGGER } from '../PlaceTitle';
@@ -228,17 +230,20 @@ export function useTodoInbox() {
 }
 export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 
-/** The to-dos of the open tab (the title's): one's own and the areas', „Mir zugeteilt“ on. */
-function usePlaced() {
+/**
+ * The to-dos of the open tab (the title's): one's own and the areas', „Mir zugeteilt“ on. `area`:
+ * on that area's own page, the place is fixed – its to-dos alone.
+ */
+function usePlaced(area: CloudArea | null) {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, target, lost, projectPlace, projectId, allProjects, milestones } =
-    useTodoPlace(null);
+  const { everywhere, target, lost, projectPlace, projectId, allProjects, milestones } =
+    useTodoPlace(area);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
     ? undefined
-    : !scope
+    : everywhere
       ? // „Alle“: every one – or the picked project's.
         projectId
         ? all.filter((todo) => todo.project?.id === projectId)
@@ -247,23 +252,25 @@ function usePlaced() {
         ? []
         : all.filter(
             (todo) =>
-              todo.areaId === (target?.id ?? null) &&
+              todo.areaId === placeIdOf(target) &&
               (!projectPlace || allProjects || (todo.project?.id ?? null) === projectId),
           );
   const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
-  return { todos: shown, target, lost, assignedOnly, projectId, milestones, scope, canAdd };
+  return { todos: shown, target, assignedOnly, projectId, milestones, everywhere, canAdd };
 }
 
 /**
  * The title (the user, 2026-12-21): only the place open – a click lists the others –, beside it
  * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands).
+ * On an area's own page (`area`) the place is its name alone, only the project is picked (the
+ * user, 2026-12-22).
  */
-export function TodoTitle() {
+export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
   const ui = useCloud();
   const { tabs, current } = useTodoScope();
   const { everywhere, projectPlace, placeProjects, project, setProject, target, own, lost } =
-    useTodoPlace(null);
+    useTodoPlace(area);
   // The projects to pick: the place's – on „Alle“ every place's, its avatar beside, by name
   // whatever the place (the same name: in the tabs' order; the user, 2026-12-21). No „Standard“:
   // a place starts without a project.
@@ -291,11 +298,15 @@ export function TodoTitle() {
   const NEW = ':neu';
   return (
     <span className="flex min-w-0 items-baseline gap-5">
-      <PlaceTitle tabs={tabs} current={current} />
+      {area ? (
+        <span className="truncate">{area.name}</span>
+      ) : (
+        <PlaceTitle tabs={tabs} current={current} />
+      )}
       {(projectPlace || everywhere) &&
         (naming ? (
           <NewProjectField
-            areaId={target?.id ?? null}
+            areaId={placeIdOf(target)}
             onMade={setProject}
             onDone={() => setNaming(false)}
             className="w-56 self-center"
@@ -434,8 +445,14 @@ function MineToggle() {
 }
 
 /** The row under the title, as Post's (`MailToolbar`): the views, then search, filter and „Neu“. */
-export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
-  const { canAdd } = usePlaced();
+export function TodoToolbar({
+  inbox,
+  area = null,
+}: {
+  inbox: TodoInboxState;
+  area?: CloudArea | null;
+}) {
+  const { canAdd } = usePlaced(area);
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
       <div className="flex max-w-full min-w-0">
@@ -482,10 +499,13 @@ interface NewTodoStart {
  */
 function NewTodoFields({
   start,
+  placeFixed,
   onAdd,
   onClose,
 }: {
   start: NewTodoStart;
+  /** On an area's own page: it goes there, no place to pick. */
+  placeFixed: boolean;
   onAdd: (title: string, fields: NewTodoStart) => void;
   onClose: () => void;
 }) {
@@ -543,7 +563,7 @@ function NewTodoFields({
       lead={
         <PickerLook value="chip">
           <StatusPicker todo={draft} onChange={change} labelled />
-          <PlacePicker todo={draft} onChange={change} />
+          {!placeFixed && <PlacePicker todo={draft} onChange={change} />}
           <ProjectPicker todo={draft} onChange={change} />
           <WhoPicker todo={draft} onChange={change} part="person" />
         </PickerLook>
@@ -552,9 +572,17 @@ function NewTodoFields({
   );
 }
 
-export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
+export function TodoInbox({
+  inbox,
+  area = null,
+}: {
+  inbox: TodoInboxState;
+  /** On an area's own page: its to-dos alone. */
+  area?: CloudArea | null;
+}) {
   const ui = useCloud();
-  const { todos, target, assignedOnly, projectId, milestones, scope, canAdd } = usePlaced();
+  const { todos, target, assignedOnly, projectId, milestones, everywhere, canAdd } =
+    usePlaced(area);
   const create = useCreateTodo(ui.workspace.id);
   const panel = useShownTodo();
   // The „Eingang“ shown by its own choice in the filter, the others by their status.
@@ -615,7 +643,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       {
         title,
         status: FIRST,
-        areaId: target?.id ?? null,
+        areaId: placeIdOf(target),
         projectId,
         milestoneId: null,
         ...(assignedOnly ? { assigneeId: ui.userId } : {}),
@@ -629,10 +657,11 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       <NewTodoFields
         start={{
           status: FIRST,
-          areaId: target?.id ?? null,
+          areaId: placeIdOf(target),
           projectId,
           assigneeId: assignedOnly ? ui.userId : null,
         }}
+        placeFixed={!!area}
         onClose={() => inbox.setAdding(false)}
         onAdd={(title, fields) => addTodo(title, fields)}
       />
@@ -690,7 +719,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
             milestones={milestones}
             openId={panel.id}
             onToggle={panel.toggle}
-            newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
+            newIn={canAdd ? { areaId: placeIdOf(target), projectId } : undefined}
             addTo={
               addable
                 ? (milestone) => (title) =>
@@ -707,7 +736,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                 : undefined
             }
             lead={
-              scope
+              !everywhere
                 ? undefined
                 : (areaId) => {
                     const place = ui.home?.areas.find((each) => each.id === areaId);
