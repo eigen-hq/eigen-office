@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 /** A group counts as read once its top passed this share of the window's height. */
 const READ_LINE = 0.3;
@@ -9,14 +9,19 @@ const READ_LINE = 0.3;
  * its turn too. `progress` (0–1): how far that line got through it. `go` scrolls a group to the
  * top and marks it right away; it stays marked – even where the page ends before it reaches the
  * top – until one scrolls on oneself.
+ * With a `box` (a panel's scrolling part) in place of the window: there several short groups may
+ * end it, none ever a third up – so the line runs down the box as one scrolls through, from its top
+ * at the start to its bottom at the end, and each gets its turn.
  */
-export function useActiveSection(ids: readonly string[]) {
+export function useActiveSection(ids: readonly string[], box?: RefObject<HTMLElement | null>) {
   const [state, setState] = useState({ active: ids[0], progress: 0 });
   // Clicked: that group stays marked until the person scrolls (wheel, touch, keys).
   const clicked = useRef(false);
   const key = ids.join(' ');
 
   useEffect(() => {
+    const root = box?.current;
+    const target = root ?? window;
     let frame = 0;
     const measure = () => {
       frame = 0;
@@ -25,6 +30,15 @@ export function useActiveSection(ids: readonly string[]) {
         .map((id) => document.getElementById(id))
         .filter((element): element is HTMLElement => element !== null);
       if (elements.length === 0) return;
+      if (root) {
+        const from = root.getBoundingClientRect().top;
+        const way = root.scrollHeight - root.clientHeight;
+        const line = from + (way > 0 ? root.scrollTop / way : 0) * root.clientHeight;
+        const read = elements.filter((element) => element.getBoundingClientRect().top <= line);
+        const { id } = read.at(-1) ?? elements[0]!;
+        setState((prev) => (prev.active === id ? prev : { active: id, progress: 0 }));
+        return;
+      }
       const { scrollHeight } = document.documentElement;
       // Only a page that scrolls has a bottom to reach.
       const atBottom =
@@ -51,21 +65,27 @@ export function useActiveSection(ids: readonly string[]) {
       clicked.current = false;
       onScroll();
     };
+    // The box's own scroll bar dragged: a press on the box, not on something in it.
+    const onPress = (event: Event) => {
+      if (event.target === root) release();
+    };
     measure();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    root?.addEventListener('pointerdown', onPress);
+    target.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     for (const type of ['wheel', 'touchmove', 'keydown'] as const) {
-      window.addEventListener(type, release, { passive: true });
+      target.addEventListener(type, release, { passive: true });
     }
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
+      root?.removeEventListener('pointerdown', onPress);
+      target.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       for (const type of ['wheel', 'touchmove', 'keydown'] as const) {
-        window.removeEventListener(type, release);
+        target.removeEventListener(type, release);
       }
     };
-    // `key` stands for `ids`: a new array with the same groups doesn't start over.
+    // `key` stands for `ids`: a new array with the same groups doesn't start over; `box` is a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 

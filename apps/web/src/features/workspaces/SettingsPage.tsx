@@ -9,28 +9,20 @@ import { CloudUsage } from './components/CloudUsage';
 import { MembersSection } from './components/MembersSection';
 import { UsageSection } from './components/UsageSection';
 import { GeneralSection } from './components/WorkspaceSections';
-import { SETTING_GROUPS } from '@/components/setting-rows';
+import { SETTING_GROUPS, SETTING_ICONS } from '@/components/setting-rows';
 import { WorkspaceMark } from './components/WorkspaceMark';
 import { useWorkspace } from './hooks/useWorkspace';
 import { showToast } from '@/lib/toast';
-import {
-  ChartBarIcon,
-  FolderIcon,
-  GearSixIcon,
-  RobotIcon,
-  SparkleIcon,
-  UserGearIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /** The page's sections, in order, for the nav at the side – `id` and title are the groups' (`SettingGroup`). */
 const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Nutzung', icon: ChartBarIcon },
-  general: { id: 'allgemein', title: 'Allgemein', icon: GearSixIcon },
-  files: { id: 'dateien', title: 'Dateien', icon: FolderIcon },
-  agents: { id: 'agenten', title: 'Agenten', icon: RobotIcon },
-  ai: { id: 'ki', title: 'KI', icon: SparkleIcon },
-  members: { id: 'mitglieder', title: 'Mitglieder', icon: UserGearIcon },
+  usage: { id: 'nutzung', title: 'Nutzung', icon: SETTING_ICONS.nutzung },
+  general: { id: 'allgemein', title: 'Allgemein', icon: SETTING_ICONS.allgemein },
+  files: { id: 'dateien', title: 'Dateien', icon: SETTING_ICONS.dateien },
+  agents: { id: 'agenten', title: 'Agenten', icon: SETTING_ICONS.agenten },
+  ai: { id: 'ki', title: 'KI', icon: SETTING_ICONS.ki },
+  members: { id: 'mitglieder', title: 'Mitglieder', icon: SETTING_ICONS.mitglieder },
 } as const satisfies Record<string, { id: string; title: string; icon: PhosphorIcon }>;
 type SectionKey = keyof typeof SECTIONS;
 /**

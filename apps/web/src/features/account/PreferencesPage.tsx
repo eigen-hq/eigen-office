@@ -1,29 +1,7 @@
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
-import { canPlaceApps } from '@/features/cloud';
-import {
-  BellIcon,
-  DotsSixIcon,
-  EnvelopeSimpleIcon,
-  FolderIcon,
-  GearSixIcon,
-  InfoIcon,
-  PaletteIcon,
-  PhoneIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 import { PreferenceRows } from './components/PreferenceRows';
-
-/** The page's sections, in order, for the nav at the side. */
-const NAV = [
-  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
-  { id: 'anrufe', title: 'Anrufe', icon: PhoneIcon },
-  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: BellIcon },
-  // Cloud's app only: where each app's pages open.
-  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: DotsSixIcon }] as const) : []),
-  { id: 'dateien', title: 'Dateien', icon: FolderIcon },
-  { id: 'mail', title: 'Post', icon: EnvelopeSimpleIcon },
-  { id: 'version', title: 'Version', icon: InfoIcon },
-] as const satisfies readonly { id: string; title: string; icon: PhosphorIcon }[];
+import { PREFERENCE_GROUPS } from './preference-groups';
 
 /**
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
@@ -41,7 +19,7 @@ export function Component() {
       title="Einstellungen"
       leading={<GearSixIcon className="text-muted-foreground" />}
       back="app"
-      nav={NAV}
+      nav={PREFERENCE_GROUPS}
     >
       <PreferenceRows />
     </SettingsLayout>

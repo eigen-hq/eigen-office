@@ -1,44 +1,75 @@
 import type { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
-import { SidebarGroupLabel } from '@/components/ui/sidebar';
+import {
+  BellIcon,
+  ChartBarIcon,
+  DotsSixIcon,
+  EnvelopeSimpleIcon,
+  FolderIcon,
+  GearSixIcon,
+  InfoIcon,
+  KeyIcon,
+  PaletteIcon,
+  PhoneIcon,
+  RobotIcon,
+  SparkleIcon,
+  UserGearIcon,
+  UsersFourIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
- * „Einstellungen“ as rows (the user, 2026-12-22): each group a card, its rows 32px high with a line
- * between them (`SETTING_LINES`).
+ * „Einstellungen“ as rows (the user, 2026-12-22): on the row grid as every list – 32px, 4px apart,
+ * no cards, no lines (design-system.md): the icon at a group's name and the room hold it together.
  */
 
+/** Each group's icon – at its name, and where the groups are listed (`SectionNav`, `SectionTabs`). */
+export const SETTING_ICONS = {
+  // „Einstellungen“
+  darstellung: PaletteIcon,
+  anrufe: PhoneIcon,
+  benachrichtigungen: BellIcon,
+  apps: DotsSixIcon,
+  dateien: FolderIcon,
+  mail: EnvelopeSimpleIcon,
+  version: InfoIcon,
+  // The workspace's
+  nutzung: ChartBarIcon,
+  allgemein: GearSixIcon,
+  bereiche: UsersFourIcon,
+  agenten: RobotIcon,
+  ki: SparkleIcon,
+  mitglieder: UserGearIcon,
+  rollen: KeyIcon,
+} as const satisfies Record<string, PhosphorIcon>;
+
 /**
- * A group of settings: its name one row high, as over the side bar's pins, its rows in a card
- * under it (`SETTING_GROUPS`: the room to the next). `id` is what the page's side nav and `#…` go to.
+ * A group of settings: its icon and name one row high, its rows under it, level with the name; one
+ * row free to the next group (`SETTING_GROUPS`). `id` is what the page's side nav and `#…` go to.
  */
 export function SettingGroup({
   id,
   title,
   children,
 }: {
-  id: string;
+  id: keyof typeof SETTING_ICONS;
   title: string;
   children: ReactNode;
 }) {
+  const Icon = SETTING_ICONS[id];
   return (
     <section id={id} aria-label={title} className="flex scroll-mt-4 flex-col gap-1">
-      {/* Level with the words in the card. */}
-      <div className="px-1">
-        <SidebarGroupLabel elementType="h2">{title}</SidebarGroupLabel>
-      </div>
-      <Card size="sm">
-        <CardContent className={SETTING_LINES}>{children}</CardContent>
-      </Card>
+      <h2 className="flex h-8 items-center gap-2 px-2 text-sm font-medium">
+        <Icon className="size-4 shrink-0" />
+        {title}
+      </h2>
+      <div className="flex flex-col gap-1 pr-2 pl-8">{children}</div>
     </section>
   );
 }
 
-/** The groups under each other: the card holds each together, little room is enough between them. */
-export const SETTING_GROUPS = 'flex flex-col gap-4';
-
-/** Rows under each other with a line between them – a list inside a group's card has them too. */
-export const SETTING_LINES = 'flex flex-col divide-y *:py-2 *:first:pt-0 *:last:pb-0';
+/** The groups under each other: a row (32px and its two gaps) free between them, on the grid. */
+export const SETTING_GROUPS = 'flex flex-col gap-10';
 
 /**
  * One setting, one row: its name and, at the row's end, what one picks or switches. Without the

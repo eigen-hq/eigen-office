@@ -13,13 +13,7 @@ import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import {
-  SETTING_LINES,
-  SettingGroup,
-  SettingHint,
-  SettingRow,
-  SettingValue,
-} from '@/components/setting-rows';
+import { SettingGroup, SettingHint, SettingRow, SettingValue } from '@/components/setting-rows';
 
 /**
  * Members with their roles. Who belongs and who is admin is the company login's to say (its admin
@@ -40,15 +34,13 @@ export function MembersSection({
   return (
     <>
       <SettingGroup id="mitglieder" title="Mitglieder">
-        <div>
-          <SettingHint>
-            Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest.
-          </SettingHint>
-        </div>
+        <SettingHint>
+          Wer dazugehört und wer Admin ist, legt eure Firmen-Anmeldung fest.
+        </SettingHint>
         {members.isLoadingError ? (
           <FieldError>{members.error.message}</FieldError>
         ) : (
-          <div role="list" aria-label="Mitglieder" className={SETTING_LINES}>
+          <div role="list" aria-label="Mitglieder" className="flex flex-col gap-1">
             {list.map((member) => (
               <MemberRow
                 key={member.userId}

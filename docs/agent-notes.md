@@ -1085,8 +1085,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   well, but a press beside it or another panel taking its place applies the crop as it stands (`onLeave`);
   ✕, Esc and „Abbrechen“ drop it. shadcn's `Sheet` („X löschen?“: questions to answer) is modal – nothing beside it hovers – but looks the same (2026-12-22): a card 8px from the window, nothing darkened, at the
   right only the buttons of the page's head give way (`data-cloud-panel`, `useGiveWayToPanel`). „Einstellungen“ is one content (`PreferenceRows`) in
-  two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx`. Its settings are rows
-  (`components/setting-rows.tsx`, 2026-12-22): each group a card, a line between its 32px rows, no descriptions – a hint row
+  two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx` – there under tabs that follow the scrolling
+  (`shell/layouts/SectionTabs.tsx`, as `SectionNav` beside a page). Its settings are rows
+  (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
+  each group's icon at its name (`SETTING_ICONS`), no descriptions – a hint row
   only where name and choices do not say what follows. The workspace's settings (`features/workspaces/SettingsPage.tsx`)
   are the same rows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
