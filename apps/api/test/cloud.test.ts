@@ -3650,6 +3650,21 @@ describe('Cloud – the workspace’s files', () => {
     expect((await changes(beforeMove.cursor, vera.cookie)).removed.has(memo.node.id)).toBe(true);
     await post('/cloud/nodes/trash', { ids: [memo.node.id] });
     await post('/cloud/nodes/purge', { ids: [memo.node.id] });
+    // „Bibliothek“: fonts from any folder, by kind – never someone's own or a closed area's.
+    const annasFont = await uploaded('Haus.ttf', 'x', { parentId: drafts.id }, anna.cookie);
+    const salesFont = await uploaded('Firma.otf', 'x', { areaId: sales.id });
+    const boardFont = await uploaded('Vorstand.woff2', 'x', { areaId: board.id });
+    const deck = await uploaded('Pitch neu.odp', 'x', { areaId: sales.id });
+    expect(names(await list({ scope: 'fonts' }, vera.cookie))).toEqual(['Firma.otf']);
+    expect(names(await list({ scope: 'fonts' }, anna.cookie))).toContain('Haus.ttf');
+    expect(names(await list({ scope: 'fonts' }))).toEqual(['Firma.otf', 'Vorstand.woff2']);
+    const decks = names(await list({ scope: 'presentations' }, vera.cookie));
+    expect([decks.includes('Pitch neu.odp'), decks.includes('Firma.otf')]).toEqual([true, false]);
+    await post('/cloud/nodes/trash', { ids: [annasFont.node.id] }, anna.cookie);
+    await post('/cloud/nodes/purge', { ids: [annasFont.node.id] }, anna.cookie);
+    const mine = [salesFont.node.id, boardFont.node.id, deck.node.id];
+    await post('/cloud/nodes/trash', { ids: mine });
+    await post('/cloud/nodes/purge', { ids: mine });
 
     // Deleting an area takes its files along, bytes included.
     const stored = await ctx.deps.db

@@ -16,6 +16,7 @@ import {
   PresentationIcon,
   TableIcon,
   TextAaIcon,
+  TextTIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
@@ -67,6 +68,12 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
     icon: FileZipIcon,
     tile: 'bg-muted',
     ink: 'text-muted-foreground',
+  },
+  font: {
+    label: 'Schrift',
+    icon: TextTIcon,
+    tile: 'bg-accent-violet/15',
+    ink: 'text-accent-violet',
   },
   text: { label: 'Text', icon: TextAaIcon, tile: 'bg-muted', ink: 'text-muted-foreground' },
   other: {

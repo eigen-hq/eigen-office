@@ -16,9 +16,8 @@ import { Input } from '@/components/ui/input';
 import { TextField } from '@/components/ui/text-field';
 import { type ShowToast } from '@/lib/toast';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { EMOJI_PICTURES } from '../lib/emoji-pictures';
 import { atLeast } from '../lib/roles';
-
-const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 /**
  * „Emoji“: the workspace's own, for messages and reactions. Members add a picture under a name;
@@ -32,7 +31,6 @@ export function EmojiSection({
   onNotify: ShowToast;
 }) {
   const list = useWorkspaceEmoji(workspace.id);
-  const remove = useDeleteWorkspaceEmoji(workspace.id);
   const [picked, setPicked] = useState<{ picture: File; preview: string } | null>(null);
   const [deleting, setDeleting] = useState<WorkspaceEmoji | null>(null);
 
@@ -55,7 +53,7 @@ export function EmojiSection({
             />
           ) : (
             <FileTrigger
-              accept={PICTURES}
+              accept={EMOJI_PICTURES}
               onFiles={([file]) =>
                 file && setPicked({ picture: file, preview: URL.createObjectURL(file) })
               }
@@ -97,26 +95,47 @@ export function EmojiSection({
         </SettingRow>
       ))}
       {deleting && (
-        <ConfirmDialog
-          title={`Emoji „:${deleting.name}:“ löschen?`}
-          description="Reaktionen damit verschwinden, in Nachrichten steht dann nur noch sein Name."
-          confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+        <DeleteEmoji
+          workspaceId={workspace.id}
+          emoji={deleting}
           onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            remove.mutate(deleting.name, {
-              onError: (error) => onNotify(error.message, 'danger'),
-            });
-            setDeleting(null);
-          }}
+          onNotify={onNotify}
         />
       )}
     </SettingGroup>
   );
 }
 
+/** „Emoji löschen?“ – here and in „Bibliothek“. */
+export function DeleteEmoji({
+  workspaceId,
+  emoji,
+  onClose,
+  onNotify,
+}: {
+  workspaceId: string;
+  emoji: WorkspaceEmoji;
+  onClose: () => void;
+  onNotify: ShowToast;
+}) {
+  const remove = useDeleteWorkspaceEmoji(workspaceId);
+  return (
+    <ConfirmDialog
+      title={`Emoji „:${emoji.name}:“ löschen?`}
+      description="Reaktionen damit verschwinden, in Nachrichten steht dann nur noch sein Name."
+      confirmLabel="Löschen"
+      confirmIcon={TrashIcon}
+      onClose={onClose}
+      onConfirm={() => {
+        remove.mutate(emoji.name, { onError: (error) => onNotify(error.message, 'danger') });
+        onClose();
+      }}
+    />
+  );
+}
+
 /** The picture picked, and the name it gets – first the file's. */
-function NewEmoji({
+export function NewEmoji({
   workspaceId,
   picture,
   preview,

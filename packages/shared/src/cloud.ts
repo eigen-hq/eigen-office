@@ -93,6 +93,7 @@ export const CLOUD_FILE_TYPES = [
   'video',
   'audio',
   'archive',
+  'font',
   'text',
   'other',
 ] as const;
@@ -112,10 +113,15 @@ extensions('image', 'png jpg jpeg gif webp avif svg heic heif tif tiff bmp ico p
 extensions('video', 'mp4 m4v mov webm mkv avi wmv mpg mpeg');
 extensions('audio', 'mp3 m4a wav ogg oga opus flac aac aiff wma');
 extensions('archive', 'zip rar 7z tar gz tgz bz2 xz dmg iso');
+extensions('font', 'ttf otf ttc woff woff2');
 extensions(
   'text',
   'txt md markdown json xml yaml yml toml ini log html htm css js mjs ts tsx jsx py rb go rs java c h cpp sh sql tex',
 );
+
+/** The extensions of a kind, as stored beside each file (lower case, no dot). */
+export const cloudExtensionsOf = (type: CloudFileType): string[] =>
+  Object.keys(TYPE_BY_EXTENSION).filter((extension) => TYPE_BY_EXTENSION[extension] === type);
 
 export function cloudFileType(name: string, mimeType?: string | null): CloudFileType {
   const byName = TYPE_BY_EXTENSION[cloudExtension(name)];
@@ -396,6 +402,9 @@ export const CLOUD_SCOPES = [
   'shared',
   'sharedByMe',
   'trash',
+  /** „Bibliothek“: every font, every presentation the caller reaches, whatever folder it is in. */
+  'fonts',
+  'presentations',
 ] as const;
 export const cloudScopeSchema = z.enum(CLOUD_SCOPES);
 export type CloudScope = z.infer<typeof cloudScopeSchema>;

@@ -1183,8 +1183,8 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
   );
 }
 /** A tile's picture and the name under it. */
-const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-2.5';
-const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
+export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-2.5';
+export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
 
 function FileTile({
   node,

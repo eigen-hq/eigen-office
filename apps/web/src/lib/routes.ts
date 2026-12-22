@@ -51,6 +51,8 @@ export const routes = {
   cloudNotes: (workspaceId: string) => `${place(workspaceId)}/notizen`,
   /** A note open, the notes beside it to go from one to the next. */
   cloudNote: (workspaceId: string, pageId: string) => `${place(workspaceId)}/notizen/${pageId}`,
+  /** „Bibliothek“: fonts, presentations, colours, symbols, emoji (its tab: `?liste=`). */
+  cloudLibrary: (workspaceId: string) => `${place(workspaceId)}/bibliothek`,
   /** An area's agents: the view beside its files – Sender's areas have none, its „Agenten“ the tab. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
     inSender()

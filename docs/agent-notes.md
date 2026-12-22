@@ -1974,6 +1974,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
   has them as an own category (`EmojiPanel`, `resolveEmojiData`), a mail's field not. Not there yet:
   polls, GIFs (need an outside API – the user: later).
+- „Bibliothek“ (`LibraryPage`, `?liste=`): „Fonts“ and „Folien“ are Cloud's files across all folders
+  (scopes `fonts`, `presentations` of `listNodes`; what lies inside a folder shared with one is
+  not listed). „Farben“: `workspace_colors` (0230), rights as the workspace's emoji. „Icons“
+  (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from
+  the former icon library in the history (`97db06b29^`, with `scripts/icon-sets.ts` that built them).
+  In Playwright the side bar's rows are `row`s too: look inside `getByRole('grid', { name })`.
 - Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the

@@ -10,6 +10,7 @@ export * from './kept';
 export * from './me';
 export * from './session';
 export * from './pictures';
+export * from './workspace-colors';
 export * from './workspace-emoji';
 export * from './status';
 export * from './workspaces';

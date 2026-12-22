@@ -13,3 +13,5 @@ export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvata
 export { useSignOut } from './hooks/useSignOut';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';
 export { atLeast } from './lib/roles';
+export { DeleteEmoji, NewEmoji } from './components/EmojiSection';
+export { EMOJI_PICTURES } from './lib/emoji-pictures';

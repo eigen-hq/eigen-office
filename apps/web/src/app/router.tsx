@@ -49,6 +49,7 @@ const cloudPages: RouteObject[] = [
   { path: 'ordner/:folderId', lazy: () => import('@/features/cloud/FilesPage') },
   // Links from before the „Papierkorb“ was a tab of „Dateien“.
   { path: 'geloescht', element: <Navigate to="../meine?liste=papierkorb" replace /> },
+  { path: 'bibliothek', lazy: () => import('@/features/cloud/LibraryPage') },
   { path: 'entwuerfe', lazy: () => import('@/features/cloud/DraftsPage') },
   { path: 'aufgaben', lazy: () => import('@/features/cloud/TodosPage') },
   { path: 'kontakte', lazy: () => import('@/features/cloud/ContactsPage') },

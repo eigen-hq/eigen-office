@@ -3,6 +3,7 @@ import {
   CLOUD_TRASH_DAYS,
   cloudAccessAtLeast,
   cloudExtension,
+  cloudExtensionsOf,
   cloudFileType,
   cloudFreeName,
   cloudNameKey,
@@ -18,6 +19,7 @@ import {
   type CloudSearchQuery,
   type CloudSearchResult,
   type CloudPin,
+  type CloudFileType,
   type CloudScope,
 } from '@slider/shared';
 import type { Executor } from '../../db/client';
@@ -387,6 +389,9 @@ export async function listNodes(
     return { ...across, nodes: await listRecent(deps, ctx, query.area) };
   if (query.scope === 'starred') return { ...across, nodes: await listStarred(deps, ctx) };
   if (query.scope === 'all') return { ...across, nodes: await listAll(deps, ctx) };
+  if (query.scope === 'fonts') return { ...across, nodes: await listOfType(deps, ctx, 'font') };
+  if (query.scope === 'presentations')
+    return { ...across, nodes: await listOfType(deps, ctx, 'presentation') };
   if (query.scope === 'shared') return { ...across, nodes: await listSharedWithMe(deps, ctx) };
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
 }
@@ -637,6 +642,39 @@ async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
   return [...own, ...shared].sort((a, b) =>
     a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1,
   );
+}
+
+/**
+ * „Bibliothek“: every file of one kind the caller reaches, whatever folder it lies in – their own,
+ * the open areas' and those shared with them one by one (in a shared folder: found there). By name.
+ */
+async function listOfType(
+  deps: CloudDeps,
+  ctx: CloudCtx,
+  type: CloudFileType,
+): Promise<CloudNode[]> {
+  const rows = await deps.db
+    .select()
+    .from(cloudNodes)
+    .where(
+      and(
+        reachable(ctx),
+        eq(cloudNodes.kind, 'file'),
+        inArray(cloudNodes.extension, cloudExtensionsOf(type)),
+      ),
+    );
+  const seen = await withAccess(deps, ctx, rows);
+  healThumbnails(deps, seen.rows);
+  const own = await toNodeDtos(deps, ctx, seen.rows, {
+    access: (row) => seen.access.get(row.id) ?? 'view',
+    location: true,
+  });
+  const have = new Set(own.map((node) => node.id));
+  // Looked at among everything else: still new under „Geteilt“.
+  const shared = (await listSharedWithMe(deps, ctx, false)).filter(
+    (node) => node.fileType === type && !have.has(node.id),
+  );
+  return [...own, ...shared].sort((a, b) => collator.compare(a.name, b.name));
 }
 
 /** A share opened – its folder stepped into, its file looked at – is seen: „Geteilt“ counts it no more. */
