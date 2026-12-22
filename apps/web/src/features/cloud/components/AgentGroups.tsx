@@ -30,12 +30,12 @@ import {
   agentCells,
   AgentList,
   AgentListSkeleton,
-  AgentOwnerCell,
   AgentTableHead,
+  AgentUsersCell,
   OPEN_ROW,
-  ownerWords,
   RowEnd,
   useAgentHeads,
+  userCells,
   type AgentCells,
 } from './AgentList';
 import { Empty, LoadFailed } from './Empty';
@@ -83,7 +83,7 @@ function keptCells(kept: KeptAgent): AgentCells {
   return {
     name: kept.name,
     text: agentSays(kept),
-    from: ownerWords(agent),
+    from: userCells(agent),
     state: agent ? loadWords(agent) : IDLE,
     at: agent?.updatedAt ?? null,
   };
@@ -348,7 +348,7 @@ function KeptGroup({
           <span title={cells.text} className={cn(AGENT_COLUMNS.text, 'text-muted-foreground')}>
             <span className="truncate">{cells.text}</span>
           </span>
-          <AgentOwnerCell agent={agent} />
+          <AgentUsersCell agent={agent} />
           <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
             {waiting > 0 && <Badge>{waiting}</Badge>}
             <span className="truncate">{cells.state}</span>

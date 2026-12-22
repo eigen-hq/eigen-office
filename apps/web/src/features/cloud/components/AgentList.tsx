@@ -23,11 +23,11 @@ import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { DeskSheet } from './DeskPicture';
 import type { CloudItems } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
-import { UserAvatar } from '@/components/user-avatar';
+import { AvatarStack } from '@/components/user-avatar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowCounterClockwiseIcon, EyeIcon, PauseIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, EyeIcon, PauseIcon, UsersIcon } from '@phosphor-icons/react';
 
 /*
  * The table of agents and their orders (`AgentGroups`) – its columns, its head, and the rows of the
@@ -82,12 +82,12 @@ function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefine
 
 /**
  * The columns of agents and their orders, one head over all of them. Narrow (a panel open beside
- * it), the name keeps its room: whose it is goes, then the words and the date.
+ * it), the name keeps its room: who can use it goes, then the words and the date.
  */
 export const AGENT_COLUMNS = {
   name: 'flex w-72 min-w-0 items-center gap-3 @max-2xl:w-auto @max-2xl:flex-1',
   text: 'flex min-w-0 flex-1 items-center text-sm @max-2xl:hidden',
-  from: 'flex w-36 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
+  from: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
   state: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-lg:w-auto',
   date: 'w-28 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
@@ -112,19 +112,46 @@ export function RowEnd({
   );
 }
 
-type Owned = Pick<CloudAgentSummary, 'mine' | 'owner' | 'shared'>;
-/** Whose it is – it works with their rights – and whether others read along (`null`: one's own). */
-export const ownerWords = (agent: Owned | null) =>
-  !agent || agent.mine ? (agent?.shared ? 'Du | geteilt' : 'Du') : agent.owner.name;
+type Used = Pick<CloudAgentSummary, 'shared' | 'standing' | 'areaId' | 'conversation' | 'others'>;
+/** Everyone in the workspace can use it. */
+const forAll = (agent: Used) =>
+  agent.standing === 'workspace' || (agent.shared && !agent.areaId && !agent.conversation);
 
-export function AgentOwnerCell({ agent }: { agent: Owned | null }) {
-  const words = ownerWords(agent);
+/** Who else can use an agent (`null`: one's own, not made yet) – not where it stands. */
+export function userWords(agent: Used | null): string {
+  if (agent && forAll(agent)) return 'Alle im Workspace';
+  if (!agent || agent.others.count === 0) return 'Nur du';
+  const { people, count } = agent.others;
+  if (count === 1 && people[0]) return people[0].name;
+  const named = people.slice(0, 2).map((each) => each.name.split(' ')[0]);
+  return `${named.join(', ')}${count > named.length ? ` +${count - named.length}` : ''}`;
+}
+
+/** What a search finds it by: everyone named, not only those the cell has room for. */
+export const userCells = (agent: Used | null) =>
+  agent && !forAll(agent) && agent.others.count > 1
+    ? `${userWords(agent)} ${agent.others.people.map((each) => each.name).join(' ')}`
+    : userWords(agent);
+
+export function AgentUsersCell({ agent }: { agent: Used | null }) {
+  const words = userWords(agent);
+  const people = agent && !forAll(agent) ? agent.others.people : [];
+  const more = agent ? agent.others.count - people.length : 0;
   return (
-    <span title={words} className={AGENT_COLUMNS.from}>
-      {!agent || agent.mine ? (
-        <MeAvatar />
+    <span
+      title={
+        people.length > 1
+          ? `${people.map((each) => each.name).join(', ')}${more > 0 ? ` und ${more} weitere` : ''}`
+          : words
+      }
+      className={AGENT_COLUMNS.from}
+    >
+      {agent && forAll(agent) ? (
+        <UsersIcon className="size-4 shrink-0" />
+      ) : people.length > 0 ? (
+        <AvatarStack authors={people.slice(0, 2)} />
       ) : (
-        <UserAvatar author={agent.owner} size="sm" nativeTitle={false} />
+        <MeAvatar />
       )}
       <span className="truncate">{words}</span>
     </span>
@@ -185,7 +212,7 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
           <span className="truncate">{agent.summary}</span>
         )}
       </span>
-      <AgentOwnerCell agent={agent} />
+      <AgentUsersCell agent={agent} />
       <span className={AGENT_COLUMNS.state}>
         <Repeats agent={agent} />
         {agent.running && <Working />}
@@ -275,7 +302,7 @@ export const agentCells = (agent: CloudAgentSummary): AgentCells => ({
   name: agent.title,
   text:
     agent.desk.length > 0 ? agent.desk.map((file) => file.name).join(' ') : (agent.summary ?? ''),
-  from: ownerWords(agent),
+  from: userCells(agent),
   state: agentState(agent),
   at: agent.updatedAt,
 });
@@ -292,7 +319,7 @@ export function AgentTableHead({ heads }: { heads: AgentHeads }) {
         className={AGENT_COLUMNS.name}
       />
       <ColumnLabel label="Inhalt" search={heads.column('text')} className={AGENT_COLUMNS.text} />
-      <ColumnLabel label="Von" search={heads.column('from')} className={AGENT_COLUMNS.from} />
+      <ColumnLabel label="Mit" search={heads.column('from')} className={AGENT_COLUMNS.from} />
       <ColumnLabel label="Status" search={heads.column('state')} className={AGENT_COLUMNS.state} />
       <ColumnLabel
         label="Geändert"
