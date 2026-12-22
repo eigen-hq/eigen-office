@@ -6,8 +6,6 @@ import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { useMe, useStartCloudSignIn } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
-import { useActiveWorkspace } from '../hooks/useWorkspace';
-import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -15,15 +13,16 @@ import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
-import { GearSixIcon, SignOutIcon, TrashIcon, UserIcon } from '@phosphor-icons/react';
+import { GearSixIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react';
 
 /**
  * The account's panel behind one's picture: who is signed in, „Konto & Anmeldung“, at the foot
  * signing out – no more (the user, 2026-12-22): the theme and the notifications are the settings'.
  * In the header (phones, the settings' own pages), where no settings button stands beside it, also
- * „Papierkorb“ (Cloud's, of the workspace one is in – for who has files of their own) and
- * „Einstellungen“. The other Eigen Offices are the workspace menu's (`WorkspaceMenu`). Signing out
- * waits a moment for edits still on their way; any left unsent would go with it, so it asks first.
+ * „Einstellungen“. No „Papierkorb“: it is to stand where the deleted things lay (the user,
+ * 2026-12-22); until then its page (`routes.cloudTrash`) has no link. The other Eigen Offices are
+ * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
+ * any left unsent would go with it, so it asks first.
  */
 export function AccountMenu({
   row = null,
@@ -44,10 +43,6 @@ export function AccountMenu({
   } = useSignOut();
   const startCloud = useStartCloudSignIn();
   const navigate = useNavigate();
-  const workspace = useActiveWorkspace();
-  // As Cloud gives own files (and so something to delete): members and admins.
-  const trash =
-    !row && workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
   // On another account than this browser was on before: said once, whoever changed it.
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -95,7 +90,6 @@ export function AccountMenu({
             onAction={(key) => {
               close();
               if (key === 'account') void navigate(routes.account());
-              else if (key === 'trash' && trash) void navigate(routes.cloudTrash(trash.id));
               else if (key === 'preferences') void navigate(routes.preferences());
             }}
           >
@@ -103,12 +97,6 @@ export function AccountMenu({
               <UserIcon />
               Konto & Anmeldung
             </DropdownMenuItem>
-            {trash && (
-              <DropdownMenuItem id="trash" textValue="Papierkorb">
-                <TrashIcon />
-                Papierkorb
-              </DropdownMenuItem>
-            )}
             {!row && (
               <DropdownMenuItem id="preferences" textValue="Einstellungen">
                 <GearSixIcon />
