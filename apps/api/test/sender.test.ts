@@ -3343,6 +3343,45 @@ describe('Sender – the workspace’s messages', () => {
     expect(movedOnServer.splice(0)).toEqual([
       expect.objectContaining({ path: 'Archiv', to: 'INBOX' }),
     ]);
+    // Undone before it got there: back in the inbox on the server too, never another folder's UID;
+    // the server away, it follows a round later.
+    const place = async () =>
+      (
+        await ctx.deps.db
+          .select({
+            folder: mailMessages.folder,
+            folders: mailMessages.folders,
+            uid: mailMessages.uid,
+          })
+          .from(mailMessages)
+          .where(eq(mailMessages.id, archived.messageId!))
+      )[0]!;
+    const { uid: startUid } = await place();
+    await Promise.all([
+      send('POST', archiveUrl, { archive: true }).then(() =>
+        send('POST', archiveUrl, { archive: false }),
+      ),
+    ]);
+    await ctx.deps.background?.idle();
+    const undone = movedOnServer.splice(0);
+    expect(undone.map((one) => one.path)).toEqual(undone.length > 0 ? ['INBOX', 'Archiv'] : []);
+    expect(await place()).toEqual({
+      folder: 'inbox',
+      folders: ['inbox'],
+      uid: startUid! + undone.length * 50_000,
+    });
+    serverAway.on = true;
+    await ok(send('POST', archiveUrl, { archive: true }));
+    await ctx.deps.background?.idle();
+    serverAway.on = false;
+    expect(await snoozedPending(ctx.deps, account.id)).toBe(1);
+    expect(await place()).toMatchObject({ folder: 'archive', folders: ['inbox'] });
+    ctx.clock.advance(61_000);
+    await wakeSnoozedMail(ctx.deps);
+    expect(await place()).toMatchObject({ folder: 'archive', folders: ['archive'] });
+    await ok(send('POST', archiveUrl, { archive: false }));
+    await ctx.deps.background?.idle();
+    expect(movedOnServer.splice(0).map((one) => one.path)).toEqual(['INBOX', 'Archiv']);
     const [withFolders] = await ctx.deps.db
       .select({ folders: mailAccounts.folders })
       .from(mailAccounts)
@@ -4343,7 +4382,10 @@ describe('Sender – the workspace’s messages', () => {
         ['news@shop.example', 'Angebote', ['List-Id: <news.shop.example>']],
         ['tom@andere.example', 'Abwesend', ['Auto-Submitted: auto-replied']],
         ['tom@andere.example', 'Hallo', ['X-Eigen-Auto: forward']],
+        // A forward that came back is not passed on again; two of one sender at once: one answer.
+        ['mailer-daemon@firma.example', 'Undelivered Mail', ['Auto-Submitted: auto-replied']],
         ['tom@andere.example', 'Frage'],
+        ['tom@andere.example', 'Noch eine'],
       ),
     ).toEqual([
       ['buchhaltung@firma.example', 'WG: Noch eine Rechnung', 'forward', 'eva@kunde.example'],
@@ -4356,6 +4398,7 @@ describe('Sender – the workspace’s messages', () => {
         'auto-replied',
       ],
       ['buchhaltung@firma.example', 'WG: Frage', 'forward', 'tom@andere.example'],
+      ['buchhaltung@firma.example', 'WG: Noch eine', 'forward', 'tom@andere.example'],
     ]);
     // How soon the same sender is answered again is the rule's (`againDays`, 4 to start): two days
     // on, the rule set to a day answers Eva again, Tom's (still four) does not.

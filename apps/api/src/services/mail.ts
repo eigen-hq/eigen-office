@@ -96,6 +96,7 @@ import { runMailAutoRules } from './mail-auto';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
+import { pushPlaces } from './mail-snooze';
 import { markedSignature } from '@eigen/mail-parts';
 import { postFromMail, senderLive } from './sender';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
@@ -744,7 +745,7 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       return;
     }
     // A folder numbered anew on the server (UIDVALIDITY): its old UIDs name other mails now.
-    const renumbered = ARRIVES.filter(
+    const renumbered = [...ARRIVES, 'later', 'archive'].filter(
       (key) =>
         row.sync[key] &&
         fetched.state[key] &&
@@ -755,7 +756,13 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
         .update(mailMessages)
         .set({ uid: null, seenPending: false })
         .where(
-          and(eq(mailMessages.accountId, accountId), inArray(mailMessages.folder, renumbered)),
+          and(
+            eq(mailMessages.accountId, accountId),
+            or(
+              and(inArray(mailMessages.folder, renumbered), not(placePending)),
+              and(placePending, or(...renumbered.map(liesIn))),
+            ),
+          ),
         );
     const touched = new Set<string>();
     const arrived = new Set<string>();
@@ -911,6 +918,7 @@ async function mirrorSeen(
               inArray(mailMessages.uid, uids.slice(at, at + 500)),
               eq(mailMessages.seen, !seen),
               eq(mailMessages.seenPending, false),
+              not(placePending),
             ),
           )
           .returning({ threadId: mailMessages.threadId });
@@ -946,9 +954,9 @@ async function pushSeen(deps: AppDeps, accountId: string): Promise<void> {
         and(
           eq(mailMessages.accountId, accountId),
           eq(mailMessages.seenPending, true),
-          // Put off or back, not yet so on the server (`mail-snooze`): its UID is the other
-          // folder's – set once it got there.
-          not(laterPending),
+          // Put off, archived or back, not yet so on the server (`mail-snooze`): its UID is the
+          // other folder's – set once it got there.
+          not(placePending),
         ),
       )
       .limit(500);
@@ -1029,6 +1037,8 @@ export async function pushMoves(deps: AppDeps, accountId: string): Promise<void>
           eq(mailMessages.accountId, accountId),
           eq(mailMessages.outgoing, false),
           isNotNull(mailMessages.uid),
+          // Just woken or back from the archive: its UID is that folder's – the next round's.
+          not(placePending),
           inArray(mailThreads.spamBy, ['person', 'rule']),
           or(
             and(eq(mailThreads.spam, true), eq(mailMessages.folder, 'inbox')),
@@ -1447,21 +1457,29 @@ export function authOf(
   return 'none';
 }
 
+/** „Am … schrieb …:“ over a quoted mail, at most this long. */
+const MAX_QUOTE_HEAD = 1000;
+/** A subject is kept up to this long (a header line has 998 characters at most, RFC 5322). */
+const MAX_SUBJECT = 2000;
+
 /** What a mail says new: without the quoted mails below („Am … schrieb …:“, „> …“). */
 export function freshPart(text: string): string {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
+  // From here on only quoted (or empty) lines.
+  const quotedFrom = lines.findLastIndex((line) => !line.startsWith('>') && !!line.trim()) + 1;
   const cut = lines.findIndex(
     (line, index) =>
-      /^(am|on)\s.+(schrieb|wrote)[^:]*:\s*$/i.test(line.trim()) ||
-      /^-{2,}\s*(original message|ursprüngliche nachricht|weitergeleitete nachricht)/i.test(
-        line.trim(),
-      ) ||
-      (/^(von|from):\s/i.test(line.trim()) &&
-        index > 0 &&
-        lines[index - 1]?.trim() === '' &&
-        /^(gesendet|sent|date|datum):/i.test(lines[index + 1]?.trim() ?? '')) ||
-      (line.startsWith('>') &&
-        lines.slice(index).every((rest) => rest.startsWith('>') || !rest.trim())),
+      // Such a line is short – over a long one the pattern takes ages.
+      line.length <= MAX_QUOTE_HEAD &&
+      (/^(am|on)\s.+(schrieb|wrote)[^:]*:\s*$/i.test(line.trim()) ||
+        /^-{2,}\s*(original message|ursprüngliche nachricht|weitergeleitete nachricht)/i.test(
+          line.trim(),
+        ) ||
+        (/^(von|from):\s/i.test(line.trim()) &&
+          index > 0 &&
+          lines[index - 1]?.trim() === '' &&
+          /^(gesendet|sent|date|datum):/i.test(lines[index + 1]?.trim() ?? '')) ||
+        (line.startsWith('>') && index >= quotedFrom)),
   );
   return (cut >= 0 ? lines.slice(0, cut) : lines).join('\n').trim();
 }
@@ -1677,8 +1695,8 @@ export async function ingestMail(
         : mail.seen && !known.seen && !known.seenPending
           ? { seen: true }
           : {}),
-      ...(known.folder === mail.folder &&
-      (ARRIVES.includes(mail.folder) || mail.folder === 'later') &&
+      ...(serverFolder(known) === mail.folder &&
+      (ARRIVES.includes(mail.folder) || ['later', 'archive'].includes(mail.folder)) &&
       known.uid !== mail.uid
         ? { uid: mail.uid }
         : {}),
@@ -1699,7 +1717,7 @@ export async function ingestMail(
   const from = people(parsed.from)[0] ?? { address: '', name: '' };
   const to = people(parsed.to);
   const cc = people(parsed.cc);
-  const subject = (parsed.subject ?? '').trim();
+  const subject = (parsed.subject ?? '').trim().slice(0, MAX_SUBJECT);
   const text = (parsed.text ?? '').trim();
   const sentAt =
     parsed.date && !Number.isNaN(parsed.date.getTime()) ? parsed.date : deps.clock.now();
@@ -1996,10 +2014,28 @@ const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailP
 const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMessages.uid} is null)`;
 const inbound = alias(mailMessages, 'inbound');
 /**
- * „Später“ (`mail-snooze`): `folder` is where the mail belongs, `folders` where it lies on the
- * server – put off or back and not there yet, the two differ until the move went through.
+ * „Später“ and „Archiv“ (`mail-snooze`): `folder` is where the mail belongs, `folders` where it
+ * lies on the server – put off, archived or back and not there yet, the two differ until the move
+ * went through (`pushPlaces`). Till then its UID is the other folder's.
  */
-export const laterPending = sql`((${mailMessages.folder} = 'later' and not ${mailMessages.folders} @> '["later"]'::jsonb) or (${mailMessages.folder} <> 'later' and ${mailMessages.folders} @> '["later"]'::jsonb))`;
+const liesIn = (folder: string) =>
+  sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb`;
+export const placePending = sql`((${mailMessages.folder} = 'later' and not ${liesIn('later')}) or (${mailMessages.folder} <> 'later' and ${liesIn('later')}) or (${mailMessages.folder} = 'archive' and not ${liesIn('archive')}) or (${mailMessages.folder} = 'inbox' and ${liesIn('archive')} and not ${liesIn('inbox')}))`;
+/** The folder its UID is of: where it lies on the server (`placePending`, for one mail). */
+export function serverFolder({ folder, folders }: { folder: string; folders: string[] }): string {
+  const there =
+    folder === 'later' || folder === 'archive'
+      ? folders.includes(folder) && (folder === 'later' || !folders.includes('later'))
+      : !folders.includes('later') &&
+        (folder !== 'inbox' || folders.includes('inbox') || !folders.includes('archive'));
+  if (there) return folder;
+  return (
+    ['later', 'inbox', 'archive'].find((each) => each !== folder && folders.includes(each)) ??
+    folder
+  );
+}
+/** „Archiv“ as shown: what belongs there, though the server follows a moment later. */
+const inArchive = sql`(${mailMessages.sendState} is null and (${mailMessages.folder} = 'archive' or (${liesIn('archive')} and not ${placePending})))`;
 /** When a mail stands in the list: when it came back from „Später“, else when it was sent. */
 const listedAt = sql`coalesce(${mailMessages.wokeAt}, ${mailMessages.sentAt})`;
 /**
@@ -2339,7 +2375,9 @@ export async function listMailThreads(
             ? sql`(not ${mailThreads.spam} and ${has(inInbox)})`
             : folder === 'later'
               ? sql`(not ${mailThreads.spam} and ${has(inLater)})`
-              : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
+              : folder === 'archive'
+                ? sql`(not ${mailThreads.spam} and ${has(inArchive)})`
+                : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
   // The column heads: within the folder shown (with words in the toolbar's field as well: those
   // of its hits that lie there).
   const byColumns = searchesColumns(filter.columns)
@@ -2361,7 +2399,9 @@ export async function listMailThreads(
             ? sql`(not ${mailThreads.spam} and ${inInbox})`
             : folder === 'later'
               ? sql`(not ${mailThreads.spam} and ${inLater})`
-              : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
+              : folder === 'archive'
+                ? sql`(not ${mailThreads.spam} and ${inArchive})`
+                : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
   const pickedMails =
     filter.perMail && !found && !byColumns
       ? await deps.db
@@ -2590,7 +2630,9 @@ async function mailRowsOf(
                 answered.has(mail.threadId))
             : folder === 'later'
               ? mail.folder === 'later' || (mail.outgoing && mail.snoozedUntil !== null)
-              : mail.folders.includes(folder) && mail.sendState === null;
+              : (folder === 'archive' && serverFolder(mail) !== mail.folder
+                  ? mail.folder === 'archive'
+                  : mail.folders.includes(folder)) && mail.sendState === null;
   // Conversations where something came in: one's own mails of them lie in the Posteingang too.
   const answered = new Set(
     mails.flatMap((mail) =>
@@ -2909,46 +2951,22 @@ export async function archiveMail(
       .set({ folders: account.folders })
       .where(eq(mailAccounts.id, account.id));
   }
-  for (const one of rows)
+  for (const one of rows) {
+    // On the server it lies where it did until `pushPlaces` moved it – there already („Rückgängig“
+    // before it went), nothing to move.
+    const there = one.uid === null || serverFolder(one) === to;
     await deps.db
       .update(mailMessages)
       .set({
         folder: to,
-        folders: [...new Set(one.folders.map((each) => (each === from ? to : each)))],
+        folders: there
+          ? [...new Set([...one.folders.filter((each) => each !== from), to])]
+          : one.folders.filter((each) => each !== to),
       })
       .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, from)));
+  }
   tell(account, thread.id);
-  const servers = mailServersOf(deps);
-  if (onServer.length === 0 || !servers.move) return moved;
-  const moves = onServer.map((one) => ({
-    id: one.id,
-    path: pathOf.get(from)!,
-    uid: one.uid!,
-    to: pathOf.get(to)!,
-  }));
-  later(deps, async () => {
-    try {
-      const moved = await servers.move!(
-        await loginFor(deps, account),
-        moves.map(({ path, uid, to: toPath }) => ({ path, uid, to: toPath })),
-      );
-      const newUid = new Map(moved.map((one) => [`${one.path}\n${one.uid}`, one.newUid]));
-      for (const one of moves) {
-        const key = `${one.path}\n${one.uid}`;
-        if (!newUid.has(key)) continue;
-        await deps.db
-          .update(mailMessages)
-          .set({ uid: newUid.get(key) ?? null })
-          .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, to)));
-      }
-    } catch (error) {
-      if (!(error instanceof MailSignInNeeded))
-        deps.log.warn('Mail: an archived mail did not get to the server', {
-          accountId: account.id,
-          error,
-        });
-    }
-  });
+  later(deps, () => pushPlaces(deps, account.id));
   return moved;
 }
 
@@ -3067,7 +3085,8 @@ async function keepGone(
   const byFolder = new Map<string, number[]>();
   const idsByFolder = new Map<string, string[]>();
   for (const row of rows) {
-    if (row.uid !== null) byFolder.set(row.folder, [...(byFolder.get(row.folder) ?? []), row.uid]);
+    const at = serverFolder(row);
+    if (row.uid !== null) byFolder.set(at, [...(byFolder.get(at) ?? []), row.uid]);
     for (const folder of new Set([row.folder, ...row.folders]))
       idsByFolder.set(folder, [...(idsByFolder.get(folder) ?? []), row.messageId]);
   }
@@ -3256,7 +3275,9 @@ async function sendQueued(deps: AppDeps, id: string): Promise<string | null> {
     const attachments = [];
     for (const one of row.attachments) {
       const bytes = await deps.storage.get(one.key);
-      if (bytes) attachments.push({ name: one.name, type: one.type, content: bytes });
+      // Never without a file its text speaks of.
+      if (!bytes) throw new Error(`Die Datei „${one.name}“ fehlt – häng sie neu an.`);
+      attachments.push({ name: one.name, type: one.type, content: bytes });
     }
     const sent = await mailServersOf(deps).send(await loginFor(deps, account), {
       messageId: row.messageId,
@@ -3281,7 +3302,11 @@ async function sendQueued(deps: AppDeps, id: string): Promise<string | null> {
           ? { messageId: sent.messageId }
           : {}),
       })
-      .where(eq(mailMessages.id, row.id));
+      .where(eq(mailMessages.id, row.id))
+      // It went: not „failed“, or it is sent twice. Left `sending`, it is unclear later on.
+      .catch((error: unknown) =>
+        deps.log.warn('Mail: sent, but not kept as sent', { accountId: account.id, error }),
+      );
     tell(account, row.threadId);
     return null;
   } catch (error) {
