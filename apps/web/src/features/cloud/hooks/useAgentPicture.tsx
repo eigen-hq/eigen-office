@@ -6,7 +6,7 @@ import { CropPanel } from '@/components/crop-panel';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { useAgentPictureChange } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
-import { personPicture } from '@/lib/people-pictures';
+import { useOwnPictures } from '@/lib/people-pictures';
 import { AgentAvatar } from '../components/AgentAvatar';
 
 /** Width and height the cut picture is sent at – the server draws the kept one smaller still. */
@@ -29,6 +29,7 @@ export function useAgentPicture(
   parts: ReactNode;
 } {
   const change = useAgentPictureChange();
+  const own = useOwnPictures();
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement>(null);
   const picking = useRef<string | null>(null);
@@ -70,7 +71,7 @@ export function useAgentPicture(
             icon: <UploadSimpleIcon />,
             onSelect: () => choose(agentId),
           },
-          ...(personPicture(agentId)
+          ...(own[agentId]
             ? [
                 {
                   label: 'Bild löschen',
