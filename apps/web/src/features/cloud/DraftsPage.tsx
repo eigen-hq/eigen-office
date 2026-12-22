@@ -36,7 +36,7 @@ export function Component() {
       toolbar={
         all.length > 0 && (
           <ListToolbar
-            lead={
+            lead={() => (
               <SegmentedControl
                 label="Nach Art filtern"
                 segments={segments}
@@ -44,7 +44,7 @@ export function Component() {
                 onChange={setKind}
                 className="shrink-0"
               />
-            }
+            )}
             search={
               <ViewSearch
                 label="Entwürfe durchsuchen"

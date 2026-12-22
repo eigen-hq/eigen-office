@@ -37,7 +37,6 @@ import {
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { ActionMenu } from '@/components/action-menu';
 import { SegmentedControl } from '@/components/segmented-control';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
@@ -377,7 +376,7 @@ function Place({
       }
       toolbar={
         <ListToolbar
-          lead={overview && <FileListTabs lists={overview.lists} />}
+          lead={overview && ((tight) => <FileListTabs lists={overview.lists} iconOnly={tight} />)}
           search={
             <ViewSearch
               label={`${across ? 'Dateien' : name || 'Ordner'} durchsuchen`}
@@ -395,14 +394,14 @@ function Place({
           view={view}
           onViewChange={setView}
           columns={!listed}
-          action={
+          action={(tight) =>
             target ? (
               <ActionMenu
                 label="Hinzufügen"
                 actions={filesInto(ui, target)}
                 className="shrink-0"
                 triggerVariant="default"
-                triggerText={<span className="max-sm:sr-only">Hinzufügen</span>}
+                triggerText={<span className={tight ? 'sr-only' : undefined}>Hinzufügen</span>}
                 triggerIcon={PlusIcon}
               />
             ) : (
@@ -413,8 +412,9 @@ function Place({
                   className="shrink-0"
                   // Of one place only what lay there goes.
                   onPress={() => (across ? ui.emptyTrash() : ui.purge(all))}
+                  title={tight ? 'Alles endgültig löschen' : undefined}
                 >
-                  <span className="max-sm:sr-only">Alles endgültig löschen</span>
+                  <span className={tight ? 'sr-only' : undefined}>Alles endgültig löschen</span>
                   <TrashIcon data-icon="inline-end" />
                 </Button>
               )
@@ -510,13 +510,14 @@ function Place({
   );
 }
 
-/** The lists of „Dateien“ as tabs, as Post's folders – on a phone their signs alone. */
+/** The lists of „Dateien“ as tabs, as Post's folders – without room for names their signs alone. */
 function FileListTabs({
   lists: { lists, list, setList },
+  iconOnly,
 }: {
   lists: ReturnType<typeof useFileList>;
+  iconOnly: boolean;
 }) {
-  const narrow = useMediaQuery('(max-width: 639px)');
   return (
     <SegmentedControl
       label="Dateien zeigen"
@@ -527,7 +528,7 @@ function FileListTabs({
         label,
         icon,
         // „Papierkorb“: its sign is enough, as in Post (the user, 2026-12-20).
-        iconOnly: narrow || value === 'papierkorb',
+        iconOnly: iconOnly || value === 'papierkorb',
       }))}
     />
   );
