@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { canMark, matchRanges } from '@/lib/chat-search';
 import { ViewSearch } from '@/features/workspaces';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
@@ -81,19 +81,23 @@ function usePageFind(root: HTMLElement | null, changes: number) {
 /**
  * `root`: the page's text – `null` while there is none. `tools`: the place for the page's drawing
  * tools, on the right after the search (the editor puts them there) – none for who may only read,
- * kept while that is not known yet.
+ * kept while that is not known yet. `start`: on the left, the views the page stands among.
  */
 export function PageRow({
   root,
+  start,
   tools,
 }: {
   root: HTMLElement | null;
+  start?: ReactNode;
   tools?: (element: HTMLElement | null) => void;
 }) {
   const changes = usePageChanges(root);
   const find = usePageFind(root, changes);
   return (
     <div className="flex min-w-0 items-center gap-x-2 gap-y-2 max-sm:flex-wrap">
+      {/* At the row's top, not in the middle of the taller tools: level with the views' own row. */}
+      {start && <div className="flex max-w-full min-w-0 self-start">{start}</div>}
       {/* Wide in the path row over it (`usePathEnd`); on a phone here, on the right. */}
       <ViewSearch
         label="Seite durchsuchen"

@@ -3124,6 +3124,11 @@ export const todoProjects = pgTable(
     /** One's own (no area): whose; goes with their account. */
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'cascade' }),
     name: encryptedText('todo_projects', 'name').notNull(),
+    /**
+     * Its page („Übersicht“, `services/project-page.ts`): what the project is about, among the
+     * place's pages. `null` until someone writes it; deleted there, the project has none.
+     */
+    pageId: text('page_id').references(() => cloudNodes.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },

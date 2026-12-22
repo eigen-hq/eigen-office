@@ -10,7 +10,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { cloudListQuery, useCloudList } from '@/lib/api';
+import { cloudListQuery, useCloudList, useProjects } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
@@ -148,18 +148,22 @@ function useNotes() {
       cloudListQuery(workspace.id, { scope: 'folder', area: area.id, app: 'pages' }),
     ),
   });
+  // A project's „Übersicht“ is reached there, as a Startseite in its area.
+  const projects = useProjects(workspace.id);
+  const overviews = new Set(projects.data?.map((project) => project.pageId));
   const notes = [
     ...(mine && folder ? (inside.data?.nodes ?? []) : []),
     ...theirs.flatMap((each) => (each.data?.nodes ?? []).filter((node) => !isHomePage(node.name))),
   ]
     // Pages only: a diagram drawn on one lies beside it too.
-    .filter((node) => node.kind === 'file' && isPageName(node.name))
+    .filter((node) => node.kind === 'file' && isPageName(node.name) && !overviews.has(node.id))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const own = folder ? inside : top;
   const failed =
     (mine && own.isLoadingError ? own : null) ?? theirs.find((each) => each.isLoadingError);
   const listing = {
-    isPending: (mine && own.isPending) || theirs.some((each) => each.isPending),
+    isPending:
+      (mine && own.isPending) || projects.isPending || theirs.some((each) => each.isPending),
     failed: failed?.error?.message ?? null,
     refetch: () => {
       if (mine) void own.refetch();

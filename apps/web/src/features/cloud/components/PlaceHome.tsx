@@ -8,7 +8,7 @@ import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useCloud } from '../hooks/useCloud';
 import { areaTrail, withOwnArea } from '../lib/areas';
-import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
+import { isHomePage, useCreatePage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
 import { useAreaHead } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
@@ -24,44 +24,49 @@ import { Empty } from '@/components/ui/empty';
  * in for anyone: before anyone wrote one it is an empty page, „Schreiben“ in hand for who may
  * write there; what is first typed (or drawn) in it makes the file, with it in – opening it writes
  * nothing. It is the place's, so it is not deleted, only emptied.
+ * A project's „Übersicht“ (`ProjectOverview`) is the same page, found by its project.
  */
 
-interface PlaceChrome {
+export interface PlaceChrome {
   docTitle: string;
   title: ReactNode;
   /** Under the title: an area's views as tabs (`useAreaHead`). */
   subtitle?: ReactNode;
   /** A picture over the head (an area's, `useAreaHead`). */
-  cover?: ReturnType<typeof useAreaHead>['cover'];
+  cover?: ReturnType<typeof useAreaHead>['cover'] | null;
   /** At the head's end in the page's own menu's place: an area's „Einstellungen“. */
   actions?: ReactNode;
   lead?: ReactNode;
   barRow?: string;
   crumbs: Crumb[];
+  /** At the start of the page's row: the views it stands among (a project's). */
+  rowStart?: ReactNode;
 }
 
-function PlaceHome({
-  nodes,
+export function PlaceHome({
+  homeId,
   onTaken,
   place,
-  newHome,
+  make,
+  toolKey,
   canWrite,
   chrome,
 }: {
-  /** What lies where the place's pages lie; `undefined` while it is read. */
-  nodes: readonly CloudNode[] | undefined;
+  /** Its page; `null`: none written yet, `undefined` while that is read. */
+  homeId: string | null | undefined;
   /** Someone wrote the first one meanwhile: the list is read anew, theirs opens. */
-  onTaken: () => void;
+  onTaken?: () => void;
   /** Where its pages lie – `null` while that folder is not made yet (nothing in it to show). */
   place: { areaId: string | null; parentId: string | null } | null;
-  /** Where the first Startseite is made. */
-  newHome: Omit<NewPage, 'title' | 'markdown' | 'onlyNew'>;
+  /** Makes the page with what was typed; one there meanwhile: refused (409). */
+  make: (markdown: string) => Promise<CloudNode>;
+  /** What the tool in hand is kept by: the same before and after it has a file. */
+  toolKey: string;
   canWrite: boolean;
   chrome: PlaceChrome;
 }) {
   const ui = useCloud();
   const { workspace } = ui;
-  const createPage = useCreatePage(workspace.id);
   const queryClient = useQueryClient();
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
   // The one being made: typing meanwhile waits for the same file.
@@ -70,10 +75,9 @@ function PlaceHome({
   // in the page without a file meanwhile.
   const [creating, setCreating] = useState(false);
 
-  const home = nodes?.find((node) => node.kind === 'file' && isHomePage(node.name));
   // The one made here stays open while one is on it, whatever the list says meanwhile.
-  const pageId = made?.id ?? (creating ? null : (home?.id ?? null));
-  const { crumbs, ...frame } = chrome;
+  const pageId = made?.id ?? (creating ? null : (homeId ?? null));
+  const { crumbs, rowStart, ...frame } = chrome;
   const at = {
     workspaceId: workspace.id,
     areaId: place?.areaId ?? null,
@@ -87,12 +91,7 @@ function PlaceHome({
     setCreating(true);
     making.current = (async () => {
       try {
-        const node = await createPage({
-          title: 'Startseite',
-          ...newHome,
-          markdown: markdown(),
-          onlyNew: true,
-        });
+        const node = await make(markdown());
         queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
         setMade({ id: node.id, parentId: node.parentId });
         return node;
@@ -100,10 +99,10 @@ function PlaceHome({
         making.current = null;
         setCreating(false);
         if (error instanceof ApiError && error.status === 409) {
-          onTaken();
+          onTaken?.();
           return null;
         }
-        ui.notify(error instanceof Error ? error.message : 'Startseite nicht angelegt', 'danger');
+        ui.notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
         return null;
       }
     })();
@@ -111,15 +110,15 @@ function PlaceHome({
   };
 
   // Kept while it is made, though the list is read anew meanwhile („Notizen“ made with it).
-  if (pageId || creating || (canWrite && nodes)) {
+  if (pageId || creating || (canWrite && homeId !== undefined)) {
     return (
       <PageScreen
         // Not written yet, then made from it: one screen, one editor, typed on throughout.
         key={made || !pageId ? 'new' : pageId}
         pageId={pageId}
         place={at}
-        // Kept by its place: the same before and after it has a file.
-        toolKey={`home:${at.areaId ?? at.workspaceId}`}
+        toolKey={toolKey}
+        rowStart={rowStart}
         crumbs={() => crumbs}
         onTyped={pageId ? undefined : (markdown) => void start(markdown)}
         {...frame}
@@ -134,10 +133,10 @@ function PlaceHome({
       nodes={[]}
       // The row a written one has, so the page stands where it will – the tools' place kept while
       // the list is read for who may write here.
-      toolbar={<PageRow root={null} tools={canWrite ? keepPlace : undefined} />}
+      toolbar={<PageRow root={null} start={rowStart} tools={canWrite ? keepPlace : undefined} />}
     >
       {() =>
-        nodes ? (
+        homeId !== undefined ? (
           // Not written yet, and not one's to write: an empty page, as an empty one reads.
           <div className="page-frame w-full">
             <div className="page-body" />
@@ -171,6 +170,7 @@ export function AreaHome({
   const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const head = useAreaHead(area, 'home');
+  const createPage = useCreatePage(workspace.id);
   // Its pages – they are not among its files.
   const list = useCloudList(
     workspace.id,
@@ -197,12 +197,16 @@ export function AreaHome({
           ],
         }
       : { docTitle: 'Bereich', title: ' ', crumbs: [] };
+  const nodes = list.data?.nodes;
   return (
     <PlaceHome
-      nodes={list.data?.nodes}
+      homeId={
+        nodes && (nodes.find((node) => node.kind === 'file' && isHomePage(node.name))?.id ?? null)
+      }
       onTaken={() => void list.refetch()}
       place={{ areaId, parentId: null }}
-      newHome={{ areaId }}
+      make={(markdown) => createPage({ title: 'Startseite', areaId, markdown, onlyNew: true })}
+      toolKey={`home:${areaId}`}
       canWrite={cloudAccessAtLeast(list.data?.access ?? area?.access ?? null, 'edit')}
       chrome={chrome}
     />

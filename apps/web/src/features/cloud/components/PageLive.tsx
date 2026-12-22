@@ -1,7 +1,7 @@
 import { isOpenTodo, type CloudNode } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useCalendarEvents, useCloudList, useTodos, type CloudPlace } from '@/lib/api';
+import { useCalendarEvents, useCloudList, useProjects, useTodos, type CloudPlace } from '@/lib/api';
 import { formatDay } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
@@ -72,15 +72,19 @@ const More = ({ to, label }: { to: string; label: string }) => (
 
 function Pages({ place }: { place: PagePlace }) {
   const list = useCloudList(place.workspaceId, { ...listPlace(place), app: 'pages' });
+  const projects = useProjects(place.workspaceId);
+  const overviews = new Set(projects.data?.map((project) => project.pageId));
   const pages = (list.data?.nodes ?? []).filter(
     (node) =>
       node.kind === 'file' &&
       isPageName(node.name) &&
       node.id !== place.selfId &&
-      // The place's Startseite is where one comes from, not one of its pages.
-      !isHomePage(node.name),
+      // The place's Startseite is where one comes from, not one of its pages; a project's
+      // „Übersicht“ stands with its to-dos.
+      !isHomePage(node.name) &&
+      !overviews.has(node.id),
   );
-  if (!list.data) return null;
+  if (!list.data || projects.isPending) return null;
   return (
     <Rows>
       {pages.map((page) => (

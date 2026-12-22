@@ -6,6 +6,7 @@ import type {
   CloudAgentSummary,
   CloudArea,
   CloudHome,
+  CloudNode,
   PeoplePictures,
   SenderEvent,
   SenderHome,
@@ -28,6 +29,7 @@ import JSZip from 'jszip';
 import {
   cloudAgentAsks,
   cloudAgents,
+  cloudNodes,
   headCovers,
   todoComments,
   todoMilestones,
@@ -35,6 +37,7 @@ import {
   todos,
   workspaceMembers,
 } from '../src/db/schema';
+import { trashNodes } from '../src/services/cloud';
 import { openAgentChat } from '../src/services/agent-chats';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
@@ -282,6 +285,21 @@ describe('To-dos', () => {
       areaId: sales.id,
       description: 'Für Acme.',
     });
+    // Its project's page goes along as background – told to the agent, not shown as the order.
+    const launchPlan = await ok<TodoProject>(
+      send('POST', `/workspaces/${ctx.workspaceId}/todo-projects`, {
+        name: 'Launch',
+        areaId: sales.id,
+      }),
+      201,
+    );
+    await ok(
+      send('POST', `/todo-projects/${launchPlan.id}/page`, {
+        markdown: 'Ziel: 100 Kunden.\n\n```ink 40\n1 2 3 4\n```',
+      }),
+      201,
+    );
+    await ok(send('PATCH', `/todos/${plan2.id}`, { projectId: launchPlan.id }));
     plan = [
       { name: 'comment_todo', input: { todo: String(plan2.number), text: 'Folien stehen.' } },
       { name: 'update_todo', input: { todo: String(plan2.number), status: 'done' } },
@@ -304,6 +322,10 @@ describe('To-dos', () => {
       .toBe('done');
     expect(told.join('\n')).toContain(`Bearbeite die Aufgabe #${plan2.number}: Präsentation bauen`);
     expect(told.join('\n')).toContain('Für Acme.');
+    expect(told.join('\n')).toContain('part of the project „Launch“');
+    expect(told.join('\n')).toContain('Ziel: 100 Kunden.');
+    expect(told.join('\n')).not.toContain('1 2 3 4');
+    await ok(send('DELETE', `/todo-projects/${launchPlan.id}`), 204);
     // Its comment stands as the agent's, for the one who sent it.
     expect(await ok<TodoActivity[]>(send('GET', `/todos/${plan2.id}/activity`))).toContainEqual(
       expect.objectContaining({
@@ -857,6 +879,20 @@ describe('To-dos', () => {
         )
       ).map((one) => one.name),
     ).toEqual(['Messe']);
+    // Its page („Übersicht“): made once, by who may edit there, with what was typed – a page of the
+    // area, never its Startseite; renamed with the project, told to apps by `read_todo`.
+    const pageOf = async (id: string) =>
+      (await ok<TodoProject[]>(send('GET', `/workspaces/${ctx.workspaceId}/todo-projects`))).find(
+        (one) => one.id === id,
+      )?.pageId;
+    expect(fairProject.pageId).toBeNull();
+    const write = (id: string, markdown: string, cookie?: string) =>
+      send('POST', `/todo-projects/${id}/page`, { markdown }, cookie);
+    expect((await write(fairProject.id, 'Nein', vera.cookie)).status).toBe(403);
+    const fairPage = await ok<CloudNode>(write(fairProject.id, 'Stand 12 in Halle 3.'), 201);
+    expect(fairPage).toMatchObject({ name: 'Messe.md', areaId: sales.id, app: 'pages' });
+    expect((await write(fairProject.id, 'Zweite')).status).toBe(409);
+    expect(await pageOf(fairProject.id)).toBe(fairPage.id);
     expect((await send('PATCH', `/todos/${mine.id}`, { projectId: fairProject.id })).status).toBe(
       400,
     );
@@ -882,6 +918,14 @@ describe('To-dos', () => {
     const boxes = await app('create_todo', { title: 'Kartons', project: 'umzug' });
     expect(boxes.text).toContain('own, project „Umzug“');
     await ok(send('DELETE', `/todos/${/^Made: (\S+) #/.exec(boxes.text)?.[1]}`), 204);
+    // One's own page lies in one's „Notizen“; deleted there, the project has none – and may again.
+    const ownPage = await ok<CloudNode>(write(ownProject.id, 'Kisten'), 201);
+    expect(ownPage.areaId).toBeNull();
+    expect(ownPage.parentId).not.toBeNull();
+    expect((await write(ownProject.id, 'X', anna.cookie)).status).toBe(404);
+    await trashNodes(ctx.deps, ctx.ownerId, [ownPage.id]);
+    expect(await pageOf(ownProject.id)).toBeNull();
+    await ok(write(ownProject.id, 'Neu'), 201);
     await ok(send('DELETE', `/todo-projects/${ownProject.id}`), 204);
     expect(
       (await ok<Todo>(send('PATCH', `/todos/${mine.id}`, { priority: 2 }))).project,
@@ -927,8 +971,17 @@ describe('To-dos', () => {
     expect(named.text).toContain('project „Default“');
     await ok(send('DELETE', `/todos/${/^Made: (\S+) #/.exec(named.text)?.[1]}`), 204);
     await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Messe 2027' }));
-    expect((await app('read_todo', { todo: standNumber })).text).toContain('project „Messe 2027“');
+    const standText = (await app('read_todo', { todo: standNumber })).text;
+    expect(standText).toContain('project „Messe 2027“');
+    expect(standText).toContain(`page id ${fairPage.id}`);
+    const fairNode = async () =>
+      (await ctx.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, fairPage.id)))[0]!;
+    expect((await fairNode()).name).toBe('Messe 2027.md');
+    await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Startseite' }));
+    expect((await fairNode()).name).toBe('Startseite (Projekt).md');
     await ok(send('DELETE', `/todo-projects/${fairProject.id}`), 204);
+    // Its page with it, into „Papierkorb“.
+    expect((await fairNode()).deletedAt).not.toBeNull();
     expect((await app('read_todo', { todo: standNumber })).text).toContain(
       'no project, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
     );

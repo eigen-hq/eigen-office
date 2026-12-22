@@ -247,6 +247,8 @@ export function useTodoPlace(area: CloudArea | null) {
   // The project open; none picked: every to-do of the place, in a project or none (the user,
   // 2026-12-21: a place starts without a project – no „Standard“).
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
+  // One is named, not known yet which: its views wait for it.
+  const projectComes = !project && !!projectParam && projects.isPending;
   const allProjects = projectPlace && !project;
   const projectId = project?.id ?? null;
   // Where a new one goes: the tab's place – on „Alle“ the picked project's, else one's own.
@@ -274,6 +276,7 @@ export function useTodoPlace(area: CloudArea | null) {
     placeProjects,
     project,
     projectId,
+    projectComes,
     allProjects,
     lost,
     milestones,

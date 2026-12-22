@@ -5,6 +5,7 @@ import {
   milestoneInputSchema,
   projectChangeSchema,
   projectInputSchema,
+  projectPageInputSchema,
   todoChangeSchema,
   todoCommentInputSchema,
   todoInputSchema,
@@ -36,14 +37,18 @@ import {
   updateMilestone,
   updateProject,
   updateTodo,
+  writeProjectPage,
 } from '../services/todos';
 import { writeTodo } from '../services/todo-write';
 import { appTasksOf, changeAppTask } from '../services/app-tasks';
 
+/** What a page is made with: a long text pasted, a drawing's strokes. */
+const MAX_PAGE_BYTES = 8 * 1024 * 1024;
+
 /**
  * To-dos (`services/todos.ts`): a workspace's overview (one's own and the areas' one sees), an
  * area's list, one to-do; making, changing, deleting them; a new agent for one, the agent given
- * one sent on it; the milestones they lead to; an area's projects; the person's tasks in the
+ * one sent on it; the milestones they lead to; an area's projects, each with its page; the person's tasks in the
  * other apps of a cell (`services/app-tasks.ts`). Account members only.
  */
 export function todoRoutes(deps: AppDeps) {
@@ -157,6 +162,11 @@ export function todoRoutes(deps: AppDeps) {
     .patch('/todo-projects/:projectId', viewer, async (c) => {
       const change = await readJson(c, projectChangeSchema);
       return c.json(await updateProject(deps, me(c), c.req.param('projectId'), change));
+    })
+    .post('/todo-projects/:projectId/page', viewer, async (c) => {
+      // Its „Übersicht“, made by what was first typed or drawn into it.
+      const { markdown } = await readJson(c, projectPageInputSchema, MAX_PAGE_BYTES);
+      return c.json(await writeProjectPage(deps, me(c), c.req.param('projectId'), markdown), 201);
     })
     .delete('/todo-projects/:projectId', viewer, async (c) => {
       await deleteProject(deps, me(c), c.req.param('projectId'));

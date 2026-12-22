@@ -13,6 +13,7 @@ import {
   CaretDownIcon,
   ChartBarHorizontalIcon,
   FunnelIcon,
+  HouseIcon,
   KanbanIcon,
   ListBulletsIcon,
   ListChecksIcon,
@@ -101,15 +102,17 @@ import {
 
 /**
  * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
- * tabs – „Liste“, „Board“, „Zeitleiste“ –, on its right the search, „Mir zugeteilt“, the filter (the
+ * tabs – „Liste“, „Board“, „Zeitleiste“, a project's „Übersicht“ before them –, on its right the search, „Mir zugeteilt“, the filter (the
  * „Eingang“ and the statuses shown) and „Neue Aufgabe“. The list under it by status, its column names standing
  * still; the board a column per status, dragged between them. Opening one comes later.
  */
 
 /** The views as tabs (the user, 2026-12-21): what is shown, not which part of it. */
-const VIEWS = ['list', 'board', 'timeline'] as const;
+const VIEWS = ['overview', 'list', 'board', 'timeline'] as const;
 type TodoView = (typeof VIEWS)[number];
 const VIEW_SEGMENTS = [
+  // Only with a project picked: its page (`ProjectOverview`).
+  { value: 'overview', label: 'Übersicht', icon: HouseIcon },
   { value: 'list', label: 'Liste', icon: ListBulletsIcon },
   { value: 'board', label: 'Board', icon: KanbanIcon },
   { value: 'timeline', label: 'Zeitleiste', icon: ChartBarHorizontalIcon },
@@ -165,8 +168,29 @@ const today = () => new Date().toLocaleDateString('sv-SE');
  * What the page's head row and its view share: the view, the statuses shown, the search, a new
  * one being typed.
  */
-export function useTodoInbox() {
-  const [view, setView] = useViewChoice<TodoView>('slider.cloud.todos-tabs', VIEWS, 'list');
+export function useTodoInbox(area: CloudArea | null = null) {
+  const [chosen, setView] = useViewChoice<TodoView>('slider.cloud.todos-tabs', VIEWS, 'list');
+  const { project, projectComes } = useTodoPlace(area);
+  // „Übersicht“ is a project's: without one the list, back on it with the next project picked.
+  const view = chosen === 'overview' && !project && !projectComes ? 'list' : chosen;
+  // To or from „Übersicht“ the row of views is a new one: picked by the keys, it keeps the focus.
+  const viewsRef = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  const pickView = (next: TodoView) => {
+    refocus.current = next !== view && !!viewsRef.current?.contains(document.activeElement);
+    setView(next);
+  };
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    // A frame later: React Aria puts a new row's tabs in only after its first render.
+    const frame = requestAnimationFrame(() => {
+      const row = viewsRef.current;
+      if (row?.contains(document.activeElement)) return;
+      row?.querySelector<HTMLElement>('[data-selected]')?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
   const [params, setParams] = useSearchParams();
   const said = params.get(STATUS_PARAM);
   const statuses: readonly TodoStatus[] =
@@ -199,6 +223,8 @@ export function useTodoInbox() {
   }
   useEffect(() => {
     if (!arrival) return;
+    // Typed in over the to-dos, not over the project's page.
+    if (chosen === 'overview') setView('list');
     void navigate(
       { pathname: location.pathname, search: location.search },
       { replace: true, state: null },
@@ -213,7 +239,9 @@ export function useTodoInbox() {
   };
   return {
     view,
-    setView,
+    pickView,
+    viewsRef,
+    project,
     statuses,
     triage,
     setStatuses,
@@ -408,7 +436,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
         <ConfirmDialog
           onClose={() => setDeleting(null)}
           title={`„${deleting.name}“ löschen?`}
-          description={`Seine Aufgaben und Meilensteine bleiben ${deleting.areaId ? 'im Bereich' : 'bei dir'}, ohne Projekt.`}
+          description={`Seine Aufgaben und Meilensteine bleiben ${deleting.areaId ? 'im Bereich' : 'bei dir'}, ohne Projekt.${deleting.pageId ? ' Seine Übersicht kommt in den Papierkorb.' : ''}`}
           confirmLabel="Löschen"
           confirmIcon={TrashIcon}
           onConfirm={() => {
@@ -498,6 +526,23 @@ function MineToggle() {
   );
 }
 
+/** The views as tabs – „Übersicht“ first where a project is picked. */
+export function TodoViews({ inbox }: { inbox: TodoInboxState }) {
+  const { view, pickView, viewsRef, project } = inbox;
+  return (
+    <div ref={viewsRef} className="flex max-w-full min-w-0">
+      <SegmentedControl<TodoView>
+        label="Ansicht"
+        value={view}
+        onChange={pickView}
+        segments={VIEW_SEGMENTS.filter(
+          (segment) => segment.value !== 'overview' || project || view === 'overview',
+        )}
+      />
+    </div>
+  );
+}
+
 /** The row under the title, as Post's (`MailToolbar`): the views, then search, filter and „Neu“. */
 export function TodoToolbar({
   inbox,
@@ -509,14 +554,7 @@ export function TodoToolbar({
   const { canAdd } = usePlaced(area);
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-      <div className="flex max-w-full min-w-0">
-        <SegmentedControl<TodoView>
-          label="Ansicht"
-          value={inbox.view}
-          onChange={inbox.setView}
-          segments={VIEW_SEGMENTS.map((segment) => ({ ...segment }))}
-        />
-      </div>
+      <TodoViews inbox={inbox} />
       <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
         <ViewSearch
           label="Aufgaben durchsuchen"

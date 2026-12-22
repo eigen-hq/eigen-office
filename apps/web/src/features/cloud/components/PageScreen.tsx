@@ -60,6 +60,8 @@ interface PageScreenProps {
   docTitle?: string;
   /** Just made: the caret in it at once. */
   fresh?: boolean;
+  /** At the start of the row under the title: the views it stands among (a project's). */
+  rowStart?: ReactNode;
   /** What the tool it is left with is kept by (`PageEditor`); the page's file by default. */
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
@@ -78,6 +80,7 @@ export function PageScreen({
   actions: placeActions,
   docTitle,
   fresh = false,
+  rowStart,
   toolKey,
   onTyped,
 }: PageScreenProps) {
@@ -215,8 +218,14 @@ export function PageScreen({
       barRow={barRow}
       actions={actions}
       toolbar={
-        opened.error ? undefined : (
-          <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
+        opened.error ? (
+          rowStart
+        ) : (
+          <PageRow
+            root={body}
+            start={rowStart}
+            tools={canEdit || !document ? setTools : undefined}
+          />
         )
       }
       nodes={[]}

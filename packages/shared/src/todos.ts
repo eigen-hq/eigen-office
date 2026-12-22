@@ -62,6 +62,8 @@ export interface TodoProject {
   /** `null`: one's own (beside one's own „Standard“). */
   areaId: string | null;
   name: string;
+  /** Its page („Übersicht“) among the place's pages; `null`: nobody wrote it yet. */
+  pageId: string | null;
   canEdit: boolean;
   createdAt: string;
 }
@@ -77,6 +79,9 @@ export const projectChangeSchema = z.object({
   name: z.string().trim().min(1).max(MAX_PROJECT_NAME),
 });
 export type ProjectChange = z.infer<typeof projectChangeSchema>;
+
+/** What a project's page is made with: the first words typed into it, as Markdown. */
+export const projectPageInputSchema = z.object({ markdown: z.string() });
 
 /**
  * A milestone – a point a place's to-dos lead to, by a date: one's own or an area's, as the

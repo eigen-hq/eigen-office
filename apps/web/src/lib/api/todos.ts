@@ -1,6 +1,7 @@
 import { deleteEach } from './delete-each';
 import type {
   Attachment,
+  CloudNode,
   MilestoneChange,
   MilestoneInput,
   ProjectChange,
@@ -14,8 +15,10 @@ import type {
   TodoWriteInput,
   TodoWritten,
 } from '@slider/shared';
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
+import { cloudKeys } from './cloud';
 import { cloudAgentKeys } from './cloud-agents';
 
 /** To-dos (`services/todos.ts`): the overview (one's own and the areas' one sees), an area's. */
@@ -402,6 +405,29 @@ export function useUpdateProject(workspaceId: string) {
     },
     onSettled: settleProjects(queryClient, workspaceId),
   });
+}
+
+/** Its „Übersicht“ made by the first words on it – the lists know its page at once. */
+export function useMakeProjectPage(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (projectId: string, markdown: string) => {
+      const node = await api
+        .post<CloudNode>(`/todo-projects/${projectId}/page`, { markdown })
+        .catch((error: unknown) => {
+          // Someone made it meanwhile (409): theirs opens as the lists are read anew.
+          void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
+          throw error;
+        });
+      updateProjects(queryClient, workspaceId, (list) =>
+        list.map((each) => (each.id === projectId ? { ...each, pageId: node.id } : each)),
+      );
+      // The pages' lists too („Notizen“ made with one's own first page).
+      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
+      return node;
+    },
+    [workspaceId, queryClient],
+  );
 }
 
 /** Deleted: its to-dos and milestones stand in „Standard“ at once. */
