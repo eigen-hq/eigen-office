@@ -21,8 +21,7 @@ only what moves and when; duration (`/einstellungen` → Animationsdauer), curve
 and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
-  a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`),
-  `useFoldPopover` for a list in a popover („Gemeinschaft“'s areas over an area that fills the page).
+  a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
@@ -39,13 +38,15 @@ and „Bewegung reduzieren“ are settled there:
   beside the page gliding away and back the same way: `useGlideOpen`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
+- **Hervorgleiten** – a column over the page from behind the side bar and back there, as long as a
+  side panel takes („Gemeinschaft“ over an area that fills the page): `useSlideFromBar`.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
   every `SidePanel` (its `onClose`).
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
-  `useFade`.
+  `useFade`; one page's banner for the next one's: `FadeSwitch`.
 - **Laden** – shadcn's `Spinner`, only for downloads and the AI.
 
 Post's rows stand in a virtualizer whose layout places them: Motion draws them, with the same props

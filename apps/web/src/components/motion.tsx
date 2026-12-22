@@ -31,8 +31,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * „Bewegung reduzieren“ are settled here.
  *
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one
- *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header,
- *   `useFoldPopover` for a list in a popover.
+ *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -51,11 +50,14 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
+ * - Hervorgleiten: a column over the page comes out from behind the side bar and goes back there
+ *   (`useSlideFromBar`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
- * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
+ * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`), one
+ *   page's banner for the next one's (`FadeSwitch`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
  *
  * The motion catalog (`styles/motion-catalog.test.ts`) allows motion in this file only.
@@ -756,18 +758,21 @@ export function usePanelSlide(from: keyof typeof PANEL_FROM) {
 }
 
 /**
- * Aufklappen of a popover's list („Gemeinschaft“'s areas over the page): it unfolds from the top as
- * any list (`Fold`) and folds back up before the popover goes. `popover` for the popover, `fold` for
- * the `Fold` in it. React Aria keeps a popover only for CSS movements of its own element: until
- * folded away it is told to stay (`isExiting`). shadcn's zoom and fade, with a time of their own,
- * are off.
+ * Hervorgleiten: a popover that lies under the side bar and reaches out past it comes out at the
+ * bar's edge and goes back there – not from the window's edge – in a side panel's time and curve.
+ * `--bar-width` of it stays under the bar all the way; what is in it (`inside`, past the bar) is cut
+ * at the bar's edge. Only its last fifth at the bar fades: the curve slows down there, and a last
+ * strip stood at the bar and was gone at once; fading all the way it was seen for a quarter of its
+ * time only (the user, 2026-12-22: „halb so schnell“). On React Aria's own states
+ * (`data-entering`, `data-exiting`): it keeps the popover until this movement of its element is done.
+ * shadcn's zoom and fade, with a time of their own, are off.
  */
-export function useFoldPopover(open: boolean) {
-  const [there, setThere] = useState(open);
-  if (open && !there) setThere(true);
+export function useSlideFromBar() {
   return {
-    popover: { isExiting: !open && there, style: { animation: 'none' } as CSSProperties },
-    fold: { open, appear: true, onClosed: () => setThere(false) },
+    className:
+      'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] opacity-[calc((1-var(--panel-out))*5)] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
+    inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
+    style: { ...usePanelTiming(), animation: 'none' } as CSSProperties,
   };
 }
 
@@ -1267,6 +1272,77 @@ export function useFade() {
     className: 'transition-opacity',
     style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
   };
+}
+
+/** The picture a head shows, and the one it is fading from since when (`FadeSwitch`). */
+interface ShownPicture {
+  at: string;
+  node: ReactNode;
+  from: { node: ReactNode; since: number } | null;
+}
+let shownPicture: ShownPicture | null = null;
+
+/**
+ * Überblenden of one picture for another in the same place (a page's banner, another area opened):
+ * the new one fades in as the last one fades out; after a page without one it just stands. `at`:
+ * which one. Another page's head is made anew, often twice while it loads – so what stood there is
+ * kept beside the components, and the one made next goes on where the fade was. Only for the one
+ * place a page has it: its head.
+ */
+export function FadeSwitch({ at, children }: { at: string; children: ReactNode }) {
+  return (
+    <FadingPicture key={at} at={at}>
+      {children}
+    </FadingPicture>
+  );
+}
+
+function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
+  const { ms, still } = useMotionTiming();
+  // Read while the last one still stands: it takes itself away in the commit that brings this one.
+  const [{ from, delay }, setFade] = useState(() => {
+    const now = performance.now();
+    const last = shownPicture;
+    const from = !last ? null : last.at === at ? last.from : { node: last.node, since: now };
+    return from && !still && now - from.since < ms
+      ? { from, delay: from.since - now }
+      : { from: null, delay: 0 };
+  });
+  useLayoutEffect(() => {
+    const own: ShownPicture = { at, node: children, from };
+    shownPicture = own;
+    return () => {
+      if (shownPicture === own) shownPicture = null;
+    };
+  });
+  const style: CSSProperties | undefined = from
+    ? {
+        animationDuration: `${ms}ms`,
+        animationDelay: `${delay}ms`,
+        animationTimingFunction: 'linear',
+        animationFillMode: 'both',
+      }
+    : undefined;
+  // Added up, not laid over each other: what both show stays as bright all the way.
+  return (
+    <div className="absolute inset-0 isolate">
+      {from && (
+        <div
+          className="absolute inset-0 animate-out mix-blend-plus-lighter fade-out-0"
+          style={style}
+          onAnimationEnd={() => setFade({ from: null, delay: 0 })}
+        >
+          {from.node}
+        </div>
+      )}
+      <div
+        className={cn('absolute inset-0', from && 'animate-in mix-blend-plus-lighter fade-in-0')}
+        style={style}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 /**

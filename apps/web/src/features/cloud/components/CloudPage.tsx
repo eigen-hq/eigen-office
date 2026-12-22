@@ -16,7 +16,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { useFade } from '@/components/motion';
+import { FadeSwitch, useFade } from '@/components/motion';
 import { useSearchParams } from 'react-router';
 import {
   Breadcrumb,
@@ -816,7 +816,9 @@ export function CloudPage({
                   // Over the column beside the page too (an open note's, `--head-shift`), as the head.
                   className="pointer-events-none absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))] -z-10 overflow-hidden rounded-t-lg"
                 >
-                  <CoverPicture cover={cover} />
+                  <FadeSwitch at={cover.preset ?? cover.url}>
+                    <CoverPicture cover={cover} />
+                  </FadeSwitch>
                 </div>
               </>
             )}

@@ -31,10 +31,12 @@ const WIDE_PAGES = /\/(bereich\/[^/]+(\/(dateien|aufgaben|agenten))?|ordner\/[^/
 /**
  * An area over the whole page, „Gemeinschaft“'s column gone (the user, 2026-12-22) – one choice for
  * all areas, kept in this browser. `null` where there is none: its chat (the column stays beside
- * it), a window too narrow for the column, every other page.
+ * it), a window too narrow for the column, every other page. „Gemeinschaft“'s own address counts: it
+ * passes on to an area (`AreasPage`) – as if beside, the column stood there a moment and glided away
+ * (the user, 2026-12-22: „flackert“).
  */
 export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
-  const { areaId } = useCommunityOpen();
+  const { areaId, chatId, shown } = useCommunityOpen();
   const { pathname } = useLocation();
   const beside = useMediaQuery(COMMUNITY_QUERY);
   const [width, setWidth] = useStoredChoice(
@@ -42,7 +44,8 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
     ['beside', 'wide'] as const,
     'beside',
   );
-  if (!areaId || !beside || !WIDE_PAGES.test(pathname)) return null;
+  const passing = shown && !areaId && !chatId;
+  if (!beside || !(passing || (areaId && WIDE_PAGES.test(pathname)))) return null;
   const wide = width === 'wide';
   return { wide, toggle: () => setWidth(wide ? 'beside' : 'wide') };
 }
