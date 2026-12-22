@@ -16,6 +16,7 @@ import {
   cloudChangesQuerySchema,
   cloudShareInputSchema,
   cloudShareUpdateSchema,
+  cloudStarInputSchema,
   cloudColorInputSchema,
   cloudPinInputSchema,
   cloudNoteInputSchema,
@@ -85,6 +86,7 @@ import {
   setAreaMembers,
   setNodeColor,
   setPin,
+  setStar,
   storeUpload,
   trashNodes,
   updateArea,
@@ -446,6 +448,10 @@ export function cloudRoutes(deps: AppDeps) {
       .put('/cloud/nodes/:nodeId/pin', viewer, async (c) => {
         const { pinned } = await readJson(c, cloudPinInputSchema);
         return c.json(await setPin(deps, user(c), c.req.param('nodeId'), pinned));
+      })
+      .put('/cloud/nodes/:nodeId/star', viewer, async (c) => {
+        const { starred } = await readJson(c, cloudStarInputSchema);
+        return c.json(await setStar(deps, user(c), c.req.param('nodeId'), starred));
       })
       .get('/cloud/nodes/:nodeId/content', viewer, async (c) => {
         const { node } = await loadNode(deps, user(c), c.req.param('nodeId'));

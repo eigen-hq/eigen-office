@@ -359,6 +359,18 @@ describe('Cloud – the workspace’s files', () => {
     expect((await pin(deep.node.id, true)).status).toBe(400);
     expect(((await (await pin(offers.id, false)).json()) as CloudNode).pinned).toBe(false);
     expect(await pins()).toEqual([]);
+    // „Favoriten“: files and folders alike, the last marked first, until taken out again.
+    const star = (id: string, starred: boolean) =>
+      ctx.request(`/api/cloud/nodes/${id}/star`, { method: 'PUT', json: { starred } });
+    const starredNames = async () =>
+      (await list({ scope: 'starred' })).nodes.map((node) => node.name).sort();
+    expect(await starredNames()).toEqual([]);
+    expect(((await (await star(offers.id, true)).json()) as CloudNode).starred).toBe(true);
+    expect((await star(deep.node.id, true)).status).toBe(200);
+    expect(await starredNames()).toEqual([offers.name, deep.node.name].sort());
+    expect((await list()).nodes.find((node) => node.id === offers.id)?.starred).toBe(true);
+    expect(((await (await star(offers.id, false)).json()) as CloudNode).starred).toBe(false);
+    expect(await starredNames()).toEqual([deep.node.name]);
     // In an area a folder without a colour of its own wears the area's.
     const shelf = await folder('Regal', { areaId: (await area('Lager')).id });
     await pin(shelf.id, true);
@@ -459,6 +471,10 @@ describe('Cloud – the workspace’s files', () => {
         .sort(),
     ).toEqual(['Nord.pdf', 'Quartalsbericht.txt']);
     expect(recent.nodes.every((node) => node.kind === 'file')).toBe(true);
+    // One place's alone: one's own files (an area's: below, with „Pitch.odp“).
+    const ownRecent = (await list({ scope: 'recent', area: 'own' })).nodes;
+    expect(ownRecent.length).toBeGreaterThan(0);
+    expect(ownRecent.every((node) => node.areaId === null)).toBe(true);
     // The activity names what happened, a burst of uploads folded into one line.
     const activity = (await (
       await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/activity`)
@@ -649,6 +665,11 @@ describe('Cloud – the workspace’s files', () => {
     // Members edit, viewers only read.
     const pitch = await uploaded('Pitch.odp', 'ODP', { areaId: sales.id }, anna.cookie);
     expect(pitch.node).toMatchObject({ areaId: sales.id, access: 'edit', owner: { name: 'Anna' } });
+    // „Zuletzt“ of the area alone has it, that of one's own files does not.
+    const lately = async (place: string) =>
+      (await list({ scope: 'recent', area: place }, anna.cookie)).nodes.map((node) => node.id);
+    expect(await lately(sales.id)).toEqual([pitch.node.id]);
+    expect(await lately('own')).not.toContain(pitch.node.id);
     expect((await upload('Nein.txt', 'x', { areaId: sales.id }, vera.cookie)).status).toBe(403);
     expect((await list({ area: sales.id }, vera.cookie)).nodes[0]).toMatchObject({
       name: 'Pitch.odp',

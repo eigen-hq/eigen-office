@@ -30,6 +30,7 @@ import {
   cloudRecents,
   cloudShares,
   cloudPins,
+  cloudStars,
   cloudVersions,
   decks,
   type CloudNodeRow,
@@ -134,12 +135,13 @@ export async function toNodeDtos(
   const now = deps.clock.now();
   const ids = rows.map((row) => row.id);
   const folderIds = rows.filter((row) => row.kind === 'folder').map((row) => row.id);
-  const [authors, pinned, shares, stats, agents] = await Promise.all([
+  const [authors, pinned, starred, shares, stats, agents] = await Promise.all([
     authorsOf(
       db,
       rows.flatMap((row) => [row.ownerId, row.updatedBy, row.deletedBy]),
     ),
     pinnedOf(db, ctx.userId, ids),
+    starredOf(db, ctx.userId, ids),
     sharesOf(db, ids, now),
     folderStats(db, folderIds, { deleted: options.trashed }),
     agentsAt(db, ctx.userId, ids),
@@ -180,6 +182,7 @@ export async function toNodeDtos(
       updatedBy: authorIn(authors, row.updatedBy ?? row.ownerId),
       owner: authorIn(authors, row.ownerId),
       pinned: pinned.has(row.id),
+      starred: starred.has(row.id),
       shared: { people: shared?.people ?? 0, link: shared?.link ?? false },
       ...(agents.has(row.id) ? { agents: agents.get(row.id) } : {}),
       deleted: row.deletedAt
@@ -203,6 +206,14 @@ async function pinnedOf(db: Executor, userId: string, ids: string[]): Promise<Se
     .select({ nodeId: cloudPins.nodeId })
     .from(cloudPins)
     .where(and(eq(cloudPins.userId, userId), inArray(cloudPins.nodeId, ids)));
+  return new Set(rows.map((row) => row.nodeId));
+}
+
+async function starredOf(db: Executor, userId: string, ids: string[]): Promise<Set<string>> {
+  const rows = await db
+    .select({ nodeId: cloudStars.nodeId })
+    .from(cloudStars)
+    .where(and(eq(cloudStars.userId, userId), inArray(cloudStars.nodeId, ids)));
   return new Set(rows.map((row) => row.nodeId));
 }
 
@@ -372,7 +383,9 @@ export async function listNodes(
     access: 'view' as CloudAccess,
   };
   if (query.scope === 'trash') return { ...across, nodes: await listTrash(deps, ctx) };
-  if (query.scope === 'recent') return { ...across, nodes: await listRecent(deps, ctx) };
+  if (query.scope === 'recent')
+    return { ...across, nodes: await listRecent(deps, ctx, query.area) };
+  if (query.scope === 'starred') return { ...across, nodes: await listStarred(deps, ctx) };
   if (query.scope === 'all') return { ...across, nodes: await listAll(deps, ctx) };
   if (query.scope === 'shared') return { ...across, nodes: await listSharedWithMe(deps, ctx) };
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
@@ -514,9 +527,16 @@ function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } = {}) {
 
 /**
  * „Zuletzt“: what the caller opened, and what changed where they work – the newest of both
- * first. Files only; folders are places, not work.
+ * first. Files only; folders are places, not work. With `area` (an area's id, or `own`) only what
+ * lies there: the newest of that place, not what is left of the newest of all.
  */
-async function listRecent(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
+async function listRecent(deps: CloudDeps, ctx: CloudCtx, area?: string): Promise<CloudNode[]> {
+  const inPlace =
+    area === undefined
+      ? undefined
+      : area === 'own'
+        ? and(isNull(cloudNodes.areaId), eq(cloudNodes.ownerId, ctx.userId))
+        : eq(cloudNodes.areaId, area);
   const [opened, changed] = await Promise.all([
     deps.db
       .select({ node: cloudNodes, at: cloudRecents.at })
@@ -529,6 +549,7 @@ async function listRecent(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> 
           eq(cloudNodes.kind, 'file'),
           live,
           asFile,
+          inPlace,
         ),
       )
       .orderBy(desc(cloudRecents.at))
@@ -536,7 +557,7 @@ async function listRecent(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> 
     deps.db
       .select()
       .from(cloudNodes)
-      .where(and(reachable(ctx), eq(cloudNodes.kind, 'file')))
+      .where(and(reachable(ctx), eq(cloudNodes.kind, 'file'), inPlace))
       .orderBy(desc(cloudNodes.updatedAt))
       .limit(RECENT_LIMIT),
   ]);
@@ -563,6 +584,33 @@ async function listRecent(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> 
     ...node,
     recentAt: new Date(at.get(node.id) ?? Date.parse(node.updatedAt)).toISOString(),
   }));
+}
+
+/** „Favoriten“: what the caller marked and still sees, the last marked first. */
+async function listStarred(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
+  const rows = await deps.db
+    .select({ node: cloudNodes })
+    .from(cloudStars)
+    .innerJoin(cloudNodes, eq(cloudNodes.id, cloudStars.nodeId))
+    .where(
+      and(
+        eq(cloudStars.userId, ctx.userId),
+        eq(cloudNodes.workspaceId, ctx.workspaceId),
+        live,
+        asFile,
+      ),
+    )
+    .orderBy(desc(cloudStars.createdAt));
+  const seen = await withAccess(
+    deps,
+    ctx,
+    rows.map((row) => row.node),
+  );
+  healThumbnails(deps, seen.rows);
+  return toNodeDtos(deps, ctx, seen.rows, {
+    access: (row) => seen.access.get(row.id) ?? 'view',
+    location: true,
+  });
 }
 
 /**
@@ -755,6 +803,29 @@ export async function setPin(
     await deps.db
       .delete(cloudPins)
       .where(and(eq(cloudPins.userId, userId), eq(cloudPins.nodeId, nodeId)));
+  }
+  return nodeDto(deps, ctx, node, access);
+}
+
+/** „Zu Favoriten“ / „Aus Favoriten entfernen“: a file or folder, each person's own. */
+export async function setStar(
+  deps: CloudDeps,
+  userId: string,
+  nodeId: string,
+  starred: boolean,
+): Promise<CloudNode> {
+  const { node, ctx, access } = await loadNode(deps, userId, nodeId);
+  if (!isFileRow(node))
+    throw badRequest('Zu den Favoriten lassen sich nur Dateien und Ordner legen.');
+  if (starred) {
+    await deps.db
+      .insert(cloudStars)
+      .values({ userId, nodeId, createdAt: deps.clock.now() })
+      .onConflictDoNothing();
+  } else {
+    await deps.db
+      .delete(cloudStars)
+      .where(and(eq(cloudStars.userId, userId), eq(cloudStars.nodeId, nodeId)));
   }
   return nodeDto(deps, ctx, node, access);
 }

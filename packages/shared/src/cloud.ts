@@ -364,6 +364,8 @@ export const cloudNodeSchema = z.object({
   owner: authorSchema,
   /** A folder the caller pinned to the side bar („Anpinnen“). */
   pinned: z.boolean(),
+  /** Among the caller's „Favoriten“. */
+  starred: z.boolean().optional(),
   /** Shared beyond where it lies: with how many people, and by link. */
   shared: z.object({ people: z.number().int(), link: z.boolean() }),
   /**
@@ -383,13 +385,22 @@ export const cloudNodeSchema = z.object({
 export type CloudNode = z.infer<typeof cloudNodeSchema>;
 
 /** Which list: a folder (or an area's or one's own top), or one across folders. */
-export const CLOUD_SCOPES = ['folder', 'all', 'recent', 'shared', 'sharedByMe', 'trash'] as const;
+export const CLOUD_SCOPES = [
+  'folder',
+  'all',
+  'recent',
+  'starred',
+  'shared',
+  'sharedByMe',
+  'trash',
+] as const;
 export const cloudScopeSchema = z.enum(CLOUD_SCOPES);
 export type CloudScope = z.infer<typeof cloudScopeSchema>;
 
 /**
  * `GET /workspaces/:id/cloud/nodes`: `scope=folder` with `folder=<id>`, `area=<id>` (its top) or
- * neither (one's own files' top); the other scopes take nothing more.
+ * neither (one's own files' top); `scope=recent` with `area=<id>` or `area=own` only what lies
+ * there; the other scopes take nothing more.
  */
 export const cloudListQuerySchema = z.object({
   scope: cloudScopeSchema.default('folder'),
@@ -446,6 +457,9 @@ export const cloudBatchResultSchema = z.object({
 export type CloudBatchResult = z.infer<typeof cloudBatchResultSchema>;
 
 export const cloudPinInputSchema = z.object({ pinned: z.boolean() });
+
+/** `PUT /cloud/nodes/:id/star`: into the caller's „Favoriten“, or out of them. */
+export const cloudStarInputSchema = z.object({ starred: z.boolean() });
 
 /** A pinned folder, as the side bar shows it. */
 export const cloudPinSchema = z.object({

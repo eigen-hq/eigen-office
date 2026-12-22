@@ -1808,10 +1808,7 @@ export const cloudVersions = pgTable(
 );
 export type CloudVersionRow = typeof cloudVersions.$inferSelect;
 
-/**
- * „Mit Stern“: each person's own. Out of the app for now – nothing reads or writes it; the table
- * stays so the stars set so far are there when it comes back.
- */
+/** „Favoriten“: the files and folders each person marked, their own. */
 export const cloudStars = pgTable(
   'cloud_stars',
   {
