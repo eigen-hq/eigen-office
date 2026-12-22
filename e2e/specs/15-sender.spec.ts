@@ -203,7 +203,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   const team = page.getByRole('complementary', { name: 'Team' });
   await team
     .getByRole('grid', { name: 'Team' })
-    .getByRole('row', { name: /\(du\)|Dev/ })
+    .getByRole('row')
+    .filter({ hasText: '(du)' })
     .click();
   await expect(page).toHaveURL(/\/nachrichten\/chat\/[^/]+$/);
   await expect(bar.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
