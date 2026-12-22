@@ -13,6 +13,7 @@ import {
   type CloudArea,
   type CloudPerson,
   type Todo,
+  type TodoProject,
   type TodoChange,
   type TodoPriority,
   type TodoStatus,
@@ -23,6 +24,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -39,6 +41,7 @@ import {
   useCloudPeople,
   useCreateMilestone,
   useCreateProject,
+  useUpdateProject,
   useMe,
   useMilestones,
   useProjects,
@@ -1303,6 +1306,19 @@ function BlockedByPicker({
   );
 }
 
+/**
+ * The focus in a field as it appears, its text picked. In an effect, not `autoFocus`: picked in a
+ * menu, the page is still inert as the field comes, and the focus would be lost.
+ */
+function useFocusedField() {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  return ref;
+}
+
 /** „Neues Projekt“ typed where it stands: made on Enter and opened, Esc or leaving drops it. */
 export function NewProjectField({
   areaId,
@@ -1318,13 +1334,14 @@ export function NewProjectField({
   const ui = useCloud();
   const create = useCreateProject(ui.workspace.id);
   const [name, setName] = useState('');
+  const ref = useFocusedField();
   const stop = () => {
     onDone();
     setName('');
   };
   return (
     <Input
-      autoFocus
+      ref={ref}
       value={name}
       maxLength={MAX_PROJECT_NAME}
       placeholder="Neues Projekt …"
@@ -1345,6 +1362,55 @@ export function NewProjectField({
           (made) => onMade(made.id),
           (error: Error) => ui.notify(error.message, 'danger'),
         );
+      }}
+      className={className}
+    />
+  );
+}
+
+/** A project's name typed where it stands: kept on Enter or leaving, Esc drops it. */
+export function ProjectNameField({
+  project,
+  onDone,
+  className,
+}: {
+  project: TodoProject;
+  onDone: () => void;
+  className?: string;
+}) {
+  const ui = useCloud();
+  const rename = useUpdateProject(ui.workspace.id);
+  const [name, setName] = useState(project.name);
+  const ref = useFocusedField();
+  // Done once: the blur as the field goes keeps nothing more.
+  const done = useRef(false);
+  const stop = (keep: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    onDone();
+    const text = name.trim();
+    if (!keep || !text || text === project.name) return;
+    rename.mutate(
+      { id: project.id, change: { name: text } },
+      { onError: (error) => ui.notify(error.message, 'danger') },
+    );
+  };
+  return (
+    <Input
+      ref={ref}
+      value={name}
+      maxLength={MAX_PROJECT_NAME}
+      aria-label="Name des Projekts"
+      onChange={(event) => setName(event.target.value)}
+      onBlur={() => stop(true)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          stop(false);
+        }
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        stop(true);
       }}
       className={className}
     />

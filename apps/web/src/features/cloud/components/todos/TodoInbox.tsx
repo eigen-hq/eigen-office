@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   isOpenTodo,
@@ -7,6 +7,7 @@ import {
   type CloudArea,
   type Todo,
   type TodoChange,
+  type TodoProject,
   type TodoStatus,
 } from '@slider/shared';
 import {
@@ -18,9 +19,11 @@ import {
   ListChecksIcon,
   ListPlusIcon,
   MagnifyingGlassIcon,
+  PencilSimpleIcon,
   PlusIcon,
   RobotIcon,
   TicketIcon,
+  TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
@@ -32,6 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
@@ -46,7 +50,15 @@ import { Toggle } from '@/components/ui/toggle';
 import { Item, ItemFooter, ItemHeader, ItemTitle } from '@/components/ui/item';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
-import { useCloudPeople, useCreateTodo, useProjects, useTodos, useUpdateTodo } from '@/lib/api';
+import {
+  useCloudPeople,
+  useCreateTodo,
+  useDeleteProject,
+  useProjects,
+  useTodos,
+  useUpdateTodo,
+} from '@/lib/api';
+import { askAt } from '@/lib/asked-at';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -74,6 +86,7 @@ import {
   NewTodoRow,
   PickerLook,
   PlacePicker,
+  ProjectNameField,
   ProjectPicker,
   StatusPicker,
   todosSaying,
@@ -262,7 +275,8 @@ function usePlaced(area: CloudArea | null) {
 
 /**
  * The title (the user, 2026-12-21): only the place open – a click lists the others –, beside it
- * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands).
+ * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands),
+ * at the foot „Umbenennen“ and „Löschen“ for the one open (2026-12-22).
  * On an area's own page (`area`) the place is its name alone, only the project is picked (the
  * user, 2026-12-22).
  */
@@ -287,7 +301,10 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
   const picked = project?.id ?? '';
-  const [naming, setNaming] = useState(false);
+  const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
+  const remove = useDeleteProject(ui.workspace.id);
+  const [deleting, setDeleting] = useState<TodoProject | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   // A new project needs its place: not on „Alle“.
   const canMake =
     !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
@@ -304,16 +321,24 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
         <PlaceTitle tabs={tabs} current={current} />
       )}
       {(projectPlace || everywhere) &&
-        (naming ? (
+        (naming === 'rename' && project ? (
+          <ProjectNameField
+            key={project.id}
+            project={project}
+            onDone={() => setNaming(null)}
+            className="w-56 self-center"
+          />
+        ) : naming === 'new' ? (
           <NewProjectField
             areaId={placeIdOf(target)}
             onMade={setProject}
-            onDone={() => setNaming(false)}
+            onDone={() => setNaming(null)}
             className="w-56 self-center"
           />
         ) : (
           <DropdownMenuTrigger>
             <ButtonPrimitive
+              ref={trigger}
               aria-label={`Projekt: ${projectName}`}
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
@@ -332,7 +357,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                     <DropdownMenuItem
                       id={NEW}
                       textValue="Neues Projekt"
-                      onAction={() => setNaming(true)}
+                      onAction={() => setNaming('new')}
                     >
                       <span>Neues Projekt</span>
                       <PlusIcon className="ml-auto" />
@@ -363,9 +388,55 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
+              {project?.canEdit && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup aria-label={`Aktionen für „${project.name}“`}>
+                    <DropdownMenuItem
+                      id=":umbenennen"
+                      textValue="Umbenennen"
+                      onAction={() => setNaming('rename')}
+                    >
+                      <PencilSimpleIcon />
+                      <span>Umbenennen</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      id=":loeschen"
+                      textValue="Löschen"
+                      variant="destructive"
+                      onAction={() => {
+                        // As `ActionMenu`: asked where the item was, the focus back on the title.
+                        const item = document.activeElement?.closest('[role^="menuitem"]');
+                        if (item) askAt(item);
+                        trigger.current?.focus();
+                        setDeleting(project);
+                      }}
+                    >
+                      <TrashIcon />
+                      <span>Löschen</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              )}
             </DropdownMenu>
           </DropdownMenuTrigger>
         ))}
+      {deleting && (
+        <ConfirmDialog
+          onClose={() => setDeleting(null)}
+          title={`„${deleting.name}“ löschen?`}
+          description={`Seine Aufgaben und Meilensteine bleiben ${deleting.areaId ? 'im Bereich' : 'bei dir'}, ohne Projekt.`}
+          confirmLabel="Löschen"
+          confirmIcon={TrashIcon}
+          onConfirm={() => {
+            setDeleting(null);
+            setProject(null);
+            remove.mutate(deleting.id, {
+              onError: (error) => ui.notify(error.message, 'danger'),
+            });
+          }}
+        />
+      )}
     </span>
   );
 }
