@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { PRODUCT_NAME } from '@slider/shared';
 import {
   CaretDownIcon,
   CheckCircleIcon,
@@ -10,14 +9,13 @@ import {
   PlusSquareIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
-import { APP_NAMES } from '@/lib/apps';
 import { openInstallPrompt, useInstallState, type Phone } from '@/lib/install';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 
-/** The name under the icon on the home screen (`cloud.webmanifest`). */
-const ICON_NAME = APP_NAMES.cloud;
+/** The installed app's name, under its icon on the home screen (`cloud.webmanifest`). */
+const APP_NAME = 'Eigen';
 
 /**
  * The way to install the web app on this phone: Chrome's own dialog where it offers one, else the
@@ -31,14 +29,14 @@ export function InstallPage({ phone }: { phone: Phone }) {
       {state === 'installed' ? (
         <CenteredCard
           icon={<CheckCircleIcon />}
-          title={`${PRODUCT_NAME} ist installiert`}
-          message={`Öffne „${ICON_NAME}“ auf deinem ${homeScreen}.`}
+          title={`${APP_NAME} ist installiert`}
+          message={`Öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
         />
       ) : (
         <CenteredCard
           icon={<DeviceMobileIcon />}
-          title={`${PRODUCT_NAME} installieren`}
-          message={`Auf dem Handy öffnest du ${PRODUCT_NAME} als App von deinem ${homeScreen}.`}
+          title={`${APP_NAME} installieren`}
+          message={`Auf dem Handy öffnest du ${APP_NAME} als App von deinem ${homeScreen}.`}
         >
           {state === 'asked' ? (
             <Button size="lg" className="w-full" onPress={() => void openInstallPrompt()}>
@@ -60,11 +58,11 @@ export function InstallPage({ phone }: { phone: Phone }) {
                   <Step icon={<PlusSquareIcon />}>„Zum Startbildschirm“ wählen</Step>
                 </>
               )}
-              <Step icon={<SquaresFourIcon />}>„{ICON_NAME}“ dort öffnen</Step>
+              <Step icon={<SquaresFourIcon />}>„{APP_NAME}“ dort öffnen</Step>
             </ItemGroup>
           )}
           <p className="text-sm text-muted-foreground">
-            Schon installiert? Dann öffne „{ICON_NAME}“ auf deinem {homeScreen}.
+            Schon installiert? Dann öffne „{APP_NAME}“ auf deinem {homeScreen}.
           </p>
         </CenteredCard>
       )}

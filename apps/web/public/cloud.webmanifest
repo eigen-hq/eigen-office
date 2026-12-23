@@ -1,7 +1,7 @@
 {
   "id": "/cloud",
-  "name": "Workspace",
-  "short_name": "Workspace",
+  "name": "Eigen",
+  "short_name": "Eigen",
   "description": "Workspace. Dateien und Nachrichten deines Teams.",
   "lang": "de",
   "start_url": "/cloud",
