@@ -1,18 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { rememberApp, useCurrentApp, usePageApp } from '@/lib/apps';
-import { AppLogo as AppWordMark, AppSwitcher, DateButton, SuiteLogo } from '@/features/cloud';
+import { AppLogo as AppWordMark, AppSwitcher, SuiteLogo } from '@/features/cloud';
 import {
   AccountMenu,
   OnlineMembers,
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn } from '@/lib/utils';
 import { Logo } from '@/components/logo';
 import { ToolbarSeparator } from '@/components/ui/toolbar';
-import { headerCenterRef } from './HeaderCenter';
 import { PreferencesPanel } from './PreferencesPanel';
 import { useSettingsPanel } from '@/lib/settings-panel';
 
@@ -105,53 +103,20 @@ export function AppLogo({
 }
 
 /**
- * Top bar of the member area (G1, A1, A3): logo, workspace switcher and who else of it is online
- * left, page actions right, account menu behind them.
+ * Top bar where a page has no side bar and no bar at the lower edge (a blocked workspace's; Cloud and
+ * Sender have none, `useHeadInBar`): logo, workspace switcher and who else of it is online left, page
+ * actions right, account menu behind them.
  */
 export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderProps) {
-  const location = useLocation();
-  const app = useCurrentApp();
-  const workspace = useActiveWorkspace();
   const preferences = useSettingsPanel('preferences');
-  // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
-  const inSender = app === 'sender' && !!workspace;
-  // ✨ where the files are (`CloudLayout` holds the chat) – Sender's pages are Cloud's.
-  const inCloud =
-    app === 'cloud' && !!workspace && location.pathname.startsWith(routes.cloud(workspace.id));
-  // The search stands in the window's middle: both sides as wide as the wider one's content.
-  const headerRef = useRef<HTMLElement>(null);
-  const startRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const header = headerRef.current;
-    const start = startRef.current;
-    const end = endRef.current;
-    if (!header || !start || !end) return;
-    const measure = () => {
-      const side = Math.max(start.getBoundingClientRect().width, end.getBoundingClientRect().width);
-      header.style.setProperty('--header-side', `${Math.ceil(side)}px`);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(start);
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, []);
   return (
     <header
-      ref={headerRef}
       data-app-header
-      className={cn(
-        // 60px: 12px above and below its 36px controls (`h-9`), as 16px at its sides.
-        // Over what stands close under it (Cloud's path) only while one of its menus or the
-        // search's hits are open. The sides are as wide as the wider one (`--header-side`): the
-        // middle stays in the middle. A side panel
-        // in Cloud takes the whole height: the header steps aside for it (`w-panel`), so 16 stay as at
-        // the window's edge.
-        'relative z-10 grid h-[60px] has-[[aria-expanded=true]]:z-30 shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 sm:gap-6 beside-panel:pr-[calc(var(--spacing-panel)*(1-var(--panel-away,0))+1rem)]',
-      )}
+      // 60px: 12px above and below its 36px controls (`h-9`), as 16px at its sides. It steps aside for a
+      // side panel (`w-panel`), which takes the whole height: 16 stay as at the window's edge.
+      className="relative z-10 flex h-[60px] shrink-0 items-center justify-between gap-3 px-4 has-[[aria-expanded=true]]:z-30 sm:gap-6 beside-panel:pr-[calc(var(--spacing-panel)*(1-var(--panel-away,0))+1rem)]"
     >
-      <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {/* The mark stands on the axis of Cloud's and Sender's side bar icons (16px in, the
           header's padding as the bar's and its row's), open or folded: the logo never moves
           between the apps. */}
@@ -165,13 +130,8 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         <OnlineMembers />
         {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}
       </div>
-      {/* The page's search (Cloud, Sender – `HeaderCenter`), centred whatever the sides take. */}
-      <div ref={headerCenterRef} className="flex min-w-0 justify-center" />
-      <div ref={endRef} className="flex items-center justify-end gap-3 justify-self-end">
+      <div className="flex items-center justify-end gap-3">
         {actions}
-        {/* Today, and from it the calendar – where one's to-dos are (Cloud, Sender). */}
-        {/* The phone beside the computer: offered here, on a phone, every app. */}
-        {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
         <AccountMenu />
         {/* Its button is in the account's panel: no room for one here. */}
         <PreferencesPanel {...preferences.panel} />

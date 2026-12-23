@@ -60,7 +60,7 @@ export function ColumnFrame({
       style={{ width }}
       className={cn(
         'flex shrink-0 flex-col gap-1 pb-2',
-        floating ? 'h-full' : 'h-[calc(100dvh-var(--app-header)-8px)]',
+        floating ? 'h-full' : 'h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)]',
       )}
     >
       {search && (

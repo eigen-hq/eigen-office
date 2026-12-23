@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { useSender, type ChannelPlace } from '../hooks/useSender';
 import { newKinds, type NewKind, type PickedKind } from '../lib/new';
 import { PAGE_HEADER, PAGE_TITLE } from '../lib/title';
-import { MenuButton } from './MenuButton';
 import { NewAgent } from './NewAgent';
 import { PeoplePicker } from './PeoplePicker';
 import { Button } from '@/components/ui/button';
@@ -154,7 +153,6 @@ export function NewConversation({ kind }: { kind: NewKind }) {
       }}
     >
       <header className={PAGE_HEADER}>
-        <MenuButton />
         <h1 className={cn(PAGE_TITLE, 'mr-3 shrink-0')}>Neu</h1>
         <SegmentedControl
           label="Was neu"

@@ -76,7 +76,6 @@ import {
 } from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
-import { MenuButton } from '../MenuButton';
 import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
@@ -1185,7 +1184,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   if (query.isError && !thread) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <MenuButton />
         <div className="m-auto">
           <Empty>
             <EmptyHeader>
@@ -1815,7 +1813,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     >
       {/* Its buttons clear of a side panel, as a page's head. */}
       <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className)}>
-        <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
         {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">

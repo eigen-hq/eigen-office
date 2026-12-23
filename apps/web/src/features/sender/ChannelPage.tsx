@@ -61,7 +61,6 @@ import { ChatFiles } from './components/ChatFiles';
 import { ProfileButton } from './components/ProfilePanel';
 import { ChatTitle, useChatView } from './components/ChatTitle';
 import { TypingLine } from './components/TypingLine';
-import { MenuButton } from './components/MenuButton';
 import { useMuteAction } from './hooks/useMuteAction';
 import { useUnreadAction } from './hooks/useUnreadAction';
 import { useSender } from './hooks/useSender';
@@ -360,7 +359,6 @@ export function Conversation({
   if (query.isError && !query.data) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <MenuButton />
         <div className="m-auto">
           <Empty>
             <EmptyHeader>
@@ -530,7 +528,6 @@ export function Conversation({
       {/* Under a title of its own (an area's chat): in that page's head. */}
       <InHead>
         <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
-          <MenuButton />
           {!compact && <ChatMark channel={channel} />}
           <div className="flex min-w-0 flex-1 flex-col">
             {compact && renaming !== 'name' ? null : renaming === 'name' ? (

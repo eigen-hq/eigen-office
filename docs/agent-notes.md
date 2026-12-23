@@ -917,7 +917,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Looking at the app from an agent: the desktop app's window stops `requestAnimationFrame` when
   hidden (the selection box then never draws). A headless Chrome with the session cookie copied
   over CDP sees the app.
-- Cloud lives under `/w/:id/dateien…` below `WorkspaceLayout` and `AppHeader` (the header's chevron switches – at an app's start the whole logo does; in Cloud the logo is Cloud's).
+- Cloud lives under `/w/:id/dateien…` below `WorkspaceLayout`, without a header: wide its things stand in the side bar, on a phone in the bar at the lower edge (`PlacesBar`). `AppHeader` is a blocked workspace's alone.
   Figma: file „Workspace“ (`30AIOgC5Q3JZo8pEBYQLra`), rebuilt from the app 2026-12-22 (pages as in Sender's
   file, see there; the old „Prototyp“ C01–C21 is only in its version history). Built of that: Zuletzt,
   Bereich, Details, Teilen, Suche, App-Wechsler, Aktivität, Geteilt, Gelöscht, Speicher,
@@ -1148,7 +1148,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
   a full window button (Esc leaves).
 - `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
-  file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel. The account,
+  file details and, on a phone, its places (`PlacesBar`) are that panel. The account,
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
   the page beside them stays in use): open is the button's own state, not the address – one takes the
   place of a panel in the address (`SIDE_PANEL_PARAMS`, a new one goes in there) and gives way to the next;
@@ -1260,8 +1260,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   till the swipe is over – a trackpad runs on for up to a second: counted from arriving out, the time was
   up before one could swipe back – and `oneFaster(ms)` more (150 ms at the default 300). Till then any
   swipe sideways, wherever the pointer is, brings it back; only then `onClose`, which every `SidePanel` needs. A swipe begun over the panel is the panel's to its end, the trackpad's
-  running on too – else the page or `CalendarStrip` under it moves. Not on phones (the sheet from below).
-  Let go, it moves as Apple's sheets: where the kick would run on to decides out or in, a critically damped
+  running on too – else the page or `CalendarStrip` under it moves.
+- The phone's sheet follows the finger down by the same `usePanelSwipe` (the user, 2026-12-23): from its
+  handle (`ui/drawer-handle.tsx`, in the caret's and a `MenuPanel` title's place; a press closes), or
+  from anywhere once what is under the finger is scrolled to its top. The button the swipe began on moves along
+  under the finger, so React Aria would press it: the swipe sends it a `pointercancel`. Not shadcn's
+  Drawer (Vaul): a modal dialog of its own beside `SidePanel`. Tried in the simulator with `touch_path`.
+- Let go, sideways or down, a panel moves as Apple's sheets: where the kick would run on to decides out or in, a critically damped
   spring (Motion's) takes over at the swipe's speed. A trackpad does not say when the fingers lift: `runsOn`
   tells it by the smoothed speed fading – by single steps it fails, Chrome bundles them unevenly. Waiting for
   the wheel to go quiet instead looked like a stop and a start anew.
@@ -1315,12 +1320,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Cloud's pages do not scroll the window: `CloudPage` is as high as the window leaves, header
   and tabs stay, the content scrolls in its own box (the selection box's `scroller`). `fill`
   (the start page) gives the content that height, so its list and „Aktivität“ scroll each in
-  itself from `2xl` on. Below lg nothing floats: „Orte
-  zeigen“ is Sender's `MenuButton` at the start of the page's head (`SenderMenuContext` from
-  `CloudLayout`, label `Orte zeigen`; `CloudPage` sets it `null` for what it shows inside, so an
-  area's chat or a mail beside the list brings no second one). An agent's page
+  itself from `2xl` on. An agent's page
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
+- A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
+  2026-12-23): Bereiche, Team, Mail, Agenten, Profil. A press on the one that is open brings the sheet with
+  the search and all other places (`CloudSidebar without`), the page's path leads to its start;
+  „Profil“ is the account's sheet, from it the settings and the workspace's. While it is there
+  `--app-foot` (index.css) is its height: whatever is as high as the window, or stands at its foot,
+  leaves it (`100dvh - --app-header - --app-foot`). It goes while the keyboard is on the screen
+  (`useScreenKeyboard`). Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
+  with it `#root` keeps the sides clear of the camera when turned.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
   „Details“ panel beside the list (facts, activity, versions). An area's colour is an accent or
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.
@@ -1329,7 +1339,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
   (`appTitle`). One web app (the user's call 2026-11-29: the office is one
   hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
-  manifest stays Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`,
+  manifest stays Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`, called „Eigen“ – the user,
+  2026-12-23; who has it on the home screen keeps the old name till adding it anew,
   a shortcut to `/sender`), so installing from any page installs
   Cloud, and the installed window moves between the apps like a tab (`desktopApp` `null`). The
   per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud and
@@ -2088,7 +2099,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   in it – and „Direkt“, one list of people, groups and agents, the latest first. „Neu“ has one
   form for it (`NewDirect`: one person opens the direct conversation, more make a group;
   `?neu=gruppe` still opens it). Forms open in the page (`NewConversation`), not in a dialog. On narrow screens
-  the side bar toggles from the page header (`SenderMenuContext` → `MenuButton`). Tokens: unread
+  the side bar toggled from the page header. Tokens: unread
   pill and „Neu“ line `bg-logo`/`text-logo`, day lines `bg-hairline-strong`. React compiler lint:
   no refs read in render – reset per conversation with the `shown !== id` state pattern
   (`Composer`, `ChannelPage`), caret moves after `setBody` in a `useLayoutEffect`.
@@ -2120,7 +2131,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
-- Search, not a form, starts a direct message (the user's call 2026-11-19). The search stands in
+- (The header and its search are gone since: ⇧⌘F, on a phone „Suchen“ in the places' sheet.) Search, not a form, starts a direct message (the user's call 2026-11-19). The search stood in
   the middle of the app's header (the user's call 2026-11-30; it was under „Neu“ in each side
   bar): `HeaderSearch` (`ConversationSearch.tsx`), portalled there by `CloudLayout` /
   `SenderLayout` through `HeaderCenter` (`shell/`; the header sits above their providers in
@@ -2730,9 +2741,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   the other's param. Rows (list, area tab, „Deine Aufgaben“ on „Zuletzt“) toggle it; Esc or ✕
   closes, Esc in a field keeps what was typed. It reads the to-do from the overview list.
 - Dates: `components/calendar/` – `days.ts` (local `YYYY-MM-DD`, noon dates, Monday weeks),
-  `MonthGrid` (the small month: due picker, the header's `DateButton`).
-  The header shows today in Cloud and Sender; the calendar has no side-bar row – a click on the
-  date opens it, the pointer resting there shows the small month (a mouse only, no button in it).
+  `MonthGrid` (the small month: due picker).
 - Calendars (`services/calendars.ts`, `/dateien/kalender`): an area's own calendar and one's
   private one are made lazily on the first list (partial unique indexes keep it to one each);
   sub-calendars carry their parent's area/owner, depth ≤ 3. All-day events are stored as UTC

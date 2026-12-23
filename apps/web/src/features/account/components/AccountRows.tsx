@@ -17,10 +17,13 @@ import { ProfilePicture } from './ProfilePicture';
 export function AccountRows({
   name,
   detail,
+  lead,
   children,
 }: {
   name: string;
   detail: string;
+  /** Under the picture: the ways to the other settings, where no button of theirs stands beside. */
+  lead?: ReactNode;
   /** Its last rows, the panel's own: signing out. */
   children?: ReactNode;
 }) {
@@ -30,6 +33,7 @@ export function AccountRows({
   return (
     <SettingPanel label="Konto durchsuchen">
       <ProfilePicture author={viewer.author} name={name} detail={detail} onNotify={showToast} />
+      {lead}
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />
       <SettingGroup id="anmeldung" title="Anmeldung">

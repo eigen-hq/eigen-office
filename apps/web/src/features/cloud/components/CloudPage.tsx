@@ -35,7 +35,6 @@ import { HeadRowProvider } from '@/lib/head-row';
 import { PathEndProvider } from '@/lib/path-end';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
-import { MenuButton, SenderMenuContext } from '@/features/sender';
 import { cn } from '@/lib/utils';
 import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
@@ -692,8 +691,6 @@ export function CloudPage({
       <div className={cn('flex min-w-0 flex-col gap-1 max-sm:flex-1', searchInTabs && 'flex-1')}>
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
         <div className="flex min-h-8 min-w-0 items-center gap-3">
-          {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
-          <MenuButton />
           {/* As high as the title's words (28px), on its line. */}
           {lead}
           {/* Words stand right of the title, on its line; under
@@ -785,7 +782,7 @@ export function CloudPage({
     <PathEndProvider value={pathEnd}>
       <div
         // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
+        className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col gap-5"
         // An empty list's picture stands at the same height on every page (`Empty`).
         data-empty-frame=""
         style={selectionStyle(user.color)}
@@ -854,15 +851,11 @@ export function CloudPage({
             // would stand under its edge; its columns scroll in themselves.
             className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-80' : 'min-h-full')}
           >
-            {/* The head has the menu's button: a conversation shown in the page (an area's chat,
-                a mail beside the list) brings none of its own. */}
-            <SenderMenuContext.Provider value={null}>
-              <PagePicks value={{ register: setListPicks, selection: items }}>
-                <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                  {children(items)}
-                </HeadRowProvider>
-              </PagePicks>
-            </SenderMenuContext.Provider>
+            <PagePicks value={{ register: setListPicks, selection: items }}>
+              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                {children(items)}
+              </HeadRowProvider>
+            </PagePicks>
             {selection.box}
             {/* Beside a side panel the page scrolls sideways, out from under it. */}
             <div aria-hidden {...room} />

@@ -38,7 +38,6 @@ import { addressesIn, MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
 import { takeHandedFiles } from '../../lib/mail-handoff';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
-import { MenuButton } from '../MenuButton';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
 import { SignatureChoice } from './SignatureChoice';
@@ -411,7 +410,6 @@ export function MailCompose() {
 
   const header = (
     <header className={PAGE_HEADER}>
-      <MenuButton />
       {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
       <span className={rowMarkClass}>
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />

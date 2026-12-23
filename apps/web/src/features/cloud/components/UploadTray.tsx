@@ -62,7 +62,7 @@ export function UploadTray({
       size="sm"
       role="region"
       aria-label="Uploads"
-      className="fixed right-6 bottom-6 z-50 w-[min(360px,calc(100vw-32px))]"
+      className="fixed right-6 bottom-[calc(1.5rem+var(--app-foot))] z-50 w-[min(360px,calc(100vw-32px))]"
     >
       <CardHeader>
         <CardTitle className="min-w-0 truncate" aria-live="polite">

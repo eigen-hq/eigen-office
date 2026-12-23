@@ -18,6 +18,15 @@
   --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
 }
 
+/* A phone's bar at the lower edge (`BottomNav`): its height while it is there, over the phone's own
+   home bar – what a page's height leaves for it and what floats at the bottom stands above. */
+:root {
+  --app-foot: 0px;
+}
+:root:has([data-slot='bottom-nav']) {
+  --app-foot: calc(3.5rem + env(safe-area-inset-bottom));
+}
+
 /* In a page's head (`CloudPage`, `PAGE_HEADER`) and a side panel's: there shadcn's ghost button and
    toggle react as the tabs beside them – no ground, only their ink from 60% to full (the user,
    2026-12-22). */
@@ -102,6 +111,8 @@
   }
   #root {
     overflow-x: clip;
+    /* An iPhone held across: clear of its camera (`viewport-fit=cover`, index.html). */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   /* shadcn's documented snippet (Tailwind v4 leaves buttons on the arrow): the hand on what is

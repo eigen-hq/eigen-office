@@ -11,7 +11,6 @@ export { agentFiles, ChatFiles } from './components/ChatFiles';
 export { chatViewPath, ChatViews, useChatView } from './components/ChatTitle';
 export { DraftList } from './components/DraftList';
 export { DRAFT_KINDS, draftsOf, type DraftKind } from './lib/draft-kinds';
-export { MenuButton, SenderMenuContext } from './components/MenuButton';
 export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
 export { NotifyPreferences } from './components/NotifyPreferences';

@@ -17,7 +17,8 @@ export function Component() {
   const { workspaceId = '' } = useParams();
   const { workspaces } = useAccount();
   const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
-  // Cloud and Sender, wide: no header – its things stand in their side bar (`SideBarHead`).
+  // Cloud and Sender: no header – its things stand in their side bar (`SideBarHead`), on a phone in
+  // the bar at the lower edge (`PlacesBar`).
   const headInBar = useHeadInBar();
 
   useEffect(() => {

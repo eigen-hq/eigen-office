@@ -25,7 +25,11 @@ export function App() {
         {/* Every toast of every page shows here – above an open dialog too: React Aria's modals
             leave a top layer pressable and readable. */}
         <div data-react-aria-top-layer="">
-          <Toaster />
+          {/* Over a phone's bar at the lower edge (`--app-foot`). */}
+          <Toaster
+            offset={{ bottom: 'calc(24px + var(--app-foot))' }}
+            mobileOffset={{ bottom: 'calc(16px + var(--app-foot))' }}
+          />
         </div>
       </QueryClientProvider>
     </I18nProvider>

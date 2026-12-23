@@ -1,14 +1,9 @@
 import { TodayIcon } from '@/components/today-icon';
 import { use, useEffect, useState, type DragEvent, type HTMLAttributes } from 'react';
 import { SideBarApps } from './AppSwitcher';
-import { parsePath, useLocation, useSearchParams, type NavigateOptions } from 'react-router';
-import {
-  ALL_MAILBOXES,
-  type CloudNode,
-  type CloudPin,
-  type MailThreadSummary,
-} from '@slider/shared';
-import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useLocation, type NavigateOptions } from 'react-router';
+import { type CloudNode, type CloudPin, type MailThreadSummary } from '@slider/shared';
+import { usePinCloudNode } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
 import {
   useFrameWipe,
@@ -36,17 +31,12 @@ import {
   sideBarTurningRow,
 } from '@/shell/SideBar';
 import {
-  chatsOf,
-  isMailChat,
   mailGroupName,
   PinnedMark,
   ROW_MENU_CLASS,
   useRowMenu,
-  withMailChats,
-  isNewKind,
   Unread,
   useSenderOrNull,
-  useWorkspaceDrafts,
 } from '@/features/sender';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
@@ -56,25 +46,14 @@ import {
   TreeLink,
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { useLastArea, useLastChat } from '../hooks/useCommunity';
-import { lastPageState, useKeepLastPage, useLastPages, type LastPage } from '../hooks/useLastPages';
-import { useTeam } from '../hooks/useTeam';
-import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
+import { currentOf, usePlaces } from '../hooks/usePlaces';
+import { useKeepLastPage } from '../hooks/useLastPages';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
-import {
-  ChatSign,
-  chatName,
-  conversationOf,
-  withoutAgents,
-  useChatActions,
-  useChatPath,
-} from './ChatActions';
-import { isMine } from './todos/order';
+import { ChatSign, chatName, useChatActions, useChatPath } from './ChatActions';
 import { ActionContextMenu } from '@/components/action-menu';
 import {
   BooksIcon,
@@ -155,21 +134,6 @@ export function useFilesInto() {
 
 // Inside the row: the list it stands in scrolls and would cut a frame around it.
 const overClass = 'bg-accent text-foreground ring-1 ring-ring/50 ring-inset';
-
-/**
- * The row of the page one is on among `hrefs` (a tree's `selectedRoute`): the longest whose
- * address the page's starts with – as the router's links lit before.
- */
-function currentOf(hrefs: readonly string[], pathname: string) {
-  let current: string | null = null;
-  for (const href of hrefs)
-    if (
-      (pathname === href || pathname.startsWith(`${href}/`)) &&
-      (!current || href.length > current.length)
-    )
-      current = href;
-  return current;
-}
 
 /**
  * A row of the bar on the kit's tree: on the ink where one is, its icon alone when folded. While
@@ -459,6 +423,7 @@ export function CloudSidebar({
   folded = false,
   onFold,
   head = false,
+  without,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
@@ -470,6 +435,8 @@ export function CloudSidebar({
    * made on its own page, the search is ⇧⌘F.
    */
   head?: boolean;
+  /** Places that stand elsewhere, by their ids: a phone's bar at the lower edge (`PlacesBar`). */
+  without?: readonly string[];
 }) {
   const ui = useCloud();
   const sender = useSenderOrNull();
@@ -477,20 +444,9 @@ export function CloudSidebar({
   // and drafts – agents, to-dos, files and notes offered off; kept apart, „Anpassen“ each its own.
   const { pathname } = useLocation();
   const inSender = isSenderPath(pathname);
-  // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
-  const [params] = useSearchParams();
-  const away = isNewKind(params.get('neu'));
-  const threads = useMailThreads(ui.workspace.id).data;
-  // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
-  const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
-  // People and groups are „Team“'s, listed in its column (the user, 2026-12-21), agents
-  // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
-  const all = withoutAgents(withMailChats(chatsOf(sender?.home), threads));
-  const chats = all.filter(isMailChat);
-  const drafts = useWorkspaceDrafts();
-  // What is one's to do: one's own and an area's given to one – open.
-  const todos = useTodos(ui.workspace.id).data ?? [];
-  const myTodos = todos.filter((todo) => isMine(todo, ui.userId)).length;
+  const { placeShown, placeKept, way, chats, drafts, myTodos, inboxCount, team } = usePlaces();
+  // On a phone the bar at the lower edge keeps it (`PlacesBar`): it is always there.
+  useKeepLastPage(head ? placeKept : null);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
@@ -520,82 +476,7 @@ export function CloudSidebar({
   // starts from it.
   const [leaving, setLeaving] = useState(from);
   const app = useCurrentApp();
-  // One's own too („Mein Bereich“): opened from „Bereiche“, it lights it as any area.
-  const areas = withOwnArea(home) ?? [];
-  // The row of the page one is on in each tree. An area's agent or folder lies under its area
-  // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
-  const placeRoutes = [
-    routes.cloudAgents(workspace.id),
-    routes.cloudTodos(workspace.id),
-    routes.cloudFiles(workspace.id),
-    routes.cloudLibrary(workspace.id),
-    routes.cloudContacts(workspace.id),
-    routes.cloudNotes(workspace.id),
-    routes.cloudCalendar(workspace.id),
-    routes.cloudMail(workspace.id),
-    routes.cloudDrafts(workspace.id),
-    routes.cloudAreas(workspace.id),
-    routes.cloudTeam(workspace.id),
-  ];
-  // The row alone, without the tab it is open at (a note's `notizen?von=…`).
-  const barRow = ui.barRow?.split('?')[0] ?? null;
-  const placeRoute = barRow
-    ? placeRoutes.includes(barRow)
-      ? barRow
-      : null
-    : away
-      ? null
-      : currentOf(placeRoutes, pathname);
-  const areaRoutes = areas.map((area) => routes.cloudArea(workspace.id, area.id));
-  const areaRoute = barRow
-    ? areaRoutes.includes(barRow)
-      ? barRow
-      : null
-    : currentOf(areaRoutes, pathname);
   const chatPath = useChatPath();
-  // A chat with people opens beside „Team“'s column: that row stands for it.
-  const conversationRoute = barRow
-    ? null
-    : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
-  // Wide, „Bereiche“'s start is straight its first area, „Team“'s its latest chat, as their own
-  // pages pass on to it (`AreasPage`, `TeamPage`): by way of that page the area already open was taken down and made anew – its
-  // pictures flickered (the user, 2026-12-22).
-  const besideColumn = useMediaQuery(COMMUNITY_QUERY);
-  const firstArea = besideColumn ? listedAreas(home?.areas ?? [])[0] : undefined;
-  const areasHref = firstArea
-    ? routes.cloudArea(workspace.id, firstArea.id)
-    : routes.cloudAreas(workspace.id);
-  const team = useTeam();
-  const firstChat = besideColumn ? team.chats[0] : undefined;
-  const teamHref = firstChat ? chatPath(firstChat) : routes.cloudTeam(workspace.id);
-  // Neither areas nor chats are in the bar, „Bereiche“ and „Team“ alone (as Slack's): they stand for
-  // each of them.
-  const placeShown = areaRoute
-    ? routes.cloudAreas(workspace.id)
-    : conversationRoute
-      ? routes.cloudTeam(workspace.id)
-      : placeRoute;
-  // A place opens where one was last in it (the user, 2026-12-22): the chat, the mailbox, the
-  // folder … The one open now leads to its start – so does one whose last page is this one, though
-  // it lies nowhere (any more): a folder deleted meanwhile.
-  // Wide, their own addresses only pass on (`AreasPage`, `TeamPage`): not a page one was on.
-  const passing =
-    besideColumn &&
-    (pathname === routes.cloudAreas(workspace.id) || pathname === routes.cloudTeam(workspace.id));
-  useKeepLastPage(passing ? null : placeShown);
-  const lastPages = useLastPages();
-  // These two know whether the area or chat is still there, and where they start.
-  const lists: Record<string, { last: LastPage | null; start: string }> = {
-    [routes.cloudAreas(workspace.id)]: { last: useLastArea(), start: areasHref },
-    [routes.cloudTeam(workspace.id)]: { last: useLastChat(), start: teamHref },
-  };
-  const way = (to: string): { to: string; href: string; routerOptions?: NavigateOptions } => {
-    const list = lists[to];
-    const last = list ? list.last : lastPages[to];
-    return last && to !== placeShown && parsePath(last.to).pathname !== pathname
-      ? { to, href: last.to, routerOptions: { state: lastPageState(last) } }
-      : { to, href: list ? list.start : to };
-  };
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
@@ -838,7 +719,7 @@ export function CloudSidebar({
                         </NavRow>
                       ),
                     },
-                  ]}
+                  ].filter((place) => !without?.includes(place.id))}
                 />
                 {home && home.pins.length > 0 && (
                   <>

@@ -319,7 +319,7 @@ export function CallProvider({
             place,
           )}
         {(floats || (!place && ringingCards.length > 0)) && (
-          <div className="pointer-events-none fixed right-4 bottom-18 z-50 flex w-[min(320px,calc(100vw-32px))] flex-col gap-2">
+          <div className="pointer-events-none fixed right-4 bottom-[calc(4.5rem+var(--app-foot))] z-50 flex w-[min(320px,calc(100vw-32px))] flex-col gap-2">
             {!place && ringingCards}
             {floats && (
               <FloatingCall>

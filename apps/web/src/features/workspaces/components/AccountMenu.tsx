@@ -4,6 +4,8 @@ import { takeAccountNotice } from '@/lib/api-client';
 import { openSettings, useSettingsPanel } from '@/lib/settings-panel';
 import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
+import { useActiveWorkspace } from '../hooks/useWorkspace';
+import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { MenuPanel } from '@/components/menu-panel';
 import { SettingAction } from '@/components/settings';
@@ -20,8 +22,8 @@ const load = () =>
 /**
  * The account's panel behind one's picture: who is signed in and all of „Konto“ in it, as
  * „Einstellungen“ in theirs (the user, 2026-12-22), its last row signing out – the theme and the
- * notifications are the settings'. In the header (phones), where no settings button stands beside it,
- * also „Einstellungen“. No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
+ * notifications are the settings'. On a phone (`PlacesBar`) and in the header, where no settings button
+ * stands beside it, also the ways to „Einstellungen“ and „Workspace“ (the user, 2026-12-23). No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
  * lay (the user, 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
  * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
  * any left unsent would go with it, so it asks first.
@@ -91,6 +93,7 @@ export function AccountPanel({
   useEffect(() => {
     if (email && takeAccountNotice()) showToast(`Angemeldet als ${email}`);
   }, [email]);
+  const workspace = useActiveWorkspace();
   const user = me?.user;
   if (!user) return null;
   const trouble = desktop && cloudAccount ? syncTrouble(cloud.data?.sync ?? null) : null;
@@ -108,17 +111,30 @@ export function AccountPanel({
                   ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
                   : 'Nicht angemeldet'
             }
+            lead={
+              !row && (
+                // Each takes this one's place.
+                <div className="flex flex-col gap-1 empty:hidden">
+                  <SettingAction
+                    words="Einstellungen"
+                    end={<GearSixIcon />}
+                    onPress={() => openSettings('preferences')}
+                  >
+                    Einstellungen
+                  </SettingAction>
+                  {workspace && !desktop && (
+                    <SettingAction
+                      words="Workspace"
+                      end={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} />}
+                      onPress={() => openSettings('workspace')}
+                    >
+                      Workspace
+                    </SettingAction>
+                  )}
+                </div>
+              )
+            }
           >
-            {!row && (
-              // It takes this one's place.
-              <SettingAction
-                words="Einstellungen"
-                end={<GearSixIcon />}
-                onPress={() => openSettings('preferences')}
-              >
-                Einstellungen
-              </SettingAction>
-            )}
             {/* In the app signed out, „Anmelden“ is among the rows. */}
             {(!desktop || cloudAccount) && (
               <SettingAction

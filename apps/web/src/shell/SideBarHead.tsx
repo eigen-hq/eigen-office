@@ -13,7 +13,6 @@ import {
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
 import { GlideInBar } from '@/components/motion';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
@@ -30,18 +29,20 @@ import { GearSixIcon } from '@phosphor-icons/react';
  */
 
 /**
- * Where the side bar is a panel over the page and the header stays (`CloudLayout`): below md, as
+ * Where the places stand at the lower edge, no side bar beside the page (`PlacesBar`): below md, as
  * shadcn's sidebar (`useIsMobile`, 768px), on a touch screen – a computer keeps the bar beside
  * however narrow its window. The classes' `bar-over:` / `bar-beside:` (index.css).
  */
 export const NARROW_QUERY = '(max-width: 767px) and (pointer: coarse)';
 
-/** Whether the header's things stand in the side bar: Cloud or Sender, wide. */
+/**
+ * Whether the page has no header: Cloud and Sender – wide its things stand in the side bar, on a
+ * phone in the bar at the lower edge (`PlacesBar`; the user, 2026-12-23).
+ */
 export function useHeadInBar() {
   const location = useLocation();
   const workspace = useActiveWorkspace();
-  const narrow = useMediaQuery(NARROW_QUERY);
-  if (narrow || !workspace) return false;
+  if (!workspace) return false;
   return (
     location.pathname.startsWith(routes.cloudApp(workspace.id)) ||
     location.pathname.startsWith(routes.messages(workspace.id))

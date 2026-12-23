@@ -23,7 +23,7 @@ export function CallPagePlace() {
     <div className="pointer-events-none absolute inset-0 z-40">
       <div
         ref={useCallPlaceRef('page')}
-        className="sticky top-2 flex h-[calc(100dvh-var(--app-header)-16px)]"
+        className="sticky top-2 flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-16px)]"
       />
     </div>
   );

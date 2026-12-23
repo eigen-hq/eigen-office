@@ -12,5 +12,9 @@ export function Component() {
     threadId === NEW_MAIL ? <MailCompose /> : <MailThreadView key={threadId} threadId={threadId} />;
   if (split) return view;
   // Its reply field 8px over the window's foot, as beside the list (`FIELD_AT_FOOT`).
-  return <div className="flex h-[calc(100dvh-var(--app-header)-8px)] flex-col pb-2">{view}</div>;
+  return (
+    <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col pb-2">
+      {view}
+    </div>
+  );
 }
