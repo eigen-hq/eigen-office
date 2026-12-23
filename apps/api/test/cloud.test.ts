@@ -1100,7 +1100,7 @@ describe('Cloud – the workspace’s files', () => {
       ['user', 'Schreib einen Bericht', null, 'Anna'],
       ['assistant', 'Fertig.', 'done', undefined],
     ]);
-    // Who is there and who is writing shows to the others. It writes in Sender, too – and there
+    // Who is there and who is writing shows to the others. It writes in conversations, too – and there
     // is no further chat beside its one, nor tools for one.
     const sender = (await (
       await ctx.request(`/api/workspaces/${ctx.workspaceId}/sender`, { cookie: anna.cookie })

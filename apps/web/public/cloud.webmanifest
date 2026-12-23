@@ -9,14 +9,6 @@
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0a0a0a",
-  "shortcuts": [
-    {
-      "name": "Nachrichten",
-      "short_name": "Sender",
-      "url": "/sender",
-      "icons": [{ "src": "/icon-192.png?v=6", "sizes": "192x192", "type": "image/png" }]
-    }
-  ],
   "icons": [
     {
       "src": "/icon-192.png?v=6",

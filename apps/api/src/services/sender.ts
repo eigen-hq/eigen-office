@@ -270,7 +270,7 @@ export async function announceAgent(
       : new Set(audiences.flatMap((each) => [...(each ?? [])]));
     senderLive.publish(first.workspaceId, audience, { type: 'agent', agentId: first.id });
   } catch (error) {
-    deps.log.warn('Sender: agent not announced', { agentId: first.id, error });
+    deps.log.warn('Agent not announced in its conversation', { agentId: first.id, error });
   }
 }
 
@@ -1372,7 +1372,7 @@ async function append(
         createdAt: now,
       })
       .returning();
-    if (!inserted) throw new Error('Sender message insert returned nothing');
+    if (!inserted) throw new Error('Message insert returned nothing');
     if (author.userId) {
       // What one writes oneself is read.
       await tx
@@ -1415,6 +1415,13 @@ async function pushIcon(
     .where(eq(users.id, author.id));
   return pictureUrl(person?.picture ?? null) ?? personAvatarUrl(deps, author.name);
 }
+
+/** Where a conversation opens – `routes.cloudChatOf` of the web app. */
+const conversationPath = (row: SenderChannelRow): string => {
+  const base = `/w/${row.workspaceId}/dateien`;
+  if (!row.areaId) return `${base}/chat/${row.id}`;
+  return `${base}/bereich/${row.areaId}/chat${row.kind === 'area' ? '' : `/${row.id}`}`;
+};
 
 /**
  * Web Push for a new message to who has no tab of the workspace open (an open one tells by itself,
@@ -1463,7 +1470,7 @@ async function pushNew(
       title: row.kind === 'direct' ? who : `${who} in ${where}`,
       body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
       tag: `sender:${row.id}`,
-      url: `/w/${row.workspaceId}/nachrichten/kanal/${row.id}`,
+      url: conversationPath(row),
     },
     () => pushIcon(deps, row.workspaceId, message),
   );
@@ -2513,7 +2520,7 @@ export async function createChannel(
       updatedAt: now,
     })
     .returning();
-  if (!row) throw new Error('Sender channel insert returned nothing');
+  if (!row) throw new Error('Channel insert returned nothing');
   await channelsChanged(deps, row);
   return oneChannel(deps, ctx, userId, row);
 }
@@ -2560,7 +2567,7 @@ export async function createGroup(
         updatedAt: now,
       })
       .returning();
-    if (!made) throw new Error('Sender group insert returned nothing');
+    if (!made) throw new Error('Group insert returned nothing');
     await tx
       .insert(senderMembers)
       .values(ids.map((id) => ({ channelId: made.id, userId: id, createdAt: now })));

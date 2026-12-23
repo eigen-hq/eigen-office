@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AppLogo } from '@/features/cloud';
-import { appStart, useCurrentApp, type AppId } from '@/lib/apps';
+import { APP_START } from '@/lib/app';
 import {
   Empty,
   EmptyHeader,
@@ -12,31 +12,24 @@ import {
 } from '@/components/ui/empty';
 
 /**
- * Full-page message on the dot grid: the logo of the app one is in (back to its start), title,
- * text, actions.
+ * Full-page message on the dot grid: the app's logo (back to its start), title, text, actions.
  */
 export function CenteredMessage({
-  app: given,
   title,
   message,
   children,
 }: {
-  /** The app it wears; the one one is in by default. */
-  app?: AppId;
   title: string;
   message: string;
   children?: ReactNode;
 }) {
-  const current = useCurrentApp();
-  const app = given ?? current;
-  const home = appStart(app);
   return (
     <main className="flex min-h-full flex-col items-center justify-center p-6">
       <Empty>
         <EmptyHeader>
           <EmptyMedia>
-            <Link to={home.to} aria-label={home.label}>
-              <AppLogo app={app} />
+            <Link to={APP_START.to} aria-label={APP_START.label}>
+              <AppLogo />
             </Link>
           </EmptyMedia>
           <EmptyTitle role="heading" aria-level={1}>

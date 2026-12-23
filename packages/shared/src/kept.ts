@@ -15,10 +15,9 @@ export const MAX_KEPT_HIDDEN_CALENDARS = 500;
 
 /**
  * The places at the top of a side bar („Post“, „Entwürfe“ …) in one's order, each shown or not
- * (right click › „Anpassen“): Sender's and Cloud's, each its own. None kept: the app's own.
+ * (right click › „Anpassen“). None kept: the app's own.
  */
-export type SideBarApp = 'sender' | 'cloud';
-export const keptSideBarPlacesKey = (app: SideBarApp) => `side-bar-places:${app}`;
+export const KEPT_SIDE_BAR_PLACES = 'side-bar-places:cloud';
 export const MAX_KEPT_SIDE_BAR_PLACES = 30;
 
 /**
@@ -94,8 +93,7 @@ export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_MAIL_AGENTS) return keptMailAgentsSchema;
   if (key === KEPT_MAIL_SENDER_LABELS) return keptMailSenderLabelsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
-  if (key === keptSideBarPlacesKey('sender') || key === keptSideBarPlacesKey('cloud'))
-    return keptSideBarPlacesSchema;
+  if (key === KEPT_SIDE_BAR_PLACES) return keptSideBarPlacesSchema;
   if (key === KEPT_AREA_VIEWS) return keptViewOrderSchema;
   if (key === KEPT_INSTALLATIONS) return keptInstallationsSchema;
   return null;

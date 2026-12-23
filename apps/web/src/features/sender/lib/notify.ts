@@ -13,22 +13,6 @@ import { mayNotify } from '@/lib/notify-prefs';
 import { markupPlain } from './markup';
 
 /**
- * What Sender's app adds on a computer (`desktop/sender`): the count on its icon in the Dock or
- * task bar, and its window to the front when a notification is clicked. In the browser
- * `window.senderDesktop` does not exist; an installed web app has `navigator.setAppBadge`.
- */
-interface SenderBridge {
-  setBadge(count: number): void;
-  show(): void;
-}
-
-declare global {
-  interface Window {
-    senderDesktop?: SenderBridge;
-  }
-}
-
-/**
  * What counts on the app's icon: what was written to one in a group or directly, a channel
  * where one was named, an agent's answers – as Slack does, not every channel's chatter. A muted
  * conversation („Stummschalten“) counts only where one was named.
@@ -46,8 +30,8 @@ export function badgeCount(home: SenderHome | undefined): number {
   );
 }
 
+/** The count on the installed web app's icon. */
 export function showBadge(count: number): void {
-  window.senderDesktop?.setBadge(count);
   const nav = navigator as Navigator & {
     setAppBadge?: (count?: number) => Promise<void>;
     clearAppBadge?: () => Promise<void>;
@@ -109,7 +93,6 @@ export async function tell(
     tag: `sender:${channel.id}`,
   });
   notification.onclick = () => {
-    window.senderDesktop?.show();
     window.focus();
     onOpen();
     notification.close();

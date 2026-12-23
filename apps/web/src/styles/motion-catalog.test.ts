@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 /**
- * Cloud and Sender move and react to the pointer only as shadcn's components do (the user,
+ * Cloud moves and reacts to the pointer only as shadcn's components do (the user,
  * 2026-12-19: shadcn as it ships, nothing of ours on top) – no effects of our own outside
  * `components/ui/`, but for the few named below.
  */
 
-/** Every source of Cloud and Sender and what they stand on (shell, ui, components, hooks, lib). */
+/** Every source of Cloud and what it stands on (shell, ui, components, hooks, lib). */
 const SOURCES = import.meta.glob<string>(
   [
     '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
@@ -70,7 +70,7 @@ const code = (text: string) =>
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('motion catalog', () => {
-  it('Cloud and Sender move and react to hover only in the named ways', () => {
+  it('Cloud moves and reacts to hover only in the named ways', () => {
     const loose: string[] = [];
     const hovers: string[] = [];
     expect(Object.keys(SOURCES).length).toBeGreaterThan(300);

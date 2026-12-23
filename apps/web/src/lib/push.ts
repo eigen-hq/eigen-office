@@ -1,13 +1,13 @@
 import { api, apiRequest } from './api-client';
 
 /*
- * Web Push: Sender tells while no tab of it is open – the service worker (`public/sw.js`) shows
+ * Web Push: a message is told while no tab is open – the service worker (`public/sw.js`) shows
  * what the server pushes (`services/web-push.ts`). Only where the worker runs (builds, not Vite's
- * dev server) and not in Sender's desktop app, whose window tells by itself while it runs.
+ * dev server).
  */
 
 async function registration(): Promise<ServiceWorkerRegistration | null> {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || window.senderDesktop) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     return null;
   }
   return (await navigator.serviceWorker.getRegistration()) ?? null;

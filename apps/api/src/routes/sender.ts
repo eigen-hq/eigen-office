@@ -383,7 +383,7 @@ export function senderRoutes(deps: AppDeps) {
           } catch (error) {
             // Not known to be allowed is not allowed: the stream ends, the page opens it anew.
             if (!(error instanceof ApiError)) {
-              deps.log.warn(`Live access check for Sender ${workspaceId} failed`, error);
+              deps.log.warn(`Live access check for messages of ${workspaceId} failed`, error);
             }
             return false;
           }

@@ -28,10 +28,8 @@ and „Bewegung reduzieren“ are settled there:
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
-- **Wischen** – in from one side, out to the other: `useWipe`. Two lists in one place (the side
-  bar turning to the apps): only icon and text wipe, each inside its row, and the picked row's
-  box glides up or down to the one picked next – `useWipeTurn`, `WipeInFrames`, `useFrameWipe`,
-  `WipePick`, `WipePart`.
+- **Wischen** – in from one side, out to the other: `useWipe`; in a list only icon and text wipe, each
+  inside its row – `WipeInFrames`, `useFrameWipe`.
 - **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an
   empty place, unfolds, and before an empty place it folds back up; one after another wipes column by
   column, the rows standing, a mark and its name (a person's picture) apart – `ListSwitch` (`at`: which

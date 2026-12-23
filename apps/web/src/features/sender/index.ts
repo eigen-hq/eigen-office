@@ -14,7 +14,6 @@ export { DRAFT_KINDS, draftsOf, type DraftKind } from './lib/draft-kinds';
 export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
 export { NotifyPreferences } from './components/NotifyPreferences';
-export { SenderChrome } from './components/SenderChrome';
 export { Unread } from './components/Unread';
 export { chatsOf } from './lib/direct';
 export { peopleWithoutChat } from './lib/search';

@@ -253,13 +253,13 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('mail-agents')).json()).toEqual({ value: { t1: 'a1' } });
     expect((await kept('mail-agents', ['a1'])).status).toBe(400);
     expect((await kept(`hidden-calendars:${ctx.workspaceId}`, ['c1', 'c2'])).status).toBe(200);
-    // The side bar's places (right click › „Anpassen“): Sender's and Cloud's, in order, on or off.
+    // The side bar's places (right click › „Anpassen“), in order, on or off.
     const places = [
       { id: 'contacts', shown: true },
       { id: 'mail', shown: false },
     ];
-    expect((await kept('side-bar-places:sender', places)).status).toBe(200);
-    expect(await (await kept('side-bar-places:sender')).json()).toEqual({ value: places });
+    expect((await kept('side-bar-places:cloud', places)).status).toBe(200);
+    expect(await (await kept('side-bar-places:cloud')).json()).toEqual({ value: places });
     expect((await kept('side-bar-places:cloud', [{ id: 'mail' }])).status).toBe(400);
     expect((await kept('side-bar-places:mail', places)).status).toBe(404);
     // One's order of an area's views (`AreaViews`): view keys, the same in every area.

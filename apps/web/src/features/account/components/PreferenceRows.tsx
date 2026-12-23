@@ -9,7 +9,7 @@ import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
 import { CallVoiceSection } from './CallVoiceSection';
-import { AppsSection, ColorPicker } from './PreferenceSections';
+import { ColorPicker } from './PreferenceSections';
 
 /**
  * All of „Einstellungen“, group by group in rows (`SettingRow`), in the side panel the side bar's
@@ -34,7 +34,6 @@ export function PreferenceRows() {
       <MailPreferences />
       <FilesPreferences onNotify={showToast} />
       <CallVoiceSection onNotify={showToast} />
-      <AppsSection />
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

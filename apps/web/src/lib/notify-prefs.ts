@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { BRAND_NAME } from '@slider/shared';
 import { createStoredStore } from './storage';
 
 /** Whether this browser shows notifications, and whether it was allowed. */
@@ -15,8 +16,7 @@ function notifyState(): NotifyState {
 const yes = (value: unknown) => value === true || value === 1 || value === '1';
 
 /** What notifications bring – said where they are offered and in the settings. */
-export const NOTIFY_ABOUT =
-  'Sender meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.';
+export const NOTIFY_ABOUT = `${BRAND_NAME} meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.`;
 
 /** Allowed in the browser, but silenced here („Einstellungen“ › Benachrichtigungen). */
 const mutedStore = createStoredStore({
@@ -61,7 +61,7 @@ export async function askToNotify(): Promise<NotifyState> {
 
 /** Shows one, to see how they come and whether the computer lets them through. */
 export function tryNotify() {
-  const sample = new Notification('So meldet sich Sender', {
+  const sample = new Notification(`So meldet sich ${BRAND_NAME}`, {
     body: 'Neue Nachrichten, Erwähnungen und Anrufe kommen hier an.',
     tag: 'sender:sample',
   });

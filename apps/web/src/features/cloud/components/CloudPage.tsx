@@ -25,9 +25,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
 } from '@/components/ui/breadcrumb';
-import { PRODUCT_NAME, type CloudNode } from '@slider/shared';
+import { type CloudNode } from '@slider/shared';
 import { selectionStyle } from '@/lib/accent';
-import { APP_NAMES, usePageApp } from '@/lib/apps';
+import { APP_NAME } from '@/lib/app';
 import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
@@ -82,7 +82,7 @@ function cloudHere(
   const link = (node: CloudNode) =>
     hereLink(node.kind === 'folder' ? 'folder' : 'file', node.id, node.name);
   const lines = [
-    `${APP_NAMES.cloud}: ${path}${target?.parentId ? ` (${hereLink('folder', target.parentId, target.name)})` : ''}`,
+    `${APP_NAME}: ${path}${target?.parentId ? ` (${hereLink('folder', target.parentId, target.name)})` : ''}`,
   ];
   if (nodes.length > 0) {
     const names = nodes.slice(0, HERE_ITEMS).map((node) => node.name);
@@ -489,9 +489,6 @@ export function CloudPage({
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
   const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
   const { user } = useAccount();
-  // The tab carries the app's name; on a page between the apps the product's.
-  const pageApp = usePageApp();
-  const appName = pageApp ? APP_NAMES[pageApp] : PRODUCT_NAME;
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -845,7 +842,7 @@ export function CloudPage({
         }}
         {...drop}
       >
-        <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+        <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
         {/* The head where it stands on every page. */}
         <div className="page-head flex shrink-0 flex-col">
           <div className="relative isolate flex flex-col">

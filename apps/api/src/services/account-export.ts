@@ -1326,13 +1326,13 @@ const safeName = (name: string) =>
 
 const README = `Deine Daten aus ${PRODUCT_NAME}
 
-konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in Workspace und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
+konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes, Favoriten, zuletzt Geöffnetes, Unterhaltungen, Wörter für Workspaces
 einladungen.json      Einladungen in Workspaces an deine Adresse
 agenten.json          Deine Agenten: ihre Chats und was sie geschrieben haben; was du Agenten anderer geschrieben hast
 woerterbuch.json      Wörter, die du der Rechtschreibprüfung beigebracht hast
 gemerkt.json          Was auf all deinen Geräten gleich bleibt: der Agent neben einer Mail, ausgeblendete Kalender
 dateien.json          Deine eigenen Dateien und Ordner; die Dateien selbst lädst du in Workspace herunter
-nachrichten.json      Deine Nachrichten im Sender (nicht die der anderen)
+nachrichten.json      Deine Nachrichten (nicht die der anderen)
 entwuerfe.json        Was du geschrieben und noch nicht abgeschickt hast – in Unterhaltungen, an Agenten, als Mail
 geplant.json          Nachrichten, die du (oder dein Agent) für später geplant hast und die noch nicht gesendet sind
 anrufe.json           Anrufe, in denen du warst: wann, mit wem, was du gesagt hast, und die Notizen danach

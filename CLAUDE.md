@@ -5,8 +5,8 @@ Claude Code reads `CLAUDE.md`, Codex `AGENTS.md` (symlink). Before touching an a
 local services): [`docs/agent-notes.md`](docs/agent-notes.md). Repo facts go there, not into private agent
 memory.
 
-main holds two products, **Cloud** and **Sender** (and what they need: auth, account, workspaces, calls,
-attachments). The former apps (Präsentationen/Slider, Writer, Diagramme, Reader, onboarding) live on the
+main holds one product, **Workspace** – in the code „Cloud“ (files, messages, mail, calendar, to-dos,
+agents, and what they need: auth, account, workspaces, calls, attachments). The former apps (Präsentationen/Slider, Writer, Diagramme, Reader, onboarding) live on the
 branch `new-product` – never edit, rebase or delete it, and don't bring their code back to main.
 
 ## Git and the shared checkout
@@ -73,7 +73,7 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   names only where the vendor is meant. Never „·“ between words in our UI – „ | “ („vor 2 Min |
   Anna“) or a sentence.
 - As little as possible opens over the page: a field in the page is typed into where it stands
-  (the header's search in Cloud and Sender), hits and forms open in the page. A dialog only for a question
+  (the header's search), hits and forms open in the page. A dialog only for a question
   that must be answered (delete, share, place).
 - No toasts for what one sees happen – moved, renamed, saved, created, pinned: the page shows it.
   A toast only where it adds something: a refusal or error, an outcome not visible where one is

@@ -401,7 +401,7 @@ function bounds(event: { allDay: boolean; start: string; end: string }) {
 }
 
 const SLIDER_CALL_ONLY =
-  'Ein Anruf in Sender geht nur in Kalendern des Workspace – im Kalender eines Postfachs ein Link.';
+  'Ein Anruf geht nur in Kalendern des Workspace – im Kalender eines Postfachs ein Link.';
 const NOT_A_CALL_PLACE = 'In diesem Gespräch kannst du kein Meeting ansetzen.';
 
 /**

@@ -87,13 +87,10 @@ export function WorkspacePanel({
     !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
   );
   if (!current) return null;
-  // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone
+  // Cloud names the workspace alone – in its side bar and in its header on a phone
   // or tablet (the user, 2026-12-16: „Adresse weg“). A blocked one's page
   // keeps it.
-  const showHost =
-    !row &&
-    !pathname.startsWith(routes.cloudApp(current.id)) &&
-    !pathname.startsWith(routes.messages(current.id));
+  const showHost = !row && !pathname.startsWith(routes.cloud(current.id));
 
   const others = desktop ? null : <InstallationRows close={onClose} />;
 

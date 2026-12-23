@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { APP_NAMES } from '@/lib/apps';
+import { APP_NAME } from '@/lib/app';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -29,14 +29,12 @@ export function Component() {
   const state = params.get('state') ?? '';
   // „Weiteres Konto hinzufügen“ in the app: the account goes to its pages, beside the others.
   const add = params.get('add') === '1';
-  // `app=sender`: Sender's app asked (`desktop/sender`), else Cloud's (`desktop/cloud`) – the code
-  // goes to its scheme; `app=tablet`: the iPad or Android app (`mobile/`), all of the office.
-  const asked = params.get('app');
-  const tablet = asked === 'tablet';
-  const app = asked === 'sender' ? 'sender' : 'cloud';
-  const scheme = tablet ? 'tablet' : app;
+  // `app=tablet`: the iPad or Android app (`mobile/`) asked, else Cloud's (`desktop/cloud`) – the
+  // code goes to its scheme.
+  const tablet = params.get('app') === 'tablet';
+  const scheme = tablet ? 'tablet' : 'cloud';
   // Only in compounds („Eigen-Office-App“), hyphenated like everywhere.
-  const name = tablet ? PRODUCT_COMPOUND : APP_NAMES[app];
+  const name = tablet ? PRODUCT_COMPOUND : APP_NAME;
   const device = tablet ? 'Tablet' : 'Computer';
   const docTitle = tablet ? `${PRODUCT_NAME} App | ${PRODUCT_NAME}` : `${name} Desktop | ${name}`;
   const { data: me } = useMe();
@@ -46,7 +44,7 @@ export function Component() {
 
   if (!challenge || !state) {
     return (
-      <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
+      <CenteredLayout docTitle={docTitle}>
         <CenteredCard
           icon={tablet ? <DeviceTabletIcon /> : <DesktopIcon />}
           title="Dieser Link ist unvollständig"
@@ -72,7 +70,7 @@ export function Component() {
 
   if (link) {
     return (
-      <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
+      <CenteredLayout docTitle={docTitle}>
         <CenteredCard
           icon={<CheckCircleIcon />}
           title="Zurück zur App"
@@ -96,7 +94,7 @@ export function Component() {
   }
 
   return (
-    <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
+    <CenteredLayout docTitle={docTitle}>
       <CenteredCard
         icon={tablet ? <DeviceTabletIcon /> : <DesktopIcon />}
         title={add ? `Konto zur ${name}-App hinzufügen` : `In der ${name}-App anmelden`}

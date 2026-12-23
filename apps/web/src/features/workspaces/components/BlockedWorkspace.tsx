@@ -1,5 +1,5 @@
 import type { Workspace } from '@slider/shared';
-import { appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
+import { APP_START, appTitle } from '@/lib/app';
 import { AppHeader } from '@/shell/AppHeader';
 import { PageHeader } from '@/components/page-header';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -12,19 +12,16 @@ import { LockSimpleIcon } from '@phosphor-icons/react';
  * it stays where it is; nothing was deleted.
  */
 export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
-  const app = useCurrentApp();
-  // Back to the start of the app it was opened in (Cloud's files, Sender…), as „not found“ does.
-  const back = appStart(useBackApp());
   return (
     <div className="min-h-full pt-[env(safe-area-inset-top)]">
-      <title>{appTitle(`${workspace.name} | Slider`, app)}</title>
+      <title>{appTitle(`${workspace.name} | Slider`)}</title>
       <AppHeader />
       <main className="flex justify-center px-4 pt-2 pb-16">
         <div className="flex w-full max-w-[720px] flex-col gap-6">
           <PageHeader
             title={workspace.name}
             leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />}
-            back={back}
+            back={APP_START}
             truncate
           />
           <Alert>

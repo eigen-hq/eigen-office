@@ -2,21 +2,14 @@ import { useEffect } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { appOfTarget, useCurrentApp, type AppId } from '@/lib/apps';
 import { LoginErrorBanner } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
 import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
 import { Spinner } from '@/components/ui/spinner';
 
-/**
- * The title over the login: the slogan of the app it leads to (the website's line for it);
- * Sender's is its own, in English.
- */
-const SLOGANS: Record<AppId, string> = {
-  cloud: 'Dateien, die jeder wiederfindet.',
-  sender: 'Conversations that matter.',
-};
+/** The title over the login: the app's slogan (the website's line for it). */
+const SLOGAN = 'Dateien, die jeder wiederfindet.';
 
 /**
  * `/login?returnTo=…&error=…` – accounts are the platform's: its login (OIDC) is the one way in.
@@ -30,9 +23,6 @@ export function Component() {
   const errorCode = searchParams.get('error');
   const me = useMe();
   const providers = useAuthProviders();
-  // One account for every app: the page wears the one it leads to, else the one last open.
-  const current = useCurrentApp();
-  const app = appOfTarget(returnTo) ?? current;
 
   const platformLogin =
     !isLoginError(errorCode) && !searchParams.has('abgemeldet')
@@ -47,7 +37,7 @@ export function Component() {
   if (signedIn) return <Navigate to={returnTo} replace />;
 
   return (
-    <CenteredLayout app={app} docTitle="Anmelden | Slider">
+    <CenteredLayout docTitle="Anmelden | Slider">
       <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6">
         {isLoginError(errorCode) && <LoginErrorBanner code={errorCode} />}
         <section
@@ -60,7 +50,7 @@ export function Component() {
               id="login-title"
               className="text-2xl font-semibold tracking-tight text-balance text-foreground"
             >
-              {SLOGANS[app]}
+              {SLOGAN}
             </h1>
             <p className="text-sm text-muted-foreground">Melde dich bei deinem Konto an.</p>
           </div>

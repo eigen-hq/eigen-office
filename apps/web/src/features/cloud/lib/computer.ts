@@ -6,20 +6,7 @@ import { useCallback } from 'react';
  * opens where it lies there, in its own program – the system fetches it first and takes what the
  * program saves back up. In the browser `window.cloudDesktop` does not exist.
  */
-export type PlacedApp = 'slider' | 'writer' | 'reader' | 'sender';
-export type AppWhere = 'tab' | 'own';
-/** An app the computer's Cloud does not know yet (an older one) is missing. */
-export type CloudApps = Partial<Record<PlacedApp, { where: AppWhere; installed: boolean }>>;
-
 interface CloudBridge {
-  /** The app's window shows every app's pages in its tabs. Not in apps from before it. */
-  tabs?: boolean;
-  /**
-   * Where each app's pages open there („Apps“ in the settings): in the window's tabs (`tab`) or
-   * in the app of its own (`own`, if `installed`). Not in apps from before it.
-   */
-  apps?(): Promise<CloudApps | null>;
-  setApp?(app: PlacedApp, where: AppWhere): Promise<CloudApps | null>;
   /** Opens the file in its program; `false` when the computer has no place for it (yet). */
   open(workspaceId: string, nodeId: string): Promise<boolean>;
   /** The ids of the workspace's files whose content is on this computer. */
@@ -46,9 +33,6 @@ declare global {
 
 export const cloudBridge = (): CloudBridge | null =>
   typeof window === 'undefined' ? null : (window.cloudDesktop ?? null);
-
-/** Cloud's app lets the person say where each app's pages open (not the browser, not apps before it). */
-export const canPlaceApps = () => typeof cloudBridge()?.apps === 'function';
 
 const NONE: ReadonlySet<string> = new Set();
 const key = (workspaceId: string) => ['cloud-computer', workspaceId];

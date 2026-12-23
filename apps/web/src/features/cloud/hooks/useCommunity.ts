@@ -1,7 +1,7 @@
 import { parsePath, useLocation } from 'react-router';
 import { useSenderOrNull } from '@/features/sender';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { isSenderPath, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { COMMUNITY_QUERY, withOwnArea } from '../lib/areas';
 import { useCloud } from './useCloud';
 import { useLastPages, type LastPage } from './useLastPages';
@@ -71,8 +71,7 @@ const WIDE_PAGES = /\/(bereich\/[^/]+(\/(dateien|aufgaben|agenten))?|ordner\/[^/
 
 /**
  * An area over the whole page, „Bereiche“'s column gone (the user, 2026-12-22) – one choice for all
- * areas, kept in this browser. `null` where there is none: its chat (the column stays beside it) – so
- * never in Sender, whose areas are their chats –, a window too narrow for the column, every other
+ * areas, kept in this browser. `null` where there is none: its chat (the column stays beside it), a window too narrow for the column, every other
  * page. „Bereiche“'s own address counts where it passes on to such a page (`AreasPage`) – as if
  * beside, the column stood there a moment and glided away (the user, 2026-12-22: „flackert“).
  */
@@ -88,8 +87,7 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
   const last = useLastArea();
   const passing =
     list === 'areas' && !areaId && (!last || WIDE_PAGES.test(parsePath(last.to).pathname ?? ''));
-  if (isSenderPath(pathname) || !beside || !(passing || (areaId && WIDE_PAGES.test(pathname))))
-    return null;
+  if (!beside || !(passing || (areaId && WIDE_PAGES.test(pathname)))) return null;
   const wide = width === 'wide';
   return { wide, toggle: () => setWidth(wide ? 'beside' : 'wide') };
 }

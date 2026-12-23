@@ -20,11 +20,6 @@ export const useSideBarFolded = () => use(SideBarFolded);
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'bar-beside:hidden';
 /**
- * A row of a folded bar: its icon alone – shadcn's icon mode (`size-8`, its `p-2`), the icon where
- * it stood open, only its words go.
- */
-export const sideBarFoldedRow = 'bar-beside:w-8';
-/**
  * The bar itself: its width, open and folded – gliding between them as shadcn's sidebar does
  * (its `transition-[width] ease-linear`), as long as the app's movements take (`useMotionMs`,
  * the user, 2026-12-21). What the open bar shows stays laid out at the open width (`*:min-w-64`)
@@ -100,18 +95,6 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
  * the only grey icon of the bar.
  */
 export const sideBarIcon = 'size-4 shrink-0 text-foreground';
-
-/**
- * A row while the bar turns to the apps or back (`useFrameWipe`): no ground of its own, under the
- * pointer neither – the picked one's box glides under the rows (`WipePick`, `sideBarPick`).
- */
-export const sideBarTurningRow = ({ isActive }: { isActive: boolean }) =>
-  cn(sideBarRow({ isActive: false }), 'bg-transparent!', isActive && 'font-medium');
-/** The picked row's box on its own, as `sideBarRow` draws it. */
-export const sideBarPick = 'rounded-md bg-primary';
-/** What is in a turning row while that box is under it: as in a picked row. */
-export const sideBarInked =
-  'data-inked:text-primary-foreground data-inked:[&_[data-slot=sidebar-menu-badge]]:text-primary-foreground data-inked:[&_svg]:text-primary-foreground';
 
 /**
  * Folds the bar to its icons and back – at its foot (`SideBarFoot`), on the rows' icons' axis open or folded (32px square, as a folded row).

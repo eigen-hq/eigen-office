@@ -1,19 +1,16 @@
 import type { ReactNode } from 'react';
 import { Link, type To } from 'react-router';
 import { AppLogo } from '@/features/cloud';
-import type { AppId } from '@/lib/apps';
 
 /**
- * The 60px header of pages outside the app shell (login, join, setup): the logo of the app the
- * page wears, optionally a link home, and something at the right end (the account menu).
+ * The 60px header of pages outside the app shell (login, join, setup): the app's logo,
+ * optionally a link home, and something at the right end (the account menu).
  */
 export function LogoHeader({
-  app,
   logoLink,
   end,
 }: {
-  app: AppId;
-  /** Makes the logo a link, e.g. `appStart(app)` – the app's start. */
+  /** Makes the logo a link, e.g. `APP_START`. */
   logoLink?: { to: To; label: string };
   end?: ReactNode;
 }) {
@@ -23,10 +20,10 @@ export function LogoHeader({
     <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
       {logoLink ? (
         <Link to={logoLink.to} aria-label={logoLink.label}>
-          <AppLogo app={app} />
+          <AppLogo />
         </Link>
       ) : (
-        <AppLogo app={app} />
+        <AppLogo />
       )}
       {end}
     </header>

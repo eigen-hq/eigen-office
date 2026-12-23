@@ -8,13 +8,12 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  keptSideBarPlacesKey,
+  KEPT_SIDE_BAR_PLACES,
   keptSideBarPlacesSchema,
   type KeptSideBarPlaces,
-  type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Fold, MovingGridListItem, useGlideOpen, WipePart } from '@/components/motion';
+import { Fold, MovingGridListItem, useGlideOpen } from '@/components/motion';
 import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
@@ -81,11 +80,10 @@ const CONTROLS_WIDTH = 68;
  * menu) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
  * them (dragged, or ↑ ↓ on the handle), gliding in from the right; those off unfold among them.
  * „Fertig“ or Esc ends it, the same way back (the user, 2026-12-22).
- * Kept with the account (`/me/kept`), each app its own; nothing kept: the app's own order, every
+ * Kept with the account (`/me/kept`), nothing kept: the app's own order, every
  * place on but those it offers off („Kontakte“).
  */
 export function SideBarPlaces({
-  app,
   places,
   selectedRoute,
   menu,
@@ -93,7 +91,6 @@ export function SideBarPlaces({
   onEditing,
   className,
 }: {
-  app: SideBarApp;
   places: readonly SideBarPlace[];
   /** The row of the page one is on (its `href`), if one of them. */
   selectedRoute: string | null;
@@ -107,8 +104,8 @@ export function SideBarPlaces({
   const switchId = useId();
   const folded = useSideBarFolded();
   const [kept, keep] = useKept(
-    keptSideBarPlacesKey(app),
-    `slider.sideBarPlaces.${app}`,
+    KEPT_SIDE_BAR_PLACES,
+    'slider.sideBarPlaces.cloud',
     (value) => keptSideBarPlacesSchema.parse(value),
     NOTHING_KEPT,
   );
@@ -181,7 +178,7 @@ export function SideBarPlaces({
 
   if (there) {
     return (
-      <WipePart>
+      <div className="shrink-0 overflow-x-clip">
         <div
           inert={!customizing}
           className={cn('flex flex-col gap-1', className)}
@@ -280,7 +277,7 @@ export function SideBarPlaces({
             </div>
           </Fold>
         </div>
-      </WipePart>
+      </div>
     );
   }
 
@@ -291,24 +288,20 @@ export function SideBarPlaces({
       <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
         {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
         {shown.length > 0 && (
-          // Each app its own tree: one kept across them showed the last app's rows a moment longer,
-          // its picked one too, and the turning bar's box (`WipePick`) went there first.
-          <Tree key={app} aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
+          <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
             {shown.map((each) => (
-              // Keyed by the app too: a row's id is its route, which moves with the app (Cloud's
-              // /dateien/mail, Sender's /nachrichten/mail) – React Aria refuses an item a new id.
-              <Fragment key={`${app}:${each.place.id}`}>{each.place.row}</Fragment>
+              <Fragment key={each.place.id}>{each.place.row}</Fragment>
             ))}
           </Tree>
         )}
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
-          <WipePart>
+          <div className="shrink-0 overflow-x-clip">
             <Button variant="ghost" size="xs" onPress={() => onEditing(true)}>
               <SlidersHorizontalIcon data-icon="inline-start" />
               Orte anpassen
             </Button>
-          </WipePart>
+          </div>
         )}
       </div>
       {menu.at && (

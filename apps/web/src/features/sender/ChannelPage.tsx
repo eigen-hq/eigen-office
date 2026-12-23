@@ -307,7 +307,7 @@ export function Conversation({
     'sender',
     channel
       ? [
-          `Sender: Unterhaltung ${channel.kind === 'channel' ? `#${channel.name}` : channel.name} (Unterhaltungs-ID ${channelId})`,
+          `Unterhaltung ${channel.kind === 'channel' ? `#${channel.name}` : channel.name} (Unterhaltungs-ID ${channelId})`,
           written ? `Nachricht, die ${ui.me.name} gerade schreibt: ${hereQuote(written, 600)}` : '',
         ]
           .filter(Boolean)

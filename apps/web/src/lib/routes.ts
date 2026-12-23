@@ -1,20 +1,6 @@
 import { loginPath } from './return-to';
 
-/**
- * Cloud's pages are Sender's too (the user, 2026-12-16: „eine und dieselbe App“): the same pages
- * under `/nachrichten`, Sender's defaults on them. A link made while one is in Sender stays in
- * Sender, one made in Cloud in Cloud – by the page one is on. To go to the other app on purpose:
- * `cloudApp`, `messages`.
- */
-const SENDER_PLACE = 'nachrichten';
-/** Whether an address is one of Sender's (Cloud's pages under `/nachrichten`). */
-export const isSenderPath = (pathname: string) => /^\/w\/[^/]+\/nachrichten(\/|$)/.test(pathname);
-// The Sender desktop app is Sender on every page – those between the apps too (the start page):
-// a link to Cloud there would open in the browser.
-const inSender = () =>
-  typeof window !== 'undefined' &&
-  (isSenderPath(window.location.pathname) || Boolean(window.senderDesktop));
-const place = (workspaceId: string) => `/w/${workspaceId}/${inSender() ? SENDER_PLACE : 'dateien'}`;
+const place = (workspaceId: string) => `/w/${workspaceId}/dateien`;
 
 /** Typed URL builders – the only place that knows the URL structure. */
 export const routes = {
@@ -23,12 +9,6 @@ export const routes = {
   login: (returnTo?: string | null) => loginPath(returnTo),
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
-  /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
-  cloudApp: (workspaceId: string) => `/w/${workspaceId}/dateien`,
-  /** Cloud's „Bereiche“, from wherever one is: where the app menu opens Cloud. */
-  cloudAppAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
-  /** A page's address in Cloud, made where one is – Sender's turned into Cloud's („In Cloud öffnen“). */
-  inCloud: (path: string) => path.replace(/^\/w\/([^/]+)\/nachrichten(?=\/|\?|$)/, '/w/$1/dateien'),
   /**
    * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
    * workspace's, each area's (`?von=`).
@@ -36,15 +16,11 @@ export const routes = {
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
   /** One's own files („Mein Bereich“): „Dateien“'s tab „Meine“. */
   cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
-  /** An area: its Startseite – in Sender its chat, the first there (the user, 2026-12-16). */
-  cloudArea: (workspaceId: string, areaId: string) =>
-    `${place(workspaceId)}/bereich/${areaId}${inSender() ? '/chat' : ''}`,
-  /**
-   * An area's files: the view beside its Startseite – in Sender only those sent in its chat, who
-   * sent what when (the chat's „Dateien“, `?ansicht=dateien`).
-   */
+  /** An area: its Startseite. */
+  cloudArea: (workspaceId: string, areaId: string) => `${place(workspaceId)}/bereich/${areaId}`,
+  /** An area's files: the view beside its Startseite. */
   cloudAreaFiles: (workspaceId: string, areaId: string) =>
-    `${place(workspaceId)}/bereich/${areaId}/${inSender() ? 'chat?ansicht=dateien' : 'dateien'}`,
+    `${place(workspaceId)}/bereich/${areaId}/dateien`,
   /** A page (a Markdown file), read and written in Cloud. */
   cloudPage: (workspaceId: string, pageId: string) => `${place(workspaceId)}/seite/${pageId}`,
   /** „Notizen“: one's own pages, in „Mein Bereich“'s folder „Notizen“. */
@@ -53,11 +29,9 @@ export const routes = {
   cloudNote: (workspaceId: string, pageId: string) => `${place(workspaceId)}/notizen/${pageId}`,
   /** „Bibliothek“: fonts, presentations, colours, symbols, emoji (its tab: `?liste=`). */
   cloudLibrary: (workspaceId: string) => `${place(workspaceId)}/bibliothek`,
-  /** An area's agents: the view beside its files – Sender's areas have none, its „Agenten“ the tab. */
+  /** An area's agents: the view beside its files. */
   cloudAreaAgents: (workspaceId: string, areaId: string) =>
-    inSender()
-      ? `${place(workspaceId)}/agenten?von=${areaId}`
-      : `${place(workspaceId)}/bereich/${areaId}/agenten`,
+    `${place(workspaceId)}/bereich/${areaId}/agenten`,
   /** An area's chat: its own channel, or another of its channels. */
   cloudAreaChat: (workspaceId: string, areaId: string, channelId?: string) =>
     `${place(workspaceId)}/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
@@ -92,12 +66,10 @@ export const routes = {
     if (view) query.set(CLOUD_VIEW_PARAM, view);
     return `${place(workspaceId)}/kalender${query.size ? `?${query}` : ''}`;
   },
-  /** An area's to-dos: the view beside its files – Sender's areas have none, its „Aufgaben“ the tab. */
+  /** An area's to-dos: the view beside its files. */
   cloudAreaTodos: (workspaceId: string, areaId: string) =>
-    inSender()
-      ? `${place(workspaceId)}/aufgaben?von=${areaId}`
-      : `${place(workspaceId)}/bereich/${areaId}/aufgaben`,
-  /** „Post“: one's mail conversations, one of them, one's mailboxes – as in Sender. */
+    `${place(workspaceId)}/bereich/${areaId}/aufgaben`,
+  /** „Post“: one's mail conversations, one of them, one's mailboxes. */
   cloudMail: (workspaceId: string) => `${place(workspaceId)}/mail`,
   cloudMailThread: (workspaceId: string, threadId: string) =>
     `${place(workspaceId)}/mail/${threadId}`,
@@ -119,9 +91,6 @@ export const routes = {
   cloudAreas: (workspaceId: string) => `${place(workspaceId)}/bereiche`,
   /** „Team“: the chats with the workspace's people and groups. */
   cloudTeam: (workspaceId: string) => `${place(workspaceId)}/team`,
-  /** Sender – where the installed app starts: on to the messages of the workspace last open. */
-  /** Sender: Cloud's pages under `/nachrichten`, Sender's defaults on them (`SENDER_PLACE`). */
-  messages: (workspaceId: string) => `/w/${workspaceId}/nachrichten`,
 };
 
 /** `?datei=<id>` on any page of Cloud opens that file over it. */

@@ -16,7 +16,7 @@ import { attachmentUrl } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
-import { APP_NAMES } from '@/lib/apps';
+import { APP_NAME } from '@/lib/app';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { PageStrip } from '@/components/page-strip';
@@ -137,7 +137,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
                   <ChipIcon className="relative size-3 shrink-0" />
                   <span
                     className="relative truncate"
-                    title={pointed ? `${one.name} – aus ${APP_NAMES.cloud}` : one.name}
+                    title={pointed ? `${one.name} – aus ${APP_NAME}` : one.name}
                   >
                     {one.name}
                   </span>
@@ -216,7 +216,7 @@ export function SentAttachments({
         <Badge
           variant="secondary"
           className="max-w-full min-w-0 shrink"
-          title={inCloud ? `${one.name} in ${APP_NAMES.cloud} öffnen` : `${one.name} laden`}
+          title={inCloud ? `${one.name} in ${APP_NAME} öffnen` : `${one.name} laden`}
           render={(props) =>
             inCloud ? (
               <Link to={referenceRoute(workspace.id, one)} {...props} />

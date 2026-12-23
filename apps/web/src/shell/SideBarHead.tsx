@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
-import { desktopApp, useCurrentApp } from '@/lib/apps';
+import { APP_NAME } from '@/lib/app';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
   AccountButton,
@@ -13,15 +13,14 @@ import {
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
 import { GlideInBar } from '@/components/motion';
-import { AppLogo } from './AppHeader';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { GearSixIcon } from '@phosphor-icons/react';
 
 /*
- * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
- * what it held stands in their side bar – the app at its top,
+ * Cloud, wide, has no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
+ * what it held stands in its side bar – the app at its top,
  * at its foot the settings, the workspace and one's profile.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
@@ -36,53 +35,33 @@ import { GearSixIcon } from '@phosphor-icons/react';
 export const NARROW_QUERY = '(max-width: 767px) and (pointer: coarse)';
 
 /**
- * Whether the page has no header: Cloud and Sender – wide its things stand in the side bar, on a
+ * Whether the page has no header: Cloud – wide its things stand in the side bar, on a
  * phone in the bar at the lower edge (`PlacesBar`; the user, 2026-12-23).
  */
 export function useHeadInBar() {
   const location = useLocation();
   const workspace = useActiveWorkspace();
   if (!workspace) return false;
-  return (
-    location.pathname.startsWith(routes.cloudApp(workspace.id)) ||
-    location.pathname.startsWith(routes.messages(workspace.id))
-  );
+  return location.pathname.startsWith(routes.cloud(workspace.id));
 }
 
 /**
  * The bar's first row: the app, its whole width; folded its mark – shadcn's sidebar menu button
- * as every row, its mark on the rows' icons' axis, open and folded. A press turns the bar to the
- * apps (`SideBarApps`) and on again.
+ * as every row, its mark on the rows' icons' axis, open and folded. It leads to the start.
  */
-export function SideBarHead({
-  apps,
-  onApps,
-}: {
-  /** The apps shown in the bar's place (`SideBarApps`). */
-  apps?: boolean;
-  /** The logo turns the bar to the apps and back – no menu (the user, 2026-12-21). */
-  onApps?: () => void;
-}) {
+export function SideBarHead() {
   const folded = useSideBarFolded();
-  const app = useCurrentApp();
+  const workspace = useActiveWorkspace();
   return (
     <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8', sideBarEdge)}>
-      {onApps && !desktopApp ? (
-        <SidebarMenuButton
-          aria-label="Apps"
-          aria-expanded={!!apps}
-          onPress={onApps}
-          // No ground under the pointer, only its cursor (the user, 2026-12-22).
-          className={cn(
-            'hover:bg-transparent active:bg-transparent aria-expanded:hover:bg-transparent',
-            folded ? 'w-8' : 'text-foreground',
-          )}
-        >
-          <SuiteLogo app={app} folded={folded} />
-        </SidebarMenuButton>
-      ) : (
-        <AppLogo folded={folded} row />
-      )}
+      <SidebarMenuButton
+        href={workspace ? routes.cloud(workspace.id) : routes.home()}
+        aria-label={`${APP_NAME} | Start`}
+        // No ground under the pointer, only its cursor (the user, 2026-12-22).
+        className={cn('hover:bg-transparent active:bg-transparent', folded && 'w-8')}
+      >
+        <SuiteLogo folded={folded} />
+      </SidebarMenuButton>
     </div>
   );
 }

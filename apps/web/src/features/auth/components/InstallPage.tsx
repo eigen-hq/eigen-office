@@ -5,7 +5,7 @@ import {
   PlusSquareIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
-import { appTitle, useCurrentApp } from '@/lib/apps';
+import { appTitle } from '@/lib/app';
 import { openInstallPrompt, useInstallState, type Phone } from '@/lib/install';
 import { LogoMark } from '@/components/logo';
 import { Button } from '@/components/ui/button';
@@ -77,10 +77,9 @@ function Page({
   fine?: string;
   children?: ReactNode;
 }) {
-  const app = useCurrentApp();
   return (
     <div className="relative flex min-h-full flex-col bg-background">
-      <title>{appTitle('Installieren | Slider', app)}</title>
+      <title>{appTitle('Installieren | Slider')}</title>
       <div aria-hidden className="absolute inset-x-0 top-0 h-40 overflow-hidden">
         <img src={sky} alt="" className="size-full object-cover" />
         {/* Out of the ground at the top, as the website's: the browser's bar has the same colour. */}

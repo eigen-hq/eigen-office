@@ -197,6 +197,6 @@ export async function moveAgentChats(db: Executor, log: Logger): Promise<void> {
     await tx.execute(sql`drop table cloud_agent_messages`);
     await tx.execute(sql`drop table cloud_agent_chats`);
   });
-  log.info(`Moved ${moved} agent chat messages into Sender.`);
+  log.info(`Moved ${moved} agent chat messages into the conversations.`);
   if (unread > 0) log.warn(`Left out ${unread} agent chat messages that no longer open.`);
 }

@@ -659,39 +659,27 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (`prepare`) sets `core.hooksPath .githooks` – without it the pre-push hook never ran here and a
   test's fake TURN secret reached GitHub before the Secrets workflow flagged it (blocks without Gitleaks).
 
-## Sender is Cloud (2026-12-16, the user's call)
+## One app: Sender is gone (2026-12-23, the user's call)
 
-„Cloud und Sender sind … eine und dieselbe App“: what changes in one changes in the other. Sender
-has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mounts Cloud's
-`CloudLayout` with the same child routes (`cloudPages` in `app/router.tsx`).
+„ergibt das überhaupt Sinn, Sender und Workspace zu trennen?“ – messages, mail and calls are pages
+of Workspace (`/w/:id/dateien/…`), there is no second app, no `/nachrichten`, no switcher in the
+bar, no second name. Nothing of it had users, so no address of it leads on. Where the two differed,
+Workspace's way stayed: an area opens on its Startseite with all its tabs, „Kontakte“ is off at
+first in the bar. Older notes below that say „Sender“ mean the messages part of Workspace.
 
-- `routes.cloud*` build the address under whichever app the page is in (`place()` in
-  `lib/routes.ts`, `isSenderPath`): a link made in Sender stays in Sender. To leave on purpose:
-  `routes.cloudApp`, `routes.messages`.
-- What differs is a default: Sender's side bar (`SideBarPlaces app="sender"`) starts without
-  Aufgaben and Notizen and with Kontakte; „Anpassen“ keeps each app's own choice.
-- An area in Sender opens on its chat (`routes.cloudArea` → `…/chat`), its „Dateien“ are only
-  those sent in that chat (`routes.cloudAreaFiles` → `?ansicht=dateien`, `ChatFiles`,
-  `GET /sender/channels/:id/files`). „Bereiche“ is Cloud's own there (the user, 2026-12-22): the
-  same column (`CommunityLayout`) and head, only the tabs are those two (`AreaTabs`); no
-  „Vergrößern“ – a chat never fills the page (`useAreaWide`).
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`h-17`), a small sign and the name in the
   first, its last message in the second from the row's very left – `SenderChannel.last`, `ChatLines`; as a
-  phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar in Cloud and Sender – one page
+  phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
   with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
   column's frame, width and place (`ColumnFrame`, `CommunityLayout`); which one stands there says the
   address (`useCommunityOpen().list`), and wide each passes on to where one was last in it. „Team“'s
   count is the unread messages, muted chats aside; folded to icons the bar shows no counts.
-- Sender's old addresses (`/nachrichten/kanal/:id`, `/agent/:id`, each `/anruf/:callId` – push
-  notifications, the desktop app) lead on through `features/sender/OldAddress.tsx`.
 - Each place of the bar opens where one was last in it – chat, area with its tab, mailbox, folder,
-  note (the user, 2026-12-22): `useLastPages.ts`, per place, workspace and app in localStorage
+  note (the user, 2026-12-22): `useLastPages.ts`, per place and workspace in localStorage
   (`slider.cloud.lastPages`), without the panel beside the page. The place one is on leads to its
   start. A page's tab or filter is kept only if it stands in the address.
-- On top of Cloud only: the unread count before the tab's title and the desktop app's menu
-  (`SenderChrome`).
-- Motion and hover in both: only the catalog's named classes (`motion-panel`, `motion-give`,
+- Motion and hover: only the catalog's named classes (`motion-panel`, `motion-give`,
   `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, design-system.md §7
   „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
   `ease-*`/`animate-*`/`.animate(` or hover form in
@@ -708,8 +696,8 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   joined date, the person's areas the caller sees (not the root), mail, phone, birthday – no name.
   It reads `GET /workspaces/:id/people/:userId`. Guests (`reviewer`, `viewer`) get the masked
   address and no phone/birthday, as `listMembers` masks. The birthday shows without its year.
-- „Kontakte“ (`usePeopleDirectory`, `features/sender/components/PeopleDirectory.tsx`; Sender
-  `/nachrichten/kontakte` on at first, Cloud `/dateien/kontakte` off at first): everyone incl.
+- „Kontakte“ (`usePeopleDirectory`, `features/sender/components/PeopleDirectory.tsx`;
+  `/dateien/kontakte`, off at first): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
   same function, so list and profile never differ). Tiles as business cards, all of one size (2:1,
   the user 2026-12-02: the picture over the card's height, name, role, since when – nothing
@@ -717,14 +705,14 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   one area (Select), sort by name, newest, next birthday. The search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
-- Sender's and Cloud's places at the top of the bar are `SideBarPlaces` (`shell/`): right click
+- The places at the top of the bar are `SideBarPlaces` (`shell/`): right click
   anywhere on the bar (pins and chats keep their own menu; folded, the bar opens for it) or long
   press on a place › „Anpassen“ switches each on or off and reorders them: the rows stay as they are
   (same place, icon, picked one), only a switch and, right of it, the handle glide in at their end,
   those off unfold (`useGlideOpen`, `Fold`; the user, 2026-12-22) – kept per account under
-  `side-bar-places:sender|cloud` (`/me/kept`). A new place gets an `id` that never changes;
+  `side-bar-places:cloud` (`/me/kept`). A new place gets an `id` that never changes;
   `shown: false` offers it off (Cloud's „Kontakte“). An account that once saved its order keeps
-  what it saved (Sender's „Kontakte“ was off before 2026-12-01). Cloud's „Geteilt“ and pins are
+  what it saved. „Geteilt“ and pins are
   not part of it.
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
@@ -1372,18 +1360,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
   „Details“ panel beside the list (facts, activity, versions). An area's colour is an accent or
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.
-- Which app a page belongs to: `lib/apps.ts` (`AppId` is `cloud` or `sender`; `/sender`,
-  `/w/:id/nachrichten…` = Sender, every other page of a workspace Cloud's). Pages between the apps (`NEUTRAL`: `/`, login …) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
-  else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
+- The app's name, start and tab titles: `lib/app.ts` („Workspace“, `/workspace`); logo `AppLogo` in
+  `LogoHeader`, tab title
   (`appTitle`). One web app (the user's call 2026-11-29: the office is one
   hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
   manifest stays Cloud's on every page (`cloud.webmanifest`, `start_url` `/workspace`; its `id` stays `/cloud`, or an
   installed app would count as another one; called „Eigen“ – the user,
-  2026-12-23; who has it on the home screen keeps the old name till adding it anew,
-  a shortcut to `/sender`), so installing from any page installs
-  Cloud, and the installed window moves between the apps like a tab (`desktopApp` `null`). The
-  per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud and
-  Sender have no marks or icons of their own (the user's call 2026-12-17): every page, tab, mail
+  2026-12-23; who has it on the home screen keeps the old name till adding it anew), so installing
+  from any page installs it. It has no mark or icon of its own (the user's call 2026-12-17): every page, tab, mail
   and desktop app wears Eigen's mark – the word mark is `Logo` with the app's name
   (`AppLogo`), the tab one `favicon.svg` – in the browser `theme-init.js` swaps in
   `favicon-white.svg`/`favicon-black.svg` by the system's scheme (Safari ignores the media query
@@ -2139,15 +2123,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   callable ones), `ChannelPage` header: faces of the agents here (links), „X entfernen“ in „…“.
   „Agent hinzufügen“ (✨ menu in the head, „Neuer Agent“ in the @ list) is gone from the web
   (the user's call 2026-12-16): an agent comes in by `@Agent`. The API route stays.
-- (Before 2026-12-16 – Sender is Cloud now, see „Sender is Cloud“.) UI: route `/w/:id/nachrichten` (`SenderLayout` = side bar + outlet). The side bar knows two
-  sorts (the user's call 2026-11-19): channels under their area – from Cloud's side like a folder
-  in it – and „Direkt“, one list of people, groups and agents, the latest first. „Neu“ has one
-  form for it (`NewDirect`: one person opens the direct conversation, more make a group;
-  `?neu=gruppe` still opens it). Forms open in the page (`NewConversation`), not in a dialog. On narrow screens
-  the side bar toggled from the page header. Tokens: unread
-  pill and „Neu“ line `bg-logo`/`text-logo`, day lines `bg-hairline-strong`. React compiler lint:
-  no refs read in render – reset per conversation with the `shown !== id` state pattern
-  (`Composer`, `ChannelPage`), caret moves after `setBody` in a `useLayoutEffect`.
 - In Cloud (the user's call 2026-11-19, Sender to live in Cloud): `CloudLayout` wraps
   `SenderProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
   `agentPath`, `homePath` and `newBase` – every link, notification click and „Neu“ form stays in
@@ -2155,8 +2130,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills, „+“ for a new one; the
   workspace's own area has files · Chat). The chats outside the areas (people, groups, agents)
   stand under the areas behind a line (`ChatRow`, folded: avatars). `CloudPage`'s selection box
-  would block picking text: the chat stops `mousedown`. Sender's own bar: no headings, lines
-  between areas and „Direkt“ as Cloud.
+  would block picking text: the chat stops `mousedown`.
 - „Neu“ (the user's call 2026-11-19): Sender's bar button opens no menu – it goes to the page
   (`?neu=`, `NewConversation`) where what is new is picked: ✨ Agent | # Kanal | 👥 Gruppe
   (`newKinds`: agents for `canCreateDecks`, channels where an area allows, groups always; agent
@@ -2166,13 +2140,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Cloud's own is around). No agent row of its own above the chats in either bar. The bar's
   „Neu“ (its plus) is gone in both apps (the user, 2026-12-22) – its row stands free; what is new is
   made on its own page.
-- Sender's side bar is Cloud's with Sender's places only (the user's call 2026-11-30): both build on
-  `shell/SideBar.tsx` (rows, 24px marks, fold button, line, handle sizes, areas' room) – change
-  the look there, not in one bar. Folding is one setting for both (`SIDEBAR_KEY`), as are folded
-  sub-areas (`useClosedAreas`); handle sizes are per bar (`slider.cloud.barSizes`,
-  `slider.sender.barSizes`). Sender keeps its places „Post“, „Entwürfe“, its areas' channels under
-  them and the „Alle | Personen | Agenten“ filter over the chats. Its page column has Cloud's
-  `pt-8` (the fold button's row).
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
@@ -2217,8 +2184,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
   „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
-  groups + mentioned channels + agents) goes to `window.senderDesktop.setBadge` and
-  `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
+  groups + mentioned channels + agents) goes to `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
   no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).
 - Desktop app `desktop/sender` (scheme `slider-sender`, `bun run --cwd desktop sender` /
   `sender:app` / `sender:dmg`; `SENDER_SERVER`, `SENDER_USER_DATA`, `SENDER_NO_BROWSER=1`): the
@@ -2958,8 +2924,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
 - Dev only: the API starts anew at every change, and Vite's proxy left the page's live streams open
   but dead – no call rang until a reload. `vite.config.ts` cuts them (`proxyRes` closed early).
 - Into another app's window (the user's call 2026-11-25: switching apps in the installed
-  web app left the call behind; since 2026-11-29 only desktop apps are one app each): in a desktop app of one app, `windowForApp` opens the other app in a
-  window of its own – it sets `opener = null` (an opener makes `CallProvider` skip the
+  web app left the call behind; the switcher that opened it is gone since 2026-12-23, the taking
+  over stays): the opener sets `opener = null` (an opener makes `CallProvider` skip the
   window, meant for popups) and names it `slider-call:<id>` (`lib/call-handover.ts`)
   while this window is in a call. The new window's `CallProvider` reads the name once and, as soon
   as its stream knows the call, `takeOver` joins it the way one got in (conversation, own agent

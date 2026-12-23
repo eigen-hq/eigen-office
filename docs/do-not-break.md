@@ -1,6 +1,6 @@
 # Do not break
 
-The user judges Eigen Office (Cloud and Sender) by these; each one regressed before. Touching the
+The user judges Eigen Office by these; each one regressed before. Touching the
 area → run its check and say so in your report. Fixing a regression → add the case to an existing
 test. Made something new perfect the user cares about → add a line here.
 
@@ -75,7 +75,7 @@ test. Made something new perfect the user cares about → add a line here.
   ways, the caret shown at once and gone when the tab closes; someone's step while the pen is
   down), api `documents.test.ts` (`has a page open live`), shared `page.test.ts` (`mergeFile`).
 
-## Sender (messages)
+## Messages
 
 - **Only who may read a conversation sees its messages, anywhere** – side bar, search hits,
   quotes, reactions, pushes and agents keep to `visibleChannels` / `seen`; an area viewer reads

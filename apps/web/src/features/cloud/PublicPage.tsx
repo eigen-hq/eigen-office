@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
-import { AppLogo } from './components/AppSwitcher';
+import { AppLogo } from './components/AppLogo';
 import { FileIcon } from './components/FileIcon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -133,7 +133,7 @@ export function Component() {
     <div className="flex min-h-full flex-col pt-[env(safe-area-inset-top)]">
       <title>{data ? `${data.root.name} | Workspace` : 'Workspace'}</title>
       <header className="flex h-15 shrink-0 items-center justify-between px-4">
-        <AppLogo app="cloud" />
+        <AppLogo />
         {data && (
           <p className="text-sm text-muted-foreground max-sm:hidden">
             Geteilt von {data.sharedBy} | {data.workspaceName}

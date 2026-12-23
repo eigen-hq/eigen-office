@@ -1,14 +1,8 @@
 import { useEffect } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { useOpenSenderDirect } from '@/lib/api';
-import { isSenderPath, routes } from '@/lib/routes';
-import {
-  ChatFiles,
-  chatViewPath,
-  Conversation,
-  useChatView,
-  useSenderOrNull,
-} from '@/features/sender';
+import { routes } from '@/lib/routes';
+import { Conversation, useSenderOrNull } from '@/features/sender';
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/segmented-control';
 import { AreaMark } from './components/AreaMark';
@@ -31,9 +25,6 @@ export function Component() {
   const sender = useSenderOrNull();
   const navigate = useNavigate();
   const shownCall = useShownCall();
-  // In Sender the area's „Dateien“ are its chat's: who sent what when (`?ansicht=dateien`).
-  const inSender = isSenderPath(useLocation().pathname);
-  const { view } = useChatView(inSender);
   const { workspace } = ui;
   const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
@@ -50,21 +41,15 @@ export function Component() {
   useEffect(() => {
     if (making && isIdle) makeSelf(ui.userId);
   }, [making, isIdle, makeSelf, ui.userId]);
-  // In Sender its files are the chat's own view (`?ansicht=dateien`); in Cloud the tab „Chat“.
-  const head = useAreaHead(area, inSender ? view : 'chat');
+  const head = useAreaHead(area, 'chat');
   // Gone, not one's to see, or without a channel: the area's own page says so.
   if ((areas && !area) || (sender?.home && !open && !making && !openDirect.isPending)) {
-    return (
-      <Navigate
-        to={inSender ? routes.cloud(workspace.id) : routes.cloudArea(workspace.id, areaId)}
-        replace
-      />
-    );
+    return <Navigate to={routes.cloudArea(workspace.id, areaId)} replace />;
   }
   const own = channels?.[0];
   return (
     <CloudPage
-      docTitle={area ? `${area.name} | ${view === 'files' ? 'Dateien' : 'Chat'}` : 'Chat'}
+      docTitle={area ? `${area.name} | Chat` : 'Chat'}
       {...head}
       lead={area ? <AreaMark area={area} size="head" /> : null}
       // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.
@@ -80,11 +65,7 @@ export function Component() {
             value={open.id}
             onChange={(id) =>
               void navigate(
-                // The view open stays: „Dateien“ of the channel picked.
-                chatViewPath(
-                  routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
-                  view,
-                ),
+                routes.cloudAreaChat(workspace.id, areaId, id === own?.id ? undefined : id),
               )
             }
             segments={channels.map((channel, index) => ({
@@ -101,9 +82,7 @@ export function Component() {
       fill
     >
       {() =>
-        open && view === 'files' ? (
-          <ChatFiles channelId={open.id} workspaceId={workspace.id} search="" notify={ui.notify} />
-        ) : open ? (
+        open ? (
           // Its own clicks and drags: text is picked here, no selection box is drawn.
           <div
             className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}

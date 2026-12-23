@@ -90,7 +90,7 @@ function useChatPlace(agentId: string) {
       openNamed,
     };
   }
-  if (!sender) throw new Error('AgentChat must be used in Cloud or Sender');
+  if (!sender) throw new Error('AgentChat must be used in Cloud');
   const workspaceId = sender.workspace.id;
   return {
     workspaceId,

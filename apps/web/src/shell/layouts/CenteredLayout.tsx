@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
+import { APP_START, appTitle } from '@/lib/app';
 import { LogoHeader } from './LogoHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyMedia } from '@/components/ui/empty';
@@ -8,12 +8,7 @@ import { EmptyMedia } from '@/components/ui/empty';
 interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */
   docTitle: string;
-  /**
-   * The app the page leads to (the login's `returnTo`): its logo, name and icon. Left out or
-   * `null`: the app one is in – the one last open, else Cloud.
-   */
-  app?: AppId | null;
-  /** Makes the header logo a link to that app's start. */
+  /** Makes the header logo a link to the app's start. */
   logoHome?: boolean;
   /** Right end of the header, e.g. the account menu when signed in. */
   headerEnd?: ReactNode;
@@ -25,23 +20,19 @@ interface CenteredLayoutProps {
 
 /**
  * Shell of the standalone pages outside the app (login, join): logo header and a narrow column
- * that sits a little above the middle of the dot grid. They belong to no app and wear the one
- * they lead to.
+ * that sits a little above the middle of the dot grid.
  */
 export function CenteredLayout({
   docTitle,
-  app: leadsTo,
   logoHome = false,
   headerEnd,
   children,
   wide = false,
 }: CenteredLayoutProps) {
-  const current = useCurrentApp();
-  const app = leadsTo ?? current;
   return (
     <div className="flex min-h-full flex-col pt-[env(safe-area-inset-top)]">
-      <title>{appTitle(docTitle, app)}</title>
-      <LogoHeader app={app} logoLink={logoHome ? appStart(app) : undefined} end={headerEnd} />
+      <title>{appTitle(docTitle)}</title>
+      <LogoHeader logoLink={logoHome ? APP_START : undefined} end={headerEnd} />
       <main
         className={cn(
           'flex flex-1 flex-col items-center px-4',

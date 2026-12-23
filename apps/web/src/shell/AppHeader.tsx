@@ -1,8 +1,7 @@
-import { useEffect, type MouseEvent, type ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
-import { rememberApp, useCurrentApp, usePageApp } from '@/lib/apps';
-import { AppLogo as AppWordMark, AppSwitcher, SuiteLogo } from '@/features/cloud';
+import { AppLogo } from '@/features/cloud';
 import {
   AccountMenu,
   OnlineMembers,
@@ -24,87 +23,34 @@ interface AppHeaderProps {
 
 const HOME_LINK = { to: routes.home(), label: 'Startseite' };
 
-/**
- * The app's logo with its menu of the apps (`AppSwitcher`) – in the header, and where Cloud and
- * Sender have no header (wide), at the top of their side bar (`SideBarHead`). Wherever it stands it
- * remembers the app one is in.
- */
-export function AppLogo({
-  logoLink = HOME_LINK,
-  folded = false,
-  row = false,
-}: {
-  logoLink?: AppHeaderProps['logoLink'];
-  /** A folded side bar's: the mark alone, opening the menu. */
-  folded?: boolean;
-  /** An open side bar's first row: the whole width, opening the menu (`SideBarHead`). */
-  row?: boolean;
-}) {
+/** The app's logo in the header: to the workspace's start, without one open to `logoLink`. */
+function HeaderLogo({ logoLink }: { logoLink: NonNullable<AppHeaderProps['logoLink']> }) {
   const location = useLocation();
-  // The same header for every app of the account: in Cloud the logo is Eigen's mark and „Cloud“
-  // and leads to its start; the chevron beside it switches between the apps.
-  const app = useCurrentApp();
-  // Pages between the apps keep the app one came from: remembered while in one.
-  const pageApp = usePageApp();
-  useEffect(() => {
-    if (pageApp) rememberApp(pageApp);
-  }, [pageApp]);
   const workspace = useActiveWorkspace();
-  // Already where the logo leads: don't reload the page (it flickers).
-  const atHome = location.pathname === logoLink.to && !location.search;
-  const atCloudHome =
-    app === 'cloud' && !!workspace && location.pathname === routes.cloud(workspace.id);
-  // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
-  const inSender = app === 'sender' && !!workspace;
-  // At an app's start the logo has nowhere to lead: it opens the app menu instead, one button
-  // with the chevron – like the workspace switcher beside it.
-  const logoSwitches = folded || row || (!!workspace && (app === 'cloud' ? atCloudHome : inSender));
-  // Folded only its mark; on a phone too.
-  // In the side bar's row the name stays however narrow the window (it has the bar's width).
-  const word = folded ? '[&>span]:hidden' : row ? '' : 'max-sm:[&>span]:hidden';
+  const home = workspace
+    ? { to: routes.cloud(workspace.id), label: 'Workspace | Start' }
+    : logoLink;
+  // On a phone only its mark.
+  const word = 'max-sm:[&>span]:hidden';
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (atHome) event.preventDefault();
+    // Already where the logo leads: don't reload the page (it flickers).
+    if (location.pathname === home.to && !location.search) event.preventDefault();
   }
-
   return (
-    <AppSwitcher
-      workspaceId={workspace?.id ?? null}
-      compact={folded}
-      row={row && !folded}
-      link={
-        logoSwitches ? undefined : app === 'cloud' && workspace ? (
-          <Link
-            to={routes.cloud(workspace.id)}
-            aria-label="Workspace | Dateien"
-            className="flex h-9 shrink-0 items-center"
-          >
-            <AppWordMark app="cloud" className={word} />
-          </Link>
-        ) : (
-          <Link
-            to={logoLink.to}
-            aria-label={logoLink.label}
-            onClick={onLogoClick}
-            className="flex h-9 shrink-0 items-center"
-          >
-            <Logo className={word} />
-          </Link>
-        )
-      }
-      logo={
-        !logoSwitches ? undefined : row || folded ? (
-          <SuiteLogo app={app} folded={folded} />
-        ) : (
-          <AppWordMark app={app} className={word} />
-        )
-      }
-    />
+    <Link
+      to={home.to}
+      aria-label={home.label}
+      onClick={onLogoClick}
+      className="flex h-9 shrink-0 items-center"
+    >
+      {workspace ? <AppLogo className={word} /> : <Logo className={word} />}
+    </Link>
   );
 }
 
 /**
- * Top bar where a page has no side bar and no bar at the lower edge (a blocked workspace's; Cloud and
- * Sender have none, `useHeadInBar`): logo, workspace switcher and who else of it is online left, page
+ * Top bar where a page has no side bar and no bar at the lower edge (a blocked workspace's; Cloud
+ * has none, `useHeadInBar`): logo, workspace switcher and who else of it is online left, page
  * actions right, account menu behind them.
  */
 export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderProps) {
@@ -117,12 +63,9 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
       className="relative z-10 flex h-[60px] shrink-0 items-center justify-between gap-3 px-4 has-[[aria-expanded=true]]:z-30 sm:gap-6 beside-panel:pr-[calc(var(--spacing-panel)*(1-var(--panel-away,0))+1rem)]"
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {/* The mark stands on the axis of Cloud's and Sender's side bar icons (16px in, the
-          header's padding as the bar's and its row's), open or folded: the logo never moves
-          between the apps. */}
-        <div className="flex shrink-0 items-center gap-0.5">
-          <AppLogo logoLink={logoLink} />
-        </div>
+        {/* The mark stands on the axis of the side bar's icons (16px in, the header's padding as
+          the bar's and its row's), open or folded. */}
+        <HeaderLogo logoLink={logoLink} />
         <ToolbarSeparator className="max-sm:hidden" />
         {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}
         <WorkspaceMenu />

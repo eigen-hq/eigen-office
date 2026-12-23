@@ -102,7 +102,7 @@ function eventLine(event: CalendarEvent, byId: Map<string, Calendar>) {
     `[${event.id}] ${whenOf(event)} · ${promptName(event.title)}`,
     event.location ? ` · at ${promptName(event.location)}` : '',
     event.meeting?.kind === 'link' ? ` · meeting ${event.meeting.url}` : '',
-    event.meeting?.kind === 'call' ? ' · meeting: a call in Sender' : '',
+    event.meeting?.kind === 'call' ? ' · meeting: a call' : '',
     calendar ? ` · in „${promptName(calendar.name)}“ (${calendar.id})` : '',
     event.canEdit ? '' : ' · read only',
   ].join('');

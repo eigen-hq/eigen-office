@@ -4,7 +4,6 @@ export { WorkspaceButton, WorkspaceMenu, WorkspacePanel } from './components/Wor
 export { InstallationArrival } from './components/InstallationArrival';
 export { OnlineMembers } from './components/OnlineMembers';
 export { WorkspaceMark } from './components/WorkspaceMark';
-export { HeaderPopover } from './components/HeaderPopover';
 export { ViewToolbar } from './components/ViewToolbar';
 export { PageTools } from './components/PageTools';
 export { ViewSearch } from './components/ViewSearch';

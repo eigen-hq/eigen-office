@@ -5440,7 +5440,7 @@ describe('Sender – the workspace’s messages', () => {
       title: 'Anna Lenz in Push',
       body: 'Bist du da?',
       tag: `sender:${pushChat.id}`,
-      url: `/w/${ctx.workspaceId}/nachrichten/kanal/${pushChat.id}`,
+      url: `/w/${ctx.workspaceId}/dateien/chat/${pushChat.id}`,
       icon: expect.stringMatching(/^\/files\/avatars\/[\da-f]{64}\.png\?exp=\d+&sig=/),
     });
     // The avatar of who wrote, seeded by the name and drawn once; an agent's in either style. What

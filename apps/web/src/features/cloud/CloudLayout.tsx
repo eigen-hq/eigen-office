@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { isSenderPath, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import {
   isNewKind,
   NewConversation,
-  SenderChrome,
   SenderProvider,
   useSenderOrNull,
   ProfilePanel,
@@ -64,8 +63,6 @@ export function Component() {
   const page = useMemo(() => <Page />, []);
   return (
     <SenderProvider workspace={workspace}>
-      {/* Sender is these pages under `/nachrichten`: its tab title and desktop menu on top. */}
-      {isSenderPath(location.pathname) && <SenderChrome />}
       <CloudProvider
         workspace={workspace}
         // A new area is typed on „Bereiche“'s page (the side bar lists no areas): it opens there.

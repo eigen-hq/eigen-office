@@ -19,10 +19,10 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 
-/** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
+/** Where a meeting is held, as one says it: a conversation by name, a link by its host. */
 function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
   if (meeting.kind === 'link') return hostOf(meeting.url);
-  return channel ? `Anruf in ${channel.name}` : 'Anruf in Sender';
+  return channel ? `Anruf in ${channel.name}` : 'Anruf';
 }
 
 /** The meeting picker's „Kein Meeting“ and the link one has – no conversation's id (`c:…`). */

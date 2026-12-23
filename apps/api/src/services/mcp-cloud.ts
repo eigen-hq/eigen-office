@@ -769,7 +769,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'list_conversations',
     'List the conversations',
-    "Sender, the workspace's messages: the conversations the person sees – each area's channel and the channels in it, their groups and direct conversations – with id, kind and name.",
+    "The workspace's messages: the conversations the person sees – each area's channel and the channels in it, their groups and direct conversations – with id, kind and name.",
     {},
     [],
     read,
@@ -777,7 +777,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'read_conversation',
     'Read a conversation',
-    'The latest messages of a Sender conversation, by its id (from list_conversations).',
+    'The latest messages of a conversation, by its id (from list_conversations).',
     { conversation: { type: 'string' } },
     ['conversation'],
     read,
@@ -785,7 +785,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'post_message',
     'Write in a conversation',
-    `Writes a message (at most ${MAX_SENDER_MESSAGE} characters, Markdown as Sender shows it – **bold**, lists, links –, „@first name“ names someone) into a Sender conversation under the person's name – everyone there reads it at once. Only when the person asks for exactly this message.`,
+    `Writes a message (at most ${MAX_SENDER_MESSAGE} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation under the person's name – everyone there reads it at once. Only when the person asks for exactly this message.`,
     {
       conversation: { type: 'string' },
       text: { type: 'string', description: 'Its words – may be empty when files go.' },
