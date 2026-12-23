@@ -19,9 +19,10 @@
 }
 
 /* A page's distance from the window's top – none on a phone, whose status bar keeps its own
-   (the user, 2026-12-23). */
+   (the user, 2026-12-23). An iPad's installed app lies behind its status bar too: there the side bar,
+   the page and the panels start under it (the user, 2026-12-24). */
 :root {
-  --page-top: 8px;
+  --page-top: max(8px, env(safe-area-inset-top));
 }
 @media (max-width: 767px) and (pointer: coarse) {
   :root {

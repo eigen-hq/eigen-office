@@ -85,7 +85,10 @@ export function Component() {
                 // No header beside it: the bar holds the app and the workspace, its rows
                 // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's
                 // crossfade when a view switches (index.css).
-                <div data-cloud-sidebar className="sticky top-0 z-20 flex h-dvh shrink-0 p-2">
+                <div
+                  data-cloud-sidebar
+                  className="sticky top-0 z-20 flex h-dvh shrink-0 p-2 pt-(--page-top)"
+                >
                   <CloudSidebar
                     className="h-full"
                     folded={folded}

@@ -207,7 +207,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
           // link, written on the element itself, count for nothing.
           style={{ ...slide.style, position: 'static' }}
         >
-          <div ref={float?.setSlot} className={cn('h-dvh px-2 pt-2', slide.inside)} />
+          <div ref={float?.setSlot} className={cn('h-dvh px-2 pt-(--page-top)', slide.inside)} />
         </HoverCard>
       </UNSAFE_PortalProvider>
     </HoverCardTrigger>
