@@ -45,7 +45,7 @@ export function CalendarSourceTabs({
   };
   return (
     // On a phone the row fades out at its end: there is more to scroll to.
-    <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
+    <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto overflow-y-hidden p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
       {tabs.map((tab) => {
         return tab.id === source ? (
           <span key={tab.id ?? ''} aria-current="page" title={tab.title} className="shrink-0">

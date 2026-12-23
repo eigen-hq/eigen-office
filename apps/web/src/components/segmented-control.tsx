@@ -100,9 +100,10 @@ export function SegmentedControl<T extends string>({
         {...data}
         // shadcn's 32px, as everything standing in one of the side bar's rows (design-system.md,
         // „Rows and edges“); wider than its room it scrolls – from its start (`safe`: centred, the
-        // first ones stood out to the left where no scroll reaches).
+        // first ones stood out to the left where no scroll reaches). Sideways only: the underline
+        // reaches out under it, and a finger moved the row up and down by that.
         className={cn(
-          'no-scrollbar max-w-full min-w-0 justify-center-safe overflow-x-auto',
+          'no-scrollbar max-w-full min-w-0 justify-center-safe overflow-x-auto overflow-y-hidden',
           fill && 'w-full',
           className,
         )}

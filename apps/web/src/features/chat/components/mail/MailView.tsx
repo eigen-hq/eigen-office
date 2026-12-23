@@ -109,7 +109,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   const named = accounts.find((account) => account.id === menu?.id);
   return (
     // On a phone the row fades out at its end: there is more to scroll to.
-    <span className="flex min-w-0 items-baseline gap-5 overflow-x-auto max-sm:pr-8 max-sm:mask-r-from-80%">
+    <span className="flex min-w-0 items-baseline gap-5 overflow-x-auto overflow-y-hidden max-sm:pr-8 max-sm:mask-r-from-80%">
       {lead > 0 &&
         (view.all ? (
           <span aria-current="page" title="Alle Postfächer" className="shrink-0">
