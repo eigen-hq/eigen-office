@@ -254,8 +254,8 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
   platform: {
     seed: 56,
     colors: pair(
-      '43b07d 62c596 ffd04f ffab8c 5f8df2 86f2ba 0e2620 f2583f fffaf0 eef8f2',
-      '0b4d36 126049 ffcb4c f7a184 6f9cff 86ffc2 061512 ee5a45 f5eedb 07110d',
+      '5cc096 a4e3c2 ffc93c ff8f70 4f7df0 1fae78 0c2b24 f0553c fffdf6 eef8f2',
+      '052019 0c4435 ffcf5a ff8a6b 5b8cff 4dffb0 03100d ff5f4a eafff5 050d0a',
     ),
   },
   // „Alle“'s own (`PAGE_COVERS`), one for each page: not among those to pick.
@@ -1577,7 +1577,6 @@ export function drawArt({
     bruecke: [0.92, 188],
     eigen: [1, 158],
     workspace: [0.96, 162],
-    platform: [0.92, 166],
     gesichter: [0.95, 152],
     messer: [0.8, 160],
     zettel: [0.95, 189],
@@ -2618,175 +2617,6 @@ export function drawArt({
         );
   };
 
-  posters.platform = () => {
-    // From the push to what runs: the commits come in from the left, the terminal in the middle
-    // sends them off, on the right the cell they run in – a honeycomb, the ops agent at its heart.
-    const end = W / 2 / 0.92 + 40;
-    const main = 6;
-    // The field ruled in dots, as a canvas to build on.
-    for (let x = -end; x <= end; x += 44)
-      for (let y = -170; y < 300; y += 44) fill(oval(x, y, 2.6), pale, 0.2);
-
-    const hexagon = (x: number, y: number, r: number, round = r * 0.2) => {
-      const at = (k: number) => {
-        const a = (Math.PI / 3) * k - Math.PI / 2;
-        return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const;
-      };
-      const p = new Path2D();
-      const [a, b] = [at(0), at(1)];
-      p.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      for (let k = 1; k <= 6; k++) p.arcTo(...at(k), ...at(k + 1), round);
-      p.closePath();
-      return p;
-    };
-
-    // The history: main right through the picture, branches leaving it and coming back.
-    const branch = (from: number, to: number, y: number, c: C) => {
-      const bend = 96;
-      line(
-        path(
-          `M${from},${main} C${from + bend * 0.6},${main} ${from + bend * 0.4},${y} ${from + bend},${y} L${to - bend},${y} C${to - bend * 0.4},${y} ${to - bend * 0.6},${main} ${to},${main}`,
-        ),
-        c,
-        9,
-      );
-    };
-    const commit = (x: number, y: number, c: C) => {
-      fill(oval(x, y, 17), deep);
-      fill(oval(x, y, 11.5), c);
-    };
-    branch(-760, -330, -76, sun);
-    branch(-690, -390, 84, far);
-    branch(-1290, -850, -76, far);
-    branch(-1180, -930, 84, mid);
-    branch(-1840, -1400, 84, sun);
-    line(path(`M${-end},${main} L${end},${main}`), pale, 9);
-    for (const [x, y, c] of [
-      [-1700, 84, sun],
-      [-1560, 84, sun],
-      [-1160, -76, far],
-      [-1000, -76, far],
-      [-1056, 84, mid],
-      [-630, -76, sun],
-      [-540, -76, sun],
-      [-450, -76, sun],
-      [-540, 84, far],
-    ] as const)
-      commit(x, y, c);
-    for (const x of [-1840, -1400, -1290, -1180, -930, -850, -760, -690, -390])
-      commit(x, main, pale);
-
-    // What went out: running at its address, one after the other.
-    for (const [i, x] of [760, 960, 1160, 1360, 1560, 1760].entries()) {
-      fill(hexagon(x, main, 25), deep);
-      fill(hexagon(x, main, 16), [near, sun, near, far, near, mid][i]!);
-    }
-
-    // The terminal.
-    const shadow = box(-318, -128, 636, 226, 20);
-    spray(shadow, deep, [-318, 70, 318, 98], () => 0.6, 0.5);
-    const frame = box(-318, -142, 636, 226, 18);
-    fill(frame, deep);
-    inside(frame, () => fill(box(-318, -142, 636, 36), mix(deep, pale, 0.17)));
-    for (const [i, c] of [accent, sun, near].entries()) fill(oval(-292 + i * 25, -124, 7.5), c);
-    line(frame, mix(deep, pale, 0.3), 3);
-    ctx.textBaseline = 'alphabetic';
-    const type = (words: [string, C][], y: number) => {
-      ctx.font = '700 31px Menlo, monospace';
-      let x = -290;
-      for (const [word, c] of words) {
-        ctx.fillStyle = css(c);
-        ctx.fillText(word, x, y);
-        x += ctx.measureText(word).width;
-      }
-      return x;
-    };
-    type(
-      [
-        ['$ ', near],
-        ['git push ', pale],
-        ['eigen ', sun],
-        ['main', far],
-      ],
-      -66,
-    );
-    const bar = type([['Build ', pale]], -26);
-    for (let k = 0; k < 18; k++)
-      fill(box(bar + 6 + k * 24, -48, 18, 23, 3), k < 15 ? near : mix(near, sun, (k - 14) / 3));
-    type(
-      [
-        ['✓ ', near],
-        ['Backup  ', pale],
-        ['✓ ', near],
-        ['Zertifikat', pale],
-      ],
-      14,
-    );
-    const cursor = type(
-      [
-        ['✓ ', near],
-        ['läuft auf ', pale],
-        ['deine-firma.de', mix(mid, pale, 0.35)],
-      ],
-      54,
-    );
-    fill(box(cursor + 10, 28, 17, 32, 2), near);
-
-    // The cell: what runs in it, side by side, each with its light on.
-    const r = 49;
-    const [cx, cy] = [506, -10];
-    const [dx, dy] = [r * 1.86, r * 1.61];
-    const cells: [number, number, C, string][] = [
-      [-0.5, -1, sun, 'code'],
-      [0.5, -1, mid, 'db'],
-      [-1, 0, accent, 'branch'],
-      [1, 0, pale, 'shell'],
-      [-0.5, 1, pale, 'lock'],
-      [0.5, 1, far, 'cube'],
-    ];
-    for (const [i, j] of [...cells.map(([a, b]) => [a, b] as const), [0, 0] as const])
-      fill(hexagon(cx + i * dx, cy + j * dy, r + 9), deep);
-    for (const [i, j, c, sign] of cells) {
-      const [x, y] = [cx + i * dx, cy + j * dy];
-      const tile = hexagon(x, y, r - 1);
-      fill(tile, c);
-      spray(
-        tile,
-        mix(c, deep, 0.5),
-        [x - r, y - r, x + r, y + r],
-        (px, py) => step(-10, 70, py - y + (px - x) * 0.3) * 0.5,
-        0.5,
-      );
-      const ink = c === mid || c === accent ? pale : deep;
-      ctx.save();
-      ctx.translate(x, y);
-      if (sign === 'code')
-        line(path('M-13,-13 L-25,0 L-13,13 M13,-13 L25,0 L13,13 M5,-18 L-5,18'), ink, 6);
-      else if (sign === 'db') for (const at of [-15, 0, 15]) fill(box(-21, at - 6, 42, 12, 6), ink);
-      else if (sign === 'branch') {
-        line(path('M-11,-14 L-11,14 M-11,8 C-11,-2 12,4 12,-10'), ink, 6);
-        for (const [a, b] of [
-          [-11, -17],
-          [-11, 17],
-          [12, -14],
-        ] as const)
-          fill(oval(a, b, 8), ink);
-      } else if (sign === 'shell') line(path('M-20,-14 L-6,0 L-20,14 M2,15 L21,15'), ink, 7);
-      else if (sign === 'lock') {
-        line(path('M-11,-3 L-11,-11 C-11,-26 11,-26 11,-11 L11,-3'), ink, 6);
-        fill(box(-19, -5, 38, 28, 6), ink);
-        fill(oval(0, 8, 4.5), c);
-      } else {
-        line(path('M0,-24 L21,-12 L21,12 L0,24 L-21,12 L-21,-12 Z'), ink, 5.5);
-        line(path('M-21,-12 L0,0 L21,-12 M0,0 L0,24'), ink, 5.5);
-      }
-      ctx.restore();
-    }
-    // The agent that keeps it all running.
-    fill(hexagon(cx, cy, r - 1), near);
-    agent(cx, cy + 1, 60, pale);
-  };
-
   posters.gesichter = () => {
     // Agents hand in hand, their faces the website's mascot (`contact-mascot.ts`, its measures and
     // moods). The one in the middle is our mark just waking up, both to be seen in it (the user,
@@ -3825,6 +3655,478 @@ export function drawArt({
       weekday = (lead + days) % 7;
     }
   };
+
+  if (style === 'platform') {
+    // Isometric, as the worlds of old building games: a board as a city. In its middle the
+    // processor with our mark, lit from within; racks, stores, memory and coolers for houses, the
+    // traces for streets, light running along them, the agents on their way between.
+    const S = 30;
+    const night = part === 'nacht' || part === 'abend';
+    const glow = dark ? 1 : night ? 0.55 : 0.3;
+    const cx = W / 2;
+    const poly = (points: [number, number][]) => {
+      const p = new Path2D();
+      for (const [i, [x, y]] of points.entries()) {
+        if (i) p.lineTo(x, y);
+        else p.moveTo(x, y);
+      }
+      p.closePath();
+      return p;
+    };
+    /** Drawn with its light around it. */
+    const lit = (c: C, size: number, drawing: () => void) => {
+      ctx.save();
+      ctx.shadowColor = css(c, Math.min(1, glow * 1.1));
+      ctx.shadowBlur = size;
+      drawing();
+      ctx.restore();
+    };
+
+    // The board: brighter round the middle, its raster of pads.
+    const field = ctx.createRadialGradient(cx, 170, 60, cx, 170, 1500);
+    field.addColorStop(0, css(low));
+    field.addColorStop(0.45, css(mix(low, top, 0.7)));
+    field.addColorStop(1, css(top));
+    ctx.fillStyle = field;
+    ctx.fillRect(0, 0, W, H);
+    const ink = dark ? mix(top, near, 0.3) : mix(top, pale, 0.5);
+    for (let k = -H; k < W + H; k += S * 2) {
+      const at = k + (cx % (S * 2));
+      line(path(`M${at},0 L${at + H * 2},${H} M${at},0 L${at - H * 2},${H}`), ink, 1.2, 0.35);
+    }
+
+    /** Streets of light: `n` traces side by side through the same turns, up and down at a half. */
+    const street = (points: [number, number][], n: number, c: C[], gap = 9, w = 3.4) => {
+      for (let i = 0; i < n; i++) {
+        const p = new Path2D();
+        const shift = (i - (n - 1) / 2) * gap;
+        for (const [k, [x, y]] of points.entries()) {
+          if (k) p.lineTo(cx + x, y + shift);
+          else p.moveTo(cx + x, y + shift);
+        }
+        const own = c[i % c.length]!;
+        lit(own, 10, () => line(p, own, w, dark ? 0.9 : 0.95));
+        for (const [x, y] of [points[0]!, points.at(-1)!]) {
+          fill(oval(cx + x, y + shift, 6.5, 4), own);
+          fill(oval(cx + x, y + shift, 3, 1.8), dark ? deep : pale);
+        }
+      }
+    };
+    const wire = dark ? near : pale;
+    for (const s of [-1, 1]) {
+      street(
+        [
+          [s * 130, 214],
+          [s * 330, 214],
+          [s * 420, 169],
+          [s * 1010, 169],
+          [s * 1100, 124],
+          [s * 1900, 124],
+        ],
+        5,
+        [wire, wire, sun, wire, wire],
+      );
+      street(
+        [
+          [s * 90, 268],
+          [s * 250, 268],
+          [s * 340, 313],
+          [s * 860, 313],
+          [s * 950, 268],
+          [s * 1900, 268],
+        ],
+        4,
+        [wire, far, wire, wire],
+      );
+      street(
+        [
+          [s * 150, 122],
+          [s * 300, 122],
+          [s * 410, 67],
+          [s * 760, 67],
+          [s * 850, 22],
+          [s * 1900, 22],
+        ],
+        3,
+        [wire, mid, wire],
+      );
+      street(
+        [
+          [s * 30, 318],
+          [s * 30, 345],
+          [s * 150, 405],
+          [s * 1900, 405],
+        ],
+        3,
+        [wire, wire, sun],
+      );
+    }
+
+    // What is on its way: small lights running over the streets.
+    for (const s of [-1, 1])
+      for (const [x, y] of [
+        [560, 169],
+        [700, 178],
+        [860, 160],
+        [640, 308],
+        [780, 317],
+        [560, 67],
+        [1250, 124],
+        [1500, 133],
+        [1200, 268],
+        [1450, 277],
+      ] as const)
+        if (rand() < 0.7)
+          lit(sun, 22, () => fill(box(cx + s * x, y - 3, 34, 6, 3), mix(sun, pale, 0.6)));
+
+    interface Block {
+      l: [number, number];
+      f: [number, number];
+      up: number;
+    }
+    /** A block with its front corner at x/y: `w` to the left, `d` to the right, `h` high. */
+    const block = (
+      x: number,
+      y: number,
+      w: number,
+      d: number,
+      h: number,
+      c: C,
+      roof = c,
+    ): Block => {
+      const up = h * S;
+      const l: [number, number] = [x - w * S, y - (w * S) / 2];
+      const r: [number, number] = [x + d * S, y - (d * S) / 2];
+      const b: [number, number] = [l[0] + d * S, l[1] - (d * S) / 2];
+      const high = ([px, py]: [number, number]): [number, number] => [px, py - up];
+      fill(poly([l, [x, y], [x, y - up], high(l)]), mix(c, deep, dark ? 0.22 : 0.12));
+      fill(poly([r, [x, y], [x, y - up], high(r)]), mix(c, deep, dark ? 0.55 : 0.36));
+      fill(poly([high(l), [x, y - up], high(r), high(b)]), mix(roof, pale, dark ? 0.08 : 0.25));
+      line(
+        path(
+          `M${l[0]},${l[1] - up} L${x},${y - up} L${r[0]},${r[1] - up} M${x},${y - up} L${x},${y}`,
+        ),
+        mix(roof, pale, 0.55),
+        1.4,
+        0.7,
+      );
+      return { l, f: [x, y], up };
+    };
+    /** On a block's sides and its roof, in units from the upper left corner of each. */
+    const on = (side: 'left' | 'right' | 'roof', { l, f, up }: Block, drawing: () => void) => {
+      ctx.save();
+      if (side === 'left') ctx.transform(S, S / 2, 0, S, l[0], l[1] - up);
+      else if (side === 'right') ctx.transform(S, -S / 2, 0, S, f[0], f[1] - up);
+      else ctx.transform(S, S / 2, S, -S / 2, l[0], l[1] - up);
+      drawing();
+      ctx.restore();
+    };
+    const shadow = (x: number, y: number, w: number, d: number, h: number) => {
+      const s = (0.5 - sunU) * h * S * 2.4 + (sunU < 0.5 ? 10 : -10);
+      const l: [number, number] = [x - w * S, y - (w * S) / 2];
+      const r: [number, number] = [x + d * S, y - (d * S) / 2];
+      const b: [number, number] = [l[0] + d * S, l[1] - (d * S) / 2];
+      const [from, to] = s > 0 ? [l, r] : [r, l];
+      fill(
+        poly([from, b, [b[0] + s, b[1]], [to[0] + s, to[1]], [x + s, y], [x, y]]),
+        deep,
+        dark ? 0.5 : 0.2,
+      );
+    };
+
+    const steel = dark ? mix(top, near, 0.2) : pale;
+    const black = dark ? mix(deep, top, 0.55) : mix(deep, near, 0.12);
+    const lights = [near, sun, near, near, far, mid];
+
+    /** What stands in the city, each by its front corner; drawn from the back to the front. */
+    const city: { y: number; draw: () => void }[] = [];
+    const put = (y: number, draw: () => void) => city.push({ y, draw });
+
+    const rack = (x: number, y: number, h: number, c = black, w = 1.7, d = 1.5) =>
+      put(y, () => {
+        shadow(x, y, w, d, h);
+        const b = block(x, y, w, d, h, c);
+        on('left', b, () => {
+          for (let v = 0.22; v < h - 0.25; v += 0.4) {
+            fill(box(0.14, v, w - 0.28, 0.27, 0.05), deep, 0.75);
+            for (let k = 0; k < 3; k++)
+              fill(box(0.24 + k * 0.2, v + 0.08, 0.12, 0.11, 0.03), pick(lights));
+            fill(box(w - 0.75, v + 0.11, between(0.2, 0.46), 0.06), near, 0.8);
+          }
+        });
+        on('right', b, () => {
+          for (let u = 0.25; u < d - 0.15; u += 0.22) fill(box(u, 0.3, 0.09, h - 0.6), deep, 0.55);
+        });
+        on('roof', b, () => {
+          fill(oval(w / 2, d / 2, 0.55), deep, 0.6);
+          for (let k = 0; k < 5; k++)
+            fill(
+              oval(
+                w / 2 + Math.cos(k * 1.257) * 0.27,
+                d / 2 + Math.sin(k * 1.257) * 0.27,
+                0.24,
+                0.1,
+                k * 1.257 + 0.5,
+              ),
+              near,
+              0.75,
+            );
+        });
+      });
+
+    /** A store: discs on each other, light between them. */
+    const store = (x: number, y: number, r: number, count: number, c: C) =>
+      put(y, () => {
+        const [rx, ry] = [r * S, (r * S) / 2];
+        const s = (0.5 - sunU) * count * 40;
+        fill(oval(x + s / 2, y - ry, rx + Math.abs(s) / 2, ry), deep, dark ? 0.5 : 0.2);
+        for (let k = 0; k < count; k++) {
+          const at = y - ry - k * 27;
+          const side = new Path2D();
+          side.ellipse(x, at, rx, ry, 0, 0, Math.PI);
+          side.ellipse(x, at - 20, rx, ry, 0, Math.PI, 0, true);
+          side.closePath();
+          const g = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+          g.addColorStop(0, css(mix(c, deep, 0.12)));
+          g.addColorStop(0.3, css(mix(c, pale, 0.3)));
+          g.addColorStop(1, css(mix(c, deep, 0.55)));
+          ctx.fillStyle = g;
+          ctx.fill(side);
+          fill(oval(x, at - 20, rx, ry), mix(c, pale, k === count - 1 ? 0.38 : 0.1));
+          if (k < count - 1) lit(sun, 9, () => fill(oval(x, at - 23, rx * 0.86, ry * 0.86), sun));
+          else {
+            fill(oval(x, at - 20, rx * 0.62, ry * 0.62), mix(c, deep, 0.35));
+            lit(sun, 9, () => fill(oval(x, at - 20, rx * 0.3, ry * 0.3), sun));
+          }
+          fill(oval(x - rx * 0.45, at - 4 + ry * 0.75, 3.2), sun);
+        }
+      });
+
+    /** A chip, its legs on the board, a light in its middle. */
+    const chip = (x: number, y: number, w: number, d: number, c: C, h = 0.42) =>
+      put(y, () => {
+        const legs = new Path2D();
+        for (let k = 0.35; k < w; k += 0.42) {
+          legs.moveTo(x - k * S, y - (k * S) / 2);
+          legs.lineTo(x - k * S - 11, y - (k * S) / 2 + 5.5);
+        }
+        for (let k = 0.35; k < d; k += 0.42) {
+          legs.moveTo(x + k * S, y - (k * S) / 2);
+          legs.lineTo(x + k * S + 11, y - (k * S) / 2 + 5.5);
+        }
+        line(legs, dark ? mix(sun, deep, 0.2) : mix(sun, deep, 0.12), 4);
+        const b = block(x, y, w, d, h, black);
+        on('roof', b, () => {
+          fill(box(w * 0.2, d * 0.2, w * 0.6, d * 0.6, 0.12), mix(black, c, 0.35));
+          lit(c, 14, () => fill(box(w * 0.32, d * 0.32, w * 0.36, d * 0.36, 0.1), c));
+          fill(oval(0.22, 0.22, 0.09), pale, 0.7);
+        });
+      });
+
+    /** Fins behind each other: a cooler, or memory with its chips on. */
+    const fins = (x: number, y: number, count: number, d: number, h: number, c: C, chips = false) =>
+      put(y, () => {
+        const gap = chips ? 0.62 : 0.34;
+        const w = count * gap + 0.15;
+        shadow(x, y, w, d, h);
+        block(x, y, w, d, 0.2, black);
+        for (let k = count - 1; k >= 0; k--) {
+          const s = (k * gap + 0.15) * S;
+          const b = block(x - s, y - s / 2 - 5, 0.15, d - 0.15, h, c);
+          if (chips)
+            on('right', b, () => {
+              for (let u = 0.2; u < d - 0.5; u += 0.56)
+                fill(box(u, 0.25, 0.4, h - 0.6, 0.05), deep, 0.85);
+              fill(box(0.1, h - 0.17, d - 0.35, 0.12), sun);
+            });
+        }
+      });
+
+    /** A capacitor: a tin with its cross. */
+    const tin = (x: number, y: number, r: number, h: number, c: C) =>
+      put(y, () => {
+        const [rx, ry] = [r * S, (r * S) / 2];
+        const side = new Path2D();
+        side.ellipse(x, y - ry, rx, ry, 0, 0, Math.PI);
+        side.ellipse(x, y - ry - h * S, rx, ry, 0, Math.PI, 0, true);
+        side.closePath();
+        const g = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+        g.addColorStop(0, css(mix(c, deep, 0.1)));
+        g.addColorStop(0.35, css(mix(c, pale, 0.25)));
+        g.addColorStop(1, css(mix(c, deep, 0.5)));
+        ctx.fillStyle = g;
+        ctx.fill(side);
+        fill(oval(x, y - ry - h * S, rx, ry), mix(steel, pale, 0.3));
+        line(
+          path(
+            `M${x - rx * 0.5},${y - ry * 1.5 - h * S} L${x + rx * 0.5},${y - ry * 0.5 - h * S} M${x + rx * 0.5},${y - ry * 1.5 - h * S} L${x - rx * 0.5},${y - ry * 0.5 - h * S}`,
+          ),
+          deep,
+          1.6,
+          0.5,
+        );
+      });
+
+    /** A screen with code on it: only its colours, no words. */
+    const screen = (x: number, y: number, w: number, h: number) =>
+      put(y, () => {
+        shadow(x, y, w, 0.3, h);
+        const b = block(x, y, w, 0.3, h, steel);
+        on('left', b, () => {
+          fill(box(0.12, 0.12, w - 0.24, h - 0.3, 0.1), deep);
+          for (const [i, c] of [accent, sun, near].entries())
+            fill(oval(0.32 + i * 0.2, 0.31, 0.065), c);
+          const deepness = [0, 1, 1, 2, 2, 1, 0, 1, 2];
+          for (let row = 0; 0.55 + row * 0.27 < h - 0.4; row++) {
+            let u = 0.28 + deepness[row % 9]! * 0.26;
+            for (const c of [pick([far, mid, near]), pick([pale, near, sun])]) {
+              const l = between(0.35, 0.95);
+              if (u + l < w - 0.25) fill(box(u, 0.53 + row * 0.27, l, 0.12, 0.06), c);
+              u += l + 0.13;
+            }
+          }
+        });
+      });
+
+    /** An agent as a block of its own, awake, on its way. */
+    const walker = (x: number, y: number, c: C, size = 1.25, lift = 0) =>
+      put(y + 1, () => {
+        fill(oval(x, y - (size * S) / 2, size * S, (size * S) / 2), deep, dark ? 0.5 : 0.22);
+        const b = block(x, y - lift, size, size, size, c);
+        on('left', b, () => {
+          const k = size;
+          fill(box(k * 0.26, k * 0.24, k * 0.13, k * 0.28, k * 0.06), deep);
+          fill(box(k * 0.6, k * 0.24, k * 0.13, k * 0.28, k * 0.06), deep);
+          line(
+            path(`M${k * 0.3},${k * 0.66} Q${k * 0.5},${k * 0.86} ${k * 0.7},${k * 0.66}`),
+            deep,
+            k * 0.08,
+          );
+        });
+      });
+
+    // The processor in the middle, our mark standing on it in light.
+    put(306, () => {
+      const [x, y] = [cx, 306];
+      const legs = new Path2D();
+      for (let k = 0.5; k < 8; k += 0.5)
+        for (const s of [-1, 1]) {
+          legs.moveTo(x + s * k * S, y - (k * S) / 2);
+          legs.lineTo(x + s * (k * S + 15), y - (k * S) / 2 + 7.5);
+        }
+      line(legs, mix(sun, deep, 0.12), 5.5);
+      const base = block(x, y, 8, 8, 0.6, black);
+      on('roof', base, () => {
+        fill(box(0.35, 0.35, 7.3, 7.3, 0.3), mix(black, near, 0.14));
+        line(box(0.6, 0.6, 6.8, 6.8, 0.25), sun, 0.07, 0.9);
+      });
+      const plate = block(x, y - 0.6 * S - 28, 6.1, 6.1, 0.55, steel);
+      on('roof', plate, () => fill(box(0.3, 0.3, 5.5, 5.5, 0.35), mix(black, near, 0.08)));
+      // The mark, 32 units of its own, lying on the plate and standing up from it.
+      const unit = 4.7 / 32;
+      const [ox, oy] = [x - 6.1 * S + 0.7 * S * 2, y - 0.6 * S - 28 - 0.55 * S - (6.1 * S) / 2];
+      const mark = new Path2D();
+      mark.roundRect(0, 0, 18, 8, 1);
+      mark.roundRect(0, 10, 18, 8, 1);
+      for (const [i, [px, py]] of (
+        [
+          [24, 8],
+          [32, 8],
+          [32, 32],
+          [8, 32],
+          [8, 24],
+          [24, 24],
+        ] as const
+      ).entries()) {
+        if (i) mark.lineTo(px, py);
+        else mark.moveTo(px, py);
+      }
+      mark.closePath();
+      const layer = (up: number, c: C, light = 0) => {
+        ctx.save();
+        // Read from the left: along the plate's right-hand edge, down towards its front.
+        ctx.transform(S * unit, (-S / 2) * unit, S * unit, (S / 2) * unit, ox, oy - up);
+        if (light) lit(c, light, () => fill(mark, c));
+        else fill(mark, c);
+        ctx.restore();
+      };
+      layer(0, sun, 60);
+      for (let up = 0; up < 20; up++) layer(up, mix(sun, accent, dark ? 0.4 : 0.32));
+      layer(20, mix(sun, pale, dark ? 0.45 : 0.55), 18);
+    });
+
+    // Its city: by hand round the middle, on each side.
+    rack(cx - 330, 158, 3.5);
+    rack(cx - 262, 128, 2.7, dark ? mix(mid, deep, 0.45) : mid);
+    store(cx - 440, 160, 1.35, 3, mid);
+    fins(cx - 540, 148, 6, 2.4, 1.5, steel);
+    screen(cx - 330, 292, 3.6, 2.6);
+    chip(cx - 505, 268, 3, 3, near);
+    tin(cx - 268, 262, 0.55, 1.2, far);
+    tin(cx - 232, 280, 0.55, 0.9, sun);
+    walker(cx - 288, 220, pale);
+    walker(cx - 628, 226, sun);
+
+    rack(cx + 300, 134, 3.2);
+    rack(cx + 372, 164, 3.9);
+    fins(cx + 505, 150, 4, 2.8, 1.7, dark ? mix(near, deep, 0.25) : near, true);
+    store(cx + 364, 300, 1.45, 3, far);
+    chip(cx + 520, 282, 3.2, 3.2, sun);
+    walker(cx + 288, 218, near);
+    walker(cx + 628, 222, pale);
+    screen(cx + 700, 166, 3.2, 2.7);
+
+    // Farther out it goes on, always another street.
+    const kinds: ((x: number, y: number) => void)[] = [
+      (x, y) => rack(x, y, between(2.2, 3.6), pick([black, dark ? mix(mid, deep, 0.45) : mid])),
+      (x, y) => store(x, y, between(1.1, 1.5), 2 + Math.floor(rand() * 2), pick([mid, far, near])),
+      (x, y) => chip(x, y, 3, 3, pick([near, sun, far])),
+      (x, y) => fins(x, y, 5, 2.3, 1.5, pick([steel, near]), rand() < 0.5),
+      (x, y) => screen(x, y, 3.2, 2.5),
+      (x, y) => {
+        tin(x - 24, y - 12, 0.55, 1.1, pick([far, sun, mid]));
+        tin(x + 24, y, 0.55, 1.4, pick([far, sun, mid]));
+      },
+    ];
+    let turn = 0;
+    const taken: [number, number][] = [];
+    for (const s of [-1, 1])
+      for (const [y, from, gap] of [
+        [110, 880, 175],
+        [232, 790, 200],
+        [370, 570, 215],
+      ] as const)
+        for (let x = from; x < 1850; x += gap * between(0.9, 1.15)) {
+          const at: [number, number] = [cx + s * x, y + between(-8, 8)];
+          kinds[turn++ % (y > 300 ? 3 : kinds.length)]!(...at);
+          taken.push(at);
+        }
+    // Agents where there is room, none behind a house.
+    const free = (x: number, y: number) =>
+      taken.every(([a, b]) => Math.abs(a - x) > 104 || y - b > 80 || b - y > 112);
+    for (const s of [-1, 1])
+      for (let x = 740; x < 1800; x += 12)
+        for (const y of [186, 300])
+          if (free(cx + s * x, y)) {
+            walker(cx + s * x, y, pick([pale, sun, near]), 1.2);
+            taken.push([cx + s * x, y]);
+          }
+
+    for (const { draw } of city.sort((a, b) => a.y - b.y)) draw();
+
+    // By night the processor lights the air over it.
+    if (dark) {
+      ctx.globalCompositeOperation = 'lighter';
+      const air = ctx.createRadialGradient(cx, 130, 10, cx, 130, 430);
+      air.addColorStop(0, css(sun, 0.2));
+      air.addColorStop(0.4, css(near, 0.09));
+      air.addColorStop(1, css(near, 0));
+      ctx.fillStyle = air;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    grain = 3;
+  }
 
   const poster = posters[style];
   if (poster) {
