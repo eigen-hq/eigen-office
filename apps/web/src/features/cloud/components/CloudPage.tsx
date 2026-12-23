@@ -34,6 +34,7 @@ import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
 import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
 import { PageBack } from './PageBack';
+import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
@@ -853,12 +854,13 @@ export function CloudPage({
               <>
                 <div
                   aria-hidden
-                  // On a phone to the screen's edges, rounder there (the user, 2026-12-23).
-                  className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden rounded-t-4xl bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
+                  // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
+                  className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
                 >
                   <FadeSwitch at={cover.preset ?? cover.url}>
                     <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
                       <CoverPicture cover={cover} ground />
+                      <StatusBarGround cover={cover} />
                     </div>
                   </FadeSwitch>
                 </div>
