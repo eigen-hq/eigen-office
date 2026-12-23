@@ -1,5 +1,7 @@
 import {
+  Component,
   createContext,
+  createRef,
   use,
   useEffect,
   useEffectEvent,
@@ -47,7 +49,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   first one, or one after an empty place, unfolds, and before an empty place it folds back up
  *   (`ListSwitch`, `WipeRow`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
- *   column beside the page gliding to no width and back the same way (`useGlideOpen`).
+ *   column beside the page gliding to no width and back the same way (`useGlideOpen`); a button of
+ *   the bar that has another place folded goes there with it (`GlideInBar`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
@@ -685,6 +688,60 @@ export function useGlide() {
   const { ms, still } = useMotionTiming();
   const glide = still ? 0 : oneFaster(ms);
   return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
+}
+
+/**
+ * Seitenleiste: what has another place in the bar folded than open (the foot's icons, beside each
+ * other or in a column) goes there as the bar glides, in its time and linear as it – so one at the
+ * bar's right end stays just inside its edge all the way (the user, 2026-12-23). It must be the
+ * same element in both places. Only a change of `folded` moves it.
+ */
+export function GlideInBar({ folded, children }: { folded: boolean; children: ReactNode }) {
+  const { ms } = useGlide();
+  return (
+    <GlidingInBar folded={folded} ms={ms}>
+      {children}
+    </GlidingInBar>
+  );
+}
+
+/**
+ * A class for `getSnapshotBeforeUpdate`: where it stands is read just before React moves it. The
+ * browser's own animation, not Motion's `layout`: that one started three frames after the bar's
+ * CSS transition, and a picture at the bar's end was cut off for half the way (measured 2026-12-23).
+ */
+class GlidingInBar extends Component<{ folded: boolean; ms: number; children: ReactNode }> {
+  private readonly part = createRef<HTMLSpanElement>();
+  private run: Animation | null = null;
+
+  override getSnapshotBeforeUpdate(before: { folded: boolean }) {
+    if (before.folded === this.props.folded) return null;
+    return this.part.current?.getBoundingClientRect() ?? null;
+  }
+
+  override componentDidUpdate(_before: unknown, _state: unknown, was: DOMRect | null) {
+    const part = this.part.current;
+    if (!was || !part) return;
+    // Turned round on the way: back in the time it was under way, as the bar's transition.
+    const underWay = this.run?.playState === 'running' ? Number(this.run.currentTime) : null;
+    this.run?.cancel();
+    this.run = null;
+    const { ms } = this.props;
+    if (ms === 0) return;
+    const now = part.getBoundingClientRect();
+    this.run = part.animate(
+      { transform: [`translate(${was.left - now.left}px, ${was.top - now.top}px)`, 'none'] },
+      { duration: underWay ?? ms, easing: 'linear' },
+    );
+  }
+
+  override render() {
+    return (
+      <span ref={this.part} className="flex shrink-0 empty:hidden">
+        {this.props.children}
+      </span>
+    );
+  }
 }
 
 /**

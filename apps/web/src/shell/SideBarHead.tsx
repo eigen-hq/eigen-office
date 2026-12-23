@@ -12,6 +12,7 @@ import {
 } from '@/features/workspaces';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
+import { GlideInBar } from '@/components/motion';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { PreferencesPanel } from './PreferencesPanel';
@@ -92,52 +93,54 @@ export function SideBarHead({
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
  * (`MenuPanel`), pressed again it closes; while it is open its button has the primary ground, as the
- * row of the page one is on (the user, 2026-12-22). The panels stand apart from the buttons: folding the bar
- * places those anew, the panel open stays.
+ * row of the page one is on (the user, 2026-12-22). Folding, they glide from the row to the column
+ * and back with the bar (`GlideInBar`, the user, 2026-12-23) – the same buttons in both.
  */
 export function SideBarFoot({
+  folded,
   onFold,
 }: {
+  /** As set, not as it looks (`useSideBarFolded`): its icons go as the bar starts to glide. */
+  folded: boolean;
   /** The fold button, at the very bottom: open and folded in the same place. */
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
-  const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const preferences = useSettingsPanel('preferences');
   const workspaces = useSettingsPanel('workspace');
   const account = useSettingsPanel('account');
   if (!workspace) return null;
-  const settings = (
-    <Button
-      aria-label="Einstellungen"
-      size="icon"
-      variant={preferences.button.open ? 'default' : 'ghost'}
-      // The bar open, beside the fold button: grey as it.
-      className={cn(!folded && !preferences.button.open && 'text-muted-foreground')}
-      aria-expanded={preferences.button.open}
-      onPress={preferences.button.onPress}
-    >
-      <GearSixIcon />
-    </Button>
-  );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {folded && (
-        <>
-          {settings}
-          <WorkspaceButton row="foot" {...workspaces.button} />
-          <AccountButton row="folded" {...account.button} />
-        </>
-      )}
-      <div className="flex items-center gap-1">
-        {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
-        {!folded && settings}
-        {!folded && (
-          <span className="ml-auto flex shrink-0 items-center gap-1">
-            <WorkspaceButton row="foot" {...workspaces.button} />
-            <AccountButton row="folded" {...account.button} />
+      <div className={cn('flex gap-1', folded && 'flex-col')}>
+        {onFold && (
+          // `transition-none`: „Bewegung reduzieren“ (index.css) eases every property for a moment –
+          // `order` too, the button stood at the row's end for a frame.
+          <span className={cn('flex transition-none', folded && 'order-last')}>
+            <SideBarFoldButton folded={folded} onFold={onFold} />
           </span>
         )}
+        <GlideInBar folded={folded}>
+          <Button
+            aria-label="Einstellungen"
+            size="icon"
+            variant={preferences.button.open ? 'default' : 'ghost'}
+            // The bar open, beside the fold button: grey as it.
+            className={cn(!folded && !preferences.button.open && 'text-muted-foreground')}
+            aria-expanded={preferences.button.open}
+            onPress={preferences.button.onPress}
+          >
+            <GearSixIcon />
+          </Button>
+        </GlideInBar>
+        <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>
+          <GlideInBar folded={folded}>
+            <WorkspaceButton row="foot" {...workspaces.button} />
+          </GlideInBar>
+          <GlideInBar folded={folded}>
+            <AccountButton row="folded" {...account.button} />
+          </GlideInBar>
+        </span>
       </div>
       <AccountPanel row="folded" {...account.panel} />
       <WorkspacePanel row="foot" {...workspaces.panel} />

@@ -35,7 +35,8 @@ and „Bewegung reduzieren“ are settled there:
   list, `loading`: the last one stands until it is known), `WipeRow` in each row, `useFrameWipe` in
   each column.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
-  beside the page gliding away and back the same way: `useGlideOpen`.
+  beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
+  the folded bar going there with it (the foot's icons): `GlideInBar`.
 - **Hereingleiten** – a `SidePanel` from its edge and back there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Hervorgleiten** – a column over the page from behind the side bar and back there, as long as a
