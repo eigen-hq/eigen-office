@@ -254,8 +254,8 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
   platform: {
     seed: 56,
     colors: pair(
-      '56bb8a 7ed0a6 ffd04f ffa585 5a86ee 1d6a50 11271f ee5340 fffaf0 eff8f3',
-      '0e5a3c 17744f ffcb4c f59c7c 5f8bea 0b3a2a 06140f ee5a45 f5eedb 08110d',
+      '43b07d 62c596 ffd04f ffab8c 5f8df2 86f2ba 0e2620 f2583f fffaf0 eef8f2',
+      '0b4d36 126049 ffcb4c f7a184 6f9cff 86ffc2 061512 ee5a45 f5eedb 07110d',
     ),
   },
   // „Alle“'s own (`PAGE_COVERS`), one for each page: not among those to pick.
@@ -2619,175 +2619,172 @@ export function drawArt({
   };
 
   posters.platform = () => {
-    // What everything stands on: a base of machines, the apps on it side by side, a crane setting
-    // the next one down, the ops agent watching over them; its lines run out to both sides.
+    // From the push to what runs: the commits come in from the left, the terminal in the middle
+    // sends them off, on the right the cell they run in – a honeycomb, the ops agent at its heart.
     const end = W / 2 / 0.92 + 40;
-    const floor = 48;
-    const size = 86;
-    const violet = mix(mid, accent, 0.42);
-    /** An app: its tile and its sign, its foot's middle at x/y. */
-    const app = (x: number, y: number, c: C, sign: string) => {
-      const tile = box(x - size / 2, y - size, size, size, 19);
+    const main = 6;
+    // The field ruled in dots, as a canvas to build on.
+    for (let x = -end; x <= end; x += 44)
+      for (let y = -170; y < 300; y += 44) fill(oval(x, y, 2.6), pale, 0.2);
+
+    const hexagon = (x: number, y: number, r: number, round = r * 0.2) => {
+      const at = (k: number) => {
+        const a = (Math.PI / 3) * k - Math.PI / 2;
+        return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const;
+      };
+      const p = new Path2D();
+      const [a, b] = [at(0), at(1)];
+      p.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      for (let k = 1; k <= 6; k++) p.arcTo(...at(k), ...at(k + 1), round);
+      p.closePath();
+      return p;
+    };
+
+    // The history: main right through the picture, branches leaving it and coming back.
+    const branch = (from: number, to: number, y: number, c: C) => {
+      const bend = 96;
+      line(
+        path(
+          `M${from},${main} C${from + bend * 0.6},${main} ${from + bend * 0.4},${y} ${from + bend},${y} L${to - bend},${y} C${to - bend * 0.4},${y} ${to - bend * 0.6},${main} ${to},${main}`,
+        ),
+        c,
+        9,
+      );
+    };
+    const commit = (x: number, y: number, c: C) => {
+      fill(oval(x, y, 17), deep);
+      fill(oval(x, y, 11.5), c);
+    };
+    branch(-760, -330, -76, sun);
+    branch(-690, -390, 84, far);
+    branch(-1290, -850, -76, far);
+    branch(-1180, -930, 84, mid);
+    branch(-1840, -1400, 84, sun);
+    line(path(`M${-end},${main} L${end},${main}`), pale, 9);
+    for (const [x, y, c] of [
+      [-1700, 84, sun],
+      [-1560, 84, sun],
+      [-1160, -76, far],
+      [-1000, -76, far],
+      [-1056, 84, mid],
+      [-630, -76, sun],
+      [-540, -76, sun],
+      [-450, -76, sun],
+      [-540, 84, far],
+    ] as const)
+      commit(x, y, c);
+    for (const x of [-1840, -1400, -1290, -1180, -930, -850, -760, -690, -390])
+      commit(x, main, pale);
+
+    // What went out: running at its address, one after the other.
+    for (const [i, x] of [760, 960, 1160, 1360, 1560, 1760].entries()) {
+      fill(hexagon(x, main, 25), deep);
+      fill(hexagon(x, main, 16), [near, sun, near, far, near, mid][i]!);
+    }
+
+    // The terminal.
+    const shadow = box(-318, -128, 636, 226, 20);
+    spray(shadow, deep, [-318, 70, 318, 98], () => 0.6, 0.5);
+    const frame = box(-318, -142, 636, 226, 18);
+    fill(frame, deep);
+    inside(frame, () => fill(box(-318, -142, 636, 36), mix(deep, pale, 0.17)));
+    for (const [i, c] of [accent, sun, near].entries()) fill(oval(-292 + i * 25, -124, 7.5), c);
+    line(frame, mix(deep, pale, 0.3), 3);
+    ctx.textBaseline = 'alphabetic';
+    const type = (words: [string, C][], y: number) => {
+      ctx.font = '700 31px Menlo, monospace';
+      let x = -290;
+      for (const [word, c] of words) {
+        ctx.fillStyle = css(c);
+        ctx.fillText(word, x, y);
+        x += ctx.measureText(word).width;
+      }
+      return x;
+    };
+    type(
+      [
+        ['$ ', near],
+        ['git push ', pale],
+        ['eigen ', sun],
+        ['main', far],
+      ],
+      -66,
+    );
+    const bar = type([['Build ', pale]], -26);
+    for (let k = 0; k < 18; k++)
+      fill(box(bar + 6 + k * 24, -48, 18, 23, 3), k < 15 ? near : mix(near, sun, (k - 14) / 3));
+    type(
+      [
+        ['✓ ', near],
+        ['Backup  ', pale],
+        ['✓ ', near],
+        ['Zertifikat', pale],
+      ],
+      14,
+    );
+    const cursor = type(
+      [
+        ['✓ ', near],
+        ['läuft auf ', pale],
+        ['deine-firma.de', mix(mid, pale, 0.35)],
+      ],
+      54,
+    );
+    fill(box(cursor + 10, 28, 17, 32, 2), near);
+
+    // The cell: what runs in it, side by side, each with its light on.
+    const r = 49;
+    const [cx, cy] = [506, -10];
+    const [dx, dy] = [r * 1.86, r * 1.61];
+    const cells: [number, number, C, string][] = [
+      [-0.5, -1, sun, 'code'],
+      [0.5, -1, mid, 'db'],
+      [-1, 0, accent, 'branch'],
+      [1, 0, pale, 'shell'],
+      [-0.5, 1, pale, 'lock'],
+      [0.5, 1, far, 'cube'],
+    ];
+    for (const [i, j] of [...cells.map(([a, b]) => [a, b] as const), [0, 0] as const])
+      fill(hexagon(cx + i * dx, cy + j * dy, r + 9), deep);
+    for (const [i, j, c, sign] of cells) {
+      const [x, y] = [cx + i * dx, cy + j * dy];
+      const tile = hexagon(x, y, r - 1);
       fill(tile, c);
       spray(
         tile,
         mix(c, deep, 0.5),
-        [x - size / 2, y - size, x + size / 2, y],
-        (px, py) => step(-20, 66, py - y + size / 2 + (px - x) * 0.3) * 0.55,
+        [x - r, y - r, x + r, y + r],
+        (px, py) => step(-10, 70, py - y + (px - x) * 0.3) * 0.5,
         0.5,
       );
-      spray(
-        tile,
-        [255, 255, 255],
-        [x - size / 2, y - size, x + size / 2, y - size + 14],
-        (_, py) => step(y - size + 14, y - size, py) * 0.7,
-        0.6,
-      );
-      const ink = c === pale || c === sun || c === far ? deep : pale;
+      const ink = c === mid || c === accent ? pale : deep;
       ctx.save();
-      ctx.translate(x, y - size / 2);
-      if (sign === 'mail') {
-        fill(box(-26, -18, 52, 37, 6), ink);
-        line(path('M-22,-13 L0,5 L22,-13'), c, 5);
-      } else if (sign === 'files') {
-        fill(path('M-26,-20 L-6,-20 L1,-12 L26,-12 L26,20 L-26,20 Z'), ink);
-        line(path('M-26,-3 L26,-3'), c, 4);
-      } else if (sign === 'chat') {
-        fill(box(-26, -22, 52, 36, 14), ink);
-        fill(path('M-14,8 L-18,26 L4,12 Z'), ink);
-        for (const dx of [-12, 0, 12]) fill(oval(dx, -4, 3.8), c);
-      } else if (sign === 'key') {
-        line(oval(-12, 0, 11), ink, 8);
-        line(path('M1,0 L25,0 M15,0 L15,11 M25,0 L25,9'), ink, 8);
-      } else if (sign === 'chart') {
-        for (const [i, h] of [20, 34, 26, 44].entries())
-          fill(box(-26 + i * 14, 22 - h, 10, h, 3), ink);
-      } else if (sign === 'branch') {
-        line(path('M-12,-14 L-12,14 M-12,8 C-12,-2 13,4 13,-12'), ink, 6);
-        for (const [dx, dy] of [
-          [-12, -18],
-          [-12, 18],
-          [13, -16],
+      ctx.translate(x, y);
+      if (sign === 'code')
+        line(path('M-13,-13 L-25,0 L-13,13 M13,-13 L25,0 L13,13 M5,-18 L-5,18'), ink, 6);
+      else if (sign === 'db') for (const at of [-15, 0, 15]) fill(box(-21, at - 6, 42, 12, 6), ink);
+      else if (sign === 'branch') {
+        line(path('M-11,-14 L-11,14 M-11,8 C-11,-2 12,4 12,-10'), ink, 6);
+        for (const [a, b] of [
+          [-11, -17],
+          [-11, 17],
+          [12, -14],
         ] as const)
-          fill(oval(dx, dy, 8.5), ink);
-      } else if (sign === 'db') {
-        for (const dy of [-17, -1, 15]) {
-          fill(box(-22, dy - 6, 44, 13, 6.5), ink);
-        }
-      } else if (sign === 'calendar') {
-        fill(box(-24, -20, 48, 43, 7), ink);
-        line(path('M-17,-7 L17,-7'), c, 4.5);
-        for (const dx of [-12, 0, 12]) fill(box(dx - 3.5, 3, 7, 7, 2), c);
-        line(path('M-12,-26 L-12,-17 M12,-26 L12,-17'), ink, 5.5);
-      } else if (sign === 'check') {
-        line(path('M-20,2 L-6,16 L21,-15'), ink, 10);
-      } else if (sign === 'shield') {
-        fill(path('M0,-27 L23,-18 L23,2 C23,16 12,24 0,29 C-12,24 -23,16 -23,2 L-23,-18 Z'), ink);
-        line(path('M-10,0 L-2,8 L11,-8'), c, 5.5);
-      } else if (sign === 'globe') {
-        line(oval(0, 0, 23), ink, 5.5);
-        line(oval(0, 0, 9.5, 23), ink, 4.5);
-        line(path('M-22,0 L22,0'), ink, 4.5);
+          fill(oval(a, b, 8), ink);
+      } else if (sign === 'shell') line(path('M-20,-14 L-6,0 L-20,14 M2,15 L21,15'), ink, 7);
+      else if (sign === 'lock') {
+        line(path('M-11,-3 L-11,-11 C-11,-26 11,-26 11,-11 L11,-3'), ink, 6);
+        fill(box(-19, -5, 38, 28, 6), ink);
+        fill(oval(0, 8, 4.5), c);
       } else {
-        fill(path('M-24,-22 L10,-22 L24,-8 L24,24 L-24,24 Z'), ink);
-        line(path('M-13,-6 L8,-6 M-13,4 L13,4 M-13,14 L4,14'), c, 4.5);
+        line(path('M0,-24 L21,-12 L21,12 L0,24 L-21,12 L-21,-12 Z'), ink, 5.5);
+        line(path('M-21,-12 L0,0 L21,-12 M0,0 L0,24'), ink, 5.5);
       }
       ctx.restore();
-    };
-
-    // The lines out to everyone, what runs through them.
-    for (const side of [-1, 1])
-      for (const [k, y] of [78, 96].entries()) {
-        const p = new Path2D();
-        for (let x = 640; x <= end; x += 8)
-          p.lineTo(side * x, y + Math.sin(x / 110 + k * 2.4) * 11 * step(640, 900, x));
-        line(p, deep, 5, 0.9);
-        for (let x = 740 + k * 90; x < end; x += 230)
-          fill(
-            oval(side * x, y + Math.sin(x / 110 + k * 2.4) * 11 * step(640, 900, x), 8),
-            k ? pale : sun,
-          );
-      }
-
-    // The crane over its middle.
-    const leg = (x: number) => {
-      fill(
-        path(`M${x - 11},-150 L${x + 11},-150 L${x + 17},${floor} L${x - 17},${floor} Z`),
-        accent,
-      );
-      for (let y = -128; y < floor - 20; y += 36)
-        line(path(`M${x - 8},${y} L${x + 9},${y + 30}`), pale, 3.4, 0.85);
-    };
-    leg(-300);
-    leg(300);
-    const beam = box(-350, -160, 700, 26, 5);
-    fill(beam, accent);
-    spray(beam, deep, [-350, -160, 350, -134], (_, y) => step(-154, -130, y) * 0.5, 0.45);
-    for (let x = -330; x < 330; x += 33)
-      line(path(`M${x},-139 L${x + 16},-155 L${x + 32},-139`), pale, 3.2, 0.85);
-    fill(box(-34, -142, 68, 19, 6), deep);
-    for (const x of [-22, 22]) line(path(`M${x},-124 L${x * 1.2},-86`), deep, 4);
-
-    const up = floor - size - 4;
-    app(-590, floor, sun, 'files');
-    app(-590, up, accent, 'calendar');
-    app(-494, floor, pale, 'chat');
-    app(-398, floor, mid, 'mail');
-    app(-398, up, far, 'note');
-    app(-196, floor, violet, 'shield');
-    app(-196, up, pale, 'db');
-    app(-100, floor, far, 'chart');
-    app(100, floor, mid, 'globe');
-    app(196, floor, sun, 'key');
-    app(196, up, violet, 'check');
-    app(398, floor, accent, 'note');
-    app(494, floor, mid, 'chart');
-    app(590, floor, far, 'files');
-    app(590, up, sun, 'mail');
-    // The next one on its way down to its place.
-    ctx.save();
-    ctx.rotate(-0.03);
-    app(0, -2, pale, 'branch');
-    ctx.restore();
-    for (const x of [-30, 30]) line(path(`M${x},16 L${x},32`), pale, 4, 0.8);
-
-    // The ops agent, up where it sees them all.
-    for (const x of [382, 414]) {
-      line(path(`M${x},-60 L${x},-44`), deep, 7);
-      fill(box(x - 8, -46, 18, 8, 4), deep);
     }
-    line(path('M434,-84 Q456,-92 450,-124'), deep, 7);
-    line(path('M362,-84 Q344,-76 346,-60'), deep, 7);
-    agent(398, -92, 74, pale, -0.7, 0);
-    fill(path('M362,-116 C362,-150 434,-150 434,-116 Z'), sun);
-    fill(box(352, -120, 92, 9, 4.5), sun);
-
-    // The base: machines in a row, their lights on.
-    spray(
-      null,
-      deep,
-      [-690, 118, 690, 150],
-      (x, y) => step(150, 118, y) * step(690, 600, Math.abs(x)) * 0.6,
-      0.5,
-    );
-    const base = box(-660, floor, 1320, 72, 12);
-    fill(base, pale);
-    spray(
-      base,
-      deep,
-      [-660, floor, 660, floor + 72],
-      (_, y) => step(floor + 20, floor + 90, y) * 0.5,
-      0.4,
-    );
-    for (let k = 0; k < 8; k++) {
-      const x = -644 + k * 162;
-      fill(box(x, floor + 14, 154, 44, 7), deep);
-      for (let i = 0; i < 6; i++)
-        fill(box(x + 14 + i * 12, floor + 25, 6, 22, 3), mix(deep, pale, 0.35));
-      for (const [i, c] of [sun, low, k === 5 ? accent : low].entries())
-        fill(oval(x + 98 + i * 19, floor + 36, 6), c);
-    }
-    for (const x of [-590, -200, 200, 590]) fill(box(x - 32, floor + 72, 64, 12, 4), deep);
+    // The agent that keeps it all running.
+    fill(hexagon(cx, cy, r - 1), near);
+    agent(cx, cy + 1, 60, pale);
   };
 
   posters.gesichter = () => {
