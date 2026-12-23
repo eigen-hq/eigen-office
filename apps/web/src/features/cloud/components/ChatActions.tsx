@@ -37,8 +37,12 @@ export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
  * name and what stands at the end, in the second its last message (`ChatLines`).
  */
 export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start gap-3';
-/** Where its sign stands: shadcn's largest avatar (40px), as far from the row's top as from its side. */
-export const chatMarkClass = 'flex h-12 w-10 shrink-0 items-center justify-center';
+/**
+ * Where its sign stands: over both rows (the user, 2026-12-23), 4px from the row's edges all round –
+ * 60px, larger than shadcn's largest avatar, only here.
+ */
+export const chatMarkClass =
+  'flex h-17 w-15 shrink-0 items-center justify-center *:data-[slot=avatar]:size-15!';
 
 /**
  * A chat's name and under it its last message (the user, 2026-12-23) – one's own after „Du“, in a
