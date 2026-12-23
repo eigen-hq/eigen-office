@@ -114,8 +114,8 @@ CRD per envtest validiert, Office-Tests grün). Abweichungen vom Plan:
 - Schalter ist `EIGEN_PLATFORM=true` (setzt `cell.yaml`), nicht `OIDC_MANAGED` allein – eine
   verwaltete Installation mit eigenem Keycloak behält ihre Schlüssel.
 - Phase 6 braucht kaum Code: Freistellen, LiveKit, Spamfilter, Sprache und MS/Google-Postfächer
-  hängen an Umgebungsvariablen, die `cell.yaml` nicht setzt. Notizen in Anrufen sind ohne Sprache
-  ausgeblendet.
+  hängen an Umgebungsvariablen, die `cell.yaml` nicht setzt. Notizen in Anrufen gibt es
+  nur mit Live-Sprache und KI.
 - Phase 5 ist Vorarbeit: `mcp` steht erst nach #413 im Manifest.
 
 ## Issue-Entwürfe für eigen-hq/eigen-platform

@@ -1,4 +1,3 @@
-import { useId, useState } from 'react';
 import {
   AGENT_AVATAR_STYLES,
   DEFAULT_AI_NAME,
@@ -13,13 +12,11 @@ import { PictureRow } from '@/components/picture-row';
 import { FieldError } from '@/components/ui/field';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingTextField } from '@/components/setting-text-field';
-import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/lib/toast';
 
 /**
- * „KI“: what the workspace calls its AI, how its agents look and – where spoken words become text –
- * whether an agent writes along in its calls. Admins change it, the others see it. What the AI runs
- * on (keys, models) is the platform's: nothing of it here.
+ * „KI“: what the workspace calls its AI and how its agents look. Admins change it, the others see
+ * it. What the AI runs on (keys, models) is the platform's: nothing of it here.
  */
 export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNotify: ShowToast }) {
   const ai = useWorkspaceAi(workspace.id);
@@ -52,14 +49,6 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
         </SettingRow>
       )}
       <AgentPictures workspace={workspace} onNotify={onNotify} />
-      {ai.data?.hearsCalls && (
-        <CallNotesToggle
-          workspaceId={workspace.id}
-          saved={ai.data.callNotes}
-          editable={editable}
-          onNotify={onNotify}
-        />
-      )}
     </SettingGroup>
   );
 }
@@ -113,49 +102,5 @@ function AgentPictures({ workspace, onNotify }: { workspace: Workspace; onNotify
         save.mutate(style, { onError: (error) => onNotify(error.message, 'danger') });
       }}
     />
-  );
-}
-
-/** Whether an agent writes along in the workspace's calls – at once, back on a refusal. */
-function CallNotesToggle({
-  workspaceId,
-  saved,
-  editable,
-  onNotify,
-}: {
-  workspaceId: string;
-  saved: boolean;
-  editable: boolean;
-  onNotify: ShowToast;
-}) {
-  const switchId = useId();
-  const [on, setOn] = useState(saved);
-  const update = useUpdateWorkspaceAi(workspaceId);
-  return (
-    <SettingRow
-      label="Notizen in Anrufen"
-      controlId={switchId}
-      hint="Ein Agent schreibt mit, alle im Anruf sehen es."
-      hintId={`${switchId}-hint`}
-    >
-      <Switch
-        id={switchId}
-        isSelected={on}
-        isReadOnly={!editable}
-        onChange={(next) => {
-          setOn(next);
-          update.mutate(
-            { callNotes: next },
-            {
-              onError: (error) => {
-                setOn(!next);
-                onNotify(error.message, 'danger');
-              },
-            },
-          );
-        }}
-        aria-describedby={`${switchId}-hint`}
-      />
-    </SettingRow>
   );
 }

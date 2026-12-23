@@ -729,17 +729,6 @@ describe('Calls – in a conversation, heard on every page', () => {
     expect(overheard).toContain('antworte genau mit [still]');
     expect(overheard).toContain('Losschicken darfst du jetzt nichts');
 
-    // The admins turn the notes off for the workspace.
-    const admin = await member('Dora Admin', 'admin');
-    const off = await send(
-      'PATCH',
-      `/workspaces/${ctx.workspaceId}/ai`,
-      { callNotes: false },
-      admin.cookie,
-    );
-    expect(off.status, await off.clone().text()).toBe(200);
-    expect(await off.json()).toMatchObject({ callNotes: false });
-
     // With live writing (Mistral) – the quick voice answers who spoke, as them.
     await ctx.cleanup();
     const chats: string[] = [];

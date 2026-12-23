@@ -249,22 +249,18 @@ export const workspaceSchema = z.object({
 export type Workspace = z.infer<typeof workspaceSchema>;
 
 /**
- * `GET /workspaces/:id/ai` – what the workspace calls its AI and whether an agent writes along in
- * its calls. Keys and models are the platform's: nothing of them here.
+ * `GET /workspaces/:id/ai` – what the workspace calls its AI. Keys and models are the platform's:
+ * nothing of them here.
  */
 export const workspaceAiSchema = z.object({
   /** `KI` until its admins name it. */
   aiName: z.string(),
-  /** An agent writes along in calls and sends notes afterwards – on unless its admins turned it off. */
-  callNotes: z.boolean(),
-  /** Whether spoken words become text here (speech to text or live words) – without, no call notes. */
-  hearsCalls: z.boolean(),
 });
 export type WorkspaceAi = z.infer<typeof workspaceAiSchema>;
 
 /**
- * `PATCH /workspaces/:id/ai` (admins) – the AI's name (empty gives it back its default) and whether
- * an agent writes along in calls; what is left out stays.
+ * `PATCH /workspaces/:id/ai` (admins) – the AI's name (empty gives it back its default); left out,
+ * it stays.
  */
 export const updateWorkspaceAiInputSchema = z.object({
   name: z
@@ -272,7 +268,6 @@ export const updateWorkspaceAiInputSchema = z.object({
     .trim()
     .max(MAX_AI_NAME_LENGTH, `Höchstens ${MAX_AI_NAME_LENGTH} Zeichen.`)
     .optional(),
-  callNotes: z.boolean().optional(),
 });
 export type UpdateWorkspaceAiInput = z.infer<typeof updateWorkspaceAiInputSchema>;
 

@@ -67,7 +67,7 @@ const speech = { url: 'http://stt:8000/v1', model: 'whisper-large-v3-turbo' };
 const recording = { bytes: new Uint8Array([1, 2, 3]), name: 'aufnahme.webm', type: 'audio/webm' };
 
 describe('a workspace’s AI', () => {
-  it('is named and writes along in calls as its admins say – its members see it', async () => {
+  it('is named as its admins say – its members see it', async () => {
     ctx = await createTestContext({ anthropic, aiFetch });
     const context = ctx;
     const ai = async (init?: Init & { cookie?: string }) => {
@@ -75,15 +75,12 @@ describe('a workspace’s AI', () => {
       return { status: res.status, body: (await res.json()) as unknown };
     };
     const read = async () => workspaceAiSchema.parse((await ai()).body);
-    // No speech here: nothing hears the calls.
-    expect(await read()).toEqual({ aiName: 'KI', callNotes: true, hearsCalls: false });
+    expect(await read()).toEqual({ aiName: 'KI' });
 
     // A name is short: it stands in the chat's field („Frag Lektor …“).
     expect((await ai({ method: 'PATCH', json: { name: 'Neunlang9' } })).status).toBe(400);
     await ai({ method: 'PATCH', json: { name: '  Lektor ' } });
     expect((await read()).aiName).toBe('Lektor');
-    await ai({ method: 'PATCH', json: { callNotes: false } });
-    expect(await read()).toMatchObject({ aiName: 'Lektor', callNotes: false });
     // Empty gives back the default.
     await ai({ method: 'PATCH', json: { name: '' } });
     expect((await read()).aiName).toBe('KI');
@@ -441,10 +438,8 @@ describe('the keys', () => {
           id: 'platform-ai',
           error: null,
         });
-        // Speech from the cell: call notes can be switched; no live words, no voice in calls.
+        // Speech from the cell, but no live words: no notes and no voice in calls.
         expect(await workspaceLiveConnection(context.deps, context.workspaceId)).toBeNull();
-        const settings = await context.request(`/api/workspaces/${context.workspaceId}/ai`);
-        expect(workspaceAiSchema.parse(await settings.json()).hearsCalls).toBe(true);
         // What a workspace once stored and the instance's routes for keys are gone.
         for (const path of [
           `/api/workspaces/${context.workspaceId}/integrations`,
@@ -487,12 +482,10 @@ describe('the keys', () => {
       expect(form.get('model')).toBe('whisper-large-v3-turbo');
       expect(form.get('language')).toBe('de');
       expect((form.get('file') as File).name).toBe('aufnahme.webm');
-      // Nothing else comes of it – but the calls are heard.
+      // Nothing else comes of it.
       expect(
         (await workspaceAiConnection(context.deps, context.workspaceId)).connection,
       ).toBeNull();
-      const settings = await context.request(`/api/workspaces/${context.workspaceId}/ai`);
-      expect(workspaceAiSchema.parse(await settings.json()).hearsCalls).toBe(true);
 
       // A refused key answers with why.
       await context.deps.db

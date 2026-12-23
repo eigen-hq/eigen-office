@@ -2465,15 +2465,10 @@ function voiceAsked(call: Call, speaker: AccountAuthor, text: string, overheard 
 }
 
 /**
- * Whether an agent writes along in a workspace's calls: on unless its admins turned it off, and
- * only where the words can be written down live and an AI can write the notes.
+ * Whether an agent writes along in a workspace's calls: always where the words can be written down
+ * live and an AI can write the notes – nobody turns it on or off (the user, 2026-12-23).
  */
 async function notesIn(deps: AppDeps, workspaceId: string): Promise<boolean> {
-  const [row] = await deps.db
-    .select({ callNotes: workspaces.callNotes })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  if (!row?.callNotes) return false;
   const [live, ai] = await Promise.all([
     workspaceLiveConnection(deps, workspaceId),
     workspaceAiConnection(deps, workspaceId),

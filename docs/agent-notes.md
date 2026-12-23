@@ -160,9 +160,8 @@ a scratch clone) plus Office's tests.
   which `importEnvKeys` takes over from `.env` (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` → speech,
   voice and the adopted live key, `BFL_API_KEY`, `SPEECH_URL`). A workspace's own keys are never
   read. A missing kind is a plain statement („In diesem Workspace gibt es keine KI.“). What stays
-  the workspace's: the AI's name and „Notizen in Anrufen“ – `GET`/`PATCH /workspaces/:id/ai`
-  (`services/workspaces/ai.ts`; `hearsCalls`: a speech or live key exists, else the switch is not
-  shown), the section „KI“ of the workspace's settings (`AiSection.tsx`, admins change it).
+  the workspace's: the AI's name – `GET`/`PATCH /workspaces/:id/ai`
+  (`services/workspaces/ai.ts`), the section „KI“ of the workspace's settings (`AiSection.tsx`, admins change it).
   Tests put an AI key in with `addInstanceAiKey` (`test/helpers.ts`) – not via
   `config.anthropicApiKey`: `importedEnvKeys` is per process, a value repeated in a later test's
   database is never taken over.
@@ -214,8 +213,8 @@ a scratch clone) plus Office's tests.
   - #411 several models → done (PR #425): three names in `cell.yaml`, one per role (above).
   - #412 speech → done (PR #425): `needs.speech` in `cell.yaml`, `AI_GATEWAY_SPEECH_MODEL`
     (`.speech.transcriptionModel`) → `platform-speech` and `platform-voice` keys on the gateway's
-    address and key (`gateway: true`), call notes show again (`hearsCalls`). No `live` (the cell
-    has no realtime transcription), so no agent voice in calls; its text to speech
+    address and key (`gateway: true`). No `live` (the cell
+    has no realtime transcription), so no call notes and no agent voice in calls; its text to speech
     (`/audio/speech`, WAV, Thorsten) stays unused until calls can speak without `live`.
   - #683 realtime transcription, streaming speech, image and video generation → a `live` key from
     the gateway (voice mode and call agents on the cell), an `images` key instead of
@@ -3033,7 +3032,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `<expiry s>:<userId>` (12 h), credential base64 HMAC-SHA1 – the list's static ones are only
   the fallback without it.
 - No recording (no audio or video is kept). Written along only where notes are on
-  (`callNotes` and live/AI keys, below): then every turn is transcribed and the agent writes
+  (live and AI keys, below): then every turn is transcribed and the agent writes
   notes from it – the call shows „Wird mitgeschrieben“.
 - Desktop: `tabs.mjs` answers `getDisplayMedia` with the system's picker where there is one
   (macOS 15+, `useSystemPicker`), else the first screen; the packaged mac apps carry the
@@ -3071,9 +3070,9 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   browser) – cutting on „no new words for 200–350 ms“ split „Hauptstadt von | Australien?“. A
   flush ends the realtime session (`session.created` follows); `transcription.done` ~450 ms after
   it. Without turn detection words lag 0.7–1.2 s behind speech.
-- Notes („Notizen in Anrufen“, KI tab, `workspaces.call_notes`, default on): a call has `notes`
-  when the setting is on and the workspace has a `live` and an `ai` key (`notesIn`, decided at
-  the call's start). The notes stand at the call only (`call_records`, below): its page, and
+- Notes: a call always has `notes` when the workspace has a `live` and an `ai` key (`notesIn`,
+  decided at the call's start) – no setting (the user, 2026-12-23; `workspaces.call_notes` is no
+  longer read). The notes stand at the call only (`call_records`, below): its page, and
   their start as two lines in the chat's call box (`CallEntry`, `CallBrief.summary`), sent
   live as `changed` once written (`announceCallNotes`). No agent posts them into the
   conversation any more (2026-11-25: the user found them twice – once in the call, once as an

@@ -70,7 +70,7 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         await assertCompanyRename(deps, c.req.param('id'));
         return c.json(await renameWorkspace(deps, userId(c.var.viewer), c.req.param('id'), name));
       })
-      /** What its AI is called, whether an agent writes along in calls (changed by admins). */
+      /** What its AI is called (changed by admins). */
       .get('/workspaces/:id/ai', viewer, async (c) =>
         c.json(await getWorkspaceAi(deps, userId(c.var.viewer), c.req.param('id'))),
       )

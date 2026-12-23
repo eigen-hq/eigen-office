@@ -29,7 +29,7 @@ export function useRenameWorkspace(workspaceId: string) {
   });
 }
 
-/** What the workspace's AI is called and whether an agent writes along in its calls. */
+/** What the workspace's AI is called. */
 export const useWorkspaceAi = (workspaceId: string, shown = true) =>
   useQuery({
     queryKey: workspaceKeys.ai(workspaceId),
@@ -37,7 +37,7 @@ export const useWorkspaceAi = (workspaceId: string, shown = true) =>
     enabled: shown,
   });
 
-/** Admins only: names the AI, turns call notes on or off. */
+/** Admins only: names the AI. */
 export function useUpdateWorkspaceAi(workspaceId: string) {
   const queryClient = useQueryClient();
   const reloadMe = useReloadMe();

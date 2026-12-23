@@ -502,7 +502,7 @@ export const workspaces = pgTable('workspaces', {
   aiKeyError: text('ai_key_error'),
   /** What its admins named the AI; `null`: `KI`. */
   aiName: text('ai_name'),
-  /** An agent writes along in every call and sends notes and tasks afterwards (admins turn it off). */
+  /** No longer read: calls have notes wherever the models for it are there (`notesIn`). */
   callNotes: boolean('call_notes').notNull().default(true),
   /** Which of the AI's models a call's agent thinks on (`CALL_MODELS`), picked by its admins. */
   callModel: text('call_model').$type<CallModel>().notNull().default('review'),
