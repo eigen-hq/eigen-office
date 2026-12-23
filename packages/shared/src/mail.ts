@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { cloudNameSchema } from './cloud';
 
 /*
- * Mail in Sender: a person's mailboxes (IMAP to read, SMTP to send, any provider) in a workspace.
+ * Mail: a person's mailboxes (IMAP to read, SMTP to send, any provider) in a workspace.
  * What a colleague of the workspace mails them – signed by their domain – lands in their direct
- * conversation in Sender; everything else is a mail conversation beside the chats, with what the
+ * conversation in a chat; everything else is a mail conversation beside the chats, with what the
  * AI makes of it (what it is about, which files belong to it, where its attachments could go).
  */
 
@@ -377,7 +377,7 @@ export interface MailThreadSummary {
    * Posteingang until done. Its reminder still set: `snoozedUntil`, listed in „Später“.
    */
   reminded?: boolean;
-  /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
+  /** When its person pinned it („Anpinnen“, `chatPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
   /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */
   threadPinnedAt?: string | null;
@@ -982,7 +982,7 @@ export interface MailRuleAdded {
 }
 
 /** A colleague's mail in a chat: its subject, so one sees it came as a mail. */
-export interface SenderMessageMail {
+export interface ChatMessageMail {
   subject: string;
 }
 

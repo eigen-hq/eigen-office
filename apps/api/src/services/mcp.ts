@@ -6,7 +6,7 @@ import { listWorkspaces } from './workspaces';
 
 /*
  * The MCP server's base (`routes/mcp.ts`): who calls, the tools' shape, the
- * instructions an AI app reads, and the workspaces of the person. Cloud's and Sender's tools
+ * instructions an AI app reads, and the workspaces of the person. Cloud's tools
  * are `mcp-cloud.ts`.
  */
 

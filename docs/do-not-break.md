@@ -80,26 +80,26 @@ test. Made something new perfect the user cares about → add a line here.
 - **Only who may read a conversation sees its messages, anywhere** – side bar, search hits,
   quotes, reactions, pushes and agents keep to `visibleChannels` / `seen`; an area viewer reads
   but neither writes nor reacts. „Weiterleiten“ takes only a message one sees to where one may
-  write, its files as copies. Where: `services/sender.ts`, `routes/sender.ts`. Check: api
-  `sender.test.ts`.
+  write, its files as copies. Where: `services/chat.ts`, `routes/chat.ts`. Check: api
+  `chat.test.ts`.
 - **Nothing typed is lost** – sending is optimistic, a refused send stays in the list with „Erneut
   senden“ (text, files and quote kept); unread and mentions count only others' messages. Where:
-  `lib/api/sender.ts`, `features/sender/components/MessageList.tsx`. Check: api `sender.test.ts`,
-  e2e `15-sender.spec.ts`; stop the API, send, start it, „Erneut senden“.
+  `lib/api/chat.ts`, `features/chat/components/MessageList.tsx`. Check: api `chat.test.ts`,
+  e2e `15-chat.spec.ts`; stop the API, send, start it, „Erneut senden“.
 - **A message shows as written** – formatting and links only rendered, never changed in the text;
   words with underscores and web addresses stay whole. Where: `MessageText.tsx`, `LinkedText.tsx`.
-  Check: e2e `15-sender.spec.ts`.
+  Check: e2e `15-chat.spec.ts`.
 - **The field shows a message as it will stand, and keeps its text** – `RichField` (Lexical) reads
   and writes the message's text (`lib/markup.ts`): what it wrote reads back the same (other
   spellings come back in its own: `* a` → `- a`, `*x*` → `_x_`), a „Bearbeiten“ left untouched is
   not saved, what it shows bold/italic/… the message shows the same; a mail's reply is the same
   field (its column beside the mail), sent with an HTML part made of its marks and a plain part
   without them (`markupHtml`/`markupMailText`, `packages/shared/src/markup.ts`). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
-  `markup.test.ts`, e2e `15-sender.spec.ts`.
+  `markup.test.ts`, e2e `15-chat.spec.ts`.
 - **The chat's AI tells nothing private** – ⌘↵ asks the workspace's AI in the conversation; it
   sees that conversation and only files of areas everyone there sees (reading tools only), never
   the asker's own files, mail, memory or other conversations; Enter sends alone. Where:
-  `services/chat-ai.ts`, `routes/sender.ts`, `Composer.tsx` `onAsk`. Check: api `sender.test.ts`.
+  `services/chat-ai.ts`, `routes/chat.ts`, `Composer.tsx` `onAsk`. Check: api `chat.test.ts`.
 
 ## Calls
 

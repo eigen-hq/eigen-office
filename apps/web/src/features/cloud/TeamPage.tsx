@@ -1,7 +1,7 @@
 import { use, useState } from 'react';
 import { Navigate, parsePath, useNavigate } from 'react-router';
-import { searchFold, type SenderChannel } from '@slider/shared';
-import { Unread, useSenderOrNull } from '@/features/sender';
+import { searchFold, type ChatChannel } from '@slider/shared';
+import { Unread, useChatOrNull } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { HeadButton } from '@/components/head-button';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
@@ -36,7 +36,7 @@ import { COMMUNITY_QUERY } from './lib/areas';
  * A chat: its sign, its name and last message (`ChatLines`); when that was and its menu at the end
  * – the side bar's menu.
  */
-function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
+function ChatItem({ chat, to }: { chat: ChatChannel; to: string }) {
   const menu = useRowMenu();
   const actions = useChatActions(chat, to);
   const name = chatName(chat);
@@ -73,7 +73,7 @@ function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
 export function Component() {
   const ui = useCloud();
   const navigate = useNavigate();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const [query, setQuery] = useState('');
   const fold = searchFold(query.trim());
@@ -111,11 +111,11 @@ export function Component() {
               </span>
             )}
             <ViewSearch label="Team durchsuchen" value={query} onChange={setQuery} fill />
-            {sender && (
+            {chatUi && (
               <HeadButton
                 label="Neue Gruppe"
                 icon={PlusIcon}
-                onPress={() => void navigate(sender.newPath('gruppe'))}
+                onPress={() => void navigate(chatUi.newPath('gruppe'))}
               />
             )}
           </PageTools>
@@ -123,7 +123,7 @@ export function Component() {
       }
     >
       {() =>
-        !sender?.home ? null : wide || none ? (
+        !chatUi?.home ? null : wide || none ? (
           <Empty
             icon={ChatsCircleIcon}
             title={fold ? 'Kein Chat gefunden' : 'Noch kein Chat'}

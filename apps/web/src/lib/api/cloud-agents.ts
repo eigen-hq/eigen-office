@@ -9,12 +9,12 @@ import type {
   CloudAgentFile,
   CloudAgentFileContent,
   CloudAgentSummary,
-  SenderHome,
+  ChatHome,
 } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '../api-client';
 import { cloudKeys } from './cloud';
-import { senderKeys, type PlaceMessage } from './sender';
+import { chatKeys, type PlaceMessage } from './chat';
 
 /**
  * „Agenten“ in Cloud: orders to the AI that it works on in the server, each with its chats –
@@ -151,9 +151,9 @@ export function useOrderCloudAgent(
         (list) => list && [agent, ...list.filter((each) => each.id !== agent.id)],
       );
       void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-      // Sender's bar and Cloud's list one's agents as chats: there at once, the latest first.
-      queryClient.setQueryData<SenderHome>(
-        senderKeys.home(workspaceId),
+      // The bar and Cloud's list show one's agents as chats: there at once, the latest first.
+      queryClient.setQueryData<ChatHome>(
+        chatKeys.home(workspaceId),
         (home) =>
           home && {
             ...home,
@@ -172,7 +172,7 @@ export function useOrderCloudAgent(
             ],
           },
       );
-      void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
     },
   });
 }
@@ -248,14 +248,14 @@ export function useOrderStandingAgent(workspaceId: string) {
 }
 
 /**
- * Written to, the agent works: „läuft“ at once in the side bars (Sender's home) and on its card,
+ * Written to, the agent works: „läuft“ at once in the side bars (the chats' home) and on its card,
  * the latest first; refused, both ask again – and the agent itself: shared or deleted elsewhere
  * since, its page and the column beside a mail (`MailAside`) know at once, not at the next poll.
  */
 function markRunning(queryClient: QueryClient, workspaceId: string, agentId: string) {
   const now = new Date().toISOString();
-  queryClient.setQueryData<SenderHome>(
-    senderKeys.home(workspaceId),
+  queryClient.setQueryData<ChatHome>(
+    chatKeys.home(workspaceId),
     (home) =>
       home && {
         ...home,
@@ -270,7 +270,7 @@ function markRunning(queryClient: QueryClient, workspaceId: string, agentId: str
 }
 
 function unmarkRunning(queryClient: QueryClient, workspaceId: string, agentId: string) {
-  void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+  void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) });
 }
@@ -310,8 +310,8 @@ export function useMessageCloudAgent(workspaceId: string, agentId: string) {
 }
 
 /**
- * A message of the agent's chats changed by Sender's own routes (a reaction, a change, deleted):
- * shown in place at once, what only an agent's message has kept (`useEditSenderMessage` …).
+ * A message of the agent's chats changed by the messages' own routes (a reaction, a change, deleted):
+ * shown in place at once, what only an agent's message has kept (`useEditChatMessage` …).
  */
 export function usePlaceAgentMessage(workspaceId: string, agentId: string): PlaceMessage {
   const queryClient = useQueryClient();
@@ -471,20 +471,20 @@ export function useAutoCloudAgent(workspaceId: string, agentId: string) {
   });
 }
 
-/** Agents deleted: gone from Cloud's list and Sender's bar (its chats) at once. */
+/** Agents deleted: gone from Cloud's list and the bar (its chats) at once. */
 function dropAgents(queryClient: QueryClient, workspaceId: string, gone: readonly string[]) {
   queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
     list?.filter((agent) => !gone.includes(agent.id)),
   );
-  queryClient.setQueryData<SenderHome>(
-    senderKeys.home(workspaceId),
+  queryClient.setQueryData<ChatHome>(
+    chatKeys.home(workspaceId),
     (home) => home && { ...home, agents: home.agents.filter((each) => !gone.includes(each.id)) },
   );
 }
 
 function refetchAgents(queryClient: QueryClient, workspaceId: string) {
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-  void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+  void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
 }
 
 export function useDeleteCloudAgent(workspaceId: string) {

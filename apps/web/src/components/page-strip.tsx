@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
  * arrows over it or ← → once in it, „Seite 2 von 6“ under it. The first page is its small
  * picture (`small`), the sharp one drawn over it; the box takes the pages' shape (`ratio`), so nothing jumps. Cloud's
- * preview of a file and a document sent in Sender are this one strip; they say where the pages
+ * preview of a file and a document sent in the chats are this one strip; they say where the pages
  * come from.
  */
 export function PageStrip({

@@ -15,7 +15,7 @@ export * from './workspace-emoji';
 export * from './status';
 export * from './workspaces';
 export * from './writer';
-export * from './sender';
+export * from './chat';
 export * from './mail';
 export * from './todos';
 export * from './calendar';

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 /** Every source of Cloud and what it stands on (shell, ui, components, hooks, lib). */
 const SOURCES = import.meta.glob<string>(
   [
-    '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
+    '../features/{cloud,chat,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
     '../{shell,ui,components,hooks,lib}/**/*.{ts,tsx}',
     '!**/*.test.ts',
   ],
@@ -35,7 +35,7 @@ const OWN_MOTION: Record<string, string> = {
   'components/motion.tsx': 'the movements',
   // Follows the pointer (outside the rule, design-system.md §7).
   // Came over from Slider's viewer with the chat, the recorder and the reactions
-  // Cloud and Sender use (2026-12-17): their own motion, not yet brought into the catalog.
+  // Cloud uses (2026-12-17): their own motion, not yet brought into the catalog.
   'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',
 };
 /** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay

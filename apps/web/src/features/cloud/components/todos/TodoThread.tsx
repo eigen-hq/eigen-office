@@ -14,7 +14,7 @@ import { RobotIcon, TrashIcon } from '@phosphor-icons/react';
 import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserAvatar } from '@/components/user-avatar';
-import { Composer } from '@/features/sender';
+import { Composer } from '@/features/chat';
 import { canCreateDecks } from '@/features/workspaces';
 import {
   useAddTodoComment,

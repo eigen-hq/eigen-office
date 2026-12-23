@@ -8,7 +8,7 @@ import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { MAIL_SUBJECT, PAGE_HEADER } from '@/features/sender';
+import { MAIL_SUBJECT, PAGE_HEADER } from '@/features/chat';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';

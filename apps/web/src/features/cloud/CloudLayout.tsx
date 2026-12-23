@@ -4,11 +4,11 @@ import { routes } from '@/lib/routes';
 import {
   isNewKind,
   NewConversation,
-  SenderProvider,
-  useSenderOrNull,
+  ChatProvider,
+  useChatOrNull,
   ProfilePanel,
   ThreadPanel,
-} from '@/features/sender';
+} from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -62,7 +62,7 @@ export function Component() {
   // again held the window up to 300ms and the glide stuttered (the user, 2026-12-18).
   const page = useMemo(() => <Page />, []);
   return (
-    <SenderProvider workspace={workspace}>
+    <ChatProvider workspace={workspace}>
       <CloudProvider
         workspace={workspace}
         // A new area is typed on „Bereiche“'s page (the side bar lists no areas): it opens there.
@@ -114,7 +114,7 @@ export function Component() {
         <ProfilePanel />
         <ThreadPanel />
       </CloudProvider>
-    </SenderProvider>
+    </ChatProvider>
   );
 }
 
@@ -124,8 +124,8 @@ function Page() {
   // The page „Neu“ was opened over.
   const { pathname } = useLocation();
   const asked = params.get('neu');
-  const sender = useSenderOrNull();
-  if (sender && isNewKind(asked)) {
+  const chatUi = useChatOrNull();
+  if (chatUi && isNewKind(asked)) {
     return (
       <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-1">
         <PageBackRow to={pathname} />

@@ -4,10 +4,10 @@ import { isEncrypted, openText } from '../crypto/content-crypto';
 import type { Logger } from '../logger';
 import { dropAttachmentRows } from '../services/attachments';
 import type { Executor } from './client';
-import { senderChannels, senderFiles, senderMembers, senderMessages } from './schema';
+import { chatChannels, chatFiles, chatMembers, chatMessages } from './schema';
 
 /*
- * Agent chats moved into Sender (migration 0185): their conversations are there already, their
+ * Agent chats moved into the conversations (migration 0185): their conversations are there already, their
  * titles and messages still in the old tables, sealed for those columns (`encryptedText` binds
  * `table.column`) – opened here and kept anew, each chat numbered from 1 by itself; how far
  * someone read an agent becomes how far they read each of its chats. Then the old tables go.
@@ -71,13 +71,13 @@ async function dropUnshown(tx: Executor, files: Attachment[]) {
   const shown = new Set<string>();
   for (let from = 0; from < ids.length; from += CHUNK)
     for (const row of await tx
-      .select({ id: senderFiles.attachmentId })
-      .from(senderFiles)
-      .innerJoin(senderChannels, eq(senderChannels.id, senderFiles.channelId))
+      .select({ id: chatFiles.attachmentId })
+      .from(chatFiles)
+      .innerJoin(chatChannels, eq(chatChannels.id, chatFiles.channelId))
       .where(
         and(
-          inArray(senderFiles.attachmentId, ids.slice(from, from + CHUNK)),
-          ne(senderChannels.kind, 'agent'),
+          inArray(chatFiles.attachmentId, ids.slice(from, from + CHUNK)),
+          ne(chatChannels.kind, 'agent'),
         ),
       ))
       shown.add(row.id);
@@ -98,13 +98,12 @@ export async function moveAgentChats(db: Executor, log: Logger): Promise<void> {
   await db.transaction(async (tx) => {
     const chats = rowsOf<{ id: string; title: string | null }>(
       await tx.execute(
-        sql`select c.id, c.title from cloud_agent_chats c join sender_channels s on s.id = c.id`,
+        sql`select c.id, c.title from cloud_agent_chats c join chat_channels s on s.id = c.id`,
       ),
     );
     for (const chat of chats) {
       const title = chat.title && tryOpen(chat.title, 'cloud_agent_chats.title');
-      if (title)
-        await tx.update(senderChannels).set({ title }).where(eq(senderChannels.id, chat.id));
+      if (title) await tx.update(chatChannels).set({ title }).where(eq(chatChannels.id, chat.id));
     }
     // Tag chats' messages stay behind: their files go now, with the table.
     const gone = rowsOf<{ attachments: unknown }>(
@@ -125,7 +124,7 @@ export async function moveAgentChats(db: Executor, log: Logger): Promise<void> {
         select m.id, m.agent_id, m.chat_id, m.user_id, a.user_id as owner_id, m.call_id, m.seq,
           m.role, m.text, m.attachments, m.state, m.error, m.created_at
         from cloud_agent_messages m
-        join sender_channels s on s.id = m.chat_id
+        join chat_channels s on s.id = m.chat_id
         join cloud_agents a on a.id = m.agent_id
         order by m.chat_id, m.seq`),
     );
@@ -164,21 +163,21 @@ export async function moveAgentChats(db: Executor, log: Logger): Promise<void> {
       gone.filter((one) => !moving.has(one.id)),
     );
     for (let from = 0; from < kept.length; from += CHUNK)
-      await tx.insert(senderMessages).values(kept.slice(from, from + CHUNK));
+      await tx.insert(chatMessages).values(kept.slice(from, from + CHUNK));
     moved = kept.length;
     const last = new Map<string, Date>();
     for (const message of kept) last.set(message.channelId, message.createdAt);
     for (const [chatId, seqs] of numbers)
       await tx
-        .update(senderChannels)
+        .update(chatChannels)
         .set({ lastSeq: seqs.length, updatedAt: last.get(chatId) })
-        .where(eq(senderChannels.id, chatId));
+        .where(eq(chatChannels.id, chatId));
     const reads = rowsOf<{ agent_id: string; user_id: string; read_seq: number }>(
       await tx.execute(sql`select agent_id, user_id, read_seq from sender_agent_reads`),
     );
     const chatsOf = new Map<string, string[]>();
     for (const row of rowsOf<{ id: string; agent_id: string }>(
-      await tx.execute(sql`select id, agent_id from sender_channels where kind = 'agent'`),
+      await tx.execute(sql`select id, agent_id from chat_channels where kind = 'agent'`),
     ))
       chatsOf.set(row.agent_id, [...(chatsOf.get(row.agent_id) ?? []), row.id]);
     const members = reads.flatMap((read) =>
@@ -190,7 +189,7 @@ export async function moveAgentChats(db: Executor, log: Logger): Promise<void> {
     );
     for (let from = 0; from < members.length; from += CHUNK)
       await tx
-        .insert(senderMembers)
+        .insert(chatMembers)
         .values(members.slice(from, from + CHUNK))
         .onConflictDoNothing();
     await tx.execute(sql`drop table sender_agent_reads`);

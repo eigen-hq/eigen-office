@@ -43,18 +43,18 @@ import {
   pdfMarks,
   readerSignatures,
   revisions,
-  senderChannels,
-  senderDrafts,
-  senderScheduled,
-  senderMembers,
-  senderMessages,
+  chatChannels,
+  chatDrafts,
+  chatScheduled,
+  chatMembers,
+  chatMessages,
   todoComments,
   todoDependencies,
   todoMilestones,
   todos,
   calendars,
   calendarEvents,
-  senderPins,
+  chatPins,
   sessions,
   showRuns,
   userIdentities,
@@ -77,12 +77,12 @@ import { placeAgents } from './agent-place';
 /**
  * Everything Slider stores about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
  * portability): `konto.json` (profile, logins, passkeys, sessions, workspaces, Cloud
- * connections, areas, pins, stars, recents, Sender conversations, words taught a
+ * connections, areas, pins, stars, recents, chat conversations, words taught a
  * workspace), `praesentationen.json` + the original file of each deck they own in a
  * workspace they are still in,
  * `kommentare.json` (what they wrote, in any deck), `reaktionen.json` (their 👍 / 👎 / egal),
  * `ki-auftraege.json` (what they asked the AI), `agenten.json` (their agents, and what they
- * wrote to colleagues'), `nachrichten.json` (their messages in Sender), `anrufe.json` (the calls
+ * wrote to colleagues'), `nachrichten.json` (their messages), `anrufe.json` (the calls
  * they were in: their words and the notes after), `dokumente.json` (Writer
  * and Reader: comments, reactions, AI requests, their entries on PDFs, signatures in
  * `unterschriften/`), `todos.json` (their own to-dos and those they wrote in areas),
@@ -211,11 +211,11 @@ async function buildExport(
       .orderBy(asc(deckEdits.createdAt)),
   ]);
 
-  // In Cloud and Sender: their connections to services outside (never the sign-in), what they
+  // In Cloud: their connections to services outside (never the sign-in), what they
   // pinned, starred and opened last, the areas and conversations they are in, the chats and mails
-  // they pinned in Sender, the words they taught a workspace's spell check.
+  // they pinned in the chats, the words they taught a workspace's spell check.
   const nodeName = { id: cloudNodes.id, name: cloudNodes.name };
-  const [connections, pins, stars, recents, areas, conversations, senderPinned, taught] =
+  const [connections, pins, stars, recents, areas, conversations, chatPinned, taught] =
     await Promise.all([
       db
         .select()
@@ -249,20 +249,16 @@ async function buildExport(
         .where(eq(cloudAreaMembers.userId, userId)),
       db
         .select({
-          member: senderMembers,
-          kind: senderChannels.kind,
-          name: senderChannels.name,
-          workspaceId: senderChannels.workspaceId,
+          member: chatMembers,
+          kind: chatChannels.kind,
+          name: chatChannels.name,
+          workspaceId: chatChannels.workspaceId,
         })
-        .from(senderMembers)
-        .innerJoin(senderChannels, eq(senderChannels.id, senderMembers.channelId))
+        .from(chatMembers)
+        .innerJoin(chatChannels, eq(chatChannels.id, chatMembers.channelId))
         // How far they read an agent's chats: no conversation they are in (`agenten.json`).
-        .where(and(eq(senderMembers.userId, userId), ne(senderChannels.kind, 'agent'))),
-      db
-        .select()
-        .from(senderPins)
-        .where(eq(senderPins.userId, userId))
-        .orderBy(asc(senderPins.pinnedAt)),
+        .where(and(eq(chatMembers.userId, userId), ne(chatChannels.kind, 'agent'))),
+      db.select().from(chatPins).where(eq(chatPins.userId, userId)).orderBy(asc(chatPins.pinnedAt)),
       db
         .select()
         .from(workspaceWords)
@@ -367,7 +363,7 @@ async function buildExport(
       cloudPinned: pins.map(placed),
       cloudStarred: stars.map(placed),
       cloudRecent: recents.map(placed),
-      senderConversations: conversations.map(({ member, kind, name, workspaceId }) => ({
+      chatConversations: conversations.map(({ member, kind, name, workspaceId }) => ({
         id: member.channelId,
         workspaceId,
         kind,
@@ -375,7 +371,7 @@ async function buildExport(
         readUpTo: member.readSeq,
         since: member.createdAt.toISOString(),
       })),
-      senderPinned: senderPinned.map((pin) => ({
+      chatPinned: chatPinned.map((pin) => ({
         conversationId: pin.channelId,
         agentId: pin.agentId,
         mailThreadId: pin.threadId,
@@ -537,7 +533,7 @@ async function buildExport(
     await agentMessagesWhere(
       db,
       inArray(
-        senderChannels.agentId,
+        chatChannels.agentId,
         agents.map((agent) => agent.id),
       ),
     )
@@ -553,9 +549,9 @@ async function buildExport(
     await agentMessagesWhere(
       db,
       and(
-        eq(senderMessages.userId, userId),
-        isNull(senderMessages.agentId),
-        isNull(senderMessages.deletedAt),
+        eq(chatMessages.userId, userId),
+        isNull(chatMessages.agentId),
+        isNull(chatMessages.deletedAt),
       )!,
     )
   ).filter((message) => !agents.some((agent) => agent.id === message.agentId));
@@ -839,27 +835,27 @@ async function buildExport(
     }),
   );
 
-  // Sender: what they wrote, by conversation – not what others wrote there.
+  // The chats: what they wrote, by conversation – not what others wrote there.
   const said = await db
     .select({
-      message: senderMessages,
-      kind: senderChannels.kind,
-      channel: senderChannels.name,
+      message: chatMessages,
+      kind: chatChannels.kind,
+      channel: chatChannels.name,
       area: cloudAreas.name,
-      workspaceId: senderChannels.workspaceId,
+      workspaceId: chatChannels.workspaceId,
     })
-    .from(senderMessages)
-    .innerJoin(senderChannels, eq(senderChannels.id, senderMessages.channelId))
-    .leftJoin(cloudAreas, eq(cloudAreas.id, senderChannels.areaId))
+    .from(chatMessages)
+    .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
+    .leftJoin(cloudAreas, eq(cloudAreas.id, chatChannels.areaId))
     .where(
       and(
-        eq(senderMessages.userId, userId),
-        isNull(senderMessages.deletedAt),
+        eq(chatMessages.userId, userId),
+        isNull(chatMessages.deletedAt),
         // Their agents' chats: `agenten.json`.
-        ne(senderChannels.kind, 'agent'),
+        ne(chatChannels.kind, 'agent'),
       ),
     )
-    .orderBy(asc(senderMessages.createdAt));
+    .orderBy(asc(chatMessages.createdAt));
   zip.file(
     'nachrichten.json',
     json(
@@ -878,12 +874,12 @@ async function buildExport(
     ),
   );
 
-  // What they wrote and did not send yet (`sender_drafts`): theirs alone, as they left it.
+  // What they wrote and did not send yet (`chat_drafts`): theirs alone, as they left it.
   const drafts = await db
     .select()
-    .from(senderDrafts)
-    .where(eq(senderDrafts.userId, userId))
-    .orderBy(asc(senderDrafts.updatedAt));
+    .from(chatDrafts)
+    .where(eq(chatDrafts.userId, userId))
+    .orderBy(asc(chatDrafts.updatedAt));
   zip.file(
     'entwuerfe.json',
     json(
@@ -901,9 +897,9 @@ async function buildExport(
   // What they (or their agents for them) planned to send later („Später senden“).
   const plannedRows = await db
     .select()
-    .from(senderScheduled)
-    .where(eq(senderScheduled.userId, userId))
-    .orderBy(asc(senderScheduled.sendAt));
+    .from(chatScheduled)
+    .where(eq(chatScheduled.userId, userId))
+    .orderBy(asc(chatScheduled.sendAt));
   zip.file(
     'geplant.json',
     json(
@@ -1198,7 +1194,7 @@ async function buildExport(
         messages,
       });
     }
-    // A colleague's mail that went into a chat in Sender: it has no conversation here.
+    // A colleague's mail that went into a chat: it has no conversation here.
     const toChats = [];
     for (const mail of own.filter(({ message }) => message.threadId === null)) {
       toChats.push(await mailEntry(mail));

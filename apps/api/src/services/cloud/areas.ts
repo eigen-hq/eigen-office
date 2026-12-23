@@ -12,7 +12,7 @@ import {
   cloudAreaMembers,
   cloudAreas,
   cloudNodes,
-  senderChannels,
+  chatChannels,
   todos,
   users,
   workspaceMembers,
@@ -396,9 +396,9 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
   // messages, its to-dos, its calendars' events): the rows go by cascade, the files would stay.
   const [channels, areaTodos, areaCalendars] = await Promise.all([
     deps.db
-      .select({ id: senderChannels.id })
-      .from(senderChannels)
-      .where(eq(senderChannels.areaId, areaId)),
+      .select({ id: chatChannels.id })
+      .from(chatChannels)
+      .where(eq(chatChannels.areaId, areaId)),
     deps.db.select({ id: todos.id }).from(todos).where(eq(todos.areaId, areaId)),
     deps.db.select({ id: calendars.id }).from(calendars).where(eq(calendars.areaId, areaId)),
   ]);

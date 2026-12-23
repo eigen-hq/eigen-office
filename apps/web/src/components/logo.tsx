@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * Eigen's mark alone, `width` px wide (the word mark's is 22): three blocks, as on the website, in
- * the platform's console, at the top of a side bar (`SuiteLogo`) and before every app's name (Cloud
- * and Sender have no marks of their own), in the text's colour.
+ * the platform's console, at the top of a side bar (`SuiteLogo`) and before every app's name (it
+ * has no mark of its own), in the text's colour.
  */
 export function LogoMark({ width = 24, className }: { width?: number; className?: string }) {
   return (
@@ -25,7 +25,7 @@ export function LogoMark({ width = 24, className }: { width?: number; className?
 
 /**
  * A word mark: Eigen's mark beside a word – „Eigen Office“ where no one app is meant, else the app's
- * name (`AppLogo`: „Cloud“, „Sender“).
+ * name (`AppLogo`: „Workspace“).
  */
 export function Logo({
   word = PRODUCT_NAME,

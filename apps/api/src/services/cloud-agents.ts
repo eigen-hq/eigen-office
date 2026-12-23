@@ -24,7 +24,7 @@ import {
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
   MAX_TODO_TITLE,
-  senderReactionSchema,
+  chatReactionSchema,
   todoCommentInputSchema,
   PRODUCT_NAME,
   TODO_STATUSES,
@@ -61,9 +61,9 @@ import {
   cloudAgents,
   cloudNodes,
   decks,
-  senderChannels,
-  senderMessages,
-  senderMembers,
+  chatChannels,
+  chatMessages,
+  chatMembers,
   slideVersions,
   users,
   workspaces,
@@ -228,9 +228,9 @@ import {
   readAgentHere,
   readChannel,
   removeFromGroup,
-  senderHome,
-} from './sender';
-import { scheduleForTool } from './sender-scheduled';
+  chatHome,
+} from './chat';
+import { scheduleForTool } from './chat-scheduled';
 import {
   createTodo,
   deleteMilestone,
@@ -342,19 +342,19 @@ const INPUTS = {
   read_desk: z.object({ item: id }),
   name_chat: z.object({ title: z.string().trim().min(1).max(MAX_TITLE) }),
 };
-/** Sender: the conversations of the workspace who wrote to it sees – it writes there under its name. */
-const MAX_SENDER_POST = 4000;
-const SENDER_INPUTS = {
+/** The chats: the conversations of the workspace who wrote to it sees – it writes there under its name. */
+const MAX_CHAT_POST = 4000;
+const CHAT_INPUTS = {
   list_conversations: z.object({}),
   read_conversation: z.object({ conversation: id }),
   post_message: z.object({
     conversation: id,
-    text: z.string().trim().min(1).max(MAX_SENDER_POST),
+    text: z.string().trim().min(1).max(MAX_CHAT_POST),
     send_at: z.iso.datetime({ offset: true }).optional(),
   }),
-  edit_message: z.object({ message: id, text: z.string().trim().min(1).max(MAX_SENDER_POST) }),
+  edit_message: z.object({ message: id, text: z.string().trim().min(1).max(MAX_CHAT_POST) }),
   delete_message: z.object({ message: id }),
-  react_message: z.object({ message: id, reaction: senderReactionSchema.nullable() }),
+  react_message: z.object({ message: id, reaction: chatReactionSchema.nullable() }),
   mark_read: z.object({ conversation: id, read: z.boolean() }),
   open_direct: z.object({ person: z.string().trim().min(1).max(200) }),
   create_group: z.object({
@@ -550,7 +550,7 @@ const AREA_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-const SENDER_TOOLS: Anthropic.Beta.BetaTool[] = [
+const CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'list_conversations',
     description:
@@ -569,7 +569,7 @@ const SENDER_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'post_message',
-    description: `Writes a message (at most ${MAX_SENDER_POST} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation, by its id. Everyone there reads it at once under your name. Short, in the conversation's language.`,
+    description: `Writes a message (at most ${MAX_CHAT_POST} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation, by its id. Everyone there reads it at once under your name. Short, in the conversation's language.`,
     input_schema: {
       type: 'object',
       properties: {
@@ -850,7 +850,7 @@ const allTools = (): Anthropic.Beta.BetaTool[] =>
   (tools ??= [
     ...READING,
     ...DESK_TOOLS,
-    ...SENDER_TOOLS,
+    ...CHAT_TOOLS,
     ...TODO_TOOLS,
     ...CALENDAR_TOOLS.map((each): Anthropic.Beta.BetaTool => ({
       name: each.name,
@@ -1022,7 +1022,7 @@ async function working<T>(
 ): Promise<T> {
   let people: ReadonlySet<string> | null = null;
   if (tag) {
-    const [channel] = await deps.db.select().from(senderChannels).where(eq(senderChannels.id, tag));
+    const [channel] = await deps.db.select().from(chatChannels).where(eq(chatChannels.id, tag));
     if (!channel) throw new ToolChatError('The conversation is gone.');
     people = await audienceOf(deps.db, channel);
   } else if (agent.shared) {
@@ -1164,13 +1164,10 @@ async function summaries(
   const placed = new Set(
     (
       await deps.db
-        .selectDistinct({ agentId: senderChannels.agentId })
-        .from(senderChannels)
+        .selectDistinct({ agentId: chatChannels.agentId })
+        .from(chatChannels)
         .where(
-          and(
-            inArray(senderChannels.agentId, ids),
-            inArray(senderChannels.kind, ['area', 'channel']),
-          ),
+          and(inArray(chatChannels.agentId, ids), inArray(chatChannels.kind, ['area', 'channel'])),
         )
     ).map((each) => each.agentId),
   );
@@ -1220,7 +1217,7 @@ async function summaries(
   const orderChats = (
     await agentChatsWhere(
       deps.db,
-      and(inArray(senderChannels.agentId, ids), ne(senderChannels.id, senderChannels.agentId)),
+      and(inArray(chatChannels.agentId, ids), ne(chatChannels.id, chatChannels.agentId)),
     )
   ).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   const unnamed = orderChats.filter((chat) => !chat.title).map((chat) => chat.id);
@@ -1229,7 +1226,7 @@ async function summaries(
       ? (
           await agentMessagesWhere(
             deps.db,
-            and(inArray(senderMessages.channelId, unnamed), eq(senderMessages.seq, 1)),
+            and(inArray(chatMessages.channelId, unnamed), eq(chatMessages.seq, 1)),
           )
         ).map((each) => [each.chatId, each.text])
       : [],
@@ -1278,10 +1275,10 @@ async function summaries(
         deps.db,
         and(
           inArray(
-            senderChannels.agentId,
+            chatChannels.agentId,
             rows.map((row) => row.id),
           ),
-          eq(senderMessages.seq, senderChannels.lastSeq),
+          eq(chatMessages.seq, chatChannels.lastSeq),
         )!,
       )
     : [];
@@ -1432,14 +1429,14 @@ export async function listCloudAgents(
           inArray(
             cloudAgents.id,
             deps.db
-              .select({ id: sql<string>`${senderChannels.agentId}` })
-              .from(senderChannels)
-              .innerJoin(senderMembers, eq(senderMembers.channelId, senderChannels.id))
+              .select({ id: sql<string>`${chatChannels.agentId}` })
+              .from(chatChannels)
+              .innerJoin(chatMembers, eq(chatMembers.channelId, chatChannels.id))
               .where(
                 and(
-                  eq(senderMembers.userId, userId),
-                  inArray(senderChannels.kind, ['group', 'direct']),
-                  isNotNull(senderChannels.agentId),
+                  eq(chatMembers.userId, userId),
+                  inArray(chatChannels.kind, ['group', 'direct']),
+                  isNotNull(chatChannels.agentId),
                 ),
               ),
           ),
@@ -1633,23 +1630,23 @@ export async function getCloudAgent(
   const chatIds = chatRows.map((chat) => chat.id);
   const opened = chatIds.filter((each) => each === row.id || each === chatId);
   // How far the viewer had read, for the „Neu“ line – then, open, its answers are read (in
-  // Sender's side bar too).
+  // The chats' side bar too).
   const reads = chatIds.length
     ? await deps.db
-        .select({ channelId: senderMembers.channelId, readSeq: senderMembers.readSeq })
-        .from(senderMembers)
-        .where(and(inArray(senderMembers.channelId, chatIds), eq(senderMembers.userId, userId)))
+        .select({ channelId: chatMembers.channelId, readSeq: chatMembers.readSeq })
+        .from(chatMembers)
+        .where(and(inArray(chatMembers.channelId, chatIds), eq(chatMembers.userId, userId)))
     : [];
   if (pageOpen) await readAgentHere(deps, userId, row);
   // Of the others how they began (their name) and their last word (how they stand).
   const kept = await agentMessagesWhere(
     deps.db,
     and(
-      eq(senderChannels.agentId, row.id),
+      eq(chatChannels.agentId, row.id),
       or(
-        opened.length ? inArray(senderMessages.channelId, opened) : undefined,
-        eq(senderMessages.seq, 1),
-        eq(senderMessages.seq, senderChannels.lastSeq),
+        opened.length ? inArray(chatMessages.channelId, opened) : undefined,
+        eq(chatMessages.seq, 1),
+        eq(chatMessages.seq, chatChannels.lastSeq),
       ),
     ),
   );
@@ -1660,10 +1657,7 @@ export async function getCloudAgent(
         deps,
         row.workspaceId,
         opened.length
-          ? await deps.db
-              .select()
-              .from(senderMessages)
-              .where(inArray(senderMessages.channelId, opened))
+          ? await deps.db.select().from(chatMessages).where(inArray(chatMessages.channelId, opened))
           : [],
       )
     ).map((each) => [each.id, each]),
@@ -1798,7 +1792,7 @@ export async function typingInCloudAgent(
 }
 
 /**
- * Why an agent keeps to the channels of areas in Sender, if it does: a shared agent's chat is
+ * Why an agent keeps to the channels of areas in the chats, if it does: a shared agent's chat is
  * read by everyone who sees it – what it read in a group or a direct conversation would stand
  * there for them; its own conversation's people read that one anyway. And a run nobody's message
  * started (a repeated order, a watch) may work on what others put where it watches: whatever that
@@ -1813,14 +1807,14 @@ function areasOnly(agent: PlacedAgent, unattended: boolean): string | null {
 }
 
 /**
- * What an agent does in Sender: as the person who wrote sees it (`actor`, never its owner's
+ * What an agent does in the chats: as the person who wrote sees it (`actor`, never its owner's
  * conversations), under its own name – and, where {@link areasOnly} says why, in the channels
  * of areas only.
  */
-async function runSenderTool(
+async function runChatTool(
   deps: AppDeps,
   agent: PlacedAgent,
-  name: keyof typeof SENDER_INPUTS,
+  name: keyof typeof CHAT_INPUTS,
   raw: unknown,
   unattended: boolean,
   /** Called there with `@`: it reads that conversation and answers there, whatever it is. */
@@ -1833,9 +1827,9 @@ async function runSenderTool(
   const open = async (conversation: string) => {
     if (!why || conversation === calledIn || conversation === its?.id) return;
     const [row] = await deps.db
-      .select({ kind: senderChannels.kind })
-      .from(senderChannels)
-      .where(eq(senderChannels.id, conversation));
+      .select({ kind: chatChannels.kind })
+      .from(chatChannels)
+      .where(eq(chatChannels.id, conversation));
     if (row && (row.kind === 'group' || row.kind === 'direct'))
       throw new ToolChatError(
         `Not here: that is a ${row.kind === 'group' ? 'group' : 'direct conversation'}, and ${why}. Only the channels of areas.`,
@@ -1857,7 +1851,7 @@ async function runSenderTool(
   };
   switch (name) {
     case 'list_conversations': {
-      const home = await senderHome(deps, agent.userId, agent.workspaceId);
+      const home = await chatHome(deps, agent.userId, agent.workspaceId);
       const lines = [
         ...home.areas.flatMap((area) =>
           area.channels.map(
@@ -1878,7 +1872,7 @@ async function runSenderTool(
       return { content: lines.join('\n') || 'No conversations.', changed: false };
     }
     case 'read_conversation': {
-      const input = SENDER_INPUTS.read_conversation.parse(raw);
+      const input = CHAT_INPUTS.read_conversation.parse(raw);
       await open(input.conversation);
       const page = await listMessages(deps, agent.userId, input.conversation, undefined, {
         threads: true,
@@ -1895,7 +1889,7 @@ async function runSenderTool(
       return { content: text || 'Nothing written there yet.', changed: false };
     }
     case 'post_message': {
-      const input = SENDER_INPUTS.post_message.parse(raw);
+      const input = CHAT_INPUTS.post_message.parse(raw);
       await open(input.conversation);
       if (input.send_at) {
         const content = await scheduleForTool(
@@ -1916,34 +1910,34 @@ async function runSenderTool(
       return { content: 'Posted.', changed: true };
     }
     case 'edit_message': {
-      const input = SENDER_INPUTS.edit_message.parse(raw);
+      const input = CHAT_INPUTS.edit_message.parse(raw);
       // Rewritten where it may write: not in the person's groups where it keeps to areas.
       const [where] = await deps.db
-        .select({ channelId: senderMessages.channelId })
-        .from(senderMessages)
-        .where(eq(senderMessages.id, input.message));
+        .select({ channelId: chatMessages.channelId })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, input.message));
       if (where) await open(where.channelId);
       await editAgentMessage(deps, self, input.message, input.text).catch(refused);
       return { content: 'Changed.', changed: true };
     }
     case 'delete_message': {
-      const input = SENDER_INPUTS.delete_message.parse(raw);
+      const input = CHAT_INPUTS.delete_message.parse(raw);
       await deleteAgentMessage(deps, self, input.message).catch(refused);
       return { content: 'Deleted.', changed: true };
     }
     case 'react_message': {
-      const input = SENDER_INPUTS.react_message.parse(raw);
+      const input = CHAT_INPUTS.react_message.parse(raw);
       const [where] = await deps.db
-        .select({ channelId: senderMessages.channelId })
-        .from(senderMessages)
-        .where(eq(senderMessages.id, input.message));
+        .select({ channelId: chatMessages.channelId })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, input.message));
       if (!where) throw new ToolChatError(`No message "${input.message}" (read_conversation).`);
       await open(where.channelId);
       await reactToMessage(deps, agent.userId, input.message, input.reaction).catch(refused);
       return { content: input.reaction ? 'Reacted.' : 'Reaction taken back.', changed: true };
     }
     case 'mark_read': {
-      const input = SENDER_INPUTS.mark_read.parse(raw);
+      const input = CHAT_INPUTS.mark_read.parse(raw);
       await open(input.conversation);
       if (input.read)
         await readChannel(deps, agent.userId, input.conversation, Number.MAX_SAFE_INTEGER).catch(
@@ -1953,7 +1947,7 @@ async function runSenderTool(
       return { content: input.read ? 'Marked read.' : 'Marked unread.', changed: true };
     }
     case 'open_direct': {
-      const input = SENDER_INPUTS.open_direct.parse(raw);
+      const input = CHAT_INPUTS.open_direct.parse(raw);
       privateOnly();
       const person = await personNamed(input.person);
       const made = await openDirect(deps, agent.userId, agent.workspaceId, person.userId).catch(
@@ -1965,7 +1959,7 @@ async function runSenderTool(
       };
     }
     case 'create_group': {
-      const input = SENDER_INPUTS.create_group.parse(raw);
+      const input = CHAT_INPUTS.create_group.parse(raw);
       privateOnly();
       const people = [];
       for (const each of input.people) people.push(await personNamed(each));
@@ -1976,7 +1970,7 @@ async function runSenderTool(
       return { content: `The group „${made.name}“ is there: id ${made.id}.`, changed: true };
     }
     case 'add_to_group': {
-      const input = SENDER_INPUTS.add_to_group.parse(raw);
+      const input = CHAT_INPUTS.add_to_group.parse(raw);
       privateOnly();
       const people = [];
       for (const each of input.people) people.push(await personNamed(each));
@@ -1989,14 +1983,14 @@ async function runSenderTool(
       return { content: `Added: ${people.map((each) => each.name).join(', ')}.`, changed: true };
     }
     case 'remove_from_group': {
-      const input = SENDER_INPUTS.remove_from_group.parse(raw);
+      const input = CHAT_INPUTS.remove_from_group.parse(raw);
       privateOnly();
       const person = await personNamed(input.person);
       await removeFromGroup(deps, agent.userId, input.conversation, person.userId).catch(refused);
       return { content: `${person.name} is out of the group.`, changed: true };
     }
     case 'leave_group': {
-      const input = SENDER_INPUTS.leave_group.parse(raw);
+      const input = CHAT_INPUTS.leave_group.parse(raw);
       privateOnly();
       await leaveGroup(deps, agent.userId, input.conversation).catch(refused);
       return { content: 'The person left the group.', changed: true };
@@ -2538,7 +2532,7 @@ async function runDeskTool(
       if (chat.id !== agent.id) {
         if (chat.from && chat.title)
           return { content: 'This order has its name – it stays.', changed: false };
-        await deps.db.update(senderChannels).set({ title }).where(eq(senderChannels.id, chat.id));
+        await deps.db.update(chatChannels).set({ title }).where(eq(chatChannels.id, chat.id));
         return { content: `The chat is called „${title}“ now.`, changed: true };
       }
       // One that stands for an area or a conversation is called as it.
@@ -2748,7 +2742,7 @@ async function work(
   if (replyTo) {
     const [answered] = await agentMessagesWhere(
       deps.db,
-      and(eq(senderMessages.id, replyTo), eq(senderMessages.channelId, chat.id)),
+      and(eq(chatMessages.id, replyTo), eq(chatMessages.channelId, chat.id)),
     );
     if (!answered || answered.deleted || tag)
       throw badRequest('Diese Nachricht gibt es nicht (mehr).');
@@ -2897,7 +2891,7 @@ const thereOnly = (tag: string | undefined, name: string) =>
 async function readsFilesThere(db: Executor, agent: PlacedAgent, tag: string): Promise<boolean> {
   if (!agent.shared) return false;
   if (agent.conversation) return agent.conversation.id === tag;
-  const [channel] = await db.select().from(senderChannels).where(eq(senderChannels.id, tag));
+  const [channel] = await db.select().from(chatChannels).where(eq(chatChannels.id, tag));
   return (
     channel?.areaId != null &&
     channel.areaId === agent.areaId &&
@@ -2983,11 +2977,11 @@ async function runAgentTool(
     };
   if (name in TODO_INPUTS)
     return runTodoTool(deps, agent, actor, name as keyof typeof TODO_INPUTS, input, run.unattended);
-  if (name in SENDER_INPUTS)
-    return runSenderTool(
+  if (name in CHAT_INPUTS)
+    return runChatTool(
       deps,
       actor,
-      name as keyof typeof SENDER_INPUTS,
+      name as keyof typeof CHAT_INPUTS,
       input,
       run.unattended,
       run.tag,
@@ -3002,7 +2996,7 @@ async function runAgentTool(
   // A chat beside the first has a name of its own; the first's is the agent's.
   if (name === 'name_chat' && chat.id !== agent.id) {
     const { title } = INPUTS.name_chat.parse(input);
-    await deps.db.update(senderChannels).set({ title }).where(eq(senderChannels.id, chat.id));
+    await deps.db.update(chatChannels).set({ title }).where(eq(chatChannels.id, chat.id));
     return { content: `The chat is called „${title}“ now.`, changed: true };
   }
   if (name === 'create_area') {
@@ -3134,7 +3128,7 @@ export async function decideCloudAgentAsk(
     .returning();
   if (!taken) throw badRequest('Das ist schon entschieden.');
   if (confirm) {
-    const [chat] = await agentChatsWhere(deps.db, eq(senderChannels.id, ask.chatId));
+    const [chat] = await agentChatsWhere(deps.db, eq(chatChannels.id, ask.chatId));
     let state: CloudAgentAskState = 'done';
     let result: string;
     try {
@@ -3315,7 +3309,7 @@ async function begin(
     const later = new Set([...batch, ...run.waiting].map((each) => each.id));
     const before = first.tag
       ? []
-      : (await agentMessagesWhere(deps.db, eq(senderMessages.channelId, chat.id))).filter(
+      : (await agentMessagesWhere(deps.db, eq(chatMessages.channelId, chat.id))).filter(
           (each) => !later.has(each.id) && !each.deleted,
         );
     // What it asked to be confirmed, and how that ended: told beside the answer it was asked in.
@@ -3610,9 +3604,9 @@ async function begin(
         });
         // Its steps go with its answer; those of messages no longer in the chat go.
         const there = await deps.db
-          .select({ id: senderMessages.id })
-          .from(senderMessages)
-          .where(and(eq(senderMessages.channelId, chat.id), isNull(senderMessages.deletedAt)));
+          .select({ id: chatMessages.id })
+          .from(chatMessages)
+          .where(and(eq(chatMessages.channelId, chat.id), isNull(chatMessages.deletedAt)));
         await keepAnswerSteps(
           deps,
           chat.id,
@@ -3717,7 +3711,7 @@ export async function createCloudAgent(
     );
   } catch (error) {
     // Nothing kept in its chat yet: no files on it.
-    await dropAgentChats(deps.db, eq(senderChannels.agentId, row.id));
+    await dropAgentChats(deps.db, eq(chatChannels.agentId, row.id));
     await deps.db.delete(cloudAgents).where(eq(cloudAgents.id, row.id));
     throw error;
   }
@@ -3940,15 +3934,15 @@ export async function namedCloudAgent(
   return getCloudAgent(deps, viewer.author, row.id);
 }
 
-/** A conversation's own agent – an area's, a group's, a direct one's: it holds it (sender.ts). */
+/** A conversation's own agent – an area's, a group's, a direct one's: it holds it (chat.ts). */
 async function isConversationAgent(
   deps: AppDeps,
   agent: Pick<CloudAgentRow, 'id'>,
 ): Promise<boolean> {
   const [held] = await deps.db
-    .select({ id: senderChannels.id })
-    .from(senderChannels)
-    .where(and(eq(senderChannels.agentId, agent.id), ne(senderChannels.kind, 'agent')))
+    .select({ id: chatChannels.id })
+    .from(chatChannels)
+    .where(and(eq(chatChannels.agentId, agent.id), ne(chatChannels.kind, 'agent')))
     .limit(1);
   return !!held;
 }
@@ -4011,7 +4005,7 @@ export async function orderCloudAgent(
       order.taken ?? [],
     );
   } catch (error) {
-    if (!before) await dropAgentChats(deps.db, eq(senderChannels.id, chat.id));
+    if (!before) await dropAgentChats(deps.db, eq(chatChannels.id, chat.id));
     throw error;
   }
   return {
@@ -4479,10 +4473,10 @@ async function forgetOthers(deps: AppDeps, row: PlacedAgent) {
     agentMessagesWhere(
       deps.db,
       and(
-        eq(senderChannels.agentId, row.id),
-        isNull(senderMessages.agentId),
-        isNotNull(senderMessages.userId),
-        ne(senderMessages.userId, row.userId),
+        eq(chatChannels.agentId, row.id),
+        isNull(chatMessages.agentId),
+        isNotNull(chatMessages.userId),
+        ne(chatMessages.userId, row.userId),
       )!,
     ),
   ]);
@@ -4492,9 +4486,9 @@ async function forgetOthers(deps: AppDeps, row: PlacedAgent) {
     .map((chat) => chat.id);
   if (gone.length === 0) return;
   const forgotten = await deps.db
-    .delete(senderMessages)
-    .where(inArray(senderMessages.channelId, gone))
-    .returning({ attachments: senderMessages.attachments });
+    .delete(chatMessages)
+    .where(inArray(chatMessages.channelId, gone))
+    .returning({ attachments: chatMessages.attachments });
   // Their files go with them.
   await deleteAttachments(
     deps,
@@ -4502,11 +4496,11 @@ async function forgetOthers(deps: AppDeps, row: PlacedAgent) {
   );
   const dropped = gone.filter((id) => id !== row.id);
   if (dropped.length > 0)
-    await deps.db.delete(senderChannels).where(inArray(senderChannels.id, dropped));
+    await deps.db.delete(chatChannels).where(inArray(chatChannels.id, dropped));
   // The first chat starts anew – and how far who read it read.
   if (gone.includes(row.id)) {
-    await deps.db.update(senderChannels).set({ lastSeq: 0 }).where(eq(senderChannels.id, row.id));
-    await deps.db.delete(senderMembers).where(eq(senderMembers.channelId, row.id));
+    await deps.db.update(chatChannels).set({ lastSeq: 0 }).where(eq(chatChannels.id, row.id));
+    await deps.db.delete(chatMembers).where(eq(chatMembers.channelId, row.id));
   }
   const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
   const viewer: Viewer | null = owner ? { kind: 'owner', author: ownerAuthor(owner) } : null;
@@ -4545,7 +4539,7 @@ async function dropAgent(deps: AppDeps, row: CloudAgentRow) {
     else if (file.originalDeckId) await deleteDeck(deps, file.deckId);
   }
   // Its chats go with it, the files in them too.
-  const files = await dropAgentChats(deps.db, eq(senderChannels.agentId, row.id));
+  const files = await dropAgentChats(deps.db, eq(chatChannels.agentId, row.id));
   await deps.db.delete(cloudAgents).where(eq(cloudAgents.id, row.id));
   await deleteAttachments(deps, files);
   await dropAgentPicture(deps, row);

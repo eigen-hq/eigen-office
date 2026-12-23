@@ -10,6 +10,9 @@ import { isEncrypted, openText, sealText } from '../crypto/content-crypto';
  * Each column seals with `table.column` as additional data, so a value copied into another
  * column does not open. The row is not bound in – `toDriver` never sees it – so swapping values
  * between rows of the same column still goes unnoticed.
+ *
+ * A table renamed keeps the label it had (the chats' `sender_…`, renamed in 0231): what is sealed
+ * already opens with that one only.
  */
 export const encryptedText = (table: string, column: string) =>
   customType<{ data: string; driverData: string }>({

@@ -19,7 +19,7 @@ import { sql } from 'drizzle-orm';
 import type {
   CallModel,
   Attachment,
-  SenderFileFiling,
+  SentFileFiling,
   CloudAreaColor,
   ReaderAnchor,
   ReaderMarkBody,
@@ -77,14 +77,14 @@ import type {
   WriterAiState,
   WriterAnchor,
   WriterOperation,
-  SenderChannelKind,
+  ChatChannelKind,
   Author as CallPerson,
   CallRecordLine,
   CallRecordNotes,
   CallRecordNotesState,
   CallRecordOrder,
-  SenderMessageMail,
-  SenderDraftTarget,
+  ChatMessageMail,
+  ChatDraftTarget,
   MailAccountState,
   MailSignIn,
   MailAuth,
@@ -1931,7 +1931,7 @@ export type CloudAgentRow = typeof cloudAgents.$inferSelect;
 export const agentTranscripts = pgTable('agent_transcripts', {
   chatId: text('chat_id')
     .primaryKey()
-    .references((): AnyPgColumn => senderChannels.id, { onDelete: 'cascade' }),
+    .references((): AnyPgColumn => chatChannels.id, { onDelete: 'cascade' }),
   agentId: text('agent_id')
     .notNull()
     .references(() => cloudAgents.id, { onDelete: 'cascade' }),
@@ -1981,10 +1981,10 @@ export const cloudAgentAsks = pgTable(
     agentId: text('agent_id')
       .notNull()
       .references(() => cloudAgents.id, { onDelete: 'cascade' }),
-    /** The agent's chat it was asked in (`sender_channels`, kind `agent`). */
+    /** The agent's chat it was asked in (`chat_channels`, kind `agent`). */
     chatId: text('chat_id')
       .notNull()
-      .references((): AnyPgColumn => senderChannels.id, { onDelete: 'cascade' }),
+      .references((): AnyPgColumn => chatChannels.id, { onDelete: 'cascade' }),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -2011,7 +2011,7 @@ export type CloudAgentAskRow = typeof cloudAgentAsks.$inferSelect;
  * A call that is over, as it was written down (`services/call-records.ts`): who was in it, every
  * turn – people's and the agent's –, what was sent to agents, and the notes the AI writes once
  * after it. A conversation's call is seen by who sees the conversation; one's own call with an
- * agent stands in its chat (`sender_messages.call_id`) and is seen by who sees the agent.
+ * agent stands in its chat (`chat_messages.call_id`) and is seen by who sees the agent.
  * `person_ids`: who was in it, plain (export, deletion); names and words are sealed.
  */
 export const callRecords = pgTable(
@@ -2021,10 +2021,10 @@ export const callRecords = pgTable(
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    channelId: text('channel_id').references(() => senderChannels.id, { onDelete: 'cascade' }),
+    channelId: text('channel_id').references(() => chatChannels.id, { onDelete: 'cascade' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'cascade' }),
     areaId: text('area_id').references(() => cloudAreas.id, { onDelete: 'set null' }),
-    kind: text('kind').$type<SenderChannelKind>().notNull(),
+    kind: text('kind').$type<ChatChannelKind>().notNull(),
     title: encryptedText('call_records', 'title').notNull(),
     startedBy: text('started_by').references(() => users.id, { onDelete: 'set null' }),
     personIds: jsonb('person_ids').$type<string[]>().notNull().default([]),
@@ -2335,21 +2335,21 @@ export const readerSignatures = pgTable(
 export type ReaderSignatureRow = typeof readerSignatures.$inferSelect;
 
 /**
- * Sender's conversations (`packages/shared/src/sender.ts`): an area's own channel (`area`, one
+ * The conversations (`packages/shared/src/chat.ts`): an area's own channel (`area`, one
  * each, made when first listed), further channels inside an area (`channel`), groups and
  * direct conversations, and the chats with an agent (`agent`: its first has the agent's id,
  * further ones are opened beside it; who sees the agent sees them, `seesAgent`). Who sees an
- * area sees its channels; a group's or a direct one's people are `sender_members` – where every
+ * area sees its channels; a group's or a direct one's people are `chat_members` – where every
  * reader's read state is kept, too.
  */
-export const senderChannels = pgTable(
-  'sender_channels',
+export const chatChannels = pgTable(
+  'chat_channels',
   {
     id: text('id').primaryKey(),
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    kind: text('kind').$type<SenderChannelKind>().notNull(),
+    kind: text('kind').$type<ChatChannelKind>().notNull(),
     areaId: text('area_id').references(() => cloudAreas.id, { onDelete: 'cascade' }),
     /** A channel's or group's; `''` for an area's own (it carries the area's) and direct ones. */
     name: text('name').notNull().default(''),
@@ -2359,7 +2359,7 @@ export const senderChannels = pgTable(
     directKey: text('direct_key'),
     /**
      * An area's own agent, tagged with `@Agent` in its channels (made when first tagged); `null`
-     * in groups and direct ones – the agents added anywhere are `sender_channel_agents`. In a
+     * in groups and direct ones – the agents added anywhere are `chat_channel_agents`. In a
      * chat with an agent (kind `agent`) that agent: its chats go with it (`dropAgent`).
      */
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'set null' }),
@@ -2377,25 +2377,25 @@ export const senderChannels = pgTable(
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [
-    index('sender_channels_workspace_idx').on(t.workspaceId),
-    uniqueIndex('sender_channels_area_idx')
+    index('chat_channels_workspace_idx').on(t.workspaceId),
+    uniqueIndex('chat_channels_area_idx')
       .on(t.areaId)
       .where(sql`${t.kind} = 'area'`),
-    uniqueIndex('sender_channels_direct_idx').on(t.workspaceId, t.directKey),
+    uniqueIndex('chat_channels_direct_idx').on(t.workspaceId, t.directKey),
   ],
 );
-export type SenderChannelRow = typeof senderChannels.$inferSelect;
+export type ChatChannelRow = typeof chatChannels.$inferSelect;
 
 /**
  * The people of a group or direct conversation – and, for every conversation, how far a person
  * has read (an area's channel gets its row when first read).
  */
-export const senderMembers = pgTable(
-  'sender_members',
+export const chatMembers = pgTable(
+  'chat_members',
   {
     channelId: text('channel_id')
       .notNull()
-      .references(() => senderChannels.id, { onDelete: 'cascade' }),
+      .references(() => chatChannels.id, { onDelete: 'cascade' }),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -2406,18 +2406,18 @@ export const senderMembers = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.channelId, t.userId] }),
-    index('sender_members_user_idx').on(t.userId),
+    index('chat_members_user_idx').on(t.userId),
   ],
 );
 
 /** A conversation's messages in order (`seq`), by a person or an agent. */
-export const senderMessages = pgTable(
-  'sender_messages',
+export const chatMessages = pgTable(
+  'chat_messages',
   {
     id: text('id').primaryKey(),
     channelId: text('channel_id')
       .notNull()
-      .references(() => senderChannels.id, { onDelete: 'cascade' }),
+      .references(() => chatChannels.id, { onDelete: 'cascade' }),
     seq: integer('seq').notNull(),
     userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'set null' }),
@@ -2429,7 +2429,7 @@ export const senderMessages = pgTable(
       .notNull()
       .default([]),
     /** It came as a colleague's mail to a mailbox here (`mail_messages`): its subject. */
-    mail: encryptedJson<SenderMessageMail>('sender_messages', 'mail'),
+    mail: encryptedJson<ChatMessageMail>('sender_messages', 'mail'),
     /** Those whose name it carries („@Anna“): their unread count says so. */
     mentions: jsonb('mentions').$type<string[]>().notNull().default([]),
     editedAt: timestamptz('edited_at'),
@@ -2438,11 +2438,11 @@ export const senderMessages = pgTable(
     /** A call in the conversation, over: the entry that opens its page (`call_records`). */
     callId: text('call_id').references((): AnyPgColumn => callRecords.id, { onDelete: 'cascade' }),
     /** „Antworten“: the message of the same conversation it answers, quoted above it. */
-    replyTo: text('reply_to').references((): AnyPgColumn => senderMessages.id, {
+    replyTo: text('reply_to').references((): AnyPgColumn => chatMessages.id, {
       onDelete: 'set null',
     }),
     /** „Im Thread antworten“: the message whose thread it stands in – not in the list itself. */
-    threadId: text('thread_id').references((): AnyPgColumn => senderMessages.id, {
+    threadId: text('thread_id').references((): AnyPgColumn => chatMessages.id, {
       onDelete: 'cascade',
     }),
     /** „Weiterleiten“: passed on from another conversation. */
@@ -2456,19 +2456,19 @@ export const senderMessages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    uniqueIndex('sender_messages_channel_seq_idx').on(t.channelId, t.seq),
-    index('sender_messages_thread_idx').on(t.threadId, t.seq),
+    uniqueIndex('chat_messages_channel_seq_idx').on(t.channelId, t.seq),
+    index('chat_messages_thread_idx').on(t.threadId, t.seq),
   ],
 );
-export type SenderMessageRow = typeof senderMessages.$inferSelect;
+export type ChatMessageRow = typeof chatMessages.$inferSelect;
 
 /**
- * A message planned to go later („Später senden“, `services/sender-scheduled.ts`): who planned it
+ * A message planned to go later („Später senden“, `services/chat-scheduled.ts`): who planned it
  * sees it above their field; when due it is posted as theirs (or their agent's) with every check
  * again – refused, it stays with why. Its files are taken while it waits.
  */
-export const senderScheduled = pgTable(
-  'sender_scheduled',
+export const chatScheduled = pgTable(
+  'chat_scheduled',
   {
     id: text('id').primaryKey(),
     workspaceId: text('workspace_id')
@@ -2476,7 +2476,7 @@ export const senderScheduled = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     channelId: text('channel_id')
       .notNull()
-      .references(() => senderChannels.id, { onDelete: 'cascade' }),
+      .references(() => chatChannels.id, { onDelete: 'cascade' }),
     /** Who planned it – or whose agent did. */
     userId: text('user_id')
       .notNull()
@@ -2488,7 +2488,7 @@ export const senderScheduled = pgTable(
     attachments: encryptedJsonList<Attachment>('sender_scheduled', 'attachments')
       .notNull()
       .default([]),
-    replyTo: text('reply_to').references(() => senderMessages.id, { onDelete: 'set null' }),
+    replyTo: text('reply_to').references(() => chatMessages.id, { onDelete: 'set null' }),
     sendAt: timestamptz('send_at').notNull(),
     state: text('state').$type<'waiting' | 'sending' | 'failed'>().notNull().default('waiting'),
     /** Refused when due: why. */
@@ -2496,19 +2496,19 @@ export const senderScheduled = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    index('sender_scheduled_due_idx').on(t.state, t.sendAt),
-    index('sender_scheduled_person_idx').on(t.userId, t.channelId),
+    index('chat_scheduled_due_idx').on(t.state, t.sendAt),
+    index('chat_scheduled_person_idx').on(t.userId, t.channelId),
   ],
 );
-export type SenderScheduledRow = typeof senderScheduled.$inferSelect;
+export type ChatScheduledRow = typeof chatScheduled.$inferSelect;
 
 /** One reaction per person on a message; gone with either. */
-export const senderReactions = pgTable(
-  'sender_reactions',
+export const chatReactions = pgTable(
+  'chat_reactions',
   {
     messageId: text('message_id')
       .notNull()
-      .references(() => senderMessages.id, { onDelete: 'cascade' }),
+      .references(() => chatMessages.id, { onDelete: 'cascade' }),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -2518,7 +2518,7 @@ export const senderReactions = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.messageId, t.userId] }),
-    index('sender_reactions_user_idx').on(t.userId),
+    index('chat_reactions_user_idx').on(t.userId),
   ],
 );
 
@@ -2527,12 +2527,12 @@ export const senderReactions = pgTable(
  * first under @. Who calls one with @ is the same rule as for any agent (`callableHere`): who
  * sees it, where it may be called – added or not.
  */
-export const senderChannelAgents = pgTable(
-  'sender_channel_agents',
+export const chatChannelAgents = pgTable(
+  'chat_channel_agents',
   {
     channelId: text('channel_id')
       .notNull()
-      .references(() => senderChannels.id, { onDelete: 'cascade' }),
+      .references(() => chatChannels.id, { onDelete: 'cascade' }),
     agentId: text('agent_id')
       .notNull()
       .references(() => cloudAgents.id, { onDelete: 'cascade' }),
@@ -2541,11 +2541,11 @@ export const senderChannelAgents = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.channelId, t.agentId] }),
-    index('sender_channel_agents_agent_idx').on(t.agentId),
+    index('chat_channel_agents_agent_idx').on(t.agentId),
   ],
 );
 
-// ── Mail: a person's mailboxes, woven into Sender ───────────────────────────
+// ── Mail: a person's mailboxes, woven into the conversations ───────────────────────────
 
 /**
  * Where a mailbox's folders were read up to (IMAP `UIDVALIDITY` and the next UID); `modseq`: the
@@ -2811,7 +2811,7 @@ export interface MailInlineImageRow {
 
 /**
  * A mail read from (or sent through) a mailbox. A colleague's that went into a chat has no
- * conversation here (`thread_id` null) but the chat's message (`sender_message_id`) – read again,
+ * conversation here (`thread_id` null) but the chat's message (`chat_message_id`) – read again,
  * it is known and not posted twice.
  */
 /** A mail's `List-Unsubscribe` (+ `List-Unsubscribe-Post`), as far as it can be used. */
@@ -2829,7 +2829,7 @@ export const mailMessages = pgTable(
       .notNull()
       .references(() => mailAccounts.id, { onDelete: 'cascade' }),
     threadId: text('thread_id').references(() => mailThreads.id, { onDelete: 'cascade' }),
-    senderMessageId: text('sender_message_id').references(() => senderMessages.id, {
+    chatMessageId: text('chat_message_id').references(() => chatMessages.id, {
       onDelete: 'set null',
     }),
     /** Where it came in first: a folder's key (`inbox`, `spam`, `sent` … or its path). */
@@ -2988,13 +2988,13 @@ export const attachments = pgTable(
 export type AttachmentRow = typeof attachments.$inferSelect;
 
 /**
- * A file sent in a conversation (`services/sender-files.ts`): its conversation's „Dateien“, where
+ * A file sent in a conversation (`services/sent-files.ts`): its conversation's „Dateien“, where
  * it lies in Cloud – an area's chat puts it into the area's „Chat-Dateien“ at once, elsewhere it
  * lies there once filed (`node_id`) – and where the AI would put it (`filing`). Gone with its
  * message, its conversation, its attachment.
  */
-export const senderFiles = pgTable(
-  'sender_files',
+export const chatFiles = pgTable(
+  'chat_files',
   {
     /** The upload's id – or, for a Cloud file or folder a message points to, the node's id. */
     attachmentId: text('attachment_id').notNull(),
@@ -3003,22 +3003,22 @@ export const senderFiles = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     channelId: text('channel_id')
       .notNull()
-      .references(() => senderChannels.id, { onDelete: 'cascade' }),
+      .references(() => chatChannels.id, { onDelete: 'cascade' }),
     messageId: text('message_id')
       .notNull()
-      .references(() => senderMessages.id, { onDelete: 'cascade' }),
+      .references(() => chatMessages.id, { onDelete: 'cascade' }),
     userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
     nodeId: text('node_id').references(() => cloudNodes.id, { onDelete: 'set null' }),
-    filing: encryptedJson<SenderFileFiling>('sender_files', 'filing'),
+    filing: encryptedJson<SentFileFiling>('sender_files', 'filing'),
     createdAt: createdAt(),
   },
   (t) => [
     primaryKey({ columns: [t.messageId, t.attachmentId] }),
-    index('sender_files_channel_idx').on(t.channelId, t.createdAt),
-    index('sender_files_node_idx').on(t.nodeId),
+    index('chat_files_channel_idx').on(t.channelId, t.createdAt),
+    index('chat_files_node_idx').on(t.nodeId),
   ],
 );
-export type SenderFileRow = typeof senderFiles.$inferSelect;
+export type SentFileRow = typeof chatFiles.$inferSelect;
 
 /**
  * What a person wrote and did not send – in a conversation, to an agent, as a mail – kept for
@@ -3026,8 +3026,8 @@ export type SenderFileRow = typeof senderFiles.$inferSelect;
  * reads it, not even the workspace's admins. `key`: the client's (a conversation's id, `mail:…`,
  * `agent:…`, `agent-new:…`, `mail-new:…`); the newer `updated_at` wins.
  */
-export const senderDrafts = pgTable(
-  'sender_drafts',
+export const chatDrafts = pgTable(
+  'chat_drafts',
   {
     id: text('id').primaryKey(),
     userId: text('user_id')
@@ -3038,9 +3038,9 @@ export const senderDrafts = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     key: text('key').notNull(),
     /** Where it goes (`conversation`, `mail`, `agent`, `agent-new`, `mail-new`) – the list's sort. */
-    kind: text('kind').$type<SenderDraftTarget['kind']>().notNull(),
+    kind: text('kind').$type<ChatDraftTarget['kind']>().notNull(),
     /** Its place and names (an agent's, a mail's subject, an address), sealed like its words. */
-    target: encryptedJson<SenderDraftTarget>('sender_drafts', 'target').notNull(),
+    target: encryptedJson<ChatDraftTarget>('sender_drafts', 'target').notNull(),
     text: encryptedText('sender_drafts', 'text').notNull(),
     /**
      * A mail's words as written with fonts, colours and places (`MailSend.html`): the field shows
@@ -3049,23 +3049,23 @@ export const senderDrafts = pgTable(
     html: encryptedText('sender_drafts', 'html'),
     updatedAt: timestamptz('updated_at').notNull(),
   },
-  (t) => [uniqueIndex('sender_drafts_person_key_idx').on(t.userId, t.workspaceId, t.key)],
+  (t) => [uniqueIndex('chat_drafts_person_key_idx').on(t.userId, t.workspaceId, t.key)],
 );
-export type SenderDraftRow = typeof senderDrafts.$inferSelect;
+export type ChatDraftRow = typeof chatDrafts.$inferSelect;
 
 /**
- * „Anpinnen“ in Sender (`services/sender-pins.ts`): what a person keeps at the top of their lists
+ * „Anpinnen“ in the chats (`services/chat-pins.ts`): what a person keeps at the top of their lists
  * – a conversation, an agent (both in the chats), a mail conversation (in the mail list) – the
  * latest pinned first. Exactly one of the three; theirs alone, gone with them and with it.
  */
-export const senderPins = pgTable(
-  'sender_pins',
+export const chatPins = pgTable(
+  'chat_pins',
   {
     id: text('id').primaryKey(),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    channelId: text('channel_id').references(() => senderChannels.id, { onDelete: 'cascade' }),
+    channelId: text('channel_id').references(() => chatChannels.id, { onDelete: 'cascade' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'cascade' }),
     threadId: text('thread_id').references(() => mailThreads.id, { onDelete: 'cascade' }),
     /** One mail of a conversation, pinned alone (a row per mail in Post, 0212). */
@@ -3073,19 +3073,19 @@ export const senderPins = pgTable(
     pinnedAt: timestamptz('pinned_at').notNull(),
   },
   (t) => [
-    uniqueIndex('sender_pins_channel_idx').on(t.userId, t.channelId),
-    uniqueIndex('sender_pins_agent_idx').on(t.userId, t.agentId),
-    uniqueIndex('sender_pins_thread_idx').on(t.userId, t.threadId),
-    uniqueIndex('sender_pins_message_idx').on(t.userId, t.messageId),
+    uniqueIndex('chat_pins_channel_idx').on(t.userId, t.channelId),
+    uniqueIndex('chat_pins_agent_idx').on(t.userId, t.agentId),
+    uniqueIndex('chat_pins_thread_idx').on(t.userId, t.threadId),
+    uniqueIndex('chat_pins_message_idx').on(t.userId, t.messageId),
     check(
-      'sender_pins_target_check',
+      'chat_pins_target_check',
       sql`num_nonnulls(${t.channelId}, ${t.agentId}, ${t.threadId}, ${t.messageId}) = 1`,
     ),
   ],
 );
 
 /**
- * Web Push (`services/web-push.ts`): a browser that lets Sender tell while no tab of it is open –
+ * Web Push (`services/web-push.ts`): a browser that lets the app tell while no tab of it is open –
  * the push service's address and the browser's keys to encrypt for it. One per browser: signed
  * in there as someone else, it moves to them; gone with them, and when the push service says the
  * address is gone (404/410).
@@ -3402,10 +3402,10 @@ export const calendarEvents = pgTable(
     location: encryptedText('calendar_events', 'location').notNull(),
     notes: encryptedText('calendar_events', 'notes').notNull(),
     /**
-     * A meeting (migration 0190): a call in this conversation of Sender (an area's channel, a
+     * A meeting (migration 0190): a call in this conversation (an area's channel, a
      * group, a direct one) – joined from the event and the header …
      */
-    callChannelId: text('call_channel_id').references(() => senderChannels.id, {
+    callChannelId: text('call_channel_id').references(() => chatChannels.id, {
       onDelete: 'set null',
     }),
     /** … or held elsewhere (Zoom, Meet, Teams): its link, opened to join. */

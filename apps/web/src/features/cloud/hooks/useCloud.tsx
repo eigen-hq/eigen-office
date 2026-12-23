@@ -52,7 +52,7 @@ import {
   routes,
 } from '@/lib/routes';
 import { useAccount } from '@/features/auth';
-import { handToNewMail, NEW_MAIL } from '@/features/sender';
+import { handToNewMail, NEW_MAIL } from '@/features/chat';
 import { canCreateDecks } from '@/features/workspaces';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
@@ -238,7 +238,7 @@ export interface CloudUi {
 
 const CloudContext = createContext<CloudUi | null>(null);
 
-/** Cloud's, where there is one around (a part shown in Sender too: its own way there). */
+/** Cloud's, where there is one around (a part shown in the chats too: its own way there). */
 export const useCloudOrNull = (): CloudUi | null => use(CloudContext);
 
 export function useCloud(): CloudUi {

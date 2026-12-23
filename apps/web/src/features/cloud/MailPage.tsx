@@ -7,7 +7,7 @@ import {
   useMailboxCoverActions,
   useMailListLook,
   useMailView,
-} from '@/features/sender';
+} from '@/features/chat';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
@@ -15,7 +15,7 @@ import { ActionMenu } from '@/components/action-menu';
 import { CaretUpDownIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
- * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
+ * Cloud's „Post“: the mailboxes as the title, the open one's folders, its mail
  * conversations without a colleague on them – wide, an opened one beside the list.
  */
 export function Component() {
@@ -66,7 +66,7 @@ export function Component() {
       }
       toolbar={view.account || view.all ? <MailToolbar view={view} /> : undefined}
       nodes={[]}
-      // The list scrolls in itself, as in Sender – its rows roll away under the folders.
+      // The list scrolls in itself – its rows roll away under the folders.
       fill
     >
       {() => <MailBody view={view} />}

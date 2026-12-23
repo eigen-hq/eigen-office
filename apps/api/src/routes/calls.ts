@@ -113,7 +113,7 @@ export function callRoutes(
           return c.body(null, 204);
         },
       )
-      .post('/sender/channels/:channelId/call', viewer, async (c) => {
+      .post('/chat/channels/:channelId/call', viewer, async (c) => {
         const input = await readJson(c, callJoinSchema);
         return c.json(await calls.join(deps, me(c), c.req.param('channelId'), input));
       })
@@ -337,11 +337,7 @@ export function callRoutes(
         const asked = companion.command(userId, command);
         if (asked === 'none') throw notFound('Kein Computer verbunden.');
         if (asked === 'busy')
-          throw new ApiError(
-            409,
-            'bad_request',
-            'Am Computer läuft gerade ein Anruf.',
-          );
+          throw new ApiError(409, 'bad_request', 'Am Computer läuft gerade ein Anruf.');
         return c.body(null, 204);
       })
   );

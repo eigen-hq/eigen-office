@@ -5,7 +5,7 @@ import {
   draftsOf,
   useWorkspaceDrafts,
   type DraftKind,
-} from '@/features/sender';
+} from '@/features/chat';
 import { ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { PAGE_COVERS } from '@/lib/page-covers';
@@ -14,7 +14,7 @@ import { ListToolbar } from './components/ListToolbar';
 
 /**
  * Cloud's „Entwürfe“: what was written and not sent – in a conversation, to an agent, as a mail –,
- * as in Sender, always as rows. Over it as over „Dateien“: what kind on the left, the search right –
+ * as in the chats, always as rows. Over it as over „Dateien“: what kind on the left, the search right –
  * also without any draft, as every page's tabs.
  */
 export function Component() {

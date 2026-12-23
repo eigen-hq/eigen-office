@@ -11,7 +11,7 @@ import {
   PAGE_HEADER,
   ProfileButton,
   useChatView,
-} from '@/features/sender';
+} from '@/features/chat';
 import { AgentCallButton } from '@/features/calls';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';

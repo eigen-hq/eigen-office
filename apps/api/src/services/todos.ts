@@ -26,7 +26,7 @@ import {
   cloudAgents,
   mailAccounts,
   mailThreads,
-  senderMessages,
+  chatMessages,
   todoComments,
   todoDependencies,
   todoEvents,
@@ -64,7 +64,7 @@ import {
   renameProjectPage,
   trashProjectPage,
 } from './project-page';
-import { areaAudience, senderLive, standingAgent } from './sender';
+import { areaAudience, chatLive, standingAgent } from './chat';
 
 /*
  * To-dos (`@slider/shared` todos): one's own – no area, the owner's alone – or an area's, seen by
@@ -72,7 +72,7 @@ import { areaAudience, senderLive, standingAgent } from './sender';
  * an area they stand in its „Standard“ (`projectId` null) or in one of its projects; a place is
  * area and project, milestones are a place's.
  * An agent works on them as the person it works for (`cloud-agents.ts`), its name on what it
- * wrote. Every change tells those who see it (`senderLive`, `todos`): their lists refetch.
+ * wrote. Every change tells those who see it (`chatLive`, `todos`): their lists refetch.
  */
 
 /** As many as one list holds – a project plan's worth, not a database. */
@@ -312,11 +312,11 @@ async function checkAssignee(
 }
 
 async function tellTodos(deps: AppDeps, row: Pick<TodoRow, 'workspaceId' | 'areaId' | 'ownerId'>) {
-  if (!senderLive.open(row.workspaceId)) return;
+  if (!chatLive.open(row.workspaceId)) return;
   const audience = row.areaId
     ? await areaAudience(deps.db, row.workspaceId, row.areaId)
     : new Set(row.ownerId ? [row.ownerId] : []);
-  senderLive.publish(row.workspaceId, audience, { type: 'todos' });
+  chatLive.publish(row.workspaceId, audience, { type: 'todos' });
 }
 
 export async function createTodo(
@@ -1074,8 +1074,8 @@ async function orderOnTodo(
   const same = (file: Attachment) => JSON.stringify([file.name, file.type, file.size, file.nodeId]);
   const had = new Set(
     chat
-      ? (await agentMessagesWhere(deps.db, eq(senderMessages.channelId, chat.id))).flatMap(
-          (each) => (each.deleted ? [] : each.attachments.map(same)),
+      ? (await agentMessagesWhere(deps.db, eq(chatMessages.channelId, chat.id))).flatMap((each) =>
+          each.deleted ? [] : each.attachments.map(same),
         )
       : [],
   );

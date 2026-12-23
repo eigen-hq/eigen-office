@@ -9,7 +9,7 @@ import {
 import { MenuPanel } from '@/components/menu-panel';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { useSenderOrNull } from '@/features/sender';
+import { useChatOrNull } from '@/features/chat';
 import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
@@ -27,7 +27,7 @@ import { CloudSidebar } from './CloudSidebar';
 const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
 
 /**
- * A phone's bar at the lower edge, under the thumb, on every page of Cloud and Sender, which have no
+ * A phone's bar at the lower edge, under the thumb, on every page of Cloud, which has no
  * header there (the user, 2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche – each opens where one
  * was last in it, the open one at its start, as the side bar's rows. The bar held, wherever on it,
  * brings a sheet with all the other places and „Profil“, which also stands at a place's top left
@@ -36,7 +36,7 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  */
 export function PlacesBar() {
   const { workspace } = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const { placeShown, placeKept, way, team } = usePlaces();
   useKeepLastPage(placeKept);
   // Held anywhere, the bar brings the other places – as a row held brings its menu.
@@ -47,7 +47,7 @@ export function PlacesBar() {
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
   const places = [
-    ...(sender
+    ...(chatUi
       ? [
           { to: routes.cloudMail(workspace.id), label: 'Mail', icon: <MailboxIcon /> },
           {

@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react';
 /*
  * Switching between views whose labels are the page's title (a chat's `ChatViews`,
  * the mailboxes' `MailboxTabs`): the other view simply stands there, from the top – no motion (the user,
- * 2026-12-16: Cloud and Sender start without animations).
+ * 2026-12-16: Cloud starts without animations).
  */
 
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */

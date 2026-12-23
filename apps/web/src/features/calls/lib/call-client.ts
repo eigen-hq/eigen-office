@@ -244,7 +244,7 @@ export class CallClient {
   /** Starts a call in a conversation or joins the one running there (with the camera: `video`). */
   join(channelId: string, { video }: { video: boolean }) {
     if (this.snap.active?.channelId === channelId && !this.snap.active.agentId) return;
-    return this.enter(channelId, `/sender/channels/${channelId}/call`, { video, agentId: null });
+    return this.enter(channelId, `/chat/channels/${channelId}/call`, { video, agentId: null });
   }
 
   /**

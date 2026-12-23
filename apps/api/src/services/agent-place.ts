@@ -1,11 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Executor } from '../db/client';
-import { senderChannels, senderMembers, type CloudAgentRow } from '../db/schema';
+import { chatChannels, chatMembers, type CloudAgentRow } from '../db/schema';
 
 /*
  * A group's or a direct conversation's own agent (`@Agent` there): shared with its people, who all
  * read its chat and write in it (the user, 2026-12-22). The conversation holds it
- * (`sender_channels.agent_id`), its row says `shared: false` – so once the conversation is gone it
+ * (`chat_channels.agent_id`), its row says `shared: false` – so once the conversation is gone it
  * is its owner's alone, never the workspace's. Whoever decides by an agent's row takes it placed.
  */
 
@@ -28,21 +28,21 @@ export async function placeAgents(
   if (rows.length === 0) return [];
   const held = await db
     .select({
-      agentId: senderChannels.agentId,
-      id: senderChannels.id,
-      kind: senderChannels.kind,
-      name: senderChannels.name,
-      userId: senderMembers.userId,
+      agentId: chatChannels.agentId,
+      id: chatChannels.id,
+      kind: chatChannels.kind,
+      name: chatChannels.name,
+      userId: chatMembers.userId,
     })
-    .from(senderChannels)
-    .leftJoin(senderMembers, eq(senderMembers.channelId, senderChannels.id))
+    .from(chatChannels)
+    .leftJoin(chatMembers, eq(chatMembers.channelId, chatChannels.id))
     .where(
       and(
         inArray(
-          senderChannels.agentId,
+          chatChannels.agentId,
           rows.map((row) => row.id),
         ),
-        inArray(senderChannels.kind, ['group', 'direct']),
+        inArray(chatChannels.kind, ['group', 'direct']),
       ),
     );
   return rows.map((row) => {

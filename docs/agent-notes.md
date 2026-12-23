@@ -375,7 +375,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   (`ownWays`, `waysPrompt`) – only while that agent exists and is not shared.
 - Few agents that stay, many orders (the user, 2026-12-22: no new agent per job): one's own, one per
   area, the workspace's (its root area's) – `CloudAgentStanding`. An order („Auftrag“) is a further
-  chat of such an agent (`sender_channels.order_from`, `orderCloudAgent`), from to-dos, calls,
+  chat of such an agent (`chat_channels.order_from`, `orderCloudAgent`), from to-dos, calls,
   apps (`message_agent`) or „Neuer Auftrag“; `?auftrag=<chat>` opens it. `GET /cloud/agents/:id`
   sends messages only for the first chat and the one in `?chat=`. A call's or an app's order
   goes to a new private agent when one's own is shared (`orderOwnAgent`): others read its chats.
@@ -385,7 +385,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `amongAll(people)` (AsyncLocalStorage, `cloud/context.ts`): `accessOf`/`cloudContext` then give the
   least access among them. New ways to files must go through these – one that reads `cloudNodes`
   itself leaks. A tag run counts the conversation's readers instead (`audienceOf`).
-- A group's or direct chat's own agent (`agent-place.ts`): `sender_channels.agent_id`, made by the
+- A group's or direct chat's own agent (`agent-place.ts`): `chat_channels.agent_id`, made by the
   first `@Agent` or „Agent hinzufügen“. Its row stays `shared: false` with no area – code that forgets
   `placeAgent(s)` shows it to its owner at most, not to more; placed, it is shared with the members of
   now. Whoever leaves loses it, the owner too; the last one out takes it along
@@ -429,7 +429,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 ## The chat's AI – ⌘↵ in a conversation (`services/chat-ai.ts`, 2026-12-01, the user's call)
 
 - Enter sends; ⌘↵ (and the spark beside „Senden“, `Composer` `onAsk`) sends with `askAi`, and the
-  workspace's AI answers in the conversation for everyone, as „KI“ (`sender_messages.ai`,
+  workspace's AI answers in the conversation for everyone, as „KI“ (`chat_messages.ai`,
   no `userId`, no `agentId`; DTO `ai: true`). `@Agent` still calls that agent (`callAgents`).
 - Its rule (the user: „nichts quasi Privates von einer anderen Person“): a fresh run per ask over
   the conversation's last `CHAT_AI_SEES` messages – no „Anweisungen“, no memory (`own-agent.ts` is
@@ -441,16 +441,16 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Only checked input reaches `runTool` (a folder or else an area, a file + page): never both.
   A Cloud file pointed to on the question goes along only from a shared area (`attachmentBlocks`
   would read it with the asker's rights). The AI's words get no `mentions` (no „@alle“ by it).
-- No AI set up (`SenderHome.aiReady` false): no spark, ⌘↵ just sends; in a voice memo too.
+- No AI set up (`ChatHome.aiReady` false): no spark, ⌘↵ just sends; in a voice memo too.
 - Refused before the message goes (409 no AI, 429 `chatAnswers`): the message stays „Nicht
   gesendet“ with why, „Erneut senden“ asks again (`FailedSend.askAi`). Failing later, the AI posts
   „Ich konnte gerade nicht antworten …“ itself. While it works the stream says `thinking` – the
-  field shows „KI schreibt …“ (`useSender` `onThinking`, at most 3 min).
+  field shows „KI schreibt …“ (`useChat` `onThinking`, at most 3 min).
 - The conversation's right column holds no agents any more (the head shows them, „Agent
   hinzufügen“ there, „Entfernen“ in its menu); it opens only in direct chats („Profil“).
 - Who wrote an AI message, wherever a conversation is told as text: „KI des Workspace“ /
   „the workspace AI“ (`callAgent`, `read_conversation` in `cloud-agents.ts` and `mcp-cloud.ts`,
-  `sender-news.ts`), the AI's name in pushes and notifications.
+  `chat-news.ts`), the AI's name in pushes and notifications.
 
 ## Nextcloud – removed (2026-12-02, the user's call)
 
@@ -665,11 +665,16 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 of Workspace (`/w/:id/dateien/…`), there is no second app, no `/nachrichten`, no switcher in the
 bar, no second name. Nothing of it had users, so no address of it leads on. Where the two differed,
 Workspace's way stayed: an area opens on its Startseite with all its tabs, „Kontakte“ is off at
-first in the bar. Older notes below that say „Sender“ mean the messages part of Workspace.
+first in the bar. The code and the tables are called
+`chat` (`features/chat`, `services/chat.ts`, `/chat/…`, `chat_messages`; migration 0231). Two old
+names stay because stored data hangs on them: the label the tables' content is sealed with
+(`encryptedText('sender_messages', …)`) and the browser's `slider.sender.drafts` and
+`sender:notify-muted`. „sender“ elsewhere is a mail's. Older notes below that say „Sender“ mean
+the messages part of Workspace.
 
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`h-17`), a small sign and the name in the
-  first, its last message in the second from the row's very left – `SenderChannel.last`, `ChatLines`; as a
+  first, its last message in the second from the row's very left – `ChatChannel.last`, `ChatLines`; as a
   phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
   with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
   column's frame, width and place (`ColumnFrame`, `CommunityLayout`); which one stands there says the
@@ -683,7 +688,7 @@ first in the bar. Older notes below that say „Sender“ mean the messages part
   `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, design-system.md §7
   „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
   `ease-*`/`animate-*`/`.animate(` or hover form in
-  `features/{cloud,sender,calls,attachments,commands,pages,workspaces,account}`, `shell`,
+  `features/{cloud,chat,calls,attachments,commands,pages,workspaces,account}`, `shell`,
   `ui`, `lib`. A new effect: catalog first (and the Office page
   „Animationen und Hover“), then code.
 
@@ -696,7 +701,7 @@ first in the bar. Older notes below that say „Sender“ mean the messages part
   joined date, the person's areas the caller sees (not the root), mail, phone, birthday – no name.
   It reads `GET /workspaces/:id/people/:userId`. Guests (`reviewer`, `viewer`) get the masked
   address and no phone/birthday, as `listMembers` masks. The birthday shows without its year.
-- „Kontakte“ (`usePeopleDirectory`, `features/sender/components/PeopleDirectory.tsx`;
+- „Kontakte“ (`usePeopleDirectory`, `features/chat/components/PeopleDirectory.tsx`;
   `/dateien/kontakte`, off at first): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
   same function, so list and profile never differ). Tiles as business cards, all of one size (2:1,
@@ -747,7 +752,7 @@ first in the bar. Older notes below that say „Sender“ mean the messages part
   in the menus.
 - The workspace-wide search (its page, ⇧⌘F, „Suchen“ on a phone) is out for now (the user,
   2026-12-23) – taken out in one commit of its own, „Workspace-weite Suche herausgenommen“: revert it
-  to have it back. The API's routes (`/cloud/search`, `/sender/search`, mail) stay, agents use them.
+  to have it back. The API's routes (`/cloud/search`, `/chat/search`, mail) stay, agents use them.
   Each page keeps its own search (`ViewSearch`, ⌘F).
 
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
@@ -1013,17 +1018,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   does not start.
 - An agent is a shared space with **one chat** (its id is the agent's id, its title the agent's).
   Since 2026-11-25 (migration 0185, user: „fass wirklich beides zusammen“) a chat with an agent
-  is a Sender conversation: `sender_channels` kind `agent` (`agent_id`, `title`), its messages
-  `sender_messages` (the agent's answer: `agent_id` set, `state`/`error`; a person's: `user_id`),
-  numbered per chat; who read how far is `sender_members.read_seq` (no own read table). The run
+  is a Sender conversation: `chat_channels` kind `agent` (`agent_id`, `title`), its messages
+  `chat_messages` (the agent's answer: `agent_id` set, `state`/`error`; a person's: `user_id`),
+  numbered per chat; who read how far is `chat_members.read_seq` (no own read table). The run
   reads/writes them through `services/agent-chats.ts`. Sender's message routes serve its
   messages too – react, edit (own words), delete, quote (`replyTo` on `POST …/agents/:id/messages`,
   the quoted words go into the prompt) – via `seen(…, agentChats = true)`; writing still goes
   through the agent's route (it runs the AI), so `checkPost`/`postMessage` 404 on kind `agent`.
   The web shows both with one `MessageList` (`AgentChat` passes `body` for the answer's markdown,
   `writing`, `below` for asks/choices, `after` for the watching line); the agent detail serves
-  `CloudAgentMessage = SenderMessage + role/state/error/asks` (`agentChatDtos`). Opening the
-  agent reads its chats and tells one's own side bars (`readAgentHere`). `sender_channels.agent_id`
+  `CloudAgentMessage = ChatMessage + role/state/error/asks` (`agentChatDtos`). Opening the
+  agent reads its chats and tells one's own side bars (`readAgentHere`). `chat_channels.agent_id`
   is `set null`, so whatever deletes an agent drops its chats first (`dropAgentChats`:
   `dropAgent`, account deletion). The old tables were moved by `db/move-agent-chats.ts` at start (re-sealed: encrypted
   columns bind `table.column`) and dropped. Several chats side by side („Neuer Chat“) are gone
@@ -1945,15 +1950,15 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the drawing goes only when nothing is left). The page's AI and the search never see the strokes
   (`inkStrokeLines` in shared, `documentForPrompt`, `searchText`) but do see the `text` line.
 
-## Sender – messages (`services/sender.ts`, `routes/sender.ts`, `features/sender/`)
+## Sender – messages (`services/chat.ts`, `routes/chat.ts`, `features/chat/`)
 
 - Mail is a full HTML mail client (the user, 2026-12-20): mail shows as its sender designed it,
   as modern clients do (`MailHtml`, `services/mail-html.ts`), and mail written here goes out with
   an HTML part (`markupHtml`). Never fall back to plain text where HTML can be shown or sent.
-- Conversations are `sender_channels` (migration 0127): `area` (one per Cloud area, made lazily
-  by `senderHome` → `ensureAreaChannels`), `channel` (more inside an area), `group`, `direct`
+- Conversations are `chat_channels` (migration 0127): `area` (one per Cloud area, made lazily
+  by `chatHome` → `ensureAreaChannels`), `channel` (more inside an area), `group`, `direct`
   (`directKey` = the two user ids sorted). Who sees an area's channels comes from Cloud's area
-  roles (`cloudContext`), groups and direct ones from `sender_members`. Agents are not channels:
+  roles (`cloudContext`), groups and direct ones from `chat_members`. Agents are not channels:
   the side bar lists the user's Cloud agents and `AgentChatPage` talks to them over the Cloud
   agent API (`useCloudAgent`), reading marks them read (`readAgent`).
 - A chat with an agent is shown and written as one with people – one code path, no copy: every
@@ -1963,13 +1968,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   it, beside a mail). `AgentChat` takes what differs from the app it stands in (`useChatPlace`:
   Cloud opens named files beside, Sender in their app; call links). New chat features go there.
 - Moderation/limits: `manages()` (creator, area manager) deletes anyone's message and takes people
-  out of a group (`DELETE /sender/channels/:id/members/:userId`); `routes/sender.ts` caps writes
+  out of a group (`DELETE /chat/channels/:id/members/:userId`); `routes/chat.ts` caps writes
   (120/min), new conversations (60/h), typing (dropped past 60/min). „Stummschalten“ is
-  `sender_members.muted` (0175): an area channel's first row gets the `readSeq` of what came before
+  `chat_members.muted` (0175): an area channel's first row gets the `readSeq` of what came before
   one joined, else muting would make the whole channel unread.
 - Web Push (`services/web-push.ts`, `push_subscriptions` 0176): own RFC 8291/8292 code, no
   library; VAPID keys come from `OFFICE_SECRET` (HKDF), nothing to configure. `pushNew` in
-  `sender.ts` pushes only to who has no `senderLive` stream in the workspace (an open tab tells by
+  `chat.ts` pushes only to who has no `chatLive` stream in the workspace (an open tab tells by
   itself), same rule as `worthTelling`. The worker registers only in builds, so pushes never show
   under Vite; `createApp` copies deps, so tests stub global `fetch` to catch them.
 - A notification's picture is the avatar of who writes or calls (the user, 2026-12-22;
@@ -1978,7 +1983,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   generated ones (`services/drawn-avatars.ts`, kept under `avatars/`) from the SVG the app shows
   (`@slider/shared/avatars`). Skia reads `<use>` by `xlink:href` only and no `#rrggbbaa` – without
   `forSkia` just the ground comes out. Safari ignores `icon`.
-- „Später senden“ (`sender_scheduled` 0183, `services/sender-scheduled.ts`, user's call
+- „Später senden“ (`chat_scheduled` 0183, `services/chat-scheduled.ts`, user's call
   2026-11-24): right click / menu key on the `Composer`'s „Senden“ (only where `onSchedule` is
   given – conversations; not agent chats, not a mail's reply, which has the outbox). Rows wait
   apart from the conversation, seen by their writer alone (`ScheduledLines` above the field, live
@@ -1989,7 +1994,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (cloud-agents.ts / mcp-cloud.ts); an agent's planned row has `agentId` and goes in its name.
 - Rich text (2026-11-25, user: „alle Richtext-Features“ = the board sticker's set plus code and a
   quote): the message stays its Markdown `text` – no `rich` column, agents/search/drafts/quotes
-  unchanged. Grammar `features/sender/lib/markup.ts` (lines: `- `/`1. ` lists, `# `/`## `
+  unchanged. Grammar `features/chat/lib/markup.ts` (lines: `- `/`1. ` lists, `# `/`## `
   headings, `> ` quote, ``` blocks; inline `Code`, [Text](https://…), **fett**, ~~durch~~,
   `<u>unter</u>` (Markdown has no underline), _kursiv_/_kursiv_) is read by `MessageText` and by
   `rich-markup.ts` (`$setMarkup`/`$getMarkup`, a paragraph per line, code-block lines kept raw).
@@ -2016,26 +2021,26 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   width and grow to five lines, its buttons stand in a row of their own under them („+“ holds
   file, @, formatting; emoji, mic, camera beside „Senden“); a message's menu (`MessageBox` in `MessageList.tsx`:
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
-  pictures; any emoji as a reaction (`sender_reactions.kind` is the emoji itself since 0222,
+  pictures; any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:
   `apps/web/public/emoji/18/de` (emojibase-data, trimmed) – new data goes into a new folder number
   (`emojibaseUrl` in `components/ui/emoji-picker.tsx`), frimousse keeps it in localStorage.
-  „Gelesen“ under one's last message: `SenderMessagePage.reads` + the live event `read`.
-  „Weiterleiten“ (`POST /sender/messages/:id/forward`, `sender_messages.forwarded`, 0224): files
+  „Gelesen“ under one's last message: `ChatMessagePage.reads` + the live event `read`.
+  „Weiterleiten“ (`POST /chat/messages/:id/forward`, `chat_messages.forwarded`, 0224): files
   are copied, names in it call nobody, same workspace only. „Anpinnen“
-  (`PUT /sender/messages/:id/pin`, `sender_messages.pinned_at/by`, 0225; not `/sender/pins`, which
+  (`PUT /chat/messages/:id/pin`, `chat_messages.pinned_at/by`, 0225; not `/chat/pins`, which
   pins conversations in the side bar): for everyone there, by whoever may write, agent chats too;
-  `PinnedLines` over the messages, all of them with the latest page (`SenderMessagePage.pins`),
+  `PinnedLines` over the messages, all of them with the latest page (`ChatMessagePage.pins`),
   a click loads the older pages up to it. „Im Thread antworten“ (`threadId` on posting,
-  `sender_messages.thread_id`, 0226; `GET /sender/messages/:id/thread`): one level, same `seq` row as
+  `chat_messages.thread_id`, 0226; `GET /chat/messages/:id/thread`): one level, same `seq` row as
   all others, so unread counts and news see them; the list leaves them out (`listMessages`), what
   reads all that was said (the chat's AI, agents, MCP) asks with `threads: true`. Beside the chat
-  (`ThreadPanel`, `?thread=`); `SenderMessagePage.newThreads` says above the chat where one has
+  (`ThreadPanel`, `?thread=`); `ChatMessagePage.newThreads` says above the chat where one has
   unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
   as „Nachricht gelöscht“. Not in threads: agents called with @, the AI (⌘↵), „Später senden“, pins,
   quotes; no threads in agent chats and mails; drafts there stay in the browser. The workspace's own
   emoji (`workspace_emoji`, 0227; added and deleted only in „Bibliothek“ › „Emojis“): written `:name:` in the text and as
-  `sender_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
+  `chat_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
   `components/own-emoji.tsx` from the store `lib/workspace-emoji.ts`, unknown names stay words –
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
   has them as an own category (`EmojiPanel`, `resolveEmojiData`), a mail's field not. Not there yet:
@@ -2046,26 +2051,26 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from
   the former icon library in the history (`97db06b29^`, with `scripts/icon-sets.ts` that built them).
   In Playwright the side bar's rows are `row`s too: look inside `getByRole('grid', { name })`.
-- Message features (2026-11-24): reactions `sender_reactions` (0177, one per person and message,
+- Message features (2026-11-24): reactions `chat_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT
-/sender/messages/:id/reaction`; answers `sender_messages.reply_to` (0178, set null when the
+/chat/messages/:id/reaction`; answers `chat_messages.reply_to` (0178, set null when the
   original goes, same channel only) – `fullDtos` adds `reactions` + `replyTo` quote to every DTO.
   Search: texts are encrypted, so `searchMessages` decrypts the newest 5000 the caller sees
-  (`visibleChannels`, shared with `senderHome`) in batches and filters in JS (≤ 30 hits);
-  `GET /workspaces/:id/sender/search?q=`, shown between chats and mails in Sender's side bar only.
+  (`visibleChannels`, shared with `chatHome`) in batches and filters in JS (≤ 30 hits);
+  `GET /workspaces/:id/chat/search?q=`, shown between chats and mails in Sender's side bar only.
   `@alle` (`EVERYONE_TAG`, `mentionsAll`) counts as a mention of everyone but the writer
   (`mentionsHere`, also on edit; writers never mention themselves). „Als ungelesen markieren“
-  (`PUT /sender/channels/:id/unread`) sets `readSeq` to just before the last message by someone
+  (`PUT /chat/channels/:id/unread`) sets `readSeq` to just before the last message by someone
   else; an open conversation closes (it would be read at once). A failed send stays in the list
-  (`failedSends` in `lib/api/sender.ts`, per tab) with „Erneut senden | Löschen“. Online dot:
+  (`failedSends` in `lib/api/chat.ts`, per tab) with „Erneut senden | Löschen“. Online dot:
   `PersonFace` reads the header's `useOnlineMembers` (same query, no extra heartbeat). Topic:
   `channel.topic` under the name, „Thema festlegen/ändern“ for who manages it. Formatting is only
   rendered (`MessageText`: `**`, `_`/`*`, `~~`, `` ` ``, ``` fences, „- “/„1. “ lists) – the
   text stays as typed, so previews, pushes and agents see the marks.
-- Live: one SSE stream per workspace (`senderLive`, events in `packages/shared/src/sender.ts`).
-  The web side patches the TanStack caches (`lib/api/sender.ts`); sending is optimistic with
+- Live: one SSE stream per workspace (`chatLive`, events in `packages/shared/src/chat.ts`).
+  The web side patches the TanStack caches (`lib/api/chat.ts`); sending is optimistic with
   `pending:` ids, the stream's copy and the POST's answer are merged by id. Agents in both side
-  bars come from `SenderHome.agents`: creating puts the new one into that cache at once, deleting
+  bars come from `ChatHome.agents`: creating puts the new one into that cache at once, deleting
   takes it out (`useOrderCloudAgent`, `useDeleteCloudAgent`); the server says `{type: 'agent'}`
   (`announceAgent`: who sees it before and after – owner, the area's people, everyone when shared
   without area) when a run starts (`begin`: a message, a new agent's order, a repeat, a watch, a
@@ -2073,16 +2078,16 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   share/move, rename (`name_chat`), an answer kept, delete and an area's release – it was defined but never sent, so
   a new agent waited for the 30 s poll.
 - Agents write in Sender with `list_conversations` / `read_conversation` / `post_message`
-  (`runSenderTool` in `cloud-agents.ts`), as the person who wrote to them sees it (the run's
+  (`runChatTool` in `cloud-agents.ts`), as the person who wrote to them sees it (the run's
   actor is the writer, not the owner), under their own name (`postAsAgent`, `author: null`,
   `agent: {id, title}`). A shared agent, or one working by itself, reaches only area channels.
 - Tagging (the user's call: an area's chat is a Slack channel, its agent comes only when tagged;
   in agent chats the agent is a member; 2026-11-23: several per conversation, any callable one
-  taggable without adding). An area's own agent stays `sender_channels.agent_id` (0134) – all of
+  taggable without adding). An area's own agent stays `chat_channels.agent_id` (0134) – all of
   an area's rows share one, made by the first `@Agent` or the first „Neuer Agent“ there
   (`makeAreaAgent`: shared, in the area, owner = who tagged, title „Agent“); a bare `@Agent`
-  always means it, in groups/direct ones the conversation's own (`agent-place.ts`). Added agents are rows of `sender_channel_agents` (0170, group/direct
-  `agent_id`s moved there): `POST /sender/channels/:id/agents {agentId?}` (none: in groups/direct first the own one, then a new one,
+  always means it, in groups/direct ones the conversation's own (`agent-place.ts`). Added agents are rows of `chat_channel_agents` (0170, group/direct
+  `agent_id`s moved there): `POST /chat/channels/:id/agents {agentId?}` (none: in groups/direct first the own one, then a new one,
   `newAgentTitle` „Agent 2“…, shared with the area in areas – the root area: the workspace's –
   private in groups/direct), `DELETE …/agents/:agentId` (anyone who writes there; it stays).
   Who may be called/added (`callableHere` in shared, server and web alike): one's own always; in
@@ -2092,7 +2097,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (3) at once, each `callAgent` told who else was called („Mit dir gerufen: …“); in
   `group`/`direct` only those added are called – any other `@<title>` there is only a link, the
   agent learns nothing (2026-11-30, as the privacy text says). A shared agent called in a group/direct one may post there
-  (`runSenderTool(…, calledIn)` skips `areasOnly` for that conversation only). The run goes
+  (`runChatTool(…, calledIn)` skips `areasOnly` for that conversation only). The run goes
   through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
   an dich“, and answers with `post_message`.
   Held hard (`Waiting.tag` = the conversation): no chat history before (nothing said elsewhere
@@ -2109,7 +2114,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   answer is what it posts there. It may not ask to confirm anything (`askFirst` refuses: no chat
   to ask in). `releaseAreaAgents` still hands an area's agents back to their owners (or deletes a
   shared one if the owner no longer saw the area). Leaving a group/direct one or the
-  workspace takes one's own private agents out of it (`sender_channel_agents` rows). The data export (`account-export.ts`) keeps to the
+  workspace takes one's own private agents out of it (`chat_channel_agents` rows). The data export (`account-export.ts`) keeps to the
   same: an owned area agent only while one sees the area (else just one's own lines,
   `areaLeft`); agent chats are left out of `nachrichten.json`. A shared agent
   read by fewer (unshared, moved to another area, its area deleted) loses others' work
@@ -2124,7 +2129,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   „Agent hinzufügen“ (✨ menu in the head, „Neuer Agent“ in the @ list) is gone from the web
   (the user's call 2026-12-16): an agent comes in by `@Agent`. The API route stays.
 - In Cloud (the user's call 2026-11-19, Sender to live in Cloud): `CloudLayout` wraps
-  `SenderProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
+  `ChatProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
   `agentPath`, `homePath` and `newBase` – every link, notification click and „Neu“ form stays in
   Cloud (`?neu=` renders `NewConversation` in the page). An area's views are its name · „Chat“
   · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills, „+“ for a new one; the
@@ -2172,13 +2177,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (the shapes of `scripts/app-icons.ts`), the mark as a component on white and black, and the
   word marks; their grey versions and Dock tiles are not drawn. The guide is where the icons are
   changed first – `app-icons.ts` follows by hand.
-- Website (`apps/site`): Sender's page `/sender/` (de, fr), live, „Conversations that matter.“;
+- Website (`apps/site`): Sender's page `/chat/` (de, fr), live, „Conversations that matter.“;
   its mark on the site was `features/cloud/assets/sender-mark.svg` (gone from the app since
   2026-12-17: Sender wears Eigen's mark)
   (the front bubble is its comment box, `--m-face` colours the reactions on a white mark). Screens
   from a scratch instance (dev login renamed to a persona, agents and „Aktuell“ by the real AI, mail
   by `page.route` fixtures), 1440 × 900 at 2×, dark.
-- Telling (`features/sender/lib/notify.ts`, wired in `useSender`): a message from the stream is
+- Telling (`features/chat/lib/notify.ts`, wired in `useChat`): a message from the stream is
   a notification when it is to oneself, in a group, or names one (`mentionsIn`, shared) – not
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click, in „Einstellungen“ (`NotifyPreferences`; no card
@@ -2187,13 +2192,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).
 - Drafts (`lib/drafts.ts`, the user's calls 2026-11-20: „alles gebündelt in einem“, „über
   Geräte verteilt“): one store for every field one writes to, kept for the account on the server
-  (`sender_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target
+  (`chat_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target
   sealed, unique per user+workspace+key, only one's own – a member's GET is `[]`, a stranger's
   404; 100k chars, 300 per workspace, 1200 writes/10 min; in the export as `entwuerfe.json`,
   cascades with the account). This browser's copy (`slider.sender.drafts:<user>`, dropped by
   `forgetOffline`) is what fields show and the outbox: an entry without `synced` waits to go up
   (PUT ~0.8 s after the last key, DELETE `?at=` for one thrown away – kept empty until then), so
-  old local drafts migrate by themselves. `useDraftSync` (mounted in `SenderProvider`, both apps)
+  old local drafts migrate by themselves. `useDraftSync` (mounted in `ChatProvider`, both apps)
   lists on start/focus/30 s and merges: the newer `at` wins (server too: `setWhere` on
   `updated_at`, a future `at` clamps to now), a synced one the server lost is gone (sent or
   deleted elsewhere). Fields follow a change from elsewhere when not typed on (`useDraftText`).
@@ -2217,20 +2222,20 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   it), so drafts never hold it and agents' mails carry it; taken back from the outbox it comes off
   again (`withoutSignature`). Shown grey under the words: „Neue Mail“ always, a reply once it has
   words (`Composer`'s `signature`). The AI's reply draft is told not to repeat it.
-- Mail (`services/mail*.ts`, `features/sender/components/mail/`, `lib/api/mail.ts`): one's
+- Mail (`services/mail*.ts`, `features/chat/components/mail/`, `lib/api/mail.ts`): one's
   IMAP/SMTP mailboxes per workspace. A colleague's mail with no one from outside on it is a chat
   message (`message.mail`, subject shown above its text); a conversation with colleagues only
   (`people[].userId` on all – e.g. one's own mail to colleagues) is `mailThreadKind` 'group': it
   stands among the chats in both side bars (`withMailChats`) and shows as a read-only
   `MessageList`; anyone from outside on it, colleagues with them or not: „Post“ (the place is „Post“ in both side bars, page titles and settings; one message stays „Mail“ – „Neue Mail“, „Mail gelöscht“, „KI zur Mail“; the addresses stay `/mail`) (`?postfach=<id>&ordner=<key>`, see below; „Ungelesen“ in the page head beside „Postfächer“ is one switch for every mailbox and folder, `slider.mail.unread`, not in the address – it keeps a mail read while it is on in the list until filter, folder or mailbox change), each mail a card. The AI's
   column („KI zur Mail“) is gone, see below. Same
-  components in Sender and Cloud (paths from `SenderProvider`: `mailPath`, `mailThreadPath`,
+  components in Sender and Cloud (paths from `ChatProvider`: `mailPath`, `mailThreadPath`,
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
   fixtures shows every page.
 - Mail list virtualized (2026-12-21, the user: an archive holds thousands): React Aria's `Virtualizer` with
   `MailRowsLayout` (`MailInbox`) – only the rows in sight are in the page. Never read the list's order or the
-  open row from the DOM: `mailRows()` / `revealMailRow()` (`features/sender/lib/mail-rows.ts`, j/k, the next mail
+  open row from the DOM: `mailRows()` / `revealMailRow()` (`features/chat/lib/mail-rows.ts`, j/k, the next mail
   after Erledigt). The Virtualizer draws only rows with room (`Rect.intersects`: area > 0) – a row growing in from
   height 0 vanished at once (and the first load showed none): `MailRowsLayout.updateItemSize` keeps 1px at least
   and counts the 4px under a row into its size, so the gap grows and shrinks with it (layout `gap: 0`). The rows'
@@ -2403,7 +2408,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   `ConnectHelper`): a line orders a private agent, `?agent=` keeps its chat in the page. No filter
   on what is typed into a chat (a password in the chat or in a picture is the person's mistake –
   a text filter had too many holes, so it went). Agents' mailbox tools (`services/mail-agent.ts` definitions + prompt,
-  `mail-agent-run.ts` runs them – apart because `mail.ts` → `sender` → `call-records` →
+  `mail-agent-run.ts` runs them – apart because `mail.ts` → `chat` → `call-records` →
   `cloud-agents` would cycle: `MAIL_TOOLS` was undefined when spread into `TOOLS`):
   `list_mailboxes`, `check_mailbox` (`checkMailAccount`, not under the route's 20/h limiter – it
   only reaches the kept servers), `update_mailbox` (label/name/aiReads) and `prepare_mailbox`
@@ -2412,7 +2417,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   `at`, focuses the password; a known provider's hosts always its own, the model's ignored; other
   hosts not of the address's domain (`mailServersToCheck`, shared; none for a known provider or
   OAuth) turn the form's agent notice into
-  „Server prüfen“ above the password). No tool has a password field (asserted in `sender.test.ts`); only
+  „Server prüfen“ above the password). No tool has a password field (asserted in `chat.test.ts`); only
   in the person's own private agent, like connections; no delete tool (no confirm pattern for
   agents). Switching
   mailbox: the tabs morph like `ChatViews` (`startViewSwitch` / `useViewSwitchTop` in
@@ -2482,7 +2487,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   written over unless the person said so in the chat (`replace`); the aside re-asks the drafts
   list when the agent is done, so `Composer` takes it in at once (elsewhere: ≤ 30 s / on focus).
   `mail-context` is imported lazily in `mail-agent-run.ts` – at the top it closes an import cycle
-  (mail → sender → cloud-agents → mail-agent-run → mail-context → mail) and the API won't boot.
+  (mail → chat → cloud-agents → mail-agent-run → mail-context → mail) and the API won't boot.
 - Mail people's pictures (`MailAvatar`, `services/mail-logos.ts`, GET
   `/workspaces/:id/mail/logos/:domain`): a colleague (`userId`, only where their domain signed a
   mail) keeps their own avatar; agents have no mail addresses, so none is matched. Anyone else: a
@@ -2517,10 +2522,10 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   start, nothing reads them again.
 - Calls: see „Calls“ below (also calling an agent and the agent that writes along).
 
-- Gone since 2026-12-15 (the user: the starts empty): `/sender/triage(/read)`, `/sender/summary`,
+- Gone since 2026-12-15 (the user: the starts empty): `/chat/triage(/read)`, `/chat/summary`,
   `sender-triage.ts` – history below. Sender's start („Aktuell“; the user 2026-11-24: „kompakt sehen was es zu tun gibt … komplett
   AI-native“) is a to-do list, `components/Triage.tsx` over
-  `GET /sender/triage?ai=0|1&mailbox=` (`services/sender-triage.ts`): everything unread – chats,
+  `GET /chat/triage?ai=0|1&mailbox=` (`services/sender-triage.ts`): everything unread – chats,
   agents, mail incl. spam – in `TRIAGE_GROUPS` (mentions, direct, requests, conversations, agents,
   mail, notices, newsletters, spam). `ai=0` sorts at once by rules (mention, direct, a mail's
   `context.kind`, list headers, no-reply regex); `ai=1` lets the quick model move mail between
@@ -2531,16 +2536,16 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   (the unread marks a subset of the kept ones) reuses it, no second AI call. No spinner (the user
   2026-11-24: „man sieht da immer kurz die lade animation für ki … soll nicht so sein“): once an
   answer is kept, `ai=1` returns it at once (new items without their line) and remakes it in the
-  background; `senderLive.watch` remakes it ~8 s after any live event for whoever looked in the
+  background; `chatLive.watch` remakes it ~8 s after any live event for whoever looked in the
   last 3 days and publishes `{ type: 'triage' }`, so the page refetches. Kept in memory only: the
   first look after a server start waits for the AI (the page shows the count meanwhile). Watch
   sees only events that are published, and publishers skip when nobody has Sender open
-  (`senderLive.open`). `agenda` („Heute und diese Woche“): events of the next 7 days, one's open
+  (`chatLive.open`). `agenda` („Heute und diese Woche“): events of the next 7 days, one's open
   to-dos due in them or overdue, and read mails of the last 30 days the AI finds a date in; no
   AI = events + to-dos as they stand. The words speak to the person („du“, never their name, no
   „;“ – `SPEAK_TO_THEM`/`withoutSemicolons` in `ai-prompt-parts.ts`, also news and the calendar
   overview).
-  „Alle gelesen“ = `POST /sender/triage/read` (chats only where they are the caller's unread);
+  „Alle gelesen“ = `POST /chat/triage/read` (chats only where they are the caller's unread);
   „Abbestellen“ = `POST /mail/unsubscribe` (`services/mail-unsubscribe.ts`): RFC 8058 one-click
   POST through `safeFetch`, else a mail to the `mailto:`, else `link` – the page handed back and
   the thread left unread, so it stays on the list with „Seite öffnen“. `List-Unsubscribe` is kept
@@ -2564,10 +2569,10 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   person's words alone. Own private agent only (400). A failed look-up sends the words with a bare
   „look it up yourself“ line. No AI connection: `ai=1` says `off` even with nothing to tell (it
   said `done` before), so the field goes.
-  `cloud-agents.ts` imports both lazily: a static import closes a cycle through `sender`
-  (`senderLive` before initialization – the API did not start).
+  `cloud-agents.ts` imports both lazily: a static import closes a cycle through `chat`
+  (`chatLive` before initialization – the API did not start).
 
-## Attachments – files on what is written (`services/attachments.ts`, `services/sender-files.ts`, `features/attachments/`)
+## Attachments – files on what is written (`services/attachments.ts`, `services/sent-files.ts`, `features/attachments/`)
 
 - One store for every field: a file goes up at once (`POST /workspaces/:ws/attachments`), waits
   as its writer's row, and the parent claims it on send (`claimAttachments`, all or none, ≤ 10);
@@ -2586,7 +2591,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Open: an agent's „Wiederholen“ instruction takes no files (would need storing on the schedule).
 - Gaps: any member with an attachment's id can load it; attachments count against no quota and
   are not in the account export.
-- Chat files (`sender_files`, migration 0172): every file sent in Sender is noted with its
+- Chat files (`chat_files`, migration 0172): every file sent in Sender is noted with its
   conversation (the title: its name, „Dateien“ beside it; `ChatTitle`/`useChatView`,
   `?ansicht=dateien`; an area's chat under its area's title has no „Dateien“ – its files are the
   area's). An area's chat copies it at once into the area's top folder „Chat-Dateien“ (as its
@@ -2692,7 +2697,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Tools: cloud agents `list_todos/read_todo/create_todo/update_todo` (`runTodoTool`, shared or
   unattended agents only areas'); MCP apps the same in `mcp-cloud.ts` (person by name/mail/id).
   One line per to-do: `todoLine`; by id or number: `todoByRef`.
-- Live: `senderLive` event `{type:'todos'}` to the owner or the area audience → web invalidates
+- Live: `chatLive` event `{type:'todos'}` to the owner or the area audience → web invalidates
   `todoKeys.all`. Web: overview in Cloud's side bar (`/dateien/aufgaben`, by place, finished folded),
   a tab per area (`/dateien/bereich/:id/aufgaben`, by status in Linear's order). Mail aside „Zu tun“ →
   „Als Aufgabe anlegen“ (own, with the mail as `source`).
@@ -2828,11 +2833,11 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   connections loaded, never a made-up name).
 - AI tools `list_calendars/list_events/create_event/update_event/delete_event`: definitions in
   `calendar/agent-tool-defs.ts` (kept free of service imports – `APP_TOOLS` is built at load and
-  `calendars.ts` → `sender` → agents is a cycle), run by `calendar/agent-tools.ts` for apps/the
+  `calendars.ts` → `chat` → agents is a cycle), run by `calendar/agent-tools.ts` for apps/the
   chat (`mcp-cloud`) and agents (`areasOnly`: shared/unattended agents see areas' calendars only).
   Times in and out are Europe/Berlin; a whole-day `end` is the last day, inclusive.
 - Meetings (migration 0190): an event's `meeting` is a call in one of Sender's conversations
-  (`calendar_events.call_channel_id`, FK `sender_channels` set null) or a link
+  (`calendar_events.call_channel_id`, FK `chat_channels` set null) or a link
   (`meeting_url`, sealed, http(s) only, ≤ 2000). Set by who may edit the event: the call needs a
   conversation they see (`seenChannel`), of this workspace, no agent chat, an area's not view-only;
   read back only for viewers who see that conversation (`seenChannels`), else `null`. Mail
@@ -3244,12 +3249,12 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   message per turn – its text is the agent's memory of the call (later runs read it as its own
   turn), the chats show the entry (`CloudAgentMessage.call`, `CallEntry`) and the page
   (`…/agenten/:id/anruf/:callId`, Sender `…/agent/:id/anruf/:callId`). A conversation's call is
-  ONE `sender_messages` row too (`call_id`, migration 0144, `keepCallInConversation`), authored
+  ONE `chat_messages` row too (`call_id`, migration 0144, `keepCallInConversation`), authored
   by who started it, not editable or deletable, opening `…/kanal/:id/anruf/:callId` (Sender
   `CallPage` serves both); an agent brought in keeps `noteCallTurn` per turn in its chat. Unread:
   no news to who was in it – a sender entry is skipped when `call_records.person_ids` has the
   reader, an agent-chat entry when its `user_id` is the reader (`unreadOf`, `agentUnread`,
-  `sender-news.ts`); others count it once like a message. Notes: `runToolCall` (`anruf_notizen`, feature `summary`) once in the
+  `chat-news.ts`); others count it once like a message. Notes: `runToolCall` (`anruf_notizen`, feature `summary`) once in the
   background, links = orders' agents, the call's area, names said resolved with the starter's
   `searchNodes` – filtered per viewer in `GET /calls/:id/record` (404 for who doesn't see the
   conversation/agent). `notesState` 'pending' left by a restart is written on the next open.

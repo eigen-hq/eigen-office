@@ -63,7 +63,7 @@ export async function askToNotify(): Promise<NotifyState> {
 export function tryNotify() {
   const sample = new Notification(`So meldet sich ${BRAND_NAME}`, {
     body: 'Neue Nachrichten, Erwähnungen und Anrufe kommen hier an.',
-    tag: 'sender:sample',
+    tag: 'chat:sample',
   });
   sample.onclick = () => {
     window.focus();

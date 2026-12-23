@@ -6,19 +6,13 @@ import {
   MAX_WORKSPACE_EMOJI,
   type WorkspaceEmoji,
 } from '@slider/shared';
-import {
-  senderChannels,
-  senderMessages,
-  senderReactions,
-  users,
-  workspaceEmoji,
-} from '../db/schema';
+import { chatChannels, chatMessages, chatReactions, users, workspaceEmoji } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden } from '../http/errors';
 import { loadImage } from '../import/load-image';
 import { blobKeys } from '../storage/blob-storage';
 import { fileUrl } from '../storage/file-urls';
-import { senderLive } from './sender';
+import { chatLive } from './chat';
 import { checkUpload, MAX_PICTURE_PIXELS } from './user-pictures';
 import { requireRole } from './workspaces/roles';
 
@@ -119,7 +113,7 @@ export async function addWorkspaceEmoji(
     await deps.storage.delete(key).catch(() => undefined);
     throw taken();
   }
-  senderLive.publish(workspaceId, null, { type: 'emoji' });
+  chatLive.publish(workspaceId, null, { type: 'emoji' });
 }
 
 /**
@@ -141,21 +135,21 @@ export async function deleteWorkspaceEmoji(
   await deps.db.transaction(async (tx) => {
     await tx.delete(workspaceEmoji).where(at);
     await tx
-      .delete(senderReactions)
+      .delete(chatReactions)
       .where(
         and(
-          eq(senderReactions.kind, `:${name}:`),
+          eq(chatReactions.kind, `:${name}:`),
           inArray(
-            senderReactions.messageId,
+            chatReactions.messageId,
             tx
-              .select({ id: senderMessages.id })
-              .from(senderMessages)
-              .innerJoin(senderChannels, eq(senderChannels.id, senderMessages.channelId))
-              .where(eq(senderChannels.workspaceId, workspaceId)),
+              .select({ id: chatMessages.id })
+              .from(chatMessages)
+              .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
+              .where(eq(chatChannels.workspaceId, workspaceId)),
           ),
         ),
       );
   });
   await deps.storage.delete(row.key).catch(() => undefined);
-  senderLive.publish(workspaceId, null, { type: 'emoji', deleted: name });
+  chatLive.publish(workspaceId, null, { type: 'emoji', deleted: name });
 }

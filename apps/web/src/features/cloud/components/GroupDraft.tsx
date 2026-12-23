@@ -1,13 +1,13 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
-import { searchFold, type AccountAuthor, type SenderChannel } from '@slider/shared';
-import { DEFAULT_COVER, GroupMark, PersonFace, useSenderOrNull } from '@/features/sender';
+import { searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
+import { DEFAULT_COVER, GroupMark, PersonFace, useChatOrNull } from '@/features/chat';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldSeparator } from '@/components/ui/field';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
-import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
+import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
@@ -78,8 +78,8 @@ export function useGroupDraft() {
 /** The workspace's people to pick from – oneself is in every group one makes. */
 function usePeople(): AccountAuthor[] {
   const ui = useCloud();
-  const sender = useSenderOrNull();
-  return (sender?.home?.people ?? [])
+  const chatUi = useChatOrNull();
+  return (chatUi?.home?.people ?? [])
     .filter((person) => person.id !== ui.userId)
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
@@ -150,17 +150,17 @@ export function GroupDraftList({ draft }: { draft: Draft }) {
 /** Beside the column: the new group's head – its sign, its name typed in the title's place. */
 export function NewGroupPage({ draft }: { draft: Draft }) {
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const navigate = useNavigate();
-  const create = useCreateSenderGroup(ui.workspace.id);
-  const open = useOpenSenderDirect(ui.workspace.id);
+  const create = useCreateChatGroup(ui.workspace.id);
+  const open = useOpenChatDirect(ui.workspace.id);
   const busy = create.isPending || open.isPending;
   const save = () => {
     const [first, ...more] = draft.picked;
-    if (!sender || !first || busy) return;
-    const show = (channel: SenderChannel) => {
+    if (!chatUi || !first || busy) return;
+    const show = (channel: ChatChannel) => {
       draft.end();
-      void navigate(sender.pathOf(channel));
+      void navigate(chatUi.pathOf(channel));
     };
     const failed = (error: Error) => ui.notify(error.message, 'danger');
     if (more.length > 0) {
@@ -170,8 +170,8 @@ export function NewGroupPage({ draft }: { draft: Draft }) {
       );
       return;
     }
-    // One person alone: the chat with them, as „Neue Gruppe“ in Sender does.
-    const known = sender.home?.direct.find((each) => each.person?.id === first);
+    // One person alone: the chat with them, as „Neue Gruppe“ does.
+    const known = chatUi.home?.direct.find((each) => each.person?.id === first);
     if (known) show(known);
     else open.mutate(first, { onSuccess: show, onError: failed });
   };

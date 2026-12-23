@@ -7,12 +7,7 @@ import {
   type MailPrepared,
 } from '@slider/shared';
 import { and, eq } from 'drizzle-orm';
-import {
-  cloudAgentFiles,
-  senderDrafts,
-  type MailMessageRow,
-  type MailThreadRow,
-} from '../db/schema';
+import { cloudAgentFiles, chatDrafts, type MailMessageRow, type MailThreadRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, notFound } from '../http/errors';
 import {
@@ -390,13 +385,13 @@ export async function runMailTool(
       // The one new mail of the person's in the works (`draftKeys.newMail` – `MailCompose` takes it in).
       const key = `mail-new:${workspaceId}`;
       const [kept] = await deps.db
-        .select({ text: senderDrafts.text, target: senderDrafts.target })
-        .from(senderDrafts)
+        .select({ text: chatDrafts.text, target: chatDrafts.target })
+        .from(chatDrafts)
         .where(
           and(
-            eq(senderDrafts.userId, userId),
-            eq(senderDrafts.workspaceId, workspaceId),
-            eq(senderDrafts.key, key),
+            eq(chatDrafts.userId, userId),
+            eq(chatDrafts.workspaceId, workspaceId),
+            eq(chatDrafts.key, key),
           ),
         );
       const keptTarget = kept?.target.kind === 'mail-new' ? kept.target : null;
@@ -490,16 +485,16 @@ export async function runMailTool(
       const key = threadId ? `mail:${threadId}` : `mail-new:${workspaceId}`;
       const [kept] = await deps.db
         .select({
-          text: senderDrafts.text,
-          target: senderDrafts.target,
-          at: senderDrafts.updatedAt,
+          text: chatDrafts.text,
+          target: chatDrafts.target,
+          at: chatDrafts.updatedAt,
         })
-        .from(senderDrafts)
+        .from(chatDrafts)
         .where(
           and(
-            eq(senderDrafts.userId, userId),
-            eq(senderDrafts.workspaceId, workspaceId),
-            eq(senderDrafts.key, key),
+            eq(chatDrafts.userId, userId),
+            eq(chatDrafts.workspaceId, workspaceId),
+            eq(chatDrafts.key, key),
           ),
         );
       if (!kept?.text.trim())
@@ -553,13 +548,13 @@ export async function runMailTool(
       // The reply field's own draft (`draftKeys.mail` – `Composer` beside the mail takes it in).
       const key = `mail:${thread.id}`;
       const [kept] = await deps.db
-        .select({ text: senderDrafts.text })
-        .from(senderDrafts)
+        .select({ text: chatDrafts.text })
+        .from(chatDrafts)
         .where(
           and(
-            eq(senderDrafts.userId, userId),
-            eq(senderDrafts.workspaceId, workspaceId),
-            eq(senderDrafts.key, key),
+            eq(chatDrafts.userId, userId),
+            eq(chatDrafts.workspaceId, workspaceId),
+            eq(chatDrafts.key, key),
           ),
         );
       // What the person wrote there is theirs: never written over unasked.

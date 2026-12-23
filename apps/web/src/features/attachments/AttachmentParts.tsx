@@ -172,7 +172,7 @@ export function SentAttachments({
   className?: string;
   /** Where they stay on what is kept (a to-do): each with ✕ – it asks first. */
   onDelete?: (one: Attachment) => void;
-  /** A document (PDF, office file) shows its pages over its chip, as in Cloud (Sender). */
+  /** A document (PDF, office file) shows its pages over its chip, as in Cloud. */
   pages?: boolean;
 }) {
   const workspace = useActiveWorkspace();

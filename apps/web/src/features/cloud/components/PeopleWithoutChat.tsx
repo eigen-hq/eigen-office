@@ -1,10 +1,10 @@
 import type { Key } from 'react-aria-components';
 import { useNavigate } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
-import { PersonFace, useSenderOrNull } from '@/features/sender';
+import { PersonFace, useChatOrNull } from '@/features/chat';
 import { FieldSeparator } from '@/components/ui/field';
 import { GridListHeader, GridListSection } from '@/components/ui/grid-list';
-import { useOpenSenderDirect } from '@/lib/api';
+import { useOpenChatDirect } from '@/lib/api';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
@@ -44,8 +44,8 @@ export function PeopleWithoutChat({
 }) {
   const ui = useCloud();
   const line = useSlide();
-  const sender = useSenderOrNull();
-  const open = sender?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
+  const chatUi = useChatOrNull();
+  const open = chatUi?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
   if (people.length === 0) return null;
   return (
     <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
@@ -87,16 +87,16 @@ export function PeopleWithoutChat({
  */
 export function useChatWithPerson(): (key: Key) => boolean {
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const navigate = useNavigate();
-  const open = useOpenSenderDirect(ui.workspace.id);
+  const open = useOpenChatDirect(ui.workspace.id);
   return (key) => {
     const id = String(key);
     if (!id.startsWith(PERSON_ROW)) return false;
-    if (!sender || open.isPending) return true;
+    if (!chatUi || open.isPending) return true;
     open.mutate(id.slice(PERSON_ROW.length), {
-      onSuccess: (channel) => void navigate(sender.pathOf(channel)),
-      onError: (error) => sender.notify(error.message, 'danger'),
+      onSuccess: (channel) => void navigate(chatUi.pathOf(channel)),
+      onError: (error) => chatUi.notify(error.message, 'danger'),
     });
     return true;
   };

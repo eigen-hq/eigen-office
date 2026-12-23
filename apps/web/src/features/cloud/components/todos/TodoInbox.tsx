@@ -66,7 +66,7 @@ import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { dateTimeOf } from '@/features/sender';
+import { dateTimeOf } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
 import { placeIdOf } from '../../lib/areas';

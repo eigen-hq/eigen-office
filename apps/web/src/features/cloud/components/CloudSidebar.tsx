@@ -24,8 +24,8 @@ import {
   ROW_MENU_CLASS,
   useRowMenu,
   Unread,
-  useSenderOrNull,
-} from '@/features/sender';
+  useChatOrNull,
+} from '@/features/chat';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -394,7 +394,7 @@ export function CloudSidebar({
   without?: readonly string[];
 }) {
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const { pathname } = useLocation();
   const { placeShown, placeKept, way, chats, drafts, myTodos, inboxCount, team } = usePlaces();
   // On a phone the bar at the lower edge keeps it (`PlacesBar`): it is always there.
@@ -487,7 +487,7 @@ export function CloudSidebar({
                   label: 'Team',
                   icon: ChatsCircleIcon,
                   href: way(routes.cloudTeam(workspace.id)).href,
-                  available: !!sender,
+                  available: !!chatUi,
                   row: (
                     <NavRow
                       {...way(routes.cloudTeam(workspace.id))}
@@ -590,7 +590,7 @@ export function CloudSidebar({
                   count: inboxCount,
                   label: 'Post',
                   icon: MailboxIcon,
-                  available: !!sender,
+                  available: !!chatUi,
                   row: (
                     <NavRow
                       {...way(routes.cloudMail(workspace.id))}
@@ -608,7 +608,7 @@ export function CloudSidebar({
                   count: drafts.length,
                   label: 'Entwürfe',
                   icon: PencilSimpleIcon,
-                  available: !!sender,
+                  available: !!chatUi,
                   row: (
                     <NavRow
                       {...way(routes.cloudDrafts(workspace.id))}
@@ -643,7 +643,7 @@ export function CloudSidebar({
           </div>
           {/* Mails a colleague is on, set apart by a free row as the areas are from the places; the
               chats with people are „Team“'s, the agents on „Agenten“. */}
-          {sender && chats.length > 0 && (
+          {chatUi && chats.length > 0 && (
             <>
               <div className="h-8 shrink-0" />
               <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { useCreateCloudArea, useUpdateCloudArea } from '@/lib/api';
 import { bannerUrl } from '@/lib/cover-banner';
 import { routes } from '@/lib/routes';
-import { DEFAULT_COVER } from '@/features/sender';
+import { DEFAULT_COVER } from '@/features/chat';
 import { Input } from 'react-aria-components';
 import { rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';

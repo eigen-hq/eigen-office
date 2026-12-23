@@ -32,7 +32,7 @@ const LINK =
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's
- * details beside); without it each is a link to where it opens (`namedHref` – Sender).
+ * details beside); without it each is a link to where it opens (`namedHref` – the chats).
  */
 export function WithNamed({
   text,

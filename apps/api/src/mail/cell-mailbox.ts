@@ -56,7 +56,7 @@ export async function cellMailToken(
 }
 
 /**
- * Whether the person has a mailbox on the cell, as their current token tells – for Sender's hint
+ * Whether the person has a mailbox on the cell, as their current token tells – for Post's hint
  * that an admin makes one first. `null`: the cell keeps no mailboxes, or no token is at hand
  * (no browser sign-in, the provider away), so nothing can be told.
  */

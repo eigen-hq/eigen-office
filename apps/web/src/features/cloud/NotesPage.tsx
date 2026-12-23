@@ -20,7 +20,7 @@ import { cloudListQuery, useCloudList, useProjects } from '@/lib/api';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { ListSplit, SPLIT_QUERY } from '@/features/sender';
+import { ListSplit, SPLIT_QUERY } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';

@@ -5,7 +5,7 @@ import { useMove } from 'react-aria';
 const EDGE = 8;
 
 /**
- * A call floating over the page, bottom right at first (Sender's composer stays free): pulled
+ * A call floating over the page, bottom right at first (the chats' composer stays free): pulled
  * anywhere by all of it but its buttons, never out of the window.
  */
 export function FloatingCall({ children }: { children: ReactNode }) {

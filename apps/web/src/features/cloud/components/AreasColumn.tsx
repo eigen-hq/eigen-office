@@ -10,7 +10,7 @@ import {
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-import { DEFAULT_COVER } from '@/features/sender';
+import { DEFAULT_COVER } from '@/features/chat';
 import {
   GridList,
   GridListHeader,

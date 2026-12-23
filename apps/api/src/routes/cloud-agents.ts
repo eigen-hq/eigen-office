@@ -43,7 +43,7 @@ import {
   takeCloudAgentFile,
   typingInCloudAgent,
 } from '../services/cloud-agents';
-import { standingAgent } from '../services/sender';
+import { standingAgent } from '../services/chat';
 
 const asideSchema = z.object({ aside: z.boolean() });
 

@@ -18,8 +18,8 @@ import {
   calendarEvents,
   calendars,
   mailAccounts,
-  senderChannels,
-  senderMembers,
+  chatChannels,
+  chatMembers,
   users,
   type CalendarEventRow,
   type CalendarRow,
@@ -41,7 +41,7 @@ import {
   updateMailCalendar,
   updateMailEvent,
 } from './calendar/mail-calendars';
-import { areaAudience, seenChannel, senderLive } from './sender';
+import { areaAudience, seenChannel, chatLive } from './chat';
 import { wallOf, zonedToUtc } from './calendar/ical';
 import {
   endedBefore,
@@ -216,11 +216,11 @@ async function tellCalendar(
   deps: AppDeps,
   row: Pick<CalendarRow, 'workspaceId' | 'areaId' | 'ownerId'>,
 ) {
-  if (!senderLive.open(row.workspaceId)) return;
+  if (!chatLive.open(row.workspaceId)) return;
   const audience = row.areaId
     ? await areaAudience(deps.db, row.workspaceId, row.areaId)
     : new Set(row.ownerId ? [row.ownerId] : []);
-  senderLive.publish(row.workspaceId, audience, { type: 'calendar' });
+  chatLive.publish(row.workspaceId, audience, { type: 'calendar' });
 }
 
 /** A sub-calendar under one the caller may fill: it belongs where that one does. */
@@ -414,12 +414,12 @@ async function seenChannels(deps: AppDeps, userId: string, ids: readonly string[
   const [rows, mine] = await Promise.all([
     deps.db
       .select()
-      .from(senderChannels)
-      .where(inArray(senderChannels.id, [...ids])),
+      .from(chatChannels)
+      .where(inArray(chatChannels.id, [...ids])),
     deps.db
-      .select({ channelId: senderMembers.channelId })
-      .from(senderMembers)
-      .where(and(eq(senderMembers.userId, userId), inArray(senderMembers.channelId, [...ids]))),
+      .select({ channelId: chatMembers.channelId })
+      .from(chatMembers)
+      .where(and(eq(chatMembers.userId, userId), inArray(chatMembers.channelId, [...ids]))),
   ]);
   const member = new Set(mine.map((each) => each.channelId));
   const contexts = new Map<string, Promise<CloudCtx | null>>();

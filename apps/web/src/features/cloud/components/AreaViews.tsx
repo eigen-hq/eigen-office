@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DEFAULT_COVER } from '@/features/sender';
+import { DEFAULT_COVER } from '@/features/chat';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAreaSettings } from './AreaSettings';
 import { AreaWideButton } from './AreaWideButton';

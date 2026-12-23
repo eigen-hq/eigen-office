@@ -1,23 +1,23 @@
 import { and, count, eq, lte, sql } from 'drizzle-orm';
 import {
   MAX_DRAFTS,
-  senderDraftKeySchema,
-  type SenderDraft,
-  type SenderDraftTarget,
+  chatDraftKeySchema,
+  type ChatDraft,
+  type ChatDraftTarget,
 } from '@slider/shared';
-import { senderDrafts, type SenderDraftRow } from '../db/schema';
+import { chatDrafts, type ChatDraftRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 import { requireRole } from './workspaces/roles';
 
 /**
- * Drafts (`sender_drafts`): what a person wrote and did not send, kept for their account so it
+ * Drafts (`chat_drafts`): what a person wrote and did not send, kept for their account so it
  * waits on every device. Only they read and write their own – a member's are never another's,
  * not even an admin's. The newer one wins: a write older than what is kept (an offline device
  * catching up) changes nothing; a time from the server's future counts as now.
  */
 
-const dto = (row: SenderDraftRow): SenderDraft => ({
+const dto = (row: ChatDraftRow): ChatDraft => ({
   key: row.key,
   text: row.text,
   html: row.html ?? null,
@@ -26,8 +26,7 @@ const dto = (row: SenderDraftRow): SenderDraft => ({
 });
 
 function keyOf(key: string): string {
-  if (!senderDraftKeySchema.safeParse(key).success)
-    throw badRequest('Diesen Entwurf gibt es nicht.');
+  if (!chatDraftKeySchema.safeParse(key).success) throw badRequest('Diesen Entwurf gibt es nicht.');
   return key;
 }
 
@@ -43,12 +42,12 @@ export async function listDrafts(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-): Promise<SenderDraft[]> {
+): Promise<ChatDraft[]> {
   await requireRole(deps.db, workspaceId, userId);
   const rows = await deps.db
     .select()
-    .from(senderDrafts)
-    .where(and(eq(senderDrafts.userId, userId), eq(senderDrafts.workspaceId, workspaceId)));
+    .from(chatDrafts)
+    .where(and(eq(chatDrafts.userId, userId), eq(chatDrafts.workspaceId, workspaceId)));
   return rows.map(dto).sort((a, b) => b.at.localeCompare(a.at));
 }
 
@@ -62,8 +61,8 @@ export async function putDraft(
   userId: string,
   workspaceId: string,
   rawKey: string,
-  input: { text: string; html?: string | null; target: SenderDraftTarget; at: string },
-): Promise<SenderDraft | null> {
+  input: { text: string; html?: string | null; target: ChatDraftTarget; at: string },
+): Promise<ChatDraft | null> {
   const key = keyOf(rawKey);
   await requireRole(deps.db, workspaceId, userId);
   const empty =
@@ -81,18 +80,18 @@ export async function putDraft(
     return null;
   }
   const at = writtenAt(deps, input.at);
-  const mine = and(eq(senderDrafts.userId, userId), eq(senderDrafts.workspaceId, workspaceId));
-  const [counted] = await deps.db.select({ kept: count() }).from(senderDrafts).where(mine);
+  const mine = and(eq(chatDrafts.userId, userId), eq(chatDrafts.workspaceId, workspaceId));
+  const [counted] = await deps.db.select({ kept: count() }).from(chatDrafts).where(mine);
   const known = await deps.db
-    .select({ id: senderDrafts.id })
-    .from(senderDrafts)
-    .where(and(mine, eq(senderDrafts.key, key)));
+    .select({ id: chatDrafts.id })
+    .from(chatDrafts)
+    .where(and(mine, eq(chatDrafts.key, key)));
   if (known.length === 0 && (counted?.kept ?? 0) >= MAX_DRAFTS)
     throw badRequest(
       `Mehr als ${MAX_DRAFTS} Entwürfe gehen nicht – schick oder lösch erst welche.`,
     );
   const [row] = await deps.db
-    .insert(senderDrafts)
+    .insert(chatDrafts)
     .values({
       id: crypto.randomUUID(),
       userId,
@@ -105,7 +104,7 @@ export async function putDraft(
       updatedAt: at,
     })
     .onConflictDoUpdate({
-      target: [senderDrafts.userId, senderDrafts.workspaceId, senderDrafts.key],
+      target: [chatDrafts.userId, chatDrafts.workspaceId, chatDrafts.key],
       set: {
         kind: sql`excluded.kind`,
         target: sql`excluded.target`,
@@ -114,14 +113,14 @@ export async function putDraft(
         updatedAt: sql`excluded.updated_at`,
       },
       // The newer wins: an older write (a device catching up) leaves the kept one.
-      setWhere: lte(senderDrafts.updatedAt, sql`excluded.updated_at`),
+      setWhere: lte(chatDrafts.updatedAt, sql`excluded.updated_at`),
     })
     .returning();
   if (row) return dto(row);
   const [newer] = await deps.db
     .select()
-    .from(senderDrafts)
-    .where(and(mine, eq(senderDrafts.key, key)));
+    .from(chatDrafts)
+    .where(and(mine, eq(chatDrafts.key, key)));
   return newer ? dto(newer) : null;
 }
 
@@ -136,14 +135,14 @@ export async function deleteDraft(
   const key = keyOf(rawKey);
   await requireRole(deps.db, workspaceId, userId);
   await deps.db
-    .delete(senderDrafts)
+    .delete(chatDrafts)
     .where(
       and(
-        eq(senderDrafts.userId, userId),
-        eq(senderDrafts.workspaceId, workspaceId),
-        eq(senderDrafts.key, key),
+        eq(chatDrafts.userId, userId),
+        eq(chatDrafts.workspaceId, workspaceId),
+        eq(chatDrafts.key, key),
         ...(at && !Number.isNaN(new Date(at).getTime())
-          ? [lte(senderDrafts.updatedAt, writtenAt(deps, at))]
+          ? [lte(chatDrafts.updatedAt, writtenAt(deps, at))]
           : []),
       ),
     );

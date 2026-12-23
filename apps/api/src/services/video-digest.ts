@@ -14,7 +14,7 @@ import { requireRole } from './workspaces/roles';
  * so the browser that put it there takes stills from it and its sound (16 kHz WAV) and hands them
  * over once it is up. The stills are kept at once beside the video (`<key>.digest`, JSON); the
  * sound goes to the workspace's speech to text, its words with their times join them – the sound
- * itself is not kept. An agent, Sender's AI or Cloud's AI then read the video as what was said
+ * itself is not kept. An agent, the chats' AI or Cloud's AI then read the video as what was said
  * and what was shown when (`videoBlocks`).
  */
 

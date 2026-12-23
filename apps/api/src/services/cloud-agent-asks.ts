@@ -3,10 +3,10 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   cloudShares,
-  senderChannels,
-  senderDrafts,
-  senderMembers,
-  senderMessages,
+  chatChannels,
+  chatDrafts,
+  chatMembers,
+  chatMessages,
   users,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -117,14 +117,14 @@ async function nodeName(deps: AppDeps, viewer: Viewer, item: string) {
  */
 async function groupName(deps: AppDeps, userId: string, conversation: string) {
   const [row] = await deps.db
-    .select({ name: senderChannels.name, kind: senderChannels.kind })
-    .from(senderChannels)
-    .where(eq(senderChannels.id, conversation));
+    .select({ name: chatChannels.name, kind: chatChannels.kind })
+    .from(chatChannels)
+    .where(eq(chatChannels.id, conversation));
   const people = await deps.db
     .select({ id: users.id, name: users.name })
-    .from(senderMembers)
-    .innerJoin(users, eq(users.id, senderMembers.userId))
-    .where(eq(senderMembers.channelId, conversation));
+    .from(chatMembers)
+    .innerJoin(users, eq(users.id, chatMembers.userId))
+    .where(eq(chatMembers.channelId, conversation));
   if (row?.kind !== 'group' || !people.some((each) => each.id === userId))
     throw new ToolChatError(`No group "${conversation}".`);
   return (
@@ -211,13 +211,13 @@ export async function askText(
         return `Die Antwort auf „${found.thread.subject}“ senden?`;
       }
       const [kept] = await deps.db
-        .select({ target: senderDrafts.target })
-        .from(senderDrafts)
+        .select({ target: chatDrafts.target })
+        .from(chatDrafts)
         .where(
           and(
-            eq(senderDrafts.userId, userId),
-            eq(senderDrafts.workspaceId, workspaceId),
-            eq(senderDrafts.key, `mail-new:${workspaceId}`),
+            eq(chatDrafts.userId, userId),
+            eq(chatDrafts.workspaceId, workspaceId),
+            eq(chatDrafts.key, `mail-new:${workspaceId}`),
           ),
         );
       const target = kept?.target;
@@ -285,14 +285,14 @@ export async function askText(
       const { message } = one('message').parse(input) as { message: string };
       const [row] = await deps.db
         .select({
-          text: senderMessages.text,
-          deletedAt: senderMessages.deletedAt,
-          agentId: senderMessages.agentId,
-          kind: senderChannels.kind,
+          text: chatMessages.text,
+          deletedAt: chatMessages.deletedAt,
+          agentId: chatMessages.agentId,
+          kind: chatChannels.kind,
         })
-        .from(senderMessages)
-        .innerJoin(senderChannels, eq(senderChannels.id, senderMessages.channelId))
-        .where(eq(senderMessages.id, message));
+        .from(chatMessages)
+        .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
+        .where(eq(chatMessages.id, message));
       // Only its own messages, as the deed checks – another's text is not told back.
       if (!row || row.deletedAt || !scope.agentId || row.agentId !== scope.agentId)
         throw new ToolChatError(`No message "${message}" of yours.`);
@@ -409,13 +409,13 @@ export async function askPin(
           ? `mail-new:${workspaceId}`
           : `mail:${(await theirThread(deps, userId, workspaceId, draft)).thread.id}`;
       const [kept] = await deps.db
-        .select({ text: senderDrafts.text, target: senderDrafts.target })
-        .from(senderDrafts)
+        .select({ text: chatDrafts.text, target: chatDrafts.target })
+        .from(chatDrafts)
         .where(
           and(
-            eq(senderDrafts.userId, userId),
-            eq(senderDrafts.workspaceId, workspaceId),
-            eq(senderDrafts.key, key),
+            eq(chatDrafts.userId, userId),
+            eq(chatDrafts.workspaceId, workspaceId),
+            eq(chatDrafts.key, key),
           ),
         );
       return createHash('sha256')

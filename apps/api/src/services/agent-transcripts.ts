@@ -12,7 +12,7 @@ import { runTurn, type AiConnection } from './ai-providers';
  * (the meter on the agent's page), what it did with its tools for each answer – told beside the
  * answer the next time it reads the chat, and shown under it – and, once the chat grows long, the
  * earlier part summed up instead of cut off. The words themselves stay the chat's
- * (`sender_messages`): what was changed or deleted there is changed or gone here too.
+ * (`chat_messages`): what was changed or deleted there is changed or gone here too.
  */
 
 /** One thing an agent did with a tool for an answer. */

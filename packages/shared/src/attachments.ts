@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Author } from './model';
 
 /*
- * Files put on what one writes – a message in Sender, an order to an agent, a question to the AI,
+ * Files put on what one writes – a message in the chats, an order to an agent, a question to the AI,
  * a comment, a to-do, an event's notes: pasted into the field or picked with the clip. Each goes
  * up at once (`POST /workspaces/:id/attachments`) and waits as the writer's own until what it is
  * on is sent, which takes it (`claimAttachments`); never sent, it is gone after seven days. A
@@ -66,10 +66,10 @@ export const attachmentPath = (id: string, download = false) =>
 /** Pictures a browser shows and the AI looks at. */
 export const isPictureAttachment = (type: string) => /^image\/(png|jpeg|gif|webp)$/.test(type);
 
-/** Videos a browser plays in the message (a recording sent in Sender). */
+/** Videos a browser plays in the message (a recording sent in the chats). */
 export const isVideoAttachment = (type: string) => /^video\/(mp4|webm)$/.test(type);
 
-/** Sound a browser plays in the message (a voice message sent in Sender). */
+/** Sound a browser plays in the message (a voice message sent in the chats). */
 export const isAudioAttachment = (type: string) => /^audio\/(mp4|x-m4a|webm|ogg|mpeg)$/.test(type);
 
 /**
@@ -90,7 +90,7 @@ export const attachmentLimit = (type: string) =>
 export const CHAT_FILES_FOLDER = 'Chat-Dateien';
 
 /** Where the AI would put a chat's file in Cloud: a folder (`parentId`) or an area's top. */
-export interface SenderFileFiling {
+export interface SentFileFiling {
   /** `null` with `parentId` `null`: one's own files („Mein Bereich“). */
   areaId: string | null;
   parentId: string | null;
@@ -101,7 +101,7 @@ export interface SenderFileFiling {
 }
 
 /** A file sent in a conversation – its „Dateien“ – and where it lies in Cloud. */
-export interface SenderFile {
+export interface SentFile {
   attachment: Attachment;
   /** Who sent it; `null` once their account is gone. */
   author: Author | null;
@@ -110,12 +110,12 @@ export interface SenderFile {
   /** Its file in Cloud – an area's chat puts it there at once, elsewhere once filed. */
   node: { id: string; name: string; parentId: string | null; place: string } | null;
   /** Still to be put away (in „Chat-Dateien“ or not in Cloud yet): where the AI would put it. */
-  filing: SenderFileFiling | null;
+  filing: SentFileFiling | null;
 }
 
 /** „Ablegen“ / „Verschieben“: to the place asked, or – none named – where the AI would put it. */
-export const senderFilePlaceSchema = z.object({
+export const sentFilePlaceSchema = z.object({
   areaId: z.string().min(1).max(100).nullable().optional(),
   parentId: z.string().min(1).max(100).nullable().optional(),
 });
-export type SenderFilePlace = z.infer<typeof senderFilePlaceSchema>;
+export type SentFilePlace = z.infer<typeof sentFilePlaceSchema>;

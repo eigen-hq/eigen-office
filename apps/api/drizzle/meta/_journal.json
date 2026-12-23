@@ -1618,6 +1618,13 @@
       "when": 1804680000000,
       "tag": "0230_workspace_colors",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1804766400000,
+      "tag": "0231_chat_names",
+      "breakpoints": true
     }
   ]
 }

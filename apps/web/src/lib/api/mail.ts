@@ -33,7 +33,7 @@ import {
 import { api, apiRequest, uploadWithProgress } from '../api-client';
 
 /*
- * Mail in Sender: one's mailboxes in a workspace and their conversations. Kept under Sender's
+ * Mail: one's mailboxes in a workspace and their conversations. Kept under the chats'
  * keys, so its live stream (`{ type: 'mail' }`) and its way back after a gap fetch them anew.
  */
 
@@ -41,34 +41,34 @@ import { api, apiRequest, uploadWithProgress } from '../api-client';
 const THREADS_MS = 60_000;
 
 export const mailKeys = {
-  all: (workspaceId: string) => ['sender', workspaceId, 'mail'] as const,
-  accounts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'accounts'] as const,
+  all: (workspaceId: string) => ['chat', workspaceId, 'mail'] as const,
+  accounts: (workspaceId: string) => ['chat', workspaceId, 'mail', 'accounts'] as const,
   /** One's signatures (Einstellungen › Signaturen) – under `all`: a mailbox's change tells it. */
-  signatures: (workspaceId: string) => ['sender', workspaceId, 'mail', 'signatures'] as const,
+  signatures: (workspaceId: string) => ['chat', workspaceId, 'mail', 'signatures'] as const,
   /** Its mailboxes' rules (Einstellungen › Automatisch) – under `all`, as the signatures. */
-  autoRules: (workspaceId: string) => ['sender', workspaceId, 'mail', 'auto-rules'] as const,
-  covers: (workspaceId: string) => ['sender', workspaceId, 'mail', 'covers'] as const,
-  threads: (workspaceId: string) => ['sender', workspaceId, 'mail', 'threads'] as const,
+  autoRules: (workspaceId: string) => ['chat', workspaceId, 'mail', 'auto-rules'] as const,
+  covers: (workspaceId: string) => ['chat', workspaceId, 'mail', 'covers'] as const,
+  threads: (workspaceId: string) => ['chat', workspaceId, 'mail', 'threads'] as const,
   /** One mailbox's folder – under `threads`, so whatever tells the list tells these too. */
   folder: (workspaceId: string, accountId: string, folder: string) =>
-    ['sender', workspaceId, 'mail', 'threads', accountId, folder] as const,
+    ['chat', workspaceId, 'mail', 'threads', accountId, folder] as const,
   /** What a search finds (in one mailbox, or all) – under `threads`, told as the list is. */
   search: (workspaceId: string, query: string, accountId: string, inText: boolean) =>
-    ['sender', workspaceId, 'mail', 'threads', 'search', accountId, inText, query] as const,
+    ['chat', workspaceId, 'mail', 'threads', 'search', accountId, inText, query] as const,
   thread: (workspaceId: string, threadId: string) =>
-    ['sender', workspaceId, 'mail', 'thread', threadId] as const,
+    ['chat', workspaceId, 'mail', 'thread', threadId] as const,
   /** How many mails lie in the Posteingang (or „Archiv“) – under `threads`, told as the list is. */
   inboxCount: (workspaceId: string, accountId: string, folder: 'inbox' | 'archive' = 'inbox') =>
-    ['sender', workspaceId, 'mail', 'threads', 'inbox-count', accountId, folder] as const,
+    ['chat', workspaceId, 'mail', 'threads', 'inbox-count', accountId, folder] as const,
   /** The AI panel beside it – under its conversation: what tells that (a new mail) tells this. */
   /** Whom one wrote with, offered as an address is typed. */
-  addresses: (workspaceId: string) => ['sender', workspaceId, 'mail', 'addresses'] as const,
+  addresses: (workspaceId: string) => ['chat', workspaceId, 'mail', 'addresses'] as const,
   /** What an agent got ready for „Neues Postfach“ (`prepare_mailbox`). */
-  prepared: (workspaceId: string) => ['sender', workspaceId, 'mail', 'prepared'] as const,
+  prepared: (workspaceId: string) => ['chat', workspaceId, 'mail', 'prepared'] as const,
   /** One's own rules for senders (blocked, trusted). */
-  rules: (workspaceId: string) => ['sender', workspaceId, 'mail', 'rules'] as const,
+  rules: (workspaceId: string) => ['chat', workspaceId, 'mail', 'rules'] as const,
   /** One's own contacts (people outside, „Als Kontakt speichern“). */
-  contacts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'contacts'] as const,
+  contacts: (workspaceId: string) => ['chat', workspaceId, 'mail', 'contacts'] as const,
 };
 
 /** What the live stream says changed: the list, and the conversation named (all when none). */
@@ -98,7 +98,7 @@ export const useMailAccounts = (workspaceId: string) =>
 /** The cell keeps people's mailboxes and one has none there yet (an admin makes it). */
 export const useCellMailboxMissing = () =>
   useQuery({
-    queryKey: ['sender', 'mail', 'cell-mailbox'] as const,
+    queryKey: ['chat', 'mail', 'cell-mailbox'] as const,
     queryFn: () => api.get<{ missing: boolean }>('/mail/cell-mailbox'),
     select: (data) => data.missing,
   });

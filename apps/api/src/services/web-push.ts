@@ -14,7 +14,7 @@ import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 
 /*
- * Web Push (RFC 8030): Sender tells a browser while no tab of it is open – the service worker
+ * Web Push (RFC 8030): the app tells a browser while no tab of it is open – the service worker
  * (`public/sw.js`) shows the notification. The message is encrypted for the browser (RFC 8291,
  * `aes128gcm`) and the server names itself with VAPID (RFC 8292). Its key pair comes from
  * `OFFICE_SECRET`: nothing to configure, the same after a restart – a new secret means every
@@ -23,7 +23,7 @@ import { badRequest } from '../http/errors';
 
 type Deps = Pick<AppDeps, 'db' | 'config' | 'clock' | 'log'>;
 
-/** What the service worker shows: as the page's own notification (`features/sender/lib/notify.ts`). */
+/** What the service worker shows: as the page's own notification (`features/chat/lib/notify.ts`). */
 interface PushNotice {
   title: string;
   body: string;

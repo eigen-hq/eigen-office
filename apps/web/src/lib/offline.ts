@@ -23,7 +23,7 @@ const isDraftKey = (key: string) =>
   key.startsWith('slider.creationDraft.');
 
 /**
- * Drops the unsent text kept in this browser (Sender's drafts, Folie 1's prompt) of whoever
+ * Drops the unsent text kept in this browser (the chats' drafts, Folie 1's prompt) of whoever
  * {@link SignedOut} says, and always the older ones kept for nobody in particular.
  */
 export function forgetDrafts(signedOut: SignedOut): void {

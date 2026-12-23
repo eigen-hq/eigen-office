@@ -5,8 +5,8 @@ import {
   Conversation,
   DEFAULT_COVER,
   useChatView,
-  useSenderOrNull,
-} from '@/features/sender';
+  useChatOrNull,
+} from '@/features/chat';
 import { ActionMenu } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -28,7 +28,7 @@ export function Component() {
   const ui = useCloud();
   const navigate = useNavigate();
   const shownCall = useShownCall();
-  const channel = useSenderOrNull()?.channel(channelId);
+  const channel = useChatOrNull()?.channel(channelId);
   const { view, href } = useChatView();
   const name = channel?.name || 'Chat';
   const person = channel?.kind === 'direct' ? channel.person : null;

@@ -25,7 +25,7 @@ function without(to: string, params: readonly string[]): string {
 }
 
 /**
- * By the place's route, which names the workspace and the app: Cloud and Sender each their own.
+ * By the place's route, which names the workspace.
  * Kept in this browser; the calendar's day only until it is loaded anew – then it opens on today.
  */
 const store = createStoredStore<LastPages>({

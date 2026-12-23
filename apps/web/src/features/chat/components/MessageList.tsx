@@ -1,0 +1,966 @@
+import { SentAttachments } from '@/features/attachments';
+import { useFade } from '@/components/motion';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import {
+  AI_AUTHOR,
+  AI_NAME,
+  DELETED_ACCOUNT_NAME,
+  emojiCount,
+  ownEmojiPattern,
+  MAX_MESSAGE_LENGTH,
+  type AccountAuthor,
+  type ChatMessage,
+} from '@slider/shared';
+import { accentColor } from '@/lib/accent';
+import { isPending } from '@/lib/api';
+import { pluralize } from '@/lib/format';
+import { isModEnter } from '@/lib/keyboard';
+import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
+import { AgentAvatar, CallEntry } from '@/features/cloud';
+import { cn } from '@/lib/utils';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useRowMenu } from '@/hooks/use-row-menu';
+import { showToast } from '@/lib/toast';
+import { useOwnEmoji } from '@/lib/workspace-emoji';
+import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
+import { markupTrim } from '../lib/markup';
+import { MessageText, type NamedAgent } from './MessageText';
+import { RichField } from './LazyRichField';
+import type { RichFieldHandle } from './RichField';
+import { ReplyQuote } from './ReplyQuote';
+import { EmojiPopover } from './reactions/EmojiPopover';
+import { ReactionChips } from './reactions/Reactions';
+import { QUICK_REACTIONS, reactionState, type ReactionState } from './reactions/reaction-state';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Button } from '@/components/ui/button';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+} from '@/components/ui/input-group';
+import { InlineButton } from '@/components/ui/link';
+import { PopoverTrigger } from '@/components/ui/popover';
+import { AvatarStack, UserAvatar } from '@/components/user-avatar';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import {
+  ArrowBendUpRightIcon,
+  ArrowUUpLeftIcon,
+  CaretLineDownIcon,
+  ChatsIcon,
+  CopyIcon,
+  EnvelopeSimpleIcon,
+  PencilSimpleIcon,
+  PushPinIcon,
+  SmileyIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react';
+
+/** Messages of one author this close together stand as one block, under one name. */
+const BLOCK_MS = 5 * 60_000;
+/** Older messages are asked for this close to the top. */
+const OLDER_PX = 240;
+/** Closer to the end than this, the list follows what comes in. */
+const PINNED_PX = 48;
+
+const whoOf = (message: ChatMessage) =>
+  message.ai ? 'ai' : message.agent ? `agent:${message.agent.id}` : (message.author?.id ?? 'gone');
+
+/** Above a block: who wrote it, as small as in an agent's chat. */
+function Who({ message }: { message: ChatMessage }) {
+  if (message.ai) return <UserAvatar author={AI_AUTHOR} size="sm" nativeTitle={false} />;
+  if (message.agent) return <AgentAvatar id={message.agent.id} />;
+  return (
+    <UserAvatar
+      author={message.author ?? { name: DELETED_ACCOUNT_NAME, type: 'deleted', color: 'deleted' }}
+      size="sm"
+      nativeTitle={false}
+    />
+  );
+}
+
+function Editor({
+  message,
+  onSave,
+  onCancel,
+}: {
+  message: ChatMessage;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(message.text);
+  // Only what was changed is saved: the words read back unchanged are not an edit.
+  const [touched, setTouched] = useState(false);
+  const ref = useRef<RichFieldHandle>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const save = () => {
+    const trimmed = markupTrim(text);
+    if (!touched || !trimmed || trimmed === message.text) onCancel();
+    else onSave(trimmed);
+  };
+  return (
+    // shadcn's input group around the words, as the composer's.
+    <InputGroup>
+      <RichField
+        ref={ref}
+        label="Nachricht ändern"
+        placeholder=""
+        value={text}
+        maxLength={MAX_MESSAGE_LENGTH}
+        maxHeight={240}
+        onChange={(next) => {
+          setText(next);
+          setTouched(true);
+        }}
+        onKeyDownCapture={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+          } else if (
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            (isModEnter(event) || !ref.current?.inList())
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            save();
+          }
+        }}
+        onKeyDown={(event) => event.stopPropagation()}
+      />
+      {/* Its buttons an addon row under the words, as the composer's. */}
+      <InputGroupAddon align="block-end">
+        <InputGroupText className="max-sm:hidden">Esc bricht ab, Enter speichert</InputGroupText>
+        <InputGroupButton className="ml-auto" onPress={onCancel}>
+          Abbrechen
+        </InputGroupButton>
+        <InputGroupButton variant="default" onPress={save}>
+          Speichern
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
+
+/**
+ * A message's tools over it while the pointer is on its words (the user, 2026-12-22: over the
+ * message, not in the line of the face) – on a popover's surface, at the end away from the face
+ * where the message is wide enough, else beside the face.
+ */
+function Tools({
+  own,
+  head,
+  reaction,
+  onReply,
+  more,
+}: {
+  own: boolean;
+  /** A face stands over the message (the first of a row): it stays in sight. */
+  head: boolean;
+  /** The usual emoji and all others, before the rest. */
+  reaction?: ReactionState;
+  onReply?: () => void;
+  /** Everything else, behind „Mehr“ – one alone stands as its button. */
+  more: readonly MenuAction[];
+}) {
+  const [only] = more;
+  if (!reaction && !onReply && !only) return null;
+  return (
+    <div
+      className={cn(
+        // Seen while a menu or the emoji of theirs is open, too. Right on the message, no gap: the
+        // pointer gets there.
+        'invisible absolute bottom-full z-10 flex w-full min-w-max group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
+        own ? 'right-0 justify-start' : 'left-0 justify-end',
+        head && (own ? 'pr-7.5' : 'pl-7.5'),
+      )}
+    >
+      <div className="flex items-center gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10">
+        {reaction && (
+          <>
+            {QUICK_REACTIONS.slice(0, 3).map(({ emoji, label }) => (
+              <Button
+                key={emoji}
+                variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
+                size="icon-xs"
+                aria-label={label}
+                aria-pressed={reaction.mine === emoji}
+                title={label}
+                onPress={() => reaction.toggle(emoji)}
+              >
+                {emoji}
+              </Button>
+            ))}
+            <PopoverTrigger>
+              <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
+                <SmileyIcon />
+              </Button>
+              <EmojiPopover label="Reagieren" onPick={reaction.toggle} />
+            </PopoverTrigger>
+          </>
+        )}
+        {onReply && (
+          <Button
+            aria-label="Antworten"
+            size="icon-xs"
+            variant="ghost"
+            onPress={onReply}
+            title="Antworten"
+          >
+            <ArrowUUpLeftIcon />
+          </Button>
+        )}
+        {more.length > 1 ? (
+          <ActionMenu label="Mehr" actions={more} triggerSize="icon-xs" align="start" />
+        ) : (
+          only && (
+            <Button
+              aria-label={only.label}
+              size="icon-xs"
+              variant="ghost"
+              onPress={only.onSelect}
+              title={only.label}
+            >
+              {only.icon}
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
+const keepsOwnMenu = (event: MouseEvent<HTMLElement>) => {
+  const marked = window.getSelection();
+  return (
+    (marked && !marked.isCollapsed && marked.containsNode(event.currentTarget, true)) ||
+    !!(event.target as Element).closest('a, img, video, audio, input, [contenteditable="true"]')
+  );
+};
+
+/**
+ * A message, its menu on a right click or a long press – the emoji in a row on top, then what the
+ * tools beside it do. `actions` empty: none.
+ */
+function MessageBox({
+  menuLabel,
+  actions,
+  reaction,
+  className,
+  ...props
+}: ComponentProps<'article'> & {
+  menuLabel: string;
+  actions: readonly MenuAction[];
+  reaction?: ReactionState;
+}) {
+  const menu = useRowMenu();
+  // „Alle Emoji“: the picker where the menu was.
+  const [picking, setPicking] = useState<{ x: number; y: number } | null>(null);
+  const point = useRef<HTMLSpanElement>(null);
+  if (actions.length === 0) return <article className={className} {...props} />;
+  const emoji: MenuAction[] = reaction
+    ? [
+        ...QUICK_REACTIONS.map((quick): MenuAction => ({
+          label: reaction.mine === quick.emoji ? `${quick.label} zurücknehmen` : quick.label,
+          icon: quick.emoji,
+          tile: true,
+          onSelect: () => reaction.toggle(quick.emoji),
+        })),
+        {
+          label: 'Alle Emoji',
+          icon: <SmileyIcon />,
+          tile: true,
+          onSelect: () => setPicking(menu.at),
+        },
+      ]
+    : [];
+  return (
+    <>
+      <article
+        {...props}
+        {...menu.props}
+        onContextMenu={(event) => {
+          if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
+        }}
+        // A finger held on it opens the menu instead of marking words.
+        className={cn(
+          'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
+          className,
+        )}
+      />
+      {menu.at && (
+        <ActionContextMenu
+          label={menuLabel}
+          actions={[
+            ...emoji,
+            ...actions.map((action, index) =>
+              index === 0 && emoji.length > 0 ? { ...action, divider: true } : action,
+            ),
+          ]}
+          at={menu.at}
+          onClose={menu.close}
+        />
+      )}
+      {picking && reaction && (
+        <>
+          <span
+            ref={point}
+            aria-hidden
+            className="fixed"
+            style={{ left: picking.x, top: picking.y }}
+          />
+          <EmojiPopover
+            label="Reagieren"
+            triggerRef={point}
+            placement="bottom start"
+            isOpen
+            onOpenChange={(open) => {
+              if (!open) setPicking(null);
+            }}
+            onPick={reaction.toggle}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * A conversation's messages, the oldest at the top: by day, one author's in a row under one
+ * name, the „Neu“ line before what one has not read. It opens at that line (or the end), follows
+ * what comes in while at the end, and brings older messages when scrolled up to them.
+ */
+export function MessageList({
+  conversationId,
+  messages,
+  readSeq,
+  me,
+  people,
+  agents,
+  editing,
+  older,
+  onEditing,
+  onSave,
+  onDelete,
+  readOnly = false,
+  moderate = false,
+  failed,
+  onRetry,
+  onDiscard,
+  onReact,
+  onReply,
+  onThread,
+  threadOf,
+  onForward,
+  onPin,
+  readBy,
+  below,
+  callHref,
+  search,
+  body,
+  writing,
+  copyOf,
+  inline = false,
+  bubbles = false,
+  after,
+  focusId,
+  picked,
+  show,
+  answering,
+}: {
+  conversationId: string;
+  messages: ChatMessage[];
+  /**
+   * A message to stand at (a mail picked in Post's list): opened there instead of at the end, and
+   * moved to – smoothly, the browser's own – when it changes.
+   */
+  focusId?: string | null;
+  /**
+   * Given (Post's mails as a chat): this one's bubble stands out, the own ones as all others (the
+   * user, 2026-12-20). Left out, the own ones stand out.
+   */
+  picked?: string | null;
+  /** One to go to now (a pinned one clicked): a new object each time, once it is loaded. */
+  show?: { id: string } | null;
+  /** Answering this one (Post's mails as a chat): all others step back (the user, 2026-12-20). */
+  answering?: string | null;
+  /** What was read when it opened: the „Neu“ line stands after it. */
+  readSeq: number;
+  me: AccountAuthor;
+  people: readonly AccountAuthor[];
+  /** Agents one may open: named with @ in a message, a link to their page. */
+  agents?: readonly NamedAgent[];
+  editing: string | null;
+  older: { more: boolean; loading: boolean; load: () => void };
+  onEditing: (id: string | null) => void;
+  onSave: (message: ChatMessage, text: string) => void;
+  onDelete: (message: ChatMessage) => void;
+  /** Nothing to change or delete (a mail conversation shown as a chat): copying only. */
+  readOnly?: boolean;
+  /** Who manages the conversation deletes anyone's message (not a call's entry). */
+  moderate?: boolean;
+  /** Why one's own message was not sent (`undefined`: it was, or is on its way). */
+  failed?: (message: ChatMessage) => string | undefined;
+  /** „Erneut senden“ / „Löschen“ under a message that was not sent. */
+  onRetry?: (message: ChatMessage) => void;
+  onDiscard?: (message: ChatMessage) => void;
+  /** An emoji on a message, or taken back (`null`) – where one may write. */
+  onReact?: (message: ChatMessage, emoji: string | null) => void;
+  /** „Antworten“: the message quoted above the field. */
+  onReply?: (message: ChatMessage) => void;
+  /** „Im Thread antworten“ and „N Antworten“ under a message: its thread beside the page. */
+  onThread?: (message: ChatMessage) => void;
+  /** The list is this message's thread: it stands first, its answers under a line. */
+  threadOf?: string;
+  /** „Weiterleiten“: its words as they read, into another conversation. */
+  onForward?: (message: ChatMessage, text: string) => void;
+  /** „Anpinnen“ / „Lösen“, for everyone in the conversation. */
+  onPin?: (message: ChatMessage) => void;
+  /** Who has read up to a message: said under one's last one (`null`: nobody yet). */
+  readBy?: (message: ChatMessage) => { text: string; title: string } | null;
+  /** Under a message's text – a mail's attachments. */
+  below?: (message: ChatMessage) => ReactNode;
+  /** Where a call in the conversation opens (its entry, `message.call`). */
+  callHref?: (callId: string) => string;
+  /** The chat's search: only the messages it finds, marked (`lib/chat-search.ts`). */
+  search?: { query: string; clear: () => void };
+  /** In place of a message's words, where it has more (an agent's answer: how it stands). */
+  body?: (message: ChatMessage) => ReactNode | undefined;
+  /** Still being written (an agent's answer): nothing to react to, answer or copy yet. */
+  writing?: (message: ChatMessage) => boolean;
+  /** What „Kopieren“ copies of a message; its words by default. */
+  copyOf?: (message: ChatMessage) => string;
+  /** A part of a column that scrolls as one (`MailAside`): no scroll of its own. */
+  inline?: boolean;
+  /**
+   * Everyone's in a bubble (a mail as a chat, the user, 2026-12-20): one's own in the strong
+   * contrast (primary), the others' muted – pictures in them ringed in their bubble's ground.
+   */
+  bubbles?: boolean;
+  /** Under the last message (what an agent noticed where it watches). */
+  after?: ReactNode;
+}) {
+  // Its messages dimming and back (sending, another answered): Überblenden as everywhere.
+  const fade = useFade();
+  const ownEmoji = useOwnEmoji().urls;
+  const listRef = useRef<HTMLDivElement>(null);
+  const newRef = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const [away, setAway] = useState(false);
+  // Before older ones come in at the top: how tall it was, so the view stays where it is.
+  const heightBefore = useRef<number | null>(null);
+  const opened = useRef<string | null>(null);
+  const query = search?.query.trim() ?? '';
+  const searching = query !== '';
+  useMarkedMatches(listRef, query);
+  const showHit = useShowHit(listRef, searching, () => search?.clear());
+  const loaded = new Set(messages.map((each) => each.id));
+
+  const firstNew = messages.find(
+    (each) =>
+      each.seq > readSeq &&
+      !isPending(each) &&
+      whoOf(each) !== me.id &&
+      // A call is no news to who was in it.
+      !each.call?.people.some((person) => person.id === me.id),
+  );
+  const last = messages.at(-1);
+  const lastPending = !!last && isPending(last);
+  const { copy } = useCopyToClipboard();
+  const lastOwn = messages.findLast(
+    (each) =>
+      !each.deleted && !isPending(each) && !each.agent && !each.call && each.author?.id === me.id,
+  );
+  const readLine = !searching && lastOwn ? readBy?.(lastOwn) : null;
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    if (heightBefore.current !== null) {
+      list.scrollTop += list.scrollHeight - heightBefore.current;
+      heightBefore.current = null;
+      return;
+    }
+    if (opened.current !== conversationId && messages.length > 0) {
+      opened.current = conversationId;
+      const line = newRef.current;
+      const focused = focusId
+        ? list.querySelector<HTMLElement>(`[data-message="${CSS.escape(focusId)}"]`)
+        : null;
+      if (focused) list.scrollTop = Math.max(0, focused.offsetTop - list.clientHeight / 3);
+      else if (line) list.scrollTop = Math.max(0, line.offsetTop - list.clientHeight / 3);
+      else list.scrollTop = list.scrollHeight;
+      pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
+      return;
+    }
+    // One's own message always brings one to the end.
+    if (pinned.current || lastPending) {
+      list.scrollTop = list.scrollHeight;
+      pinned.current = true;
+    }
+    // `focusId` only as it opens; a change moves there smoothly (below).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, messages.length, last?.id, last?.text, lastPending, editing]);
+
+  // Another message to stand at, the list open already: moved to, smoothly (at once where one
+  // asked for less motion) – no longer held at its end.
+  const goTo = (id: string | null | undefined) => {
+    const there = id ? listRef.current?.querySelector(`[data-message="${CSS.escape(id)}"]`) : null;
+    const list = listRef.current;
+    if (!there || !list) return;
+    pinned.current = false;
+    // Far away (its older messages just loaded): at once – on a long way there the list, still
+    // near its end, would be held there again.
+    const far =
+      Math.abs(there.getBoundingClientRect().top - list.getBoundingClientRect().top) >
+      2 * list.clientHeight;
+    there.scrollIntoView({
+      block: 'center',
+      behavior:
+        far || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  };
+  const focusedBefore = useRef(focusId);
+  useEffect(() => {
+    if (focusedBefore.current === focusId) return;
+    focusedBefore.current = focusId;
+    goTo(focusId);
+  }, [focusId]);
+  useEffect(() => goTo(show?.id), [show]);
+
+  // What grows once it came – a picture, a document's pages, a link's card –, and less room for the
+  // list itself (the field grows, pinned ones unfold) keep a list that stood at its end there.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || inline || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    for (const child of list.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [messages.length, inline]);
+
+  const onScroll = () => {
+    const list = listRef.current;
+    if (!list) return;
+    pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
+    setAway(!pinned.current && list.scrollHeight - list.scrollTop - list.clientHeight > 400);
+    if (list.scrollTop < OLDER_PX && older.more && !older.loading) {
+      heightBefore.current = list.scrollHeight;
+      older.load();
+    }
+  };
+
+  const rows: ReactNode[] = [];
+  let previous: ChatMessage | undefined;
+  let before: string | undefined;
+  for (const message of messages) {
+    // Deleted: gone, nothing left in its place (the user, 2026-12-21) – but where a thread hangs
+    // on it: there it says so, the answers stay within reach.
+    if (message.deleted && !message.thread) continue;
+    if (searching && !chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query))
+      continue;
+    const newDay = before === undefined || before !== dayKey(message.createdAt);
+    before = dayKey(message.createdAt);
+    const isFirstNew = !searching && message === firstNew;
+    const head =
+      newDay ||
+      isFirstNew ||
+      !previous ||
+      whoOf(previous) !== whoOf(message) ||
+      new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() > BLOCK_MS;
+    // One's own on the right in a bubble, everyone else's on the left – as in an agent's chat.
+    const own = !message.agent && !message.call && message.author?.id === me.id;
+    const mine = !readOnly && own;
+    const notSent = isPending(message) ? failed?.(message) : undefined;
+    const settled = !isPending(message) && !writing?.(message);
+    const reactable = !message.call && !message.deleted && settled;
+    const custom = message.deleted || editing === message.id ? undefined : body?.(message);
+    const reaction = reactable
+      ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (emoji) =>
+          onReact?.(message, emoji),
+        )
+      : undefined;
+    const name = message.ai
+      ? AI_NAME
+      : (message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME);
+    const time = (
+      <time
+        dateTime={message.createdAt}
+        title={stampOf(message.createdAt)}
+        className="shrink-0 tabular-nums"
+      >
+        {timeOf(message.createdAt)}
+      </time>
+    );
+    const words = copyOf?.(message) ?? message.text;
+    const answers = reactable && onReply ? () => onReply(message) : undefined;
+    const touchable = !message.deleted && settled && editing !== message.id;
+    const canReact = touchable && reaction?.canReact ? reaction : undefined;
+    const more: MenuAction[] = [
+      ...(reactable && onThread
+        ? [
+            {
+              label: 'Im Thread antworten',
+              icon: <ChatsIcon />,
+              onSelect: () => onThread(message),
+            },
+          ]
+        : []),
+      ...(reactable && onForward
+        ? [
+            {
+              label: 'Weiterleiten …',
+              icon: <ArrowBendUpRightIcon />,
+              onSelect: () => onForward(message, words),
+            },
+          ]
+        : []),
+      ...(reactable && onPin
+        ? [
+            {
+              label: message.pinned ? 'Lösen' : 'Anpinnen',
+              icon: <PushPinIcon />,
+              onSelect: () => onPin(message),
+            },
+          ]
+        : []),
+      ...(words
+        ? [
+            {
+              label: 'Kopieren',
+              icon: <CopyIcon />,
+              onSelect: () =>
+                void copy(words).then((copied) =>
+                  copied
+                    ? showToast('Nachricht kopiert')
+                    : showToast('Kopieren fehlgeschlagen', 'danger'),
+                ),
+            },
+          ]
+        : []),
+      ...(mine
+        ? [
+            {
+              label: 'Bearbeiten',
+              icon: <PencilSimpleIcon />,
+              onSelect: () => onEditing(message.id),
+            },
+          ]
+        : []),
+      ...(mine || (!readOnly && moderate && !message.call)
+        ? [
+            {
+              label: 'Löschen',
+              icon: <TrashIcon />,
+              tone: 'danger' as const,
+              onSelect: () => onDelete(message),
+            },
+          ]
+        : []),
+    ];
+    const menu: MenuAction[] =
+      // Read only (a mail shown as a chat): the browser's own menu does.
+      touchable && !readOnly
+        ? [
+            ...(answers
+              ? [{ label: 'Antworten', icon: <ArrowUUpLeftIcon />, onSelect: answers }]
+              : []),
+            ...more,
+          ]
+        : [];
+    // A few emoji and nothing else: large, without a bubble.
+    const large =
+      !message.replyTo && !message.attachments?.length && editing !== message.id
+        ? emojiCount(
+            message.text.replace(ownEmojiPattern(), (whole, name: string) =>
+              ownEmoji.has(name) ? '👍' : whole,
+            ),
+          )
+        : 0;
+    const jumbo = large > 0 && large <= 3 && custom === undefined && !bubbles;
+    rows.push(
+      <Fragment key={message.id}>
+        {newDay && (
+          <div className="flex items-center gap-3 py-3">
+            <Separator className="flex-1" />
+            <Badge variant="secondary">{dayOf(message.createdAt)}</Badge>
+            <Separator className="flex-1" />
+          </div>
+        )}
+        {isFirstNew && (
+          <div
+            ref={newRef}
+            role="separator"
+            aria-label="Neu"
+            className="flex items-center gap-2 py-1"
+          >
+            <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
+            <span className="text-xs font-semibold" style={{ color: accentColor(me.color) }}>
+              Neu
+            </span>
+          </div>
+        )}
+        <MessageBox
+          menuLabel={`Nachricht von ${name}`}
+          actions={menu}
+          reaction={canReact}
+          aria-label={`${name}, ${timeOf(message.createdAt)}`}
+          data-message={message.id}
+          style={fade.style}
+          onClick={showHit(message.id)}
+          className={cn(
+            'relative flex max-w-full min-w-0 flex-col gap-1',
+            fade.className,
+            // Editing, or a call over: as wide as the conversation.
+            editing === message.id || (message.call && !message.deleted)
+              ? 'self-stretch'
+              : own
+                ? 'ml-12 items-end self-end sm:ml-24'
+                : 'mr-12 items-start self-start sm:mr-24',
+            head ? 'mt-4' : 'mt-1',
+            isPending(message) && notSent === undefined && 'opacity-60',
+            answering && message.id !== answering && 'opacity-50',
+            searching && 'cursor-pointer',
+          )}
+        >
+          {head &&
+            (own ? (
+              <div className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
+                {time}
+                <Who message={message} />
+              </div>
+            ) : (
+              <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <Who message={message} />
+                <span className="truncate">{name}</span>
+                {message.agent && <Badge variant="secondary">Agent</Badge>}
+                {time}
+              </div>
+            ))}
+          <div
+            className={cn(
+              'group/message relative max-w-full min-w-0',
+              (editing === message.id || message.call) && 'w-full',
+            )}
+          >
+            {/* Beside a short message, as wide as the bar over it: the pointer's way there. */}
+            {touchable && (
+              <span
+                aria-hidden
+                className={cn(
+                  'invisible absolute inset-y-0 min-w-52 group-hover/message:visible',
+                  own ? 'right-0' : 'left-0',
+                )}
+              />
+            )}
+            <div
+              title={head ? undefined : stampOf(message.createdAt)}
+              className={cn(
+                'relative min-w-0',
+                editing === message.id || message.call
+                  ? 'w-full'
+                  : bubbles
+                    ? cn(
+                        'rounded-xl px-3 py-2',
+                        (picked === undefined ? own : message.id === picked)
+                          ? // The other scheme within (as dark as `bg-primary` was): every part in it –
+                            // links, files, badges – takes its colours from there, none is lost.
+                            'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
+                          : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
+                      )
+                    : own && !jumbo && 'rounded-xl bg-muted px-3 py-2',
+              )}
+            >
+              {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
+              {message.mail && !message.deleted && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <EnvelopeSimpleIcon className="size-3.5 shrink-0" />
+                  <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
+                </p>
+              )}
+              {message.forwarded && editing !== message.id && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
+                  Weitergeleitet
+                </p>
+              )}
+              {message.pinned && !message.deleted && editing !== message.id && (
+                <p
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                  title={stampOf(message.pinned.at)}
+                >
+                  <PushPinIcon className="size-3.5 shrink-0" />
+                  {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
+                </p>
+              )}
+              {message.replyTo && !message.deleted && editing !== message.id && (
+                <ReplyQuote
+                  quote={message.replyTo}
+                  className="mb-1"
+                  onShow={
+                    loaded.has(message.replyTo.id)
+                      ? () =>
+                          listRef.current
+                            ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
+                            ?.scrollIntoView({ block: 'center' })
+                      : undefined
+                  }
+                />
+              )}
+              {message.deleted ? (
+                <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
+              ) : editing === message.id ? (
+                <Editor
+                  message={message}
+                  onCancel={() => onEditing(null)}
+                  onSave={(text) => {
+                    onEditing(null);
+                    onSave(message, text);
+                  }}
+                />
+              ) : custom !== undefined ? (
+                custom
+              ) : message.call && callHref ? (
+                // A call here, over: one entry that opens its page.
+                <div>
+                  <CallEntry call={message.call} to={callHref(message.call.id)} />
+                </div>
+              ) : (
+                <>
+                  {(message.text || !message.attachments?.length) && (
+                    <div
+                      className={cn(
+                        'break-words whitespace-pre-wrap text-foreground select-text',
+                        jumbo ? 'text-4xl' : 'text-sm',
+                      )}
+                    >
+                      <MessageText text={message.text} people={people} me={me} agents={agents} />
+                      {message.editedAt && (
+                        <span
+                          className="ml-1 text-xs text-muted-foreground"
+                          title={stampOf(message.editedAt)}
+                        >
+                          (bearbeitet)
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <SentAttachments
+                    attachments={message.attachments}
+                    pages
+                    className={cn(message.text && 'pt-1.5')}
+                  />
+                </>
+              )}
+              {below?.(message)}
+            </div>
+            {touchable && (
+              <Tools own={own} head={head} reaction={canReact} onReply={answers} more={more} />
+            )}
+          </div>
+          {reaction && <ReactionChips state={reaction} />}
+          {message.thread && onThread && (
+            <Button
+              variant="outline"
+              size="sm"
+              title={`Letzte Antwort: ${stampOf(message.thread.lastAt)}`}
+              onPress={() => onThread(message)}
+            >
+              <AvatarStack authors={message.thread.people} max={3} />
+              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
+            </Button>
+          )}
+          {readLine && message.id === lastOwn?.id && (
+            <p className="max-w-full truncate text-xs text-muted-foreground" title={readLine.title}>
+              {readLine.text}
+            </p>
+          )}
+          {notSent !== undefined && (
+            <p
+              role="alert"
+              className="flex flex-wrap items-center gap-x-2 text-xs text-destructive"
+            >
+              <WarningCircleIcon className="size-3.5 shrink-0" />
+              <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
+              <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
+              <span aria-hidden className="text-muted-foreground">
+                |
+              </span>
+              <InlineButton onPress={() => onDiscard?.(message)}>Löschen</InlineButton>
+            </p>
+          )}
+        </MessageBox>
+        {threadOf === message.id && message.thread && (
+          <div className="flex items-center gap-3 pt-3">
+            <Badge variant="secondary">
+              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
+            </Badge>
+            <Separator className="flex-1" />
+          </div>
+        )}
+      </Fragment>,
+    );
+    // Under the line of a thread one starts anew: who wrote it, when.
+    previous = threadOf === message.id ? undefined : message;
+  }
+
+  return (
+    <div className={cn('relative flex flex-col', !inline && 'min-h-0 flex-1')}>
+      <div
+        ref={listRef}
+        onScroll={inline ? undefined : onScroll}
+        role="log"
+        aria-label="Nachrichten"
+        // Scrolled, a message cut at its edge keeps the round of its bubble (the user, 2026-12-20).
+        className={cn(
+          'flex flex-col pb-3',
+          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl',
+        )}
+      >
+        <div className="flex-1" />
+        {older.loading && (
+          <p className="py-3 text-center text-xs text-muted-foreground">
+            {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}
+          </p>
+        )}
+        {rows}
+        {searching && rows.length === 0 && !older.more && (
+          <p className="m-auto py-3 text-sm text-muted-foreground">Nichts gefunden.</p>
+        )}
+        {!searching && after}
+      </div>
+      {away && !inline && (
+        // At the right, its sign alone (the user, 2026-12-20).
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Zu den neuesten"
+          title="Zu den neuesten"
+          onPress={() => {
+            const list = listRef.current;
+            if (list) list.scrollTo({ top: list.scrollHeight });
+          }}
+          className="absolute right-3 bottom-3"
+        >
+          <CaretLineDownIcon />
+        </Button>
+      )}
+    </div>
+  );
+}

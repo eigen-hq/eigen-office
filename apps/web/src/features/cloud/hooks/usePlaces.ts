@@ -6,10 +6,10 @@ import {
   chatsOf,
   isMailChat,
   isNewKind,
-  useSenderOrNull,
+  useChatOrNull,
   useWorkspaceDrafts,
   withMailChats,
-} from '@/features/sender';
+} from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { conversationOf, useChatPath, withoutAgents } from '../components/ChatActions';
 import { isMine } from '../components/todos/order';
@@ -40,7 +40,7 @@ export function currentOf(hrefs: readonly string[], pathname: string) {
  */
 export function usePlaces() {
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const { workspace, home } = ui;
   const { pathname } = useLocation();
   // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
@@ -48,10 +48,10 @@ export function usePlaces() {
   const away = isNewKind(params.get('neu'));
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
-  const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
+  const inboxCount = useMailInboxCount(ui.workspace.id, chatUi ? ALL_MAILBOXES : '').data?.count;
   // People and groups are „Team“'s, listed in its column (the user, 2026-12-21), agents
   // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
-  const all = withoutAgents(withMailChats(chatsOf(sender?.home), threads));
+  const all = withoutAgents(withMailChats(chatsOf(chatUi?.home), threads));
   const chats = all.filter(isMailChat);
   const drafts = useWorkspaceDrafts();
   // What is one's to do: one's own and an area's given to one – open.

@@ -7,7 +7,7 @@ import { deckBlobs, deleteBlobs } from '../blob-deletions';
 
 /**
  * What happens to the decks (Präsentationen) someone still owns when they leave a workspace, are
- * removed from it or delete their account (BER-165). Cloud and Sender make none any more, but
+ * removed from it or delete their account (BER-165). Cloud makes none any more, but
  * older ones (and the dev seed's) may still be there – and `decks.owner_id` holds on to the
  * account. So, silently, without asking first:
  *

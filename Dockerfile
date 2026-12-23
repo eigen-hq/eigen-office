@@ -49,7 +49,7 @@ RUN bun install --frozen-lockfile --production --filter @slider/api
 # ── Runtime ──────────────────────────────────────────────────────────────────────────────────
 FROM oven/bun:${BUN_VERSION}-slim AS runtime
 LABEL org.opencontainers.image.title="Eigen Office" \
-      org.opencontainers.image.description="Cloud and Sender: files, pages, mail, chats and calls."
+      org.opencontainers.image.description="Files, pages, mail, chats and calls."
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8787 \

@@ -9,7 +9,7 @@ import { DAY_MS } from './retention-rules';
 import { requireRole } from './workspaces/roles';
 
 /*
- * A link's card or chip wherever people write (Sender, pages, comments, notes): the page's own
+ * A link's card or chip wherever people write (the chats, pages, comments, notes): the page's own
  * title, description, site name, picture (`og:` / `twitter:` tags, else `<title>` and its
  * description) and its site's icon (what its head names, else `/favicon.ico`). Read by Slider's server
  * with the address alone – no cookie, no name, never from the browser – every hop through

@@ -1,5 +1,5 @@
 import { useLocation, useParams } from 'react-router';
-import { MailCompose, MailThreadView, NEW_MAIL, useMailSplit } from '@/features/sender';
+import { MailCompose, MailThreadView, NEW_MAIL, useMailSplit } from '@/features/chat';
 import { routes } from '@/lib/routes';
 import { PageBackRow } from './components/PageBack';
 import { useCloud } from './hooks/useCloud';

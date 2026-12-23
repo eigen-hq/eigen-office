@@ -61,7 +61,7 @@ function bars(peaks: readonly number[]): number[] {
 }
 
 /**
- * A recorded video cut before it goes (a message in Sender): its start and end drawn in, parts
+ * A recorded video cut before it goes (a message in the chats): its start and end drawn in, parts
  * in between marked by dragging and cut out (⌫), the AI's suggestions where one asks it (Beta).
  * The preview plays as it will be – over what is cut. `onDone` gets the file as kept: cut in the
  * browser when anything is cut (a bar shows how far), else the take itself.

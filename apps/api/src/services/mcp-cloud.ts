@@ -3,9 +3,9 @@ import { z } from 'zod';
 import {
   freeBrandColor,
   cloudAgentInputSchema,
-  MAX_SENDER_MESSAGE,
-  senderPostSchema,
-  type SenderMessage,
+  MAX_MESSAGE_LENGTH,
+  chatPostSchema,
+  type ChatMessage,
   cloudAreaNameSchema,
   cloudExtension,
   cloudNameSchema,
@@ -29,7 +29,7 @@ import {
   isWriterMarkdown,
 } from '@slider/shared';
 import { keepFrontMatter } from '@slider/shared/page';
-import { cloudVersions, senderChannels } from '../db/schema';
+import { cloudVersions, chatChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, forbidden } from '../http/errors';
 import { runSettingsTool, SETTINGS_TOOLS, type SettingsToolName } from './agent-settings';
@@ -42,8 +42,8 @@ import {
 } from './cloud-agents';
 import { MAIL_INPUTS, MAIL_TOOLS, UNSUBSCRIBE_ON_CARD, type MailToolName } from './mail-agent';
 import { runMailTool } from './mail-agent-run';
-import { listMessages, postMessage, senderHome } from './sender';
-import { scheduleForTool } from './sender-scheduled';
+import { listMessages, postMessage, chatHome } from './chat';
+import { scheduleForTool } from './chat-scheduled';
 import {
   cloudContext,
   requireArea,
@@ -676,7 +676,7 @@ const MORE_TOOLS: McpTool[] = [
 ];
 
 /**
- * The person's own beyond the files: Sender's conversations (posted under their name), their
+ * The person's own beyond the files: their conversations (posted under their name), their
  * mailboxes and mail, their agents, their settings – each as the person may, nothing more.
  */
 const PERSON_INPUTS = {
@@ -684,7 +684,7 @@ const PERSON_INPUTS = {
   read_conversation: z.object({ conversation: id }),
   post_message: z.object({
     conversation: id,
-    text: senderPostSchema.shape.text.default(''),
+    text: chatPostSchema.shape.text.default(''),
     files: z.array(id).max(MAX_ATTACHMENTS).optional(),
     reply_to: id.optional(),
     send_at: z.iso.datetime({ offset: true }).optional(),
@@ -785,7 +785,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'post_message',
     'Write in a conversation',
-    `Writes a message (at most ${MAX_SENDER_MESSAGE} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation under the person's name – everyone there reads it at once. Only when the person asks for exactly this message.`,
+    `Writes a message (at most ${MAX_MESSAGE_LENGTH} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation under the person's name – everyone there reads it at once. Only when the person asks for exactly this message.`,
     {
       conversation: { type: 'string' },
       text: { type: 'string', description: 'Its words – may be empty when files go.' },
@@ -858,7 +858,7 @@ const MAIL_NAMES = new Set<string>(Object.keys(MAIL_INPUTS));
 const SETTINGS_NAMES = new Set<string>(['read_settings']);
 const ALL_PERSON = new Set<string>(PERSON_TOOLS.map((each) => each.name));
 
-/** All an app gets: Cloud's tools for the files and pages, Sender's for messages and mail. */
+/** All an app gets: Cloud's tools for the files and pages, the chats' for messages and mail. */
 export const APP_TOOLS: McpTool[] = [
   ...MCP_TOOLS,
   ...CLOUD_MCP_TOOLS,
@@ -1642,11 +1642,11 @@ async function writeFile(
  * What a conversation's message reads as for an app: when, who, what – its files named, a voice
  * message or video with what was said in it (`spokenWords`).
  */
-const messageLine = (each: SenderMessage, spoken: ReadonlyMap<string, string>) =>
+const messageLine = (each: ChatMessage, spoken: ReadonlyMap<string, string>) =>
   `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
 
 /**
- * Runs one of the person's own tools: Sender, mail, agents, settings – as the person, within the
+ * Runs one of the person's own tools: the chats, mail, agents, settings – as the person, within the
  * workspace the call may reach (`held`).
  */
 async function runPerson(
@@ -1668,15 +1668,15 @@ async function runPerson(
   /** A conversation the person sees, in the workspace the call may reach. */
   const conversationIn = async (conversation: string) => {
     const [row] = await deps.db
-      .select({ workspaceId: senderChannels.workspaceId })
-      .from(senderChannels)
-      .where(eq(senderChannels.id, conversation));
+      .select({ workspaceId: chatChannels.workspaceId })
+      .from(chatChannels)
+      .where(eq(chatChannels.id, conversation));
     if (!row || (held && held !== row.workspaceId))
       throw new ToolChatError(`Nothing with id ${conversation}.`);
   };
   switch (name as PersonName) {
     case 'list_conversations': {
-      const home = await senderHome(deps, userId, await workspaceOf());
+      const home = await chatHome(deps, userId, await workspaceOf());
       const lines = [
         ...home.areas.flatMap((area) =>
           area.channels.map(

@@ -1,5 +1,5 @@
 import { searchFold } from '@slider/shared';
-import { chatsOf, peopleWithoutChat, useSenderOrNull, withMailChats } from '@/features/sender';
+import { chatsOf, peopleWithoutChat, useChatOrNull, withMailChats } from '@/features/chat';
 import { chatName, conversationOf, withoutAgents } from '../components/ChatActions';
 import { unwritten } from '../components/PeopleWithoutChat';
 
@@ -9,7 +9,7 @@ import { unwritten } from '../components/PeopleWithoutChat';
  * addresses too; agents and mails have pages of their own. `fold`: only those named so.
  */
 export function useTeam(fold = '') {
-  const home = useSenderOrNull()?.home;
+  const home = useChatOrNull()?.home;
   const chats = withoutAgents(withMailChats(chatsOf(home), undefined))
     .flatMap((chat) => conversationOf(chat) ?? [])
     .filter((chat) => !unwritten(chat));

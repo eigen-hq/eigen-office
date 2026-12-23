@@ -1,7 +1,7 @@
-import type { AccountAuthor, EventMeeting, SenderChannel } from '@slider/shared';
+import type { AccountAuthor, EventMeeting, ChatChannel } from '@slider/shared';
 import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
-import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
+import { useOpenChatDirect, useChatHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
 import { ListBoxSeparator } from '@/components/ui/list-box';
 import { useCloud } from '../../hooks/useCloud';
@@ -20,7 +20,7 @@ import {
 } from '@phosphor-icons/react';
 
 /** Where a meeting is held, as one says it: a conversation by name, a link by its host. */
-function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
+function meetingPlace(meeting: EventMeeting, channel: ChatChannel | undefined): string {
   if (meeting.kind === 'link') return hostOf(meeting.url);
   return channel ? `Anruf in ${channel.name}` : 'Anruf';
 }
@@ -83,12 +83,12 @@ function openMeetingLink(url: string) {
 }
 
 /**
- * Every conversation of Sender one may call in: the areas' channels (not of an area one only
+ * Every conversation one may call in: the areas' channels (not of an area one only
  * views – the server refuses a meeting there), groups, direct ones.
  */
 export function useCallPlaces(workspaceId: string, enabled = true) {
   const ui = useCloud();
-  const home = useSenderHome(workspaceId);
+  const home = useChatHome(workspaceId);
   const data = enabled ? home.data : undefined;
   const viewOnly = (areaId: string) =>
     ui.home?.areas.find((each) => each.id === areaId)?.access === 'view';
@@ -98,7 +98,7 @@ export function useCallPlaces(workspaceId: string, enabled = true) {
       : area.channels.filter((channel) => channel.canWrite).map((channel) => ({ area, channel })),
   );
   // Named wherever seen, even where one may not set a call.
-  const all: SenderChannel[] = [
+  const all: ChatChannel[] = [
     ...(data?.areas ?? []).flatMap((area) => area.channels),
     ...(data?.groups ?? []),
     ...(data?.direct ?? []),
@@ -113,7 +113,7 @@ export function useCallPlaces(workspaceId: string, enabled = true) {
 }
 
 /** A conversation's mark: an area's own channel the area's, a channel a bubble, a group, a person. */
-function PlaceMark({ channel }: { channel: SenderChannel }) {
+function PlaceMark({ channel }: { channel: ChatChannel }) {
   const ui = useCloud();
   if (channel.person) return <UserAvatar author={channel.person} size="sm" nativeTitle={false} />;
   if (channel.kind === 'group') return <UsersIcon className="size-3.5 shrink-0" />;
@@ -123,7 +123,7 @@ function PlaceMark({ channel }: { channel: SenderChannel }) {
 }
 
 /**
- * „Beitreten“ for a meeting: a call in Sender joined where one is (while one is in it: „Im
+ * „Beitreten“ for a meeting: a call in the chats joined where one is (while one is in it: „Im
  * Anruf“, which brings the call up), a link opened outside.
  */
 function JoinMeeting({
@@ -168,7 +168,7 @@ function JoinMeeting({
 }
 
 /**
- * An event's meeting, a line of the panel: none or a call in one of Sender's conversations (an
+ * An event's meeting, a line of the panel: none or a call in one of the conversations (an
  * area's channel, a group, a person – a direct one opened where none is yet) – only the
  * workspace's own. A link elsewhere (Zoom, Meet, Teams) is not picked here: typed or pasted as the
  * place it is taken out of it (`meetingLinkIn`), shown here by its host and changed in place.
@@ -188,7 +188,7 @@ export function MeetingField({
 }) {
   const ui = useCloud();
   const places = useCallPlaces(ui.workspace.id, canEdit || meeting?.kind === 'call');
-  const openDirect = useOpenSenderDirect(ui.workspace.id);
+  const openDirect = useOpenChatDirect(ui.workspace.id);
   // The link being changed, kept on leaving the field (emptied: the meeting goes).
   const [typing, setTyping] = useState<string | null>(null);
   const [filter, setFilter] = useState('');

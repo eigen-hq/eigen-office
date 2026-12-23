@@ -4,7 +4,7 @@ import type { CalendarView } from './entries';
 /**
  * Pinching through the calendar: pinched out on a month, the week under the fingers; pinched in,
  * the month around the day one is on. The view changes at once – nothing flies between the two
- * (the user, 2026-12-16: Cloud and Sender without motion). The views mark what lies under the
+ * (the user, 2026-12-16: Cloud without motion). The views mark what lies under the
  * fingers: `data-day`, `data-month`.
  */
 

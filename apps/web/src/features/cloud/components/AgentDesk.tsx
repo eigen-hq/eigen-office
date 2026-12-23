@@ -35,7 +35,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 
-/** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
+/** Where the desk stands: the agent's page. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
 const DeskHost = createContext<{ workspaceId: string; notify: DeskNotify }>({
   workspaceId: '',
@@ -441,7 +441,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
 }
 
 /**
- * The agent's desk wherever it is shown – beside its chats in Cloud and in Sender. What lies on
+ * The agent's desk – beside its chats. What lies on
  * it opens in a tab of its own, as a link of Cloud's (`fileHref`): a folder and a page in Cloud,
  * any other file as its details there.
  */

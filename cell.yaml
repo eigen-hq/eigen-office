@@ -18,7 +18,7 @@
 # - needs.speech, needs.sfu – the cell gives them (#412, #418); the office does not read them yet
 #   (speech with the gateway's key, LiveKit's key from the cell). Calls run browser to browser.
 #
-# People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in Sender
+# People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in „Post“
 # by itself, signed in with their own token (XOAUTH2). The platform cannot make this need optional
 # (only mail and turn): on a cell without its own mail server the office waits for one.
 # - COMPANY_NAME – the office names the company workspace after it; the cell has no company name
@@ -182,7 +182,7 @@ spec:
         description: Black Forest Labs API key, for generating pictures with the AI.
         optional: true
         without: No generated pictures
-    # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
+    # Post reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
       - { port: 993, purpose: IMAP of people's mail providers }
       - { port: 465, purpose: SMTP of people's mail providers }

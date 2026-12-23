@@ -1,4 +1,4 @@
-import type { SenderChannel } from '@slider/shared';
+import type { ChatChannel } from '@slider/shared';
 import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,7 @@ function StartCall({
  * an area's channel opens a meeting its people join. While a call runs there: who is in it and
  * „Beitreten“; while one is in it oneself: „Im Anruf“ (the call grows).
  */
-export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | 'canWrite'> }) {
+export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'canWrite'> }) {
   const calls = useCallsOrNull();
   if (!calls?.snap.me) return null;
   const { snap, client, setExpanded } = calls;
@@ -71,7 +71,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
 }
 
 /**
- * In an agent's header (its chat in Sender, its page in Cloud): „Anrufen“ – one talks to it, it
+ * In an agent's header: „Anrufen“ – one talks to it, it
  * answers aloud; while one is in that call: „Im Anruf“. Who may write to it may call it.
  */
 export function AgentCallButton({

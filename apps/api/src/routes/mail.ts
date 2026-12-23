@@ -96,7 +96,7 @@ import { workspaceAiConnection } from '../services/integration-keys';
 import { draftMailReply } from '../services/mail-draft';
 import { getMailInsights, summarizeMailThread } from '../services/mail-insights';
 import { mailLogo } from '../services/mail-logos';
-import { pinnedAtOf } from '../services/sender-pins';
+import { pinnedAtOf } from '../services/chat-pins';
 import { MAIL_HTML_CSP } from '../services/mail-html';
 import { forgetPreparedMailbox, preparedMailbox } from '../services/mail-agent';
 import { cloudContext } from '../services/cloud/context';
@@ -115,7 +115,7 @@ import {
 import { MAX_PICTURE_BYTES } from '../services/user-pictures';
 
 /**
- * Mail in Sender (`services/mail.ts`): one's mailboxes in a workspace, the mail conversations,
+ * Mail (`services/mail.ts`): one's mailboxes in a workspace, the mail conversations,
  * answering and writing, an attachment's bytes, putting it into Cloud, what the AI makes of a
  * conversation. Account members only, each their own mailboxes alone.
  */
@@ -320,7 +320,7 @@ export function mailRoutes(deps: AppDeps) {
       })
       // One's accounts at mail providers in every workspace, what each is linked for (Konto).
       .get('/me/mail-accounts', viewer, async (c) => c.json(await linkedMailAccounts(deps, me(c))))
-      // Whether the cell keeps people's mailboxes and one has none there: Sender says an admin
+      // Whether the cell keeps people's mailboxes and one has none there: Post says an admin
       // makes it (`missing`); nothing when it cannot tell.
       .get('/mail/cell-mailbox', viewer, async (c) =>
         c.json({ missing: (await hasCellMailbox(deps, me(c))) === false }),
@@ -392,7 +392,7 @@ export function mailRoutes(deps: AppDeps) {
           // `&rows=mail`: a row per mail, not per conversation.
           perMail: c.req.query('rows') === 'mail',
         });
-        // Pinned ones (`sender-pins.ts`) stand atop the list – the client puts them there.
+        // Pinned ones (`chat-pins.ts`) stand atop the list – the client puts them there.
         const pins = await pinnedAtOf(
           deps.db,
           userId,

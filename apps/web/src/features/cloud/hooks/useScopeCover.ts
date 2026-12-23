@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router';
-import { DEFAULT_COVER } from '@/features/sender';
+import { DEFAULT_COVER } from '@/features/chat';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { routes } from '@/lib/routes';
 import { areaCover, withOwnArea } from '../lib/areas';

@@ -3,9 +3,9 @@ import {
   API_PREFIX,
   attachmentPath,
   type Attachment,
-  type SenderFile,
-  type SenderFileFiling,
-  type SenderFilePlace,
+  type SentFile,
+  type SentFileFiling,
+  type SentFilePlace,
   type SuggestedVideoCut,
 } from '@slider/shared';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
@@ -60,7 +60,7 @@ const chatFileKeys = {
 export function useChatFiles(channelId: string, enabled = true) {
   return useQuery({
     queryKey: chatFileKeys.of(channelId),
-    queryFn: () => api.get<SenderFile[]>(`/sender/channels/${channelId}/files`),
+    queryFn: () => api.get<SentFile[]>(`/chat/channels/${channelId}/files`),
     enabled,
     // The AI's suggestion comes a few seconds after a file was sent.
     refetchInterval: 15_000,
@@ -72,7 +72,7 @@ export function useFolderFilings(folderId: string | null) {
   return useQuery({
     queryKey: chatFileKeys.filing(folderId ?? ''),
     queryFn: () =>
-      api.get<Record<string, SenderFileFiling & { attachmentId: string }>>(
+      api.get<Record<string, SentFileFiling & { attachmentId: string }>>(
         `/cloud/folders/${folderId}/filing`,
       ),
     enabled: !!folderId,
@@ -84,9 +84,9 @@ export function useFolderFilings(folderId: string | null) {
 export function usePlaceChatFile(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ attachmentId, place }: { attachmentId: string; place?: SenderFilePlace }) =>
+    mutationFn: ({ attachmentId, place }: { attachmentId: string; place?: SentFilePlace }) =>
       api.post<{ nodeId: string; name: string; place: string }>(
-        `/sender/files/${attachmentId}/place`,
+        `/chat/files/${attachmentId}/place`,
         place ?? {},
       ),
     onSettled: () => {

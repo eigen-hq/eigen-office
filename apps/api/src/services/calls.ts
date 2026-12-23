@@ -20,7 +20,7 @@ import {
   type CloudAgentDetail,
   type CallSignal,
   type CallState,
-  type SenderChannelKind,
+  type ChatChannelKind,
   type Viewer,
 } from '@slider/shared';
 import { and, eq } from 'drizzle-orm';
@@ -50,7 +50,7 @@ import {
   ownCloudAgent,
 } from './cloud-agents';
 import { workspaceAiConnection, workspaceLiveConnection } from './integration-keys';
-import { audienceOf, conversationForCall } from './sender';
+import { audienceOf, conversationForCall } from './chat';
 import type { CallSfu, SfuEvent } from './call-sfu';
 
 /** A tab whose stream broke is kept this long in its call – a short gap is no hanging up. */
@@ -223,7 +223,7 @@ interface Call {
   workspaceId: string;
   channelId: string;
   areaId: string | null;
-  kind: SenderChannelKind;
+  kind: ChatChannelKind;
   title: string;
   people: AccountAuthor[];
   /** Who sees the conversation, and the guests: they hear of the call (user ids). */
@@ -2111,7 +2111,7 @@ function later(run: () => void, ms: number): ReturnType<typeof setTimeout> {
 }
 
 /** A direct conversation or a group rings at its people – and ends when nobody answers. */
-const rings = (kind: SenderChannelKind) => kind === 'direct' || kind === 'group';
+const rings = (kind: ChatChannelKind) => kind === 'direct' || kind === 'group';
 
 /** Who hears of the call: who sees its conversation, and its guests. */
 function withGuests(call: Call, audience: Set<string>): Set<string> {

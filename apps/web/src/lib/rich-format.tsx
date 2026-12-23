@@ -53,7 +53,7 @@ import {
 } from '@phosphor-icons/react';
 
 /*
- * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender
+ * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a chat
  * message (`RichField`): bold, italic, underlined, struck through,
  * lists, two sizes of heading, a link; for a message also code and a quote. In the format bar's
  * look; where it floats is its owner's.

@@ -44,7 +44,7 @@ export function AccountButton({
   open,
   onPress,
 }: {
-  /** At a side bar's foot (Cloud, Sender – no header): the avatar alone, a row's size. */
+  /** At a side bar's foot (Cloud – no header): the avatar alone, a row's size. */
   row?: 'folded' | null;
   open: boolean;
   onPress: () => void;

@@ -1,12 +1,12 @@
 /**
- * A chat with an agent is a Sender conversation like any other (`sender_channels`, kind `agent`;
- * its messages `sender_messages`) – one model for people and agents. Here: an agent's chats and
+ * A chat with an agent is a chat conversation like any other (`chat_channels`, kind `agent`;
+ * its messages `chat_messages`) – one model for people and agents. Here: an agent's chats and
  * their messages as the agent's run reads and writes them (`cloud-agents.ts`).
  */
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Attachment, ChatAnswerState, CloudAgentOrderFrom } from '@slider/shared';
 import type { Executor } from '../db/client';
-import { senderChannels, senderMembers, senderMessages, type CloudAgentRow } from '../db/schema';
+import { chatChannels, chatMembers, chatMessages, type CloudAgentRow } from '../db/schema';
 import { notFound } from '../http/errors';
 import { attachmentsOf } from './purge-attachments';
 
@@ -46,29 +46,29 @@ export interface AgentMessageRow {
   createdAt: Date;
 }
 
-const isAgentChat = eq(senderChannels.kind, 'agent');
+const isAgentChat = eq(chatChannels.kind, 'agent');
 
-/** The chats matching `where` (on `sender_channels`), oldest first. */
+/** The chats matching `where` (on `chat_channels`), oldest first. */
 export async function agentChatsWhere(db: Executor, where?: SQL): Promise<AgentChatRow[]> {
   const rows = await db
     .select({
-      id: senderChannels.id,
-      agentId: senderChannels.agentId,
-      userId: senderChannels.createdBy,
-      title: senderChannels.title,
-      from: senderChannels.orderFrom,
-      createdAt: senderChannels.createdAt,
-      updatedAt: senderChannels.updatedAt,
+      id: chatChannels.id,
+      agentId: chatChannels.agentId,
+      userId: chatChannels.createdBy,
+      title: chatChannels.title,
+      from: chatChannels.orderFrom,
+      createdAt: chatChannels.createdAt,
+      updatedAt: chatChannels.updatedAt,
     })
-    .from(senderChannels)
+    .from(chatChannels)
     .where(where ? and(isAgentChat, where) : isAgentChat)
-    .orderBy(asc(senderChannels.createdAt));
+    .orderBy(asc(chatChannels.createdAt));
   return rows.flatMap((row) => (row.agentId ? [{ ...row, agentId: row.agentId }] : []));
 }
 
 /** An agent's chats, its first first. */
 export const agentChatsOf = (db: Executor, agentId: string) =>
-  agentChatsWhere(db, eq(senderChannels.agentId, agentId));
+  agentChatsWhere(db, eq(chatChannels.agentId, agentId));
 
 /** One chat of the agent (none given: its first). */
 export async function agentChat(
@@ -78,7 +78,7 @@ export async function agentChat(
 ): Promise<AgentChatRow> {
   const [chat] = await agentChatsWhere(
     db,
-    and(eq(senderChannels.agentId, agent.id), eq(senderChannels.id, chatId ?? agent.id)),
+    and(eq(chatChannels.agentId, agent.id), eq(chatChannels.id, chatId ?? agent.id)),
   );
   if (!chat) throw notFound('Diesen Chat gibt es nicht.');
   return chat;
@@ -100,7 +100,7 @@ export async function openAgentChat(
   const id = input.id ?? crypto.randomUUID();
   const title = input.title ?? null;
   const from = input.from ?? null;
-  await db.insert(senderChannels).values({
+  await db.insert(chatChannels).values({
     id,
     workspaceId: agent.workspaceId,
     kind: 'agent',
@@ -122,32 +122,32 @@ export async function openAgentChat(
   };
 }
 
-/** The messages matching `where` (on `sender_messages` / `sender_channels`), in their order. */
+/** The messages matching `where` (on `chat_messages` / `chat_channels`), in their order. */
 export async function agentMessagesWhere(
   db: Executor,
   where: SQL | undefined,
 ): Promise<AgentMessageRow[]> {
   const rows = await db
     .select({
-      id: senderMessages.id,
-      agentId: senderChannels.agentId,
-      chatId: senderMessages.channelId,
-      userId: senderMessages.userId,
-      by: senderMessages.agentId,
-      callId: senderMessages.callId,
-      seq: senderMessages.seq,
-      text: senderMessages.text,
-      attachments: senderMessages.attachments,
-      state: senderMessages.state,
-      error: senderMessages.error,
-      replyTo: senderMessages.replyTo,
-      deletedAt: senderMessages.deletedAt,
-      createdAt: senderMessages.createdAt,
+      id: chatMessages.id,
+      agentId: chatChannels.agentId,
+      chatId: chatMessages.channelId,
+      userId: chatMessages.userId,
+      by: chatMessages.agentId,
+      callId: chatMessages.callId,
+      seq: chatMessages.seq,
+      text: chatMessages.text,
+      attachments: chatMessages.attachments,
+      state: chatMessages.state,
+      error: chatMessages.error,
+      replyTo: chatMessages.replyTo,
+      deletedAt: chatMessages.deletedAt,
+      createdAt: chatMessages.createdAt,
     })
-    .from(senderMessages)
-    .innerJoin(senderChannels, eq(senderChannels.id, senderMessages.channelId))
+    .from(chatMessages)
+    .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
     .where(and(isAgentChat, where))
-    .orderBy(asc(senderMessages.createdAt), asc(senderMessages.seq));
+    .orderBy(asc(chatMessages.createdAt), asc(chatMessages.seq));
   return rows.flatMap(({ by, deletedAt, agentId, ...row }) =>
     agentId
       ? [{ ...row, agentId, role: by ? 'assistant' : 'user', deleted: !!deletedAt } as const]
@@ -178,12 +178,12 @@ export async function keepAgentMessage(
   const id = message.id ?? crypto.randomUUID();
   await db.transaction(async (tx) => {
     const [bumped] = await tx
-      .update(senderChannels)
-      .set({ lastSeq: sql`${senderChannels.lastSeq} + 1`, updatedAt: at })
-      .where(eq(senderChannels.id, chat.id))
-      .returning({ seq: senderChannels.lastSeq });
+      .update(chatChannels)
+      .set({ lastSeq: sql`${chatChannels.lastSeq} + 1`, updatedAt: at })
+      .where(eq(chatChannels.id, chat.id))
+      .returning({ seq: chatChannels.lastSeq });
     if (!bumped) throw notFound('Diesen Chat gibt es nicht.');
-    await tx.insert(senderMessages).values({
+    await tx.insert(chatMessages).values({
       id,
       channelId: chat.id,
       seq: bumped.seq,
@@ -199,10 +199,10 @@ export async function keepAgentMessage(
     });
     if (message.userId && !message.byAgent) {
       await tx
-        .insert(senderMembers)
+        .insert(chatMembers)
         .values({ channelId: chat.id, userId: message.userId, readSeq: bumped.seq, createdAt: at })
         .onConflictDoUpdate({
-          target: [senderMembers.channelId, senderMembers.userId],
+          target: [chatMembers.channelId, chatMembers.userId],
           set: { readSeq: bumped.seq },
         });
     }
@@ -211,15 +211,15 @@ export async function keepAgentMessage(
 }
 
 /**
- * Takes the chats of the agents `of` picks (on `sender_channels.agent_id`) out – before the agents
+ * Takes the chats of the agents `of` picks (on `chat_channels.agent_id`) out – before the agents
  * go: their rows only let go of a chat (`set null`). The files on them: the caller's to delete.
  */
 export async function dropAgentChats(db: Executor, of: SQL): Promise<Attachment[]> {
   const chats = (
-    await db.select({ id: senderChannels.id }).from(senderChannels).where(and(isAgentChat, of))
+    await db.select({ id: chatChannels.id }).from(chatChannels).where(and(isAgentChat, of))
   ).map((chat) => chat.id);
   if (chats.length === 0) return [];
   const files = await attachmentsOf(db, { channelIds: chats });
-  await db.delete(senderChannels).where(inArray(senderChannels.id, chats));
+  await db.delete(chatChannels).where(inArray(chatChannels.id, chats));
   return files;
 }

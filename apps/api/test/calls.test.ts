@@ -11,17 +11,17 @@ import {
   type CallOrder,
   type CallRecord,
   type CompanionEvent,
-  type SenderEvent,
-  type SenderHome,
-  type SenderMessagePage,
+  type ChatEvent,
+  type ChatHome,
+  type ChatMessagePage,
   type CloudAgentDetail,
-  type SenderChannel,
+  type ChatChannel,
   type WorkspaceRole,
 } from '@slider/shared';
 import {
   callRecords,
   cloudAgents,
-  senderMessages,
+  chatMessages,
   workspaceMembers,
   workspaces,
   users,
@@ -40,7 +40,7 @@ import {
   speechCut,
 } from '../src/services/calls';
 import { voiceSystem } from '../src/services/call-voice';
-import { senderLive } from '../src/services/sender';
+import { chatLive } from '../src/services/chat';
 import { effectiveKey } from '../src/services/integration-keys';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 import { CompanionHub } from '../src/services/companion';
@@ -118,11 +118,11 @@ describe('Calls – in a conversation, heard on every page', () => {
     const carl = await member('Carl Ott', 'member');
     const direct = await send(
       'POST',
-      `/workspaces/${ctx.workspaceId}/sender/direct`,
+      `/workspaces/${ctx.workspaceId}/chat/direct`,
       { userId: ben.user.id },
       anna.cookie,
     );
-    const channel = (await direct.json()) as SenderChannel;
+    const channel = (await direct.json()) as ChatChannel;
     const bens = await tab('ben-tab-0001', ben.cookie);
     expect((await bens.last('hello')).calls).toEqual([]);
     const annas = await tab('anna-tab-0001', anna.cookie);
@@ -131,7 +131,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     // Anna calls with video: it rings at Ben; nobody to connect to yet.
     const started = await send(
       'POST',
-      `/sender/channels/${channel.id}/call`,
+      `/chat/channels/${channel.id}/call`,
       { peerId: 'anna-tab-0001', video: true },
       anna.cookie,
     );
@@ -157,7 +157,7 @@ describe('Calls – in a conversation, heard on every page', () => {
       (
         await send(
           'POST',
-          `/sender/channels/${channel.id}/call`,
+          `/chat/channels/${channel.id}/call`,
           { peerId: 'carl-tab-0001' },
           carl.cookie,
         )
@@ -289,7 +289,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     const answered = (await (
       await send(
         'POST',
-        `/sender/channels/${channel.id}/call`,
+        `/chat/channels/${channel.id}/call`,
         { peerId: 'ben-tab-0001' },
         ben.cookie,
       )
@@ -368,7 +368,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     const again = (await (
       await send(
         'POST',
-        `/sender/channels/${channel.id}/call`,
+        `/chat/channels/${channel.id}/call`,
         { peerId: 'anna-tab-0001' },
         anna.cookie,
       )
@@ -426,7 +426,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     const meeting = (await (
       await send(
         'POST',
-        `/sender/channels/${channel.id}/call`,
+        `/chat/channels/${channel.id}/call`,
         { peerId: 'anna-tab-0001' },
         anna.cookie,
       )
@@ -437,7 +437,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     await annas2.last('hello');
     const handOver = async (peerId: string) =>
       (await (
-        await send('POST', `/sender/channels/${channel.id}/call`, { peerId }, anna.cookie)
+        await send('POST', `/chat/channels/${channel.id}/call`, { peerId }, anna.cookie)
       ).json()) as CallJoined;
     const moved = await handOver('anna-tab-0002');
     expect(moved.call.id).toBe(meeting.call.id);
@@ -509,7 +509,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     ).toBe(404);
     const guestIn = await send(
       'POST',
-      `/sender/channels/${channel.id}/call`,
+      `/chat/channels/${channel.id}/call`,
       { peerId: 'carl-tab-0001' },
       carl.cookie,
     );
@@ -896,11 +896,11 @@ describe('Calls – in a conversation, heard on every page', () => {
     const team = (await (
       await send(
         'POST',
-        `/workspaces/${ctx.workspaceId}/sender/groups`,
+        `/workspaces/${ctx.workspaceId}/chat/groups`,
         { name: 'Team', userIds: [tom.user.id, uwe.user.id] },
         vera.cookie,
       )
-    ).json()) as SenderChannel;
+    ).json()) as ChatChannel;
     const agentOf = async (owner: string, title: string, shared: boolean) => {
       const id = crypto.randomUUID();
       await ctx.deps.db
@@ -922,16 +922,11 @@ describe('Calls – in a conversation, heard on every page', () => {
       { urls: 'stun:turn.example.org:3478' },
     ]);
     const group = (await (
-      await send(
-        'POST',
-        `/sender/channels/${team.id}/call`,
-        { peerId: 'vera-tab-0001' },
-        vera.cookie,
-      )
+      await send('POST', `/chat/channels/${team.id}/call`, { peerId: 'vera-tab-0001' }, vera.cookie)
     ).json()) as CallJoined;
-    // Vera's Sender stream – the call's entry is told of its notes once written.
-    const veraLive: SenderEvent[] = [];
-    const stopVeraLive = senderLive.join(ctx.workspaceId, vera.user.id, (event) =>
+    // Vera's chat stream – the call's entry is told of its notes once written.
+    const veraLive: ChatEvent[] = [];
+    const stopVeraLive = chatLive.join(ctx.workspaceId, vera.user.id, (event) =>
       veraLive.push(event),
     );
     // Vera's own one, holding a few hours (coturn's use-auth-secret), not the static one.
@@ -942,13 +937,13 @@ describe('Calls – in a conversation, heard on every page', () => {
     expect(turn.credential).toBe(
       createHmac('sha1', 'turn-secret-0123456789').update(turn.username!).digest('base64'),
     );
-    await send('POST', `/sender/channels/${team.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
+    await send('POST', `/chat/channels/${team.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
     // A tab's id is its own: Vera cannot join (or push out) Tom's tab under his id.
     expect(
       (
         await send(
           'POST',
-          `/sender/channels/${team.id}/call`,
+          `/chat/channels/${team.id}/call`,
           { peerId: 'tom-tab-0001' },
           vera.cookie,
         )
@@ -960,8 +955,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     // Uwe leaves the group: once who sees it is asked anew, he hears no more of its call.
     expect((await uweTab.last('call')).call.ringing).toContain(uwe.user.id);
     expect(
-      (await send('DELETE', `/sender/channels/${team.id}/members/me`, undefined, uwe.cookie))
-        .status,
+      (await send('DELETE', `/chat/channels/${team.id}/members/me`, undefined, uwe.cookie)).status,
     ).toBeLessThan(300);
     ctx.clock.advance(6_000);
     const bring = async (agentId: string, peerId: string, cookie: string) =>
@@ -1231,18 +1225,13 @@ describe('Calls – in a conversation, heard on every page', () => {
     const trio = (await (
       await send(
         'POST',
-        `/workspaces/${ctx.workspaceId}/sender/groups`,
+        `/workspaces/${ctx.workspaceId}/chat/groups`,
         { name: 'Drei', userIds: [tom.user.id] },
         vera.cookie,
       )
-    ).json()) as SenderChannel;
+    ).json()) as ChatChannel;
     const trioCall = (await (
-      await send(
-        'POST',
-        `/sender/channels/${trio.id}/call`,
-        { peerId: 'vera-tab-0001' },
-        vera.cookie,
-      )
+      await send('POST', `/chat/channels/${trio.id}/call`, { peerId: 'vera-tab-0001' }, vera.cookie)
     ).json()) as CallJoined;
     const trioAgent = await send(
       'POST',
@@ -1269,7 +1258,7 @@ describe('Calls – in a conversation, heard on every page', () => {
       expect(found).toBeTruthy();
       return found!;
     });
-    await send('POST', `/sender/channels/${trio.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
+    await send('POST', `/chat/channels/${trio.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
     await send(
       'POST',
       `/calls/${trioCall.call.id}/leave`,
@@ -1304,20 +1293,15 @@ describe('Calls – in a conversation, heard on every page', () => {
     const pair = (await (
       await send(
         'POST',
-        `/workspaces/${ctx.workspaceId}/sender/groups`,
+        `/workspaces/${ctx.workspaceId}/chat/groups`,
         { name: 'Zwei', userIds: [tom.user.id] },
         vera.cookie,
       )
-    ).json()) as SenderChannel;
+    ).json()) as ChatChannel;
     const paired = (await (
-      await send(
-        'POST',
-        `/sender/channels/${pair.id}/call`,
-        { peerId: 'vera-tab-0001' },
-        vera.cookie,
-      )
+      await send('POST', `/chat/channels/${pair.id}/call`, { peerId: 'vera-tab-0001' }, vera.cookie)
     ).json()) as CallJoined;
-    await send('POST', `/sender/channels/${pair.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
+    await send('POST', `/chat/channels/${pair.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
     const sayIn = (peerId: string, text: string, cookie: string, here?: string) =>
       send('POST', `/calls/${paired.call.id}/transcript`, { peerId, text, here }, cookie);
     const pairState = () =>
@@ -1379,8 +1363,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     // page coming back asks anew who sees it: he hears nothing of the call (not what was asked
     // in it).
     expect(
-      (await send('DELETE', `/sender/channels/${pair.id}/members/me`, undefined, tom.cookie))
-        .status,
+      (await send('DELETE', `/chat/channels/${pair.id}/members/me`, undefined, tom.cookie)).status,
     ).toBeLessThan(300);
     await vi.waitFor(async () =>
       expect((await pairState()).peers.map((peer) => peer.peerId)).toEqual(['vera-tab-0001']),
@@ -1426,17 +1409,17 @@ describe('Calls – in a conversation, heard on every page', () => {
     stopVeraLive();
     // In the group it stands as one message that opens the call – no news to who was in it.
     const teamPage = (await (
-      await send('GET', `/sender/channels/${team.id}/messages`, undefined, tom.cookie)
-    ).json()) as SenderMessagePage;
+      await send('GET', `/chat/channels/${team.id}/messages`, undefined, tom.cookie)
+    ).json()) as ChatMessagePage;
     const entry = teamPage.messages.find((each) => each.call?.id === group.call.id);
     expect(entry).toMatchObject({
       author: { id: vera.user.id },
       text: expect.stringMatching(/^Anruf/),
     });
-    await send('POST', `/sender/channels/${team.id}/read`, { seq: entry!.seq - 1 }, tom.cookie);
+    await send('POST', `/chat/channels/${team.id}/read`, { seq: entry!.seq - 1 }, tom.cookie);
     const tomHome = (await (
-      await send('GET', `/workspaces/${ctx.workspaceId}/sender`, undefined, tom.cookie)
-    ).json()) as SenderHome;
+      await send('GET', `/workspaces/${ctx.workspaceId}/chat`, undefined, tom.cookie)
+    ).json()) as ChatHome;
     expect([...tomHome.groups, ...tomHome.direct].find((each) => each.id === team.id)?.unread).toBe(
       0,
     );
@@ -1444,8 +1427,8 @@ describe('Calls – in a conversation, heard on every page', () => {
     const veraUnread = async () =>
       (
         (await (
-          await send('GET', `/workspaces/${ctx.workspaceId}/sender`, undefined, vera.cookie)
-        ).json()) as SenderHome
+          await send('GET', `/workspaces/${ctx.workspaceId}/chat`, undefined, vera.cookie)
+        ).json()) as ChatHome
       ).agents.find((each) => each.id === veras)?.unread;
     // The AI panel's „Anrufen“: one's own agent, named as the workspace names its AI – the same
     // one each time, each person their own; it is called as any agent.
@@ -1537,9 +1520,9 @@ describe('Calls – in a conversation, heard on every page', () => {
       'Gelöschtes Konto',
     );
     const [named] = await ctx.deps.db
-      .select({ text: senderMessages.text })
-      .from(senderMessages)
-      .where(eq(senderMessages.callId, group.call.id));
+      .select({ text: chatMessages.text })
+      .from(chatMessages)
+      .where(eq(chatMessages.callId, group.call.id));
     expect(named?.text).not.toContain('Vera');
     // Someone rung into one's call with an agent comes in as its guest, by the call (there is no
     // conversation to join by) – as into any call; nobody else does.
@@ -1608,17 +1591,17 @@ describe('Calls – in a conversation, heard on every page', () => {
     const lkPair = (await (
       await send(
         'POST',
-        `/workspaces/${ctx.workspaceId}/sender/direct`,
+        `/workspaces/${ctx.workspaceId}/chat/direct`,
         { userId: bo.user.id },
         ada.cookie,
       )
-    ).json()) as SenderChannel;
+    ).json()) as ChatChannel;
     await tab('ada-tab-0001', ada.cookie);
     await tab('bo-tab-0001', bo.cookie);
     const adaIn = (await (
       await send(
         'POST',
-        `/sender/channels/${lkPair.id}/call`,
+        `/chat/channels/${lkPair.id}/call`,
         { peerId: 'ada-tab-0001', video: true },
         ada.cookie,
       )
@@ -1646,7 +1629,7 @@ describe('Calls – in a conversation, heard on every page', () => {
       new TokenVerifier(lkKey, 'y'.repeat(40)).verify(adaIn.sfu!.token),
     ).rejects.toThrow();
     const boIn = (await (
-      await send('POST', `/sender/channels/${lkPair.id}/call`, { peerId: 'bo-tab-0001' }, bo.cookie)
+      await send('POST', `/chat/channels/${lkPair.id}/call`, { peerId: 'bo-tab-0001' }, bo.cookie)
     ).json()) as CallJoined;
     // Nobody to connect to: the server forwards.
     expect(boIn.connectTo).toEqual([]);
@@ -1698,7 +1681,7 @@ describe('Calls – in a conversation, heard on every page', () => {
     const meshIn = (await (
       await send(
         'POST',
-        `/sender/channels/${lkPair.id}/call`,
+        `/chat/channels/${lkPair.id}/call`,
         { peerId: 'ada-tab-0001', video: false },
         ada.cookie,
       )

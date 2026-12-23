@@ -8,9 +8,9 @@ import { storeUpload } from './cloud/files';
  * Files sent to an agent or to Cloud's AI lie in Cloud too, so none is lost in a chat (the user,
  * 2026-11-23: „datein nicht in chats verloren gehen sollen sonder immer auch irgendwo in der
  * cloud liegen“): an area's agent puts them into the area's „Chat-Dateien“, as the area's chat
- * does (`sender-files.ts`); one's own agent and Cloud's AI into one's own „Chat-Dateien“ – and
+ * does (`sent-files.ts`); one's own agent and Cloud's AI into one's own „Chat-Dateien“ – and
  * there too where the area takes none from this person. A conversation's files go their own
- * way (`sender-files.ts`); Slider's, Writer's and Reader's chats keep theirs on the message.
+ * way (`sent-files.ts`); Slider's, Writer's and Reader's chats keep theirs on the message.
  */
 
 /** A sent file's bytes as an upload into Cloud; `null` once gone. */

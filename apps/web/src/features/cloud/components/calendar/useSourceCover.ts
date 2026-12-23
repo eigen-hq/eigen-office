@@ -1,5 +1,5 @@
 import { useCoverActions } from '@/components/cover-actions';
-import { DEFAULT_COVER } from '@/features/sender';
+import { DEFAULT_COVER } from '@/features/chat';
 import { useMailboxCovers } from '@/lib/api';
 import { CALENDAR_COVERS, PAGE_COVERS } from '@/lib/page-covers';
 import { useCloud } from '../../hooks/useCloud';

@@ -98,7 +98,7 @@ import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
 import { pushPlaces } from './mail-snooze';
 import { markedSignature } from '@eigen/mail-parts';
-import { postFromMail, senderLive } from './sender';
+import { postFromMail, chatLive } from './chat';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import {
   fetchMailImage,
@@ -110,7 +110,7 @@ import {
 } from './mail-html';
 
 /*
- * Mail in Sender: a person's mailboxes in a workspace, read every minute. A colleague's mail –
+ * Mail: a person's mailboxes in a workspace, read every minute. A colleague's mail –
  * from an address of someone in the workspace, vouched for by its domain – goes into their direct
  * conversation; every other mail into a mail conversation of its own, beside the chats.
  */
@@ -524,8 +524,8 @@ export async function checkMailAccount(deps: AppDeps, userId: string, accountId:
 
 /** One's calendars changed in a workspace: its views fetch them anew. */
 function tellCalendars(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
-  if (senderLive.open(row.workspaceId))
-    senderLive.publish(row.workspaceId, new Set([row.userId]), { type: 'calendar' });
+  if (chatLive.open(row.workspaceId))
+    chatLive.publish(row.workspaceId, new Set([row.userId]), { type: 'calendar' });
 }
 
 /** Neither mail nor calendars left: the account goes – its token, its calendars, its mails. */
@@ -1395,8 +1395,8 @@ export async function syncAllMail(deps: AppDeps): Promise<void> {
 
 /** Whoever has the mailbox sees the change at once (their mail list is fetched anew). */
 export function tell(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>, threadId: string | null) {
-  if (!senderLive.open(row.workspaceId)) return;
-  senderLive.publish(row.workspaceId, new Set([row.userId]), { type: 'mail', threadId });
+  if (!chatLive.open(row.workspaceId)) return;
+  chatLive.publish(row.workspaceId, new Set([row.userId]), { type: 'mail', threadId });
 }
 
 function people(value: AddressObject | AddressObject[] | undefined): MailPerson[] {
@@ -1831,7 +1831,7 @@ export async function ingestMail(
       });
       const [added] = await deps.db
         .insert(mailMessages)
-        .values({ ...row, threadId: null, senderMessageId: message.id })
+        .values({ ...row, threadId: null, chatMessageId: message.id })
         .onConflictDoNothing()
         .returning({ id: mailMessages.id });
       if (!added) await unkeep();

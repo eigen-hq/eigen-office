@@ -1,7 +1,7 @@
 import { useState, type Ref } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold } from '@slider/shared';
-import { Unread } from '@/features/sender';
+import { Unread } from '@/features/chat';
 import { GridList } from '@/components/ui/grid-list';
 import { MovingGridListItem, useCameIn } from '@/components/motion';
 import { pageRowClass, pageRowsClass } from '@/lib/page-row';

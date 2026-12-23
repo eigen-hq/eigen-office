@@ -20,7 +20,7 @@ export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent
 
 /**
  * „Agent löschen?“ – asked the same on its page, in a list and on its chat in a side bar (Cloud's
- * and Sender's, hence no `useCloud` here).
+ * and the chats', hence no `useCloud` here).
  */
 export function DeleteAgentDialog({
   agent,

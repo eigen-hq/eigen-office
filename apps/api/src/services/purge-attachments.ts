@@ -5,8 +5,8 @@ import {
   calendarEvents,
   documentComments,
   pdfComments,
-  senderMessages,
-  senderScheduled,
+  chatMessages,
+  chatScheduled,
   todos,
 } from '../db/schema';
 
@@ -61,9 +61,9 @@ export async function unsentPlanFiles(
   const out = new Set<string>();
   for (let from = 0; from < ids.length; from += CHUNK)
     for (const row of await db
-      .select({ id: senderMessages.id })
-      .from(senderMessages)
-      .where(inArray(senderMessages.id, ids.slice(from, from + CHUNK))))
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(inArray(chatMessages.id, ids.slice(from, from + CHUNK))))
       out.add(row.id);
   return planned.filter((row) => !out.has(row.id)).flatMap((row) => row.attachments ?? []);
 }
@@ -94,16 +94,16 @@ export async function attachmentsOf(
   };
   await gather(of.channelIds, (ids) =>
     db
-      .select({ attachments: senderMessages.attachments })
-      .from(senderMessages)
-      .where(inArray(senderMessages.channelId, ids)),
+      .select({ attachments: chatMessages.attachments })
+      .from(chatMessages)
+      .where(inArray(chatMessages.channelId, ids)),
   );
   // What was planned there („Später senden“) and holds its files while it waits.
   await gather(of.channelIds, (ids) =>
     db
-      .select({ attachments: senderScheduled.attachments })
-      .from(senderScheduled)
-      .where(inArray(senderScheduled.channelId, ids)),
+      .select({ attachments: chatScheduled.attachments })
+      .from(chatScheduled)
+      .where(inArray(chatScheduled.channelId, ids)),
   );
   await gather(of.todoIds, (ids) =>
     db.select({ attachments: todos.attachments }).from(todos).where(inArray(todos.id, ids)),

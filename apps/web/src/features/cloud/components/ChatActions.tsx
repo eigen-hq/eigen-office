@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import type { MailThreadSummary, SenderAgent, SenderChannel } from '@slider/shared';
+import type { MailThreadSummary, ChatAgent, ChatChannel } from '@slider/shared';
 import {
   GroupMark,
   isMailChat,
@@ -9,9 +9,9 @@ import {
   pinKindOf,
   useMuteAction,
   usePinAction,
-  useSenderOrNull,
+  useChatOrNull,
   useUnreadAction,
-} from '@/features/sender';
+} from '@/features/chat';
 import type { MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
@@ -20,10 +20,10 @@ import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 
 /** A chat outside the areas: a person, a group, a mail a colleague is on – agents have their own. */
-export type Chat = SenderChannel | MailThreadSummary;
+export type Chat = ChatChannel | MailThreadSummary;
 
 /** Those among all one writes with. */
-export const withoutAgents = (chats: readonly (Chat | SenderAgent)[]) =>
+export const withoutAgents = (chats: readonly (Chat | ChatAgent)[]) =>
   chats.filter((chat): chat is Chat => isMailChat(chat) || !('title' in chat));
 
 /** Its name, as the side bar and „Team“ show it. */
@@ -48,7 +48,7 @@ export function ChatLines({
   open,
   children,
 }: {
-  chat: SenderChannel;
+  chat: ChatChannel;
   open?: boolean;
   /** At the first row's end: its count, when it was written in, its menu. */
   children?: ReactNode;
@@ -102,9 +102,9 @@ export function ChatLines({
 
 /** Where a chat opens – the same from the side bar and from „Team“. */
 export function useChatPath() {
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   return (chat: Chat) =>
-    !sender ? '' : isMailChat(chat) ? sender.mailThreadPath(chat.id) : sender.pathOf(chat);
+    !chatUi ? '' : isMailChat(chat) ? chatUi.mailThreadPath(chat.id) : chatUi.pathOf(chat);
 }
 
 /** Its sign in the side bar: the person's face, else a group's icon. */

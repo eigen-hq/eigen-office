@@ -1,7 +1,7 @@
 import type { WorkspaceEmoji } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api-client';
-import { dropReactions } from './sender';
+import { dropReactions } from './chat';
 
 const workspaceEmojiKeys = {
   list: (workspaceId: string) => ['workspaces', workspaceId, 'emoji'] as const,

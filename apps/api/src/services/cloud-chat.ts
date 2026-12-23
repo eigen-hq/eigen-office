@@ -265,7 +265,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
 ];
 
 /**
- * Beyond the files: what the person reaches elsewhere – their mail, to-dos, Sender,
+ * Beyond the files: what the person reaches elsewhere – their mail, to-dos, the chats,
  * agents, documents, sharing, what was deleted – out of the apps' catalogue (`APP_TOOLS` in
  * `mcp-cloud.ts`), held to this workspace. One behaviour everywhere: what an app or an agent can
  * do for the person, the panel can too. Not here: what it already has under its own names, the

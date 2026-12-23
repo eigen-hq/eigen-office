@@ -19,7 +19,7 @@ import {
   useMailboxCoverActions,
   useOwnMailboxCover,
   useMailView,
-} from '@/features/sender';
+} from '@/features/chat';
 import { SegmentedControl } from '@/components/segmented-control';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';

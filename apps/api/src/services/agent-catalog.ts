@@ -8,7 +8,7 @@
 
 /** The app a tool belongs to – its tools load together, and its mark shows while it works. */
 type ToolApp =
-  'cloud' | 'sender' | 'todo' | 'calendar' | 'mail' | 'connections' | 'settings' | 'agent';
+  'cloud' | 'chat' | 'todo' | 'calendar' | 'mail' | 'connections' | 'settings' | 'agent';
 
 interface ToolCard {
   app: ToolApp;
@@ -70,21 +70,21 @@ export const TOOL_CARDS: Readonly<Record<string, ToolCard>> = {
   // Pages: a change is a version of its own – on the desk, taken back from there.
   read_document: { app: 'cloud', ...reads },
   edit_document: { app: 'cloud' },
-  // Sender: conversations.
-  list_conversations: { app: 'sender', ...reads },
-  read_conversation: { app: 'sender', ...reads },
-  post_message: { app: 'sender' },
-  edit_message: { app: 'sender' },
-  delete_message: { app: 'sender', ok: 'Löschen' },
-  react_message: { app: 'sender', inTheirName: true },
-  mark_read: { app: 'sender', inTheirName: true },
-  open_direct: { app: 'sender' },
-  create_group: { app: 'sender' },
+  // The chats: conversations.
+  list_conversations: { app: 'chat', ...reads },
+  read_conversation: { app: 'chat', ...reads },
+  post_message: { app: 'chat' },
+  edit_message: { app: 'chat' },
+  delete_message: { app: 'chat', ok: 'Löschen' },
+  react_message: { app: 'chat', inTheirName: true },
+  mark_read: { app: 'chat', inTheirName: true },
+  open_direct: { app: 'chat' },
+  create_group: { app: 'chat' },
   // Others then see what was the person's: a group's whole history (so a file shared, a copy in
   // an area – `share_file`, `copy_files`).
-  add_to_group: { app: 'sender', ok: 'Hinzufügen' },
-  remove_from_group: { app: 'sender', ok: 'Entfernen' },
-  leave_group: { app: 'sender', ok: 'Verlassen' },
+  add_to_group: { app: 'chat', ok: 'Hinzufügen' },
+  remove_from_group: { app: 'chat', ok: 'Entfernen' },
+  leave_group: { app: 'chat', ok: 'Verlassen' },
   // To-dos.
   list_todos: { app: 'todo', ...reads },
   read_todo: { app: 'todo', ...reads },

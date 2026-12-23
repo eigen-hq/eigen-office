@@ -10,8 +10,8 @@ const FILES = [
 const PICKED = FILES[1];
 
 /**
- * Login hero: what Cloud and Sender do in one picture – a list of files with one picked, sent
- * along in a message (Sender) as its attachment, and the answer coming back, on a faint white
+ * Login hero: what the app does in one picture – a list of files with one picked, sent
+ * along in a message as its attachment, and the answer coming back, on a faint white
  * glow. Decorative only.
  */
 export function LoginHero({ className }: { className?: string }) {
@@ -90,7 +90,7 @@ export function LoginHero({ className }: { className?: string }) {
         />
       </g>
 
-      {/* Sender: a message – who, two lines of text, the file attached. */}
+      {/* A message – who, two lines of text, the file attached. */}
       <g>
         <rect
           x="206"

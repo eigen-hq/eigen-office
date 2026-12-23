@@ -9,12 +9,12 @@ import {
   cloudConnections,
   cloudShares,
   mailAccounts,
-  senderChannelAgents,
-  senderChannels,
-  senderDrafts,
-  senderMembers,
-  senderPins,
-  senderScheduled,
+  chatChannelAgents,
+  chatChannels,
+  chatDrafts,
+  chatMembers,
+  chatPins,
+  chatScheduled,
   todoMilestones,
   todoProjects,
   todos,
@@ -87,7 +87,7 @@ export async function listMembers(
 }
 
 /**
- * The workspace's people as the caller may see them (Sender's „Kontakte“, a direct chat's column):
+ * The workspace's people as the caller may see them (the chats' „Kontakte“, a direct chat's column):
  * since when each is in it, their areas the caller sees (not the root; in the side bar's order,
  * with what they do there) and how to reach them. Colleagues (member and up, and oneself) see mail,
  * phone and birthday; guests a masked address and neither – as `listMembers` masks. `personId`:
@@ -375,33 +375,33 @@ export async function removeMember(
         and(eq(cloudConnections.workspaceId, workspaceId), eq(cloudConnections.userId, targetId)),
       )
       .returning();
-    // Sender: out of their groups and direct conversations here – back later, they don't read
+    // The chats: out of their groups and direct conversations here – back later, they don't read
     // what was written while they were gone. A direct one stays with the other person, its pair
     // freed for a new one; one left without people goes, as when the last one leaves a group.
     const left = await tx
-      .delete(senderMembers)
+      .delete(chatMembers)
       .where(
         and(
-          eq(senderMembers.userId, targetId),
+          eq(chatMembers.userId, targetId),
           inArray(
-            senderMembers.channelId,
+            chatMembers.channelId,
             tx
-              .select({ id: senderChannels.id })
-              .from(senderChannels)
+              .select({ id: chatChannels.id })
+              .from(chatChannels)
               .where(
                 and(
-                  eq(senderChannels.workspaceId, workspaceId),
-                  inArray(senderChannels.kind, ['group', 'direct']),
+                  eq(chatChannels.workspaceId, workspaceId),
+                  inArray(chatChannels.kind, ['group', 'direct']),
                 ),
               ),
           ),
         ),
       )
-      .returning({ channelId: senderMembers.channelId });
+      .returning({ channelId: chatMembers.channelId });
     // Their own private agents go out of the conversations with them (`leaveGroup`).
-    await tx.delete(senderChannelAgents).where(
+    await tx.delete(chatChannelAgents).where(
       inArray(
-        senderChannelAgents.agentId,
+        chatChannelAgents.agentId,
         tx
           .select({ id: cloudAgents.id })
           .from(cloudAgents)
@@ -442,31 +442,29 @@ export async function removeMember(
     // What they wrote here and did not send, and what they pinned here, goes too – kept for a
     // workspace they no longer read, nobody could see or delete it (mail pins go with the mail).
     await tx
-      .delete(senderDrafts)
-      .where(and(eq(senderDrafts.workspaceId, workspaceId), eq(senderDrafts.userId, targetId)));
+      .delete(chatDrafts)
+      .where(and(eq(chatDrafts.workspaceId, workspaceId), eq(chatDrafts.userId, targetId)));
     // What they planned here („Später senden“) goes unsent, with its files.
     const planned = await tx
-      .delete(senderScheduled)
-      .where(
-        and(eq(senderScheduled.workspaceId, workspaceId), eq(senderScheduled.userId, targetId)),
-      )
-      .returning({ id: senderScheduled.id, attachments: senderScheduled.attachments });
+      .delete(chatScheduled)
+      .where(and(eq(chatScheduled.workspaceId, workspaceId), eq(chatScheduled.userId, targetId)))
+      .returning({ id: chatScheduled.id, attachments: chatScheduled.attachments });
     files.push(...(await unsentPlanFiles(tx, planned)));
     await tx
-      .delete(senderPins)
+      .delete(chatPins)
       .where(
         and(
-          eq(senderPins.userId, targetId),
+          eq(chatPins.userId, targetId),
           or(
             inArray(
-              senderPins.channelId,
+              chatPins.channelId,
               tx
-                .select({ id: senderChannels.id })
-                .from(senderChannels)
-                .where(eq(senderChannels.workspaceId, workspaceId)),
+                .select({ id: chatChannels.id })
+                .from(chatChannels)
+                .where(eq(chatChannels.workspaceId, workspaceId)),
             ),
             inArray(
-              senderPins.agentId,
+              chatPins.agentId,
               tx
                 .select({ id: cloudAgents.id })
                 .from(cloudAgents)
@@ -479,20 +477,20 @@ export async function removeMember(
     const releasedAgents: string[] = [];
     if (conversations.length > 0) {
       await tx
-        .update(senderChannels)
+        .update(chatChannels)
         .set({ directKey: null })
-        .where(and(inArray(senderChannels.id, conversations), eq(senderChannels.kind, 'direct')));
+        .where(and(inArray(chatChannels.id, conversations), eq(chatChannels.kind, 'direct')));
       const empty = await tx
-        .select({ id: senderChannels.id, agentId: senderChannels.agentId })
-        .from(senderChannels)
+        .select({ id: chatChannels.id, agentId: chatChannels.agentId })
+        .from(chatChannels)
         .where(
           and(
-            inArray(senderChannels.id, conversations),
+            inArray(chatChannels.id, conversations),
             notExists(
               tx
-                .select({ one: senderMembers.userId })
-                .from(senderMembers)
-                .where(eq(senderMembers.channelId, senderChannels.id)),
+                .select({ one: chatMembers.userId })
+                .from(chatMembers)
+                .where(eq(chatMembers.channelId, chatChannels.id)),
             ),
           ),
         );
@@ -500,7 +498,7 @@ export async function removeMember(
         const ids = empty.map((each) => each.id);
         releasedAgents.push(...empty.flatMap((each) => each.agentId ?? []));
         files.push(...(await attachmentsOf(tx, { channelIds: ids })));
-        await tx.delete(senderChannels).where(inArray(senderChannels.id, ids));
+        await tx.delete(chatChannels).where(inArray(chatChannels.id, ids));
       }
     }
     // Their uploads go to the longest-standing admin left.

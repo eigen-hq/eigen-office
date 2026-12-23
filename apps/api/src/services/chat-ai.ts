@@ -4,10 +4,10 @@ import {
   AI_NAME,
   isCloudReference,
   type CloudChatEvent,
-  type SenderMessage,
+  type ChatMessage,
   type Viewer,
 } from '@slider/shared';
-import { cloudNodes, senderChannels, workspaces } from '../db/schema';
+import { cloudNodes, chatChannels, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { todayForPrompt } from './ai-prompt-parts';
@@ -15,7 +15,7 @@ import { withFileNames } from './attachments';
 import { cloudContext, loadNode, searchNodes } from './cloud';
 import { runTool, TOOLS } from './cloud-chat';
 import { workspaceAiConnection } from './integration-keys';
-import { announceThinking, audienceOf, listMessages, postAsAi, seenChannel } from './sender';
+import { announceThinking, audienceOf, listMessages, postAsAi, seenChannel } from './chat';
 import { answerToolChat, ToolChatError } from './tool-chat';
 
 /**
@@ -92,10 +92,10 @@ export async function askChatAi(
   deps: AppDeps,
   viewer: Viewer,
   channelId: string,
-  message: SenderMessage,
+  message: ChatMessage,
 ): Promise<void> {
   const userId = viewer.author.id;
-  const [row] = await deps.db.select().from(senderChannels).where(eq(senderChannels.id, channelId));
+  const [row] = await deps.db.select().from(chatChannels).where(eq(chatChannels.id, channelId));
   if (!row) return;
   const controller = new AbortController();
   running.set(controller, userId);
@@ -263,7 +263,7 @@ export async function askChatAi(
 }
 
 /** Who wrote a message, as the AI is told it. */
-function speaker(message: SenderMessage) {
+function speaker(message: ChatMessage) {
   if (message.ai) return `${AI_NAME} (du)`;
   if (message.agent) return `${message.agent.title} (Agent)`;
   return message.author?.name ?? 'jemand, der nicht mehr da ist';

@@ -9,7 +9,7 @@ import { MAX_CALL_HERE } from '@slider/shared';
  * call's notes.
  *
  * The call lives in one window, the person may work in another (a desktop app: Cloud's window
- * while the call goes on in Sender's): the window last focused tells its lines to the others, and a
+ * while the call goes on in the chats'): the window last focused tells its lines to the others, and a
  * window without the focus tells those.
  */
 const parts = new Map<string, string>();
@@ -28,7 +28,7 @@ let focused = false;
 let focusedAt = 0;
 let elsewhere: Elsewhere | null = null;
 
-/** This window's own lines, the parts by key (`cloud`, `sender`). */
+/** This window's own lines, the parts by key (`cloud`, `chat`). */
 const own = () =>
   [...parts.keys()]
     .sort()

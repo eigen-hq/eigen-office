@@ -30,7 +30,7 @@ import { ensurePersonalWorkspace } from './services/workspaces';
 import { openBlobStores } from './storage/stores';
 import type { AppDeps } from './deps';
 import { sendDueMail, syncAllMail } from './services/mail';
-import { sendDueScheduled } from './services/sender-scheduled';
+import { sendDueScheduled } from './services/chat-scheduled';
 import { wakeSnoozedMail } from './services/mail-snooze';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
 import { RetentionSweeper } from './services/retention';
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   const { db } = database;
   // Content is encrypted at rest (BER-149); a key other than the data's stops the start here.
   const dataKey = await setUpDataKey(env, boot.dataDir, boot.env === 'production', db, log);
-  // Agent chats from before they were Sender conversations (migration 0185): moved once.
+  // Agent chats from before they were chat conversations (migration 0185): moved once.
   await moveAgentChats(db, log);
   const config = loadConfig(env);
   // The data folder, or with S3_* set a bucket – on eigen-platform the cell's (`needs.bucket`).

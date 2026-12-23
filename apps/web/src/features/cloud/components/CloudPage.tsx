@@ -259,7 +259,7 @@ function deletePicked(
 
 /**
  * The bar of what is picked and the menu of a right click on it – the same over files and over
- * what a list picks, in Cloud and in Sender. Each action lets go of the picks once done: what it
+ * what a list picks. Each action lets go of the picks once done: what it
  * was about is done – but a delete only asks: the picks stay on „Abbrechen“ and leave the list
  * with what goes.
  */

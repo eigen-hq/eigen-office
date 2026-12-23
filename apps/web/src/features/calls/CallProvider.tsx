@@ -41,9 +41,9 @@ import { showToast } from '@/lib/toast';
 interface CallsUi {
   snap: CallsSnapshot;
   client: CallClient;
-  /** Opens a call's conversation (Sender, or Cloud while one is there). */
+  /** Opens a call's conversation (in Cloud). */
   open: (call: CallState) => void;
-  /** Opens an agent (one sent off from the call) – in Cloud while one is there, else in Sender. */
+  /** Opens an agent (one sent off from the call) – in Cloud. */
   /** An agent – at one of its orders (`orderId`), else at its chat. */
   openAgent: (workspaceId: string, agentId: string, orderId?: string | null) => void;
   /** Large: over the page's content. */
@@ -83,7 +83,7 @@ const isPopup = () => typeof window !== 'undefined' && !!window.opener;
 
 /**
  * Calls everywhere: around the whole app (all routes, every app of the family), so a call rings
- * on whatever page is open and goes on while one moves through Cloud or Sender.
+ * on whatever page is open and goes on while one moves through Cloud.
  * It reads who is signed in from the `/me` already asked for by the page – it asks for nothing
  * itself, so pages without a login stay without a stream.
  */

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BarHandle } from '@/shell/BarHandle';
 
-/** The cards' width beside an agent's chat as one pulls it – one for Cloud and Sender, kept in this browser. */
+/** The cards' width beside an agent's chat as one pulls it, kept in this browser. */
 const KEY = 'slider.agent.asideWidth';
 const MIN = 300;
 /** What the chat keeps at least when the cards are pulled wide (its gap included). */

@@ -183,7 +183,7 @@ describe('MCP behind the platform', () => {
       },
     });
 
-    // The tools: Cloud's and Sender's – none for presentations, Writer or diagrams any more.
+    // The tools: Cloud's – none for presentations, Writer or diagrams any more.
     const { body: listed } = await rpc(token, 'tools/list');
     const names = (listed?.result.tools ?? []).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining(['list_workspaces', 'list_folder', 'write_file']));

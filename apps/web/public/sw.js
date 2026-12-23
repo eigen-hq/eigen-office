@@ -186,8 +186,8 @@ async function checkOwner(me) {
 }
 
 /*
- * Web Push (`services/web-push.ts`): Sender tells while no tab of it is open – as the page's own
- * notification (`features/sender/lib/notify.ts`): one per conversation, a click opens it. The
+ * Web Push (`services/web-push.ts`): the app tells while no tab of it is open – as the page's own
+ * notification (`features/chat/lib/notify.ts`): one per conversation, a click opens it. The
  * server pushes only to who has no tab of the workspace open.
  */
 self.addEventListener('push', (event) => {

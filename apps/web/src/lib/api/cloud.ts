@@ -327,11 +327,11 @@ export function useCreateCloudArea(workspaceId: string) {
   return useMutation({
     mutationFn: (input: CloudAreaCreate) =>
       api.post<CloudArea>(`${base(workspaceId)}/areas`, input),
-    // Its chat with it: in Sender the new area opens there, and without one its page leads away.
+    // Its chat with it: without one its page leads away.
     onSuccess: () =>
       Promise.all([
         refresh(),
-        queryClient.invalidateQueries({ queryKey: ['sender', workspaceId, 'home'] }),
+        queryClient.invalidateQueries({ queryKey: ['chat', workspaceId, 'home'] }),
       ]),
   });
 }

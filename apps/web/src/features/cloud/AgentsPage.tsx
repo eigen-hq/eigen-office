@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useOutlet, useSearchParams } from 'react-router';
 import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
-import { ListSplit, SPLIT_QUERY } from '@/features/sender';
+import { ListSplit, SPLIT_QUERY } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { cn } from '@/lib/utils';

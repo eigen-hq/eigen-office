@@ -14,7 +14,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { SelectedMark } from '@/components/selection-marks';
 import { UserAvatar } from '@/components/user-avatar';
-import { dateTimeOf } from '@/features/sender';
+import { dateTimeOf } from '@/features/chat';
 import { formatRelativeTime } from '@/lib/format';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 import {

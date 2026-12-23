@@ -40,7 +40,7 @@ export * from './cover-banners';
 export * from './writer';
 export * from './writer-ai';
 export * from './reader';
-export * from './sender';
+export * from './chat';
 export * from './calls';
 export * from './companion';
 export * from './kept';

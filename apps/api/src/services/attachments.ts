@@ -15,8 +15,8 @@ import type { Executor } from '../db/client';
 import {
   attachments,
   cloudNodes,
-  senderChannels,
-  senderMessages,
+  chatChannels,
+  chatMessages,
   type CloudNodeRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -329,14 +329,14 @@ export async function dropUnkeptCopies(
 ): Promise<void> {
   if (copies.every(isCloudReference)) return;
   const kept = await deps.db
-    .select({ attachments: senderMessages.attachments })
-    .from(senderMessages)
-    .innerJoin(senderChannels, eq(senderChannels.id, senderMessages.channelId))
+    .select({ attachments: chatMessages.attachments })
+    .from(chatMessages)
+    .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
     .where(
       and(
-        eq(senderChannels.kind, 'agent'),
-        eq(senderChannels.agentId, agentId),
-        gte(senderMessages.createdAt, since),
+        eq(chatChannels.kind, 'agent'),
+        eq(chatChannels.agentId, agentId),
+        gte(chatMessages.createdAt, since),
       ),
     );
   const held = new Set(kept.flatMap((row) => (row.attachments ?? []).map((one) => one.id)));

@@ -971,7 +971,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     } as unknown as MailServers;
     await redirectLogin('oidc', idp);
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
-    // Sender's hint that an admin makes it: only what a token tells – an opaque one tells nothing,
+    // The chats' hint that an admin makes it: only what a token tells – an opaque one tells nothing,
     // one without the scope that there is none.
     expect(await hasCellMailbox(ctx.deps, annaId)).toBeNull();
     expect(

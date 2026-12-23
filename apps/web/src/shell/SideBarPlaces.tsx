@@ -45,7 +45,7 @@ interface SideBarPlace {
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
   shown?: boolean;
-  /** Here at all (one's own files, Sender beside Cloud …); `false`: neither shown nor offered. */
+  /** Here at all (one's own files …); `false`: neither shown nor offered. */
   available?: boolean;
 }
 
@@ -75,7 +75,7 @@ const NOTHING_KEPT: KeptSideBarPlaces = [];
 const CONTROLS_WIDTH = 68;
 
 /**
- * The places at the top of Sender's and Cloud's side bar, as one wants them (the user,
+ * The places at the top of Cloud's side bar, as one wants them (the user,
  * 2026-11-30): a right click anywhere on the bar (the user, 2026-12-22; `CloudSidebar` holds the
  * menu) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
  * them (dragged, or ↑ ↓ on the handle), gliding in from the right; those off unfold among them.

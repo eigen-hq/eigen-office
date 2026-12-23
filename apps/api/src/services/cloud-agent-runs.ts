@@ -28,7 +28,7 @@ export interface Waiting {
    */
   confined?: string;
   /**
-   * The conversation it was tagged in (`@Agent`, `callAgent` in `sender.ts`): its run starts
+   * The conversation it was tagged in (`@Agent`, `callAgent` in `chat.ts`): its run starts
    * without the chat's talk before – what was said there goes along in the message, and nothing
    * said elsewhere reaches that conversation.
    */

@@ -46,7 +46,7 @@ import {
   useMilestones,
   useProjects,
   useNewTodoAgent,
-  useOpenSenderDirect,
+  useOpenChatDirect,
   useSendTodoAgent,
   useTodos,
   useUpdateTodo,
@@ -62,7 +62,7 @@ import {
   routes,
 } from '@/lib/routes';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
-import { useSenderOrNull } from '@/features/sender';
+import { useChatOrNull } from '@/features/chat';
 import { RichText } from '../chat/rich-text';
 import { canCreateDecks } from '@/features/workspaces';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
@@ -1602,8 +1602,8 @@ function TodoJumps({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const sender = useSenderOrNull();
-  const openDirect = useOpenSenderDirect(ui.workspace.id);
+  const chatUi = useChatOrNull();
+  const openDirect = useOpenChatDirect(ui.workspace.id);
   const go = (path: string) =>
     void navigate({
       pathname: path,
@@ -1615,14 +1615,14 @@ function TodoJumps({ todo }: { todo: Todo }) {
   ];
   const agent = todo.assigneeAgent;
   const agentPath = agent ? routes.cloudAgent(ui.workspace.id, agent.id) : null;
-  const person = sender && todo.assignee && todo.assignee.id !== ui.userId ? todo.assignee : null;
-  const direct = person && sender?.home?.direct.find((each) => each.person?.id === person.id);
-  const directPath = direct && sender ? sender.pathOf(direct) : null;
+  const person = chatUi && todo.assignee && todo.assignee.id !== ui.userId ? todo.assignee : null;
+  const direct = person && chatUi?.home?.direct.find((each) => each.person?.id === person.id);
+  const directPath = direct && chatUi ? chatUi.pathOf(direct) : null;
   const chatWithPerson = () => {
-    if (!person || !sender || openDirect.isPending) return;
+    if (!person || !chatUi || openDirect.isPending) return;
     if (directPath) return go(directPath);
     openDirect.mutate(person.id, {
-      onSuccess: (channel) => go(sender.pathOf(channel)),
+      onSuccess: (channel) => go(chatUi.pathOf(channel)),
       onError: (error) => ui.notify(error.message, 'danger'),
     });
   };

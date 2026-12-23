@@ -1,5 +1,5 @@
 /*
- * The formatting a Sender message is written in – kept as its text (agents, search, drafts and
+ * The formatting a chat message is written in – kept as its text (agents, search, drafts and
  * quotes read that), shown by `MessageText`, typed as it shows in `RichField`. Markdown as a chat
  * knows it: **fett**, _kursiv_ (or *kursiv*), <u>unterstrichen</u>, ~~durchgestrichen~~, `Code`,
  * [Text](https://…), and lines that start „- “ / „1. “ (lists), „# “ / „## “ (headings), „> “

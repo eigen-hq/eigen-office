@@ -7,8 +7,8 @@ import type {
   Calendar,
   CalendarEvent,
   CloudArea,
-  SenderEvent,
-  SenderHome,
+  ChatEvent,
+  ChatHome,
   WorkspaceRole,
 } from '@slider/shared';
 import { calendarEvents, calendars, mailAccounts, users, workspaceMembers } from '../src/db/schema';
@@ -23,7 +23,7 @@ import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { askText } from '../src/services/cloud-agent-asks';
 import { runCalendarTool } from '../src/services/calendar/agent-tools';
 import { runAppTool } from '../src/services/mcp-cloud';
-import { senderLive } from '../src/services/sender';
+import { chatLive } from '../src/services/chat';
 import { addInstanceAiKey, createTestContext, signedInUser, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -213,8 +213,8 @@ describe('Calendars', () => {
     expect((await calendarsOf(anna.cookie)).some((one) => one.id === trips.id)).toBe(true);
 
     // Events: an area's seen by who sees it (live), filled by who may edit; one's own one's own.
-    const heard: SenderEvent[] = [];
-    const leave = senderLive.join(ctx.workspaceId, anna.user.id, (event) => heard.push(event));
+    const heard: ChatEvent[] = [];
+    const leave = chatLive.join(ctx.workspaceId, anna.user.id, (event) => heard.push(event));
     const fair = await ok<CalendarEvent>(
       send('POST', '/calendar-events', {
         calendarId: trips.id,
@@ -340,9 +340,9 @@ describe('Calendars', () => {
       .where(eq(calendarEvents.id, doctor.id));
     expect(stored?.raw.startsWith(SEALED_PREFIX)).toBe(true);
 
-    // Meetings: a call in one of Sender's conversations the maker sees, or a link (sealed) –
+    // Meetings: a call in one of the conversations the maker sees, or a link (sealed) –
     // seen as one by whoever sees the event; a conversation one cannot see is refused.
-    const home = await ok<SenderHome>(send('GET', `/workspaces/${ctx.workspaceId}/sender`));
+    const home = await ok<ChatHome>(send('GET', `/workspaces/${ctx.workspaceId}/chat`));
     const salesTalk = home.areas
       .find((one) => one.id === sales.id)!
       .channels.find((one) => one.kind === 'area')!;

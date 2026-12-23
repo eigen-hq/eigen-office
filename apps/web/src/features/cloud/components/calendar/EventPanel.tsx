@@ -439,7 +439,7 @@ function NewEventForm({
     meeting: null,
     repeat: null,
   });
-  // „Neues Meeting“: the call in its calendar's area, once Sender's conversations are in – and
+  // „Neues Meeting“: the call in its calendar's area, once the chats' conversations are in – and
   // along with the calendar while it is still the one set by itself.
   const places = useCallPlaces(ui.workspace.id, draft.meeting === true);
   const areaCall = (id: string): EventMeeting | null => {

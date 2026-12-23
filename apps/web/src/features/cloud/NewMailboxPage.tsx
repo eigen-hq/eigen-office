@@ -1,9 +1,9 @@
-import { NewMailbox } from '@/features/sender';
+import { NewMailbox } from '@/features/chat';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 
-/** Cloud's „Neues Postfach“: the form alone, its agent beside it, as in Sender. */
+/** Cloud's „Neues Postfach“: the form alone, its agent beside it. */
 export function Component() {
   const ui = useCloud();
   return (

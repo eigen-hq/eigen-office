@@ -1,11 +1,11 @@
-import { usePeopleDirectory } from '@/features/sender';
+import { usePeopleDirectory } from '@/features/chat';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 
 /**
  * Cloud's „Kontakte“ (a place of the side bar, off until turned on under „Anpassen“): everyone of
- * the workspace as tiles or a list, as in Sender (`usePeopleDirectory`).
+ * the workspace as tiles or a list (`usePeopleDirectory`).
  */
 export function Component() {
   const ui = useCloud();

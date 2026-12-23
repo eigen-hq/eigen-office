@@ -1,5 +1,5 @@
 import { parsePath, useLocation } from 'react-router';
-import { useSenderOrNull } from '@/features/sender';
+import { useChatOrNull } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { routes } from '@/lib/routes';
 import { COMMUNITY_QUERY, withOwnArea } from '../lib/areas';
@@ -35,10 +35,10 @@ export function useLastArea(): LastPage | null {
 /** Where one was last in „Team“: the chat. `null`: nowhere yet, or it is gone – a group left. */
 export function useLastChat(): LastPage | null {
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const last = useLastBeside(routes.cloudTeam(ui.workspace.id));
   const chatId = last && chatIn(last.to);
-  return !chatId || !sender?.home || sender.channel(chatId) ? last : null;
+  return !chatId || !chatUi?.home || chatUi.channel(chatId) ? last : null;
 }
 
 /**

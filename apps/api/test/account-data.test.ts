@@ -338,9 +338,9 @@ describe('data export (BER-145)', () => {
     });
 
     const box = await mailbox(person.user.id, ctx.workspaceId, 'microsoft');
-    // Sender: her message and Robert's answer in their direct conversation.
+    // The chats: her message and Robert's answer in their direct conversation.
     const direct = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/sender/direct`, {
+      await ctx.request(`/api/workspaces/${ctx.workspaceId}/chat/direct`, {
         method: 'POST',
         json: { userId: person.user.id },
       })
@@ -349,7 +349,7 @@ describe('data export (BER-145)', () => {
       ['Hast du die Folien?', person.cookie],
       ['Ja, gleich.', undefined],
     ] as const) {
-      const sent = await ctx.request(`/api/sender/channels/${direct.id}/messages`, {
+      const sent = await ctx.request(`/api/chat/channels/${direct.id}/messages`, {
         method: 'POST',
         json: { text },
         cookie,
@@ -358,7 +358,7 @@ describe('data export (BER-145)', () => {
     }
     // She pinned the conversation at the top of her chats; Robert's pin of it is his.
     for (const cookie of [person.cookie, undefined]) {
-      const pinned = await ctx.request('/api/sender/pins', {
+      const pinned = await ctx.request('/api/chat/pins', {
         method: 'POST',
         json: { kind: 'channel', id: direct.id, pinned: true },
         cookie,
@@ -396,7 +396,7 @@ describe('data export (BER-145)', () => {
         cookie: person.cookie,
       });
       plannedFile = ((await up.json()) as { id: string }).id;
-      const planned = await ctx.request(`/api/sender/channels/${direct.id}/scheduled`, {
+      const planned = await ctx.request(`/api/chat/channels/${direct.id}/scheduled`, {
         method: 'POST',
         json: {
           text: 'Morgen früh',
@@ -671,10 +671,10 @@ describe('data export (BER-145)', () => {
     expect(account.cloudStarred).toEqual([
       expect.objectContaining({ id: pdfId, name: 'Vertrag.pdf' }),
     ]);
-    expect(account.senderConversations).toEqual([
+    expect(account.chatConversations).toEqual([
       expect.objectContaining({ id: direct.id, kind: 'direct' }),
     ]);
-    expect(account.senderPinned).toEqual([
+    expect(account.chatPinned).toEqual([
       { conversationId: direct.id, agentId: null, mailThreadId: null, at: expect.any(String) },
     ]);
     expect(account.workspaceWords).toEqual([expect.objectContaining({ word: 'Umsatzziel' })]);
@@ -882,9 +882,9 @@ describe('data export (BER-145)', () => {
     expect(
       await ctx.deps.db.select().from(attachmentRows).where(eq(attachmentRows.id, plannedFile)),
     ).toEqual([]);
-    expect(
-      JSON.parse((await after.file('konto.json')?.async('string')) ?? '').senderPinned,
-    ).toEqual([]);
+    expect(JSON.parse((await after.file('konto.json')?.async('string')) ?? '').chatPinned).toEqual(
+      [],
+    );
   });
 });
 

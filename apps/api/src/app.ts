@@ -31,7 +31,7 @@ import { foldersRoutes } from './routes/folders';
 import { cloudRoutes } from './routes/cloud';
 import { documentsRoutes } from './routes/documents';
 import { cloudAgentRoutes } from './routes/cloud-agents';
-import { senderRoutes } from './routes/sender';
+import { chatRoutes } from './routes/chat';
 import { callRoutes } from './routes/calls';
 import { mailRoutes } from './routes/mail';
 import { attachmentRoutes } from './routes/attachments';
@@ -126,7 +126,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', cloudRoutes(deps))
     .route('/', cloudChatRoutes(deps))
     .route('/', cloudAgentRoutes(deps))
-    .route('/', senderRoutes(deps))
+    .route('/', chatRoutes(deps))
     .route('/', callRoutes(deps, calls))
     .route('/', mailRoutes(deps))
     .route('/', attachmentRoutes(deps))

@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { senderDraftInputSchema, type AccountAuthor, type SenderDraft } from '@slider/shared';
+import { chatDraftInputSchema, type AccountAuthor, type ChatDraft } from '@slider/shared';
 import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -28,12 +28,12 @@ export function draftsRoutes(deps: AppDeps) {
     );
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/drafts', viewer, async (c) =>
-      c.json<SenderDraft[]>(await listDrafts(deps, me(c), c.req.param('workspaceId'))),
+      c.json<ChatDraft[]>(await listDrafts(deps, me(c), c.req.param('workspaceId'))),
     )
     .put('/workspaces/:workspaceId/drafts/:key', viewer, async (c) => {
       const userId = me(c);
       writing(c, userId);
-      const input = await readJson(c, senderDraftInputSchema);
+      const input = await readJson(c, chatDraftInputSchema);
       const kept = await putDraft(
         deps,
         userId,
@@ -41,7 +41,7 @@ export function draftsRoutes(deps: AppDeps) {
         c.req.param('key'),
         input,
       );
-      return kept ? c.json<SenderDraft>(kept) : c.body(null, 204);
+      return kept ? c.json<ChatDraft>(kept) : c.body(null, 204);
     })
     .delete('/workspaces/:workspaceId/drafts/:key', viewer, async (c) => {
       const userId = me(c);

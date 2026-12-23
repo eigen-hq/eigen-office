@@ -1,6 +1,6 @@
 import { useAccount } from '@/features/auth';
 import { FilesPreferences } from '@/features/cloud';
-import { MailPreferences, NotifyPreferences } from '@/features/sender';
+import { MailPreferences, NotifyPreferences } from '@/features/chat';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';

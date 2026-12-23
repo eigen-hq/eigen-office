@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { USER_PHONE_MAX, userBirthdaySchema, userPhoneSchema } from '@slider/shared';
-import { birthdayText } from '@/features/sender';
+import { birthdayText } from '@/features/chat';
 import { useUpdateMe } from '@/lib/api';
 import { FieldError } from '@/components/ui/field';
 import { DateField, DateFieldGroup, DateInput } from '@/components/ui/date-field';

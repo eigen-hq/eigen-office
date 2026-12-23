@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
 import { useCloudAgents, useSendTodoAgent, useTodos } from '@/lib/api';
 import { AgentCallButton } from '@/features/calls';
-import { dateTimeOf } from '@/features/sender';
+import { dateTimeOf } from '@/features/chat';
 import { canCreateDecks } from '@/features/workspaces';
 import { Fold } from '@/components/motion';
 import { Badge } from '@/components/ui/badge';
@@ -206,7 +206,7 @@ type AgentGroup = ReturnType<typeof useAgentGroups>['groups'][number];
 /**
  * The agents as a table, as every page's list (the user, 2026-12-22): one head to search in and
  * sort by, under it those that stay with what they have to do, then – folded – the ones made for
- * one thing. The same on „Agenten“, in an area and in Sender's „Neu“. The one whose chat stands
+ * one thing. The same on „Agenten“, in an area and in the chats' „Neu“. The one whose chat stands
  * beside is lit.
  */
 export function AgentGroups({

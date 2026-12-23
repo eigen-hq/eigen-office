@@ -8,8 +8,8 @@ import type {
   CloudHome,
   CloudNode,
   PeoplePictures,
-  SenderEvent,
-  SenderHome,
+  ChatEvent,
+  ChatHome,
   Todo,
   TodoActivity,
   TodoMilestone,
@@ -43,7 +43,7 @@ import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
 import { changeAppTaskIn, collectAppTasks } from '../src/services/app-tasks';
 import { AppToolsError } from '../src/services/app-tools';
-import { senderLive } from '../src/services/sender';
+import { chatLive } from '../src/services/chat';
 import { addInstanceAiKey, createTestContext, signedInUser, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -142,8 +142,8 @@ describe('To-dos', () => {
       }),
       201,
     );
-    const heard: SenderEvent[] = [];
-    const leave = senderLive.join(ctx.workspaceId, anna.user.id, (event) => heard.push(event));
+    const heard: ChatEvent[] = [];
+    const leave = chatLive.join(ctx.workspaceId, anna.user.id, (event) => heard.push(event));
 
     // One's own: only oneself sees it, only oneself does it; numbered per workspace.
     const mine = await make({ title: '  Steuer machen ', priority: 2 });
@@ -476,7 +476,7 @@ describe('To-dos', () => {
     const home = await ok<CloudHome>(send('GET', `/workspaces/${ctx.workspaceId}/cloud`));
     expect(home.agentIds[sales.id]).toBe(ofSales.id);
     // In the side bars called as its area too.
-    const bars = await ok<SenderHome>(send('GET', `/workspaces/${ctx.workspaceId}/sender`));
+    const bars = await ok<ChatHome>(send('GET', `/workspaces/${ctx.workspaceId}/chat`));
     expect(bars.agents.find((one) => one.id === ofSales.id)?.title).toBe(sales.name);
     // A picture of its own, set by its owner: who sees the agent sees it, a private one's only its
     // owner; replaced or deleted, or its agent gone, the file goes.
@@ -1072,7 +1072,7 @@ describe('To-dos', () => {
       'no project, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
     );
 
-    // The person's own beyond the files: settings (only what is on the server), Sender, mail, agents.
+    // The person's own beyond the files: settings (only what is on the server), the chats, mail, agents.
     expect((await app('read_settings', {})).text).toMatch(
       /name: Owner[\s\S]*mail_check_minutes: 1[\s\S]*browser only/,
     );

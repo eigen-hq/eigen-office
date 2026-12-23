@@ -35,7 +35,7 @@ import { workspaceAiConnection } from './integration-keys';
 import { ATTACHMENTS_ARE_DATA, attachmentsText } from './mail-attachment-text';
 import { freshPart, getMailThread, mailAttachment, onNewMail, threadMessages } from './mail';
 import { orgDomain } from './mail-insights';
-import { senderLive } from './sender';
+import { chatLive } from './chat';
 
 /*
  * What the AI makes of a mail conversation, shown to its right: what it is about, whether it is
@@ -555,8 +555,8 @@ async function owner(deps: AppDeps, threadId: string) {
 
 async function tellThread(deps: AppDeps, threadId: string) {
   const found = await owner(deps, threadId);
-  if (!found || !senderLive.open(found.account.workspaceId)) return;
-  senderLive.publish(found.account.workspaceId, new Set([found.account.userId]), {
+  if (!found || !chatLive.open(found.account.workspaceId)) return;
+  chatLive.publish(found.account.workspaceId, new Set([found.account.userId]), {
     type: 'mail',
     threadId,
   });

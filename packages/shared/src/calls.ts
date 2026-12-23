@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { AccountAuthor, Author } from './model';
-import type { SenderChannelKind } from './sender';
+import type { ChatChannelKind } from './chat';
 
 /*
- * Calls: talking, seeing each other and showing one's screen in a conversation of Sender – a
+ * Calls: talking, seeing each other and showing one's screen in a conversation – a
  * direct one, a group or an area's channel (a meeting). The browsers send their sound and
  * pictures to each other (WebRTC, each to each); the server only says who is in a call and
  * passes on what the browsers tell each other to find a way (`signal`). Where the server has a
@@ -107,7 +107,7 @@ export interface CallState {
   /** The conversation's area (an area's channels); `null` for groups and direct ones. */
   areaId: string | null;
   /** The conversation's kind: a direct one or a group rings, a channel's call is a meeting one joins. */
-  kind: SenderChannelKind;
+  kind: ChatChannelKind;
   /**
    * As shown: the area's name, „#channel“, the group's name. Empty for a direct conversation – the
    * other one of `people` is its name.
@@ -335,7 +335,7 @@ export interface CallRecord {
   /** The agent one called (its chat holds the call); `null` in a conversation's call. */
   agentId: string | null;
   areaId: string | null;
-  kind: SenderChannelKind;
+  kind: ChatChannelKind;
   /** The conversation's or the agent's name. */
   title: string;
   startedBy: Author | null;

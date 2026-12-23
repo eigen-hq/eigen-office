@@ -18,7 +18,7 @@ import {
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { ApiError, forbidden, notFound } from '../../http/errors';
-import { senderLive } from '../sender';
+import { chatLive } from '../chat';
 import {
   caldavSource,
   CONFLICT,
@@ -211,8 +211,8 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
       changed = true;
     }
     nextSync.set(account.id, { at: now + SYNC_EVERY_MS, stamp: stampOf(account) });
-    if (changed && senderLive.open(account.workspaceId)) {
-      senderLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
+    if (changed && chatLive.open(account.workspaceId)) {
+      chatLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
     }
   } catch (error) {
     const refused = isRefusal(error);
@@ -437,8 +437,8 @@ async function writing<T>(
 }
 
 function tellOwner(account: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
-  if (senderLive.open(account.workspaceId)) {
-    senderLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
+  if (chatLive.open(account.workspaceId)) {
+    chatLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
   }
 }
 

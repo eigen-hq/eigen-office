@@ -10,11 +10,11 @@ import {
   type CallRecordLink,
   type CallRecordNotes,
   type CallRecordOrder,
-  type SenderChannelKind,
+  type ChatChannelKind,
   type Viewer,
 } from '@slider/shared';
 import type { Executor } from '../db/client';
-import { callRecords, senderMessages, type CallRecordRow } from '../db/schema';
+import { callRecords, chatMessages, type CallRecordRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, notFound } from '../http/errors';
 import { runInBackground } from '../background-work';
@@ -23,7 +23,7 @@ import { cloudContext, loadNode } from './cloud/context';
 import { searchNodes } from './cloud/nodes';
 import { agentFor, keepCallInChat } from './cloud-agents';
 import { workspaceAiConnection } from './integration-keys';
-import { announceCallNotes, conversationForCall, keepCallInConversation } from './sender';
+import { announceCallNotes, conversationForCall, keepCallInConversation } from './chat';
 
 /**
  * Calls that are over, kept (`call_records`): what was said turn by turn – people's words and the
@@ -55,7 +55,7 @@ export interface KeptCall {
   /** The agent of one's own call – its chat gets the entry. */
   agentId: string | null;
   areaId: string | null;
-  kind: SenderChannelKind;
+  kind: ChatChannelKind;
   title: string;
   startedBy: AccountAuthor;
   startedAt: Date;
@@ -559,13 +559,13 @@ export async function anonymiseCalls(
       .where(and(eq(callRecords.id, row.id)));
     // Its entry in the conversation names who was in it.
     const entries = await tx
-      .select({ id: senderMessages.id, text: senderMessages.text })
-      .from(senderMessages)
-      .where(eq(senderMessages.callId, row.id));
+      .select({ id: chatMessages.id, text: chatMessages.text })
+      .from(chatMessages)
+      .where(eq(chatMessages.callId, row.id));
     for (const entry of entries)
       await tx
-        .update(senderMessages)
+        .update(chatMessages)
         .set({ text: scrub(entry.text) })
-        .where(eq(senderMessages.id, entry.id));
+        .where(eq(chatMessages.id, entry.id));
   }
 }

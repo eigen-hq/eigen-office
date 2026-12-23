@@ -2,7 +2,7 @@
  * Who sees a workspace's conversations may have shrunk – one left a group, was taken out of an
  * area or the workspace: its calls ask anew who sees them (`CallHub.freshenIn`), so one taken out
  * is out of a quiet call at once, not only at its next event. Apart from `calls.ts`, which
- * imports Sender: Sender, Cloud and the workspaces tell it without knowing the calls.
+ * imports the chats: they, Cloud and the workspaces tell it without knowing the calls.
  */
 interface Hears {
   freshenIn(workspaceId: string): void;

@@ -1,12 +1,12 @@
 import { useId, type ReactNode } from 'react';
 import { MAX_CHAT_MESSAGE, type Attachment } from '@slider/shared';
 import type { Attachments } from '@/features/attachments';
-import { Composer } from '@/features/sender';
+import { Composer } from '@/features/chat';
 import type { DraftTarget } from '@/lib/drafts';
 import { useAgentAttachments } from '../hooks/useAgentAttachments';
 
 /**
- * The field an agent is written to: Sender's (`Composer`) – a chat with an agent is written as one
+ * The field an agent is written to: the chats' (`Composer`) – a chat with an agent is written as one
  * with people (files, a recorded video, Enter sends) – handed the agent's files and draft. While
  * the agent works one writes on – it takes the message up as soon as it can –, and „Stoppen“
  * stands beside „Senden“.

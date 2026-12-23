@@ -69,7 +69,7 @@ export interface CalendarConnection {
 }
 
 /**
- * A meeting on an event: a call in one of Sender's conversations (an area's channel, a group, a
+ * A meeting on an event: a call in one of the conversations (an area's channel, a group, a
  * direct one – joined in Slider), or one held elsewhere (Zoom, Meet, Teams) by its link. A mail
  * calendar's events bring the provider's own link (Meet, Teams) or one found in where/notes.
  */

@@ -1,0 +1,100 @@
+import {
+  AI_NAME,
+  mentionsAll,
+  mentionsIn,
+  type AccountAuthor,
+  type AgentAvatarStyle,
+  type ChatChannel,
+  type ChatHome,
+  type ChatMessage,
+} from '@slider/shared';
+import { agentIcon, personIcon } from '@/lib/notification-icon';
+import { mayNotify } from '@/lib/notify-prefs';
+import { markupPlain } from './markup';
+
+/**
+ * What counts on the app's icon: what was written to one in a group or directly, a channel
+ * where one was named, an agent's answers – as Slack does, not every channel's chatter. A muted
+ * conversation („Stummschalten“) counts only where one was named.
+ */
+export function badgeCount(home: ChatHome | undefined): number {
+  if (!home) return 0;
+  const channels = home.areas.flatMap((area) => area.channels);
+  return (
+    [...home.groups, ...home.direct].reduce(
+      (sum, each) => sum + (each.muted ? Number(each.mentioned) : each.unread),
+      0,
+    ) +
+    channels.filter((each) => each.mentioned).length +
+    home.agents.reduce((sum, each) => sum + each.unread, 0)
+  );
+}
+
+/** The count on the installed web app's icon. */
+export function showBadge(count: number): void {
+  const nav = navigator as Navigator & {
+    setAppBadge?: (count?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  if (count > 0) void nav.setAppBadge?.(count).catch(() => {});
+  else void nav.clearAppBadge?.().catch(() => {});
+}
+
+/**
+ * Whether a message is worth a notification: to oneself, in a group, or naming one – in a muted
+ * conversation only what names one.
+ */
+export function worthTelling(
+  channel: ChatChannel,
+  message: ChatMessage,
+  me: AccountAuthor,
+): boolean {
+  if (message.deleted || (!message.agent && message.author?.id === me.id)) return false;
+  if (!channel.muted && (channel.kind === 'direct' || channel.kind === 'group')) return true;
+  return mentionsIn(message.text, [me]).length > 0 || mentionsAll(message.text);
+}
+
+/** The notification's title: who wrote, and where if not to oneself alone. */
+function titleOf(channel: ChatChannel, message: ChatMessage): string {
+  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? 'Jemand');
+  if (channel.kind === 'direct') return who;
+  const where = channel.kind === 'channel' ? `#${channel.name}` : channel.name;
+  return `${who} in ${where}`;
+}
+
+/**
+ * One notification per conversation, with the avatar of who wrote: a newer one takes the older
+ * one's place.
+ */
+export async function tell(
+  channel: ChatChannel,
+  message: ChatMessage,
+  onOpen: () => void,
+  /** How the workspace's agents look. */
+  { agentAvatars }: { agentAvatars?: AgentAvatarStyle | undefined } = {},
+): Promise<void> {
+  if (!mayNotify()) return;
+  const files = message.attachments ?? [];
+  // Files alone: their names stand for the words.
+  const text = (
+    markupPlain(message.text) ||
+    (files.length
+      ? `${files.length === 1 ? 'Datei' : 'Dateien'}: ${files.map((one) => one.name).join(', ')}`
+      : '')
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+  const icon = message.agent
+    ? await agentIcon(message.agent.id, agentAvatars)
+    : await personIcon(message.ai ? null : message.author);
+  const notification = new Notification(titleOf(channel, message), {
+    body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
+    icon,
+    tag: `chat:${channel.id}`,
+  });
+  notification.onclick = () => {
+    window.focus();
+    onOpen();
+    notification.close();
+  };
+}

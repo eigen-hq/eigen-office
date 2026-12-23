@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { useOpenSenderDirect } from '@/lib/api';
+import { useOpenChatDirect } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Conversation, useSenderOrNull } from '@/features/sender';
+import { Conversation, useChatOrNull } from '@/features/chat';
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/segmented-control';
 import { AreaMark } from './components/AreaMark';
@@ -22,28 +22,28 @@ import { ChatCircleIcon } from '@phosphor-icons/react';
 export function Component() {
   const { areaId = '', channelId } = useParams();
   const ui = useCloud();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const navigate = useNavigate();
   const shownCall = useShownCall();
   const { workspace } = ui;
   const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
-  const self = sender?.home?.direct.find((each) => each.person?.id === ui.userId);
+  const self = chatUi?.home?.direct.find((each) => each.person?.id === ui.userId);
   const channels = area?.personal
     ? self && [self]
-    : sender?.home?.areas.find((each) => each.id === areaId)?.channels;
+    : chatUi?.home?.areas.find((each) => each.id === areaId)?.channels;
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];
-  // One's own without its chat yet: made now – it then comes with Sender's home.
-  const openDirect = useOpenSenderDirect(workspace.id);
+  // One's own without its chat yet: made now – it then comes with the chats' home.
+  const openDirect = useOpenChatDirect(workspace.id);
   // Refused: on to the area's own page, not a page that stays empty.
   const { mutate: makeSelf, isIdle, isError } = openDirect;
-  const making = Boolean(area?.personal && sender?.home && !self && !isError);
+  const making = Boolean(area?.personal && chatUi?.home && !self && !isError);
   useEffect(() => {
     if (making && isIdle) makeSelf(ui.userId);
   }, [making, isIdle, makeSelf, ui.userId]);
   const head = useAreaHead(area, 'chat');
   // Gone, not one's to see, or without a channel: the area's own page says so.
-  if ((areas && !area) || (sender?.home && !open && !making && !openDirect.isPending)) {
+  if ((areas && !area) || (chatUi?.home && !open && !making && !openDirect.isPending)) {
     return <Navigate to={routes.cloudArea(workspace.id, areaId)} replace />;
   }
   const own = channels?.[0];

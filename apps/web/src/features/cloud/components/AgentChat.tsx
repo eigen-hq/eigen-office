@@ -7,17 +7,17 @@ import type {
   CloudAgentDetail,
   CloudAgentMessage,
   CloudAgentStep,
-  SenderMessage,
+  ChatMessage,
 } from '@slider/shared';
 import {
   tellTypingInCloudAgent,
-  useDeleteSenderMessage,
-  useEditSenderMessage,
+  useDeleteChatMessage,
+  useEditChatMessage,
   useMe,
   useMessageCloudAgent,
-  usePinSenderMessage,
+  usePinChatMessage,
   usePlaceAgentMessage,
-  useReactSenderMessage,
+  useReactChatMessage,
   useStopCloudAgent,
 } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
@@ -33,8 +33,8 @@ import {
   quoteOf,
   ReplyQuote,
   TypingLine,
-  useSenderOrNull,
-} from '@/features/sender';
+  useChatOrNull,
+} from '@/features/chat';
 import { cn } from '@/lib/utils';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
@@ -71,12 +71,12 @@ function useOpenNamed(cloud: CloudUi | null) {
 
 /**
  * What the chat needs of the app it stands in – one chat in both: in Cloud a named file opens
- * beside and a call over the page; in Sender (an agent as a conversation) what it names opens in
- * its app (`WithNamed`'s own way) and a call on Sender's page of it.
+ * beside and a call over the page; in the chats (an agent as a conversation) what it names opens in
+ * its app (`WithNamed`'s own way) and a call on the chats' page of it.
  */
 function useChatPlace(agentId: string) {
   const cloud = useCloudOrNull();
-  const sender = useSenderOrNull();
+  const chatUi = useChatOrNull();
   const shownCall = useShownCall();
   const openNamed = useOpenNamed(cloud);
   const me = useMe().data?.viewer.author ?? null;
@@ -90,13 +90,13 @@ function useChatPlace(agentId: string) {
       openNamed,
     };
   }
-  if (!sender) throw new Error('AgentChat must be used in Cloud');
-  const workspaceId = sender.workspace.id;
+  if (!chatUi) throw new Error('AgentChat must be used in Cloud');
+  const workspaceId = chatUi.workspace.id;
   return {
     workspaceId,
-    me: sender.me,
-    people: sender.home?.people ?? [],
-    notify: (text: string, tone?: 'neutral' | 'danger') => sender.notify(text, tone),
+    me: chatUi.me,
+    people: chatUi.home?.people ?? [],
+    notify: (text: string, tone?: 'neutral' | 'danger') => chatUi.notify(text, tone),
     callHref: (callId: string) => routes.cloudAgentCall(workspaceId, agentId, callId),
     openNamed,
   };
@@ -119,7 +119,7 @@ const NO_OLDER = { more: false, loading: false, load: () => {} };
  * The agent's chat – `chat` null: none yet, it starts with the first message. Everyone who may
  * write writes here, and sees the others doing it. A conversation like any (`MessageList`, the
  * field every conversation has): reacted to, answered, changed – the agent's answers with how
- * they stand, what it asks to confirm, the choices it offers. Cloud's page, Sender's
+ * they stand, what it asks to confirm, the choices it offers. Cloud's page, the chats'
  * (`AgentChatPage`), beside a mail.
  */
 export function AgentChat({
@@ -154,15 +154,15 @@ export function AgentChat({
   const message = useMessageCloudAgent(ui.workspaceId, agent.id);
   const stop = useStopCloudAgent(ui.workspaceId, agent.id);
   const place = usePlaceAgentMessage(ui.workspaceId, agent.id);
-  const edit = useEditSenderMessage(ui.workspaceId, chatId, place);
-  const remove = useDeleteSenderMessage(ui.workspaceId, chatId, place);
-  const react = useReactSenderMessage(
+  const edit = useEditChatMessage(ui.workspaceId, chatId, place);
+  const remove = useDeleteChatMessage(ui.workspaceId, chatId, place);
+  const react = useReactChatMessage(
     ui.workspaceId,
     chatId,
     ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' },
     place,
   );
-  const pin = usePinSenderMessage(
+  const pin = usePinChatMessage(
     ui.workspaceId,
     chatId,
     ui.me ?? { id: '', name: '', type: 'owner', color: 'blue' },
@@ -172,11 +172,9 @@ export function AgentChat({
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [replying, setReplying] = useState<SenderMessage | null>(null);
-  const [forwarding, setForwarding] = useState<{ message: SenderMessage; text: string } | null>(
-    null,
-  );
-  const [deleting, setDeleting] = useState<SenderMessage | null>(null);
+  const [replying, setReplying] = useState<ChatMessage | null>(null);
+  const [forwarding, setForwarding] = useState<{ message: ChatMessage; text: string } | null>(null);
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null);
   // The „Neu“ line stands before what was unread when the chat opened – an answer of the agent's
   // or another's words, done; not one's own, not the answer being written (that one is watched),
   // nor what comes in while one looks (its page reads it as it asks).
@@ -231,11 +229,11 @@ export function AgentChat({
   };
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
-  const reply = (each: SenderMessage) => {
+  const reply = (each: ChatMessage) => {
     setReplying(each);
     toField();
   };
-  const agentsOwn = (each: SenderMessage) => {
+  const agentsOwn = (each: ChatMessage) => {
     const full = byId.get(each.id);
     return full?.role === 'assistant' && !full.call ? full : null;
   };

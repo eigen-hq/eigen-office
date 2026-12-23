@@ -1,15 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { SenderDraft, SenderDraftTarget } from '@slider/shared';
+import type { ChatDraft, ChatDraftTarget } from '@slider/shared';
 import { accountKey, api, ApiError } from '@/lib/api-client';
 import { createStoredStore, type StoredStore } from '@/lib/storage';
 
 /**
- * Where a draft goes, and in which workspace: a conversation of Sender's (the key is its id), a
+ * Where a draft goes, and in which workspace: a chat (the key is its id), a
  * mail's answer, an agent's chat, a new agent's order (in an area, or none), a new mail. Names
  * are kept with it for the list – a mail or an area is not in the side bar's data.
  */
-export type DraftTarget = SenderDraftTarget & { workspaceId: string };
+export type DraftTarget = ChatDraftTarget & { workspaceId: string };
 
 /** What was written and not sent, when it was last changed, and where it goes. */
 export interface Draft {
@@ -74,6 +74,7 @@ export const hasWords = (draft: Pick<Draft, 'text' | 'target'> | undefined): boo
  */
 const stores = new Map<string, StoredStore<Drafts>>();
 function store(): StoredStore<Drafts> {
+  // The name it had first: another one would leave what is written behind.
   const key = accountKey('slider.sender.drafts');
   let found = stores.get(key);
   if (!found) {
@@ -199,7 +200,7 @@ const draftPath = (workspaceId: string, key: string) =>
   `/workspaces/${workspaceId}/drafts/${encodeURIComponent(key)}`;
 
 /** The target as the server keeps it – the workspace is its place. */
-const serverTarget = ({ workspaceId: _workspace, ...target }: DraftTarget): SenderDraftTarget =>
+const serverTarget = ({ workspaceId: _workspace, ...target }: DraftTarget): ChatDraftTarget =>
   target;
 
 /** Sends one draft's change; refused or offline, it waits for the next round. */
@@ -214,10 +215,10 @@ async function push(key: string): Promise<void> {
   }
   sending.add(key);
   try {
-    let answer: SenderDraft | undefined;
+    let answer: ChatDraft | undefined;
     if (hasWords(draft)) {
       answer =
-        (await api.put<SenderDraft | undefined>(draftPath(workspaceId, key), {
+        (await api.put<ChatDraft | undefined>(draftPath(workspaceId, key), {
           text: draft.text,
           html: draft.html ?? null,
           target: serverTarget(draft.target),
@@ -257,7 +258,7 @@ async function push(key: string): Promise<void> {
   }
 }
 
-const fromServer = (workspaceId: string, draft: SenderDraft): Draft => ({
+const fromServer = (workspaceId: string, draft: ChatDraft): Draft => ({
   text: draft.text,
   ...(draft.html ? { html: draft.html } : {}),
   at: draft.at,
@@ -280,7 +281,7 @@ function pushAll(workspaceId: string): void {
  */
 function mergeDrafts(
   workspaceId: string,
-  list: readonly SenderDraft[],
+  list: readonly ChatDraft[],
   asked: number,
   conversations: ReadonlySet<string>,
 ): void {
@@ -312,7 +313,7 @@ function mergeDrafts(
   pushAll(workspaceId);
 }
 
-export const draftsQueryKey = (workspaceId: string) => ['sender', workspaceId, 'drafts'] as const;
+export const draftsQueryKey = (workspaceId: string) => ['chat', workspaceId, 'drafts'] as const;
 
 /**
  * Keeps this browser's drafts of the workspace and the server's the same: asks for the list on
@@ -324,7 +325,7 @@ export function useDraftSync(workspaceId: string, conversations: readonly string
     queryKey: draftsQueryKey(workspaceId),
     queryFn: async () => {
       const asked = Date.now();
-      return { asked, drafts: await api.get<SenderDraft[]>(`/workspaces/${workspaceId}/drafts`) };
+      return { asked, drafts: await api.get<ChatDraft[]>(`/workspaces/${workspaceId}/drafts`) };
     },
     refetchInterval: LIST_MS,
     refetchOnWindowFocus: 'always',

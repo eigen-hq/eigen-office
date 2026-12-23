@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { CloudAgentSummary } from '@slider/shared';
 import { useAutoCloudAgent, useCloudAgents, useRepeatCloudAgent } from '@/lib/api';
-import { dateTimeOf } from '@/features/sender';
+import { dateTimeOf } from '@/features/chat';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';

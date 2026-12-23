@@ -27,7 +27,7 @@ import {
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
 /**
- * The format bar over the words selected – Figma's and Notion's floating bar, in the look a Sender
+ * The format bar over the words selected – Figma's and Notion's floating bar, in the look of a chat
  * message's has (`RichFormatToolbar`): bold, italic, underlined, struck through, code, lists, a
  * quote, headings, a link.
  */

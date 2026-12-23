@@ -18,7 +18,7 @@ import { CaretDownIcon, ListPlusIcon, RobotIcon } from '@phosphor-icons/react';
 /*
  * „Neuer Auftrag“ on „Agenten“ and in an area: the button in the row under the title, as „Neue
  * Aufgabe“ and „Neue Notiz“, and the field it opens over the agents, with whom it goes to in it. In
- * Sender's „Neu“ the field alone. A new agent only where one is picked („Neuer Agent“).
+ * The chats' „Neu“ the field alone. A new agent only where one is picked („Neuer Agent“).
  */
 
 /** Picked in place of one that is there: an agent of its own for this one thing. */

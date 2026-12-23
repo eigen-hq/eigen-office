@@ -7,7 +7,7 @@ import { placeAgents } from './agent-place';
 import { ownAgent, seesAgent } from './cloud-agents';
 import { cloudContext } from './cloud/context';
 import { dropCover, keepCover, keyOf, type CoverHead } from './mailbox-covers';
-import { agentsMet } from './sender';
+import { agentsMet } from './chat';
 import { squarePicture } from './user-pictures';
 
 /*

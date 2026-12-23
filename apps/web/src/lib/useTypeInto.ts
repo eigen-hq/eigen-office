@@ -8,7 +8,7 @@ import { overlayOpen } from '@/lib/overlays';
  * bar, the page itself) writes into `fieldRef`: focused, the caret at its end, the key goes on in
  * there. Not Space (it presses what is focused), not ⌘ keys, not over a dialog or menu, not from
  * another side panel, not while the field waits (`readOnly`, a rich one not editable). The chat
- * composers' – Sender's, an agent's – and the field over the to-dos.
+ * composers' – the chats', an agent's – and the field over the to-dos.
  */
 export function useTypeInto(
   fieldRef: RefObject<HTMLTextAreaElement | HTMLElement | null>,

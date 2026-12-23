@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAX_CHAT_MESSAGE, type ChatAnswerState } from './cloud-chat';
 import type { Author } from './model';
 import { attachmentIdsSchema } from './attachments';
-import type { SenderMessage } from './sender';
+import type { ChatMessage } from './chat';
 
 /*
  * „Agenten“ in Cloud: an order to the workspace's AI that works across files on the server –
@@ -261,10 +261,10 @@ export interface CloudAgentFile {
 }
 
 /**
- * A message in an agent's chat: a Sender message (its chat is a conversation, kind `agent`) –
+ * A message in an agent's chat: a chat message (its chat is a conversation, kind `agent`) –
  * shown by the same list, reacted to, answered, changed as any – and what only an agent's has.
  */
-export interface CloudAgentMessage extends SenderMessage {
+export interface CloudAgentMessage extends ChatMessage {
   role: 'user' | 'assistant';
   /** The agent's: `answering` while it works; `null` for a person's. */
   state: ChatAnswerState | 'answering' | null;

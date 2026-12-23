@@ -8,7 +8,7 @@ import { loneUrl, withoutPointy, WRITTEN_URL } from './preview';
 /**
  * One line's words with what opens from them: an address written out (`https://…`) as a chip
  * (`LinkChip`), a bare one (`example.de`), a mail or a phone as a plain link. `link` lets the
- * caller draw mails its own way (Sender writes to them).
+ * caller draw mails its own way (Post writes to them).
  */
 function LinkedWords({
   text,

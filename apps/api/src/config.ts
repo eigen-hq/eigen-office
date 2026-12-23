@@ -141,7 +141,7 @@ export interface Config {
   appTools?: { url: string; scope: string } | null;
   /**
    * `CELL_MAIL_*`: on eigen-platform, people's own mailboxes on the cell's mail server
-   * (`needs.mailboxes`, E-446) – each person's `<username>@<domain>` is set up in Sender by itself,
+   * (`needs.mailboxes`, E-446) – each person's `<username>@<domain>` is set up in „Post“ by itself,
    * signed in with their own access token (XOAUTH2); `null` (or absent): none. Needs `OIDC_MANAGED`.
    */
   cellMailboxes?: CellMailboxes | null;

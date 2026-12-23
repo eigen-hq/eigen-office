@@ -38,7 +38,7 @@ export function WorkspaceButton({
   open,
   onPress,
 }: {
-  /** At a side bar's foot (Cloud, Sender – no header): the mark alone, a row's size. */
+  /** At a side bar's foot (Cloud – no header): the mark alone, a row's size. */
   row?: 'foot' | null;
   open: boolean;
   onPress: () => void;

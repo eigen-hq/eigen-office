@@ -1,7 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type CloudAgentSummary } from '@slider/shared';
-import { dateTimeOf } from '@/features/sender';
+import { dateTimeOf } from '@/features/chat';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import {
   GridList,

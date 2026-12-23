@@ -39,7 +39,7 @@ export function Component() {
   const menu = useAreaMenu();
   const shows = areas.length > 0 || Boolean(ui.areaDraft);
   // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, at
-  // first the workspace's own (the user, 2026-12-21), in Sender too (2026-12-22). Narrow: this list alone.
+  // first the workspace's own (the user, 2026-12-21). Narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const first = listedAreas(areas)[0];
   // On to where one was last (the user, 2026-12-22) – not back to what was just left for here.
