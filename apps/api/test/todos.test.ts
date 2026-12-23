@@ -316,7 +316,14 @@ describe('To-dos', () => {
     await ok(send('PATCH', `/todos/${plan2.id}`, { projectId: launchPlan.id }));
     plan = [
       { name: 'comment_todo', input: { todo: String(plan2.number), text: 'Folien stehen.' } },
-      { name: 'update_todo', input: { todo: String(plan2.number), status: 'done' } },
+      {
+        name: 'update_todo',
+        input: {
+          todo: String(plan2.number),
+          status: 'done',
+          description: 'Für Acme. Mehr: https://ki.example/a',
+        },
+      },
       { name: 'list_milestones', input: { area: sales.id } },
       { name: 'delete_todo', input: { todo: String(plan2.number) } },
     ];
@@ -370,6 +377,8 @@ describe('To-dos', () => {
       [order!.id, true],
     ]);
     const [byAgent] = await ctx.deps.db.select().from(todos).where(eq(todos.id, plan2.id));
+    // What it wrote in a person's to-do keeps its addresses plain links.
+    expect(byAgent).toMatchObject({ createdByAgent: null, plainLinks: true });
     expect(byAgent?.assigneeAgentId).toBe(salesAgent);
     // Deleting it only asks: a card waits for whose rights it runs with; the to-do stays.
     await expect
