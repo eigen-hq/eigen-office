@@ -18,6 +18,7 @@ import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { CommunityFloatPlace, CommunityFloatProvider } from './components/CommunityFloat';
+import { PageBackRow } from './components/PageBack';
 import { PlacesBar } from './components/PlacesBar';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
@@ -80,7 +81,7 @@ export function Component() {
         <PageBefore value={before}>
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
           <CommunityFloatProvider>
-            <div className="relative flex min-h-0 flex-1 items-start bg-background pb-(--app-foot)">
+            <div className="relative flex min-h-0 flex-1 items-start bg-background">
               {!narrow && <CommunityFloatPlace folded={folded} />}
               {!narrow && (
                 // No header beside it: the bar holds the app and the workspace, its rows
@@ -104,7 +105,7 @@ export function Component() {
               give way to it (`useGiveWayToPanel`). */}
               <div
                 className={cn(
-                  'relative isolate min-w-0 flex-1 self-stretch px-4 bar-beside:px-2',
+                  'relative isolate min-w-0 flex-1 self-stretch px-2',
                   // Under a phone's status bar half of it: that keeps its own distance.
                   narrow ? 'pt-1' : 'pt-2',
                 )}
@@ -130,11 +131,14 @@ export function Component() {
 /** The page – or, while „Neu“ asks for one (`?neu=`), the form for a conversation in its place. */
 function Page() {
   const [params] = useSearchParams();
+  // The page „Neu“ was opened over.
+  const { pathname } = useLocation();
   const asked = params.get('neu');
   const sender = useSenderOrNull();
   if (sender && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col">
+      <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col gap-1">
+        <PageBackRow to={pathname} />
         <NewConversation kind={asked} />
       </div>
     );

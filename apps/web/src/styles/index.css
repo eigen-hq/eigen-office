@@ -18,13 +18,44 @@
   --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
 }
 
-/* A phone's bar at the lower edge (`BottomNav`): its height while it is there, over the phone's own
-   home bar – what a page's height leaves for it and what floats at the bottom stands above. */
+/* A phone's bar floating at the lower edge (`BottomNav`): the room it takes while it is there, from
+   its top to the window's edge – what a page's height leaves for it, its lists rolling on under it
+   (`LIST_AT_FOOT`), and what else floats at the bottom stands above. The phone's own home bar lies in
+   the gap under it, as under an iPhone's own. */
 :root {
   --app-foot: 0px;
+  --bottom-nav-height: 3.5rem;
 }
 :root:has([data-slot='bottom-nav']) {
-  --app-foot: calc(3.5rem + env(safe-area-inset-bottom));
+  --app-foot: calc(var(--bottom-nav-height) + max(0.75rem, env(safe-area-inset-bottom) - 0.75rem));
+}
+
+/* Liquid Glass, as near as CSS comes to it: the page blurred through, light caught on its rim (the
+   shadows are Konsta UI's, MIT). No bending of what lies under it: Safari has none for the web. */
+@utility nav-glass {
+  background-color: color-mix(in oklab, var(--popover) 60%, transparent);
+  backdrop-filter: blur(16px) saturate(1.8);
+  box-shadow:
+    inset -1px -1px 0 -0.5px #fff,
+    inset 1px 1px 0 -0.5px #fff,
+    inset 3px 3px 10px -3px #ddd,
+    inset -3px -3px 10px -3px #ddd,
+    inset 0 0 5px 1px #fff,
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.25),
+    0 0 25px 0 rgb(0 0 0 / 0.2);
+  @variant dark {
+    box-shadow:
+      inset -2px -2px 0.5px -2.5px rgb(255 255 255 / 0.4),
+      inset 3px 3px 0.5px -3.5px rgb(255 255 255 / 0.4),
+      inset 0 0 0 1px rgb(255 255 255 / 0.15),
+      inset 0 0 10px 0 rgb(255 255 255 / 0.075),
+      0 0 25px 0 rgb(0 0 0 / 0.15);
+  }
+  /* „Transparenz reduzieren“. */
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--popover);
+    backdrop-filter: none;
+  }
 }
 
 /* In a page's head (`CloudPage`, `PAGE_HEADER`) and a side panel's: there shadcn's ghost button and

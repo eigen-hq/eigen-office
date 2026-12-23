@@ -27,7 +27,7 @@ const IN_BAR = ['areas', 'team', 'mail', 'agents'];
  * header there (the user, 2026-12-23): Bereiche, Team, Mail, Agenten – each opens where one was last
  * in it, as the side bar's rows – and „Profil“: the account's sheet, from it the settings and the
  * workspace's. A press on the one that is open brings a sheet with all the other places; to its
- * start leads the page's path. The count is only what is new: Team's unread.
+ * start leads the page's button back (`PageBack`). The count is only what is new: Team's unread.
  */
 export function PlacesBar() {
   const { workspace } = useCloud();
@@ -67,7 +67,8 @@ export function PlacesBar() {
                   key={to}
                   icon={icon}
                   count={count}
-                  isCurrent
+                  // One is lit: with the account's sheet open „Profil“.
+                  isCurrent={settings === null}
                   aria-expanded={others}
                   onPress={() => setOthers(!others)}
                 >

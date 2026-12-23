@@ -33,6 +33,7 @@ import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
 import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
+import { PageBack } from './PageBack';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
@@ -316,15 +317,16 @@ function usePickedBar({
 export const FIELD_AT_FOOT = '-mb-4';
 /**
  * A list that scrolls in itself on a `fill` page: down over the page's bottom room (24px) to the
- * window's foot – its rows roll away there, not over a strip (the user, 2026-12-19).
+ * window's foot – its rows roll away there, not over a strip (the user, 2026-12-19). On a phone
+ * under its bar too, which floats over them (`--app-foot`); `LIST_FOOT_ROOM` ends them above it.
  */
-export const LIST_AT_FOOT = '-mb-6';
+export const LIST_AT_FOOT = '-mb-[calc(1.5rem+var(--app-foot))]';
 
 /**
  * Its scroller's end: room below the last row – scrolled down, it ends where the side bar's
  * lowest button does, 8px over the window's foot (the user, 2026-12-19).
  */
-export const LIST_FOOT_ROOM = 'pb-2';
+export const LIST_FOOT_ROOM = 'pb-[calc(0.5rem+var(--app-foot))]';
 
 /** Eased stops from fully there (`from`%) to gone (`to`%), as a mask: smooth-step, no hard edge. */
 const easedFade = (from: number, to: number) =>
@@ -727,7 +729,7 @@ export function CloudPage({
   // The path, in the row under the title – level with the side bar's fold button and search, so
   // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves –
   // then a bare row, no empty „Pfad“ for screen readers.
-  // shadcn's breadcrumb, on one line.
+  // shadcn's breadcrumb, on one line – on a phone a button back in its place (`PageBack`).
   const path = (
     <div
       style={giveWay.style}
@@ -735,18 +737,19 @@ export function CloudPage({
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
         'group/path flex h-8 min-w-0 shrink-0 items-center pl-2.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
-        'max-sm:pr-1.5',
+        'max-sm:pr-1.5 max-sm:pl-0.5',
         coverPage && 'max-sm:mt-1.5',
         !coverPage && 'mt-1',
         giveWay.className,
       )}
     >
-      {crumbs?.length ? (
-        <Breadcrumb
-          aria-label="Pfad"
-          // On a phone the open search takes its room.
-          className="min-w-0 max-sm:group-has-[search[data-open]]/path:hidden"
-        >
+      {phone ? (
+        // The open search takes its room.
+        <div className="flex shrink-0 group-has-[search[data-open]]/path:hidden">
+          <PageBack crumbs={crumbs} />
+        </div>
+      ) : crumbs?.length ? (
+        <Breadcrumb aria-label="Pfad" className="min-w-0">
           <BreadcrumbList className="flex-nowrap">
             {crumbs.map((crumb, index) => (
               <BreadcrumbItem key={index} id={index} className="min-w-0">
@@ -850,7 +853,7 @@ export function CloudPage({
           data-page-scroll=""
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
-          // far right as the layout's padding goes (`CloudLayout`: 16px on a phone, else 8) – to the
+          // far right as the layout's padding goes (`CloudLayout`: 8px) – to the
           // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
           // keeps its ring's room.
           // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
@@ -858,7 +861,7 @@ export function CloudPage({
           // bar's next (as „Agenten“ under „Aktuell“).
           // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
           // scrolls in it.
-          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6 bar-beside:-mr-2 bar-beside:pr-2 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
+          className="-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pb-[calc(1.5rem+var(--app-foot))] pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
         >
           <div
             ref={contentRef}

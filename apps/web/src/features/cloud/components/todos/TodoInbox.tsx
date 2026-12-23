@@ -1071,7 +1071,7 @@ function BoardColumn({
         dragAndDropHooks={dragAndDropHooks}
         renderEmptyState={() => null}
         onAction={(key) => onOpen(String(key))}
-        className="flex min-h-26 flex-1 flex-col gap-1 overflow-y-auto rounded-xl data-drop-target:ring-2 data-drop-target:ring-primary"
+        className="flex min-h-26 flex-1 flex-col gap-1 overflow-y-auto rounded-xl pb-(--app-foot) data-drop-target:ring-2 data-drop-target:ring-primary"
       >
         {(todo) => <BoardCard todo={todo} />}
       </GridList>

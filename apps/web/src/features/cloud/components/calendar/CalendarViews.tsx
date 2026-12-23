@@ -187,7 +187,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       role="grid"
       aria-label={monthFormat.format(anchor)}
       // On the page itself, no box around it – its foot level with the side bar's (`LIST_FOOT_ROOM`).
-      className="mb-2 grid min-h-0 flex-1 overflow-hidden"
+      className="mb-[calc(0.5rem+var(--app-foot))] grid min-h-0 flex-1 overflow-hidden"
       style={{
         gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))',
         gridTemplateRows: `2.25rem repeat(${weeks}, minmax(0, 1fr))`,
@@ -368,7 +368,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
         ref={scrollRef}
         data-hours
         onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-(--app-foot) [scrollbar-gutter:stable]"
       >
         <div className="relative grid" style={{ gridTemplateColumns: columns, height: 24 * HOUR }}>
           <div aria-hidden className="relative">
@@ -479,7 +479,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   return (
     <div
       ref={scrollRef}
-      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-2"
+      className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]"
     >
       {Array.from({ length: 12 }, (_, index) => {
         const month = new Date(anchor.getFullYear(), index, 1, 12);
@@ -570,7 +570,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]">
       {filled.map((day) => {
         const key = iso(day);
         return (

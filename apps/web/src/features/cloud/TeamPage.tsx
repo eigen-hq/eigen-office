@@ -23,7 +23,7 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ChatsCircleIcon, PlusIcon } from '@phosphor-icons/react';
 import { ChatSign, chatName, useChatActions, useChatPath } from './components/ChatActions';
-import { CloudPage } from './components/CloudPage';
+import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
@@ -155,7 +155,7 @@ export function Component() {
               const chat = chats.find((each) => each.id === String(id));
               if (chat) void navigate(chatPath(chat));
             }}
-            className={cn('w-full overflow-y-auto', pageRowsClass)}
+            className={cn('w-full overflow-y-auto', pageRowsClass, LIST_AT_FOOT, LIST_FOOT_ROOM)}
           >
             {chats.map((chat) => (
               <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />

@@ -22,7 +22,7 @@ import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { NewAreaField } from './components/NewAreaField';
 import { AreaMark } from './components/AreaMark';
-import { CloudPage } from './components/CloudPage';
+import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 import { useLastArea } from './hooks/useCommunity';
@@ -284,7 +284,7 @@ export function Component() {
             <GridList
               aria-label="Bereiche"
               onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
-              className={cn('w-full overflow-y-auto', pageRowsClass)}
+              className={cn('w-full overflow-y-auto', pageRowsClass, LIST_AT_FOOT, LIST_FOOT_ROOM)}
             >
               {listedAreas(named).map((area) => (
                 <AreaItem key={area.id} area={area} areas={areas} />

@@ -394,7 +394,7 @@ function PageBeside({
           {row}
         </div>
         {/* Its 24px at the left are the grips' beside the blocks (`BlockHandle`). */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-6 pl-6">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-[calc(1.5rem+var(--app-foot))] pl-6">
           {children}
         </div>
       </section>

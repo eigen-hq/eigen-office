@@ -1883,6 +1883,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           size="icon"
           onPress={() => void navigate(closeHref)}
           variant="ghost"
+          // A phone has its button back over it (`PageBackRow`).
+          className="max-sm:hidden"
         >
           <XIcon />
         </Button>

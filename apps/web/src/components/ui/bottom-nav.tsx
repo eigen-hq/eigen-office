@@ -2,34 +2,50 @@ import type { ComponentProps, ReactNode } from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
+  SharedElement,
+  SharedElementTransition,
   type ButtonProps,
   type LinkProps,
 } from 'react-aria-components';
 import { Badge } from '@/components/ui/badge';
+import { isApplePlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
 /*
  * shadcn has no bar at a phone's lower edge: React Aria's Link (a place) and Button (what opens
- * over the page) side by side, icon over word, in shadcn's colours. While it is there `--app-foot`
- * is its height (index.css) – what a page's height leaves for it.
+ * over the page) side by side, icon over word. It floats over the page, which rolls on under it, and
+ * looks as the phone's own (the user, 2026-12-23): on an iPhone Liquid Glass with a lozenge
+ * behind the open place that slides to the next, elsewhere Material 3 – a tonal bar, a pill behind
+ * the open place's icon. Both after Konsta UI (MIT, `Tabbar`), whose stylesheet would bring a
+ * theme of its own. While it is there `--app-foot` is the room it takes (index.css).
  */
 
-function BottomNav({ className, ...props }: ComponentProps<'nav'>) {
+function BottomNav({ className, children, ...props }: ComponentProps<'nav'>) {
   return (
-    <nav
+    <div
       data-slot="bottom-nav"
-      className={cn(
-        // Under the side panels (`z-40`), which come up over it as sheets.
-        'fixed inset-x-0 bottom-0 z-20 flex h-(--app-foot) border-t border-border bg-background px-2 pb-[env(safe-area-inset-bottom)]',
-        className,
-      )}
-      {...props}
-    />
+      data-look={isApplePlatform() ? 'glass' : 'material'}
+      // Under the side panels (`z-40`), which come up over it as sheets. The page fades out behind
+      // it into the window's edge.
+      className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 flex h-(--app-foot) items-start bg-linear-to-t from-background to-transparent px-4"
+    >
+      <nav
+        className={cn(
+          'pointer-events-auto flex h-(--bottom-nav-height) min-w-0 flex-1 rounded-full p-1',
+          'group-data-[look=glass]/bottom-nav:nav-glass',
+          'group-data-[look=material]/bottom-nav:bg-secondary group-data-[look=material]/bottom-nav:shadow-lg',
+          className,
+        )}
+        {...props}
+      >
+        <SharedElementTransition>{children}</SharedElementTransition>
+      </nav>
+    </div>
   );
 }
 
 const itemClass =
-  'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md text-xs font-medium text-muted-foreground ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
+  'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-xs font-medium text-foreground/70 ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] group-data-[look=material]/bottom-nav:gap-0.5 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
 
 type BottomNavItemProps = {
   icon: ReactNode;
@@ -55,28 +71,44 @@ function BottomNavItem({
   const look = cn(itemClass, isCurrent && 'text-foreground', className);
   const content = (
     <>
-      <span className="relative flex">
+      <span className="relative flex h-7 w-14 items-center justify-center">
+        <span
+          aria-hidden
+          data-here={isCurrent || undefined}
+          className="absolute inset-0 -z-10 scale-x-50 rounded-full bg-foreground/15 opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-[look=glass]/bottom-nav:hidden data-here:scale-x-100 data-here:opacity-100"
+        />
         {icon}
         {count > 0 && (
-          <Badge className="absolute -top-2 left-3.5">{count > 99 ? '99+' : count}</Badge>
+          <Badge className="absolute -top-1.5 left-8">{count > 99 ? '99+' : count}</Badge>
         )}
       </span>
       <span className="max-w-full truncate">{children}</span>
     </>
   );
-  return props.href !== undefined ? (
-    <LinkPrimitive
-      data-slot="bottom-nav-item"
-      aria-current={isCurrent ? 'page' : undefined}
-      className={look}
-      {...props}
-    >
-      {content}
-    </LinkPrimitive>
-  ) : (
-    <ButtonPrimitive data-slot="bottom-nav-item" className={look} {...props}>
-      {content}
-    </ButtonPrimitive>
+  return (
+    // The mark stands beside the link, which turns into a button once it is the open place: in it,
+    // it would be made anew each time and stay where it slid from.
+    <div className="relative isolate flex min-w-0 flex-1">
+      <SharedElement
+        name="here"
+        isVisible={isCurrent}
+        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground/10 transition-[translate,width,height] duration-200 ease-out group-data-[look=material]/bottom-nav:hidden"
+      />
+      {props.href !== undefined ? (
+        <LinkPrimitive
+          data-slot="bottom-nav-item"
+          aria-current={isCurrent ? 'page' : undefined}
+          className={look}
+          {...props}
+        >
+          {content}
+        </LinkPrimitive>
+      ) : (
+        <ButtonPrimitive data-slot="bottom-nav-item" className={look} {...props}>
+          {content}
+        </ButtonPrimitive>
+      )}
+    </div>
   );
 }
 

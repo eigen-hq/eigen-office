@@ -1329,16 +1329,25 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Bereiche, Team, Mail, Agenten, Profil. A press on the one that is open brings the sheet with
-  all other places (`CloudSidebar without`), the page's path leads to its start;
+  all other places (`CloudSidebar without`);
   „Profil“ is the account's sheet, from it the settings and the workspace's. While it is there
-  `--app-foot` (index.css) is its height: whatever is as high as the window, or stands at its foot,
-  leaves it (`100dvh - --app-header - --app-foot`). It goes while the keyboard is on the screen
+  `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
+  leaves it (`100dvh - --app-header - --app-foot`). It floats, and lists roll on under it: they reach
+  down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
+  foot stands above it. Its look is the phone's own (`data-look`, `isApplePlatform`): glass
+  (`nav-glass`) on an iPhone, Material 3 elsewhere – values from Konsta UI (MIT), not installed: its
+  stylesheet overrides `--color-primary` and `dark`. The sliding mark (`SharedElement`) stands beside the
+  link, not in it: made anew with it, StrictMode's second run leaves it where it slid from, over
+  another place, whose taps it takes. Playwright's WebKit draws no backdrop blur; the simulator does. It goes while the keyboard is on the screen
   (`useScreenKeyboard`). Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
-  is folded there too, and open the row is its alone (X closes it). Never `max-sm:flex-wrap` a toolbar again.
+  is folded there too, and open the row is its alone (X closes it). Never `max-sm:flex-wrap` a toolbar again. At that row's start no
+  path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
+  – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
+  „Neu“) have `PageBackRow`. 8px at the page's sides, as everywhere.
 - Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
