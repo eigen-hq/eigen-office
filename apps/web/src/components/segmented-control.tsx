@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type JSX, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -63,19 +63,27 @@ export function SegmentedControl<T extends string>({
   className,
   ...data
 }: SegmentedControlProps<T>) {
-  const list = useRef<HTMLDivElement>(null);
+  // As state: React Aria puts the row in only after the first effects ran.
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
   // Wider than its room the row scrolls: the picked one stays in sight, also when picked from
-  // elsewhere (`openSettings`). Only the row itself moves – `scrollIntoView` would
-  // take the page along.
+  // elsewhere (`openSettings`), and as the row or the tab changes its width (a panel opening
+  // beside it, the font coming in). Only the row itself moves – `scrollIntoView` would take the
+  // page along.
   useLayoutEffect(() => {
-    const row = list.current;
     const picked = row?.querySelector('[data-selected]');
     if (!row || !picked) return;
-    const room = row.getBoundingClientRect();
-    const tab = picked.getBoundingClientRect();
-    if (tab.left < room.left) row.scrollLeft -= room.left - tab.left;
-    else if (tab.right > room.right) row.scrollLeft += tab.right - room.right;
-  }, [value]);
+    const show = () => {
+      const room = row.getBoundingClientRect();
+      const tab = picked.getBoundingClientRect();
+      if (tab.left < room.left) row.scrollLeft -= room.left - tab.left;
+      else if (tab.right > room.right) row.scrollLeft += tab.right - room.right;
+    };
+    show();
+    const watch = new ResizeObserver(show);
+    watch.observe(row);
+    watch.observe(picked);
+    return () => watch.disconnect();
+  }, [row, value]);
 
   return (
     <Tabs
@@ -85,7 +93,7 @@ export function SegmentedControl<T extends string>({
       disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
     >
       <TabsList
-        ref={list}
+        ref={setRow}
         // shadcn's line tabs: the picked one underlined (the user, 2026-12-19).
         variant="line"
         aria-label={label}

@@ -161,39 +161,32 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
 
   const toolbar = (
     <ViewToolbar
-      filter={(iconOnly) => (
+      filter={
         <SegmentedControl
           label="Kontakte filtern"
           segments={segments}
           value={filter}
           onChange={setFilter}
-          iconOnly={iconOnly}
         />
-      )}
+      }
       action={
-        areas.length > 0 && !outside
-          ? () => (
-              <Select
-                aria-label="Bereich"
-                value={area}
-                onChange={(key) => setArea(key as typeof area)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem id="">Alle Bereiche</SelectItem>
-                    {areas.map((each) => (
-                      <SelectItem key={each.id} id={each.id}>
-                        {each.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )
-          : undefined
+        areas.length > 0 && !outside ? (
+          <Select aria-label="Bereich" value={area} onChange={(key) => setArea(key as typeof area)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem id="">Alle Bereiche</SelectItem>
+                {areas.map((each) => (
+                  <SelectItem key={each.id} id={each.id}>
+                    {each.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ) : undefined
       }
       search={
         <ViewSearch
