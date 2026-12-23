@@ -41,12 +41,16 @@ export const COVER_BANNERS = [
 export type CoverBanner = (typeof COVER_BANNERS)[number]['preset'];
 export const COVER_BANNER_PRESETS = COVER_BANNERS.map((banner) => banner.preset);
 
+/** Eigen's own three: only picked by hand, never given to a new area (the user, 2026-12-23). */
+const PICKED_ONLY: readonly CoverBanner[] = ['eigen-tag', 'workspace-tag', 'platform-tag'];
+const RANDOM_BANNERS = COVER_BANNER_PRESETS.filter((preset) => !PICKED_ONLY.includes(preset));
+
 /**
- * The banner a new area gets (the user, 2026-12-22): any of them, one no other wears (`worn`)
- * while there is one.
+ * The banner a new area gets (the user, 2026-12-22): any but Eigen's own (`PICKED_ONLY`), one no
+ * other wears (`worn`) while there is one.
  */
 export function randomCoverBanner(worn: readonly (string | null | undefined)[] = []): CoverBanner {
-  const free = COVER_BANNER_PRESETS.filter((preset) => !worn.includes(preset));
-  const from = free.length > 0 ? free : COVER_BANNER_PRESETS;
+  const free = RANDOM_BANNERS.filter((preset) => !worn.includes(preset));
+  const from = free.length > 0 ? free : RANDOM_BANNERS;
   return from[Math.floor(Math.random() * from.length)] ?? 'stift-tag';
 }
