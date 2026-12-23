@@ -16,7 +16,7 @@ export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
   // Back to the start of the app it was opened in (Cloud's files, Sender…), as „not found“ does.
   const back = appStart(useBackApp());
   return (
-    <div className="min-h-full">
+    <div className="min-h-full pt-[env(safe-area-inset-top)]">
       <title>{appTitle(`${workspace.name} | Slider`, app)}</title>
       <AppHeader />
       <main className="flex justify-center px-4 pt-2 pb-16">

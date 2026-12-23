@@ -333,7 +333,7 @@ export function CallProvider({
           (places.page ? (
             createPortal(<CallDock call={active} look="large" />, places.page)
           ) : (
-            <div className="fixed inset-3 z-50 flex sm:inset-6">
+            <div className="fixed inset-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex sm:inset-6">
               <CallDock call={active} look="large" />
             </div>
           ))}

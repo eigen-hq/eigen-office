@@ -1356,9 +1356,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   is folded there too, and open the row is its alone (X closes it). Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
-  „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide) and its
+  „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
+  installed app: the status bar's height, the picture going on behind it – `black-translucent`, index.html) and its
   picture goes to the screen's edges; what stands on it keeps 8px at the sides. What is made there is
   `HeadButton`: without room for its word shadcn's square icon button, not the word hidden in a wide one.
+- Behind an iPhone's status bar (2026-12-23, iOS 26.5 in the simulator): iOS takes the style over as
+  the app is put on the home screen – an older icon keeps the white bar till added anew. The clock is
+  black in light, white in dark, whatever older guides say. Started cold, iOS counts the window a
+  status bar too short (the bottom bar floats too high): `html`'s height under `display-mode:
+  standalone` (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
 - Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the

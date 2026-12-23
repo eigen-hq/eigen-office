@@ -25,7 +25,7 @@
 }
 @media (max-width: 767px) and (pointer: coarse) {
   :root {
-    --page-top: 0px;
+    --page-top: env(safe-area-inset-top);
   }
 }
 
@@ -149,6 +149,13 @@
   body,
   #root {
     height: 100%;
+  }
+  /* An iPhone's installed app starts a status bar too short, though it lies behind it: only a page
+     as high as the whole screen makes iOS count again. Elsewhere the same height as above. */
+  @media (display-mode: standalone) {
+    html {
+      height: min(100lvh, 100dvh + env(safe-area-inset-top));
+    }
   }
   /* A phone (`NARROW_QUERY`): words, buttons and the room between them a step larger (the user,
      2026-12-23) – every size here is a rem, so by the root's alone: 14px read as 16, a button of
