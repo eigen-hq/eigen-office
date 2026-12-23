@@ -107,7 +107,7 @@ function Files({ place }: { place: PagePlace }) {
   const all = place.parentId
     ? routes.cloudFolder(place.workspaceId, place.parentId)
     : place.areaId
-      ? routes.cloudAreaFiles(place.workspaceId, place.areaId)
+      ? routes.cloudArea(place.workspaceId, place.areaId)
       : routes.cloudOwn(place.workspaceId);
   const hrefOf = (node: CloudNode) =>
     node.kind === 'folder'

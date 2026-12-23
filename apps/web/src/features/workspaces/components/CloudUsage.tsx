@@ -96,10 +96,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
                     style={area.color ? { background: areaColor(area.color) } : undefined}
                   />
                   {area.areaId ? (
-                    <Link
-                      href={routes.cloudAreaFiles(workspaceId, area.areaId)}
-                      className="truncate"
-                    >
+                    <Link href={routes.cloudArea(workspaceId, area.areaId)} className="truncate">
                       {area.name}
                     </Link>
                   ) : (

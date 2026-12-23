@@ -404,7 +404,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'create_page',
     'Create a page or sub-page',
-    `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. Titled „Startseite“, it is the place's Startseite itself (the page an area opens on) – one each. Returns its id and link.`,
+    `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. Titled „Startseite“, it is the place's Startseite itself (an area's own page, its tab „Seite“) – one each. Returns its id and link.`,
     {
       title: { type: 'string', maxLength: PAGE_TITLE_CHARS },
       content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
@@ -939,7 +939,7 @@ async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-/** A place's Startseite: the page an area (one's own pages, a folder) opens on. */
+/** A place's Startseite: an area's own page (its tab „Seite“), one's own pages', a folder's. */
 const HOME_PAGE = 'Startseite.md';
 /** The folder at the top of one's own files one's own pages lie in. */
 const NOTES_FOLDER = 'Notizen';

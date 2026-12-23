@@ -1288,7 +1288,7 @@ function FileTile({
 
 /**
  * An area under the open one, among its files as a folder – the area's colour, its files
- * counted, a click opens it (`areas`). Not picked, dragged or with a menu: it is no folder of
+ * counted, a click opens its files, not its Startseite (`areas`, the user, 2026-12-23). Not picked, dragged or with a menu: it is no folder of
  * Cloud, its own menu stands on its page.
  */
 function AreaFolder({

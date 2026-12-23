@@ -9,7 +9,7 @@ const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 // One long walk through pages, areas and notes (two browsers among it): more than the default minute.
 test.describe.configure({ timeout: 240_000 });
 
-test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, one’s own are Notizen', async ({
+test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their files, their Seite beside them, one’s own are Notizen', async ({
   page,
   browser,
 }) => {
@@ -317,7 +317,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(page.context().pages()).toHaveLength(1);
   await shot(page, 'page-reloaded');
 
-  // An area opens on its Startseite; before there is one it is empty – nothing filled in, and
+  // An area opens on its files; its „Seite“ (the Startseite) is a tab – before there is one it is empty – nothing filled in, and
   // nothing made by looking at it or clicking into it.
   await page.goto(`/w/${workspace!.id}/dateien/meine`);
   await page
@@ -328,7 +328,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     .getByRole('grid', { name: 'Bereiche' })
     .getByRole('row', { name: 'Mein Workspace' })
     .click();
-  await expect(page.getByRole('tab', { name: 'Startseite', selected: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/bereich\/[^/]+$/);
+  await expect(page.getByRole('tab', { name: 'Dateien', selected: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Seite', exact: true }).click();
+  await expect(page).toHaveURL(/\/bereich\/[^/]+\/seite$/);
+  await expect(page.getByRole('tab', { name: 'Seite', selected: true })).toBeVisible();
   await expect(page.locator('.page-frame .page-body')).toHaveText('');
   // Nothing to read yet: „Schreiben“ in hand; its one empty line not picked.
   await inHand('Schreiben');
@@ -364,10 +368,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
 
   // „Dateien“: the area's files – its Startseite is no file among them, it is the area's page.
   await page.getByRole('tab', { name: 'Dateien', exact: true }).click();
-  await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
+  await expect(page).toHaveURL(/\/bereich\/[^/]+$/);
   await expect(page.getByRole('tab', { name: 'Dateien', selected: true })).toBeVisible();
-  // (The one there is the tab.)
-  await expect(page.getByText(/^Startseite(\.md)?$/)).toHaveCount(1);
+  await expect(page.getByText(/^Startseite(\.md)?$/)).toHaveCount(0);
   await shot(page, 'area-files');
   // „Notizen“: one's own pages, quickly written – without any, an empty one stands beside the
   // list, the caret in it; nothing is made before it is typed in, then it goes by its first line.
@@ -434,6 +437,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const at = (await milk.boundingBox())!;
   // „Schreiben“ is the mouse's text tool; it draws once „Stift“ is picked.
   await tools.getByRole('tab', { name: 'Stift' }).click();
+  // Drawing, the page is no text field: nothing for the iPad's Scribble or a keyboard to type into.
+  await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   const drag = async (x: number, y: number, points: [number, number][]) => {
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -453,6 +458,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(inkAt.y + inkAt.height).toBeGreaterThan(at.y);
   // Enter at the start of its line: the words go down, their ink with them; ⌫ brings both back.
   await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
+  await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'true');
   await milk.click({ position: { x: 2, y: at.height / 2 } });
   // The caret reaches the editor with the browser's selectionchange, a moment later.
   await page.waitForTimeout(100);
@@ -657,6 +663,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(over).toHaveCount(1);
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
   // A drawing with room of its own (```ink 360, older pages – none made new) keeps its own pen.
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await end.click();
   await page.waitForTimeout(100);
   await page.keyboard.press('End');

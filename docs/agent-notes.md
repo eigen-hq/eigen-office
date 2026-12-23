@@ -667,7 +667,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 „ergibt das überhaupt Sinn, Sender und Workspace zu trennen?“ – messages, mail and calls are pages
 of Workspace (`/w/:id/dateien/…`), there is no second app, no `/nachrichten`, no switcher in the
 bar, no second name. Nothing of it had users, so no address of it leads on. Where the two differed,
-Workspace's way stayed: an area opens on its Startseite with all its tabs, „Kontakte“ is off at
+Workspace's way stayed: an area opens with all its tabs (on its files since 2026-12-23), „Kontakte“ is off at
 first in the bar. The code and the tables are called
 `chat` (`features/chat`, `services/chat.ts`, `/chat/…`, `chat_messages`; migration 0231). Two old
 names stay because stored data hangs on them: the label the tables' content is sealed with
@@ -678,7 +678,9 @@ the messages part of Workspace.
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`h-17`), a small sign and the name in the
   first, its last message in the second from the row's very left – `ChatChannel.last`, `ChatLines`; as a
-  phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
+  phone's mail. Between two chats a line, laid into the rows' 4px so none moves; their menu held or
+  by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
+  to-dos, agents and notes in lists are `font-medium`, never semibold; a mail's subject plain – the user, 2026-12-23). Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
   with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
   column's frame, width and place (`ColumnFrame`, `CommunityLayout`); which one stands there says the
   address (`useCommunityOpen().list`), and wide each passes on to where one was last in it. „Team“'s
@@ -1759,8 +1761,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`PageSteps`) ends a step where the next change is elsewhere or changes the number of lines, as
   ProseMirror's own history does. Others' changes and steps back carry `ySyncPluginKey`'s
   `isChangeOrigin` – `typedHere(tr)` is false for them.
-- No DB pointer: every area lands on its Startseite, the file `Startseite.md` at its top where its
-  pages lie (`PlaceHome.tsx`, `AreaHome`, `/bereich/:id`, its files at `/bereich/:id/dateien`),
+- An area opens on its files (`/bereich/:id`, the second tab – the user, 2026-12-23), also when picked as a
+  folder among its area's files. Its Startseite is the first tab, „Seite“ (`/bereich/:id/seite`); the name
+  stays in code, notes and the file. No DB pointer: it is the file `Startseite.md` at the area's top where its
+  pages lie (`PlaceHome.tsx`, `AreaHome`),
   the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
   is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
@@ -1865,10 +1869,14 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   is a field only then). A page opens with „Ansehen“ (`useEditor({ editable: false })`), `?neu` and
   an unwritten Startseite with „Schreiben“ (`writesAtOnce`); unmounting puts „Ansehen“ back.
   „Schreiben“ taken from „Ansehen“ focuses the editor (the caret where it was, else at the end –
-  as the old Bearbeiten), not after a drawing tool nor for the Pencil (`penState().start`). Read
+  as the old Bearbeiten), not after a drawing tool. Read
   only, the blocks behave as in the old Lesen by themselves (`usePageEditing`: a click on a
   diagram opens it, links follow, an empty block has no height, no check box toggles); the Pencil
-  from „Ansehen“ takes „Schreiben“ and draws (`PenCatcher` `onEdit`, re-scrolled by the drift).
+  from „Ansehen“ and „Schreiben“ takes „Stift“ with its stroke (`PenCatcher` `onEdit`, re-scrolled
+  by the drift). Only „Schreiben“ is a text field for the browser: with a drawing tool the body has
+  `contenteditable="false"` (`showTool`) while the editor stays editable – the iPad's Scribble
+  writes words into any text field under the Pencil, `preventDefault` on its touches or not, and a
+  web page has no switch for it. A tap sets the caret only in „Schreiben“.
   Esc/⌘↵ in the text let go of the caret, send and take „Ansehen“; with the caret outside the text
   `PageEditor`'s window keys take Esc (any tool, nothing held: back to „Ansehen“, as Figma), V/T
   („Ansehen“/„Schreiben“), ⌘Z/⇧⌘Z (typable only; the

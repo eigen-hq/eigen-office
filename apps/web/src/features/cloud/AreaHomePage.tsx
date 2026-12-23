@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { AreaHome } from './components/PlaceHome';
 
-/* `/bereich/:id` – the area's Startseite (`PlaceHome`), its views as the title. */
+/* `/bereich/:id/seite` – the area's Startseite, „Seite“ in its tabs (`PlaceHome`), its views as the title. */
 
 export function Component() {
   const { areaId = '' } = useParams();

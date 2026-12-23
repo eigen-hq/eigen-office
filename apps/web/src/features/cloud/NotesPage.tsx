@@ -592,7 +592,7 @@ export function Redirect() {
   const areaId = scope === WORKSPACE_SCOPE ? areas.find((each) => isWorkspaceOwn(each))?.id : scope;
   return (
     <Navigate
-      to={areaId ? routes.cloudArea(workspace.id, areaId) : routes.cloudNotes(workspace.id)}
+      to={areaId ? routes.cloudAreaPage(workspace.id, areaId) : routes.cloudNotes(workspace.id)}
       replace
     />
   );

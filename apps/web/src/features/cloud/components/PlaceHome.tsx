@@ -155,7 +155,7 @@ export function PlaceHome({
 const keepPlace = () => {};
 
 /**
- * An area's Startseite (the workspace's: its own area's) – at `/bereich/:id` with the area's
+ * An area's Startseite (the workspace's: its own area's) – at `/bereich/:id/seite` with the area's
  * views as its title (`chrome`).
  */
 export function AreaHome({
@@ -179,7 +179,7 @@ export function AreaHome({
   );
 
   // Gone or not one's to see: its files' page says so.
-  if (areas && !area) return <Navigate to={routes.cloudAreaFiles(workspace.id, areaId)} replace />;
+  if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId)} replace />;
 
   const chrome: PlaceChrome = given
     ? given

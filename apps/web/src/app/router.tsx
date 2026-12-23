@@ -11,16 +11,18 @@ const cloudPages: RouteObject[] = [
   // No start of its own (the user, 2026-12-18: „Aktuell“ gone): the bar's first place.
   { index: true, lazy: () => import('@/features/cloud/StartRedirect') },
   { path: 'meine', lazy: () => import('@/features/cloud/FilesPage') },
-  { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/AreaHomePage') },
+  { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/FilesPage') },
+  { path: 'bereich/:areaId/seite', lazy: () => import('@/features/cloud/AreaHomePage') },
+  // An area's files until 2026-12-23 – still where the bar was last (`useLastPages`).
   {
     path: 'bereich/:areaId/dateien',
-    lazy: () => import('@/features/cloud/FilesPage'),
+    element: <Navigate to=".." relative="path" replace />,
   },
   { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
   // One entry: the notes and a note open beside them stay one page (no remount).
   { path: 'notizen/:pageId?', lazy: () => import('@/features/cloud/NotesPage') },
   {
-    // Links from before „Notizen“: one's own lead there, a place's to its Startseite.
+    // Links from before „Notizen“: one's own lead there, an area's to its „Seite“.
     path: 'seiten',
     lazy: async () => ({
       Component: (await import('@/features/cloud/NotesPage')).Redirect,

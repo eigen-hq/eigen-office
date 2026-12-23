@@ -67,7 +67,7 @@ export function useCommunityOpen(): {
 }
 
 /** The pages an area may fill alone: its Startseite, files (a folder too), to-dos and agents. */
-const WIDE_PAGES = /\/(bereich\/[^/]+(\/(dateien|aufgaben|agenten))?|ordner\/[^/]+)\/?$/;
+const WIDE_PAGES = /\/(bereich\/[^/]+(\/(seite|dateien|aufgaben|agenten))?|ordner\/[^/]+)\/?$/;
 
 /**
  * An area over the whole page, „Bereiche“'s column gone (the user, 2026-12-22) – one choice for all

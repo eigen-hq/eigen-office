@@ -16,11 +16,11 @@ export const routes = {
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
   /** One's own files („Mein Bereich“): „Dateien“'s tab „Meine“. */
   cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
-  /** An area: its Startseite. */
+  /** An area: it opens on its files (the user, 2026-12-23). */
   cloudArea: (workspaceId: string, areaId: string) => `${place(workspaceId)}/bereich/${areaId}`,
-  /** An area's files: the view beside its Startseite. */
-  cloudAreaFiles: (workspaceId: string, areaId: string) =>
-    `${place(workspaceId)}/bereich/${areaId}/dateien`,
+  /** An area's own page („Seite“): the view beside its files. */
+  cloudAreaPage: (workspaceId: string, areaId: string) =>
+    `${place(workspaceId)}/bereich/${areaId}/seite`,
   /** A page (a Markdown file), read and written in Cloud. */
   cloudPage: (workspaceId: string, pageId: string) => `${place(workspaceId)}/seite/${pageId}`,
   /** „Notizen“: one's own pages, in „Mein Bereich“'s folder „Notizen“. */
