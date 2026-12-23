@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import Autoplay from 'embla-carousel-autoplay';
+import { useReducedMotion } from 'motion/react';
 import {
   ArrowClockwiseIcon,
   BookmarkSimpleIcon,
@@ -16,6 +18,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import sky from '../assets/sky.webp';
 
 /** What is not to be tapped stands back. */
@@ -24,51 +27,65 @@ const BACK = 'opacity-35';
 const GLASS = 'bg-white shadow-[0_4px_20px_rgb(0_0_0/0.12)] dark:bg-white/15';
 
 /**
- * The way to the home screen on an iPhone, a card per tap as the website shows such things – to
- * swipe through, each with the piece of the screen as it looks there (iOS 26's Safari, measured in
- * the simulator, at 85%; its German words out of iOS), in our icons. Pictures only: nothing in them
- * can be pressed, and a screen reader hears the sentence.
+ * The way to the home screen on an iPhone, a card per tap as the website shows such things. They go
+ * round by themselves (the user, 2026-12-23) and can be swiped. Each has the piece of the screen as
+ * it looks there (iOS 26's Safari, measured in the simulator, at 85%; its German words out of iOS),
+ * in our icons. Pictures only: nothing in them can be pressed, and a screen reader hears the sentence.
  */
 export function SafariSteps({ appName }: { appName: string }) {
+  const still = useReducedMotion();
+  // A finger on them holds them; let go, they go on.
+  const [autoplay] = useState(() => Autoplay({ delay: 3000, stopOnInteraction: false }));
   return (
-    <ol
-      tabIndex={0}
+    <Carousel
       aria-label="Schritte"
-      className="-mx-6 flex snap-x snap-mandatory scroll-px-6 [scrollbar-width:none] gap-3 overflow-x-auto px-6"
+      opts={{ loop: true, align: besideEdge }}
+      plugins={still ? [] : [autoplay]}
+      className="-mx-6"
     >
-      <Step text="Tippe auf die drei Punkte.">
-        <Bar />
-      </Step>
-      <Step text="Wähle „Teilen“.">
-        <Menu />
-      </Step>
-      <Step text="Tippe auf „Mehr anzeigen“.">
-        <Sheet />
-      </Step>
-      <Step text="Wähle „Zum Home-Bildschirm“.">
-        <List />
-      </Step>
-      <Step text="Tippe auf „Hinzufügen“.">
-        <Form appName={appName} />
-      </Step>
-      <Step text={`Öffne „${appName}“ dort.`}>
-        <HomeScreen appName={appName} />
-      </Step>
-    </ol>
+      <CarouselContent className="ml-0">
+        <Step text="Tippe auf die drei Punkte.">
+          <Bar />
+        </Step>
+        <Step text="Wähle „Teilen“.">
+          <Menu />
+        </Step>
+        <Step text="Tippe auf „Mehr anzeigen“.">
+          <Sheet />
+        </Step>
+        <Step text="Wähle „Zum Home-Bildschirm“.">
+          <List />
+        </Step>
+        <Step text="Tippe auf „Hinzufügen“.">
+          <Form appName={appName} />
+        </Step>
+        <Step text={`Öffne „${appName}“ dort.`}>
+          <HomeScreen appName={appName} />
+        </Step>
+      </CarouselContent>
+    </Carousel>
   );
 }
 
+/**
+ * Where the card shown stands: level with the text over it. The row reaches to the screen's edges, the
+ * text begins `px-6` in, and half of that is the card's own room to the one before (`pl-3`).
+ */
+const besideEdge = () => 0.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+
 function Step({ text, children }: { text: string; children: ReactNode }) {
   return (
-    <li className="flex w-[min(290px,82vw)] shrink-0 snap-start snap-always flex-col gap-3 rounded-4xl bg-muted p-[12px]">
-      <p className="px-[12px] pt-3 text-[16px]">{text}</p>
-      <div
-        aria-hidden
-        className="relative mt-auto h-[152px] overflow-hidden rounded-3xl bg-background font-[system-ui] text-[15px] leading-tight"
-      >
-        {children}
+    <CarouselItem className="flex basis-auto pl-3">
+      <div className="flex w-[min(290px,82vw)] flex-col gap-3 rounded-4xl bg-muted p-[12px]">
+        <p className="px-[12px] pt-3 text-[16px]">{text}</p>
+        <div
+          aria-hidden
+          className="relative mt-auto h-[152px] overflow-hidden rounded-3xl bg-background font-[system-ui] text-[15px] leading-tight"
+        >
+          {children}
+        </div>
       </div>
-    </li>
+    </CarouselItem>
   );
 }
 

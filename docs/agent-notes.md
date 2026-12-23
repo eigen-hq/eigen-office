@@ -1409,7 +1409,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   The page looks like the website and its mails, not like the office (the user, 2026-12-23): the website's
   sky (`features/auth/assets/sky.webp`, cut from eigen-website's `packages/brand/photos/hero-photo.jpg`), „Web App“
   where its slogan stands, the panel over it as high as there (120px), in the order of its mails (`apps/server/src/mails.ts` there), `brand-ink`. An iPhone's
-  steps are cards to swipe (`SafariSteps`), each with the piece of Safari's screen as it looks there, in our icons;
+  steps are cards going round (`SafariSteps`, shadcn's Carousel with Embla's Autoplay), each with the piece of Safari's screen as it looks there, in our icons;
   their words are iOS' own German ones – read out of the simulator runtime's `de` tables (`ShareSheet`, `SafariServices`,
   `MobileSafariUI`): check both again when iOS changes the menu.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
