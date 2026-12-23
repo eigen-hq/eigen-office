@@ -1,0 +1,2 @@
+CREATE INDEX "mail_messages_chat_message_idx" ON "mail_messages" USING btree ("chat_message_id");--> statement-breakpoint
+CREATE INDEX "chat_messages_reply_to_idx" ON "chat_messages" USING btree ("reply_to");

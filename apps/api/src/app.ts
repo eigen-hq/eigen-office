@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
+import { etag } from 'hono/etag';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
@@ -145,7 +146,9 @@ export function createApp(appDeps: AppDeps) {
 
   // Self-hosting: the built web app from the same origin as the API.
   const webDist = deps.config.hosting?.webDistDir;
-  if (webDist)
+  if (webDist) {
+    // The head pictures are asked again on every load, but sent only when they changed.
+    app.use('/covers/*', etag());
     app.use(
       serveWebApp(
         webDist,
@@ -154,6 +157,7 @@ export function createApp(appDeps: AppDeps) {
         sfuOrigins(deps.config.calls?.sfu?.url),
       ),
     );
+  }
 
   app.onError(errorHandler(deps.log));
   app.notFound(notFoundHandler);

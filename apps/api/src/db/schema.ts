@@ -2458,6 +2458,8 @@ export const chatMessages = pgTable(
   (t) => [
     uniqueIndex('chat_messages_channel_seq_idx').on(t.channelId, t.seq),
     index('chat_messages_thread_idx').on(t.threadId, t.seq),
+    // Deleting a message looks for what answers it.
+    index('chat_messages_reply_to_idx').on(t.replyTo),
   ],
 );
 export type ChatMessageRow = typeof chatMessages.$inferSelect;
@@ -2912,6 +2914,8 @@ export const mailMessages = pgTable(
       .on(t.sendAt)
       .where(sql`${t.sendState} is not null`),
     index('mail_messages_thread_idx').on(t.threadId, t.sentAt),
+    // Deleting a message looks for the mail it came as.
+    index('mail_messages_chat_message_idx').on(t.chatMessageId),
     index('mail_messages_seen_pending_idx')
       .on(t.accountId)
       .where(sql`${t.seenPending}`),

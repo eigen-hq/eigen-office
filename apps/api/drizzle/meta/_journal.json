@@ -1625,6 +1625,13 @@
       "when": 1804766400000,
       "tag": "0231_chat_names",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1804852800000,
+      "tag": "0232_delete_indexes",
+      "breakpoints": true
     }
   ]
 }
