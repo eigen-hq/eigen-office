@@ -1329,11 +1329,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
-  2026-12-23): Mail, Team, Agenten, Bereiche, Profil. The bar held (`useRowMenu`, 500 ms,
+  2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, 500 ms,
   wherever on it) brings the sheet with all other places (`CloudSidebar without`); a press on the open one
   leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
   of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
-  „Profil“ is the account's sheet, from it the settings and the workspace's. While it is there
+  „Profil“ is in that sheet and, as one's picture, at a place's top left where a deeper page has its button
+  back (`PageBack`): the account's sheet, from it the settings and the workspace's. While the bar is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-header - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
