@@ -75,8 +75,8 @@ export function SegmentedControl<T extends string>({
     const show = () => {
       const room = row.getBoundingClientRect();
       const tab = picked.getBoundingClientRect();
-      if (tab.left < room.left) row.scrollLeft -= room.left - tab.left;
-      else if (tab.right > room.right) row.scrollLeft += tab.right - room.right;
+      if (tab.left < room.left) row.scrollBy({ left: tab.left - room.left });
+      else if (tab.right > room.right) row.scrollBy({ left: tab.right - room.right });
     };
     show();
     const watch = new ResizeObserver(show);
