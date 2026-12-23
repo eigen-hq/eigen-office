@@ -3709,7 +3709,7 @@ export function drawArt({
     // Smoke, from two chimneys behind the gables.
     for (const [x, y] of [
       [-236, -92],
-      [262, -84],
+      [234, -84],
     ] as const) {
       fill(box(x - 9, y, 18, 60, 2), accent);
       fill(box(x - 12, y - 5, 24, 8, 2), deep);
@@ -3725,8 +3725,8 @@ export function drawArt({
     house(-60, 128, 120, far, 'round', { door: accent, lit: [0, 9], boxes: true });
     house(70, 132, 156, mid, 'steps', { door: sun, lit: [3, 8] });
     house(200, 128, 128, sun, 'bell', { door: accent, lit: [0, 1], shop: near });
-    house(326, 124, 146, pale, 'peak', { door: near, trim: accent, lit: [2, 9] });
-    // Low from here on: on a phone the search stands over it, at the head's right.
+    // Low from here on: on a phone the search and the order stand over it, at the head's right.
+    tree(330, 28, mix(mid, sun, 0.25));
     tree(494, 30, mid);
     tree(690, 32, mix(mid, sun, 0.25));
     tree(764, 24, mid);
