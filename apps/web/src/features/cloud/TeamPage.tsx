@@ -4,9 +4,9 @@ import { searchFold, type ChatChannel } from '@slider/shared';
 import { Unread, useChatOrNull } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { HeadButton } from '@/components/head-button';
-import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
+import { ActionContextMenu } from '@/components/action-menu';
 import { MovingGridListItem } from '@/components/motion';
-import { GridList, itemControlProps } from '@/components/ui/grid-list';
+import { GridList } from '@/components/ui/grid-list';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { formatRelativeTime, pluralize } from '@/lib/format';
@@ -33,10 +33,10 @@ import { useTeam } from './hooks/useTeam';
 import { COMMUNITY_QUERY } from './lib/areas';
 
 /**
- * A chat: its sign, its name and last message (`ChatLines`); when that was and its menu at the end
- * – the side bar's menu.
+ * A chat: its sign, its name and last message (`ChatLines`); when that was at the end. Held or by
+ * a right click its menu, the side bar's – no „…“ in the row, as a mail's (the user, 2026-12-23).
  */
-function ChatItem({ chat, to }: { chat: ChatChannel; to: string }) {
+function ChatItem({ chat, to, line }: { chat: ChatChannel; to: string; line: boolean }) {
   const menu = useRowMenu();
   const actions = useChatActions(chat, to);
   const name = chatName(chat);
@@ -49,13 +49,10 @@ function ChatItem({ chat, to }: { chat: ChatChannel; to: string }) {
       {...menu.props}
       className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS)}
     >
-      <ChatLines chat={chat}>
+      <ChatLines chat={chat} line={line}>
         <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
         <span className="text-xs whitespace-nowrap text-muted-foreground">
           {formatRelativeTime(chat.updatedAt)}
-        </span>
-        <span {...itemControlProps}>
-          <ActionMenu label={label} actions={actions} triggerSize="icon-sm" />
         </span>
       </ChatLines>
       {menu.at && (
@@ -143,8 +140,8 @@ export function Component() {
             }}
             className={cn('w-full overflow-y-auto', pageRowsClass, LIST_AT_FOOT, LIST_FOOT_ROOM)}
           >
-            {chats.map((chat) => (
-              <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
+            {chats.map((chat, index) => (
+              <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} line={index > 0} />
             ))}
             <PeopleWithoutChat people={people} />
           </GridList>

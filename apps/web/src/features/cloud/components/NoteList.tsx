@@ -145,7 +145,7 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
       )}
     >
       <span className={cn('flex items-center gap-2', COLUMNS.title)}>
-        <NodeName node={note} className="text-sm font-semibold text-foreground" />
+        <NodeName node={note} className="text-sm font-medium text-foreground" />
         <Marks node={note} />
       </span>
       <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.text)}>

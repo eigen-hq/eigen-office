@@ -650,7 +650,7 @@ export function TodoTimeline({
           <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums">
             #{lifting.number}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{lifting.title}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{lifting.title}</span>
         </div>
       )}
       {/* Two rows, standing still while the lines scroll under them: the list's column names and
@@ -1272,7 +1272,7 @@ function NameLine({
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span
             className={cn(
-              'truncate font-semibold',
+              'truncate font-medium',
               isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground',
             )}
           >

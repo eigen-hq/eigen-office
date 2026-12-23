@@ -15,6 +15,7 @@ import {
 import type { MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
@@ -46,10 +47,16 @@ export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start';
 export function ChatLines({
   chat,
   open,
+  line,
   children,
 }: {
   chat: ChatChannel;
   open?: boolean;
+  /**
+   * A chat stands above it: a line between the two (the user, 2026-12-23) – in the room between
+   * the rows, so none of them moves for it.
+   */
+  line?: boolean;
   /** At the first row's end: its count, when it was written in, its menu. */
   children?: ReactNode;
 }): ReactNode {
@@ -73,6 +80,7 @@ export function ChatLines({
       (chat.kind === 'group' ? chat.members.map((member) => member.name).join(', ') : '');
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
+      {line && <Separator aria-hidden className="absolute inset-x-0 -top-0.5" />}
       <span className="flex h-8 items-center gap-3">
         <span className={rowMarkClass}>
           {chat.person ? (

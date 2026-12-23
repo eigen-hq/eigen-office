@@ -342,7 +342,7 @@ function KeptGroup({
                 />
               </span>
             ) : (
-              <span className="truncate text-sm font-semibold text-foreground">{cells.name}</span>
+              <span className="truncate text-sm font-medium text-foreground">{cells.name}</span>
             )}
           </span>
           <span title={cells.text} className={cn(AGENT_COLUMNS.text, 'text-muted-foreground')}>

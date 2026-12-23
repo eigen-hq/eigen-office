@@ -1193,7 +1193,7 @@ function TodoInboxRow({
         #{todo.number}
       </span>
       <span className={cn('flex items-center gap-2', COLUMNS.title)}>
-        <span className={cn('truncate text-sm font-semibold', tone)} title={todo.title}>
+        <span className={cn('truncate text-sm font-medium', tone)} title={todo.title}>
           {todo.title}
         </span>
         <SubtaskProgress todo={todo} />

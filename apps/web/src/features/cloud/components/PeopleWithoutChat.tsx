@@ -66,14 +66,17 @@ export function PeopleWithoutChat({
             person.id === open && openRowClass,
           )}
         >
-          {/* No chat yet: not greyed (the user, 2026-12-23) – one row and a small picture say it. */}
+          {/* No chat yet: not greyed, its name as a chat's (the user, 2026-12-23) – one row and a
+              small picture say it. */}
           <span className={rowMarkClass}>
             <PersonFace person={person} size="sm" workspaceId={ui.workspace.id} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">
             {person.name}
             {/* Oneself, as among the members (`MembersSection`). */}
-            {person.id === ui.userId && <span className="text-muted-foreground"> (du)</span>}
+            {person.id === ui.userId && (
+              <span className="font-normal text-muted-foreground"> (du)</span>
+            )}
           </span>
         </MovingGridListItem>
       ))}

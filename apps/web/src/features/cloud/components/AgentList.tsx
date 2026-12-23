@@ -201,7 +201,7 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
             <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
           </span>
         ) : (
-          <span className="truncate text-sm font-semibold text-foreground">{agent.title}</span>
+          <span className="truncate text-sm font-medium text-foreground">{agent.title}</span>
         )}
       </span>
       {/* What it made, else how its last answer begins. */}
