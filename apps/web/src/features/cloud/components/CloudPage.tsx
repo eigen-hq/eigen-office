@@ -358,16 +358,26 @@ const COVER_GLOW = easedFade(45, 100);
 /** Our banners carry their motif in the upper half: a wide, flat head cuts them at the foot, not at the top. */
 const BANNER_POSITION = 'object-[50%_25%]';
 
+/** Over a picture's top edge the ground behind the status bar runs into it (`CoverLayers`' `ground`). */
+const COVER_GROUND =
+  'linear-gradient(to bottom, black var(--page-top), transparent calc(var(--page-top) * 1.25))';
+
 /** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
 function CoverLayers({
   url,
   position,
+  ground = false,
   className,
   style,
 }: {
   url: string;
   /** Which part stays where the head is flatter than the picture (`object-*`) – none: its middle. */
   position?: string;
+  /**
+   * Its ground goes on over it, behind an iPhone's status bar (`--page-top`): the picture's first
+   * pixels drawn out upwards – what it shows stays below the clock (the user, 2026-12-23).
+   */
+  ground?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -390,6 +400,25 @@ function CoverLayers({
         className={cn('absolute inset-0 size-full object-cover', position)}
         style={{ maskImage: COVER_FADE }}
       />
+      {ground && (
+        <div
+          className="absolute inset-x-0 -top-(--page-top) bottom-0 bar-beside:hidden"
+          style={{ maskImage: COVER_GROUND }}
+        >
+          {/* Blurred once drawn out, past every edge: no light rim, no streaks. */}
+          <div className="absolute -inset-x-12 -top-12 bottom-0 blur-xl">
+            <img
+              src={url}
+              alt=""
+              draggable={false}
+              className={cn(
+                'h-[calc(100%-var(--page-top)-3rem)] w-full origin-top scale-y-2000 object-cover',
+                position,
+              )}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -401,8 +430,11 @@ function CoverLayers({
  */
 export function CoverPicture({
   cover,
+  ground = false,
 }: {
   cover: { url: string; dark: boolean | null; preset?: string | null };
+  /** Over a page: its ground also behind a phone's status bar (`CoverLayers`). */
+  ground?: boolean;
 }) {
   const dayPart = useDayPart();
   // Überblenden as everywhere (`useFade`): light and dark crossing with the theme.
@@ -414,18 +446,20 @@ export function CoverPicture({
       <CoverLayers
         url={bannerUrl(cover.preset, 'hell', dayPart)}
         position={BANNER_POSITION}
+        ground={ground}
         className={cn('opacity-100 dark:opacity-0', fade.className)}
         style={fade.style}
       />
       <CoverLayers
         url={bannerUrl(cover.preset, 'dunkel', dayPart)}
         position={BANNER_POSITION}
+        ground={ground}
         className={cn('opacity-0 dark:opacity-100', fade.className)}
         style={fade.style}
       />
     </>
   ) : (
-    <CoverLayers url={cover.url} />
+    <CoverLayers url={cover.url} ground={ground} />
   );
 }
 
@@ -826,7 +860,9 @@ export function CloudPage({
                   className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden rounded-t-4xl bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
                 >
                   <FadeSwitch at={cover.preset ?? cover.url}>
-                    <CoverPicture cover={cover} />
+                    <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                      <CoverPicture cover={cover} ground />
+                    </div>
                   </FadeSwitch>
                 </div>
               </>

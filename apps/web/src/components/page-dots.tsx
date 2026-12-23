@@ -12,8 +12,11 @@ const ALPHA = 0.3;
  * between its head and its content – one row of dots between, at half, the content's own in full.
  */
 const FADE = 16;
-/** Where they start below the page's top: under its head and its row of tabs (as Post's). */
-const TOP = 144;
+/**
+ * Where they start below the page's top (`--page-top`), in rem: under its head and its row of tabs
+ * (as Post's) – on a phone both are higher (the user, 2026-12-23).
+ */
+const HEAD = 8.5;
 
 /** Where the dots end before the page's right edge: an open mail beside its list (`useDotsEnd`). */
 let dotsEnd: HTMLElement | null = null;
@@ -127,9 +130,15 @@ export function PageDots({
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
       context.fillStyle = getComputedStyle(canvas).color;
+      // The page's top is the room over it in the layer's parent (`pt-(--page-top)`, `CloudLayout`).
+      const top =
+        field || !layer.parentElement
+          ? 0
+          : parseFloat(getComputedStyle(layer.parentElement).paddingTop) +
+            HEAD * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
       for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
-        const vertical = Math.min((y - (field ? 0 : TOP)) / FADE, (box.height - y) / FADE);
+        const vertical = Math.min((y - top) / FADE, (box.height - y) / FADE);
         if (vertical <= 0) continue;
         for (let x = GAP / 2; x < end; x += GAP) {
           // 1 in full, smaller and fainter towards the nearest edge.
