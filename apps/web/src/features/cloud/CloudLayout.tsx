@@ -12,6 +12,7 @@ import {
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useRoomOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
@@ -45,6 +46,7 @@ export function Component() {
   // A phone has no room beside the page: its places stand at the lower edge (`PlacesBar`). A
   // computer keeps the bar beside the page however narrow its window (`NARROW_QUERY`).
   const narrow = useMediaQuery(NARROW_QUERY);
+  useRoomOverKeyboard();
   // Beside the page it folds in to its icons; how it opens is one's own setting („Einstellungen“).
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.

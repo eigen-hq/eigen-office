@@ -867,7 +867,9 @@ export function CloudPage({
             {coverPage ? (
               <>
                 {path}
-                <div aria-hidden className="mt-1 h-8 shrink-0" />
+                {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
+                    page's. */}
+                <div aria-hidden className="mt-1 h-8 shrink-0 bar-over:in-data-keyboard:hidden" />
                 <div className="mt-1 flex flex-col">{header}</div>
               </>
             ) : (
@@ -900,8 +902,12 @@ export function CloudPage({
           <div
             ref={contentRef}
             // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
-            // would stand under its edge; its columns scroll in themselves.
-            className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-80' : 'min-h-full')}
+            // would stand under its edge; its columns scroll in themselves. Over a phone's keyboard
+            // there is less, and the field stays in sight.
+            className={cn(
+              'relative flex flex-col gap-5',
+              fill ? 'h-full min-h-80 in-data-keyboard:min-h-0' : 'min-h-full',
+            )}
           >
             <PagePicks value={{ register: setListPicks, selection: items }}>
               <HeadRowProvider value={headRow ? { slot: headSlot } : null}>

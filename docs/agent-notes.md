@@ -1345,6 +1345,19 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   another place, whose taps it takes. Playwright's WebKit draws no backdrop blur; the simulator does. It goes while the keyboard is on the screen
   (`useScreenKeyboard`). Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
+- A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
+  scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
+  message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0.
+- A phone's keyboard lies over the page (`useRoomOverKeyboard`, called in `CloudLayout`): `--app-foot` becomes its
+  height, `data-keyboard` stands on `html`, and iOS' push of the whole page is taken back where the field is seen without
+  it. Counted by `html`'s `offsetHeight`: in an iPhone's installed app `clientHeight` is a status bar short.
+  Another height scrolls a list by itself and that scroll event comes before the ResizeObserver: `MessageList`
+  compares heights (`seen`) before it takes one for a finger's. The bar with arrows and a tick over an iPhone's
+  keyboard is WebKit's, for every field of a web page; only a native app can take it away. The codes and
+  passwords iOS offers over the keyboard are its own too: nothing can be set for a `contenteditable`.
+  Android's Chrome as a tab counts what is seen 24px too high (the gesture bar); installed it is right.
+- What scrolls sideways (tabs) needs `overflow-y-hidden` too: `overflow-x-auto` alone makes the other way `auto`,
+  and the tabs' underline reaches out a pixel, by which a finger moved the row up and down.
 - Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`h-17`) – sender,
   date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
   not there. Its height is told to the Virtualizer too (`MAIL_ROW_TALL_PX`).
