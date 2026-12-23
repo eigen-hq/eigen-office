@@ -27,8 +27,9 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
-import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { highlightedRowClass } from '@/lib/selection-classes';
+import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -75,12 +76,17 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react';
 
-/** One day's width, one line's with the gap after it – the pages' 36px row grid (px). */
+/** One day's width (px). */
 const DAY = 28;
-const LINE = 36;
-/** A line itself (a list row's `h-8`), and one empty line between groups, as the list's (px). */
-const ROW = 32;
-const GROUP_GAP = 40;
+/**
+ * A line as drawn (a list row's, `rowHeightClass`), with the gap after it, and what stands between
+ * groups (`gap-10`), in px: a phone's rows are higher and its rem larger (index.css).
+ */
+function lineSizes(narrow: boolean) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const row = rem * (narrow ? 2.25 : 2);
+  return { row, line: row + rem / 4, groupGap: rem * 2.5 };
+}
 /** The names' width as one pulls it, kept in this browser; before that, and how far it goes (px). */
 const NAMES_WIDTH_KEY = 'slider.todos.timelineNamesWidth';
 // As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
@@ -206,6 +212,7 @@ export function TodoTimeline({
   const update = useUpdateTodo(ui.workspace.id);
   const moveMilestone = useUpdateMilestone(ui.workspace.id);
   const phone = useMediaQuery(PHONE_QUERY);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const [namesWidth, setNamesWidth] = useKeptWidth(NAMES_WIDTH_KEY);
   // Never so wide that the days are gone (a small window, a to-do open beside).
   const names = `clamp(${NAMES_MIN}px, ${namesWidth ?? NAMES_WIDTH}px, calc(100% - ${DAYS_MIN}px))`;
@@ -519,6 +526,7 @@ export function TodoTimeline({
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
   // the order drawn: each milestone's line and its lines, an empty one between.
+  const { row: ROW, line: LINE, groupGap: GROUP_GAP } = lineSizes(narrow);
   const middles = new Map<string, number>();
   let top = 0;
   for (const group of groups) {
@@ -642,7 +650,11 @@ export function TodoTimeline({
         <div
           aria-hidden
           className={cn(pageRowClass, 'pointer-events-none fixed z-50 flex gap-3 bg-muted')}
-          style={{ top: lift.y + lift.dy - ROW / 2, left: lift.left, width: lift.width }}
+          style={{
+            top: lift.y + lift.dy - lineSizes(narrow).row / 2,
+            left: lift.left,
+            width: lift.width,
+          }}
         >
           <span className={rowMarkClass}>
             <StatusMark status={lifting.status} triage={lifting.triage} />
@@ -918,7 +930,7 @@ export function TodoTimeline({
                     >
                       {slot === null && slotLine('-bottom-0.5')}
                       {headed && (
-                        <div className="relative h-8">
+                        <div className={cn('relative', rowHeightClass)}>
                           {/* No names beside: its name here, in sight however far one scrolls. */}
                           {phone && (
                             <InlineButton
@@ -1038,7 +1050,8 @@ export function TodoTimeline({
                               <div
                                 key={todo.id}
                                 className={cn(
-                                  'relative h-8',
+                                  'relative',
+                                  rowHeightClass,
                                   !span && todo.canEdit && 'cursor-crosshair',
                                   lineClass(todo),
                                 )}

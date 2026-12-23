@@ -20,7 +20,13 @@ import {
 } from '@/components/ui/grid-list';
 import { FieldSeparator } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import {
+  pageRowClass,
+  pageRowsClass,
+  rowMarkClass,
+  rowHeightClass,
+  twoRowsClass,
+} from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import {
@@ -396,7 +402,7 @@ export function AreasList({
           key={DRAFT_AREA}
           id={DRAFT_AREA}
           textValue="Neuer Bereich"
-          className={cn(pageRowClass, 'isolate flex h-17 items-end gap-3 overflow-hidden')}
+          className={cn(pageRowClass, twoRowsClass, 'isolate flex items-end gap-3 overflow-hidden')}
         >
           <NewAreaRowContent />
         </GridListItem>
@@ -420,18 +426,23 @@ export function AreasList({
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-8 overflow-hidden"
+          className={cn(
+            'pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden',
+            rowHeightClass,
+          )}
         >
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
-        <span className={rowMarkClass}>
+        <span className={cn(rowMarkClass, rowHeightClass)}>
           <AreaMark area={area} />
         </span>
         {areaNaming === area.id ? (
           // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
           <AreaNameInput area={area} />
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+          <span className="min-w-0 flex-1 truncate text-sm leading-8 bar-over:leading-9">
+            {area.name}
+          </span>
         )}
       </MovingGridListItem>
     ) : (
@@ -445,7 +456,8 @@ export function AreasList({
         // its mark and name in the second row, on the grid's rows.
         className={cn(
           pageRowClass,
-          'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+          twoRowsClass,
+          'group/area isolate flex cursor-pointer items-end gap-3 overflow-hidden',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}

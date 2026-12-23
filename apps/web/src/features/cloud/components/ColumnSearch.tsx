@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Input } from 'react-aria-components';
-import { PAGE_ROW_INSET, rowMarkClass } from '@/lib/page-row';
+import { PAGE_ROW_INSET, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
@@ -30,7 +30,7 @@ export function ColumnSearch({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it comes
   }, []);
   return (
-    <div className={cn('flex h-8 shrink-0 items-center gap-3', PAGE_ROW_INSET)}>
+    <div className={cn('flex shrink-0 items-center gap-3', rowHeightClass, PAGE_ROW_INSET)}>
       <span className={rowMarkClass}>
         <MagnifyingGlassIcon />
       </span>

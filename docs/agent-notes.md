@@ -676,9 +676,9 @@ names stay because stored data hangs on them: the label the tables' content is s
 the messages part of Workspace.
 
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
-  `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`h-17`), a small sign and the name in the
-  first, its last message in the second from the row's very left – `ChatChannel.last`, `ChatLines`; as a
-  phone's mail. Between two chats a line, laid into the rows' 4px so none moves; their menu held or
+  `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one, as
+  Slack's: a 40px picture, beside it the name and right under it the last message – `ChatChannel.last`, `ChatLines`. No line
+  between two chats (the user, 2026-12-23: tried, taken out); their menu held or
   by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
   to-dos, agents and notes in lists are `font-medium`, never semibold; a mail's subject plain – the user, 2026-12-23). Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
   with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
@@ -1381,6 +1381,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   app (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
 - Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
+- A phone's rows are a step higher than a computer's (the user, 2026-12-23): `rowHeightClass`
+  (`h-8 bar-over:h-9`, `lib/page-row.ts`) is 40.5px there, 45 with the gap – a finger's 44. A plain
+  `h-*` after `pageRowClass` does not undo the `bar-over:` one: two rows are `twoRowsClass` (no higher
+  on a phone). Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
+  agents and notes there (`rowDotsClass`): holding the row opens the menu (`useRowMenu`'s
+  `captureProps`), so files are not dragged on a phone – Android started a drag instead.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
   „Details“ panel beside the list (facts, activity, versions). An area's colour is an accent or
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.

@@ -6,7 +6,7 @@ import { bannerUrl } from '@/lib/cover-banner';
 import { routes } from '@/lib/routes';
 import { DEFAULT_COVER } from '@/features/chat';
 import { Input } from 'react-aria-components';
-import { rowMarkClass } from '@/lib/page-row';
+import { rowHeightClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
@@ -36,7 +36,7 @@ export function NewAreaRowContent() {
         aria-hidden
         className={cn(
           'pointer-events-none absolute -z-10',
-          parentId ? 'inset-x-0 top-0 h-8 overflow-hidden' : 'inset-0',
+          parentId ? cn('inset-x-0 top-0 overflow-hidden', rowHeightClass) : 'inset-0',
         )}
       >
         {/* An Unterbereich's: its area's picture, as it will have (`areaCover`). */}
@@ -48,7 +48,7 @@ export function NewAreaRowContent() {
           }
         />
       </span>
-      <span className={rowMarkClass}>
+      <span className={cn(rowMarkClass, parentId && rowHeightClass)}>
         <AreaMark area={{ name: shown, root: false, parentId }} />
       </span>
       <AreaNameInput onName={setName} {...(!parentId && { cover: banner })} />
@@ -152,7 +152,11 @@ export function AreaNameInput({
       placeholder={parentId ? 'Neuer Unterbereich …' : 'Neuer Bereich …'}
       aria-label={area ? `Name von ${what}` : `Name ${what}`}
       // As the name itself, typed where it will stand – no field around it (the user, 2026-12-21).
-      className="min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground"
+      className={cn(
+        'min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground',
+        // At its row's top, as high as that is.
+        parentId && 'bar-over:leading-9',
+      )}
     />
   );
 }

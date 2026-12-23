@@ -18,6 +18,7 @@ import { NoColumnHits } from '@/components/list-header';
 import { formatDay, pluralize } from '@/lib/format';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { CLOUD_TODO_PARAM } from '@/lib/routes';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
@@ -308,7 +309,7 @@ function KeptGroup({
   const [turned, setTurned] = useState<boolean | null>(null);
   const [all, setAll] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const { menuProps, ...contextMenu } = useContextMenuAt();
   // Given something just now: open, also where it was folded.
   const [wasOpened, setWasOpened] = useState(opened);
   if (opened !== wasOpened) {
@@ -325,10 +326,13 @@ function KeptGroup({
         <GridListItem
           id={kept.key}
           textValue={kept.name}
-          onContextMenu={(event) => {
-            if (agent && hasAgentActions(agent)) onContextMenu(event);
-          }}
-          className={cn(pageRowClass, 'flex gap-3', agent && agent.id === chatId && OPEN_ROW)}
+          {...(agent && hasAgentActions(agent) && menuProps)}
+          className={cn(
+            pageRowClass,
+            'flex gap-3',
+            ROW_MENU_CLASS,
+            agent && agent.id === chatId && OPEN_ROW,
+          )}
         >
           <span className={AGENT_COLUMNS.name}>
             <span className={rowMarkClass}>

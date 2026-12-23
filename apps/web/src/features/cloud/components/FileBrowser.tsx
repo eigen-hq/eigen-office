@@ -2,7 +2,6 @@ import {
   Fragment,
   useEffect,
   useRef,
-  useState,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
@@ -24,13 +23,22 @@ import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
 import { useDragAndDrop, type DropItem } from 'react-aria-components';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { cn } from '@/lib/utils';
 import {
   highlightedCardClass,
   highlightedRowClass,
   selectedRowClass,
 } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import {
+  pageRowClass,
+  pageRowsClass,
+  rowMarkClass,
+  rowDotsClass,
+  twoRowsClass,
+} from '@/lib/page-row';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
@@ -193,6 +201,7 @@ export function useFileList(
   const byId = (key: unknown) => nodes.find((node) => node.id === key);
   const editable = (node: CloudNode) => cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
   const ids = nodes.map((node) => node.id);
+  const phone = useMediaQuery(NARROW_QUERY);
 
   const drop = async (items: readonly DropItem[], target: CloudTarget) => {
     const moved = ui.dragged();
@@ -214,7 +223,8 @@ export function useFileList(
   };
 
   const { dragAndDropHooks } = useDragAndDrop({
-    isDisabled: !draggable,
+    // Not on a phone: held, a row opens its menu – „Verschieben“ is in it (the user, 2026-12-23).
+    isDisabled: !draggable || phone,
     getItems: (keys) => {
       // The picked go – one of them grabbed, else the one grabbed alone (React Aria's keys).
       const dragged = nodes.filter((node) => keys.has(node.id) && editable(node));
@@ -282,7 +292,7 @@ const OWN_PRESSES = itemControlProps;
 export function useItem(node: CloudNode, selection: CloudItems) {
   const ui = useCloud();
   const queryClient = useQueryClient();
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const rowMenu = useRowMenu();
   const selected = selection.selected.has(node.id);
   // One picked (a click, ↑/↓) is the one in hand: shown, not marked as a selection of several.
   const alone = selected && selection.selected.size === 1;
@@ -301,21 +311,23 @@ export function useItem(node: CloudNode, selection: CloudItems) {
     ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
     onMouseEnter: ahead,
     onFocus: ahead,
-    onContextMenu: (event: MouseEvent) => {
+    ...rowMenu.captureProps,
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (event.defaultPrevented) return;
-      event.preventDefault();
       // On one of several picked: what they can do together.
-      if (selected && selection.selected.size > 1)
+      if (selected && selection.selected.size > 1) {
+        event.preventDefault();
         return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
-      setMenuAt({ x: event.clientX, y: event.clientY });
+      }
+      rowMenu.captureProps.onContextMenu(event);
     },
   };
-  const menu = menuAt && (
+  const menu = rowMenu.at && (
     <ActionContextMenu
       label={`Aktionen für „${node.name}“`}
       actions={ui.actionsFor([node])}
-      at={menuAt}
-      onClose={() => setMenuAt(null)}
+      at={rowMenu.at}
+      onClose={rowMenu.close}
     />
   );
   return { ui, selected, alone, editable, props, menu };
@@ -730,6 +742,7 @@ function ItemControls({
       <ActionMenu
         label={`Aktionen für „${node.name}“`}
         actions={ui.actionsFor([node])}
+        className={rowDotsClass}
         {...(row ? { triggerSize: 'icon-sm' as const } : {})}
       />
     </span>
@@ -795,14 +808,14 @@ function Person({ node }: { node: CloudNode }) {
 
 /** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
 const ACROSS_GRID =
-  'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_minmax(0,220px)_80px_72px]';
+  'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_minmax(0,220px)_80px_72px]';
 const ROW_GRID: Record<BrowserMode, string> = {
   folder:
-    'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
   across: ACROSS_GRID,
   recent: ACROSS_GRID,
   trash:
-    'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
 };
 
 /**
@@ -898,10 +911,11 @@ function FileRow({
       className={cn(
         pageRowClass,
         'grid gap-x-3',
+        ROW_MENU_CLASS,
         ROW_GRID[mode],
         // With more to say (a note's start, a found line) two of the bar's rows and the 4px
         // between: name and columns in the first, the rest under the name in the second.
-        more && 'h-17 grid-rows-2 gap-y-1',
+        more && cn(twoRowsClass, 'grid-rows-2 gap-y-1'),
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
@@ -1378,7 +1392,7 @@ function AreaFolder({
 /** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
 export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
-export const TILES_HEAD_ROOM = 'pt-9';
+export const TILES_HEAD_ROOM = 'pt-9 bar-over:pt-10';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in

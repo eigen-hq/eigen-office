@@ -61,7 +61,8 @@ import {
 } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
 import { useViewChoice } from '@/lib/view-choice';
-import { pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, rowMarkClass, rowDotsClass } from '@/lib/page-row';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
@@ -1082,7 +1083,7 @@ function BoardColumn({
 function BoardCard({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const change = useChange(todo);
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const { menuProps, ...contextMenu } = useContextMenuAt();
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
   const overdue = todo.dueOn !== null && open && todo.dueOn < today();
@@ -1092,7 +1093,7 @@ function BoardCard({ todo }: { todo: Todo }) {
       textValue={todo.title}
       dragLabel={`„${todo.title}“ ziehen`}
       onContextMenu={(event) => {
-        if (todo.canEdit) onContextMenu(event);
+        if (todo.canEdit) menuProps.onContextMenu(event);
       }}
       // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
       // room and rows (header, title, footer); the row round it only what is dragged and focused.
@@ -1181,6 +1182,7 @@ function TodoInboxRow({
       className={cn(
         pageRowClass,
         'flex gap-3',
+        ROW_MENU_CLASS,
         shownBeside && highlightedRowClass,
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
@@ -1241,7 +1243,7 @@ function TodoInboxRow({
         <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
           {dateTimeOf(todo.updatedAt)}
         </span>
-        <span className="flex w-8 shrink-0 justify-center">
+        <span className={cn('flex w-8 shrink-0 justify-center', rowDotsClass)}>
           <TodoActions todo={todo} button />
         </span>
       </span>

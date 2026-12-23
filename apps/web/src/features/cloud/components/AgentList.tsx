@@ -12,9 +12,10 @@ import {
 } from '@/components/ui/grid-list';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { useOpenedAgent } from '../hooks/useOpenedAgent';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { agentState, autoWords, SORT_TURNS } from '../lib/kinds';
@@ -61,7 +62,7 @@ interface AgentItemProps {
  */
 function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefined) {
   // A right click opens its menu at the pointer, as on a presentation – where it has one.
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const { menuProps, ...contextMenu } = useContextMenuAt();
   const [renaming, setRenaming] = useState(false);
   const selected = selection?.selected.has(agent.id) ?? false;
   const alone = selected && selection?.selected.size === 1;
@@ -69,12 +70,13 @@ function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefine
     id: agent.id,
     textValue: agent.title,
     [SELECT_ID]: agent.id,
-    onContextMenu: (event: MouseEvent) => {
+    ...(hasAgentActions(agent) && menuProps),
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (selection && selected && selection.selected.size > 1) {
         event.preventDefault();
         return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
       }
-      if (hasAgentActions(agent)) onContextMenu(event);
+      if (hasAgentActions(agent)) menuProps.onContextMenu(event);
     },
   };
   return { props, contextMenu, renaming, setRenaming, selected, alone };
@@ -104,7 +106,11 @@ export function RowEnd({
   return (
     <span {...itemControlProps} className="flex shrink-0 items-center">
       {[call, menu, fold].map((each, at) => (
-        <span key={at} className="flex w-8 justify-center">
+        <span
+          key={at}
+          // No „…“ on a phone (`rowDotsClass`): the others close up.
+          className={cn('flex w-8 justify-center', at === 1 && 'bar-over:w-0')}
+        >
           {each}
         </span>
       ))}
@@ -188,6 +194,7 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
       className={cn(
         pageRowClass,
         'flex gap-3',
+        ROW_MENU_CLASS,
         selected && (alone ? highlightedRowClass : selectedRowClass),
         open && OPEN_ROW,
       )}
@@ -331,7 +338,7 @@ export function AgentListSkeleton() {
   return (
     <div aria-hidden className={pageRowsClass}>
       {Array.from({ length: 6 }, (_, row) => (
-        <Skeleton key={row} className="h-8" />
+        <Skeleton key={row} className={rowHeightClass} />
       ))}
     </div>
   );

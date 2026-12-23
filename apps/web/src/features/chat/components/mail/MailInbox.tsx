@@ -61,7 +61,7 @@ import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/component
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -1258,7 +1258,7 @@ export function MailInbox({
                       className={cn(
                         pageRowClass,
                         'flex cursor-pointer gap-3',
-                        phone && 'h-17 items-start',
+                        phone && cn(twoRowsClass, 'items-start'),
                         picked &&
                           ((selection?.selected.size ?? 0) > 1
                             ? selectedRowClass

@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type SyntheticEvent,
 } from 'react';
+import { isTextTarget } from '@/lib/dom';
 
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
 export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
@@ -56,7 +57,8 @@ export function useRowMenu() {
   };
   useEffect(() => endPress, []);
   const startPress = (event: ReactPointerEvent<HTMLElement>, endTheirs = false) => {
-    if (fromElsewhere(event)) return;
+    // Held in a field (a name typed anew): its words are picked, no menu.
+    if (fromElsewhere(event) || isTextTarget(event.target)) return;
     endPress();
     press.current = null;
     if (event.pointerType === 'mouse') return;

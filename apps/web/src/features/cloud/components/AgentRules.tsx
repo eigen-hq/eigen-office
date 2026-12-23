@@ -6,7 +6,8 @@ import { dateTimeOf } from '@/features/chat';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowDotsClass } from '@/lib/page-row';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
@@ -170,7 +171,7 @@ function RuleRow({ rule: { id, agent, watchId, cells }, open }: { rule: Rule; op
   const ui = useCloud();
   const auto = useAutoCloudAgent(ui.workspace.id, agent.id);
   const repeat = useRepeatCloudAgent(ui.workspace.id, agent.id);
-  const { onContextMenu, contextAt, onContextClose } = useContextMenuAt();
+  const { menuProps, contextAt, onContextClose } = useContextMenuAt();
   const refused = { onError: (error: Error) => ui.notify(error.message, 'danger') };
   // An agent pauses as a whole: said where it has more than this one.
   const several = agent.watches.length + (agent.repeat ? 1 : 0) > 1;
@@ -208,10 +209,8 @@ function RuleRow({ rule: { id, agent, watchId, cells }, open }: { rule: Rule; op
     <GridListItem
       id={id}
       textValue={cells.name}
-      onContextMenu={(event) => {
-        if (actions.length > 0) onContextMenu(event);
-      }}
-      className={cn(pageRowClass, 'flex gap-3', open && OPEN_ROW)}
+      {...(actions.length > 0 && menuProps)}
+      className={cn(pageRowClass, 'flex gap-3', ROW_MENU_CLASS, open && OPEN_ROW)}
     >
       <span className={RULE_COLUMNS.name}>
         <span className={cn(rowMarkClass, 'text-muted-foreground')}>
@@ -231,7 +230,14 @@ function RuleRow({ rule: { id, agent, watchId, cells }, open }: { rule: Rule; op
       <span className={RULE_COLUMNS.state}>{cells.state}</span>
       <span className={RULE_COLUMNS.next}>{cells.at && dateTimeOf(cells.at)}</span>
       <span {...itemControlProps} className={RULE_COLUMNS.end}>
-        {actions.length > 0 && <ActionMenu label={label} actions={actions} triggerSize="icon-sm" />}
+        {actions.length > 0 && (
+          <ActionMenu
+            label={label}
+            actions={actions}
+            triggerSize="icon-sm"
+            className={rowDotsClass}
+          />
+        )}
         {contextAt && (
           <ActionContextMenu
             label={label}

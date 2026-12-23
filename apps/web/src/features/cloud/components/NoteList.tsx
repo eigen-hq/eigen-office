@@ -16,12 +16,13 @@ import { SelectedMark } from '@/components/selection-marks';
 import { UserAvatar } from '@/components/user-avatar';
 import { dateTimeOf } from '@/features/chat';
 import { formatRelativeTime } from '@/lib/format';
-import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowDotsClass } from '@/lib/page-row';
 import {
   highlightedCardClass,
   highlightedRowClass,
   selectedRowClass,
 } from '@/lib/selection-classes';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { CARD_GRID, CARD_HEIGHT, CARD_ITEM } from '../lib/cards';
@@ -141,6 +142,7 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
         pageRowClass,
         PLAIN_ROW_INSET,
         'flex gap-3',
+        ROW_MENU_CLASS,
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
     >
@@ -166,7 +168,7 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
         <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
           {dateTimeOf(note.updatedAt)}
         </span>
-        <span className="flex w-8 shrink-0 justify-center">
+        <span className={cn('flex w-8 shrink-0 justify-center', rowDotsClass)}>
           <ActionMenu
             label={`Aktionen für „${note.name}“`}
             actions={ui.actionsFor([note])}
@@ -217,7 +219,7 @@ export function NoteCardsSkeleton() {
 function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems }) {
   const { ui, selected, alone, props, menu } = useItem(note, selection);
   return (
-    <GridListItem {...props} className={cn('group relative shrink-0', CARD_HEIGHT)}>
+    <GridListItem {...props} className={cn('group relative shrink-0', CARD_HEIGHT, ROW_MENU_CLASS)}>
       {/* Among several picked: marked. */}
       {selected && !alone && <SelectedMark />}
       <Item
@@ -234,7 +236,12 @@ function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems 
           </ItemTitle>
           <span {...itemControlProps} className="flex shrink-0 items-center gap-1">
             <Marks node={note} />
-            <span className="flex opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100">
+            <span
+              className={cn(
+                'flex opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100',
+                rowDotsClass,
+              )}
+            >
               <ActionMenu
                 label={`Aktionen für „${note.name}“`}
                 actions={ui.actionsFor([note])}

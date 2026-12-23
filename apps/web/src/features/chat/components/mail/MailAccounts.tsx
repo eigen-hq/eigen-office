@@ -54,7 +54,7 @@ import { MailRules } from './MailRules';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import {
   AccountCalendars,
@@ -771,7 +771,8 @@ function MailboxRow({
       {...menu.props}
       className={cn(
         pageRowClass,
-        'isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+        twoRowsClass,
+        'isolate flex cursor-pointer items-end gap-3 overflow-hidden',
         ROW_MENU_CLASS,
         isOpen && openRowClass,
       )}
@@ -1618,7 +1619,7 @@ export function MailAccounts() {
                           textValue={connection.label || connection.address}
                           className={cn(
                             pageRowClass,
-                            'flex h-12 cursor-pointer gap-3',
+                            'flex h-12 cursor-pointer gap-3 bar-over:h-12',
                             isOpen && openRowClass,
                           )}
                         >

@@ -1,3 +1,4 @@
+import { rowDotsClass } from '@/lib/page-row';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CLOUD_AGENT_TITLE_MAX,
@@ -263,7 +264,11 @@ export function AgentActions({
   const label = `Aktionen für „${agent.title}“`;
   return (
     <>
-      <ActionMenu label={label} actions={actions} {...(triggerSize ? { triggerSize } : {})} />
+      <ActionMenu
+        label={label}
+        actions={actions}
+        {...(triggerSize ? { triggerSize, className: rowDotsClass } : {})}
+      />
       {contextAt && (
         <ActionContextMenu
           label={label}

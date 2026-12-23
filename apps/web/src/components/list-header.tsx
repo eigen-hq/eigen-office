@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { PAGE_ROW_INSET } from '@/lib/page-row';
+import { PAGE_ROW_INSET, rowHeightClass } from '@/lib/page-row';
 import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /**
@@ -22,7 +22,10 @@ export function ListHeader({
   children: ReactNode;
 }) {
   return (
-    <div role="row" className={cn('mb-1 h-8 items-center select-none', inset, className)}>
+    <div
+      role="row"
+      className={cn('mb-1 items-center select-none', rowHeightClass, inset, className)}
+    >
       {children}
     </div>
   );
@@ -43,7 +46,11 @@ interface ColumnSearch {
 
 /** Nothing found in the columns searched: said under their heads, which stay. */
 export function NoColumnHits() {
-  return <p className="flex h-8 items-center px-2 text-sm text-muted-foreground">Keine Treffer</p>;
+  return (
+    <p className={cn('flex items-center px-2 text-sm text-muted-foreground', rowHeightClass)}>
+      Keine Treffer
+    </p>
+  );
 }
 
 /**

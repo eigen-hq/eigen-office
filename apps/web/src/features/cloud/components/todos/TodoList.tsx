@@ -436,19 +436,20 @@ const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00
  */
 export function useTodoItem(todo: Todo, selection: CloudItems | undefined) {
   // A right click opens its menu at the pointer, as on an agent – where it has one.
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const { menuProps, ...contextMenu } = useContextMenuAt();
   const selected = selection?.selected.has(todo.id) ?? false;
   const alone = selected && selection?.selected.size === 1;
   const props = {
     id: todo.id,
     textValue: todo.title,
     [SELECT_ID]: todo.id,
-    onContextMenu: (event: MouseEvent) => {
+    ...(todo.canEdit && menuProps),
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (selection && selected && selection.selected.size > 1) {
         event.preventDefault();
         return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
       }
-      if (todo.canEdit) onContextMenu(event);
+      if (todo.canEdit) menuProps.onContextMenu(event);
     },
   };
   return { props, contextMenu, selected, alone };
