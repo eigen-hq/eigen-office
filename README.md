@@ -18,7 +18,7 @@ it yourself, host the platform – there is no standalone server setup.
 
 ## Desktop apps
 
-Eigen Office, Cloud and Sender for Mac and Linux live in [`desktop/`](desktop) (`bun run desktop`
+Eigen Office and Cloud for Mac and Linux live in [`desktop/`](desktop) (`bun run desktop`
 starts the first). While in development a release brings the server's image only; the last built
 apps are on [release 0.1.3](https://github.com/eigen-hq/eigen-office/releases/tag/v0.1.3).
 

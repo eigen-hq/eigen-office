@@ -1,13 +1,13 @@
 /**
- * The app icon – Eigen's mark on a dark tile, for Eigen Office and its apps alike (Cloud and Sender
- * have no icons of their own): the brand's „App Icon“ frame (256 units) as flat layers in an Icon
+ * The app icon – Eigen's mark on a dark tile, for Eigen Office and Cloud alike (it
+ * has no icon of its own): the brand's „App Icon“ frame (256 units) as flat layers in an Icon
  * Composer document (`brand/logo/icon/Eigen.icon`), which Apple's `ictool` turns into the 1024 px
  * picture with the glass edges (`brand/logo/icon/eigen-app-icon.png`).
  *
  * One size in the Dock: the layers stand at 93 % of the guide's mark about the tile's middle
  * (`MARK`).
  *
- * From the picture come the desktop apps' icons (Eigen Office's, Cloud's, Sender's – the same) and
+ * From the picture come the desktop apps' icons (Eigen Office's, Cloud's – the same) and
  * the web app's (192, 512) – all with the margin of Apple's icon grid (the shape 824 of 1024), or
  * one sits larger than the others in the Dock. The Apple touch icon and the manifest's `maskable`
  * stand edge to edge instead: iOS, Safari and Chrome cut their own shape out of them.
@@ -87,7 +87,6 @@ const icons: Icon[] = [
     outputs: [
       ['desktop/icon.png', 1024],
       ['desktop/cloud/icon.png', 1024],
-      ['desktop/sender/icon.png', 1024],
       ['apps/web/public/icon-512.png', 512],
       ['apps/web/public/icon-192.png', 192],
     ],

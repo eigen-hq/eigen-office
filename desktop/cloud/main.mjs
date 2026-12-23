@@ -5,7 +5,7 @@
 import { app, Menu, dialog, ipcMain, nativeTheme, safeStorage, session, shell } from 'electron';
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTED_SERVER } from '../hosted.mjs';
@@ -365,69 +365,6 @@ function tabOf(url) {
   return place ? `${place[1] ?? place[3]}:${place[2] ?? place[4]}` : null;
 }
 
-/**
- * The apps' pages (`appOfPath` in apps/web/src/lib/apps.ts, without the ones between
- * the apps): shown in this window's tabs (the user's call, 2026-11-19) – home gives them a tab, a
- * tab goes there itself.
- */
-const APP_PAGES = {
-  sender: /^\/(w\/[^/]+\/nachrichten(\/.*)?|sender)\/?$/,
-};
-/** Where an app starts, and what it is called in the menus. */
-const APPS = {
-  sender: { label: 'Sender', start: '/sender', scheme: 'eigen-sender' },
-};
-/** The app of that name is on this computer: something takes its links (`DESKTOP_SCHEMES`). */
-const installed = (name) => {
-  try {
-    return app.getApplicationNameForProtocol(`${APPS[name].scheme}://`) !== '';
-  } catch {
-    return false;
-  }
-};
-/** An app's pages open in this window: so said, or there is no app of its own to take them. */
-const opensHere = (name) => appsWhere[name] !== 'own' || !installed(name);
-/** The apps a new tab can start on: those that open here. */
-const appsHere = () => Object.keys(APPS).filter(opensHere);
-const appOfPage = (pathname) =>
-  Object.keys(APP_PAGES).find((each) => APP_PAGES[each].test(pathname)) ?? null;
-
-/**
- * Where each app's pages open, said in the settings (`cloudDesktop.setApp`, „Apps“ under
- * „Einstellungen“): `tab` – in this window's tabs, as it starts out, the whole app – or `own` –
- * in the app of its own, where that is installed. Kept for this computer.
- */
-const appsFile = path.join(app.getPath('userData'), 'apps.json');
-const WHERE = new Set(['tab', 'own']);
-function readApps() {
-  const kept = { sender: 'tab' };
-  try {
-    const saved = JSON.parse(readFileSync(appsFile, 'utf8'));
-    for (const each of Object.keys(kept)) if (WHERE.has(saved?.[each])) kept[each] = saved[each];
-  } catch {
-    // Never said: every app in the tabs.
-  }
-  return kept;
-}
-let appsWhere = readApps();
-
-/** A page of an app that this window shows in its tabs. */
-const guest = (url) => {
-  const of = appOfPage(url.pathname);
-  return of !== null && opensHere(of);
-};
-/**
- * A page of an app that opens in its own app: handed there as `<scheme>://open?url=…` (Sender's
- * `takeLink` – shown there if it is that app's server, else it says so),
- * and this window stays where it was.
- */
-function byItself(url) {
-  const of = appOfPage(new URL(url).pathname);
-  if (of === null || opensHere(of)) return false;
-  void shell.openExternal(`${APPS[of].scheme}://open?url=${encodeURIComponent(url)}`);
-  return true;
-}
-
 function createWindow() {
   tabsWindow = createTabWindow({
     // The tab bar's files lie beside Slider's.
@@ -439,7 +376,6 @@ function createWindow() {
     openExternal: (url) => {
       if (/^(https?|mailto):/i.test(url)) void shell.openExternal(url);
     },
-    elsewhere: byItself,
     app: {
       name: 'cloud',
       title: 'Cloud',
@@ -447,15 +383,9 @@ function createWindow() {
       tabTitle: 'Ordner',
       split: true,
       newTab: true,
-      // Beside „+“: a tab that starts on the files, or on another app as a whole.
-      newTabs: () => [
-        { label: 'Dateien', path: '/cloud' },
-        ...appsHere().map((each) => ({ label: APPS[each].label, path: APPS[each].start })),
-      ],
       start: '/cloud',
       preload: path.join(here, 'start-preload.cjs'),
       tabOf,
-      guest,
       // „Berichte | Mein Workspace“ → „Berichte“: what it is, not whose.
       pageTitle: (title) => title.split(' | ')[0] ?? '',
     },
@@ -593,11 +523,6 @@ ipcMain.handle('cloud:open', async (event, workspaceId, nodeId) => {
     return openDownload();
   }
 });
-// „Apps“ in the settings: where each app opens, for this computer.
-const appsNow = () =>
-  Object.fromEntries(
-    Object.keys(APPS).map((each) => [each, { where: appsWhere[each], installed: installed(each) }]),
-  );
 /** A session kept for another server still holds there (`/api/me` knows its person). */
 async function stillSignedIn({ server, token }) {
   try {
@@ -663,20 +588,6 @@ ipcMain.handle('cloud:installation', async (event, origin) => {
   }
 });
 
-ipcMain.handle('cloud:apps', (event) => (fromServer(event) ? appsNow() : null));
-ipcMain.handle('cloud:set-app', (event, name, where) => {
-  if (!fromServer(event) || !Object.hasOwn(APPS, name) || !WHERE.has(where)) return null;
-  appsWhere = { ...appsWhere, [name]: where };
-  try {
-    writeFileSync(appsFile, JSON.stringify(appsWhere));
-  } catch {
-    // Holds for this run; asked again after the next start.
-  }
-  // What stands in a tab and now opens in its own app goes there at once; the menu names the rest.
-  if (where === 'own') tabsWindow?.sortOut();
-  buildMenu();
-  return appsNow();
-});
 ipcMain.handle('cloud:reveal', async (event, workspaceId, nodeId) => {
   if (!hasDrive || !fromServer(event) || !ID.test(workspaceId) || !ID.test(nodeId)) return false;
   try {
@@ -767,10 +678,6 @@ function buildMenu() {
             accelerator: 'CmdOrCtrl+T',
             click: () => tabsWindow?.openAt('/cloud'),
           },
-          ...appsHere().map((each) => ({
-            label: `Neuer Tab mit ${APPS[each].label}`,
-            click: () => tabsWindow?.openAt(APPS[each].start),
-          })),
           {
             label: 'Tab schließen',
             accelerator: 'CmdOrCtrl+W',

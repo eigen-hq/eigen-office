@@ -21,9 +21,9 @@ white or black square tile, 58 % of its width.
 
 `icon/eigen-app-icon.png` is the app icon: the mark on a dark tile (`#2b2b2b` to black), the corner
 piece as glass, exported by Apple's Icon Composer from `icon/Eigen.icon/` (`scripts/app-icons.ts`).
-Cloud and Sender have no marks or icons of their own: they wear Eigen's mark beside their name, and
+Cloud has no mark or icon of its own: it wears Eigen's mark beside its name, and
 their desktop apps the same icon. From it come the desktop apps' icons (`desktop/icon.png`,
-`desktop/cloud/icon.png`, `desktop/sender/icon.png`) and the web app's icons in `apps/web/public`
+`desktop/cloud/icon.png`) and the web app's icons in `apps/web/public`
 (`icon-192/512.png`, `apple-touch-icon.png`, `icon-maskable-512.png`). The browser-tab favicon
 (`favicon.svg`) is the flat mark in the text's colour, `favicon-white.svg`/`favicon-black.svg` the
 same in one colour each (`theme-init.js` picks one, for Safari); `favicon.ico` the black tile at 16, 32 and

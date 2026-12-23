@@ -4,7 +4,7 @@
 // leaves its page the tab closes and home shows where it went. Every tab is the web app in a view
 // of its own, all on one origin – one outbox, one service worker, as in browser tabs.
 //
-// Cloud (`cloud/main.mjs`) and Sender (`sender/main.mjs`) bring their own words (`app`); left
+// Cloud (`cloud/main.mjs`) brings its own words (`app`); left
 // out, it is Slider's window (`main.mjs`): home alone.
 import {
   BaseWindow,
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 const BAR_HEIGHT = 40;
 const HOME_TITLE = 'Start';
 /**
- * How a page and the bar speak (`app.bar`, Sender's menu): `channel`: the page's offer in;
+ * How a page and the bar speak (`app.bar`): `channel`: the page's offer in;
  * `event`: an action out, in the page; `offer`: what is kept of an offer; `allows`: whether the
  * offer has that button. Without one, pages offer nothing.
  */
@@ -44,7 +44,7 @@ const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
  * @param {'light' | 'dark'} options.theme – the theme to open in
  * @param {(url: string) => boolean} options.isOwn – the app's own address
  * @param {(url: string) => void} options.openExternal
- * @param {object} [options.app] – another app's window (Cloud, Sender); left out: Slider's
+ * @param {object} [options.app] – another app's window (Cloud); left out: Slider's
  * @param {string} options.app.name – which mark home wears in the bar (`tabbar.js`)
  * @param {string} options.app.title – the window's name
  * @param {string} options.app.homeTitle
@@ -145,7 +145,7 @@ export function createTabWindow({
   /** A page of another app that this window shows in its tabs (`app.guest`). */
   const guestAt = (url) => Boolean(origin && app?.guest && isOwn(url) && app.guest(new URL(url)));
   /**
-   * A page of another app (Sender's in Cloud, when Sender opens by itself): that app takes
+   * A page of another app (one that opens by itself): that app takes
    * it, and this page steps back to where it was. `loaded`: a page load, not a step of the router.
    */
   const handedOver = (contents, url, loaded = false) => {
@@ -735,7 +735,7 @@ export function createTabWindow({
   window.on('leave-full-screen', send);
   bar.webContents.on('did-finish-load', send);
   window.on('close', (event) => {
-    // Called off by the app (Sender hides its window instead): nothing closes.
+    // Called off by the app (one that hides its window instead): nothing closes.
     if (!event.defaultPrevented) closing = true;
   });
   window.on('closed', () => {
@@ -857,7 +857,7 @@ export function createTabWindow({
       select(tabs[0]);
     },
     /**
-     * The app's menu (Sender's „Neue Gruppe“): the page in front – home or a tab – does
+     * The app's menu: the page in front – home or a tab – does
      * `action` as a button of the bar would. `false`: no page of the app's is in front.
      */
     pageAction(action) {

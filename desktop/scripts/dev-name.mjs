@@ -12,12 +12,10 @@ const electron = createRequire(import.meta.url)('electron');
 
 /**
  * `--cloud` first: the clone is Cloud.app (`cloud/main.mjs`), with an id of its own so its
- * links (`eigen-cloud://`) do not land in Eigen Office's clone. `--sender`: Sender.app
- * (`sender/main.mjs`, `eigen-sender://`) likewise.
+ * links (`eigen-cloud://`) do not land in Eigen Office's clone.
  */
 const OTHER = {
   '--cloud': { name: 'Cloud', id: 'eigen.office.cloud.dev', folder: '../cloud/' },
-  '--sender': { name: 'Sender', id: 'eigen.office.sender.dev', folder: '../sender/' },
 };
 const other = OTHER[process.argv[2]] ?? null;
 const NAME = other?.name ?? 'Eigen Office';

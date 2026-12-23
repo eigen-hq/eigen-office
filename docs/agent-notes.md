@@ -1372,7 +1372,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`AppLogo`), the tab one `favicon.svg` – in the browser `theme-init.js` swaps in
   `favicon-white.svg`/`favicon-black.svg` by the system's scheme (Safari ignores the media query
   inside an SVG favicon and lays a white tile behind the black mark) –, the tiles `icon-192/512.png`, `apple-touch-icon.png`,
-  `icon-maskable-512.png`, and `desktop/{cloud,sender}/icon.png` are copies of `desktop/icon.png`
+  `icon-maskable-512.png`, and `desktop/cloud/icon.png` are copies of `desktop/icon.png`
   (`scripts/app-icons.ts`, `brand/logo/README.md`). Where a row names an app (switcher, settings)
   an icon tells them apart (`AppMark`: `cloud`, `chatBubble`). The Finder's sidebar symbol
   (`drive/cloud.svg`, compiled into `drive/Assets.car`) is still the cloud. After new pictures bump
@@ -2177,8 +2177,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   2026-12-17: Sender wears Eigen's mark)
   (the front bubble is its comment box, `--m-face` colours the reactions on a white mark). Screens
   from a scratch instance (dev login renamed to a persona, agents and „Aktuell“ by the real AI, mail
-  by `page.route` fixtures), 1440 × 900 at 2×, dark. No download link: Sender's desktop app is not
-  built by ci.yml yet.
+  by `page.route` fixtures), 1440 × 900 at 2×, dark.
 - Telling (`features/sender/lib/notify.ts`, wired in `useSender`): a message from the stream is
   a notification when it is to oneself, in a group, or names one (`mentionsIn`, shared) – not
   when that conversation is open and the window focused. One per conversation (`tag`), a click
@@ -2186,22 +2185,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   „Nichts verpassen“ in the account panel any more – the user, 2026-12-22). The icon's count (`badgeCount`: direct +
   groups + mentioned channels + agents) goes to `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
   no Web Push yet (would need VAPID keys, a subscription table and `sw.js` handlers).
-- Desktop app `desktop/sender` (scheme `slider-sender`, `bun run --cwd desktop sender` /
-  `sender:app` / `sender:dmg`; `SENDER_SERVER`, `SENDER_USER_DATA`, `SENDER_NO_BROWSER=1`): the
-  family's tab window with home only (`tabOf: () => null`). Closing hides – the page and its
-  stream stay, notifications keep coming (`prependListener('close')` + `preventDefault`;
-  `tabs.mjs` skips its `closing` when the close was called off); the Dock / second start / tray
-  (outside macOS) bring it back, only quitting closes. Preload gives the page `senderDesktop`
-  (`sender:badge` → `app.setBadgeCount`, `sender:show`), answered only for the signed-in
-  server's pages. The menu's „Neuer Kanal …“ (⌘N) / „Neue Gruppe …“ / „Direktnachricht …“
-  arrive as the page's `sender:desktop` event (`useDesktopMenu` in `SenderLayout`). macOS shows
-  the Dock count only once the app may send notifications – the unsigned dev clone may show
-  none although `app.getBadgeCount()` is right. Icon: Eigen's (`desktop/sender/icon.png`, a
-  copy of `desktop/icon.png`).
-  Checked: sign-in by `SENDER_NO_BROWSER` + Playwright on the link + the `eigen-sender://` URL
-  as a second start; CDP via `--remote-debugging-port` (passed through `dev-name.mjs`); menu
-  clicks by System Events on the process (named „Electron“), windows counted with
-  `CGWindowListCopyWindowInfo` (System Events' count is wrong for these windows).
 - Drafts (`lib/drafts.ts`, the user's calls 2026-11-20: „alles gebündelt in einem“, „über
   Geräte verteilt“): one store for every field one writes to, kept for the account on the server
   (`sender_drafts`, migration 0148, `services/drafts.ts`, `routes/drafts.ts`: text and target
@@ -3537,7 +3520,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 - Planned (the user, 2026-11-27): releases are also to build an iPhone/iPad and an Android app –
   native shells around the web app, `mobile/ios` (SwiftUI) and `mobile/android` (Kotlin), not yet
   in any release workflow (no Capacitor/React Native/Expo project). The Mac stays Apple
-  Silicon only, for every app (Desktop, Cloud, Sender): no Intel build is to come back.
+  Silicon only, for every app (Desktop, Cloud): no Intel build is to come back.
 - The release chain: a published GitHub release → publish.yml („Publish“, the full ci.yml on its
   tag) → on success, by `workflow_run`: release.yml (image and desktop apps). No server of ours
   runs it any more (2026-12-18, the user's call: deploy.yml and `deploy/` deleted); eigen-platform
@@ -3571,12 +3554,12 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 - e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
   of the real `~/Library/Application Support/Eigen Office`. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
-- Desktop apps' sign-in (Cloud, Sender): the session/server code is one shared
+- Desktop app's sign-in (Cloud): the session/server code is one shared
   `desktop/session.mjs` (`readSession`, `keepSession`, `keepServer`, `lastServer`, `serverOf`,
   cookie helpers), listed in each app's `builder.json` `files` like `hosted.mjs`/`tabs.mjs` – a new
   shared module must be added there or the packaged app misses it. Paths are read on call, after
   the app has set `userData`.
-- Start screen of the apps without a local server (Cloud, Sender `start.html`,
+- Start screen of the apps without a local server (Cloud `start.html`,
   the iPad's `StartView`, Android's `startView`) – one look, the web login's (2026-11-28): dot
   grid, mark + name, one line, „Anmelden“ (44 px, radius 12, glow) at the server shown small under
   it (host only when https) – the one signed in to last (desktop: `server.txt` in userData, kept
@@ -3593,7 +3576,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 ## Tablet app (`mobile/ios`)
 
 - The iPad app „Eigen Office“ (`eigen.office`): a SwiftUI shell around one `WKWebView` on the
-  server's own pages, as the thin desktop apps (Cloud, Sender) – no bundled web app, no offline.
+  server's own pages, as the thin desktop app (Cloud) – no bundled web app, no offline.
   `cd mobile/ios && xcodegen generate` makes `Office.xcodeproj` (not in git; `brew install
 xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Team under Signing,
   run – a free Apple ID's build lasts 7 days.

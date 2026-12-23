@@ -12,14 +12,6 @@ if (location.protocol === 'file:') {
   });
 } else {
   contextBridge.exposeInMainWorld('cloudDesktop', {
-    /** The apps' pages open in this window's tabs: the page offers the way there. */
-    tabs: true,
-    /**
-     * Where each app's pages open: `{ sender }`, each `{ where, installed }` – `tab` (in
-     * this window) or `own` (in the app of its own, if `installed`).
-     */
-    apps: () => ipcRenderer.invoke('cloud:apps'),
-    setApp: (name, where) => ipcRenderer.invoke('cloud:set-app', name, where),
     /** Opens the file where it lies in the Finder, in its own program. */
     open: (workspaceId, nodeId) => ipcRenderer.invoke('cloud:open', workspaceId, nodeId),
     /** The ids of the files whose content is on this computer. */
