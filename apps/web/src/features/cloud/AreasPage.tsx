@@ -8,6 +8,7 @@ import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './CommunityLayout';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { pageRowsClass } from '@/lib/page-row';
 import { HeadButton } from '@/components/head-button';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -224,6 +225,7 @@ export function Component() {
     <CloudPage
       docTitle="Bereiche"
       title="Bereiche"
+      cover={PAGE_COVERS.areas}
       crumbs={[{ label: 'Bereiche' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}

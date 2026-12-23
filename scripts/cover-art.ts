@@ -308,6 +308,13 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '78304a 8d3f5b f5c94f 74c6be 2f9894 1c686a 0b111a ee5f52 f7ecdf 130b0f',
     ),
   },
+  haeuser: {
+    seed: 58,
+    colors: pair(
+      '7ccbd6 a9e0e6 ffd25a f7a9b0 5fae8c 3f6fb8 1d2b40 ef6a4e fffaf0 f0f9fa',
+      '17505e 226878 ffcf52 e58f9a 4d9a7a 4a7cc6 0a121c e9634a f6eedb 091214',
+    ),
+  },
   voegel: {
     seed: 57,
     colors: pair(
@@ -1593,6 +1600,7 @@ export function drawArt({
     flieger: [0.98, 142],
     telefon: [0.9, 140],
     voegel: [0.95, 146],
+    haeuser: [0.95, 146],
     diaprojektor: [0.95, 150],
     jahresplan: [0.98, 146],
   };
@@ -3525,6 +3533,243 @@ export function drawArt({
       p.arc(544, 26, r0, -0.35, 1.05);
       line(p, pale, 6, 0.95 - k * 0.2);
     }
+  };
+
+  posters.haeuser = () => {
+    // The areas: a row of narrow houses wall to wall, each its own colour and gable, all one street.
+    const street = 88;
+    type Gable = 'steps' | 'bell' | 'peak' | 'flat' | 'round';
+    /** A window: its frame, its panes, lit or with the sky in it. */
+    const pane = (x: number, y: number, w: number, h: number, lit: boolean, round = false) => {
+      const frame = new Path2D();
+      frame.roundRect(x - w / 2, y, w, h, round ? [w / 2, w / 2, 2, 2] : 2.5);
+      fill(frame, lit ? sun : mix(near, deep, 0.55));
+      if (!lit)
+        inside(frame, () =>
+          fill(
+            path(`M${x - w / 2},${y + h * 0.7} L${x + w / 2},${y} L${x - w / 2},${y} Z`),
+            top,
+            0.35,
+          ),
+        );
+      line(frame, pale, 3);
+      line(
+        path(
+          `M${x},${y + 2} L${x},${y + h - 2} M${x - w / 2 + 2},${y + h * 0.42} L${x + w / 2 - 2},${y + h * 0.42}`,
+        ),
+        pale,
+        2,
+      );
+      fill(box(x - w / 2 - 4, y + h, w + 8, 4, 1), pale);
+    };
+    const house = (
+      x: number,
+      w: number,
+      h: number,
+      c: C,
+      gable: Gable,
+      {
+        door,
+        trim = pale,
+        rows = 2,
+        lit = [],
+        shop,
+        boxes,
+      }: { door: C; trim?: C; rows?: number; lit?: number[]; shop?: C; boxes?: boolean },
+    ) => {
+      const [l, r, eaves] = [x - w / 2, x + w / 2, street - h];
+      const up = w * 0.42;
+      const outline = {
+        steps: `L${l},${eaves} l0,-10 l${w * 0.13},0 l0,-13 l${w * 0.12},0 l0,-13 l${w * 0.12},0 l0,-13 l${w * 0.26},0 l0,13 l${w * 0.12},0 l0,13 l${w * 0.12},0 l0,13 l${w * 0.13},0 l0,10`,
+        bell: `L${l},${eaves} C${l + w * 0.02},${eaves - up * 0.5} ${l + w * 0.26},${eaves - up * 0.3} ${l + w * 0.3},${eaves - up} Q${x},${eaves - up * 1.5} ${r - w * 0.3},${eaves - up} C${r - w * 0.26},${eaves - up * 0.3} ${r - w * 0.02},${eaves - up * 0.5} ${r},${eaves}`,
+        peak: `L${l},${eaves} L${x},${eaves - w * 0.52} L${r},${eaves}`,
+        flat: `L${l},${eaves - 14} L${r},${eaves - 14}`,
+        round: `L${l},${eaves} C${l},${eaves - w * 0.62} ${r},${eaves - w * 0.62} ${r},${eaves}`,
+      }[gable];
+      const wall = path(`M${l},${street} ${outline} L${r},${street} Z`);
+      fill(wall, c);
+      spray(
+        wall,
+        deep,
+        [l, eaves - w, r, street],
+        (px, py) => step(l + w * 0.35, r + 20, px + (py - eaves) * 0.12) * 0.5,
+        0.42,
+      );
+      spray(
+        wall,
+        [255, 255, 255],
+        [l, eaves - w, r, street],
+        (px) => step(l + 14, l, px) * 0.6,
+        0.55,
+      );
+      inside(wall, () =>
+        line(
+          path(`M${l},${eaves} ${outline.replace(`L${l},${eaves} `, '')}`),
+          trim,
+          gable === 'flat' ? 0 : 7,
+        ),
+      );
+      if (gable === 'flat') {
+        fill(box(l - 4, eaves - 20, w + 8, 9, 2), trim);
+        for (let k = l + 7; k < r - 4; k += 13) fill(box(k, eaves - 11, 6, 6, 1), trim);
+      } else if (gable !== 'peak')
+        pane(x, eaves - up * 0.72, w * 0.19, w * 0.23, lit.includes(9), true);
+      else {
+        fill(oval(x, eaves - w * 0.17, w * 0.095), lit.includes(9) ? sun : mix(near, deep, 0.55));
+        line(oval(x, eaves - w * 0.17, w * 0.095), pale, 3);
+      }
+      const ground = 56;
+      const room = (h - ground) / rows;
+      const wide = w * 0.22;
+      for (let row = 0; row < rows; row++)
+        for (const [k, side] of [-1, 1].entries()) {
+          const [wx, wy] = [x + side * w * 0.23, eaves + 9 + row * room];
+          pane(wx, wy, wide, Math.min(34, room - 17), lit.includes(row * 2 + k));
+          if (boxes && row === rows - 1)
+            for (const [at, flower] of [accent, sun, accent].entries()) {
+              fill(oval(wx - 9 + at * 9, wy + Math.min(34, room - 17) - 1, 6), mid);
+              fill(oval(wx - 9 + at * 9, wy + Math.min(34, room - 17) - 4, 3.4), flower);
+            }
+        }
+      if (shop) {
+        // A shop: one wide window under its awning, the door beside it.
+        pane(x - w * 0.13, street - 36, w * 0.5, 26, true);
+        fill(box(x + w * 0.2, street - 40, w * 0.2, 40, 2), door);
+        inside(
+          path(
+            `M${l + 6},${street - 50} L${r - 6},${street - 50} L${r},${street - 32} L${l},${street - 32} Z`,
+          ),
+          () => {
+            for (let k = 0; k < 10; k++)
+              fill(box(l + (k * w) / 10, street - 52, w / 10 + 0.5, 22), k % 2 ? pale : shop);
+          },
+        );
+        return;
+      }
+      const dx = x - w * 0.2;
+      const arch = new Path2D();
+      arch.roundRect(dx - w * 0.12, street - 44, w * 0.24, 44, [w * 0.12, w * 0.12, 0, 0]);
+      fill(arch, door);
+      line(arch, trim, 3.5);
+      fill(oval(dx + w * 0.06, street - 19, 2.6), sun);
+      fill(box(dx - w * 0.16, street - 4, w * 0.32, 5, 1), pale);
+      pane(x + w * 0.2, street - 40, w * 0.26, 24, lit.includes(8));
+    };
+    const tree = (x: number, r: number, c: C) => {
+      line(path(`M${x},${street} L${x},${street - r * 1.6}`), deep, 6);
+      line(path(`M${x},${street - r * 0.9} L${x + r * 0.4},${street - r * 1.4}`), deep, 4);
+      const crown = oval(x, street - r * 2.1, r, r * 1.12);
+      fill(crown, c);
+      spray(
+        crown,
+        deep,
+        [x - r, street - r * 3.4, x + r, street - r],
+        (px, py) => step(-r * 0.5, r * 1.3, px - x + py - street + r * 2.1) * 0.6,
+        0.5,
+      );
+      spray(
+        crown,
+        sun,
+        [x - r, street - r * 3.4, x + r, street - r],
+        (px, py) => step(-r * 0.4, -r * 1.3, px - x + py - street + r * 2.1) * 0.6,
+        0.5,
+      );
+    };
+    const lantern = (x: number) => {
+      if (dark) {
+        const glow = ctx.createRadialGradient(x, street - 88, 4, x, street - 88, 62);
+        glow.addColorStop(0, css(sun, 0.55));
+        glow.addColorStop(1, css(sun, 0));
+        ctx.fillStyle = glow;
+        ctx.fill(oval(x, street - 88, 62));
+      }
+      line(path(`M${x},${street} L${x},${street - 78}`), deep, 5);
+      fill(
+        path(
+          `M${x - 8},${street - 78} L${x + 8},${street - 78} L${x + 12},${street - 98} L${x - 12},${street - 98} Z`,
+        ),
+        dark ? sun : pale,
+      );
+      fill(
+        path(`M${x - 15},${street - 98} L${x + 15},${street - 98} L${x},${street - 110} Z`),
+        deep,
+      );
+    };
+
+    // The pavement: under all of it, thinning out to the sides.
+    spray(
+      null,
+      deep,
+      [-980, street, 980, street + 16],
+      (x, y) => step(980, 640, Math.abs(x)) * step(street + 16, street, y) * 0.7,
+      0.55,
+    );
+    fill(box(-860, street - 1, 1720, 5, 2.5), deep);
+
+    // Smoke, from two chimneys behind the gables.
+    for (const [x, y] of [
+      [-236, -92],
+      [262, -84],
+    ] as const) {
+      fill(box(x - 9, y, 18, 60, 2), accent);
+      fill(box(x - 12, y - 5, 24, 8, 2), deep);
+      for (const [k, s] of [7, 10, 13].entries())
+        fill(oval(x + 8 + k * 13, y - 16 - k * 9, s, s * 0.8), pale, 0.85 - k * 0.2);
+    }
+    tree(-762, 30, mid);
+    tree(-690, 42, mix(mid, sun, 0.25));
+    house(-570, 124, 122, sun, 'peak', { door: near, lit: [1], boxes: true });
+    house(-444, 128, 150, accent, 'steps', { door: deep, lit: [0, 3, 9] });
+    house(-312, 136, 126, pale, 'flat', { door: mid, trim: near, lit: [2], shop: accent });
+    house(-184, 120, 142, near, 'bell', { door: sun, lit: [1, 2] });
+    house(-60, 128, 120, far, 'round', { door: accent, lit: [0, 9], boxes: true });
+    house(70, 132, 156, mid, 'steps', { door: sun, lit: [3, 8] });
+    house(200, 128, 128, sun, 'bell', { door: accent, lit: [0, 1], shop: near });
+    house(326, 124, 146, pale, 'peak', { door: near, trim: accent, lit: [2, 9] });
+    // Low from here on: on a phone the search stands over it, at the head's right.
+    tree(494, 30, mid);
+    tree(690, 32, mix(mid, sun, 0.25));
+    tree(764, 24, mid);
+    // A bicycle, left at the lantern.
+    for (const x of [556, 620]) {
+      line(oval(x, street - 19, 18), deep, 4);
+      fill(oval(x, street - 19, 3), deep);
+    }
+    line(
+      path(
+        `M556,${street - 19} L576,${street - 46} L608,${street - 46} L586,${street - 19} Z M586,${street - 19} L572,${street - 54} M620,${street - 19} L606,${street - 58} l12,-4`,
+      ),
+      accent,
+      4.5,
+    );
+    line(path(`M564,${street - 55} l16,0`), deep, 6);
+    fill(box(612, street - 56, 22, 15, 3), sun);
+    lantern(-640);
+    lantern(426);
+
+    // A cat on the shop's roof.
+    const [cx, cy] = [-330, street - 146];
+    line(
+      path(
+        `M${cx - 14},${cy - 3} C${cx - 34},${cy - 2} ${cx - 34},${cy - 22} ${cx - 26},${cy - 26}`,
+      ),
+      deep,
+      5,
+    );
+    fill(
+      path(
+        `M${cx - 18},${cy} C${cx - 18},${cy - 24} ${cx + 2},${cy - 22} ${cx + 6},${cy - 30} L${cx + 14},${cy} Z`,
+      ),
+      deep,
+    );
+    fill(oval(cx + 9, cy - 32, 10, 9), deep);
+    fill(
+      path(
+        `M${cx},${cy - 36} L${cx + 2},${cy - 48} L${cx + 9},${cy - 40} L${cx + 16},${cy - 48} L${cx + 18},${cy - 36} Z`,
+      ),
+      deep,
+    );
+    for (const dx of [5, 13]) fill(oval(cx + dx, cy - 33, 1.8), sun);
   };
 
   posters.voegel = () => {
