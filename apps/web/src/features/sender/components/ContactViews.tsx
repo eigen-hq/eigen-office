@@ -1,4 +1,5 @@
 import type { MailContact } from '@slider/shared';
+import { TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import {
   Table,
@@ -45,17 +46,19 @@ function OpenName({
 export function ContactTile({ contact, onOpen }: { contact: MailContact; onOpen: () => void }) {
   // As a person's tile (`PersonTile`): the picture over the width, name, then firm or address.
   return (
-    <li className="group relative flex flex-col gap-2.5">
-      <Portrait person={mailAuthor(contact, [])} className="aspect-5/3" />
-      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
-        <OpenName
-          contact={contact}
-          onOpen={onOpen}
-          className="text-sm font-medium text-foreground"
-        />
-        <p className="truncate text-xs text-muted-foreground">
-          {contact.company || contact.address}
-        </p>
+    <li className={cn('group', TILE_LAYOUT)}>
+      <Portrait person={mailAuthor(contact, [])} className={cn('aspect-auto', TILE_PICTURE)} />
+      <div className={TILE_CAPTION}>
+        <div className={TILE_WORDS}>
+          <OpenName
+            contact={contact}
+            onOpen={onOpen}
+            className="text-sm font-medium text-foreground"
+          />
+          <p className="truncate text-xs text-muted-foreground">
+            {contact.company || contact.address}
+          </p>
+        </div>
       </div>
     </li>
   );

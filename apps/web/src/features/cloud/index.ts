@@ -32,7 +32,14 @@ export { useAgentAside, useKeptWidth } from './components/AgentAside';
 export { useGiveWayToPanel } from './lib/panel';
 export { AgentGroups, useAgentGroups } from './components/AgentGroups';
 export { OrderField, useAgentOrdering } from './components/AgentOrder';
-export { TILE_GRID, TILES_HEAD_ROOM } from './components/FileBrowser';
+export {
+  TILE_CAPTION,
+  TILE_GRID,
+  TILE_LAYOUT,
+  TILE_PICTURE,
+  TILE_WORDS,
+  TILES_HEAD_ROOM,
+} from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';
 export { NamedIcon } from './components/Named';

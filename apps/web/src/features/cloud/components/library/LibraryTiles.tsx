@@ -5,7 +5,15 @@ import { cn } from '@/lib/utils';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { Input } from '@/components/ui/input';
-import { TILE_GRID, TILE_ITEM, TILE_LAYOUT, TILES_HEAD_ROOM } from '../FileBrowser';
+import {
+  TILE_CAPTION,
+  TILE_GRID,
+  TILE_ITEM,
+  TILE_LAYOUT,
+  TILE_PICTURE,
+  TILE_WORDS,
+  TILES_HEAD_ROOM,
+} from '../FileBrowser';
 
 export interface LibraryTile {
   id: string;
@@ -71,11 +79,16 @@ function Tile({ tile }: { tile: LibraryTile }) {
       className={cn(TILE_ITEM, 'cursor-pointer')}
     >
       <div {...menu.captureProps} className={TILE_LAYOUT}>
-        <div className="relative flex aspect-[5/3] items-center justify-center overflow-hidden rounded-xl bg-muted ring-1 ring-border group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
+        <div
+          className={cn(
+            'relative flex items-center justify-center overflow-hidden rounded-xl bg-muted ring-1 ring-border group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+            TILE_PICTURE,
+          )}
+        >
           {tile.picture}
         </div>
-        <div className="flex min-w-0 items-center gap-1">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className={TILE_CAPTION}>
+          <div className={TILE_WORDS}>
             {tile.naming ? (
               <TileNameInput name={tile.name} {...tile.naming} />
             ) : (

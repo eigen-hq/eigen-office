@@ -1182,8 +1182,17 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
     </WipeRow>
   );
 }
-/** A tile's picture and the name under it. */
-export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-2.5';
+/**
+ * A tile's picture and the name under it, on the row grid (36px a step, design-system.md) however
+ * wide the tile: the picture four rows high (a phone's one column six), 4px under it the name level
+ * with a row. With `TILE_GRID`'s 32px between them the next tile starts on a row again.
+ */
+export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
+export const TILE_PICTURE = 'h-35 max-sm:h-53';
+/** The name's row, and room for the small line under it – there or not, tiles are of one height. */
+export const TILE_CAPTION = 'flex h-10 min-w-0 items-start gap-1';
+/** The words in it: one line alone stands in the row's middle. */
+export const TILE_WORDS = 'flex min-h-8 min-w-0 flex-1 flex-col justify-center gap-0.5';
 export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
 
 function FileTile({
@@ -1206,8 +1215,8 @@ function FileTile({
     : `${mode === 'trash' ? node.deleted?.by.name : node.updatedBy.name} | ${formatRelativeTime(when)}`;
   // Its „…“ as a row's, plain beside the name (on the hover) – not over the picture.
   const caption = (padding: string) => (
-    <div className={cn('flex min-w-0 items-center gap-1', padding)}>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div className={padding ? cn('flex min-w-0 items-center gap-1', padding) : TILE_CAPTION}>
+      <div className={TILE_WORDS}>
         <span className="flex min-w-0 items-center gap-1.5">
           <NodeName node={node} className="text-sm font-medium text-foreground" />
           <OnComputer node={node} />
@@ -1232,11 +1241,8 @@ function FileTile({
       <GridListItem {...props} className={TILE_ITEM}>
         {({ isDropTarget }) => (
           <TileFrame index={index}>
-            <span aria-hidden className="invisible aspect-[5/3]" />
-            <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-              <span className="text-sm font-medium">&nbsp;</span>
-              <span className="text-xs">&nbsp;</span>
-            </span>
+            <span aria-hidden className={TILE_PICTURE} />
+            <span aria-hidden className="h-10" />
             <div
               data-flown
               className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}
@@ -1263,7 +1269,8 @@ function FileTile({
         <div
           data-flown
           className={cn(
-            'relative aspect-[5/3] overflow-hidden bg-muted',
+            'relative overflow-hidden bg-muted',
+            TILE_PICTURE,
             // Its edge is a shadow too: it would take the place of the picked ring.
             !(selected && !alone) && 'ring-1 ring-border',
             frame,
@@ -1359,11 +1366,8 @@ function AreaFolder({
   return (
     <GridListItem {...props} className={TILE_ITEM}>
       <TileFrame index={index}>
-        <span aria-hidden className="invisible aspect-[5/3]" />
-        <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-          <span className="text-sm font-medium">&nbsp;</span>
-          <span className="text-xs">&nbsp;</span>
-        </span>
+        <span aria-hidden className={TILE_PICTURE} />
+        <span aria-hidden className="h-10" />
         <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
           <FolderBack peek={[]} tint={tint} over={false} />
           <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
@@ -1384,7 +1388,7 @@ function AreaFolder({
 // ── The collection ──────────────────────────────────────────────────────────
 
 /** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
-export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
+export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
 export const TILES_HEAD_ROOM = 'pt-9';
 
@@ -1506,9 +1510,13 @@ export function FileBrowserSkeleton({
     return (
       <div aria-hidden className={cn(TILE_GRID, headed && TILES_HEAD_ROOM)}>
         {Array.from({ length: rows }, (_, index) => (
-          <div key={index} className="flex flex-col gap-2.5">
-            <Skeleton className="aspect-[5/3]" />
-            <Skeleton className="h-4 w-2/3" />
+          <div key={index} className={TILE_LAYOUT}>
+            <Skeleton className={TILE_PICTURE} />
+            <div className={TILE_CAPTION}>
+              <div className={TILE_WORDS}>
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            </div>
           </div>
         ))}
       </div>

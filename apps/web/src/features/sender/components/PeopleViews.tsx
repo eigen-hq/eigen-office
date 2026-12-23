@@ -1,5 +1,5 @@
 import type { WorkspacePerson } from '@slider/shared';
-import { AreaMark } from '@/features/cloud';
+import { AreaMark, TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import {
@@ -64,22 +64,24 @@ export function PersonTile({
   opens: boolean;
   onOpen: () => void;
 }) {
-  // As a file's tile on „Dateien“ (`TILE_GRID`), all of one size: the picture over the width
-  // (5 : 3), under it name, then role and since when – the rest is in the list.
+  // As a file's tile on „Dateien“ (`TILE_GRID`), all of one size: the picture over the width,
+  // under it name, then role and since when – the rest is in the list.
   return (
-    <li className="group relative flex flex-col gap-2.5">
-      <Portrait person={authorOf(person)} className="aspect-5/3" />
-      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
-        <OpenName
-          person={person}
-          me={me}
-          opens={opens}
-          onOpen={onOpen}
-          className="text-sm font-medium text-foreground"
-        />
-        <p className="truncate text-xs text-muted-foreground">
-          {ROLE_LABELS[person.role]} | seit {longDay.format(new Date(person.joinedAt))}
-        </p>
+    <li className={cn('group', TILE_LAYOUT)}>
+      <Portrait person={authorOf(person)} className={cn('aspect-auto', TILE_PICTURE)} />
+      <div className={TILE_CAPTION}>
+        <div className={TILE_WORDS}>
+          <OpenName
+            person={person}
+            me={me}
+            opens={opens}
+            onOpen={onOpen}
+            className="text-sm font-medium text-foreground"
+          />
+          <p className="truncate text-xs text-muted-foreground">
+            {ROLE_LABELS[person.role]} | seit {longDay.format(new Date(person.joinedAt))}
+          </p>
+        </div>
       </div>
     </li>
   );

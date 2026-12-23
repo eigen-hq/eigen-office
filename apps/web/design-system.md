@@ -14,6 +14,9 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 from the top, the side bar's. A column beside the page (Bereiche's list) or a page's list: its head
 (tabs, its buttons) is one row of it, its first row 4px under it (`gap-1`), so each row is level with one
 of the side bar's. A head with more room under it than between the rows breaks the grid.
+Tiles stand on it too, however wide they get (the user, 2026-12-23): the picture four rows high, the name
+level with a row, six rows from tile to tile – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
+(`FileBrowser`); never a height that follows the width (`aspect-*`).
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
