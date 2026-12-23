@@ -94,16 +94,13 @@ async function ofTheFirm(deps: AppDeps, account: MailAccountRow, address: string
 }
 
 /**
- * Leaves the list one mail conversation came from. `done`: one click or the mail went – read;
- * `link`: only a page does it (`url` to open) – still unread; `none`: nothing found – read.
+ * How the list of one mail conversation is left, as its latest mail offers it: a click at `click`,
+ * else – or where that fails – a mail (`leave`), else only its page. Decided here alone: an
+ * agent's card names it, its pin holds it, and the deed does it.
  */
-export async function unsubscribeMailThread(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  threadId: string,
-): Promise<MailUnsubscribed> {
+async function wayOut(deps: AppDeps, userId: string, threadId: string) {
   const { thread, account } = await ownThread(deps, userId, threadId);
+  const nothing = { account, click: null, leave: null, page: null };
   const [latest] = await deps.db
     .select({
       id: mailMessages.id,
@@ -123,20 +120,49 @@ export async function unsubscribeMailThread(
     )
     .orderBy(desc(mailMessages.sentAt))
     .limit(1);
-  if (!latest) return { threadId, result: 'none', url: null };
+  if (!latest) return { ...nothing, empty: true };
   // Never for spam: a click there tells the sender the address is read.
-  if (thread.spam) {
-    await readMailThread(deps, userId, threadId);
-    return { threadId, result: 'none', url: null };
-  }
+  if (thread.spam) return { ...nothing, empty: false };
   const header = latest.unsubscribe ?? (await unsubscribeHeader(deps, account, latest));
-  if (header?.http && header.oneClick && (await oneClick(deps, header.http))) {
+  const leave = header?.mailto ? leaveByMail(header.mailto) : null;
+  return {
+    account,
+    click: header?.http && header.oneClick ? header.http : null,
+    // Never to someone of the firm: no list is left there, and they would take it for the person's.
+    leave: leave && !(await ofTheFirm(deps, account, leave.to)) ? leave : null,
+    page: header?.http ?? unsubscribeLink(latest),
+    empty: false,
+  };
+}
+
+/** Where „Abbestellen“ would go, for the card that asks: a site's host or a mail address. */
+export async function unsubscribeGoesTo(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+): Promise<{ click: string | null; mail: string | null; page: string | null }> {
+  const { click, leave, page } = await wayOut(deps, userId, threadId);
+  const host = (url: string | null) => (url ? new URL(url).host : null);
+  return { click: host(click), mail: leave?.to ?? null, page: host(page) };
+}
+
+/**
+ * Leaves the list one mail conversation came from. `done`: one click or the mail went – read;
+ * `link`: only a page does it (`url` to open) – still unread; `none`: nothing found – read.
+ */
+export async function unsubscribeMailThread(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  threadId: string,
+): Promise<MailUnsubscribed> {
+  const { account, click, leave, page, empty } = await wayOut(deps, userId, threadId);
+  if (empty) return { threadId, result: 'none', url: null };
+  if (click && (await oneClick(deps, click))) {
     await readMailThread(deps, userId, threadId);
     return { threadId, result: 'done', url: null };
   }
-  const leave = header?.mailto ? leaveByMail(header.mailto) : null;
-  // Never to someone of the firm: no list is left there, and they would take it for the person's.
-  if (leave && !(await ofTheFirm(deps, account, leave.to))) {
+  if (leave) {
     await sendNewMail(deps, userId, workspaceId, {
       accountId: account.id,
       to: [leave.to],
@@ -151,7 +177,6 @@ export async function unsubscribeMailThread(
     return { threadId, result: 'done', url: null };
   }
   // Only its page does it: left unread, so it stays on the list until that is done.
-  const page = header?.http ?? unsubscribeLink(latest);
   if (page) return { threadId, result: 'link', url: page };
   await readMailThread(deps, userId, threadId);
   return { threadId, result: 'none', url: null };

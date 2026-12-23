@@ -2549,7 +2549,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   „Abbestellen“ = `POST /mail/unsubscribe` (`services/mail-unsubscribe.ts`): RFC 8058 one-click
   POST through `safeFetch`, else a mail to the `mailto:`, else `link` – the page handed back and
   the thread left unread, so it stays on the list with „Seite öffnen“. `List-Unsubscribe` is kept
-  per mail since 0179 (`mail_messages.unsubscribe`); older mails get it once from the server
+  per mail since 0179 (an agent's card names the host or address it goes to and pins it, `unsubscribeGoesTo`)
+  (`mail_messages.unsubscribe`); older mails get it once from the server
   (`MailServers.headers`). „An Agent geben“ orders a Cloud agent with the items by id (one mail:
   `mailThreadId`) and reads them; „Besprechen“ opens the direct chat with the items as its draft.
   Post had it per mailbox as „Übersicht“ (`?ordner=uebersicht`) – taken out 2026-11-29 (the user:

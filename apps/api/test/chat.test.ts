@@ -3988,6 +3988,43 @@ describe('Chat – the workspace’s messages', () => {
       leaveByMail('mailto:%22x%22%20%3Ca@b.de%3E'),
       leaveByMail('mailto:niemand'),
     ]).toEqual([null, null, null]);
+    // An agent's card names where leaving goes – the mail's sender chose it – and holds it: a newer
+    // mail naming another address is not what was confirmed.
+    const leaving = [
+      ctx.deps,
+      { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer,
+      ctx.workspaceId,
+      'unsubscribe_mail',
+      { thread: newsThread },
+    ] as const;
+    const ways = [
+      [
+        newsRow!.unsubscribe,
+        'Das geht an news.de, sonst als Mail in deinem Namen an leave@news.de.',
+      ],
+      [
+        { http: null, mailto: 'mailto:raus@anders.example', oneClick: false },
+        'Das geht als Mail in deinem Namen an raus@anders.example.',
+      ],
+      [
+        { http: 'https://seite.example/x?u=1', mailto: null, oneClick: false },
+        'Das geht nur auf der Seite von seite.example, du bekommst den Link.',
+      ],
+    ] as const;
+    const pins = new Set<string | null>();
+    for (const [unsubscribe, words] of ways) {
+      await ctx.deps.db
+        .update(mailMessages)
+        .set({ unsubscribe })
+        .where(eq(mailMessages.threadId, newsThread!));
+      expect(await askText(...leaving)).toMatch(new RegExp(`“ abbestellen\\? ${words}$`));
+      pins.add(await askPin(...leaving));
+    }
+    expect(pins.size).toBe(ways.length);
+    await ctx.deps.db
+      .update(mailMessages)
+      .set({ unsubscribe: newsRow!.unsubscribe })
+      .where(eq(mailMessages.threadId, newsThread!));
     // Its label (`mail-labels`) from its raw headers – and on its row in the list.
     const [newsLabel] = await ctx.deps.db
       .select({ label: mailMessages.label })

@@ -155,6 +155,10 @@ interface AskScope {
   agentId?: string;
 }
 
+/** Loaded when asked: at the top it would close a ring of imports back to `mail.ts`. */
+const leavingGoesTo = async (deps: AppDeps, userId: string, threadId: string) =>
+  (await import('./mail-unsubscribe')).unsubscribeGoesTo(deps, userId, threadId);
+
 const notHere = (what: string, why: string): never => {
   throw new ToolChatError(`Not here: that is ${what}, and ${why}.`);
 };
@@ -283,7 +287,19 @@ export async function askText(
     case 'unsubscribe_mail': {
       const { thread } = one('thread').parse(input) as { thread: string };
       const found = await theirThread(deps, userId, workspaceId, thread);
-      return `„${found.thread.subject}“ abbestellen?`;
+      // Who sent the mail says where it goes: the person reads it before it does.
+      const { click, mail, page } = await leavingGoesTo(deps, userId, found.thread.id);
+      const where =
+        click && mail
+          ? ` Das geht an ${click}, sonst als Mail in deinem Namen an ${mail}.`
+          : click
+            ? ` Das geht an ${click}.`
+            : mail
+              ? ` Das geht als Mail in deinem Namen an ${mail}.`
+              : page
+                ? ` Das geht nur auf der Seite von ${page}, du bekommst den Link.`
+                : '';
+      return `„${found.thread.subject}“ abbestellen?${where}`;
     }
     case 'delete_message': {
       const { message } = one('message').parse(input) as { message: string };
@@ -425,6 +441,12 @@ export async function askPin(
       return createHash('sha256')
         .update(JSON.stringify([kept?.text ?? null, kept?.target ?? null]))
         .digest('hex');
+    }
+    case 'unsubscribe_mail': {
+      // A newer mail in the conversation may name another way out.
+      const { thread } = one('thread').parse(input) as { thread: string };
+      const found = await theirThread(deps, userId, workspaceId, thread);
+      return JSON.stringify(await leavingGoesTo(deps, userId, found.thread.id));
     }
     case 'delete_milestone': {
       const { milestone } = one('milestone').parse(input) as { milestone: string };
