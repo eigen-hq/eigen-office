@@ -3,6 +3,7 @@ import { CaretRightIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
 import { Button } from '@/components/ui/button';
+import { DrawerHandle } from '@/components/ui/drawer-handle';
 import { useSidePanelMoves } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
@@ -10,7 +11,8 @@ import { cn } from '@/lib/utils';
  * Side panel over the page (a file's details, a call, cropping a picture): at the right edge, as high
  * as the window, from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
  * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out.
- * Swiped out sideways it closes (`usePanelSwipe`), but on phones.
+ * Swiped out it closes (`usePanelSwipe`): sideways, the phone's sheet down – which has a handle at its
+ * top for it instead of the caret, as Apple's (the user, 2026-12-23).
  * At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
  */
 export function SidePanel({
@@ -19,6 +21,7 @@ export function SidePanel({
   onClose,
   style,
   ref,
+  children,
   ...props
 }: ComponentPropsWithRef<'aside'> & {
   /**
@@ -57,7 +60,7 @@ export function SidePanel({
             ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-3xl'
             : cn(
                 // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl',
+                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:pb-0',
                 // Tablet and up: flush with the window's right edge and its whole height, round only
                 // at the left (the user, 2026-12-22); as wide as the page's head gives way
                 // (`mr-panel`). Its first row 8px down, level with the page's.
@@ -66,14 +69,23 @@ export function SidePanel({
         slide.className,
         className,
       )}
-    />
+    >
+      {side !== 'left' && (
+        <DrawerHandle
+          aria-label="Schließen"
+          className={cn(side === 'right' && 'md:hidden')}
+          onPress={onClose}
+        />
+      )}
+      {children}
+    </aside>
   );
 }
 
 /**
  * Closes a panel at the right: a caret at the left of its head, where the website has its arrow
- * (`PanelClose`; the user, 2026-12-22) – it points where the panel goes, on phones down. What
- * the panel is stands at the right end. The settings', the account's … (`MenuPanel`) the other way
+ * (`PanelClose`; the user, 2026-12-22) – it points where the panel goes. Not on phones: there the
+ * sheet has its handle. What the panel is stands at the right end. The settings', the account's … (`MenuPanel`) the other way
  * round: the title left, as a page's, the caret at the right end.
  */
 export function SidePanelClose({
@@ -92,10 +104,10 @@ export function SidePanelClose({
       title={label}
       variant="ghost"
       size="icon"
-      className={className}
+      className={cn('max-md:hidden', className)}
       onPress={onPress}
     >
-      <CaretRightIcon className="max-md:rotate-90" />
+      <CaretRightIcon />
     </Button>
   );
 }

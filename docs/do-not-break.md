@@ -33,7 +33,8 @@ test. Made something new perfect the user cares about → add a line here.
   anew; a click beside the files lets go of the pick only. Closes otherwise only when another
   panel takes its place or its thing is deleted. Where: `hooks/useKeptPanel.ts`, `CloudPage`
   (Esc-only unpick), `CloudLayout`. Check: by hand – open a to-do, click through the side bar, the
-  panel's node stays (no slide-in), the caret, Esc and a swipe out close it.
+  panel's node stays (no slide-in), the caret, Esc and a swipe out close it (a phone's sheet: its
+  handle or a swipe down).
 
 ## Pages (Markdown files in Cloud)
 

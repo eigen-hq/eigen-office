@@ -41,8 +41,8 @@ and „Bewegung reduzieren“ are settled there:
   `usePanelSlide`; it stands in a `PanelPresence`, which keeps it while it goes.
 - **Hervorgleiten** – a column over the page from behind the side bar and back there, as long as a
   side panel takes („Bereiche“ over an area that fills the page): `useSlideFromBar`.
-- **Hinauswischen** – a side panel following a swipe sideways, out and back in: `usePanelSwipe`, in
-  every `SidePanel` (its `onClose`).
+- **Hinauswischen** – a side panel following a swipe sideways, out and back in, a phone's sheet the
+  finger down: `usePanelSwipe`, in every `SidePanel` (its `onClose`).
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
@@ -109,7 +109,8 @@ shell/          AppHeader, CenteredMessage, layouts/ (SettingPanel, CenteredLayo
 components/     app pieces built from ui/ (SegmentedControl, ValueChoice, ConfirmDialog …);
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
-                shadcn-style files of ours straight on React Aria (link, toolbar, list-box …)
+                shadcn-style files of ours straight on React Aria (link, toolbar, list-box,
+                bottom-nav: a phone's bar, drawer-handle: a sheet's …)
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)
 lib/            pure, app-wide code: utils (cn), aria-native, api-client, api/ (query hooks per domain, one barrel

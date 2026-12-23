@@ -194,6 +194,9 @@ export function MenuPanel({
           <header
             className={cn(
               'page-head flex shrink-0 items-center pr-2 pl-4',
+              // A phone's sheet: its handle in the title's place (the user, 2026-12-23), the search has a
+              // row of its own there (`ViewSearch`).
+              !mark && !description && 'max-sm:sr-only',
               mark || description ? 'h-17' : 'h-8',
             )}
           >

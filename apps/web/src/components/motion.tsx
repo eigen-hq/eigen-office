@@ -56,7 +56,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   (`usePanelStay`).
  * - Hervorgleiten: a column over the page comes out from behind the side bar and goes back there
  *   (`useSlideFromBar`).
- * - Hinauswischen: that panel follows a swipe sideways, out and back in (`usePanelSwipe`).
+ * - Hinauswischen: that panel follows a swipe sideways, out and back in, a phone's sheet the finger
+ *   down (`usePanelSwipe`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
@@ -931,15 +932,27 @@ const wheelX = (event: WheelEvent) =>
   (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) *
   (event.deltaMode === 1 ? 20 : 1);
 
-/** Whether something in the panel takes the swipe itself: it still scrolls that way, or is dragged. */
-function takesSwipe(target: EventTarget | null, panel: HTMLElement, by: number): boolean {
+/**
+ * Whether something in the panel takes the swipe itself: it still scrolls that way (`down`: a sheet's,
+ * up and down), or is dragged.
+ */
+function takesSwipe(
+  target: EventTarget | null,
+  panel: HTMLElement,
+  by: number,
+  down = false,
+): boolean {
   for (
     let at = target instanceof Element ? target : null;
     at && at !== panel;
     at = at.parentElement
   ) {
-    const { overflowX, touchAction } = getComputedStyle(at);
+    const { overflowX, overflowY, touchAction } = getComputedStyle(at);
     if (touchAction === 'none') return true;
+    if (down) {
+      if (at.scrollTop > 0 && (overflowY === 'auto' || overflowY === 'scroll')) return true;
+      continue;
+    }
     const room = at.scrollWidth - at.clientWidth;
     if (room <= 1 || (overflowX !== 'auto' && overflowX !== 'scroll')) continue;
     if (by < 0 ? at.scrollLeft > 0 : at.scrollLeft < room - 1) return true;
@@ -976,8 +989,11 @@ function swallowSwipe(way: number) {
  * on for up to a second – it can still be swiped in again for one choice faster than the movements set
  * (`oneFaster`, as the side bar glides): only then `onClose` (the user, 2026-12-22). Till then every
  * swipe sideways is the panel's, wherever the pointer is; up and down the page scrolls. A press
- * elsewhere closes it at once. Not the phone's sheet: that
- * one comes from below.
+ * elsewhere closes it at once.
+ *
+ * The phone's sheet, which comes from below, follows the finger down the same way (the user,
+ * 2026-12-23: „apple like“): from its handle, or from anywhere in it once what is under the finger is
+ * scrolled to its top – begun further down, the swipe scrolls to its end. Out, it is closed at once.
  *
  * No library has it: Motion's drag knows no wheel and moves by `transform` (`usePanelSlide`).
  */
@@ -990,8 +1006,13 @@ export function usePanelSwipe(
   const closed = useEffectEvent(onClose);
   useLayoutEffect(() => {
     const panel = ref.current;
-    if (!panel || !there || side === 'bottom') return;
+    if (!panel || !there) return;
     const body = document.body.style;
+    /** A sheet from below: it goes out down. */
+    const down = () =>
+      side === 'bottom' || (side === 'sheet' && !window.matchMedia('(width >= 48rem)').matches);
+    /** How far it goes to be out. */
+    const span = () => (down() ? panel.offsetHeight : panel.offsetWidth);
     /** Which way a finger goes to push it out. */
     const outward = side === 'left' ? -1 : 1;
     let phase: 'rest' | 'follow' | 'settle' | 'out' = 'rest';
@@ -1051,6 +1072,7 @@ export function usePanelSwipe(
     const leave = (after = 0) => {
       phase = 'out';
       window.clearTimeout(timer);
+      if (down()) return close();
       timer = window.setTimeout(() => close(), after + times().grace);
     };
     /** The swipe's speed (px/ms, towards out) as it was let go. */
@@ -1082,7 +1104,7 @@ export function usePanelSwipe(
       // Apple's spring: critically damped, its response half as long again as the movements set
       // (450 ms at the default, as a sheet's) – shorter, a small kick was torn away.
       const pace = (2 * Math.PI) / ((slide * 1.5) / 1000);
-      const kick = (from * 1000) / panel.offsetWidth;
+      const kick = (from * 1000) / span();
       const run = animate(out, to, {
         type: 'spring',
         stiffness: pace ** 2,
@@ -1109,7 +1131,7 @@ export function usePanelSwipe(
     const letGo = (from = 0) => {
       if (phase !== 'follow') return;
       const kicked = Math.abs(from) >= KICK;
-      const runsTo = out + (from * RUN_ON) / panel.offsetWidth;
+      const runsTo = out + (from * RUN_ON) / span();
       settle((kicked ? runsTo > 0.5 : out > (way > 0 ? 0.3 : 0.85)) ? 1 : 0, from);
     };
     /**
@@ -1136,7 +1158,7 @@ export function usePanelSwipe(
       steps.push({ at, by });
       const now = Math.abs(speed());
       if (now >= 0.9 * top.speed) top = { speed: Math.max(now, top.speed), at };
-      const next = Math.max(0, Math.min(1, out + by / panel.offsetWidth));
+      const next = Math.max(0, Math.min(1, out + by / span()));
       if (phase === 'out' && next === 1) {
         // Still the swipe that took it out, running on: the time to bring it back is not on yet.
         if (!finger) leave(SWIPE_QUIET_MS);
@@ -1157,14 +1179,13 @@ export function usePanelSwipe(
       if (!finger) leave(SWIPE_QUIET_MS);
     };
 
-    const sheet = () => side === 'sheet' && !window.matchMedia('(width >= 48rem)').matches;
     function onWheel(event: WheelEvent) {
       if (event.ctrlKey || event.defaultPrevented) return;
       const dx = wheelX(event);
       // Out: each step on its own – a swipe back may begin a little slanted, the page scrolls on.
       if (axis === null || phase === 'out') {
         axis = Math.abs(dx) > Math.abs(event.shiftKey ? 0 : event.deltaY) ? 'x' : 'y';
-        if (phase === 'rest' && (sheet() || takesSwipe(event.target, panel!, dx))) axis = 'y';
+        if (phase === 'rest' && (down() || takesSwipe(event.target, panel!, dx))) axis = 'y';
       }
       window.clearTimeout(quiet);
       quiet = window.setTimeout(() => {
@@ -1209,7 +1230,9 @@ export function usePanelSwipe(
       const target = event.target;
       const touch = event.touches[0];
       if (event.touches.length !== 1 || !touch || !(target instanceof Element)) return;
-      if (phase === 'rest' && (sheet() || !panel.contains(target))) return;
+      // On its way sideways the swipe is the panel's wherever the finger is, a sheet's only on it.
+      if ((phase === 'rest' || down()) && !panel.contains(target)) return;
+      const along = down() ? 'y' : 'x';
       const held = {
         x: touch.clientX,
         y: touch.clientY,
@@ -1231,18 +1254,25 @@ export function usePanelSwipe(
         const dy = now.clientY - finger.y;
         if (!finger.axis) {
           if (Math.hypot(dx, dy) < 3) return;
-          const mine = phase !== 'rest' || !takesSwipe(target, panel, -dx);
-          finger.axis = Math.abs(dx) > Math.abs(dy) && mine ? 'x' : 'y';
+          const [by, across] = along === 'y' ? [dy, dx] : [dx, dy];
+          const mine =
+            phase !== 'rest' ||
+            // Up, a sheet's list scrolls.
+            ((along === 'x' || by > 0) && !takesSwipe(target, panel, -by, along === 'y'));
+          finger.axis = Math.abs(by) > Math.abs(across) && mine ? along : along === 'y' ? 'x' : 'y';
+          // The button it began on goes along under the finger: let go there it is no press.
+          if (finger.axis === along)
+            target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
         }
-        if (finger.axis === 'y') return;
+        if (finger.axis !== along) return;
         if (moved.cancelable) moved.preventDefault();
         finger = { ...finger, x: now.clientX, y: now.clientY };
-        move(dx * outward, moved.timeStamp);
+        move(along === 'y' ? dy : dx * outward, moved.timeStamp);
       };
       const onEnd = (ended: TouchEvent) => {
         // Held still before it lifts: no kick.
         const kick = ended.timeStamp - (steps.at(-1)?.at ?? 0) < 80 ? speed() : 0;
-        const swiped = finger?.axis === 'x';
+        const swiped = finger?.axis === along;
         dropFinger?.();
         if (phase !== 'out') letGo(kick);
         else if (swiped) leave();
