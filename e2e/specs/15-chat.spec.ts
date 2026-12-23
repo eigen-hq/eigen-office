@@ -179,9 +179,15 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   ]);
   await views.getByRole('tab', { name: 'Dateien' }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/dateien$/);
+  // The address is there before the page: left before it shows, there is nothing to come back to.
+  await expect(views.getByRole('tab', { name: 'Dateien' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   // Left for another place, „Bereiche“ opens where one was last (the user, 2026-12-22).
   await bar.getByRole('link', { name: 'Agenten' }).click();
   await expect(page).toHaveURL(/\/dateien\/agenten$/);
+  await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveAttribute('aria-current', 'page');
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/dateien$/);
 
