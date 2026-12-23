@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import {
-  CaretDownIcon,
   DotsThreeVerticalIcon,
   DownloadSimpleIcon,
-  ExportIcon,
   PlusSquareIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
@@ -14,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Separator } from '@/components/ui/separator';
 import sky from '../assets/sky.webp';
+import { SafariSteps } from './SafariSteps';
 
 /** The installed app's name, under its icon on the home screen (`cloud.webmanifest`). */
 const APP_NAME = 'Eigen';
@@ -34,18 +33,6 @@ export function InstallPage({ phone }: { phone: Phone }) {
         text={`Öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
       />
     );
-  const steps: Step[] =
-    phone === 'iphone'
-      ? [
-          // As Safari has it since iOS 26: „Teilen“ in the menu, the entry folded away.
-          { icon: <ExportIcon />, text: 'Unter „•••“ auf „Teilen“ tippen' },
-          { icon: <CaretDownIcon />, text: '„Mehr anzeigen“ wählen' },
-          { icon: <PlusSquareIcon />, text: '„Zum Home-Bildschirm“ wählen' },
-        ]
-      : [
-          { icon: <DotsThreeVerticalIcon />, text: 'Menü des Browsers öffnen' },
-          { icon: <PlusSquareIcon />, text: '„Zum Startbildschirm“ wählen' },
-        ];
   return (
     <Page
       title={`${APP_NAME} installieren`}
@@ -58,9 +45,15 @@ export function InstallPage({ phone }: { phone: Phone }) {
           <DownloadSimpleIcon data-icon="inline-start" />
           Installieren
         </Button>
+      ) : phone === 'iphone' ? (
+        <SafariSteps appName={APP_NAME} />
       ) : (
         <Steps
-          steps={[...steps, { icon: <SquaresFourIcon />, text: `„${APP_NAME}“ dort öffnen` }]}
+          steps={[
+            { icon: <DotsThreeVerticalIcon />, text: 'Menü des Browsers öffnen' },
+            { icon: <PlusSquareIcon />, text: '„Zum Startbildschirm“ wählen' },
+            { icon: <SquaresFourIcon />, text: `„${APP_NAME}“ dort öffnen` },
+          ]}
         />
       )}
     </Page>
@@ -94,12 +87,12 @@ function Page({
         {/* Out of the ground at the top, as the website's: the browser's bar has the same colour. */}
         <div className="absolute inset-0 bg-linear-to-b from-background via-background/40 to-transparent" />
       </div>
-      <header className="relative flex h-[120px] flex-col gap-3 px-4 pt-4">
-        <span className="flex items-center gap-4 text-2xl font-bold">
+      <header className="relative flex h-[120px] flex-col gap-[27px] px-4 pt-[16px]">
+        <span className="flex h-[32px] items-center gap-4 text-[24px] font-bold">
           <LogoMark width={32} />
           {APP_NAME}
         </span>
-        <p className="flex justify-center gap-3 text-2xl">
+        <p className="flex justify-center gap-4 text-2xl leading-8">
           <span className="font-bold">Web</span> App
         </p>
       </header>
@@ -126,7 +119,7 @@ interface Step {
   text: string;
 }
 
-/** The steps in one grey box, as the mails' facts: their order at the left, what to look for right. */
+/** Android's steps in one grey box, as the mails' facts: their order at the left, what to look for right. */
 function Steps({ steps }: { steps: Step[] }) {
   return (
     <ItemGroup className="gap-0 rounded-2xl bg-muted p-2">
