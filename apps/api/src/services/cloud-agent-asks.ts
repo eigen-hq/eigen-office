@@ -213,9 +213,7 @@ export async function askText(
       const { draft } = one('draft').parse(input) as { draft: string };
       if (draft.toLowerCase() !== 'new') {
         const found = await theirThread(deps, userId, workspaceId, draft);
-        // Whoever wrote last gets it: someone new in the conversation is seen here.
-        const last = answeredIn(await threadMessages(deps, found.thread.id));
-        const to = last ? answersTo(last).map((one) => one.address) : [];
+        const to = await answerGoesTo(deps, found.thread.id);
         return `Die Antwort auf „${found.thread.subject}“ an ${to.join(', ') || 'niemanden'} senden?`;
       }
       const [kept] = await deps.db
@@ -404,6 +402,12 @@ export async function askText(
   }
 }
 
+/** Whom an answer sent now reaches: whoever wrote last – someone new in it too. */
+async function answerGoesTo(deps: AppDeps, threadId: string): Promise<string[]> {
+  const last = answeredIn(await threadMessages(deps, threadId));
+  return last ? answersTo(last).map((one) => one.address) : [];
+}
+
 /**
  * What the card stands for, fixed when it is asked: the mail as it is then (who it goes to,
  * subject, words, attachments), the milestone or person a name meant then. At the
@@ -424,10 +428,13 @@ export async function askPin(
   switch (tool) {
     case 'send_mail': {
       const { draft } = one('draft').parse(input) as { draft: string };
-      const key =
+      const threadId =
         draft.toLowerCase() === 'new'
-          ? `mail-new:${workspaceId}`
-          : `mail:${(await theirThread(deps, userId, workspaceId, draft)).thread.id}`;
+          ? null
+          : (await theirThread(deps, userId, workspaceId, draft)).thread.id;
+      const key = threadId ? `mail:${threadId}` : `mail-new:${workspaceId}`;
+      // An answer's draft names nobody: a mail come in since may have changed who gets it.
+      const to = threadId ? await answerGoesTo(deps, threadId) : null;
       const [kept] = await deps.db
         .select({ text: chatDrafts.text, target: chatDrafts.target })
         .from(chatDrafts)
@@ -439,7 +446,7 @@ export async function askPin(
           ),
         );
       return createHash('sha256')
-        .update(JSON.stringify([kept?.text ?? null, kept?.target ?? null]))
+        .update(JSON.stringify([kept?.text ?? null, kept?.target ?? null, to]))
         .digest('hex');
     }
     case 'unsubscribe_mail': {

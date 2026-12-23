@@ -2961,6 +2961,40 @@ describe('Chat – the workspace’s messages', () => {
     expect((await replyDraft())?.text).toBe('Hallo, wir sind dabei.');
     await tool('draft_mail_reply', { thread: offer.id, text: 'Anders.', replace: true });
     expect((await replyDraft())?.text).toBe('Anders.');
+    // An agent's card for that answer stands for whom it names: someone else writing into the
+    // conversation before the click would get it – the pin no longer matches. The same person
+    // writing again changes nothing.
+    const answering = [
+      ctx.deps,
+      { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer,
+      ctx.workspaceId,
+      'send_mail',
+      { draft: offer.id },
+    ] as const;
+    const answered = await askText(...answering);
+    const answerPin = await askPin(...answering);
+    const cameIn = (
+      await ctx.deps.db.select().from(mailMessages).where(eq(mailMessages.threadId, offer.id))
+    ).findLast((row) => !row.outgoing)!;
+    const comesIn = async (from: typeof cameIn.from) => {
+      const id = crypto.randomUUID();
+      await ctx.deps.db.insert(mailMessages).values({
+        ...cameIn,
+        id,
+        messageId: `<${id}@test>`,
+        remoteId: null,
+        from,
+        sentAt: new Date(ctx.deps.clock.now().getTime() + 60_000),
+      } as typeof mailMessages.$inferInsert);
+      return id;
+    };
+    const again = await comesIn(cameIn.from);
+    expect(await askPin(...answering)).toBe(answerPin);
+    const someoneElse = await comesIn({ name: 'Fremd', address: 'fremd@anders.example' });
+    expect(answered).not.toContain('fremd@anders.example');
+    expect(await askText(...answering)).toContain('an fremd@anders.example senden?');
+    expect(await askPin(...answering)).not.toBe(answerPin);
+    await ctx.deps.db.delete(mailMessages).where(inArray(mailMessages.id, [again, someoneElse]));
     await ok(send('DELETE', `${drafts}/mail:${offer.id}`), 204);
     // A new mail goes in as the person's one new-mail draft (`mail-new:<workspace>`, „Entwürfe“),
     // to addresses from their own mails – a made-up one is refused, theirs never written over.
