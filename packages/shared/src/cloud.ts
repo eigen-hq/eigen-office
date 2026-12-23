@@ -710,7 +710,6 @@ export const cloudActivityQuerySchema = z.object({
   before: z.iso.datetime().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(40),
 });
-export type CloudActivityQuery = z.input<typeof cloudActivityQuerySchema>;
 
 // ── One file, opened ────────────────────────────────────────────────────────
 

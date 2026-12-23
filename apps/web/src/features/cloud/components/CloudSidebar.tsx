@@ -18,14 +18,7 @@ import {
   useFoldLook,
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
-import {
-  mailGroupName,
-  PinnedMark,
-  ROW_MENU_CLASS,
-  useRowMenu,
-  Unread,
-  useChatOrNull,
-} from '@/features/chat';
+import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -34,6 +27,7 @@ import {
   TreeLink,
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { currentOf, usePlaces } from '../hooks/usePlaces';

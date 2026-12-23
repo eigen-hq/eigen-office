@@ -4,7 +4,7 @@ import { searchFold } from '@slider/shared';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { COMMUNITY_QUERY } from './CommunityLayout';
+import { COMMUNITY_QUERY } from './lib/areas';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { HeadButton } from '@/components/head-button';
 import { PageTools, ViewSearch } from '@/features/workspaces';

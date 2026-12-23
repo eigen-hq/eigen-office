@@ -73,7 +73,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { useChat } from '../../hooks/useChat';
-import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { ListSplit } from '../ListSplit';

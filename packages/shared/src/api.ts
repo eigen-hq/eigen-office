@@ -234,8 +234,6 @@ export const updateDeckInputSchema = z
   .partial();
 export type UpdateDeckInput = z.infer<typeof updateDeckInputSchema>;
 
-export const deckFolderInputSchema = z.object({ name: z.string().trim().min(1).max(80) });
-
 /** Longest comment text; the comment fields stop there too. */
 export const MAX_COMMENT_BODY_LENGTH = 10_000;
 

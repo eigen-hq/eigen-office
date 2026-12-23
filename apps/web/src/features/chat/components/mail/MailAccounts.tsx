@@ -53,7 +53,7 @@ import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
-import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import {

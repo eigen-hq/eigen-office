@@ -3,9 +3,7 @@
  * many as fit, each four rows of the page's grid high – level with the side bar's rows.
  */
 
-/** A card's least width and the room between two, in px (`CARD_GRID` says the same). */
-export const CARD_MIN = 256;
-export const CARD_GAP = 16;
+/** A card at least 256px wide, 16px between two. */
 export const CARD_GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(min(256px,100%),1fr))] gap-x-4 gap-y-1';
 /** Four rows of 32px and the 4px between them. */

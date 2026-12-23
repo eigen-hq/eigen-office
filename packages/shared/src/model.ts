@@ -351,15 +351,6 @@ export const deckSchema = z.object({
 });
 export type Deck = z.infer<typeof deckSchema>;
 
-/** A folder of a workspace to sort its decks into (one level, shared by all members). */
-export const deckFolderSchema = z.object({
-  id: z.string(),
-  workspaceId: z.string(),
-  name: z.string(),
-  createdAt: z.iso.datetime(),
-});
-export type DeckFolder = z.infer<typeof deckFolderSchema>;
-
 /** A shape found in the deck's file, used to attach anchors to objects (BER-93, BER-98). */
 export const shapeSchema = z.object({
   /** `p:cNvPr/@id` – stable within a slide. */

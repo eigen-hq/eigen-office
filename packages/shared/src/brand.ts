@@ -13,6 +13,3 @@ export const PRODUCT_NAME = `${BRAND_NAME} Office`;
 
 /** The product's name as the first part of a compound: „Eigen-Office-Server“. */
 export const PRODUCT_COMPOUND = `${BRAND_NAME}-Office`;
-
-/** The platform the product runs on – its logins, admins, keys and models: „Eigen-Plattform“. */
-export const PLATFORM_NAME = `${BRAND_NAME}-Plattform`;

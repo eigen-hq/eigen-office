@@ -1516,7 +1516,6 @@ export const aiUsage = pgTable(
 export type WorkspaceRow = typeof workspaces.$inferSelect;
 export type WorkspaceInviteRow = typeof workspaceInvites.$inferSelect;
 export type DeckRow = typeof decks.$inferSelect;
-export type DeckFolderRow = typeof deckFolders.$inferSelect;
 export type RevisionRow = typeof revisions.$inferSelect;
 export type SlideVersionRow = typeof slideVersions.$inferSelect;
 export type DeckEditRow = typeof deckEdits.$inferSelect;

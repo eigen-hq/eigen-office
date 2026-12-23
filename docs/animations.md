@@ -8,7 +8,7 @@ hier in die Liste.
 
 ## Mail
 
-Alles in `apps/web/src/features/sender/components/mail/MailInbox.tsx`, mit Motion (`motion/react`).
+Alles in `apps/web/src/features/chat/components/mail/MailInbox.tsx`, mit Motion (`motion/react`).
 
 | Was | Wann | Wie | Dauer |
 | --- | --- | --- | --- |

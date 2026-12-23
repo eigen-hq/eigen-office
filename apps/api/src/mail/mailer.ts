@@ -107,15 +107,6 @@ export class RecordingMailer implements Mailer {
   }
 }
 
-/** For tests: a mail server that refuses everything. */
-export class FailingMailer implements Mailer {
-  readonly configured = true;
-
-  async send(): Promise<void> {
-    throw new Error('SMTP refused');
-  }
-}
-
 /** SMTP when configured; without it a {@link DevMailer} in development, else nothing. */
 export const createMailer = (
   config: SmtpConfig | null,

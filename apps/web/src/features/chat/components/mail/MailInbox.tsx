@@ -71,7 +71,7 @@ import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
 import { useMailSnoozeActions } from '../../hooks/useMailSnoozeActions';
 import { whenPlanned } from '../../lib/later';
 import { usePinAction } from '../../hooks/usePinAction';
-import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useChat } from '../../hooks/useChat';
 import { INBOX, mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';

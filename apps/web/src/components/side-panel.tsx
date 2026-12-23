@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ComponentPropsWithRef } from 'react';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
@@ -110,9 +110,4 @@ export function SidePanelClose({
       <CaretRightIcon />
     </Button>
   );
-}
-
-/** The panel's header: title row and meta lines. */
-export function SidePanelHeader({ children }: { children: ReactNode }) {
-  return <header className="page-head flex flex-col gap-0.5 p-4">{children}</header>;
 }

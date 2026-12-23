@@ -45,7 +45,6 @@ export { useUnreadAction } from './hooks/useUnreadAction';
 export { PersonFace } from './components/PersonFace';
 export { usePeopleDirectory } from './components/PeopleDirectory';
 export { usePinAction } from './hooks/usePinAction';
-export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
 export { MutedMark, PinnedMark } from './components/PinnedMark';
 export { ThreadPanel } from './components/ThreadPanel';
 export { ProfileButton, ProfilePanel } from './components/ProfilePanel';

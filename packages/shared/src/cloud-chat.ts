@@ -46,7 +46,6 @@ export const cloudChatInputSchema = z.object({
    */
   here: z.string().max(MAX_CALL_HERE).optional(),
 });
-export type CloudChatInput = z.input<typeof cloudChatInputSchema>;
 
 /**
  * What the answer's stream tells: `text` – its next words; `reading` – what the AI does now

@@ -36,7 +36,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
-import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { draftHtmlOf, draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';

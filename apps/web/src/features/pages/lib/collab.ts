@@ -55,8 +55,6 @@ interface PageCollabOptions {
   onRefused: (message: string) => void;
   /** The document was replaced (first loaded, or the server's taken over): show this one. */
   onDoc: () => void;
-  /** An event of the document's stream the page itself handles (`comments`). */
-  onEvent?: (event: { type: string }) => void;
 }
 
 type LiveEvent =
@@ -324,8 +322,6 @@ export class PageCollab {
         .map(([client]) => client);
       if (gone.length > 0) removeAwarenessStates(this.awareness, gone, REMOTE);
       this.sendAwarenessSoon();
-    } else {
-      this.options.onEvent?.(event);
     }
   }
 

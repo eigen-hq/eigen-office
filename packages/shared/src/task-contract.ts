@@ -257,13 +257,3 @@ export const APP_TASKS_SAID: Record<Exclude<AppTasks['reached'], 'yes' | 'off'>,
   refused: `Die anderen Apps lassen ${PRODUCT_NAME} gerade nicht hinein.`,
   unreachable: 'Die anderen Apps antworten gerade nicht.',
 };
-
-/** „Aufgaben“'s words for one app whose tasks could not be read. */
-export function appTaskSaid(app: string, error: AppTaskError): string {
-  const name = appTitle(app);
-  return {
-    refused: `${name} lässt ${PRODUCT_NAME} seine Aufgaben nicht lesen.`,
-    unreachable: `${name} antwortet gerade nicht.`,
-    unfit: `${name} schickt seine Aufgaben in einer Form, die ${PRODUCT_NAME} nicht liest.`,
-  }[error];
-}

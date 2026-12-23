@@ -9,8 +9,6 @@ import { ApiError } from '../http/errors';
 import { loadSessionUser, type LoadSessionOptions } from './session';
 
 export type ViewerEnv = { Variables: { viewer: Viewer } };
-/** For routes anonymous callers may use too (login, public previews). */
-export type OptionalViewerEnv = { Variables: { viewer: Viewer | null } };
 
 export const unauthorized = () => new ApiError(401, 'unauthorized', 'Bitte melde dich an.');
 
@@ -24,14 +22,6 @@ export function viewerMiddleware(deps: AppDeps) {
     const viewer = await resolveViewer(c, deps);
     if (!viewer) throw unauthorized();
     c.set('viewer', viewer);
-    await next();
-  });
-}
-
-/** Like {@link viewerMiddleware}, but lets anonymous callers through with `viewer: null`. */
-export function optionalViewerMiddleware(deps: AppDeps) {
-  return createMiddleware<OptionalViewerEnv>(async (c, next) => {
-    c.set('viewer', await resolveViewer(c, deps));
     await next();
   });
 }

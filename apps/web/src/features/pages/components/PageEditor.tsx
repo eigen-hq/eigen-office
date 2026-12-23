@@ -3,12 +3,10 @@ import { writePage } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Transaction } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/lib/api';
-import { writerKeys } from '@/lib/api/writer';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
@@ -96,7 +94,6 @@ export function PageEditor(props: PageEditorProps) {
 function PageBody(props: PageEditorProps) {
   const { opened, onSync } = props;
   const host = usePageHost();
-  const queryClient = useQueryClient();
   const me = useMe().data?.viewer.author;
   const id = opened?.document.id ?? null;
   const canEdit = opened ? opened.document.permissions.canEdit : true;
@@ -106,12 +103,6 @@ function PageBody(props: PageEditorProps) {
 
   const onState = useEffectEvent((state: PageSyncState) => onSync?.(state));
   const onRefused = useEffectEvent((message: string) => host.notify(message, 'danger'));
-  const onEvent = useEffectEvent((event: { type: string }) => {
-    // The AI began or ended on a comment: how it went is read anew.
-    if (event.type === 'comments' && id) {
-      void queryClient.invalidateQueries({ queryKey: writerKeys.aiProposals(id) });
-    }
-  });
 
   // ── The page's document ───────────────────────────────────────────────────
   useEffect(() => {
@@ -125,7 +116,6 @@ function PageBody(props: PageEditorProps) {
         setCollab(page);
         setGeneration((now) => now + 1);
       },
-      onEvent,
     });
     page.start();
     const leave = () => page.leave();

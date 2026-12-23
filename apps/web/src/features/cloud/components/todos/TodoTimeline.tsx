@@ -26,7 +26,7 @@ import {
   useUpdateMilestone,
   useUpdateTodo,
 } from '@/lib/api';
-import { ROW_MENU_CLASS } from '@/features/chat';
+import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { highlightedRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';

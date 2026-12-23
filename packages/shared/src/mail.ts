@@ -669,7 +669,6 @@ export const mailSignaturePatchSchema = mailSignatureInputSchema.partial();
 export type MailAutoAction = 'reply' | 'forward';
 /** Which mails: all, from one address, from a domain, or with words in the subject. */
 export type MailAutoMatch = 'all' | 'from' | 'domain' | 'subject';
-export const MAIL_AUTO_MATCHES: readonly MailAutoMatch[] = ['all', 'from', 'domain', 'subject'];
 
 /**
  * One of a mailbox's rules. Of the answers, one per mail – the most fitting (`from` before
@@ -707,7 +706,6 @@ export interface MailAutoRule {
 
 /** How soon the same sender is answered again (the user, 2026-12-21): once, a day, four (Gmail's), a week. */
 export const MAIL_AUTO_AGAIN_DAYS = [0, 1, 4, 7] as const;
-export const DEFAULT_MAIL_AUTO_AGAIN_DAYS = 4;
 
 export const MAX_MAIL_AUTO_TEXT = 5000;
 export const MAX_MAIL_AUTO_VALUE = 200;

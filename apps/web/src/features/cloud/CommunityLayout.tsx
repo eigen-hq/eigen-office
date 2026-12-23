@@ -17,8 +17,6 @@ import { useCloud } from './hooks/useCloud';
 import { useAreaWide, useCommunityOpen } from './hooks/useCommunity';
 import { COMMUNITY_QUERY } from './lib/areas';
 
-export { COMMUNITY_QUERY };
-
 /** How far the column can be pulled, in px. */
 const COLUMN_MIN = 192;
 const COLUMN_MAX = 480;

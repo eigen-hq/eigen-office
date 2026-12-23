@@ -28,7 +28,6 @@ import { userPicturesRoutes } from './routes/user-pictures';
 import { workspaceColorRoutes } from './routes/workspace-colors';
 import { workspaceEmojiRoutes } from './routes/workspace-emoji';
 import { workspacesRoutes } from './routes/workspaces';
-import { foldersRoutes } from './routes/folders';
 import { cloudRoutes } from './routes/cloud';
 import { documentsRoutes } from './routes/documents';
 import { cloudAgentRoutes } from './routes/cloud-agents';
@@ -121,7 +120,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', scimRoutes(deps))
     .route('/', mcpRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
-    .route('/', foldersRoutes(deps))
     .route('/', cloudTusRoutes(deps))
     .route('/', documentsRoutes(deps, documentLive))
     .route('/', cloudRoutes(deps))

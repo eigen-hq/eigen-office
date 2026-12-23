@@ -20,16 +20,4 @@ export const clamp = (value: number, min: number, max: number): number =>
 
 export const clamp01 = (value: number): number => clamp(value, 0, 1);
 
-/** The part of a rect on the slide – elements may hang off it, anchors only live on it. */
-export function clampRect(rect: Rect): Rect {
-  const x = clamp01(rect.x);
-  const y = clamp01(rect.y);
-  return {
-    x,
-    y,
-    w: Math.max(0, Math.min(rect.w - (x - rect.x), 1 - x)),
-    h: Math.max(0, Math.min(rect.h - (y - rect.y), 1 - y)),
-  };
-}
-
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);

@@ -21,7 +21,7 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { openRowClass } from '@/lib/selection-classes';
 import { useChat } from '../../hooks/useChat';
-import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
