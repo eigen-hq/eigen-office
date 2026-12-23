@@ -1,7 +1,6 @@
 import { asc, count, eq, sql } from 'drizzle-orm';
 import {
   agentAvatarsOf,
-  aiNameOf,
   type AgentAvatarStyle,
   type Workspace,
   type WorkspaceRole,
@@ -147,7 +146,6 @@ async function toWorkspaceDtos(
       joinDomain: workspace.joinDomain,
       audiencePending: workspace.audiencePending,
       blocked: workspace.blockedAt !== null,
-      aiName: aiNameOf(workspace.aiName),
       agentAvatars: agentAvatarsOf(workspace.agentAvatars),
     };
   });

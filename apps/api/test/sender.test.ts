@@ -931,7 +931,7 @@ describe('Sender – the workspace’s messages', () => {
       'read_file',
       'search_files',
     ]);
-    expect(String(sentTo?.system)).toContain('Du bist KI');
+    expect(String(sentTo?.system)).toContain('Du bist die KI des Workspace');
     expect(String(sentTo?.system)).not.toContain('Geheim');
     expect(JSON.stringify(sentTo?.messages[0]?.content)).toContain('Hallo @anna');
     expect(toolsSaid[0]).toContain('Nothing found');

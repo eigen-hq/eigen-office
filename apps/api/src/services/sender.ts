@@ -75,12 +75,7 @@ import { dropAgentChats } from './agent-chats';
 import { placeAgent, placeAgents, type PlacedAgent } from './agent-place';
 import { keepSenderFiles } from './sender-files';
 import { ownerAuthor } from '../authors';
-import {
-  agentAvatarsOf,
-  aiNameOf,
-  cloudAccessAtLeast,
-  conversationAgentName,
-} from '@slider/shared';
+import { agentAvatarsOf, AI_NAME, cloudAccessAtLeast, conversationAgentName } from '@slider/shared';
 import {
   areaAccessIn,
   areasWithPeople,
@@ -753,7 +748,6 @@ export async function searchMessages(
   const ids = [...inAreas, ...own].map((row) => row.id);
   if (ids.length === 0) return [];
   const people = await peopleOf(deps.db, workspaceId);
-  let aiName: string | null = null;
   const hits: SenderMessageHit[] = [];
   const batch = 500;
   for (let scanned = 0; scanned < SEARCH_SCAN && hits.length < SEARCH_HITS; scanned += batch) {
@@ -775,7 +769,7 @@ export async function searchMessages(
         channelId: row.channelId,
         messageId: row.id,
         name: row.ai
-          ? (aiName ??= await aiNameOfChannel(deps.db, row.channelId))
+          ? AI_NAME
           : row.agentId
             ? (agents.get(row.agentId) ?? 'Agent')
             : row.userId
@@ -1022,16 +1016,6 @@ async function reactionsOf(
   return result;
 }
 
-/** What the workspace of this conversation calls its AI – the name its messages stand under. */
-async function aiNameOfChannel(db: Executor, channelId: string) {
-  const [found] = await db
-    .select({ aiName: workspaces.aiName })
-    .from(senderChannels)
-    .innerJoin(workspaces, eq(workspaces.id, senderChannels.workspaceId))
-    .where(eq(senderChannels.id, channelId));
-  return aiNameOf(found?.aiName);
-}
-
 /** The messages they answer, as quoted above them – by the answering message's reply id. */
 async function quotesOf(
   db: Executor,
@@ -1043,11 +1027,9 @@ async function quotesOf(
   if (ids.length === 0) return result;
   const answered = await db.select().from(senderMessages).where(inArray(senderMessages.id, ids));
   const agents = await agentTitles(db, answered);
-  const byAi = answered.find((each) => each.ai);
-  const aiName = byAi ? await aiNameOfChannel(db, byAi.channelId) : '';
   for (const each of answered) {
     const name = each.ai
-      ? aiName
+      ? AI_NAME
       : each.agentId
         ? (agents.get(each.agentId) ?? 'Agent')
         : each.userId
@@ -1428,9 +1410,7 @@ async function pushNew(
   if (candidates.length === 0) return;
   const muted = inArea(row) ? new Set<string>() : await mutedBy(deps.db, row.id, candidates);
   const told = candidates.filter((id) => named.has(id) || !muted.has(id));
-  const who = message.ai
-    ? await aiNameOfChannel(deps.db, row.id)
-    : (message.agent?.title ?? message.author?.name ?? 'Jemand');
+  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? 'Jemand');
   let where = row.name || 'Gruppe';
   if (row.kind === 'channel') where = `#${row.name}`;
   if (row.kind === 'area' && row.areaId) {

@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
-  aiInSentence,
   CONVERSATION_AGENT_TAG,
   callableHere,
   MAX_SENDER_NAME,
@@ -611,7 +610,6 @@ export function Conversation({
             <>
               <PinnedLines
                 pins={page?.pins ?? []}
-                aiName={ui.workspace.aiName}
                 onShow={(message) => {
                   setSearch('');
                   setGoingTo({ id: message.id });
@@ -630,7 +628,6 @@ export function Conversation({
                   show={missing ? null : goingTo}
                   conversationId={channelId}
                   messages={messages}
-                  aiName={ui.workspace.aiName}
                   readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
                   me={ui.me}
                   people={ui.home?.people ?? []}
@@ -727,7 +724,6 @@ export function Conversation({
                         ? (text, attachments) => send(text, attachments, true)
                         : undefined
                     }
-                    askLabel={`Senden und ${aiInSentence(ui.workspace.aiName)} fragen`}
                     onSchedule={sendLater}
                     prefill={refill}
                     everyone

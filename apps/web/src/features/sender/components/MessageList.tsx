@@ -11,9 +11,8 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  aiAuthor,
-  aiNameOf,
-  DEFAULT_AI_NAME,
+  AI_AUTHOR,
+  AI_NAME,
   DELETED_ACCOUNT_NAME,
   emojiCount,
   ownEmojiPattern,
@@ -79,8 +78,8 @@ const whoOf = (message: SenderMessage) =>
   message.ai ? 'ai' : message.agent ? `agent:${message.agent.id}` : (message.author?.id ?? 'gone');
 
 /** Above a block: who wrote it, as small as in an agent's chat. */
-function Who({ message, aiName }: { message: SenderMessage; aiName?: string | null }) {
-  if (message.ai) return <UserAvatar author={aiAuthor(aiName)} size="sm" nativeTitle={false} />;
+function Who({ message }: { message: SenderMessage }) {
+  if (message.ai) return <UserAvatar author={AI_AUTHOR} size="sm" nativeTitle={false} />;
   if (message.agent) return <AgentAvatar id={message.agent.id} />;
   return (
     <UserAvatar
@@ -379,7 +378,6 @@ export function MessageList({
   inline = false,
   bubbles = false,
   after,
-  aiName,
   focusId,
   picked,
   show,
@@ -405,8 +403,6 @@ export function MessageList({
   readSeq: number;
   me: AccountAuthor;
   people: readonly AccountAuthor[];
-  /** The workspace's name for its AI: its answers asked with ⌘↵ stand under it. */
-  aiName?: string | null;
   /** Agents one may open: named with @ in a message, a link to their page. */
   agents?: readonly NamedAgent[];
   editing: string | null;
@@ -604,7 +600,7 @@ export function MessageList({
         )
       : undefined;
     const name = message.ai
-      ? aiNameOf(aiName)
+      ? AI_NAME
       : (message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME);
     const time = (
       <time
@@ -754,10 +750,9 @@ export function MessageList({
               </div>
             ) : (
               <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                <Who message={message} aiName={aiName} />
+                <Who message={message} />
                 <span className="truncate">{name}</span>
                 {message.agent && <Badge variant="secondary">Agent</Badge>}
-                {message.ai && name !== DEFAULT_AI_NAME && <Badge variant="secondary">KI</Badge>}
                 {time}
               </div>
             ))}

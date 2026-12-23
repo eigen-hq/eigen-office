@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router';
-import { useAuthProviders, useCloudOverview, useMe, useMembers, useWorkspaceAi } from '@/lib/api';
+import { useAuthProviders, useCloudOverview, useMe, useMembers } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { installationHost } from '../hooks/useInstallations';
@@ -79,13 +79,12 @@ export function WorkspacePanel({
   const asks = open && !!current && !current.blocked;
   const asksMembers = asks && !platform;
   const asksFiles = asks && current.role === 'admin';
-  const ai = useWorkspaceAi(id, asks);
   const members = useMembers(id, asksMembers);
   const files = useCloudOverview(id, asksFiles);
   const { Content, panel } = usePanelContent(
     open,
     load,
-    !(asks && awaited(ai)) && !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
+    !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
   );
   if (!current) return null;
   // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone

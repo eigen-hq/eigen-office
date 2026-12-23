@@ -83,7 +83,6 @@ function ThreadBody({ thread, onClose }: { thread: SenderThread; onClose: () => 
         threadOf={root.id}
         focusId={found}
         messages={messages}
-        aiName={ui.workspace.aiName}
         // No „Neu“ line: what is new here is said in the conversation.
         readSeq={Number.MAX_SAFE_INTEGER}
         me={ui.me}

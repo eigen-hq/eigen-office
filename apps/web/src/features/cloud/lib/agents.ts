@@ -1,4 +1,5 @@
 import {
+  AI_NAME,
   conversationAgentName,
   type CloudAgentOrder,
   type CloudAgentStanding,
@@ -28,8 +29,6 @@ export interface KeptAgent {
 
 /** One's own, made the first time it is wanted (`useStandingAgent('own')`). */
 export const OWN_AGENT = 'own';
-/** What the AI is called where nobody gave it a name (`ownCloudAgent`). */
-const UNNAMED_AI = 'KI';
 
 /** What an agent is called: a conversation's own nobody named (`@Agent` there) as its place. */
 export function agentName(
@@ -37,7 +36,8 @@ export function agentName(
   areas: readonly CloudArea[],
   workspaceName: string,
 ): string {
-  if (agent.standing === 'own') return agent.title === UNNAMED_AI ? 'Mein Agent' : agent.title;
+  // Made as `AI_NAME` (`ownCloudAgent`); one from when a workspace named its AI keeps that name.
+  if (agent.standing === 'own') return agent.title === AI_NAME ? 'Mein Agent' : agent.title;
   if (!agent.standing || agent.named) return agent.title;
   if (agent.standing === 'workspace') return workspaceName;
   if (agent.conversation) return conversationAgentName(agent.conversation);

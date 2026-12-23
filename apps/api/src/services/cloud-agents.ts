@@ -2,6 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { ZodError, z } from 'zod';
 import {
+  AI_NAME,
   freeBrandColor,
   API_PREFIX,
   CLOUD_AGENT_TITLE_MAX,
@@ -3766,8 +3767,8 @@ export async function createIdleCloudAgent(
 }
 
 /**
- * One's own agent in a workspace: the one the AI's side panel calls („Anrufen“) – named as the
- * workspace names its AI, the same one every time (its id from workspace and person), so its chat
+ * One's own agent in a workspace: the one the AI's side panel calls („Anrufen“) – named as the AI,
+ * the same one every time (its id from workspace and person), so its chat
  * and what it knows go on from call to call. Made at the first call; deleted, the next is new.
  */
 export async function ownCloudAgent(
@@ -3781,14 +3782,7 @@ export async function ownCloudAgent(
     .from(cloudAgents)
     .where(and(eq(cloudAgents.id, id), eq(cloudAgents.userId, viewer.author.id)));
   if (found) return getCloudAgent(deps, viewer.author, id);
-  const [workspace] = await deps.db
-    .select({ aiName: workspaces.aiName })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  if (!workspace) throw notFound('Workspace nicht gefunden.');
-  return createIdleCloudAgent(deps, viewer, workspaceId, workspace.aiName?.trim() || 'KI', null, {
-    id,
-  });
+  return createIdleCloudAgent(deps, viewer, workspaceId, AI_NAME, null, { id });
 }
 
 /**

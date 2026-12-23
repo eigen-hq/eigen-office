@@ -160,8 +160,9 @@ a scratch clone) plus Office's tests.
   which `importEnvKeys` takes over from `.env` (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` → speech,
   voice and the adopted live key, `BFL_API_KEY`, `SPEECH_URL`). A workspace's own keys are never
   read. A missing kind is a plain statement („In diesem Workspace gibt es keine KI.“). What stays
-  the workspace's: the AI's name – `GET`/`PATCH /workspaces/:id/ai`
-  (`services/workspaces/ai.ts`), the section „KI“ of the workspace's settings (`AiSection.tsx`, admins change it).
+  the workspace's: how its agents look, the section „KI“ of its settings (`AiSection.tsx`, admins
+  change it). The AI has no name of its own – „KI“ everywhere (`AI_NAME`; the user, 2026-12-23:
+  `/workspaces/:id/ai` is gone, `workspaces.ai_name` no longer read).
   Tests put an AI key in with `addInstanceAiKey` (`test/helpers.ts`) – not via
   `config.anthropicApiKey`: `importedEnvKeys` is per process, a value repeated in a later test's
   database is never taken over.
@@ -428,7 +429,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 ## The chat's AI – ⌘↵ in a conversation (`services/chat-ai.ts`, 2026-12-01, the user's call)
 
 - Enter sends; ⌘↵ (and the spark beside „Senden“, `Composer` `onAsk`) sends with `askAi`, and the
-  workspace's AI answers in the conversation for everyone, under `aiName` (`sender_messages.ai`,
+  workspace's AI answers in the conversation for everyone, as „KI“ (`sender_messages.ai`,
   no `userId`, no `agentId`; DTO `ai: true`). `@Agent` still calls that agent (`callAgents`).
 - Its rule (the user: „nichts quasi Privates von einer anderen Person“): a fresh run per ask over
   the conversation's last `CHAT_AI_SEES` messages – no „Anweisungen“, no memory (`own-agent.ts` is
@@ -440,7 +441,6 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Only checked input reaches `runTool` (a folder or else an area, a file + page): never both.
   A Cloud file pointed to on the question goes along only from a shared area (`attachmentBlocks`
   would read it with the asker's rights). The AI's words get no `mentions` (no „@alle“ by it).
-  Its name stands on quotes and search hits (`aiNameOfChannel`).
 - No AI set up (`SenderHome.aiReady` false): no spark, ⌘↵ just sends; in a voice memo too.
 - Refused before the message goes (409 no AI, 429 `chatAnswers`): the message stays „Nicht
   gesendet“ with why, „Erneut senden“ asks again (`FailedSend.askAi`). Failing later, the AI posts

@@ -3,8 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { eq, isNull } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { workspaceAiSchema } from '@slider/shared';
-import { aiUsage, integrationKeys, workspaceMembers, workspaces } from '../src/db/schema';
+import { aiUsage, integrationKeys, workspaces } from '../src/db/schema';
 import {
   contextWindow,
   failureMessage,
@@ -25,12 +24,11 @@ import {
   workspaceVoiceConnection,
 } from '../src/services/integration-keys';
 import { syncPlatformKeys } from '../src/services/platform-keys';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { createTestContext, type TestContext } from './helpers';
 
 /*
  * What the AI, speech and pictures run on: the platform's keys – in dev the server's environment's,
- * taken over as the instance's. Nobody stores, picks or removes a key in Office; a workspace has
- * only its AI's name and whether an agent writes along in calls.
+ * taken over as the instance's. Nobody stores, picks or removes a key in Office.
  */
 
 let ctx: TestContext | undefined;
@@ -61,44 +59,8 @@ const aiFetch = async (url: string, init?: RequestInit) => {
   return Response.json({ data: [{ id: 'gemini-3.0-flash' }, { id: 'gemini-3.0-pro' }], url });
 };
 
-type Init = Parameters<TestContext['request']>[1];
-
 const speech = { url: 'http://stt:8000/v1', model: 'whisper-large-v3-turbo' };
 const recording = { bytes: new Uint8Array([1, 2, 3]), name: 'aufnahme.webm', type: 'audio/webm' };
-
-describe('a workspace’s AI', () => {
-  it('is named as its admins say – its members see it', async () => {
-    ctx = await createTestContext({ anthropic, aiFetch });
-    const context = ctx;
-    const ai = async (init?: Init & { cookie?: string }) => {
-      const res = await context.request(`/api/workspaces/${context.workspaceId}/ai`, init);
-      return { status: res.status, body: (await res.json()) as unknown };
-    };
-    const read = async () => workspaceAiSchema.parse((await ai()).body);
-    expect(await read()).toEqual({ aiName: 'KI' });
-
-    // A name is short: it stands in the chat's field („Frag Lektor …“).
-    expect((await ai({ method: 'PATCH', json: { name: 'Neunlang9' } })).status).toBe(400);
-    await ai({ method: 'PATCH', json: { name: '  Lektor ' } });
-    expect((await read()).aiName).toBe('Lektor');
-    // Empty gives back the default.
-    await ai({ method: 'PATCH', json: { name: '' } });
-    expect((await read()).aiName).toBe('KI');
-
-    // A member sees it, changes nothing.
-    const mia = await signedInUser(context, { name: 'Mia', email: 'mia@example.org' });
-    await context.deps.db.insert(workspaceMembers).values({
-      workspaceId: context.workspaceId,
-      userId: mia.user.id,
-      role: 'member',
-      createdAt: context.clock.now(),
-    });
-    expect((await ai({ cookie: mia.cookie })).status).toBe(200);
-    expect((await ai({ method: 'PATCH', json: { name: 'Mia' }, cookie: mia.cookie })).status).toBe(
-      403,
-    );
-  });
-});
 
 describe('the keys', () => {
   it('come from the server’s environment and the platform – never a workspace’s own', async () => {

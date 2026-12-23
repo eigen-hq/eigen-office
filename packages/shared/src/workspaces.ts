@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { cloudAreaColorSchema } from './cloud';
 import { companionModeSchema } from './companion';
-import { accentColorSchema, MAX_AI_NAME_LENGTH, workspaceRoleSchema } from './model';
+import { accentColorSchema, workspaceRoleSchema } from './model';
 
 /**
  * Accounts, login and workspaces (BER-129). Routes are listed in the contract table in `api.ts`.
@@ -241,35 +241,10 @@ export const workspaceSchema = z.object({
    * only leaving works.
    */
   blocked: z.boolean(),
-  /** What the workspace calls its AI („KI“ until an admin names it). */
-  aiName: z.string().optional(),
   /** How its agents look everywhere they are drawn – its admins pick. */
   agentAvatars: agentAvatarStyleSchema,
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
-
-/**
- * `GET /workspaces/:id/ai` – what the workspace calls its AI. Keys and models are the platform's:
- * nothing of them here.
- */
-export const workspaceAiSchema = z.object({
-  /** `KI` until its admins name it. */
-  aiName: z.string(),
-});
-export type WorkspaceAi = z.infer<typeof workspaceAiSchema>;
-
-/**
- * `PATCH /workspaces/:id/ai` (admins) – the AI's name (empty gives it back its default); left out,
- * it stays.
- */
-export const updateWorkspaceAiInputSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .max(MAX_AI_NAME_LENGTH, `Höchstens ${MAX_AI_NAME_LENGTH} Zeichen.`)
-    .optional(),
-});
-export type UpdateWorkspaceAiInput = z.infer<typeof updateWorkspaceAiInputSchema>;
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
 export const updateWorkspaceInputSchema = z.object({ name: workspaceNameSchema });

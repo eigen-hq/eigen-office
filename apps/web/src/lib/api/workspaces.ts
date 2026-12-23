@@ -2,9 +2,7 @@ import type {
   AgentAvatarStyle,
   MeResponse,
   Author,
-  UpdateWorkspaceAiInput,
   Workspace,
-  WorkspaceAi,
   WorkspaceMember,
   WorkspacePerson,
   WorkspaceRole,
@@ -26,29 +24,6 @@ export function useRenameWorkspace(workspaceId: string) {
   return useMutation({
     mutationFn: (name: string) => api.patch<Workspace>(`/workspaces/${workspaceId}`, { name }),
     onSuccess: () => reloadMe(),
-  });
-}
-
-/** What the workspace's AI is called. */
-export const useWorkspaceAi = (workspaceId: string, shown = true) =>
-  useQuery({
-    queryKey: workspaceKeys.ai(workspaceId),
-    queryFn: () => api.get<WorkspaceAi>(`/workspaces/${workspaceId}/ai`),
-    enabled: shown,
-  });
-
-/** Admins only: names the AI. */
-export function useUpdateWorkspaceAi(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const reloadMe = useReloadMe();
-  return useMutation({
-    mutationFn: (input: UpdateWorkspaceAiInput) =>
-      api.patch<WorkspaceAi>(`/workspaces/${workspaceId}/ai`, input),
-    onSuccess: (saved, input) => {
-      queryClient.setQueryData(workspaceKeys.ai(workspaceId), saved);
-      // The workspace carries the name too (the chat's field, the AI's messages).
-      if (input.name !== undefined) void reloadMe();
-    },
   });
 }
 

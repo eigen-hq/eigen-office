@@ -500,7 +500,7 @@ export const workspaces = pgTable('workspaces', {
   aiKeySetAt: timestamptz('ai_key_set_at'),
   /** Why Anthropic refused the key last (removed, no credit, …); `null` while it works. */
   aiKeyError: text('ai_key_error'),
-  /** What its admins named the AI; `null`: `KI`. */
+  /** No longer read: the AI is „KI“ everywhere (`AI_NAME`). */
   aiName: text('ai_name'),
   /** No longer read: calls have notes wherever the models for it are there (`notesIn`). */
   callNotes: boolean('call_notes').notNull().default(true),

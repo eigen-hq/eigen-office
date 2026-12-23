@@ -170,7 +170,6 @@ export function Composer({
   rich = true,
   styled = false,
   onAsk,
-  askLabel,
   memoWithWords = false,
   leading,
 }: {
@@ -280,8 +279,6 @@ export function Composer({
    * conversation – for everyone there. Enter sends alone.
    */
   onAsk?: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
-  /** The spark's name: „Senden und die KI fragen“ (the AI's own name, where it has one). */
-  askLabel?: string;
   /**
    * A voice message goes with the words and files in the field, as one (a to-do: its words in the
    * title, the memo on it) – not alone; ⌘↵ or the spark on a finished memo send it as `onAsk`.
@@ -713,7 +710,7 @@ export function Composer({
     ...(onAsk && crowded
       ? [
           {
-            label: askLabel ?? 'Senden und die KI fragen',
+            label: 'Senden und die KI fragen',
             icon: <SparkleIcon />,
             disabled: !canSend,
             onSelect: () => {
@@ -903,8 +900,8 @@ export function Composer({
       )}
       {onAsk && !filming && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
         <Button
-          aria-label={askLabel ?? 'Senden und die KI fragen'}
-          title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
+          aria-label="Senden und die KI fragen"
+          title={`Senden und die KI fragen (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
           size="icon-sm"
           onPointerDown={(event) => event.preventDefault()}
           onPress={() => {

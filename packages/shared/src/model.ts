@@ -77,27 +77,11 @@ export const authorSchema = z.object({
 });
 export type Author = z.infer<typeof authorSchema>;
 
-/** What the AI is called until a workspace admin names it. */
-export const DEFAULT_AI_NAME = 'KI';
-/** A name is short: it stands in buttons and fields („Frag Clippy …“). */
-export const MAX_AI_NAME_LENGTH = 8;
-/** The name as it is shown – one saved before names were short is cut. */
-export const aiNameOf = (name: string | null | undefined): string =>
-  (name || DEFAULT_AI_NAME).slice(0, MAX_AI_NAME_LENGTH).trim() || DEFAULT_AI_NAME;
-/** The AI in a sentence: „die KI“ until it has a name of its own („Frag die KI“, „Frag Clippy“). */
-export const aiInSentence = (name: string | null | undefined, start = false): string => {
-  const own = aiNameOf(name);
-  return own === DEFAULT_AI_NAME ? (start ? 'Die KI' : 'die KI') : own;
-};
+/** What the AI is called, everywhere – no workspace names it (the user, 2026-12-23). */
+export const AI_NAME = 'KI';
 
 /** The AI as the author of its own comments – grey like no person, never mentionable. */
-export const AI_AUTHOR: Author = { id: 'ai', name: DEFAULT_AI_NAME, type: 'ai', color: 'deleted' };
-
-/** The AI under the name its workspace gave it. */
-export const aiAuthor = (name: string | null | undefined): Author => ({
-  ...AI_AUTHOR,
-  name: aiNameOf(name),
-});
+export const AI_AUTHOR: Author = { id: 'ai', name: AI_NAME, type: 'ai', color: 'deleted' };
 
 /** What comments and @mentions of a deleted account show instead of the name (BER-145). */
 export const DELETED_ACCOUNT_NAME = 'Gelöschtes Konto';

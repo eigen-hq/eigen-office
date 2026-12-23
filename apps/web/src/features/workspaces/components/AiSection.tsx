@@ -1,53 +1,17 @@
-import {
-  AGENT_AVATAR_STYLES,
-  DEFAULT_AI_NAME,
-  MAX_AI_NAME_LENGTH,
-  updateWorkspaceAiInputSchema,
-  type AgentAvatarStyle,
-  type Workspace,
-} from '@slider/shared';
+import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
 import { generatedAgentAvatar } from '@slider/shared/avatars';
-import { useSetAgentAvatars, useUpdateWorkspaceAi, useWorkspaceAi } from '@/lib/api';
+import { useSetAgentAvatars } from '@/lib/api';
 import { PictureRow } from '@/components/picture-row';
-import { FieldError } from '@/components/ui/field';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
-import { SettingTextField } from '@/components/setting-text-field';
 import { type ShowToast } from '@/lib/toast';
 
 /**
- * „KI“: what the workspace calls its AI and how its agents look. Admins change it, the others see
- * it. What the AI runs on (keys, models) is the platform's: nothing of it here.
+ * „KI“: how the workspace's agents look. Admins change it, the others see it. What the AI runs on
+ * (keys, models) is the platform's: nothing of it here.
  */
 export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNotify: ShowToast }) {
-  const ai = useWorkspaceAi(workspace.id);
-  const { mutateAsync: save } = useUpdateWorkspaceAi(workspace.id);
-  const editable = workspace.role === 'admin';
-
   return (
     <SettingGroup id="ki" title="KI">
-      {ai.isError ? (
-        <FieldError className="px-2">{ai.error.message}</FieldError>
-      ) : (
-        <SettingRow label="Name der KI" words="Name der KI Chats Kommentare">
-          {ai.data &&
-            (editable ? (
-              <SettingTextField
-                key={workspace.id}
-                label="Name der KI"
-                saved={ai.data.aiName}
-                placeholder={DEFAULT_AI_NAME}
-                maxLength={MAX_AI_NAME_LENGTH}
-                check={(name) =>
-                  updateWorkspaceAiInputSchema.safeParse({ name }).error?.issues[0]?.message ?? null
-                }
-                // Empty gives back `KI`.
-                onSave={(name) => save({ name })}
-              />
-            ) : (
-              <SettingValue>{ai.data.aiName}</SettingValue>
-            ))}
-        </SettingRow>
-      )}
       <AgentPictures workspace={workspace} onNotify={onNotify} />
     </SettingGroup>
   );

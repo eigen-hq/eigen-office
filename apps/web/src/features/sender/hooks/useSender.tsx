@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  aiAuthor,
+  AI_AUTHOR,
   type AccountAuthor,
   type Author,
   type SenderChannel,
@@ -138,9 +138,9 @@ export function SenderProvider({
       setTyping((now) => {
         const next = new Map(now);
         const inChannel = new Map(next.get(channelId));
-        const ai = aiAuthor(workspace.aiName);
-        if (on) inChannel.set(ai.id, { author: ai, until: Date.now() + THINKING_SHOWN_MS });
-        else inChannel.delete(ai.id);
+        if (on)
+          inChannel.set(AI_AUTHOR.id, { author: AI_AUTHOR, until: Date.now() + THINKING_SHOWN_MS });
+        else inChannel.delete(AI_AUTHOR.id);
         if (inChannel.size > 0) next.set(channelId, inChannel);
         else next.delete(channelId);
         return next;

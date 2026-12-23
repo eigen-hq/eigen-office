@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { aiNameOf, DELETED_ACCOUNT_NAME, type SenderMessage } from '@slider/shared';
+import { AI_NAME, DELETED_ACCOUNT_NAME, type SenderMessage } from '@slider/shared';
 import { Fold } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -99,12 +99,10 @@ function MessageLines({
 /** „Anpinnen“: a conversation's pinned messages, the latest first; „Lösen“ for who may write. */
 export function PinnedLines({
   pins,
-  aiName,
   onShow,
   onUnpin,
 }: {
   pins: readonly SenderMessage[];
-  aiName?: string | null;
   onShow: (message: SenderMessage) => void;
   onUnpin?: (message: SenderMessage) => void;
 }) {
@@ -115,7 +113,7 @@ export function PinnedLines({
       messages={pins}
       lead={(message) =>
         message.ai
-          ? aiNameOf(aiName)
+          ? AI_NAME
           : (message.agent?.title ?? message.author?.name ?? DELETED_ACCOUNT_NAME)
       }
       hint="Nachricht zeigen"

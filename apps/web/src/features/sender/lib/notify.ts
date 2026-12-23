@@ -1,5 +1,5 @@
 import {
-  aiNameOf,
+  AI_NAME,
   mentionsAll,
   mentionsIn,
   type AccountAuthor,
@@ -71,10 +71,8 @@ export function worthTelling(
 }
 
 /** The notification's title: who wrote, and where if not to oneself alone. */
-function titleOf(channel: SenderChannel, message: SenderMessage, aiName?: string | null): string {
-  const who = message.ai
-    ? aiNameOf(aiName)
-    : (message.agent?.title ?? message.author?.name ?? 'Jemand');
+function titleOf(channel: SenderChannel, message: SenderMessage): string {
+  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? 'Jemand');
   if (channel.kind === 'direct') return who;
   const where = channel.kind === 'channel' ? `#${channel.name}` : channel.name;
   return `${who} in ${where}`;
@@ -88,11 +86,8 @@ export async function tell(
   channel: SenderChannel,
   message: SenderMessage,
   onOpen: () => void,
-  /** The workspace's name for its AI – the title of its answers – and how its agents look. */
-  {
-    aiName,
-    agentAvatars,
-  }: { aiName?: string | null | undefined; agentAvatars?: AgentAvatarStyle | undefined } = {},
+  /** How the workspace's agents look. */
+  { agentAvatars }: { agentAvatars?: AgentAvatarStyle | undefined } = {},
 ): Promise<void> {
   if (!mayNotify()) return;
   const files = message.attachments ?? [];
@@ -108,7 +103,7 @@ export async function tell(
   const icon = message.agent
     ? await agentIcon(message.agent.id, agentAvatars)
     : await personIcon(message.ai ? null : message.author);
-  const notification = new Notification(titleOf(channel, message, aiName), {
+  const notification = new Notification(titleOf(channel, message), {
     body: text.length > 180 ? `${text.slice(0, 179)}…` : text,
     icon,
     tag: `sender:${channel.id}`,

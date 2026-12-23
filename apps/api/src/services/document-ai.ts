@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   type Attachment,
   AI_RUNNING_LIMIT_MS,
-  aiAuthor,
+  AI_AUTHOR,
   isWriterLink,
   inkStrokeLines,
   isWriterMarkdown,
@@ -26,7 +26,6 @@ import {
   cloudNodes,
   documentAiProposals,
   documentComments,
-  workspaces,
   type DocumentAiProposalRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -570,15 +569,9 @@ const INTERRUPTED = 'Der Auftrag wurde unterbrochen. Bitte nochmal versuchen.';
 
 async function toDtos(
   deps: AppDeps,
-  workspaceId: string,
   rows: readonly DocumentAiProposalRow[],
 ): Promise<WriterAiProposal[]> {
   if (rows.length === 0) return [];
-  const [workspace] = await deps.db
-    .select({ aiName: workspaces.aiName })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  const author = aiAuthor(workspace?.aiName);
   const now = deps.clock.now().getTime();
   return rows.map((row) => {
     // Still „running“ with nothing at work on it (the server went down meanwhile): it failed.
@@ -590,7 +583,7 @@ async function toDtos(
       id: row.id,
       documentId: row.documentId,
       commentId: row.commentId,
-      author,
+      author: AI_AUTHOR,
       status: lost ? 'failed' : row.status,
       summary: row.summary,
       error: lost ? INTERRUPTED : row.error,
@@ -612,7 +605,7 @@ export async function listDocumentAi(
     .from(documentAiProposals)
     .where(eq(documentAiProposals.documentId, document.id))
     .orderBy(asc(documentAiProposals.createdAt), asc(documentAiProposals.id));
-  return toDtos(deps, document.workspaceId, rows);
+  return toDtos(deps, rows);
 }
 
 /** How many of one's asks the side bar lists, and for how long a finished one stays. */
@@ -662,7 +655,6 @@ export async function listOwnDocumentAi(
   const shown = rows.filter((row) => reached.has(row.node.id)).slice(0, ASKS_LISTED);
   const dtos = await toDtos(
     deps,
-    workspaceId,
     shown.map((row) => row.proposal),
   );
   return dtos.map((dto) => {
@@ -693,7 +685,7 @@ export async function startDocumentAi(
     .where(eq(documentAiProposals.id, input.id));
   if (existing) {
     if (existing.documentId !== document.id) throw badRequest('Diesen Auftrag gibt es schon.');
-    const [dto] = await toDtos(deps, document.workspaceId, [existing]);
+    const [dto] = await toDtos(deps, [existing]);
     if (!dto) throw new Error('A proposal has no DTO');
     return dto;
   }
@@ -764,7 +756,7 @@ export async function startDocumentAi(
     .catch((error: unknown) => deps.log.warn(`Document AI ${asked.id} failed`, error))
     .finally(() => work.delete(task));
   work.add(task);
-  const [dto] = await toDtos(deps, document.workspaceId, [row]);
+  const [dto] = await toDtos(deps, [row]);
   if (!dto) throw new Error('A proposal has no DTO');
   return dto;
 }
@@ -997,7 +989,7 @@ export async function stopDocumentAi(
     kept = stopped ?? row;
     live.publish(document.id, { type: 'comments' });
   }
-  const [dto] = await toDtos(deps, document.workspaceId, [kept]);
+  const [dto] = await toDtos(deps, [kept]);
   if (!dto) throw new Error('A proposal has no DTO');
   return run ? { ...dto, status: 'stopped' } : dto;
 }
@@ -1031,7 +1023,7 @@ export async function moveDocumentAi(
     kept = moved ?? row;
     live.publish(document.id, { type: 'comments' });
   }
-  const [dto] = await toDtos(deps, document.workspaceId, [kept]);
+  const [dto] = await toDtos(deps, [kept]);
   if (!dto) throw new Error('A proposal has no DTO');
   return dto;
 }
