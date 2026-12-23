@@ -1032,15 +1032,20 @@ async function addEvent(deps: AppDeps, userId: string, threadId: string, calenda
   const event = thread.context?.event;
   if (!thread.context || !event) throw notFound('Zu dieser Mail gibt es keinen Termin.');
   if (event.eventId) throw badRequest('Der Termin steht schon im Kalender.');
-  const made = await createEvent(deps, userId, {
-    calendarId,
-    title: event.title,
-    location: event.location,
-    notes: `Aus der Mail „${thread.subject}“`,
-    allDay: event.allDay,
-    start: event.start,
-    end: event.end,
-  });
+  const made = await createEvent(
+    deps,
+    userId,
+    {
+      calendarId,
+      title: event.title,
+      location: event.location,
+      notes: `Aus der Mail „${thread.subject}“`,
+      allDay: event.allDay,
+      start: event.start,
+      end: event.end,
+    },
+    { foreign: true },
+  );
   await deps.db
     .update(mailThreads)
     .set({ context: { ...thread.context, event: { ...event, eventId: made.id } } })

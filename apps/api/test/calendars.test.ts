@@ -858,6 +858,19 @@ describe('Calendars', () => {
       /^Made: \[.+\] 2027-04-13 09:30–10:30 · Zahnarzt · at Praxis · in „Privat“/,
     );
     const dentist = /\[(.+?)\]/.exec(made)![1]!;
+    // Notes an AI wrote keep their addresses plain links – through a person's change, until they
+    // are emptied; a person's own are previewed.
+    const noted = async (notes: string, byAi: boolean) => {
+      if (byAi) await app('update_event', { event: dentist, notes });
+      else await ok(send('PATCH', `/calendar-events/${dentist}`, { notes }));
+      return (await eventsOf('2027-04-13T00:00:00Z', '2027-04-14T00:00:00Z')).find(
+        (one) => one.id === dentist,
+      )?.plainLinks;
+    };
+    expect(await noted('Von mir: https://mensch.example', false)).toBe(false);
+    expect(await noted('Siehe https://ki.example/?q=geheim', true)).toBe(true);
+    expect(await noted('Siehe https://ki.example/?q=geheim – danke', false)).toBe(true);
+    expect(await noted('', false)).toBe(false);
     expect(await app('update_event', { event: dentist, start: '2027-04-14T15:00' })).toContain(
       '2027-04-14 15:00–16:00',
     );

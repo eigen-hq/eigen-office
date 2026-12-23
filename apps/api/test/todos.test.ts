@@ -567,6 +567,17 @@ describe('To-dos', () => {
       .from(todos)
       .where(and(eq(todos.workspaceId, ctx.workspaceId), eq(todos.number, Number(fairNumber))));
     expect(fairRow?.createdBy).toBe(ctx.ownerId);
+    // A description an AI wrote keeps its addresses plain links – through a person's change,
+    // until it is emptied; a person's own are previewed.
+    const described = async (description: string, byAi: boolean) => {
+      if (byAi) await app('update_todo', { todo: fairNumber, description });
+      else await ok(send('PATCH', `/todos/${fairRow!.id}`, { description }));
+      return (await ok<Todo>(send('GET', `/todos/${fairRow!.id}`))).plainLinks;
+    };
+    expect(await described('Von mir: https://mensch.example', false)).toBe(false);
+    expect(await described('Siehe https://ki.example/?q=geheim', true)).toBe(true);
+    expect(await described('Siehe https://ki.example/?q=geheim, danke', false)).toBe(true);
+    expect(await described('', false)).toBe(false);
     expect((await app('update_todo', { todo: fairNumber, status: 'done' })).text).toContain(
       '[done',
     );
@@ -665,6 +676,7 @@ describe('To-dos', () => {
       TASK_SCHEMAS.create.output,
       await contract('tasks_create', {
         title: 'Stand bauen',
+        description: 'https://ki.example/stand',
         due: '2027-03-01T10:00:00Z',
         list: fairTask.list!.id,
       }),
@@ -674,6 +686,7 @@ describe('To-dos', () => {
       due: '2027-03-01',
       list: fairTask.list,
     });
+    expect((await ok<Todo>(send('GET', `/todos/${madeTask.id}`))).plainLinks).toBe(true);
     expect((await contract('tasks_update', { id: 'nope' })).isError).toBe(true);
     expect(PROGRESS_TO_TODO.failed).toBe('canceled');
     expect([0, 1, 2, 4, 5, 6, 9, 12].map(todoPriorityOf)).toEqual([0, 1, 2, 2, 3, 4, 4, 0]);

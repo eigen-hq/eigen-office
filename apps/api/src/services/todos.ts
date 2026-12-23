@@ -48,6 +48,7 @@ import {
   deleteAttachments,
   dropUnkeptCopies,
 } from './attachments';
+import { plainLinksAfter } from './plain-links';
 import { agentChatsOf, agentMessagesWhere } from './agent-chats';
 import { placeAgents } from './agent-place';
 import {
@@ -82,6 +83,8 @@ const MAX_LISTED = 2000;
 interface By {
   viewer?: Viewer;
   agentId?: string;
+  /** An AI as the person (the chat, an app over MCP): its addresses stay plain links. */
+  ai?: boolean;
 }
 const NO_SENDING = 'Ein Agent teilt keine Aufgabe einem anderen Agenten zu.';
 
@@ -140,6 +143,7 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     number: row.number,
     title: row.title,
     description: row.description,
+    plainLinks: row.plainLinks,
     attachments: row.attachments,
     status: row.status,
     priority: row.priority,
@@ -364,6 +368,7 @@ export async function createTodo(
             position: lastPosition(workspaceId),
             title: input.title.trim(),
             description: input.description ?? '',
+            ...plainLinksAfter(input.description, agentId !== null || !!by.ai),
             status,
             priority: input.priority ?? 0,
             assigneeId: input.assigneeId ?? null,
@@ -506,6 +511,7 @@ export async function updateTodo(
         ...(replaced && place),
         ...(change.title !== undefined ? { title: change.title.trim() } : {}),
         ...(change.description !== undefined ? { description: change.description } : {}),
+        ...plainLinksAfter(change.description, !!by.agentId || !!by.ai),
         ...(change.attachments !== undefined ? { attachments: files } : {}),
         ...(change.priority !== undefined ? { priority: change.priority } : {}),
         ...(change.startOn !== undefined ? { startOn: change.startOn } : {}),

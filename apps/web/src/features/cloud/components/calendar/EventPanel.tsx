@@ -56,7 +56,7 @@ import { lastCalendarKey, plainEventCalendar } from '../../lib/event-calendar';
 import { hiddenIn, sourceOf, useCalendarSource } from './sources';
 import { MeetingField, meetingLinkIn, useCallPlaces } from './MeetingField';
 import { RepeatField, ScopeDialog } from './RepeatField';
-import { WebTextarea } from '@/lib/links';
+import { AiWords, WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Calendar as MonthPicker } from '@/components/ui/calendar';
@@ -650,6 +650,7 @@ function EventForm({
         calendars={editable.length ? editable : calendar ? [calendar] : []}
         canEdit={event.canEdit}
         previews={!!calendar && !calendar.mailAccountId}
+        plainLinks={event.plainLinks}
         onFields={setFields}
         onKeep={keep}
         onPaste={attach.onPaste}
@@ -806,6 +807,7 @@ function Fields({
   calendars,
   canEdit,
   previews = true,
+  plainLinks = false,
   autoFocus = false,
   onFields,
   onKeep = onFields,
@@ -821,6 +823,8 @@ function Fields({
    * their notes are often an organizer's invitation (one-time, RSVP and „seen“ links).
    */
   previews?: boolean;
+  /** An AI wrote (in) the notes: their addresses stay plain links. */
+  plainLinks?: boolean;
   autoFocus?: boolean;
   /** As typed. */
   onFields: (fields: Fields) => void;
@@ -957,16 +961,18 @@ function Fields({
           className="flex-1"
         />
       </div>
-      <Notes
-        rows={1}
-        value={fields.notes}
-        readOnly={!canEdit}
-        onChange={(event) => onFields({ ...fields, notes: event.target.value })}
-        onBlur={() => onKeep(fields)}
-        onPaste={onPaste}
-        placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
-        aria-label="Notizen"
-      />
+      <AiWords ai={Boolean(plainLinks)}>
+        <Notes
+          rows={1}
+          value={fields.notes}
+          readOnly={!canEdit}
+          onChange={(event) => onFields({ ...fields, notes: event.target.value })}
+          onBlur={() => onKeep(fields)}
+          onPaste={onPaste}
+          placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
+          aria-label="Notizen"
+        />
+      </AiWords>
       {files && <div className="flex flex-col gap-1.5">{files}</div>}
     </>
   );

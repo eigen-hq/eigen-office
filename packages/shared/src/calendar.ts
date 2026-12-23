@@ -133,6 +133,8 @@ export interface CalendarEvent {
   title: string;
   location: string;
   notes: string;
+  /** An AI or a mail wrote (in) the notes: their addresses stay plain links. */
+  plainLinks?: boolean;
   allDay: boolean;
   /** All-day: `YYYY-MM-DD`, `end` exclusive (as iCal); else ISO instants. */
   start: string;

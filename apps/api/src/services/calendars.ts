@@ -26,6 +26,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { claimAttachments, deleteAttachments } from './attachments';
+import { plainLinksAfter } from './plain-links';
 import { badRequest, forbidden, notFound } from '../http/errors';
 import { authorsOf, cloudContext, placeAreas, type CloudCtx } from './cloud/context';
 import {
@@ -527,6 +528,7 @@ async function toEvents(
     title: row.title,
     location: row.location,
     notes: row.notes,
+    plainLinks: row.plainLinks,
     allDay: row.allDay,
     start: row.allDay ? dayOf(row.startsAt) : row.startsAt.toISOString(),
     end: row.allDay ? dayOf(row.endsAt) : row.endsAt.toISOString(),
@@ -741,6 +743,8 @@ export async function createEvent(
   deps: AppDeps,
   userId: string,
   input: CalendarEventInput,
+  /** Its notes are not the person's own words: an AI's, or from a mail. */
+  { foreign = false }: { foreign?: boolean } = {},
 ): Promise<CalendarEvent> {
   const { row: calendar } = await calendarToEdit(deps, userId, input.calendarId);
   if (calendar.mailAccountId) {
@@ -774,6 +778,7 @@ export async function createEvent(
       title: input.title.trim(),
       location: input.location?.trim() ?? '',
       notes: input.notes ?? '',
+      ...plainLinksAfter(input.notes, foreign),
       allDay: input.allDay,
       ...timing,
       ...seriesColumns(
@@ -826,14 +831,20 @@ async function moveAcross(
   if ((event.attachments?.length ?? 0) > 0 || change.attachments?.length) {
     throw badRequest(MAIL_EVENT_FILES);
   }
-  const made = await createEvent(deps, userId, {
-    calendarId: change.calendarId,
-    title: change.title ?? event.title,
-    location: change.location ?? event.location,
-    notes: change.notes ?? event.notes,
-    meeting: change.meeting !== undefined ? change.meeting : (event.meeting ?? null),
-    ...timingOf(event, change),
-  });
+  // A mailbox's notes may be an organizer's, or an AI's (nothing there says so): never previewed.
+  const made = await createEvent(
+    deps,
+    userId,
+    {
+      calendarId: change.calendarId,
+      title: change.title ?? event.title,
+      location: change.location ?? event.location,
+      notes: change.notes ?? event.notes,
+      meeting: change.meeting !== undefined ? change.meeting : (event.meeting ?? null),
+      ...timingOf(event, change),
+    },
+    { foreign: true },
+  );
   try {
     await deleteNow(deps, userId, event.id);
   } catch (error) {
@@ -850,6 +861,7 @@ export async function updateEvent(
   userId: string,
   eventId: string,
   change: CalendarEventChange,
+  { foreign = false }: { foreign?: boolean } = {},
 ): Promise<CalendarEvent> {
   if (mailEventId(eventId)) {
     const { row, remoteId } = await mailEventToEdit(deps, userId, eventId, true);
@@ -891,7 +903,8 @@ export async function updateEvent(
   const ref = seriesRef(eventId);
   return inTurn(ref?.seriesId ?? eventId, async () => {
     const { event, calendar } = await eventToEdit(deps, userId, ref?.seriesId ?? eventId);
-    const { scope, ...rest } = change;
+    const { scope, ...asked } = change;
+    const rest: OwnChange = { ...asked, ...plainLinksAfter(change.notes, foreign) };
     if (event.recurrence) {
       const at = ref?.at ?? event.startsAt.getTime();
       return updateSeries(deps, userId, event, calendar, at, scope ?? (ref ? 'one' : 'all'), rest);
@@ -918,7 +931,7 @@ function inTurn<T>(eventId: string, work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-type OwnChange = Omit<CalendarEventChange, 'scope'>;
+type OwnChange = Omit<CalendarEventChange, 'scope'> & { plainLinks?: boolean };
 
 /**
  * Changes an event of the workspace's own calendars – a series as a whole (`exdates`: its left
@@ -1006,6 +1019,7 @@ async function updateOwn(
       ...(change.title !== undefined && { title: change.title.trim() }),
       ...(change.location !== undefined && { location: change.location.trim() }),
       ...(change.notes !== undefined && { notes: change.notes }),
+      ...(change.plainLinks !== undefined && { plainLinks: change.plainLinks }),
       allDay,
       ...timing,
       ...series,

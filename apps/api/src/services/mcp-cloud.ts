@@ -1258,7 +1258,7 @@ async function runTodoTool(
             ? (await todoByRef(deps, userId, workspaceId, input.parent)).id
             : undefined,
         },
-        {},
+        { ai: true },
       );
       return `Made: ${line(todo)}`;
     }
@@ -1297,7 +1297,7 @@ async function runTodoTool(
             : undefined,
           ...(await threadChange(deps, userId, workspaceId, input)),
         },
-        {},
+        { ai: true },
       );
       // What it waits on by number: the to-dos of its place.
       const around = input.blocked_by?.length

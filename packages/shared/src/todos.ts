@@ -130,6 +130,8 @@ export interface Todo {
   number: number;
   title: string;
   description: string;
+  /** An AI wrote (in) the description: its addresses stay plain links. */
+  plainLinks?: boolean;
   /** Files put on it, in their order. */
   attachments?: Attachment[];
   status: TodoStatus;

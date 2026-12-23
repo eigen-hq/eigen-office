@@ -196,14 +196,21 @@ export async function runCalendarTool(
       const calendar = calendarOf(input.calendar);
       if (!calendar.canEdit)
         throw new ToolChatError(`„${promptName(calendar.name)}“ takes no events from the person.`);
-      const event = await createEvent(deps, userId, {
-        calendarId: calendar.id,
-        title: input.title,
-        location: input.location,
-        notes: input.notes,
-        ...(input.meeting_link && { meeting: { kind: 'link' as const, url: input.meeting_link } }),
-        ...span(input.start, input.end),
-      });
+      const event = await createEvent(
+        deps,
+        userId,
+        {
+          calendarId: calendar.id,
+          title: input.title,
+          location: input.location,
+          notes: input.notes,
+          ...(input.meeting_link && {
+            meeting: { kind: 'link' as const, url: input.meeting_link },
+          }),
+          ...span(input.start, input.end),
+        },
+        { foreign: true },
+      );
       return `Made: ${eventLine(event, byId)}`;
     }
     case 'update_event': {
@@ -222,16 +229,22 @@ export async function runCalendarTool(
         }
         times = span(input.start ?? event.start, end);
       }
-      const changed = await updateEvent(deps, userId, event.id, {
-        calendarId: input.calendar,
-        title: input.title,
-        location: input.location,
-        notes: input.notes,
-        ...(input.meeting_link !== undefined && {
-          meeting: input.meeting_link ? { kind: 'link' as const, url: input.meeting_link } : null,
-        }),
-        ...times,
-      });
+      const changed = await updateEvent(
+        deps,
+        userId,
+        event.id,
+        {
+          calendarId: input.calendar,
+          title: input.title,
+          location: input.location,
+          notes: input.notes,
+          ...(input.meeting_link !== undefined && {
+            meeting: input.meeting_link ? { kind: 'link' as const, url: input.meeting_link } : null,
+          }),
+          ...times,
+        },
+        { foreign: true },
+      );
       return `Changed: ${eventLine(changed, byId)}`;
     }
     case 'delete_event': {

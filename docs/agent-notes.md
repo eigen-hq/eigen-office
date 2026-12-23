@@ -2674,8 +2674,11 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
     block) what an AI writes is stored as `[url](url)` instead: `withPlainLinks` / `textWithPlainLinks`
     (`shared/page/plain-links.ts`, found with the page's own reader), at every AI write –
     `editDocument` `byAi`, `write_page`, `create_page`, `write_file`, an agent's desk (`bytesOf`);
-    addresses the page showed before stay. Pages from before 2026-12-23 stand as they were. Still open:
-    a to-do's description and an event's notes written by the panel AI or over MCP. Sender showed a card under every
+    addresses the page showed before stay. Pages from before 2026-12-23 stand as they were. A
+    to-do's description and an event's notes: `plain_links` on the row (0233, `services/plain-links.ts`),
+    set at every AI write (agent, panel AI, MCP, the task contract; an event from a mail or moved out of
+    a mailbox too), kept through a person's change until the words are emptied. Still open: a chat message
+    an app posts over MCP (`post_message`) is the person's own, with previews. Sender showed a card under every
     message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
   `WEB_CHIP_TRANSFORMER`/`WEB_CARD_TRANSFORMER`. `WEB_URL` lives in `nodes.tsx` (transformers import

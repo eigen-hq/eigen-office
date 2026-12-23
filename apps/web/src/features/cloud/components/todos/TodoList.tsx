@@ -1775,7 +1775,7 @@ function TodoDetail({
           aria-label="Beschreibung"
           // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
           shown={(text) => (
-            <AiWords ai={Boolean(todo.agent)}>
+            <AiWords ai={Boolean(todo.agent || todo.plainLinks)}>
               <RichText
                 rich={markdownToRich(text)}
                 className="flex flex-col gap-2 [&_li+li]:mt-1"

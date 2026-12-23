@@ -166,12 +166,18 @@ async function run(
     if (!todo.canEdit) throw forbidden('In diesem Bereich darfst du nur ansehen.');
     if (input.ifUpdated && Date.parse(input.ifUpdated) !== Date.parse(todo.updatedAt))
       throw new McpToolError(`Changed since ${input.ifUpdated}: read it again first.`);
-    const changed = await updateTodo(deps, userId, todo.id, {
-      ...(input.progress && { status: PROGRESS_TO_TODO[input.progress] }),
-      ...(input.title !== undefined && { title: input.title }),
-      ...(input.description !== undefined && { description: input.description }),
-      ...(input.due !== undefined && { dueOn: input.due === null ? null : day(input.due) }),
-    });
+    const changed = await updateTodo(
+      deps,
+      userId,
+      todo.id,
+      {
+        ...(input.progress && { status: PROGRESS_TO_TODO[input.progress] }),
+        ...(input.title !== undefined && { title: input.title }),
+        ...(input.description !== undefined && { description: input.description }),
+        ...(input.due !== undefined && { dueOn: input.due === null ? null : day(input.due) }),
+      },
+      { ai: true },
+    );
     return answer({ task: taskOf(deps, changed, await namer(deps, caller, changed.workspaceId)) });
   }
   const input = TASK_SCHEMAS.create.input.parse(args);
@@ -181,12 +187,18 @@ async function run(
     throw new McpToolError(
       `No list ${input.list ?? ''}: name one of those tasks_list gives.`.trim(),
     );
-  const made = await createTodo(deps, userId, workspaceId, {
-    title: input.title,
-    description: input.description,
-    areaId: place === OWN ? null : place,
-    dueOn: input.due ? day(input.due) : undefined,
-  });
+  const made = await createTodo(
+    deps,
+    userId,
+    workspaceId,
+    {
+      title: input.title,
+      description: input.description,
+      areaId: place === OWN ? null : place,
+      dueOn: input.due ? day(input.due) : undefined,
+    },
+    { ai: true },
+  );
   return answer({ task: taskOf(deps, made, await namer(deps, caller, workspaceId)) });
 }
 

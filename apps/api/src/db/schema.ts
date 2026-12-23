@@ -3192,6 +3192,8 @@ export const todos = pgTable(
     number: integer('number').notNull(),
     title: encryptedText('todos', 'title').notNull(),
     description: encryptedText('todos', 'description').notNull(),
+    /** An AI wrote (in) it: its addresses stay plain links (`services/plain-links.ts`). */
+    plainLinks: boolean('plain_links').notNull().default(false),
     /** Files put on it (`services/attachments.ts`), in their order. */
     attachments: encryptedJsonList<Attachment>('todos', 'attachments').notNull().default([]),
     status: text('status').$type<TodoStatus>().notNull().default('todo'),
@@ -3404,6 +3406,8 @@ export const calendarEvents = pgTable(
     title: encryptedText('calendar_events', 'title').notNull(),
     location: encryptedText('calendar_events', 'location').notNull(),
     notes: encryptedText('calendar_events', 'notes').notNull(),
+    /** An AI or a mail wrote (in) them: their addresses stay plain links (as `todos`'). */
+    plainLinks: boolean('plain_links').notNull().default(false),
     /**
      * A meeting (migration 0190): a call in this conversation (an area's channel, a
      * group, a direct one) – joined from the event and the header …
