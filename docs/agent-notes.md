@@ -1379,6 +1379,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   black in light, white in dark, whatever older guides say. Started cold, iOS counts the window a
   status bar too short (the bottom bar floats too high): `html`'s height in the installed
   app (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
+- A phone's pages move as in its own apps (the user, 2026-12-23): `app/page-moves.ts` wraps
+  `router.navigate`, so every way there passes it, and decides by what lies in what – deeper from the right,
+  back to the right, „Neu“ from below, the bar's places and an area's tabs at once. The movement is a view
+  transition in index.css („Seiten schieben“), as long as „Animationsdauer“ says. A button that leads back says
+  so (`pressedBack`), a place in the bar too (`pressedTab`): by the address alone both look like a step forward.
+  Pages' lists do not unfold there (`Fold appear`) and a head's picture does not fade over (`FadeSwitch`). A phone's own back gesture that moved the page already
+  (`popstate.hasUAVisualTransition`) moves nothing twice. Android's keyboard resizes the window, which
+  drops a running view transition: focus waits for its end. To look at it: `--page-move-ms: 5000ms !important`.
 - Android's status bar over a page's picture (2026-12-23, Chrome 159, installed): Chrome keeps the bar to
   itself – no page behind it, `env(safe-area-inset-top)` 0 – but paints it in `theme-color`. `StatusBarGround`
   sets that to the picture's upper edge and runs it into the picture; without a picture it is the canvas

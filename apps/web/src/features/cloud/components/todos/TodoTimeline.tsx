@@ -29,7 +29,7 @@ import {
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { highlightedRowClass } from '@/lib/selection-classes';
-import { NARROW_QUERY } from '@/shell/SideBarHead';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';

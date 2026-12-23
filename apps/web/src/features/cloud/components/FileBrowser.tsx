@@ -25,7 +25,7 @@ import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selecti
 import { useDragAndDrop, type DropItem } from 'react-aria-components';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { NARROW_QUERY } from '@/shell/SideBarHead';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
 import {
   highlightedCardClass,

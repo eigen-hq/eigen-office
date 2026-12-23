@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
+import { NARROW_QUERY } from '@/lib/narrow-query';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
  * The app's own movements – one place for each kind, the same everywhere (the user, 2026-12-21:
@@ -41,6 +43,9 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`).
+ * - Seiten schieben: a phone's whole page comes in over the last one and goes off again, as in its
+ *   own apps – which way is `app/page-moves.ts`, the movement itself index.css (the browser moves
+ *   pictures of the pages, a view transition); as long as set, with this file's curve.
  * - Wischen: a part comes in from one side and goes out to the other (`useWipe`) – in a list
  *   only what is in its rows (`WipeInFrames`, `useFrameWipe`).
  * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
@@ -203,7 +208,8 @@ function useFold(
  * Aufklappen of a block among others in a column (a reply's draft, a group's rows): open, its
  * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
  * open at its first show, it unfolds from the top – a page's list as the page opens (Aufgaben,
- * Post, Bereiche, the user 2026-12-21). `onClosed`: once it has gone to no height.
+ * Post, Bereiche, the user 2026-12-21). Not on a phone: there the page itself comes in from the side
+ * („Seiten schieben“), its list stands in it (the user, 2026-12-23). `onClosed`: once it has gone to no height.
  */
 export function Fold({
   open,
@@ -221,8 +227,9 @@ export function Fold({
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
+  const phone = useMediaQuery(NARROW_QUERY);
   useFold(() => box.current, open, {
-    appear,
+    appear: appear && !phone,
     onClosed: () => {
       setShown(false);
       onClosed?.();
@@ -1284,7 +1291,8 @@ let shownPicture: ShownPicture | null = null;
  * the new one fades in as the last one fades out; after a page without one it just stands. `at`:
  * which one. Another page's head is made anew, often twice while it loads – so what stood there is
  * kept beside the components, and the one made next goes on where the fade was. Only for the one
- * place a page has it: its head.
+ * place a page has it: its head. Not on a phone: there the picture comes and goes with its page
+ * („Seiten schieben“).
  */
 export function FadeSwitch({ at, children }: { at: string; children: ReactNode }) {
   return (
@@ -1296,12 +1304,13 @@ export function FadeSwitch({ at, children }: { at: string; children: ReactNode }
 
 function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
   const { ms, still } = useMotionTiming();
+  const phone = useMediaQuery(NARROW_QUERY);
   // Read while the last one still stands: it takes itself away in the commit that brings this one.
   const [{ from, delay }, setFade] = useState(() => {
     const now = performance.now();
     const last = shownPicture;
     const from = !last ? null : last.at === at ? last.from : { node: last.node, since: now };
-    return from && !still && now - from.since < ms
+    return from && !still && !phone && now - from.since < ms
       ? { from, delay: from.since - now }
       : { from: null, delay: 0 };
   });

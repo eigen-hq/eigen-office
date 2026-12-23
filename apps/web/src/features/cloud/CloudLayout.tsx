@@ -10,7 +10,7 @@ import {
   ThreadPanel,
 } from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
-import { NARROW_QUERY } from '@/shell/SideBarHead';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useRoomOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { COMMUNITY_QUERY } from './lib/areas';

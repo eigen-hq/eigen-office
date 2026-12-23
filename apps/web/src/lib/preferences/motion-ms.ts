@@ -17,6 +17,9 @@ const store = createStoredStore<MotionMs>({
   crossTab: true,
 });
 
+/** The same outside a component. */
+export const motionMs = (): MotionMs => store.getSnapshot();
+
 export function useMotionMs(): MotionMs {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }

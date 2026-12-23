@@ -3,6 +3,7 @@ import { parsePath, useLocation } from 'react-router';
 import { LinkButton } from '@/components/ui/button';
 import { AccountButton } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { pressedBack } from '@/lib/next-move';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { usePlaces } from '../hooks/usePlaces';
@@ -12,6 +13,7 @@ function BackButton({ to }: { to: string }) {
   return (
     <LinkButton
       href={to}
+      onPress={pressedBack}
       variant="ghost"
       size="icon"
       aria-label="Zurück"

@@ -257,3 +257,86 @@
   background-color: Highlight;
   color: HighlightText;
 }
+
+/* Seiten schieben (`app/page-moves.ts`, a phone only): the page opened comes in from the right over
+   the last one, which gives way a third as far and dims; back, it goes off to the right again. „Neu“
+   comes up from below. As an iPhone's own apps (the user, 2026-12-23). The curve is `MOTION_EASE`. */
+html[data-page-move]::view-transition-group(*) {
+  animation-duration: var(--page-move-ms);
+}
+html[data-page-move]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+html[data-page-move]::view-transition-old(root),
+html[data-page-move]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The bar's places stand over both pages; where only one of them has it, it goes along with that one. */
+html[data-page-move]:not([data-page-move='none']) [data-slot='bottom-nav'] {
+  view-transition-name: places;
+}
+html[data-page-move]::view-transition-old(places),
+html[data-page-move]::view-transition-new(places) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-page-move]::view-transition-old(places):not(:only-child) {
+  display: none;
+}
+html[data-page-move='forward']::view-transition-new(root),
+html[data-page-move='forward']::view-transition-new(places):only-child {
+  animation: page-over-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='forward']::view-transition-old(root),
+html[data-page-move='forward']::view-transition-old(places):only-child {
+  animation: page-under-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='back']::view-transition-old(root),
+html[data-page-move='back']::view-transition-old(places):only-child {
+  z-index: 1;
+  animation: page-over-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='back']::view-transition-new(root),
+html[data-page-move='back']::view-transition-new(places):only-child {
+  animation: page-under-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='up']::view-transition-new(root) {
+  animation: page-up-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-page-move='down']::view-transition-old(root) {
+  z-index: 1;
+  animation: page-down-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes page-over-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-over-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-under-in {
+  from {
+    transform: translateX(-33%);
+    filter: brightness(0.8);
+  }
+}
+@keyframes page-under-out {
+  to {
+    transform: translateX(-33%);
+    filter: brightness(0.8);
+  }
+}
+@keyframes page-up-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes page-down-out {
+  to {
+    transform: translateY(100%);
+  }
+}

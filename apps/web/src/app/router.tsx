@@ -3,6 +3,7 @@ import { InstallationArrival } from '@/features/workspaces';
 import { routes } from '@/lib/routes';
 import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
+import { installPageMoves } from './page-moves';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
 
@@ -165,3 +166,5 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+
+installPageMoves(router);

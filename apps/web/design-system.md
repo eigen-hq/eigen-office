@@ -29,6 +29,10 @@ and „Bewegung reduzieren“ are settled there:
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
+- **Seiten schieben** – phones only: the page opened comes over from the right, back it goes off to the
+  right, „Neu“ comes up from below; tabs and the bar's places change at once. Nothing to do at a place:
+  `app/page-moves.ts` decides for every navigation, index.css moves. A button that leads back calls
+  `pressedBack` (`PageBack` does).
 - **Wischen** – in from one side, out to the other: `useWipe`; in a list only icon and text wipe, each
   inside its row – `WipeInFrames`, `useFrameWipe`.
 - **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an

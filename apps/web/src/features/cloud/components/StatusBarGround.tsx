@@ -3,7 +3,7 @@ import { useDayPart } from '@/hooks/use-day-part';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { bannerUrl } from '@/lib/cover-banner';
 import { setChromeColor, useThemeMode } from '@/lib/theme';
-import { NARROW_QUERY } from '@/shell/SideBarHead';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 
 /** A picture's upper edge as one colour (`#rrggbb`) – `null`: it cannot be read. */
 function edgeColor(image: HTMLImageElement): string | null {

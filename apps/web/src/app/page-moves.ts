@@ -1,0 +1,174 @@
+import { parsePath, type Location, type To } from 'react-router';
+import { isTextTarget } from '@/lib/dom';
+import { NARROW_QUERY } from '@/lib/narrow-query';
+import { takePressed } from '@/lib/next-move';
+import { isApplePlatform } from '@/lib/platform';
+import { motionMs } from '@/lib/preferences/motion-ms';
+import type { router as appRouter } from './router';
+
+/*
+ * On a phone every page fills the screen, so going from one to the next moves the pages themselves,
+ * as its own apps do (the user, 2026-12-23: „als ob die volle E-Mail einfach rechts von der Liste
+ * ist“): deeper, the next one comes over from the right; back, the page goes off to the right again;
+ * „Neu“ comes up from below. The bar's places change at once, as tabs do. The browser's view
+ * transition moves two pictures of the pages (index.css, „Seiten schieben“) – the page left is not
+ * kept alive for it, it would read the next one's address. Which way is a matter of what lies in
+ * what, not of the history: the button back is a step forward there.
+ */
+
+type PageMove = 'forward' | 'back' | 'up' | 'down';
+
+interface Page {
+  /** The bar's place it lies in – unknown: a folder or a page can lie in several. */
+  place: string | null;
+  /** 0 a place itself, 1 what opens from it, 2 what opens from that. */
+  level: number;
+  /** The same: another view of one page (an area's tabs). */
+  unit: string;
+  /** „Neu“, over what one was on (`?neu=`, a new mail). */
+  asks: boolean;
+}
+
+function pageOf(pathname: string, search: string): Page {
+  const [kind = '', id, more] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
+  const asks = new URLSearchParams(search).has('neu') || (kind === 'mail' && id === 'neu');
+  const page = (place: string | null, level: number, unit = pathname): Page => ({
+    place,
+    level,
+    unit,
+    asks,
+  });
+  if (!id) return page(kind, 0);
+  if (kind === 'bereich') return page('bereiche', 1, `bereich/${id}`);
+  if (kind === 'chat') return page('team', 1);
+  if (kind === 'ordner' || kind === 'seite') return page(null, 2);
+  return page(kind, more ? 2 : 1);
+}
+
+function moveBetween(
+  from: Page,
+  to: Page,
+  how: { pressed: ReturnType<typeof takePressed>; replace: boolean; steps: number },
+): PageMove | null {
+  // The bar's places are tabs: also the last page of one, which it opens (`useLastPages`).
+  if (how.pressed === 'tab' && !(to.level === 0 && from.place === to.place)) return null;
+  if (from.asks !== to.asks) return to.asks ? 'up' : 'down';
+  if (from.unit === to.unit) return null;
+  if (how.pressed === 'back') return 'back';
+  // The phone's own back (or forward): by the level, among equals by the history.
+  if (how.steps !== 0) {
+    if (from.level !== to.level) return to.level > from.level ? 'forward' : 'back';
+    return to.level === 0 ? null : how.steps < 0 ? 'back' : 'forward';
+  }
+  // The place one is in leads back to its start.
+  if (to.level === 0) return from.level > 0 && from.place === to.place ? 'back' : null;
+  if (to.level < from.level) return 'back';
+  // The next mail in the place of the one ticked off, a redirect.
+  return how.replace ? null : 'forward';
+}
+
+type Way = { currentLocation: Location; nextLocation: Location };
+
+const moves = () =>
+  'startViewTransition' in document &&
+  window.matchMedia(NARROW_QUERY).matches &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
+/**
+ * A field focused as its page comes: only once that stands. Android's keyboard makes the window
+ * smaller, and the browser drops the movement then. Not on an iPhone: its keyboard lies over the page,
+ * and focused later than the tap it would not open at all.
+ */
+function focusAfterMoves() {
+  if (isApplePlatform()) return;
+  let waiting: HTMLElement | null = null;
+  document.addEventListener(
+    'focusin',
+    ({ target }) => {
+      const run = (document as Document & { activeViewTransition?: ViewTransition | null })
+        .activeViewTransition;
+      if (!run || !(target instanceof HTMLElement) || !isTextTarget(target)) return;
+      const first = !waiting;
+      waiting = target;
+      target.blur();
+      if (!first) return;
+      void run.finished.finally(() => {
+        const field = waiting;
+        waiting = null;
+        field?.focus();
+      });
+    },
+    true,
+  );
+}
+
+export function installPageMoves(router: typeof appRouter) {
+  focusAfterMoves();
+  const root = document.documentElement;
+  let here = pageOf(router.state.location.pathname, router.state.location.search);
+  let left = router.state.location;
+  let at = left.key;
+  let index = historyIndex();
+  let next: PageMove | null = null;
+  // An iPhone's swipe from the edge, Android's back gesture: the phone moved the page already.
+  let moved = false;
+  window.addEventListener('popstate', (event) => (moved = event.hasUAVisualTransition), true);
+
+  const go = router.navigate.bind(router) as (
+    to: To | number | null,
+    options?: object,
+  ) => Promise<void>;
+  router.navigate = ((to: To | number | null, options?: { replace?: boolean }) => {
+    const pressed = takePressed();
+    next = null;
+    if (typeof to === 'number') return go(to);
+    const path = typeof to === 'string' ? parsePath(to) : to;
+    if (path?.pathname?.startsWith('/') || (path?.search && !path.pathname)) {
+      const { location } = router.state;
+      const target = pageOf(path.pathname ?? location.pathname, path.search ?? '');
+      if (moves())
+        next = moveBetween(here, target, { pressed, replace: !!options?.replace, steps: 0 });
+    }
+    return go(to, next ? { ...options, flushSync: true } : options);
+  }) as typeof router.navigate;
+
+  // Before the page is drawn anew: the pictures' styles go by it.
+  let arrival: { state: unknown; how: { flushSync?: true; viewTransitionOpts?: Way } } | null =
+    null;
+  router.subscribe((state) => {
+    const { location, historyAction } = state;
+    if (location.key === at) return;
+    const to = pageOf(location.pathname, location.search);
+    if (historyAction === 'POP') {
+      const steps = historyIndex() - index;
+      next =
+        moves() && !moved ? moveBetween(here, to, { pressed: null, replace: false, steps }) : null;
+    }
+    root.dataset.pageMove = next ?? 'none';
+    root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
+    arrival = {
+      state,
+      how: {
+        viewTransitionOpts: next ? { currentLocation: left, nextLocation: location } : undefined,
+        // Moved by the phone already: at once, or the page left shows again for a moment.
+        ...(moved && { flushSync: true }),
+      },
+    };
+    here = to;
+    left = location;
+    at = location.key;
+    index = historyIndex();
+    next = null;
+    moved = false;
+  });
+
+  // Whether the pages move is decided above alone – the router would on its own when going back, also
+  // after a phone's gesture.
+  const subscribe = router.subscribe.bind(router);
+  router.subscribe = (draw) =>
+    subscribe((state, how) =>
+      draw(state, arrival?.state === state ? { ...how, ...arrival.how } : how),
+    );
+}

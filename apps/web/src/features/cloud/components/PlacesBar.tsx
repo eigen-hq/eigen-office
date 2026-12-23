@@ -13,6 +13,7 @@ import { useChatOrNull } from '@/features/chat';
 import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
+import { pressedTab } from '@/lib/next-move';
 import { routes } from '@/lib/routes';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
@@ -73,6 +74,7 @@ export function PlacesBar() {
                 key={to}
                 href={href}
                 routerOptions={routerOptions}
+                onPress={pressedTab}
                 icon={icon}
                 count={count}
                 isCurrent={to === placeShown}
@@ -84,7 +86,10 @@ export function PlacesBar() {
         </BottomNav>
       )}
       <MenuPanel open={others.at !== null} onClose={others.close} title="Weitere Orte">
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-4">
+        <div
+          onClickCapture={pressedTab}
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-4"
+        >
           <CloudSidebar className="w-full" without={IN_BAR} onFold={() => {}} />
           <SidebarMenuButton
             onPress={account.button.onPress}
