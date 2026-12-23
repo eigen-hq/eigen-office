@@ -836,13 +836,13 @@ export function MailInbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
   // Coming to Post: the top mail picked and focused, Enter opens it (the user, 2026-12-20). Once
-  // per visit.
+  // per visit – not where a mail opens as a page of its own, on a phone (the user, 2026-12-23).
   const pickedFirst = useRef(false);
   const top = shown[0] ? rowKey(shown[0]) : undefined;
   useEffect(() => {
     if (pickedFirst.current || !listed) return;
     pickedFirst.current = true;
-    if (openId || query || !top) return;
+    if (!view.wide || openId || query || !top) return;
     pickOne?.(top);
     setTimeout(() => {
       const row = document.querySelector<HTMLElement>(
