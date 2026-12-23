@@ -91,7 +91,7 @@ import type { MailViewState } from '../../hooks/useMailView';
 import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
 import {
   Fold,
@@ -266,13 +266,14 @@ function MailItem({
         'data-mail-open': isOpen || undefined,
         'data-mail-closed': justClosed || undefined,
       }}
-      {...menu.props}
+      // On the way down: held, React Aria would pick the row itself – and a pick opens the mail.
+      {...menu.captureProps}
       onContextMenu={(event: MouseEvent<HTMLElement>) => {
         if (several && onSelectionMenu && !event.shiftKey) {
           event.preventDefault();
           return onSelectionMenu({ x: event.clientX, y: event.clientY });
         }
-        menu.props.onContextMenu(event);
+        menu.captureProps.onContextMenu(event);
       }}
       onMouseEnter={onFetch}
       onFocus={onFetch}
@@ -301,10 +302,8 @@ const AHEAD_PX = 600;
  * not swept through the server again.
  */
 const searchedOnServer = new Map<string, number>();
-/** The date and the row's two buttons, the same width in the head and each row: „17. Dez 26 08:25“. */
-const DATE_COLUMN = 'w-44 shrink-0';
-/** On a phone the date and the menu alone: the other button stands in the second row. */
-const PHONE_DATE_COLUMN = 'w-34 shrink-0';
+/** The date and the row's button, the same width in the head and each row: „17. Dez 26 08:25“. */
+const DATE_COLUMN = 'w-35 shrink-0';
 
 /**
  * The columns keep their places, nothing of our own hides one (the user, 2026-12-20): narrower,
@@ -641,7 +640,7 @@ export function MailInbox({
       ) : (
         <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       )}
-      {/* As wide as the rows' date and buttons (`DATE_COLUMN`): every name stands over its column. */}
+      {/* As wide as the rows' date and button (`DATE_COLUMN`): every name stands over its column. */}
       <ColumnLabel label="Datum" sort={byDate} className={cn('ml-auto', DATE_COLUMN)} />
     </ListHeader>
   );
@@ -1036,8 +1035,8 @@ export function MailInbox({
                       : 'text-muted-foreground';
                   // Who it is with, as the conversation knows them: a colleague's id, signed or not.
                   const on = thread.people.find((each) => each.address === thread.person.address);
-                  // Unread: all its words in `fg` – read, a step back each. Name and subject
-                  // medium either way, alike (the user, 2026-12-23).
+                  // Unread: all its words in `fg` – read, a step back each. The name medium,
+                  // the subject plain, as a chat's in „Team“ (the user, 2026-12-23).
                   const marks =
                     thread.pinnedAt || spamMarkOf(thread) ? (
                       <>
@@ -1045,7 +1044,8 @@ export function MailInbox({
                         <SpamMark thread={thread} />
                       </>
                     ) : undefined;
-                  // The same in its „…“ menu and at the pointer: pin it first.
+                  // Its menu, held or by a right click – no „…“ in the row (the user, 2026-12-23): pin
+                  // it first.
                   const actions: MenuAction[] = [
                     // That mail alone (a row per mail); the whole conversation by its own entry.
                     thread.messageId
@@ -1193,11 +1193,7 @@ export function MailInbox({
                       <span
                         className={cn(
                           'mr-auto text-xs whitespace-nowrap tabular-nums',
-                          isOpen
-                            ? tone
-                            : unread
-                              ? 'font-medium text-foreground'
-                              : 'text-muted-foreground',
+                          isOpen ? tone : unread ? 'text-foreground' : 'text-muted-foreground',
                         )}
                       >
                         {/* In „Später“: when it comes back. */}
@@ -1236,13 +1232,6 @@ export function MailInbox({
                     >
                       <ChecksIcon />
                     </Button>
-                  );
-                  const menu = (
-                    <ActionMenu
-                      label={`Aktionen für „${name}“`}
-                      actions={actions}
-                      triggerSize="icon-sm"
-                    />
                   );
                   return (
                     <MailItem
@@ -1291,13 +1280,7 @@ export function MailInbox({
                             >
                               {mark}
                               <span className="flex min-w-0 flex-1 items-center gap-2">{who}</span>
-                              <span
-                                {...itemControlProps}
-                                className={cn('flex items-center gap-2', PHONE_DATE_COLUMN)}
-                              >
-                                {when}
-                                {menu}
-                              </span>
+                              <span className="flex shrink-0 items-center">{when}</span>
                             </span>
                             <span className="flex h-8 items-center gap-2">
                               <span
@@ -1309,9 +1292,7 @@ export function MailInbox({
                                 <MailLabel thread={thread} />
                               </span>
                               {/* Colleagues' has no subject of its own: its words. */}
-                              <span
-                                className={cn('min-w-0 flex-1 truncate text-sm font-medium', tone)}
-                              >
+                              <span className={cn('min-w-0 flex-1 truncate text-sm', tone)}>
                                 {group ? thread.snippet : thread.subject}
                               </span>
                               {tick && (
@@ -1347,11 +1328,7 @@ export function MailInbox({
                             <MailLabel thread={thread} />
                           </span>
                           <span
-                            className={cn(
-                              'w-80 min-w-0 truncate text-sm font-medium',
-                              COLUMNS.subject,
-                              tone,
-                            )}
+                            className={cn('w-80 min-w-0 truncate text-sm', COLUMNS.subject, tone)}
                             title={group ? undefined : thread.subject}
                           >
                             {/* As the mail says it („Re: …“ too): which of the conversation it is. */}
@@ -1407,7 +1384,6 @@ export function MailInbox({
                           >
                             {when}
                             {tick}
-                            {menu}
                           </span>
                         </>
                       )}
