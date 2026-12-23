@@ -1363,8 +1363,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Behind an iPhone's status bar (2026-12-23, iOS 26.5 in the simulator): iOS takes the style over as
   the app is put on the home screen – an older icon keeps the white bar till added anew. The clock is
   black in light, white in dark, whatever older guides say. Started cold, iOS counts the window a
-  status bar too short (the bottom bar floats too high): `html`'s height under `display-mode:
-  standalone` (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
+  status bar too short (the bottom bar floats too high): `html`'s height in the installed
+  app (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
 - Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
