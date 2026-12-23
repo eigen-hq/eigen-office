@@ -4,7 +4,7 @@ import { ArrowUpLeftIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { useCreateTodo, useTodos } from '@/lib/api';
-import { pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { NewTodoRow, StatusPicker, useChange, useShownTodo } from './TodoList';
@@ -97,7 +97,7 @@ export function TodoSubtasks({ todo }: { todo: Todo }) {
   const done = children.filter((each) => !isOpenTodo(each.status)).length;
   return (
     <section aria-label="Unteraufgaben" className="flex flex-col gap-1">
-      <div className="flex h-8 items-center gap-2">
+      <div className={cn('flex items-center gap-2', rowHeightClass)}>
         <span className="text-sm font-medium">Unteraufgaben</span>
         {children.length > 0 && (
           <span className="text-xs text-muted-foreground tabular-nums">

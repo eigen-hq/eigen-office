@@ -25,6 +25,8 @@ const ROW_TOUCH =
  * 18px, 45 with the room to the next – a finger's 44.
  */
 export const rowHeightClass = 'h-8 bar-over:h-9';
+/** At least a row high: what may take more lines. */
+export const rowMinHeightClass = 'min-h-8 bar-over:min-h-9';
 /** Two of the grid's rows and the room between, a phone's no higher: after `pageRowClass`. */
 export const twoRowsClass = 'h-17 bar-over:h-17';
 /** A row's „…“ on a phone: gone, holding the row opens the menu (`useRowMenu`). */

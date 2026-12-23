@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FieldSeparator } from '@/components/ui/field';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { CloudPage } from './CloudPage';
@@ -136,7 +136,7 @@ export function GroupDraftList({ draft }: { draft: Draft }) {
         {/* Picked above, the others under the line – once some are picked. */}
         <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
           {picked.length > 0 && others.length > 0 ? (
-            <GridListHeader className="flex h-8 items-center">
+            <GridListHeader className={cn('flex items-center', rowHeightClass)}>
               <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
             </GridListHeader>
           ) : null}

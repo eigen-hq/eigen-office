@@ -20,7 +20,13 @@ import {
   useKept,
   useUpdateCalendar,
 } from '@/lib/api';
-import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
+import {
+  pageRowClass,
+  pageRowsClass,
+  PLAIN_ROW_INSET,
+  rowMarkClass,
+  rowHeightClass,
+} from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { AreaColorPicker } from '@/components/area-color-picker';
 import { useCalendarAccounts } from './CalendarAccounts';
@@ -272,7 +278,11 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
     <div className="flex flex-col items-start gap-1">
       {own.length === 0 ? (
         <span
-          className={cn('flex h-8 items-center text-sm text-muted-foreground', PLAIN_ROW_INSET)}
+          className={cn(
+            'flex items-center text-sm text-muted-foreground',
+            rowHeightClass,
+            PLAIN_ROW_INSET,
+          )}
         >
           Keine
         </span>
@@ -300,7 +310,11 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
       )}
       {own.some((each) => each.signInToChange) && (
         <span
-          className={cn('flex h-8 items-center text-sm text-muted-foreground', PLAIN_ROW_INSET)}
+          className={cn(
+            'flex items-center text-sm text-muted-foreground',
+            rowHeightClass,
+            PLAIN_ROW_INSET,
+          )}
         >
           Nur zum Ansehen
         </span>
@@ -327,7 +341,7 @@ function Group({
 }) {
   return (
     <section className="flex flex-col gap-1">
-      <div className={cn('group flex h-8 items-center gap-1', PLAIN_ROW_INSET)}>
+      <div className={cn('group flex items-center gap-1', rowHeightClass, PLAIN_ROW_INSET)}>
         <h3 className="min-w-0 truncate text-xs text-muted-foreground">{title}</h3>
         {/* As a calendar's „…“: there on pointing or focus. */}
         {action && (
@@ -609,7 +623,7 @@ function NameField({
 }) {
   const [name, setName] = useState(initial);
   return (
-    <li className="flex h-8 items-center">
+    <li className={cn('flex items-center', rowHeightClass)}>
       <Input
         autoFocus
         value={name}

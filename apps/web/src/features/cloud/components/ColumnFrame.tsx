@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Fold } from '@/components/motion';
 import { CallPlace } from '@/features/calls';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
@@ -85,7 +85,11 @@ export function ColumnFrame({
 
 /** A column's search without a hit. */
 export function NoHits() {
-  return <p className="flex h-8 items-center px-1 text-sm text-muted-foreground">Keine Treffer</p>;
+  return (
+    <p className={cn('flex items-center px-1 text-sm text-muted-foreground', rowHeightClass)}>
+      Keine Treffer
+    </p>
+  );
 }
 
 /** A row that makes a new one, its icon at the row's end (the user, 2026-12-21). */

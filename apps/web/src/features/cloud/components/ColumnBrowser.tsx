@@ -5,7 +5,7 @@ import type { CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowHeightClass } from '@/lib/page-row';
 import type { CloudTarget } from '../hooks/useCloud';
 import {
   Marks,
@@ -160,7 +160,11 @@ export function ColumnBrowser({
               <p className="px-2 py-2 text-xs text-destructive">{column.error}</p>
             ) : (
               Array.from({ length: 4 }, (_, index) => (
-                <div key={index} aria-hidden className="flex h-8 items-center gap-2.5 px-2">
+                <div
+                  key={index}
+                  aria-hidden
+                  className={cn('flex items-center gap-2.5 px-2', rowHeightClass)}
+                >
                   <Skeleton className="size-5" />
                   <Skeleton className="h-3.5" style={{ width: `${40 + ((index * 23) % 40)}%` }} />
                 </div>

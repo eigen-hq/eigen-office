@@ -7,6 +7,8 @@ import { FieldError } from '@/components/ui/field';
 import { SettingGroup, SettingRow, SettingSelect, SettingValue } from '@/components/settings';
 import { type ShowToast } from '@/lib/toast';
 import { PlayIcon, SquareIcon } from '@phosphor-icons/react';
+import { rowMinHeightClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 
 /**
  * „Anrufe“ in „Einstellungen“: the voice agents speak with where you call them or bring them into
@@ -36,7 +38,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   if (voices.isError) rows = <FieldError className="px-2">{voices.error.message}</FieldError>;
   else if (voices.data && speakers.length === 0)
     rows = (
-      <p className="flex min-h-8 items-center px-2 text-sm text-muted-foreground">
+      <p className={cn('flex items-center px-2 text-sm text-muted-foreground', rowMinHeightClass)}>
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );

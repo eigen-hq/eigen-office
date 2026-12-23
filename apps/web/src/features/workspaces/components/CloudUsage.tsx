@@ -7,6 +7,7 @@ import { FieldError } from '@/components/ui/field';
 import { Link } from '@/components/ui/link';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { cn } from '@/lib/utils';
+import { rowHeightClass } from '@/lib/page-row';
 
 /**
  * „Speicher“: what the workspace takes, and for admins what of it is what – one bar in its parts –,
@@ -54,7 +55,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
           }
         />
         {parts.length > 0 && (
-          <div aria-hidden className="flex h-8 items-center gap-0.5 px-2">
+          <div aria-hidden className={cn('flex items-center gap-0.5 px-2', rowHeightClass)}>
             {parts.map((part, index) => (
               <span
                 key={part.name}

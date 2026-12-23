@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { rowHeightClass, rowMinHeightClass } from '@/lib/page-row';
 
 /*
  * What the settings' side panels are made of (the user, 2026-12-22: „komplett neu“, all rules put
@@ -95,10 +96,16 @@ export function SettingGroup({
       className={cn('flex flex-col gap-1', search && 'not-has-data-setting-row:hidden')}
     >
       {(named || search !== '') && (
-        <h3 className="flex h-8 items-center px-2 text-base font-semibold">{title}</h3>
+        <h3 className={cn('flex items-center px-2 text-base font-semibold', rowHeightClass)}>
+          {title}
+        </h3>
       )}
       {note && search === '' && (
-        <p className="flex min-h-8 items-center px-2 text-sm text-muted-foreground">{note}</p>
+        <p
+          className={cn('flex items-center px-2 text-sm text-muted-foreground', rowMinHeightClass)}
+        >
+          {note}
+        </p>
       )}
       <SettingGroupContext value={title}>{children}</SettingGroupContext>
     </section>
@@ -139,14 +146,14 @@ export function SettingRow({
       orientation="horizontal"
       className={cn(
         'gap-x-4 gap-y-1 px-2',
-        hint ? 'min-h-17' : 'min-h-8',
+        hint ? 'min-h-17' : rowMinHeightClass,
         wrap && 'max-sm:flex-wrap',
       )}
     >
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col',
-          wrap && 'max-sm:min-h-8 max-sm:basis-full max-sm:justify-center',
+          wrap && 'max-sm:min-h-8 bar-over:min-h-9 max-sm:basis-full max-sm:justify-center',
         )}
       >
         {controlId ? (
@@ -247,7 +254,10 @@ export function SettingAction({
   );
 }
 /** Its border counts: the words flush with the rows' (8px). */
-export const SETTING_ACTION = 'w-full justify-between gap-4 px-[7px] font-normal';
+export const SETTING_ACTION = cn(
+  'w-full justify-between gap-4 px-[7px] font-normal',
+  rowHeightClass,
+);
 
 /**
  * Whose settings these are, at the panel's top: the picture three rows high – a press on it changes

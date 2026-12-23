@@ -531,7 +531,7 @@ export function AreasList({
         >
           <GridListHeader>
             <FoldMark of="parent" open={lineOpen(index)} />
-            <div className="flex h-8 items-center">
+            <div className={cn('flex items-center', rowHeightClass)}>
               <FieldSeparator className="w-full" />
             </div>
           </GridListHeader>

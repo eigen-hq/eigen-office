@@ -4,6 +4,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
 import { useOpenSettings } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
+import { rowHeightClass } from '@/lib/page-row';
 
 /**
  * What stands in each panel of settings – the general ones, one's account, the workspace's: its
@@ -68,7 +69,12 @@ export function SettingPanel({
         )}
       >
         {query.trim() !== '' && (
-          <p className="flex h-8 items-center px-2 text-sm text-muted-foreground group-has-[[data-setting-row]]/settings:hidden">
+          <p
+            className={cn(
+              'flex items-center px-2 text-sm text-muted-foreground group-has-[[data-setting-row]]/settings:hidden',
+              rowHeightClass,
+            )}
+          >
             Keine Treffer
           </p>
         )}

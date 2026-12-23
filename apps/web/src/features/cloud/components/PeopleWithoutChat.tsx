@@ -5,7 +5,7 @@ import { PersonFace, useChatOrNull } from '@/features/chat';
 import { FieldSeparator } from '@/components/ui/field';
 import { GridListHeader, GridListSection } from '@/components/ui/grid-list';
 import { useOpenChatDirect } from '@/lib/api';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
@@ -49,7 +49,7 @@ export function PeopleWithoutChat({
   if (people.length === 0) return null;
   return (
     <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
-      <GridListHeader className="flex h-8 items-center">
+      <GridListHeader className={cn('flex items-center', rowHeightClass)}>
         <motion.div {...line} className="w-full">
           <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
         </motion.div>

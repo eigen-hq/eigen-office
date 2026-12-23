@@ -39,7 +39,7 @@ import {
   useUpdateMailAutoRule,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass, rowMinHeightClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { dayValue } from '@/lib/date-values';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -276,7 +276,7 @@ function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
 }
 
 /** A row of the open rule: its mark, then what it holds – 32px, 4px to the next (the row grid). */
-const ROW = 'flex min-h-8 min-w-0 items-center gap-3';
+const ROW = cn('flex min-w-0 items-center gap-3', rowMinHeightClass);
 
 /** Typed where it stands, no field's frame – as the reply's subject (`MailThreadView`). */
 const BARE_FIELD =

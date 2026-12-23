@@ -61,7 +61,7 @@ import {
 } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
 import { useViewChoice } from '@/lib/view-choice';
-import { pageRowClass, rowMarkClass, rowDotsClass } from '@/lib/page-row';
+import { pageRowClass, rowMarkClass, rowDotsClass, rowHeightClass } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
@@ -1034,7 +1034,7 @@ function BoardColumn({
     <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
       {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
           the cards' marks. */}
-      <div className="flex h-8 items-center gap-2 pl-2">
+      <div className={cn('flex items-center gap-2 pl-2', rowHeightClass)}>
         {column === 'triage' ? (
           <TicketIcon className="size-3.5 shrink-0 text-accent-violet" />
         ) : (

@@ -2,6 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { useSettingHit } from '@/components/settings';
 import { FieldTitle } from '@/components/ui/field';
 import { PictureGroup, PictureGroupItem } from '@/components/ui/picture-group';
+import { rowHeightClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
 
 interface PictureOption<T extends string> {
   value: T;
@@ -32,7 +34,7 @@ export function PictureRow<T extends string>({
     return null;
   return (
     <div data-setting-row="" className="flex flex-col gap-1 px-2">
-      <FieldTitle id={id} className="h-8 font-normal">
+      <FieldTitle id={id} className={cn('font-normal', rowHeightClass)}>
         {label}
       </FieldTitle>
       <PictureGroup
