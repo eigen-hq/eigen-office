@@ -837,13 +837,15 @@ export function CloudPage({
           data-page-scroll=""
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
-          // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
+          // far right as the layout's padding goes (`CloudLayout`: 16px on a phone, else 8) – to the
+          // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
+          // keeps its ring's room.
           // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
           // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
           // bar's next (as „Agenten“ under „Aktuell“).
           // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
           // scrolls in it.
-          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
+          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6 bar-beside:-mr-2 bar-beside:pr-2 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
         >
           <div
             ref={contentRef}
