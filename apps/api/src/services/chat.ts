@@ -1362,14 +1362,26 @@ async function append(
       .returning();
     if (!inserted) throw new Error('Message insert returned nothing');
     if (author.userId) {
-      // What one writes oneself is read.
-      await tx
-        .insert(chatMembers)
-        .values({ channelId: row.id, userId: author.userId, readSeq: inserted.seq, createdAt: now })
-        .onConflictDoUpdate({
-          target: [chatMembers.channelId, chatMembers.userId],
-          set: { readSeq: inserted.seq },
-        });
+      // What one writes oneself is read. Being in a group or a direct chat is this row alone: one
+      // taken out of it is not put back by a call of theirs that ends later.
+      if (row.kind === 'group' || row.kind === 'direct')
+        await tx
+          .update(chatMembers)
+          .set({ readSeq: inserted.seq })
+          .where(and(eq(chatMembers.channelId, row.id), eq(chatMembers.userId, author.userId)));
+      else
+        await tx
+          .insert(chatMembers)
+          .values({
+            channelId: row.id,
+            userId: author.userId,
+            readSeq: inserted.seq,
+            createdAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [chatMembers.channelId, chatMembers.userId],
+            set: { readSeq: inserted.seq },
+          });
     }
     return inserted;
   });

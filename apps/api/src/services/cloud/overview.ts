@@ -200,6 +200,8 @@ export async function cloudOverview(
 ): Promise<CloudOverview> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   requireAdmin(ctx);
+  // Admins manage every area but those people made under their own (`cloudContext`).
+  const seen = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
   const { db } = deps;
   const now = deps.clock.now();
   const inWorkspace = eq(cloudNodes.workspaceId, workspaceId);
@@ -268,7 +270,7 @@ export async function cloudOverview(
     db
       .select({ areaId: cloudAreaMembers.areaId, userId: cloudAreaMembers.userId })
       .from(cloudAreaMembers)
-      .where(inArray(cloudAreaMembers.areaId, ['', ...ctx.areas.keys()])),
+      .where(inArray(cloudAreaMembers.areaId, ['', ...seen])),
     db
       .select()
       .from(cloudNodes)
@@ -276,7 +278,7 @@ export async function cloudOverview(
         and(
           inWorkspace,
           eq(cloudNodes.kind, 'file'),
-          isNotNull(cloudNodes.areaId),
+          inArray(cloudNodes.areaId, ['', ...seen]),
           isNull(cloudNodes.deletedAt),
         ),
       )
@@ -305,9 +307,10 @@ export async function cloudOverview(
     types.set(type, entry);
   }
   const areaSize = new Map(areaRows.map((row) => [row.areaId, row]));
-  const own = areaSize.get(null);
+  // One's own files, and the areas people made under their own: a size only.
+  const own = areaRows.filter((row) => !row.areaId || !seen.includes(row.areaId));
   const byArea: CloudOverview['byArea'] = [...ctx.areas.values()]
-    .filter((area) => !area.row.personal)
+    .filter((area) => !area.row.personal && seen.includes(area.row.id))
     .sort((a, b) => a.row.position - b.row.position)
     .map((area) => ({
       areaId: area.row.id,
@@ -320,8 +323,8 @@ export async function cloudOverview(
     areaId: null,
     name: 'Persönliche Dateien',
     color: null,
-    files: own?.files ?? 0,
-    bytes: num(own?.bytes),
+    files: own.reduce((sum, row) => sum + row.files, 0),
+    bytes: own.reduce((sum, row) => sum + num(row.bytes), 0),
   });
 
   const ownBytes = new Map(ownRows.map((row) => [row.ownerId, num(row.bytes)]));
@@ -341,7 +344,7 @@ export async function cloudOverview(
               cloudNodes.id,
               linkRows.map((row) => row.nodeId),
             ),
-            isNotNull(cloudNodes.areaId),
+            inArray(cloudNodes.areaId, ['', ...seen]),
             isNull(cloudNodes.deletedAt),
           ),
         )

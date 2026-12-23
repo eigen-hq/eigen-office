@@ -90,7 +90,7 @@ import { TodoActions, TodoTriage } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import type { CloudItems } from '../FileBrowser';
 import { heldUpBy } from './timeline';
-import { WebTextarea } from '@/lib/links';
+import { AiWords, WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -1775,7 +1775,12 @@ function TodoDetail({
           aria-label="Beschreibung"
           // Markdown (agents write it so) shown formatted; a click shows it as written to type in.
           shown={(text) => (
-            <RichText rich={markdownToRich(text)} className="flex flex-col gap-2 [&_li+li]:mt-1" />
+            <AiWords ai={Boolean(todo.agent)}>
+              <RichText
+                rich={markdownToRich(text)}
+                className="flex flex-col gap-2 [&_li+li]:mt-1"
+              />
+            </AiWords>
           )}
         />
         {(todo.attachments?.length || attach.items.length > 0 || attach.enabled) && (

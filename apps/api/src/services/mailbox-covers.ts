@@ -137,11 +137,20 @@ async function fromHeif(bytes: Uint8Array): Promise<Uint8Array> {
   }
   if (bytes.byteLength > MAX_PICTURE_BYTES)
     throw badRequest('Das Bild ist zu groß – höchstens 15 MB.');
-  const image = await decodeHeic({ buffer: bytes }).catch(() => {
+  const unreadable = () => {
     throw badRequest('Das Bild ließ sich nicht lesen.');
-  });
-  if (image.width * image.height > MAX_PICTURE_PIXELS)
-    throw badRequest('Das Bild hat zu viele Pixel – höchstens 40 Megapixel.');
+  };
+  const found = await decodeHeic.all({ buffer: bytes }).catch(unreadable);
+  let image: { width: number; height: number; data: Uint8ClampedArray };
+  try {
+    const first = found[0] ?? unreadable();
+    // Before it is decoded: a small file can claim any size.
+    if (first.width * first.height > MAX_PICTURE_PIXELS)
+      throw badRequest('Das Bild hat zu viele Pixel – höchstens 40 Megapixel.');
+    image = await first.decode().catch(unreadable);
+  } finally {
+    found.dispose();
+  }
   const canvas = createCanvas(image.width, image.height);
   const context = canvas.getContext('2d');
   const pixels = context.createImageData(image.width, image.height);

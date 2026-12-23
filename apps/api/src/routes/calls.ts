@@ -70,6 +70,8 @@ export function callRoutes(
   const commandWindow = fixedWindow({ limit: 1_200, windowMs: HOUR_MS, clock: deps.clock });
   // Each tab says it on every change, settled, and once a minute while in use.
   const reportWindow = fixedWindow({ limit: 1_200, windowMs: 10 * 60_000, clock: deps.clock });
+  // Each rings at the person again.
+  const inviteWindow = fixedWindow({ limit: 20, windowMs: 60_000, clock: deps.clock });
   const lives = createMiddleware<ViewerEnv>(async (c, next) => {
     assertWithinLimit(
       c,
@@ -135,6 +137,11 @@ export function callRoutes(
       // A member of the workspace rung into the call from inside it.
       .post('/calls/:callId/invite', viewer, async (c) => {
         const input = await readJson(c, callPersonInviteSchema);
+        assertWithinLimit(
+          c,
+          inviteWindow.hit(me(c).id),
+          'Zu viele Einladungen auf einmal. Bitte warte einen Moment.',
+        );
         return c.json(await calls.invite(deps, me(c), c.req.param('callId'), input));
       })
       // Joining a call one was rung into (a call with an agent has no conversation to join by).

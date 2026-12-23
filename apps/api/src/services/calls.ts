@@ -23,9 +23,10 @@ import {
   type ChatChannelKind,
   type Viewer,
 } from '@slider/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { ownerAuthor } from '../authors';
 import type { AppDeps } from '../deps';
+import type { Executor } from '../db/client';
 import { cloudAgents, cloudAreas, users, workspaceMembers, workspaces } from '../db/schema';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
@@ -234,7 +235,7 @@ interface Call {
    */
   guests: Map<string, AccountAuthor>;
   /** Works out `audience` anew (a conversation's call), `audienceAt` when it last did. */
-  audienceFrom: (() => Promise<Set<string>>) | null;
+  audienceFrom: ((guests: readonly string[]) => Promise<Set<string>>) | null;
   audienceAt: number;
   /** Events held back while `audience` is worked out anew – sent in order after. */
   sending: Promise<void> | null;
@@ -447,7 +448,11 @@ export class CallHub {
         title: place.title,
         people: place.people,
         audience: place.audience,
-        audienceFrom: () => audienceOf(deps.db, place.row),
+        audienceFrom: async (guests) =>
+          new Set([
+            ...(await audienceOf(deps.db, place.row)),
+            ...(await stillMembers(deps.db, place.row.workspaceId, guests)),
+          ]),
         audienceAt: this.now(),
         sending: null,
         guests: new Map(),
@@ -2072,13 +2077,15 @@ export class CallHub {
     if (!call.audienceFrom) return;
     const before = call.audience;
     call.audienceAt = this.now();
+    const guests = [...call.guests.keys()];
     let audience: Set<string>;
     try {
-      audience = await call.audienceFrom();
+      audience = await call.audienceFrom(guests);
     } catch {
       // Not to be asked just now: the known audience a little longer.
       return;
     }
+    for (const id of guests) if (!audience.has(id)) call.guests.delete(id);
     audience = withGuests(call, audience);
     call.audience = audience;
     const gone: CallEvent = {
@@ -2112,6 +2119,21 @@ function later(run: () => void, ms: number): ReturnType<typeof setTimeout> {
 
 /** A direct conversation or a group rings at its people – and ends when nobody answers. */
 const rings = (kind: ChatChannelKind) => kind === 'direct' || kind === 'group';
+
+/** Those of a call's guests who are in the workspace still. */
+async function stillMembers(db: Executor, workspaceId: string, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: workspaceMembers.userId })
+    .from(workspaceMembers)
+    .where(
+      and(
+        eq(workspaceMembers.workspaceId, workspaceId),
+        inArray(workspaceMembers.userId, [...ids]),
+      ),
+    );
+  return rows.map((row) => row.id);
+}
 
 /** Who hears of the call: who sees its conversation, and its guests. */
 function withGuests(call: Call, audience: Set<string>): Set<string> {

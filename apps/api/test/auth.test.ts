@@ -21,6 +21,7 @@ import {
   mailAccounts,
   microsoftConnections,
   nextcloudConnections,
+  pushSubscriptions,
   sessions,
   userIdentities,
   users,
@@ -42,6 +43,7 @@ import type { MailServers } from '../src/mail/servers';
 import { runConnectionTool } from '../src/services/cloud-connections';
 import { companyWorkspaceOf, devOwnerCompany } from '../src/services/managed-accounts';
 import { purgeStaleRows } from '../src/services/retention';
+import { getRole, membership } from '../src/services/workspaces/roles';
 import type { FetchLike } from '../src/sources/safe-fetch';
 import {
   createReadyDeck,
@@ -1104,7 +1106,24 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
           Operations: [{ op: 'Replace', path: 'active', value: active }],
         },
       });
+    const [home] = await ctx.deps.db
+      .select()
+      .from(workspaceMembers)
+      .where(eq(workspaceMembers.userId, anna.id));
+    await ctx.deps.db.insert(pushSubscriptions).values({
+      id: 'push-anna',
+      userId: anna.id,
+      endpoint: 'https://push.example/anna',
+      p256dh: 'key',
+      auth: 'secret',
+      createdAt: ctx.deps.clock.now(),
+    });
     expect(((await (await patchActive(false)).json()) as { active: boolean }).active).toBe(false);
+    // What runs in their name without a session – agents, links, planned messages – may nothing any
+    // more, their browsers hear nothing; an admin still finds them among the members.
+    expect(await membership(ctx.deps.db, home!.workspaceId, anna.id)).toBeNull();
+    expect(await getRole(ctx.deps.db, home!.workspaceId, anna.id)).toBe('member');
+    expect(await ctx.deps.db.select().from(pushSubscriptions)).toEqual([]);
     expect((await me(cookie)).status).toBe(401);
     expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
       /error=account_blocked/,

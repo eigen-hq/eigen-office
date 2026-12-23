@@ -24,6 +24,7 @@ import { accentColor } from '@/lib/accent';
 import { isPending } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { isModEnter } from '@/lib/keyboard';
+import { AiWords } from '@/lib/links';
 import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
@@ -850,7 +851,9 @@ export function MessageList({
                         jumbo ? 'text-4xl' : 'text-sm',
                       )}
                     >
-                      <MessageText text={message.text} people={people} me={me} agents={agents} />
+                      <AiWords ai={Boolean(message.agent || message.ai)}>
+                        <MessageText text={message.text} people={people} me={me} agents={agents} />
+                      </AiWords>
                       {message.editedAt && (
                         <span
                           className="ml-1 text-xs text-muted-foreground"

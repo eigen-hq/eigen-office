@@ -2666,7 +2666,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
     on screen (`useSeen`), under the workspace of `LinkScope` (app root – `lib/` can't read
     features). Not for mail – received (a fetch could open one-time/unsubscribe links) or written
     (the user's call 2026-11-27) – nor in an event of a mail calendar (`calendar.mailAccountId`: its
-    notes are an organizer's invitation – RSVP, one-time links; `EventPanel` `previews`). Sender showed a card under every
+    notes are an organizer's invitation – RSVP, one-time links; `EventPanel` `previews`). Not for what
+    an AI wrote either (`AiWords`: answers, agents' messages, an agent's to-do): the preview would ask an
+    address it was talked into writing, with what it knows in it, before anyone clicks. Sender showed a card under every
     message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
   `WEB_CHIP_TRANSFORMER`/`WEB_CARD_TRANSFORMER`. `WEB_URL` lives in `nodes.tsx` (transformers import

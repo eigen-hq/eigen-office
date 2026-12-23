@@ -3,6 +3,7 @@ import { advisoryXactLock, type Executor, type Transaction } from '../db/client'
 import {
   calendarFeeds,
   instanceSettings,
+  pushSubscriptions,
   sessions,
   users,
   workspaceMembers,
@@ -289,8 +290,7 @@ async function updateNameAndEmail(
       .from(users)
       .where(and(eq(users.email, profile.email), ne(users.id, user.id)));
     // Another account has the address (from before the provider ran the accounts): keep ours.
-    if (taken)
-      deps.log.warn(`Managed accounts: ${profile.email} is taken, ${user.id} keeps its address`);
+    if (taken) deps.log.warn(`Managed accounts: the address is taken, ${user.id} keeps its own`);
     else patch.email = profile.email;
   }
   if (Object.keys(patch).length === 0) return;
@@ -303,7 +303,8 @@ async function updateNameAndEmail(
 
 /**
  * The provider retired the person (`active: false`, or removed): signs in nowhere, and every
- * way in ends now – sessions (the desktop app's too), calendar links, AI apps. Data and
+ * way in ends now – sessions (the desktop app's too), calendar links, AI apps –, what tells their
+ * browsers, and what runs in their name (`membership`, `syncAllMail`). Data and
  * memberships stay, so the company keeps what they made; `active: true` lets them in again.
  * Instance admin goes with it.
  */
@@ -321,6 +322,7 @@ export async function setRetired(deps: AppDeps, userId: string, retired: boolean
     if (!retired) return;
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(calendarFeeds).where(eq(calendarFeeds.userId, userId));
+    await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
   });
   deps.log.info(`Managed accounts: ${userId} ${retired ? 'retired' : 'active again'}`);
 }

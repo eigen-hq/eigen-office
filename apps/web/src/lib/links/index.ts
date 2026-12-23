@@ -1,3 +1,4 @@
+export { AiWords } from './AiWords';
 export { LinkCard } from './LinkCard';
 export { TEXT_LINK_CLASS } from './classes';
 export { LinkChip } from './LinkChip';

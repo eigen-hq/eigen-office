@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
 import {
   COVER_BANNER_PRESETS,
@@ -44,6 +44,7 @@ import {
   cloudAgentAsks,
   cloudAgents,
   cloudConnections,
+  cloudAreas,
   cloudNodes,
   cloudShares,
   cloudVersions,
@@ -4695,6 +4696,34 @@ describe('Cloud – the workspace’s files', () => {
       expect(overview.largest.map((node) => node.name)).toEqual(['A.txt']);
       expect(JSON.stringify(overview)).not.toContain('Mein.mp4');
       expect(overview.days.at(-1)).toMatchObject({ uploads: 3, bytes: 90 });
+      // An area someone made under their own is theirs alone: its size only, not even its name.
+      const [annas] = await ctx.deps.db
+        .select()
+        .from(cloudAreas)
+        .where(and(eq(cloudAreas.ownerId, anna.user.id), eq(cloudAreas.personal, true)));
+      const [secret] = await ctx.deps.db
+        .insert(cloudAreas)
+        .values({
+          id: crypto.randomUUID(),
+          workspaceId: ctx.workspaceId,
+          name: 'Geheimplan',
+          color: 'red',
+          visibility: 'parent',
+          parentId: annas!.id,
+          position: 99,
+          createdBy: anna.user.id,
+          createdAt: ctx.deps.clock.now(),
+        })
+        .returning();
+      await ctx.deps.db
+        .update(cloudNodes)
+        .set({ areaId: secret!.id, ownerId: null })
+        .where(eq(cloudNodes.name, 'Mein.mp4'));
+      const hidden = cloudOverviewSchema.parse(
+        await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/overview`)).json(),
+      );
+      expect(hidden.byArea.at(-1)).toMatchObject({ areaId: null, files: 1, bytes: 30 });
+      expect(JSON.stringify(hidden)).not.toMatch(/Geheimplan|Mein\.mp4/);
     } finally {
       await rm(dataDir, { recursive: true, force: true });
     }

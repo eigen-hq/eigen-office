@@ -1377,7 +1377,8 @@ export async function syncAllMail(deps: AppDeps): Promise<void> {
     })
     .from(mailAccounts)
     .innerJoin(users, eq(users.id, mailAccounts.userId))
-    .where(eq(mailAccounts.calendarOnly, false));
+    // Of someone retired: read no more, so no rule passes anything on.
+    .where(and(eq(mailAccounts.calendarOnly, false), isNull(users.blockedAt)));
   const now = deps.clock.now().getTime();
   for (const row of rows) {
     // Waiting for its person to sign in anew: never tried by itself.
@@ -1490,7 +1491,7 @@ export function bareSubject(subject: string): string {
 }
 
 /** The workspace's people with these addresses (lower case) – address → their id. */
-async function colleaguesByAddress(
+export async function colleaguesByAddress(
   deps: AppDeps,
   workspaceId: string,
   addresses: Iterable<string>,
@@ -2449,7 +2450,15 @@ export async function listMailThreads(
   if (threads.length === 0) return [];
   const ids = threads.map((row) => row.thread.id);
   const latest = await deps.db
-    .selectDistinctOn([mailMessages.threadId])
+    .selectDistinctOn([mailMessages.threadId], {
+      threadId: mailMessages.threadId,
+      outgoing: mailMessages.outgoing,
+      from: mailMessages.from,
+      to: mailMessages.to,
+      text: mailMessages.text,
+      // Only whether there is one: a mail's HTML is large, and deciphering it holds up everyone.
+      html: sql<boolean>`${mailMessages.html} is not null`,
+    })
     .from(mailMessages)
     .where(inArray(mailMessages.threadId, ids))
     .orderBy(mailMessages.threadId, desc(mailMessages.sentAt));
@@ -2597,7 +2606,7 @@ async function mailRowsOf(
       to: mailMessages.to,
       subject: mailMessages.subject,
       text: mailMessages.text,
-      html: mailMessages.html,
+      html: sql<boolean>`${mailMessages.html} is not null`,
       attachments: mailMessages.attachments,
       label: mailMessages.label,
       sentAt: mailMessages.sentAt,
@@ -2606,9 +2615,12 @@ async function mailRowsOf(
     })
     .from(mailMessages)
     .where(
-      inArray(
-        mailMessages.threadId,
-        summaries.map((one) => one.id),
+      and(
+        inArray(
+          mailMessages.threadId,
+          summaries.map((one) => one.id),
+        ),
+        only ? inArray(mailMessages.id, [...only]) : undefined,
       ),
     );
   const { folder } = filter;
@@ -3437,6 +3449,15 @@ function peopleFor(addresses: string[], known: MailPerson[]): MailPerson[] {
   });
 }
 
+/** The mail an answer goes to: the one named, else the latest that came in. */
+export const answeredIn = (rows: readonly MailMessageRow[], id?: string | null) =>
+  rows.find((row) => row.id === id && !row.sendState) ??
+  rows.findLast((row) => !row.outgoing && !row.sendState) ??
+  rows.at(-1);
+
+/** Whom an answer to it reaches, nobody else named. */
+export const answersTo = (row: MailMessageRow) => (row.outgoing ? row.to : [row.from]);
+
 /** Answers a mail conversation – its last mail's sender, or everyone on it, or whom one set. */
 export async function replyMail(
   deps: AppDeps,
@@ -3463,10 +3484,7 @@ export async function replyMail(
   const { thread, account } = await ownThread(deps, userId, threadId);
   const signature = await signatureFor(deps, userId, account, input.signatureId);
   const rows = await threadMessages(deps, thread.id);
-  const answered = input.answers
-    ? rows.find((row) => row.id === input.answers && !row.sendState)
-    : undefined;
-  const last = answered ?? rows.findLast((row) => !row.outgoing && !row.sendState) ?? rows.at(-1);
+  const last = answeredIn(rows, input.answers);
   if (!last) throw badRequest('Diese Unterhaltung hat keine Mail.');
   const self = account.address.toLowerCase();
   const known = rows.flatMap((row) => [row.from, ...row.to, ...row.cc]);
@@ -3478,7 +3496,7 @@ export async function replyMail(
       (one) => !to.some((t) => t.address === one.address),
     );
   } else {
-    to = last.outgoing ? last.to : [last.from];
+    to = answersTo(last);
     const seen = new Set([self, ...to.map((one) => one.address)]);
     cc = input.all
       ? [...last.to, ...last.cc].filter(

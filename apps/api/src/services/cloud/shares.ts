@@ -20,7 +20,7 @@ import {
   type CloudVersionRow,
 } from '../../db/schema';
 import { ApiError, badRequest, forbidden } from '../../http/errors';
-import { ownerAuthor } from '../../authors';
+import { maskEmail, ownerAuthor } from '../../authors';
 import { listMembers } from '../workspaces/members';
 import { toAreaDtos } from './areas';
 import {
@@ -67,7 +67,7 @@ export async function toShareDtos(
       id: row.id,
       nodeId: row.nodeId,
       kind: row.kind,
-      user: user ? { ...ownerAuthor(user), email: user.email } : null,
+      user: user ? { ...ownerAuthor(user), email: maskEmail(user.email) } : null,
       role: row.role,
       url: row.kind === 'link' && row.token ? shareUrl(deps, row.token) : null,
       expiresAt: row.expiresAt?.toISOString() ?? null,

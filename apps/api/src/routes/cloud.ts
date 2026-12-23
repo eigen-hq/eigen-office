@@ -417,11 +417,16 @@ export function cloudRoutes(deps: AppDeps) {
         const input = await readJson(c, cloudMoveInputSchema);
         return c.json<CloudBatchResult>(await moveNodes(deps, user(c), input));
       })
-      .post('/cloud/nodes/copy', viewer, async (c) =>
-        c.json<CloudBatchResult>(
-          await copyNodes(deps, user(c), await readJson(c, cloudMoveInputSchema)),
-        ),
-      )
+      .post('/cloud/nodes/copy', viewer, async (c) => {
+        const userId = user(c);
+        assertWithinLimit(
+          c,
+          aiLimits(deps).fileCopies.hit(userId),
+          'Zu viele Kopien auf einmal. Bitte warte einen Moment.',
+        );
+        const input = await readJson(c, cloudMoveInputSchema);
+        return c.json<CloudBatchResult>(await copyNodes(deps, userId, input));
+      })
       .post('/cloud/nodes/trash', viewer, async (c) => {
         const { ids } = await readJson(c, cloudIdsInputSchema);
         return c.json<CloudBatchResult>(await trashNodes(deps, user(c), ids));

@@ -23,6 +23,10 @@ function createWindows(deps: AppDeps) {
     fileSearches: perMinute(120),
     // Post's search opens every subject and address of the person's mail: as often as Cloud's.
     mailSearches: perMinute(120),
+    // The chats' search decrypts the latest thousands of messages: as often as Cloud's.
+    chatSearches: perMinute(120),
+    // A copy takes whole folders along.
+    fileCopies: perMinute(30),
     // A PDF or slide picture is drawn by the server Chrome, which only draws a few at once.
     pdfs: perMinute(5),
     // Everything a KI-App asks over MCP, whatever the tool.

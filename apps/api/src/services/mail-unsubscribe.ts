@@ -1,11 +1,18 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { PRODUCT_NAME, type MailUnsubscribed } from '@slider/shared';
-import { mailMessages, type MailUnsubscribeRow } from '../db/schema';
+import { mailMessages, type MailAccountRow, type MailUnsubscribeRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { topField } from '../mail/dkim';
-import { unsubscribeOf } from '../mail/unsubscribe';
+import { leaveByMail, unsubscribeOf } from '../mail/unsubscribe';
 import { dnsLookup, safeFetch } from '../sources/safe-fetch';
-import { loginFor, mailServersOf, ownThread, readMailThread, sendNewMail } from './mail';
+import {
+  colleaguesByAddress,
+  loginFor,
+  mailServersOf,
+  ownThread,
+  readMailThread,
+  sendNewMail,
+} from './mail';
 import { unsubscribeLink } from './mail-context';
 
 /*
@@ -79,6 +86,13 @@ async function oneClick(deps: AppDeps, url: string): Promise<boolean> {
   }
 }
 
+/** A colleague's address, or one at the mailbox's own domain. */
+async function ofTheFirm(deps: AppDeps, account: MailAccountRow, address: string) {
+  const domain = (of: string) => of.slice(of.lastIndexOf('@') + 1).toLowerCase();
+  if (domain(address) === domain(account.address)) return true;
+  return (await colleaguesByAddress(deps, account.workspaceId, [address])).size > 0;
+}
+
 /**
  * Leaves the list one mail conversation came from. `done`: one click or the mail went – read;
  * `link`: only a page does it (`url` to open) – still unread; `none`: nothing found – read.
@@ -120,16 +134,17 @@ export async function unsubscribeMailThread(
     await readMailThread(deps, userId, threadId);
     return { threadId, result: 'done', url: null };
   }
-  if (header?.mailto) {
-    const address = new URL(header.mailto);
-    const to = decodeURIComponent(address.pathname);
+  const leave = header?.mailto ? leaveByMail(header.mailto) : null;
+  // Never to someone of the firm: no list is left there, and they would take it for the person's.
+  if (leave && !(await ofTheFirm(deps, account, leave.to))) {
     await sendNewMail(deps, userId, workspaceId, {
       accountId: account.id,
-      to: [to],
+      to: [leave.to],
       cc: [],
       bcc: [],
-      subject: address.searchParams.get('subject') || 'unsubscribe',
-      text: address.searchParams.get('body') || 'unsubscribe',
+      subject: leave.subject,
+      text: leave.text,
+      signatureId: null,
       delay: 0,
     });
     await readMailThread(deps, userId, threadId);

@@ -21,6 +21,7 @@ import {
 import {
   callRecords,
   cloudAgents,
+  chatMembers,
   chatMessages,
   workspaceMembers,
   workspaces,
@@ -1552,6 +1553,38 @@ describe('Calls – in a conversation, heard on every page', () => {
       { peerId: 'vera-tab-0001' },
       vera.cookie,
     );
+
+    // Whoever leaves the group while the call they started goes on is not back in it by its entry.
+    const rest = (await (
+      await send(
+        'POST',
+        `/workspaces/${ctx.workspaceId}/chat/groups`,
+        { name: 'Rest', userIds: [tom.user.id] },
+        vera.cookie,
+      )
+    ).json()) as ChatChannel;
+    const restCall = (await (
+      await send('POST', `/chat/channels/${rest.id}/call`, { peerId: 'vera-tab-0001' }, vera.cookie)
+    ).json()) as CallJoined;
+    await send('POST', `/chat/channels/${rest.id}/call`, { peerId: 'tom-tab-0001' }, tom.cookie);
+    await send('DELETE', `/chat/channels/${rest.id}/members/me`, undefined, vera.cookie);
+    await send('POST', `/calls/${restCall.call.id}/leave`, { peerId: 'tom-tab-0001' }, tom.cookie);
+    await vi.waitFor(async () =>
+      expect(
+        await ctx.deps.db
+          .select({ by: chatMessages.userId })
+          .from(chatMessages)
+          .where(eq(chatMessages.callId, restCall.call.id)),
+      ).toEqual([{ by: vera.user.id }]),
+    );
+    expect(
+      (
+        await ctx.deps.db
+          .select({ userId: chatMembers.userId })
+          .from(chatMembers)
+          .where(eq(chatMembers.channelId, rest.id))
+      ).map((row) => row.userId),
+    ).toEqual([tom.user.id]);
 
     // Through LiveKit (the server forwards sound and pictures): each tab gets a ticket into its
     // call's room only, as itself; leaving sends the tab out of the room, the end closes it; its

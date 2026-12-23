@@ -1,6 +1,7 @@
 import { markdownToRich } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { LogoMark } from '@/components/logo';
+import { AiWords } from '@/lib/links';
 import { RichText } from './rich-text';
 
 /*
@@ -37,11 +38,13 @@ export function AnswerBody({
   return (
     <>
       {rich && (
-        <RichText
-          rich={rich}
-          className="flex flex-col gap-2 text-sm break-words text-foreground [&_li+li]:mt-1"
-          {...(renderText ? { renderText } : {})}
-        />
+        <AiWords>
+          <RichText
+            rich={rich}
+            className="flex flex-col gap-2 text-sm break-words text-foreground [&_li+li]:mt-1"
+            {...(renderText ? { renderText } : {})}
+          />
+        </AiWords>
       )}
       {writing && (
         <div className="flex items-center gap-2">

@@ -159,16 +159,16 @@ export function chatRoutes(deps: AppDeps) {
         return c.body(icon as Uint8Array<ArrayBuffer>);
       })
       /** The side bar's search: messages with these words in every conversation the caller sees. */
-      .get('/workspaces/:id/chat/search', viewer, async (c) =>
-        c.json(
-          await searchMessages(
-            deps,
-            me(c).id,
-            c.req.param('id'),
-            (c.req.query('q') ?? '').slice(0, 200),
-          ),
-        ),
-      )
+      .get('/workspaces/:id/chat/search', viewer, async (c) => {
+        const userId = me(c).id;
+        assertWithinLimit(
+          c,
+          aiLimits(deps).chatSearches.hit(userId),
+          'Zu viele Suchen auf einmal. Bitte warte einen Moment.',
+        );
+        const words = (c.req.query('q') ?? '').slice(0, 200);
+        return c.json(await searchMessages(deps, userId, c.req.param('id'), words));
+      })
       /** The chats' start: what is unread where the caller reads, and the AI's summary of it. */
       .get('/workspaces/:id/chat/unread', viewer, async (c) =>
         c.json(await chatUnread(deps, me(c).id, c.req.param('id'))),
@@ -190,7 +190,8 @@ export function chatRoutes(deps: AppDeps) {
       })
       .get('/chat/channels/:channelId/messages', viewer, async (c) => {
         const raw = c.req.query('before');
-        const before = raw && /^\d+$/.test(raw) ? Number(raw) : undefined;
+        // At most what the column holds.
+        const before = raw && /^\d+$/.test(raw) ? Math.min(Number(raw), 2 ** 31 - 1) : undefined;
         return c.json(await listMessages(deps, me(c).id, c.req.param('channelId'), before));
       })
       .post('/chat/channels/:channelId/messages', viewer, async (c) => {

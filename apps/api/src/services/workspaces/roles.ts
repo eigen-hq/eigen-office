@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { DeckPermissions, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
-import { workspaceMembers, workspaces } from '../../db/schema';
+import { users, workspaceMembers, workspaces } from '../../db/schema';
 import { ApiError, forbidden, notFound } from '../../http/errors';
 import { PRODUCT_NAME } from '@slider/shared';
 
@@ -66,13 +66,16 @@ export function deckPermissions(
   };
 }
 
-/** The member's role, also in a blocked workspace; `null` for non-members. */
+/**
+ * The member's role, also in a blocked workspace and of someone retired – whom an admin still
+ * manages; `null` for non-members.
+ */
 export async function getRole(
   db: Executor,
   workspaceId: string,
   userId: string,
 ): Promise<WorkspaceRole | null> {
-  return (await membership(db, workspaceId, userId))?.role ?? null;
+  return (await memberRow(db, workspaceId, userId))?.role ?? null;
 }
 
 /**
@@ -95,16 +98,29 @@ export async function requireRole(
   return member.role;
 }
 
-/** The role, and whether the workspace is blocked; `null` for non-members. */
+/**
+ * The role, and whether the workspace is blocked; `null` for non-members – and for someone retired
+ * (`setRetired`): what runs in their name without a session (links, agents, planned messages) stops.
+ */
 export async function membership(
   db: Executor,
   workspaceId: string,
   userId: string,
 ): Promise<{ role: WorkspaceRole; blocked: boolean } | null> {
+  const row = await memberRow(db, workspaceId, userId);
+  return row && !row.retiredAt ? { role: row.role, blocked: row.blockedAt !== null } : null;
+}
+
+async function memberRow(db: Executor, workspaceId: string, userId: string) {
   const [row] = await db
-    .select({ role: workspaceMembers.role, blockedAt: workspaces.blockedAt })
+    .select({
+      role: workspaceMembers.role,
+      blockedAt: workspaces.blockedAt,
+      retiredAt: users.blockedAt,
+    })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+    .innerJoin(users, eq(users.id, workspaceMembers.userId))
     .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
-  return row ? { role: row.role, blocked: row.blockedAt !== null } : null;
+  return row ?? null;
 }

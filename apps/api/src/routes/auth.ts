@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
   type AuthProviders,
@@ -134,7 +135,7 @@ export function authRoutes(deps: AppDeps) {
 
       // The provider ended a session (OIDC Back-Channel Logout 1.0): a signed logout token,
       // posted by the provider's server – no cookie, no origin. Ours of it end at once.
-      .post('/auth/oidc/backchannel-logout', async (c) => {
+      .post('/auth/oidc/backchannel-logout', bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
         c.header('Cache-Control', 'no-store');
         if (!config.auth.managed || !deps.oidc) throw notFound();
         const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);

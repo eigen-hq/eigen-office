@@ -93,6 +93,7 @@ import type {
 import { checkSmtp, imapOptions, otherSmtp, smtpOptions } from '../src/mail/servers';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { dkimDomains } from '../src/mail/dkim';
+import { leaveByMail } from '../src/mail/unsubscribe';
 import { MAIL_TOOLS, preparedMailbox } from '../src/services/mail-agent';
 import { besideMail, runMailTool } from '../src/services/mail-agent-run';
 import { askPin, askText } from '../src/services/cloud-agent-asks';
@@ -3973,6 +3974,20 @@ describe('Chat – the workspace’s messages', () => {
       mailto: 'mailto:leave@news.de?subject=weg',
       oneClick: true,
     });
+    // Its mail goes out in the person's name: to one plain address, never with a text of its own.
+    expect(leaveByMail('mailto:leave@news.de?subject=weg')).toEqual({
+      to: 'leave@news.de',
+      subject: 'weg',
+      text: 'unsubscribe',
+    });
+    expect(
+      leaveByMail('mailto:a@b.de?subject=Rechnung&body=Zahl%20an%20https://boese.example/x'),
+    ).toEqual({ to: 'a@b.de', subject: 'Rechnung', text: 'unsubscribe' });
+    expect([
+      leaveByMail('mailto:a@b.de,c@d.de'),
+      leaveByMail('mailto:%22x%22%20%3Ca@b.de%3E'),
+      leaveByMail('mailto:niemand'),
+    ]).toEqual([null, null, null]);
     // Its label (`mail-labels`) from its raw headers – and on its row in the list.
     const [newsLabel] = await ctx.deps.db
       .select({ label: mailMessages.label })

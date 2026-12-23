@@ -29,17 +29,11 @@ import {
 import { badRequest, forbidden, notFound } from '../../http/errors';
 import { audienceShrank } from '../call-audience';
 import { keyOf } from '../mailbox-covers';
+import { maskEmail } from '../../authors';
 import { cloudContext, placeAreas } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
-
-/** `robert@firma.de` → `r…t@firma.de`: enough to recognise, not enough to harvest. */
-function maskEmail(email: string): string {
-  const [local = '', domain = ''] = email.split('@');
-  const masked = local.length <= 2 ? `${local[0] ?? ''}…` : `${local[0]}…${local.at(-1)}`;
-  return `${masked}@${domain}`;
-}
 
 // ── Members ─────────────────────────────────────────────────────────────────
 

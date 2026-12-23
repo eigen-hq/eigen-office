@@ -15,6 +15,7 @@ import type { Viewer } from '@slider/shared';
 import { getEvent, listCalendars } from './calendars';
 import { cloudContext, loadNode, nodeDetail } from './cloud';
 import { ancestorsOf } from './cloud/context';
+import { answeredIn, answersTo, threadMessages } from './mail';
 import { theirThread } from './mail-agent-run';
 import { memberNamed } from './mcp';
 import { listMilestones, todoByRef } from './todos';
@@ -208,7 +209,10 @@ export async function askText(
       const { draft } = one('draft').parse(input) as { draft: string };
       if (draft.toLowerCase() !== 'new') {
         const found = await theirThread(deps, userId, workspaceId, draft);
-        return `Die Antwort auf „${found.thread.subject}“ senden?`;
+        // Whoever wrote last gets it: someone new in the conversation is seen here.
+        const last = answeredIn(await threadMessages(deps, found.thread.id));
+        const to = last ? answersTo(last).map((one) => one.address) : [];
+        return `Die Antwort auf „${found.thread.subject}“ an ${to.join(', ') || 'niemanden'} senden?`;
       }
       const [kept] = await deps.db
         .select({ target: chatDrafts.target })

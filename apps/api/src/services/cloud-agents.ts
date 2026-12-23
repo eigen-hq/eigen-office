@@ -4273,7 +4273,8 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
     if (row.paused) continue;
     try {
       const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
-      if (!owner) continue;
+      // Retired: left out until they are back.
+      if (!owner || owner.blockedAt) continue;
       await ownerWorks(deps, row);
       await work(
         deps,
@@ -4328,7 +4329,7 @@ async function workOnWatched(
   const due = dueOf(await seenWhereWatched(deps, row, now), now, atOnce);
   if (due.length === 0) return false;
   const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
-  if (!owner) return false;
+  if (!owner || owner.blockedAt) return false;
   await ownerWorks(deps, row);
   // Marked as worked on before the work starts: it may set watches itself while it runs.
   await deps.db
