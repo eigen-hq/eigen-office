@@ -7,18 +7,10 @@ import { HeadButton } from '@/components/head-button';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { MovingGridListItem } from '@/components/motion';
 import { GridList, itemControlProps } from '@/components/ui/grid-list';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@/components/ui/item';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { formatRelativeTime, pluralize } from '@/lib/format';
-import { pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ChatsCircleIcon, PlusIcon } from '@phosphor-icons/react';
@@ -34,8 +26,9 @@ import { useTeam } from './hooks/useTeam';
 import { COMMUNITY_QUERY } from './lib/areas';
 
 /**
- * A chat, as an area's row in „Bereiche“: its sign and name, under them its topic or its people;
- * when it was last written and its menu at the end – the side bar's menu.
+ * A chat, one line as the people without one under it (the user, 2026-12-23): its sign and name,
+ * muted after it its topic or its people; when it was last written and its menu at the end – the
+ * side bar's menu.
  */
 function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
   const menu = useRowMenu();
@@ -51,29 +44,22 @@ function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
       id={chat.id}
       textValue={name}
       {...menu.props}
-      className={cn('group/chat cursor-pointer data-focus-visible:ring-0', ROW_MENU_CLASS)}
+      className={cn(pageRowClass, 'flex cursor-pointer gap-3', ROW_MENU_CLASS)}
     >
-      <Item
-        size="sm"
-        className="flex-nowrap group-data-focus-visible/chat:bg-muted group-data-hovered/chat:bg-muted"
-      >
-        <ItemMedia>
-          <ChatSign chat={chat} className="size-4 shrink-0" />
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="max-w-full min-w-0">
-            <span className="truncate">{name}</span>
-          </ItemTitle>
-          {about && <ItemDescription className="line-clamp-none truncate">{about}</ItemDescription>}
-        </ItemContent>
-        <ItemActions {...itemControlProps}>
-          <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
-          <span className="text-xs whitespace-nowrap text-muted-foreground">
-            {formatRelativeTime(chat.updatedAt)}
-          </span>
-          <ActionMenu label={label} actions={actions} />
-        </ItemActions>
-      </Item>
+      <span className={rowMarkClass}>
+        <ChatSign chat={chat} className="size-4 shrink-0" />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm">
+        {name}
+        {about && <span className="ml-3 text-muted-foreground">{about}</span>}
+      </span>
+      <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
+      <span className="text-xs whitespace-nowrap text-muted-foreground">
+        {formatRelativeTime(chat.updatedAt)}
+      </span>
+      <span {...itemControlProps}>
+        <ActionMenu label={label} actions={actions} triggerSize="icon-sm" />
+      </span>
       {menu.at && (
         <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
       )}
