@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 /**
  * What stands in each panel of settings – the general ones, one's account, the workspace's: its
  * groups (`SettingGroup`) under each other, searched in the panel's head. Tabs only where a list
- * without an end is among them (members, emoji): then each is a view of its own (`SettingView`).
+ * without an end is among them (members): then each is a view of its own (`SettingView`) – one
+ * alone needs no tab.
  */
 export function SettingPanel({
   label,
@@ -38,12 +39,13 @@ export function SettingPanel({
     box.current?.querySelector(`#${CSS.escape(asked.section)}`)?.scrollIntoView({ block: 'start' });
   }, [asked]);
   const view = views.find((each) => each.id === picked) ?? views[0];
+  const tabs = views.length > 1;
 
   return (
     <SettingScope query={query} view={view?.id ?? null}>
       <ViewSearch label={label} value={query} onChange={setQuery} first className="max-sm:px-2" />
       {/* Searched, all views show at once: no tab is the picked one. */}
-      {view && query.trim() === '' && (
+      {view && tabs && query.trim() === '' && (
         <div className="flex px-2">
           <SegmentedControl
             label="Abschnitte"
@@ -62,7 +64,7 @@ export function SettingPanel({
         className={cn(
           'group/settings relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-8',
           // One row free under the title, as over each group.
-          !view && query.trim() === '' && 'sm:pt-9',
+          !tabs && query.trim() === '' && 'sm:pt-9',
         )}
       >
         {query.trim() !== '' && (

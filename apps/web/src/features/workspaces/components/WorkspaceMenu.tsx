@@ -44,8 +44,7 @@ export function WorkspaceButton({
   onPress: () => void;
 }) {
   const current = useActiveWorkspace();
-  // None on the desktop app's own pages: this computer's, no installation. Its panel opens there
-  // from where one adds an emoji.
+  // None on the desktop app's own pages: this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
   if (!current || desktop) return null;
   return (

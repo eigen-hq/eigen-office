@@ -10,7 +10,7 @@ import { CopyIcon, SmileyIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
-/** „Emojis“: the workspace's own, as in its settings – a click copies the name one types. */
+/** „Emojis“: the workspace's own – a click copies the name one types. */
 export function LibraryEmoji({
   query,
   adding,

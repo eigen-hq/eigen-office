@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
  * What the settings' side panels are made of (the user, 2026-12-22: „komplett neu“, all rules put
  * aside but the row grid): open groups under a strong name at the left, no cards, no lines, no icons
  * at the names, nothing to fold; at the right one edge, the controls without a box of their own.
- * What is no setting has its own shape – who one is (`SettingHero`), people, emoji, the storage.
+ * What is no setting has its own shape – who one is (`SettingHero`), people, the storage.
  */
 
 /** What the settings are searched for, folded (`searchFold`); empty: all of them show. */

@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
 export interface OwnEmoji {
   /** Its picture by its name (without the colons), in the list's order. */
   urls: ReadonlyMap<string, string>;
-  /** Whether one may add another (the workspace's settings › „Emoji“). */
+  /** Whether one may add another („Bibliothek“ › „Emojis“). */
   canAdd: boolean;
 }
 

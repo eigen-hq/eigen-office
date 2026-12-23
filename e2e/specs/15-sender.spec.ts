@@ -61,20 +61,26 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   ]);
   await page.getByRole('menuitem', { name: 'Herz' }).click();
   await expect(answer.getByRole('button', { name: /❤️/ })).toBeVisible();
-  // The workspace's own emoji: added in its settings, then in the picker and in the text.
+  // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
   const here = page.url();
   await answer.hover();
   await answer.getByRole('button', { name: 'Reagieren' }).click();
   await page.getByRole('button', { name: 'Eigenes Emoji hinzufügen' }).click();
-  const own = page.getByRole('region', { name: 'Emoji' });
-  await own.locator('input[type=file]').setInputFiles({
+  await expect(page).toHaveURL(/\/bibliothek\?liste=emojis$/);
+  const choosing = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Hochladen' }).first().click();
+  await (
+    await choosing
+  ).setFiles({
     name: 'Grünes Licht.png',
     mimeType: 'image/png',
     buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 40, height: 40 } }),
   });
-  await expect(own.getByRole('textbox', { name: 'Name des Emoji' })).toHaveValue('grünes-licht');
-  await own.getByRole('button', { name: 'Hinzufügen' }).click();
-  await expect(own.getByText(':grünes-licht:')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Name des Emoji' })).toHaveValue('grünes-licht');
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(
+    page.getByRole('grid', { name: 'Emojis' }).getByText(':grünes-licht:'),
+  ).toBeVisible();
   await page.goto(here);
   await answer.hover();
   await answer.getByRole('button', { name: 'Reagieren' }).click();

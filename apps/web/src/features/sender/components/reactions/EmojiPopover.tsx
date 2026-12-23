@@ -1,7 +1,9 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { Dialog } from 'react-aria-components';
+import { useNavigate } from 'react-router';
 import { Popover } from '@/components/ui/popover';
-import { openSettings } from '@/lib/settings-panel';
+import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
+import { useSender } from '../../hooks/useSender';
 
 const EmojiPanel = lazy(() => import('./EmojiPanel'));
 
@@ -19,6 +21,8 @@ export function EmojiPopover({
   own?: boolean;
   onPick: (emoji: string) => void;
 } & Pick<ComponentProps<typeof Popover>, 'placement' | 'triggerRef' | 'isOpen' | 'onOpenChange'>) {
+  const { workspace } = useSender();
+  const navigate = useNavigate();
   return (
     <Popover {...props} className="w-auto p-0">
       <Dialog aria-label={label} className="h-80 w-65 outline-hidden">
@@ -32,7 +36,7 @@ export function EmojiPopover({
               }}
               onAdd={() => {
                 close();
-                openSettings('workspace', 'emoji');
+                void navigate(`${routes.cloudLibrary(workspace.id)}?${CLOUD_LIST_PARAM}=emojis`);
               }}
             />
           </Suspense>

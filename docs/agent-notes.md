@@ -1173,8 +1173,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   a strong name over each group (`SettingGroup`), one row free between groups, every value at one right edge
   without a frame (`SettingSelect`, `SettingTextField` with a pencil), a whole row pressed where it does one thing
   (`SettingAction`). A row is 32px, 4px apart; with a hint under its name (`hint`, only where name and choices do not
-  say what follows) two rows. Tabs only in the workspace's, as real views (`SettingView`: members and emoji can be
-  long); the others are one page. The search in the head (`ViewSearch first`) goes over all views: a `SettingRow` shows
+  say what follows) two rows. Tabs only in the workspace's, as real views (`SettingView`: members can be
+  long; one view alone shows no tab); the others are one page. The search in the head (`ViewSearch first`) goes over all views: a `SettingRow` shows
   where its name, hint or group's name match (`words` where the name is not plain text), a group without a hit goes.
   The side bar's state is both apps' („Darstellung“).
   Made for who sets them (the user, 2026-12-22): a choice shows what it does – the look by small pictures of
@@ -1995,7 +1995,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
   as „Nachricht gelöscht“. Not in threads: agents called with @, the AI (⌘↵), „Später senden“, pins,
   quotes; no threads in agent chats and mails; drafts there stay in the browser. The workspace's own
-  emoji (`workspace_emoji`, 0227; Einstellungen › Emoji): written `:name:` in the text and as
+  emoji (`workspace_emoji`, 0227; added and deleted only in „Bibliothek“ › „Emojis“): written `:name:` in the text and as
   `sender_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
   `components/own-emoji.tsx` from the store `lib/workspace-emoji.ts`, unknown names stay words –
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
