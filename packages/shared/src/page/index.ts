@@ -5,6 +5,7 @@
  */
 export * from './fences';
 export * from './markdown';
+export * from './plain-links';
 export * from './schema';
 export * from './units';
 export * from './write';

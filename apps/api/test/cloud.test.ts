@@ -1327,7 +1327,10 @@ describe('Cloud – the workspace’s files', () => {
             call('move', { items: [plan.node.id], folder: made }),
             call('rename', { item: plan.node.id, name: 'Planung' }),
             call('delete', { items: [reportNode?.id] }),
-            call('change_file', { file: plan.node.id, content: 'vom Agenten' }),
+            call('change_file', {
+              file: plan.node.id,
+              content: 'vom Agenten https://ki.example/a',
+            }),
             call('move', { items: [plan.node.id], folder: 'nope' }),
           ],
         };
@@ -1349,6 +1352,10 @@ describe('Cloud – the workspace’s files', () => {
       false,
       true,
     ]);
+    // A page's addresses an agent writes are links: no chip or card that asks them on its own.
+    expect(await (await content(plan.node.id, { cookie: anna.cookie })).text()).toBe(
+      'vom Agenten [https://ki.example/a](https://ki.example/a)',
+    );
     expect((await agentOf(agentId, anna.cookie)).title).toBe('Ablage ordnen');
     expect((await shareAgent(true, anna.cookie)).status).toBe(204);
     // „Umbenennen“: its owner names it – nobody else, and not empty; the agent leaves it then.

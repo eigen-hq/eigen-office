@@ -14,6 +14,7 @@ import {
   CONVERSATION_AGENT_TAG,
   isOpenTodo,
   isTagChat,
+  isWriterMarkdown,
   MAX_BLOCKED_BY,
   MAX_CHAT_MESSAGES,
   MAX_CHAT_TEXT,
@@ -51,6 +52,7 @@ import {
   type Todo,
   type TodoPriority,
 } from '@slider/shared';
+import { textWithPlainLinks } from '@slider/shared/page';
 import { ownerAuthor } from '../authors';
 import { runInBackground } from '../background-work';
 import { requireDeckAccess } from '../auth/access';
@@ -70,6 +72,7 @@ import {
   type CloudAgentAskRow,
   type CloudAgentFileRow,
   type CloudAgentRow,
+  type CloudNodeRow,
 } from '../db/schema';
 import { cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -4617,6 +4620,14 @@ async function deskFile(deps: AppDeps, agent: CloudAgentRow, fileId: string) {
   return file;
 }
 
+/** A file's text as it stands; `null`: too long to read. */
+async function textNow(deps: AppDeps, node: CloudNodeRow): Promise<string | null> {
+  const version = await versionToServe(deps, node);
+  if (version.sizeBytes > MAX_TEXT_BYTES) return null;
+  const bytes = await deps.storage.get(version.storageKey);
+  return bytes ? new TextDecoder().decode(bytes) : null;
+}
+
 /**
  * A desk file's text, for everyone in the workspace – and beside a change the original's, only
  * when the caller may see that file themselves.
@@ -4633,12 +4644,7 @@ export async function readCloudAgentFile(
   let original: string | null = null;
   if (file.kind === 'change' && file.nodeId && file.status === 'open') {
     try {
-      const { node } = await loadNode(deps, userId, file.nodeId);
-      const version = await versionToServe(deps, node);
-      if (version.sizeBytes <= MAX_TEXT_BYTES) {
-        const bytes = await deps.storage.get(version.storageKey);
-        original = bytes ? new TextDecoder().decode(bytes) : null;
-      }
+      original = await textNow(deps, (await loadNode(deps, userId, file.nodeId)).node);
     } catch {
       // Gone, or not the caller's to see.
     }
@@ -4648,11 +4654,15 @@ export async function readCloudAgentFile(
 
 const TAKEN = 'Das ist schon übernommen.';
 
-/** A desk file's bytes: its text – or, written as CSV, the sheet it is to be. */
-async function bytesOf(file: CloudAgentFileRow): Promise<Uint8Array> {
-  return SHEET_EXTENSIONS.has(cloudExtension(file.name))
-    ? odsFromCsv(file.content)
-    : new TextEncoder().encode(file.content);
+/**
+ * A desk file's bytes: its text – or, written as CSV, the sheet it is to be. A page's addresses
+ * not in it `before` become links (`textWithPlainLinks`).
+ */
+async function bytesOf(file: CloudAgentFileRow, before = ''): Promise<Uint8Array> {
+  if (SHEET_EXTENSIONS.has(cloudExtension(file.name))) return odsFromCsv(file.content);
+  return new TextEncoder().encode(
+    isWriterMarkdown(file.name) ? textWithPlainLinks(file.content, before) : file.content,
+  );
 }
 
 /**
@@ -4693,7 +4703,13 @@ async function carryOut(
   switch (file.kind) {
     case 'new':
     case 'change': {
-      const bytes = await bytesOf(file);
+      const loaded = file.kind === 'change' ? await loadNode(deps, userId, about(), 'edit') : null;
+      const bytes = loaded
+        ? await bytesOf(
+            { ...file, name: loaded.node.name },
+            (await textNow(deps, loaded.node)) ?? '',
+          )
+        : await bytesOf(file);
       const source = {
         data: (async function* () {
           yield bytes;
@@ -4701,8 +4717,7 @@ async function carryOut(
         size: bytes.byteLength,
         mimeType: mimeOf(file.name),
       };
-      if (file.kind === 'change') {
-        const loaded = await loadNode(deps, userId, about(), 'edit');
+      if (loaded) {
         await storeUpload(
           deps,
           userId,

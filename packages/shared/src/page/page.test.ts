@@ -1,6 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
 import { serializeBlock } from './markdown';
+import { textWithPlainLinks, webAddressesOf } from './plain-links';
 import { pageSchema } from './schema';
 import type { Line } from './units';
 import { keepFrontMatter, lineSteps, mergeFile, readPage, writePage } from './write';
@@ -201,6 +202,45 @@ describe('page file and nodes', () => {
     expect(serializeBlock(nodes.webCard!.create({ url: 'https://x.example/a.' }))).toBe(
       '<https://x.example/a.>',
     );
+    // An AI's text: its addresses are links, asked by nothing but a click – those the page showed
+    // before stay, and so does what never was a chip or card (code, a table, a link's words).
+    const written = [
+      'https://alt.example',
+      '',
+      'Siehe https://neu.example/a_b und <https://neu.example/x&#92;>.',
+      '',
+      'https://neu.example/karte',
+      '',
+      '- [ ] https://neu.example/liste',
+      '',
+      '```',
+      'https://code.example',
+      '```',
+      '',
+      '| https://zelle.example |',
+      '| --- |',
+    ].join('\n');
+    const plain = textWithPlainLinks(written, 'Vorher: https://alt.example');
+    expect([...webAddressesOf(lines(plain.split('\n')))]).toEqual(['https://alt.example']);
+    expect(plain).toBe(
+      [
+        'https://alt.example',
+        '',
+        'Siehe [https://neu.example/a_b](https://neu.example/a_b) und [https://neu.example/x%5C](https://neu.example/x%5C).',
+        '',
+        '[https://neu.example/karte](https://neu.example/karte)',
+        '',
+        '- [ ] [https://neu.example/liste](https://neu.example/liste)',
+        '',
+        '```',
+        'https://code.example',
+        '```',
+        '',
+        '| https://zelle.example |',
+        '| --- |',
+      ].join('\n'),
+    );
+    expect(textWithPlainLinks(plain)).toContain('[https://alt.example](https://alt.example)');
     // What would start another block at a line's start is escaped; a line break stays a line.
     const broken = nodes.paragraph!.create(null, [
       pageSchema.text('Erst'),

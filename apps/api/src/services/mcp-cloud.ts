@@ -28,7 +28,7 @@ import {
   WRITER_KINDS,
   isWriterMarkdown,
 } from '@slider/shared';
-import { keepFrontMatter } from '@slider/shared/page';
+import { keepFrontMatter, textWithPlainLinks } from '@slider/shared/page';
 import { cloudVersions, chatChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, forbidden } from '../http/errors';
@@ -1070,7 +1070,7 @@ async function runPageTool(
     const input = INPUTS.write_page.parse(raw);
     const { node, text } = await pageText(call, input.page, 'edit');
     // Its front matter stays: the AI writes the page's words.
-    await writePageText(call, node, keepFrontMatter(text, input.content));
+    await writePageText(call, node, textWithPlainLinks(keepFrontMatter(text, input.content), text));
     return `Written: „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, node.workspaceId, node.id)}`;
   }
   const input = INPUTS.create_page.parse(raw);
@@ -1128,7 +1128,7 @@ async function runPageTool(
       ...(home ? { ifVersion: 'none' } : { keepBoth: true }),
       ...placeOf(at),
     },
-    pageBytes(input.content ?? ''),
+    pageBytes(textWithPlainLinks(input.content ?? '')),
   );
   if (parent) {
     // As a line added (`edit_document`): its other lines, their comments and who has it open
@@ -1175,7 +1175,7 @@ async function writeChanges(
     call.userId,
     documentId,
     { operations: plan.operations, clientEditId: crypto.randomUUID() },
-    { apart: true },
+    { apart: true, byAi: true },
   );
   return plan.operations.length;
 }
@@ -1621,7 +1621,9 @@ async function writeFile(
     if (node.workspaceId !== workspaceId || node.kind !== 'folder')
       throw new ToolChatError(`No folder with id ${input.folder}.`);
   }
-  const bytes = new TextEncoder().encode(input.content);
+  const bytes = new TextEncoder().encode(
+    isWriterMarkdown(input.name) ? textWithPlainLinks(input.content) : input.content,
+  );
   const { node } = await storeUpload(
     deps,
     userId,

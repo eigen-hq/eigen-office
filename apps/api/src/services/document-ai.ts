@@ -915,7 +915,7 @@ async function answer(
               userId,
               row.documentId,
               { operations: plan.operations, clientEditId: crypto.randomUUID() },
-              { apart: true },
+              { apart: true, byAi: true },
             );
             status = 'applied';
             undo = plan.undo;
@@ -1013,7 +1013,7 @@ export async function moveDocumentAi(
       userId,
       row.documentId,
       { operations, clientEditId: crypto.randomUUID() },
-      { apart: true },
+      { apart: true, byAi: action === 'reapply' },
     );
     const [moved] = await deps.db
       .update(documentAiProposals)

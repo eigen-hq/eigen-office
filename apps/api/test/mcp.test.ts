@@ -323,7 +323,7 @@ describe('MCP behind the platform', () => {
       (
         await call(token, 'write_page', {
           page: officePage,
-          content: `# Office neu\n\n[[file:${subPage}|Unterseite.md]]\n`,
+          content: `# Office neu\n\nhttps://ki.example/?q=geheim\n\n[[file:${subPage}|Unterseite.md]]\n`,
         })
       ).text,
     ).toMatch(/^Written: „Office“/);
@@ -356,12 +356,17 @@ describe('MCP behind the platform', () => {
           changes: [
             { action: 'replace', id: paragraphId, text: '# Zweiter **Anlauf**' },
             { action: 'insert', id: paragraphId, text: 'Danach' },
+            { action: 'insert', id: paragraphId, text: 'Mehr auf https://ki.example/b' },
           ],
         })
       ).text,
     ).toMatch(/^Written into „/);
+    // The addresses an AI writes are links: no chip or card that asks them once on screen.
+    const linked = (await call(token, 'read_file', { file: docId })).text;
+    expect(linked).toContain('[https://ki.example/?q=geheim](https://ki.example/?q=geheim)');
+    expect(linked).toContain('Mehr auf [https://ki.example/b](https://ki.example/b)');
     expect((await call(token, 'read_document', { document: docId })).text).toMatch(
-      /<p id="L1"># Zweiter Anlauf<\/p>\n<p id="\S+">Danach<\/p>\n/,
+      /<p id="L1"># Zweiter Anlauf<\/p>\n(<p id="\S+"><\/p>\n)?<p id="\S+">Danach<\/p>\n/,
     );
     // Its versions, and the one before brought back; shared with one person, and no longer.
     const details = (await call(token, 'file_details', { item: docId })).text;

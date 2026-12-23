@@ -17,11 +17,13 @@ import {
   type WriterDocument,
   type WriterEditInput,
   type WriterEditResult,
+  type WriterOperation,
   type WriterOpened,
   type WriterPresence,
   type WriterParagraphBlock,
   type WriterStep,
 } from '@slider/shared';
+import { lineSteps, webAddressesOf, withPlainLinks } from '@slider/shared/page';
 import { advisoryXactLock } from '../db/client';
 import {
   cloudNodes,
@@ -376,6 +378,10 @@ const paragraphsOf = (blocks: readonly WriterBlock[]): WriterParagraphBlock[] =>
       : block.rows.flatMap((row) => row.flatMap((cell) => cell.blocks)),
   );
 
+/** A Markdown file's lines, as the page is read from them. */
+const linesOf = (file: MarkdownDocument) =>
+  paragraphsOf(file.blocks()).map((block) => ({ id: block.id, text: writerText(block) }));
+
 class ChangedMeanwhile extends Error {}
 
 /** The file is no longer the version the steps were made on (`EditOptions.on`). */
@@ -384,6 +390,8 @@ export class FileMovedOn extends Error {}
 interface EditOptions {
   /** A version of its own (the AI's change): not typed on into, not typing on from. */
   apart?: boolean;
+  /** An AI wrote it: a page's addresses that are new with it become links (`withPlainLinks`). */
+  byAi?: boolean;
   /**
    * Only onto this version (an open page's steps, made on its lines): another one meanwhile is
    * refused with `FileMovedOn`, not written onto.
@@ -469,14 +477,25 @@ async function editOnce(
   }
 
   let dropped: number[];
+  const plainLinks: WriterOperation[] = [];
+  const page = options.byAi && file instanceof MarkdownDocument ? file : null;
   try {
+    const known = page && webAddressesOf(linesOf(page));
     dropped = file.apply(input.operations);
+    if (page && known) {
+      const lines = linesOf(page);
+      plainLinks.push(...lineSteps(lines, withPlainLinks(lines, known)));
+      page.apply(plainLinks);
+    }
   } catch (error) {
     if (error instanceof OdtError) throw badRequest(error.message);
     throw error;
   }
   const now = deps.clock.now();
-  const applied = input.operations.filter((_, index) => !dropped.includes(index));
+  const applied = [
+    ...input.operations.filter((_, index) => !dropped.includes(index)),
+    ...plainLinks,
+  ];
 
   if (!file.changed) {
     const seq = await seqOf(deps, node.id);
