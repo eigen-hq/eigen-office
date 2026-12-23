@@ -1344,6 +1344,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   another place, whose taps it takes. Playwright's WebKit draws no backdrop blur; the simulator does. It goes while the keyboard is on the screen
   (`useScreenKeyboard`). Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
+- Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`h-17`) – sender,
+  date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
+  not there. Its height is told to the Virtualizer too (`MAIL_ROW_TALL_PX`).
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search

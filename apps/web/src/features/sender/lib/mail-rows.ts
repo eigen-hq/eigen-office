@@ -13,8 +13,17 @@ export interface MailRow {
 /** One row's height and the room under it, as the list lays them out (`MailRowsLayout`). */
 export const MAIL_ROW_PX = 32;
 export const MAIL_ROW_GAP_PX = 4;
+/** On a phone a mail takes two rows of the grid. */
+export const MAIL_ROW_TALL_PX = 2 * MAIL_ROW_PX + MAIL_ROW_GAP_PX;
 
-let state: { rows: readonly MailRow[]; open?: string; closed?: string; list?: HTMLElement } = {
+let state: {
+  rows: readonly MailRow[];
+  open?: string;
+  closed?: string;
+  list?: HTMLElement;
+  /** Its rows are two high. */
+  tall?: boolean;
+} = {
   rows: [],
 };
 
@@ -41,7 +50,7 @@ function scroller(element: HTMLElement): HTMLElement | null {
  * not in the page yet: from its place in the list.
  */
 export function revealMailRow(key: string): HTMLElement | null {
-  const { rows, list } = state;
+  const { rows, list, tall } = state;
   if (!list) return null;
   const row = list.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
   if (row) {
@@ -50,8 +59,9 @@ export function revealMailRow(key: string): HTMLElement | null {
   }
   const at = rows.findIndex((each) => each.key === key);
   if (at < 0) return null;
-  const top = list.getBoundingClientRect().top + at * (MAIL_ROW_PX + MAIL_ROW_GAP_PX);
-  const bottom = top + MAIL_ROW_PX;
+  const height = tall ? MAIL_ROW_TALL_PX : MAIL_ROW_PX;
+  const top = list.getBoundingClientRect().top + at * (height + MAIL_ROW_GAP_PX);
+  const bottom = top + height;
   const box = scroller(list);
   const sight = box ? box.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
   const by = top < sight.top ? top - sight.top : bottom > sight.bottom ? bottom - sight.bottom : 0;
