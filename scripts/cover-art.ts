@@ -4050,9 +4050,9 @@ export function drawArt({
         else fill(mark, c);
         ctx.restore();
       };
-      layer(0, sun, 60);
+      layer(0, sun, 24);
       for (let up = 0; up < 20; up++) layer(up, mix(sun, accent, dark ? 0.4 : 0.32));
-      layer(20, mix(sun, pale, dark ? 0.45 : 0.55), 18);
+      layer(20, mix(sun, pale, dark ? 0.12 : 0.4), 5);
     });
 
     // Its city: by hand round the middle, on each side.
@@ -4118,8 +4118,8 @@ export function drawArt({
     if (dark) {
       ctx.globalCompositeOperation = 'lighter';
       const air = ctx.createRadialGradient(cx, 130, 10, cx, 130, 430);
-      air.addColorStop(0, css(sun, 0.2));
-      air.addColorStop(0.4, css(near, 0.09));
+      air.addColorStop(0, css(sun, 0.05));
+      air.addColorStop(0.4, css(near, 0.06));
       air.addColorStop(1, css(near, 0));
       ctx.fillStyle = air;
       ctx.fillRect(0, 0, W, H);
