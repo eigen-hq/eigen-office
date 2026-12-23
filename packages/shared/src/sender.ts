@@ -8,6 +8,7 @@ import {
   type SenderMessageMail,
 } from './mail';
 import type { CallBrief } from './calls';
+import { markupPlain } from './markup';
 import { attachmentIdsSchema, type Attachment } from './attachments';
 
 /*
@@ -80,10 +81,41 @@ export interface SenderChannel {
    * stands among those without a chat (the user, 2026-12-21). Absent: as written.
    */
   written?: boolean;
+  /**
+   * The last message still there, under its name in „Team“ (the user, 2026-12-23) – groups and
+   * direct ones only; `null`: none.
+   */
+  last?: SenderLastMessage | null;
   /** When the caller pinned it („Anpinnen“): it stands above the rest, the latest pinned first. */
   pinnedAt?: string | null;
   /** The caller muted it („Stummschalten“): no count on the app's icon, no notification. */
   muted?: boolean;
+}
+
+/** A conversation's last message as its row shows it: who, and the start of its words. */
+export interface SenderLastMessage {
+  id: string;
+  /** The person who wrote it; `null`: an agent, the AI, or one who is gone. */
+  userId: string | null;
+  /** Theirs or the agent's name; `null` when the person is gone. */
+  name: string | null;
+  text: string;
+}
+
+/** A message in one short line: its words without marks, else the files on it. */
+export function messageLine(message: {
+  text: string;
+  attachments?: readonly { name: string }[] | undefined;
+  mail?: { subject: string } | null | undefined;
+}): string {
+  const files = message.attachments ?? [];
+  const words =
+    [message.mail?.subject, markupPlain(message.text)].filter(Boolean).join(': ') ||
+    (files.length > 0
+      ? `${files.length === 1 ? 'Datei' : 'Dateien'}: ${files.map((file) => file.name).join(', ')}`
+      : '');
+  const line = words.replace(/\s+/g, ' ').trim();
+  return line.length > 200 ? `${line.slice(0, 199)}…` : line;
 }
 
 export interface SenderChannelAgent {

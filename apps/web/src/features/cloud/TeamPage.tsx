@@ -15,7 +15,14 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ChatsCircleIcon, PlusIcon } from '@phosphor-icons/react';
-import { ChatSign, chatName, useChatActions, useChatPath } from './components/ChatActions';
+import {
+  ChatLines,
+  chatName,
+  chatRowClass,
+  ChatSign,
+  useChatActions,
+  useChatPath,
+} from './components/ChatActions';
 import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
@@ -27,40 +34,34 @@ import { useTeam } from './hooks/useTeam';
 import { COMMUNITY_QUERY } from './lib/areas';
 
 /**
- * A chat, one line as the people without one under it (the user, 2026-12-23): its sign and name,
- * muted after it its topic or its people; when it was last written and its menu at the end – the
- * side bar's menu.
+ * A chat: its sign, its name and last message (`ChatLines`); when that was and its menu at the end
+ * – the side bar's menu.
  */
 function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
   const menu = useRowMenu();
   const actions = useChatActions(chat, to);
   const name = chatName(chat);
   const label = `Aktionen für „${name}“`;
-  const about =
-    chat.topic ||
-    (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
   return (
     // Written in, it goes to the top: it slides there, as Post's rows (the user, 2026-12-21).
     <MovingGridListItem
       id={chat.id}
       textValue={name}
       {...menu.props}
-      className={cn(pageRowClass, 'flex cursor-pointer gap-3', ROW_MENU_CLASS)}
+      className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS)}
     >
       <span className={rowMarkClass}>
         <ChatSign chat={chat} className="size-4 shrink-0" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm">
-        {name}
-        {about && <span className="ml-3 text-muted-foreground">{about}</span>}
-      </span>
-      <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
-      <span className="text-xs whitespace-nowrap text-muted-foreground">
-        {formatRelativeTime(chat.updatedAt)}
-      </span>
-      <span {...itemControlProps}>
-        <ActionMenu label={label} actions={actions} triggerSize="icon-sm" />
-      </span>
+      <ChatLines chat={chat}>
+        <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
+        <span className="text-xs whitespace-nowrap text-muted-foreground">
+          {formatRelativeTime(chat.updatedAt)}
+        </span>
+        <span {...itemControlProps}>
+          <ActionMenu label={label} actions={actions} triggerSize="icon-sm" />
+        </span>
+      </ChatLines>
       {menu.at && (
         <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
       )}

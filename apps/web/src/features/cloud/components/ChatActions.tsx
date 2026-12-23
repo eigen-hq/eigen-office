@@ -30,6 +30,64 @@ export const chatName = (chat: Chat) => (isMailChat(chat) ? mailGroupName(chat) 
 /** The conversation itself – not a mail. */
 export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
 
+/**
+ * A chat's row in „Team“: two rows of the grid (the user, 2026-12-23) – in the first its sign, its
+ * name and what stands at the end, in the second its last message (`ChatLines`).
+ */
+export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start gap-3';
+
+/**
+ * A chat's name and under it its last message (the user, 2026-12-23) – one's own after „Du“, in a
+ * group and from an agent after who wrote it. Nothing written yet: its topic or its people.
+ */
+export function ChatLines({
+  chat,
+  open,
+  children,
+}: {
+  chat: SenderChannel;
+  open?: boolean;
+  /** At the first row's end: its count, when it was written in, its menu. */
+  children?: ReactNode;
+}): ReactNode {
+  const me = useCloud().userId;
+  const { last } = chat;
+  const mine = Boolean(last?.userId) && last?.userId === me;
+  const toOneself = mine && chat.person?.id === me;
+  const who = toOneself
+    ? null
+    : mine
+      ? 'Du'
+      : last && (chat.kind !== 'direct' || !last.userId)
+        ? last.userId
+          ? last.name?.split(' ')[0]
+          : last.name
+        : null;
+  const under = last
+    ? `${who ? `${who}: ` : ''}${last.text}`
+    : chat.topic ||
+      (chat.kind === 'group' ? chat.members.map((member) => member.name).join(', ') : '');
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex h-8 items-center gap-3">
+        <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
+        {children}
+      </span>
+      {under && (
+        // On the open row's ground (`openRowClass`) its light words, as an open mail's.
+        <span
+          className={cn(
+            'truncate text-sm leading-8',
+            open ? 'text-primary-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {under}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Where a chat opens – the same from the side bar and from „Team“. */
 export function useChatPath() {
   const sender = useSenderOrNull();

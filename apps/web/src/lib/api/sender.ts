@@ -1,12 +1,15 @@
 import {
   API_PREFIX,
+  AI_NAME,
   mentionsIn,
+  messageLine,
   type AccountAuthor,
   type SenderReplyQuote,
   type SenderChannel,
   type SenderCreateGroup,
   type SenderEvent,
   type SenderHome,
+  type SenderLastMessage,
   type Attachment,
   type SenderMessage,
   type SenderMessagePage,
@@ -463,7 +466,7 @@ export function usePostSenderMessage(workspaceId: string, channelId: string, me:
       // The stream may have brought it already: then the pending one simply goes.
       dropMessage(queryClient, workspaceId, channelId, (each) => each.id === message.id);
       placeMessage(queryClient, workspaceId, channelId, message, pendingId);
-      bumpChannel(queryClient, workspaceId, channelId, message.createdAt);
+      bumpChannel(queryClient, workspaceId, channelId, message);
     },
     onError: (error, { pendingId, text, attachments = [], replyTo, askAi, threadId }) =>
       setFailed(pendingId, {
@@ -727,12 +730,26 @@ function patchChannel(
   });
 }
 
-function bumpChannel(queryClient: QueryClient, workspaceId: string, channelId: string, at: string) {
+/** A message as its conversation's last one – as the server gives it (`SenderChannel.last`). */
+const asLast = (message: SenderMessage): SenderLastMessage => ({
+  id: message.id,
+  userId: message.agent || message.ai ? null : (message.author?.id ?? null),
+  name: message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? null),
+  text: messageLine(message),
+});
+
+function bumpChannel(
+  queryClient: QueryClient,
+  workspaceId: string,
+  channelId: string,
+  message: SenderMessage,
+) {
   // Written in: a direct chat now counts as one (`SenderChannel.written`).
   patchChannel(queryClient, workspaceId, channelId, (channel) => ({
     ...channel,
-    updatedAt: at,
+    updatedAt: message.createdAt,
     written: true,
+    last: asLast(message),
   }));
 }
 
@@ -1068,6 +1085,7 @@ export function useSenderLive(
             ...channel,
             updatedAt: event.message.createdAt,
             written: true,
+            last: asLast(event.message),
             unread: open || mine ? 0 : channel.unread + 1,
             mentioned: open || mine ? false : channel.mentioned || named,
           }));
@@ -1081,6 +1099,13 @@ export function useSenderLive(
           // Deleted: was it the chat's last, it is no chat any more (`SenderChannel.written`).
           if (event.message.deleted)
             void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
+          // Edited: was it the chat's last, its row says so.
+          else
+            patchChannel(queryClient, workspaceId, event.channelId, (channel) =>
+              channel.last?.id === event.message.id
+                ? { ...channel, last: asLast(event.message) }
+                : channel,
+            );
           break;
         case 'read':
           placeRead(queryClient, workspaceId, event.channelId, event.userId, event.seq);

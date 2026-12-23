@@ -703,7 +703,11 @@ describe('Sender – the workspace’s messages', () => {
     );
     expect(fromAnna).toMatchObject({ id: toAnna.id, name: 'Robert Hofmann' });
     await write(toAnna.id, 'Kurz Zeit?');
-    expect((await home(anna.cookie)).direct[0]).toMatchObject({ id: toAnna.id, unread: 1 });
+    expect((await home(anna.cookie)).direct[0]).toMatchObject({
+      id: toAnna.id,
+      unread: 1,
+      last: { userId: ctx.ownerId, name: 'Robert Hofmann', text: 'Kurz Zeit?' },
+    });
     expect(
       (await send('GET', `/sender/channels/${toAnna.id}/messages`, undefined, ben.cookie)).status,
     ).toBe(404);
@@ -727,6 +731,13 @@ describe('Sender – the workspace’s messages', () => {
       ).id,
     ).toBe(toMe.id);
     await write(toMe.id, 'Milch kaufen');
+    // The row's last message: its words without marks – deleted, the one before it.
+    const lastToMe = async () =>
+      (await home()).direct.find((each) => each.id === toMe.id)?.last?.text;
+    const bold = await write(toMe.id, '**Brot**\nund Butter');
+    expect(await lastToMe()).toBe('Brot und Butter');
+    await ok(send('DELETE', `/sender/messages/${bold.id}`));
+    expect(await lastToMe()).toBe('Milch kaufen');
     expect((await home()).direct.find((each) => each.id === toMe.id)).toMatchObject({ unread: 0 });
     expect(
       (await send('GET', `/sender/channels/${toMe.id}/messages`, undefined, anna.cookie)).status,

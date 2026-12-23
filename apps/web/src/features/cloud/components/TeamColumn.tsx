@@ -9,7 +9,7 @@ import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTeam } from '../hooks/useTeam';
-import { ChatSign, chatName, useChatPath } from './ChatActions';
+import { ChatLines, chatName, chatRowClass, ChatSign, useChatPath } from './ChatActions';
 import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
@@ -91,17 +91,14 @@ export function TeamColumn({
               id={chat.id}
               appear={came.has(chat.id)}
               textValue={chatName(chat)}
-              className={cn(
-                pageRowClass,
-                'flex cursor-pointer gap-3',
-                chat.id === chatId && openRowClass,
-              )}
+              className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
             >
               <span className={rowMarkClass}>
                 <ChatSign chat={chat} className="size-4 shrink-0" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
-              <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
+              <ChatLines chat={chat} open={chat.id === chatId}>
+                <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
+              </ChatLines>
             </MovingGridListItem>
           ))}
           <PeopleWithoutChat people={shown.people} openChatId={chatId} came={came} />
