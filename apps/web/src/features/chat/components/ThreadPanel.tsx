@@ -74,7 +74,10 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
     (each) => !each.deleted && !isPending(each) && each.author?.id === ui.me.id,
   );
   return (
-    <div {...drop.props} className="relative flex min-h-0 flex-1 flex-col gap-3 p-4 pt-0">
+    <div
+      {...drop.props}
+      className="relative flex min-h-0 flex-1 flex-col gap-3 px-4 pb-2 [--app-foot:0px]"
+    >
       {drop.over && <FileDropHint />}
       <MessageList
         conversationId={root.id}
@@ -106,24 +109,26 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
         }}
         onDiscard={(message) => discard(message.id)}
         onForward={(message, text) => setForwarding({ message, text })}
+        foot={
+          canWrite && (
+            <div ref={composerRef} className="shrink-0">
+              <Composer
+                // Kept in this browser: „Entwürfe“ lists conversations.
+                conversationId={`thread:${root.id}`}
+                label="Im Thread antworten"
+                placeholder="Im Thread antworten"
+                people={(ui.home?.people ?? []).filter((person) => person.id !== ui.me.id)}
+                onSend={send}
+                everyone
+                ownEmoji
+                attach={attach}
+                onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
+                onEscape={onClose}
+              />
+            </div>
+          )
+        }
       />
-      {canWrite && (
-        <div ref={composerRef} className="shrink-0">
-          <Composer
-            // Kept in this browser: „Entwürfe“ lists conversations.
-            conversationId={`thread:${root.id}`}
-            label="Im Thread antworten"
-            placeholder="Im Thread antworten"
-            people={(ui.home?.people ?? []).filter((person) => person.id !== ui.me.id)}
-            onSend={send}
-            everyone
-            ownEmoji
-            attach={attach}
-            onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
-            onEscape={onClose}
-          />
-        </div>
-      )}
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {deleting && (
         <ConfirmDialog

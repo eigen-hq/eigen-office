@@ -816,8 +816,11 @@ function MailChat({
   focus,
   answering,
   signature,
+  foot,
 }: {
   thread: MailThread;
+  /** Its field and what stands over it (`MessageList`). */
+  foot: ReactNode;
   /** The mail being answered: the others step back. */
   answering?: string | null;
   /** The mailbox's signature: cut exactly off the mails written from it. */
@@ -888,6 +891,7 @@ function MailChat({
       focusId={focus}
       picked={focus ?? null}
       answering={answering}
+      foot={foot}
       messages={messages}
       readSeq={messages.length}
       me={ui.me}
@@ -1914,40 +1918,46 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             </Alert>
           )}
           {group ? (
-            <>
-              <MailChat thread={thread} />
-              <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-              {composer}
-            </>
+            <MailChat
+              thread={thread}
+              foot={
+                <>
+                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+                  {composer}
+                </>
+              }
+            />
           ) : asChat ? (
-            <>
-              <MailChat
-                thread={thread}
-                asMail
-                focus={pickedMail}
-                answering={answered?.id}
-                signature={signature}
-                keys={replyKeys}
-                // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
-                onReplyTo={(message) => replyTo(message, true)}
-                onTakeBack={(message) => restore(message.id)}
-                onSendAgain={sendMailAgain}
-              />
-              {/* As a chat, answered under it (the user, 2026-12-20). */}
-              {answered && (
-                <MailAnswering
-                  message={answered}
-                  name={answered.outgoing ? ui.me.name : mailName(answered.from)}
-                  // Back to the latest, and to whom it picks.
-                  onClear={() => {
-                    setAnswering(null);
-                    pick();
-                  }}
-                />
-              )}
-              <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-              {composer}
-            </>
+            <MailChat
+              thread={thread}
+              asMail
+              focus={pickedMail}
+              answering={answered?.id}
+              signature={signature}
+              keys={replyKeys}
+              // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
+              onReplyTo={(message) => replyTo(message, true)}
+              onTakeBack={(message) => restore(message.id)}
+              onSendAgain={sendMailAgain}
+              foot={
+                <>
+                  {/* As a chat, answered under it (the user, 2026-12-20). */}
+                  {answered && (
+                    <MailAnswering
+                      message={answered}
+                      name={answered.outgoing ? ui.me.name : mailName(answered.from)}
+                      // Back to the latest, and to whom it picks.
+                      onClear={() => {
+                        setAnswering(null);
+                        pick();
+                      }}
+                    />
+                  )}
+                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+                  {composer}
+                </>
+              }
+            />
           ) : (
             <>
               {/* Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the

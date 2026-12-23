@@ -378,6 +378,7 @@ export function MessageList({
   inline = false,
   bubbles = false,
   after,
+  foot,
   focusId,
   picked,
   show,
@@ -452,22 +453,32 @@ export function MessageList({
    * contrast (primary), the others' muted – pictures in them ringed in their bubble's ground.
    */
   bubbles?: boolean;
-  /** Under the last message (what an agent noticed where it watches). */
+  /** Under the last message (who is writing, what an agent noticed where it watches). */
   after?: ReactNode;
+  /**
+   * What one writes in: it lies over the list's end, the messages scroll on under it down to the
+   * window's foot (the user, 2026-12-23). The column it stands in ends 8px over that foot
+   * (`FIELD_AT_FOOT`).
+   */
+  foot?: ReactNode;
 }) {
   // Its messages dimming and back (sending, another answered): Überblenden as everywhere.
   const fade = useFade();
   const ownEmoji = useOwnEmoji().urls;
   const listRef = useRef<HTMLDivElement>(null);
+  // The messages alone, without the field that scrolls with them.
+  const logRef = useRef<HTMLDivElement>(null);
   const newRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  // How high it was when last seen: another height scrolls it too, without a finger.
+  const seen = useRef('');
   const [away, setAway] = useState(false);
   // Before older ones come in at the top: how tall it was, so the view stays where it is.
   const heightBefore = useRef<number | null>(null);
   const opened = useRef<string | null>(null);
   const query = search?.query.trim() ?? '';
   const searching = query !== '';
-  useMarkedMatches(listRef, query);
+  useMarkedMatches(logRef, query);
   const showHit = useShowHit(listRef, searching, () => search?.clear());
   const loaded = new Set(messages.map((each) => each.id));
 
@@ -549,6 +560,7 @@ export function MessageList({
     const list = listRef.current;
     if (!list || inline || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
+      seen.current = `${list.scrollHeight} ${list.clientHeight}`;
       if (pinned.current) list.scrollTop = list.scrollHeight;
     });
     observer.observe(list);
@@ -559,6 +571,13 @@ export function MessageList({
   const onScroll = () => {
     const list = listRef.current;
     if (!list) return;
+    // The keyboard came or went: the browser moved it, the observer above has yet to hear of it.
+    const height = `${list.scrollHeight} ${list.clientHeight}`;
+    if (pinned.current && seen.current !== height) {
+      seen.current = height;
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
     pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
     setAway(!pinned.current && list.scrollHeight - list.scrollTop - list.clientHeight > 400);
     if (list.scrollTop < OLDER_PX && older.more && !older.loading) {
@@ -923,47 +942,68 @@ export function MessageList({
     previous = threadOf === message.id ? undefined : message;
   }
 
+  const toNewest = away && !inline && (
+    // At the right, its sign alone (the user, 2026-12-20).
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Zu den neuesten"
+      title="Zu den neuesten"
+      onPress={() => {
+        const list = listRef.current;
+        if (list) list.scrollTo({ top: list.scrollHeight });
+      }}
+      className={cn('absolute right-3', foot ? 'bottom-[calc(100%+0.75rem)]' : 'bottom-3')}
+    >
+      <CaretLineDownIcon />
+    </Button>
+  );
+
   return (
-    <div className={cn('relative flex flex-col', !inline && 'min-h-0 flex-1')}>
+    <div
+      className={cn(
+        'relative flex flex-col',
+        !inline && 'min-h-0 flex-1',
+        foot && '-mb-[calc(0.5rem+var(--app-foot))]',
+      )}
+    >
       <div
         ref={listRef}
         onScroll={inline ? undefined : onScroll}
-        role="log"
-        aria-label="Nachrichten"
         // Scrolled, a message cut at its edge keeps the round of its bubble (the user, 2026-12-20).
         className={cn(
-          'flex flex-col pb-3',
+          'flex flex-col',
           !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl',
+          foot && 'pb-[calc(0.5rem+var(--app-foot))]',
         )}
       >
-        <div className="flex-1" />
-        {older.loading && (
-          <p className="py-3 text-center text-xs text-muted-foreground">
-            {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}
-          </p>
-        )}
-        {rows}
-        {searching && rows.length === 0 && !older.more && (
-          <p className="m-auto py-3 text-sm text-muted-foreground">Nichts gefunden.</p>
-        )}
-        {!searching && after}
-      </div>
-      {away && !inline && (
-        // At the right, its sign alone (the user, 2026-12-20).
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Zu den neuesten"
-          title="Zu den neuesten"
-          onPress={() => {
-            const list = listRef.current;
-            if (list) list.scrollTo({ top: list.scrollHeight });
-          }}
-          className="absolute right-3 bottom-3"
+        <div
+          ref={logRef}
+          role="log"
+          aria-label="Nachrichten"
+          className="flex flex-1 shrink-0 flex-col pb-3"
         >
-          <CaretLineDownIcon />
-        </Button>
-      )}
+          <div className="flex-1" />
+          {older.loading && (
+            <p className="py-3 text-center text-xs text-muted-foreground">
+              {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}
+            </p>
+          )}
+          {rows}
+          {searching && rows.length === 0 && !older.more && (
+            <p className="m-auto py-3 text-sm text-muted-foreground">Nichts gefunden.</p>
+          )}
+          {!searching && after}
+        </div>
+        {foot && (
+          // Its own ground: no words of a message run through it.
+          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 rounded-lg bg-background">
+            {toNewest}
+            {foot}
+          </div>
+        )}
+      </div>
+      {!foot && toNewest}
     </div>
   );
 }

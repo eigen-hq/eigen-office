@@ -637,73 +637,75 @@ export function Conversation({
                   }
                   callHref={callHref}
                   search={{ query: search, clear: () => setSearch('') }}
+                  after={<TypingLine people={typing} />}
+                  foot={
+                    channel.canWrite ? (
+                      <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
+                        <ScheduledLines
+                          planned={planned.data ?? []}
+                          // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
+                          onSendNow={(one) =>
+                            void sendNow
+                              .mutateAsync(one)
+                              .catch((error: Error) => ui.notify(error.message, 'danger'))
+                          }
+                          onEdit={editPlanned}
+                          onDelete={(one) =>
+                            void unplan.mutateAsync(one).then(
+                              () => ui.notify('Geplante Nachricht gelöscht'),
+                              (error: Error) => ui.notify(error.message, 'danger'),
+                            )
+                          }
+                        />
+                        {replying && (
+                          <div className="flex items-center gap-2 px-1">
+                            <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
+                            <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
+                            <Button
+                              aria-label="Nicht antworten"
+                              size="icon-xs"
+                              variant="ghost"
+                              onPress={() => setReplyingTo(null)}
+                              title="Nicht antworten"
+                            >
+                              <XIcon />
+                            </Button>
+                          </div>
+                        )}
+                        <Composer
+                          conversationId={channelId}
+                          ownEmoji
+                          target={{ kind: 'conversation', workspaceId }}
+                          placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
+                          people={people}
+                          agents={agentsToTag(
+                            channel,
+                            callable,
+                            ui.me.id,
+                            canCreateDecks(ui.workspace.role),
+                          )}
+                          onSend={(text, attachments) => send(text, attachments)}
+                          onAsk={
+                            ui.home?.aiReady
+                              ? (text, attachments) => send(text, attachments, true)
+                              : undefined
+                          }
+                          onSchedule={sendLater}
+                          prefill={refill}
+                          everyone
+                          attach={attach}
+                          onTyping={() => tellTypingInChat(channelId)}
+                          onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
+                        />
+                      </div>
+                    ) : (
+                      <p className="shrink-0 text-xs text-muted-foreground">
+                        Du liest in diesem Bereich mit.
+                      </p>
+                    )
+                  }
                 />
               </div>
-              <TypingLine people={typing} />
-              {channel.canWrite ? (
-                <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
-                  <ScheduledLines
-                    planned={planned.data ?? []}
-                    // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
-                    onSendNow={(one) =>
-                      void sendNow
-                        .mutateAsync(one)
-                        .catch((error: Error) => ui.notify(error.message, 'danger'))
-                    }
-                    onEdit={editPlanned}
-                    onDelete={(one) =>
-                      void unplan.mutateAsync(one).then(
-                        () => ui.notify('Geplante Nachricht gelöscht'),
-                        (error: Error) => ui.notify(error.message, 'danger'),
-                      )
-                    }
-                  />
-                  {replying && (
-                    <div className="flex items-center gap-2 px-1">
-                      <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
-                      <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-                      <Button
-                        aria-label="Nicht antworten"
-                        size="icon-xs"
-                        variant="ghost"
-                        onPress={() => setReplyingTo(null)}
-                        title="Nicht antworten"
-                      >
-                        <XIcon />
-                      </Button>
-                    </div>
-                  )}
-                  <Composer
-                    conversationId={channelId}
-                    ownEmoji
-                    target={{ kind: 'conversation', workspaceId }}
-                    placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
-                    people={people}
-                    agents={agentsToTag(
-                      channel,
-                      callable,
-                      ui.me.id,
-                      canCreateDecks(ui.workspace.role),
-                    )}
-                    onSend={(text, attachments) => send(text, attachments)}
-                    onAsk={
-                      ui.home?.aiReady
-                        ? (text, attachments) => send(text, attachments, true)
-                        : undefined
-                    }
-                    onSchedule={sendLater}
-                    prefill={refill}
-                    everyone
-                    attach={attach}
-                    onTyping={() => tellTypingInChat(channelId)}
-                    onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
-                  />
-                </div>
-              ) : (
-                <p className="shrink-0 text-xs text-muted-foreground">
-                  Du liest in diesem Bereich mit.
-                </p>
-              )}
             </>
           )}
         </div>

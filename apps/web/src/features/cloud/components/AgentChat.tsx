@@ -273,6 +273,66 @@ export function AgentChat({
         .reverse()
         .find((each) => !each.deleted && each.role === 'user' && each.author?.id === ui.me?.id)
     : undefined;
+  const field = canWrite ? (
+    <div
+      ref={composerRef}
+      // Inline: the field stays at the column's foot, on the page's colour – the column goes
+      // under it.
+      className={cn(
+        'flex shrink-0 flex-col gap-1.5',
+        inline && 'sticky bottom-0 z-10 bg-background pt-2',
+      )}
+    >
+      {replying && (
+        <div className="flex items-center gap-2 px-1">
+          <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
+          <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
+          <Button
+            aria-label="Nicht antworten"
+            size="icon-xs"
+            variant="ghost"
+            onPress={() => setReplying(null)}
+            title="Nicht antworten"
+          >
+            <XIcon />
+          </Button>
+        </div>
+      )}
+      <AgentComposer
+        placeholder={`Nachricht an ${agent.title}`}
+        autoFocus={autoFocus ?? !chat}
+        inline={inline}
+        // Its own page: typing goes in from anywhere on it; beside a mail, letters are the mail's.
+        typeInto={typeInto ?? !inline}
+        keep={
+          chat
+            ? {
+                key: draftKeys.agent(agent.id, chat.id),
+                target: {
+                  kind: 'agent',
+                  workspaceId: ui.workspaceId,
+                  agentId: agent.id,
+                  chatId: chat.id,
+                  name: agent.title,
+                  chat: chat.id === agent.id ? null : chat.title,
+                },
+              }
+            : undefined
+        }
+        workspaceId={ui.workspaceId}
+        attach={attach}
+        working={Boolean(chat?.running)}
+        onTyping={chat ? () => tellTypingInCloudAgent(agent.id, chat.id) : undefined}
+        onStop={chat ? () => stop.mutate(chat.id, { onError: fail }) : undefined}
+        onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
+        onSend={send}
+      />
+    </div>
+  ) : (
+    <p className="shrink-0 text-xs text-muted-foreground">
+      Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
+    </p>
+  );
   return (
     <section
       aria-label="Chat"
@@ -348,70 +408,16 @@ export function AgentChat({
               onError={(text) => ui.notify(text, 'danger')}
             />
           )}
-          after={watching.length > 0 && <AgentWatching agent={agent} />}
+          after={
+            <>
+              {chat && <TypingLine people={chat.typing} />}
+              {watching.length > 0 && <AgentWatching agent={agent} />}
+            </>
+          }
+          foot={inline ? undefined : field}
         />
       )}
-      {chat && <TypingLine people={chat.typing} />}
-      {canWrite ? (
-        <div
-          ref={composerRef}
-          // Inline: the field stays at the column's foot, on the page's colour – the column goes
-          // under it.
-          className={cn(
-            'flex shrink-0 flex-col gap-1.5',
-            inline && 'sticky bottom-0 z-10 bg-background pt-2',
-          )}
-        >
-          {replying && (
-            <div className="flex items-center gap-2 px-1">
-              <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
-              <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-              <Button
-                aria-label="Nicht antworten"
-                size="icon-xs"
-                variant="ghost"
-                onPress={() => setReplying(null)}
-                title="Nicht antworten"
-              >
-                <XIcon />
-              </Button>
-            </div>
-          )}
-          <AgentComposer
-            placeholder={`Nachricht an ${agent.title}`}
-            autoFocus={autoFocus ?? !chat}
-            inline={inline}
-            // Its own page: typing goes in from anywhere on it; beside a mail, letters are the mail's.
-            typeInto={typeInto ?? !inline}
-            keep={
-              chat
-                ? {
-                    key: draftKeys.agent(agent.id, chat.id),
-                    target: {
-                      kind: 'agent',
-                      workspaceId: ui.workspaceId,
-                      agentId: agent.id,
-                      chatId: chat.id,
-                      name: agent.title,
-                      chat: chat.id === agent.id ? null : chat.title,
-                    },
-                  }
-                : undefined
-            }
-            workspaceId={ui.workspaceId}
-            attach={attach}
-            working={Boolean(chat?.running)}
-            onTyping={chat ? () => tellTypingInCloudAgent(agent.id, chat.id) : undefined}
-            onStop={chat ? () => stop.mutate(chat.id, { onError: fail }) : undefined}
-            onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
-            onSend={send}
-          />
-        </div>
-      ) : (
-        <p className="shrink-0 text-xs text-muted-foreground">
-          Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
-        </p>
-      )}
+      {(inline || !ui.me) && field}
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {deleting && (
         <ConfirmDialog
