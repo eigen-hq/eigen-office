@@ -13,7 +13,7 @@ import { LogoMark } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Separator } from '@/components/ui/separator';
-import landscape from '../assets/landscape.webp';
+import sky from '../assets/sky.webp';
 
 /** The installed app's name, under its icon on the home screen (`cloud.webmanifest`). */
 const APP_NAME = 'Eigen';
@@ -68,8 +68,8 @@ export function InstallPage({ phone }: { phone: Phone }) {
 }
 
 /**
- * The website's page on a phone: its landscape and slogan at the top, the panel with round corners
- * over it; in the panel the order of its mails – title, line in the brand's colours, text, what to
+ * The website's page on a phone: its sky, name and two words at the top, the panel with round corners
+ * over it, as high as there (120px, the user, 2026-12-23); in the panel the order of its mails – title, line in the brand's colours, text, what to
  * do, a line, the small print.
  */
 function Page({
@@ -89,23 +89,26 @@ function Page({
   return (
     <div className="relative flex min-h-full flex-col bg-background">
       <title>{appTitle('Installieren | Slider', app)}</title>
-      <div aria-hidden className="absolute inset-x-0 top-0 h-56 overflow-hidden">
-        <img src={landscape} alt="" className="size-full object-cover object-bottom" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-40 overflow-hidden">
+        <img src={sky} alt="" className="size-full object-cover" />
         {/* Out of the ground at the top, as the website's: the browser's bar has the same colour. */}
         <div className="absolute inset-0 bg-linear-to-b from-background via-background/40 to-transparent" />
       </div>
-      <header className="relative flex h-44 flex-col gap-3 p-4">
-        <LogoMark width={32} />
-        <p className="flex justify-center gap-2 text-2xl whitespace-nowrap">
-          <span className="font-bold">Dein Eigen</span> Workspace
+      <header className="relative flex h-[120px] flex-col gap-3 px-4 pt-4">
+        <span className="flex items-center gap-4 text-2xl font-bold">
+          <LogoMark width={32} />
+          {APP_NAME}
+        </span>
+        <p className="flex justify-center gap-3 text-2xl">
+          <span className="font-bold">Web</span> App
         </p>
       </header>
-      <main className="relative flex flex-1 flex-col gap-6 rounded-t-4xl bg-background p-6 pb-12">
+      <main className="relative flex flex-1 flex-col gap-8 rounded-t-4xl bg-background px-6 pt-8 pb-12">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl">{title}</h1>
-          <p className="brand-ink w-fit font-medium">{hint}</p>
+          <p className="brand-ink w-fit">{hint}</p>
+          <p className="pt-4 text-foreground/70">{text}</p>
         </div>
-        <p>{text}</p>
         {children}
         {fine && (
           <>

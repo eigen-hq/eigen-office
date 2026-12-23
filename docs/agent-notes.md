@@ -1407,8 +1407,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   our own pages (`window.open`, `_blank`) stay in the installed app on an iPhone. Not checked yet:
   the platform's login inside the installed app, a real Android phone.
   The page looks like the website and its mails, not like the office (the user, 2026-12-23): the website's
-  photo (`features/auth/assets/landscape.webp`, cut from eigen-website's `packages/brand/photos/hero-photo.jpg`) and
-  slogan, the panel over it in the order of its mails (`apps/server/src/mails.ts` there), `brand-ink`.
+  sky (`features/auth/assets/sky.webp`, cut from eigen-website's `packages/brand/photos/hero-photo.jpg`), „Web App“
+  where its slogan stands, the panel over it as high as there (120px), in the order of its mails (`apps/server/src/mails.ts` there), `brand-ink`.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
   7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
   Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`
