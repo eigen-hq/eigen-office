@@ -452,11 +452,7 @@ function Place({
       }
       toolbar={
         <ListToolbar
-          lead={
-            overview || atAreaTop
-              ? (tight) => <FileListTabs lists={lists} iconOnly={tight} />
-              : undefined
-          }
+          lead={overview || atAreaTop ? <FileListTabs lists={lists} /> : undefined}
           search={
             <ViewSearch
               label={`${across ? 'Dateien' : name || 'Ordner'} durchsuchen`}
@@ -560,26 +556,19 @@ function Place({
   );
 }
 
-/** The lists of „Dateien“ as tabs, as Post's folders – without room for names their signs alone. */
+/** The lists of „Dateien“ as tabs, as Post's folders. */
 function FileListTabs({
   lists: { lists, list, setList },
-  iconOnly,
 }: {
   lists: ReturnType<typeof useFileList>;
-  iconOnly: boolean;
 }) {
   return (
     <SegmentedControl
       label="Dateien zeigen"
       value={list}
       onChange={setList}
-      segments={lists.map(({ value, label, icon }) => ({
-        value,
-        label,
-        icon,
-        // „Papierkorb“ with its name too; only in Post its sign alone (the user, 2026-12-22).
-        iconOnly,
-      }))}
+      // „Papierkorb“ with its name too; only in Post its sign alone (the user, 2026-12-22).
+      segments={lists.map(({ value, label, icon }) => ({ value, label, icon }))}
     />
   );
 }

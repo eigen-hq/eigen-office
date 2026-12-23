@@ -184,15 +184,10 @@ export function Component() {
       target={target}
       toolbar={
         <ListToolbar
-          lead={(tight) => (
+          lead={
             <SegmentedControl
               label="Bibliothek zeigen"
-              segments={TABS.map(({ value, label, icon }) => ({
-                value,
-                label,
-                icon,
-                iconOnly: tight,
-              }))}
+              segments={TABS.map(({ value, label, icon }) => ({ value, label, icon }))}
               value={tab.value}
               onChange={(next) => {
                 setMixing(false);
@@ -205,7 +200,7 @@ export function Component() {
                 });
               }}
             />
-          )}
+          }
           search={
             <ViewSearch
               label={`${tab.label} durchsuchen`}

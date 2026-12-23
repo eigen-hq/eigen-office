@@ -46,13 +46,14 @@ const VIEW_SEGMENTS = CALENDAR_VIEWS.map((view) => ({
     .toUpperCase()})`,
 }));
 
-/** Narrower (px), the views and „Neuer Termin“ keep only their signs – as Dateien's tabs (`ListToolbar`). */
-const ROOM_FOR_NAMES = 920;
+/** Narrower (px), „Neuer Termin“ keeps only its sign – as Dateien's action (`ListToolbar`). */
+const ROOM_FOR_NAME = 920;
 
 /**
  * The row under the title, as Aufgaben's (`TodoToolbar`) and Post's: the views as tabs; on the
- * right the days shown, „Heute“, back and on, the filter and „Neuer Termin“. Without room for
- * their names – an event beside, a phone – the views and that button stand as their signs.
+ * right the days shown, „Heute“, back and on, the filter and „Neuer Termin“. Without room
+ * – an event beside, a phone – the views keep their names and scroll sideways (the user,
+ * 2026-12-23); that button stands as its sign.
  */
 export function CalendarToolbar({
   view,
@@ -83,7 +84,7 @@ export function CalendarToolbar({
   useLayoutEffect(() => {
     const element = row.current;
     if (!element) return;
-    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAMES);
+    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAME);
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(element);
@@ -91,16 +92,10 @@ export function CalendarToolbar({
   }, []);
   return (
     <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-      <div className="flex max-w-full shrink-0">
-        <SegmentedControl
-          label="Ansicht"
-          value={view}
-          onChange={onView}
-          segments={VIEW_SEGMENTS}
-          iconOnly={tight}
-        />
+      <div className="flex max-w-full min-w-0">
+        <SegmentedControl label="Ansicht" value={view} onChange={onView} segments={VIEW_SEGMENTS} />
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:order-last max-sm:basis-full max-sm:gap-0">
+      <div className="flex flex-1 items-center justify-end gap-2 max-sm:order-last max-sm:min-w-0 max-sm:basis-full max-sm:gap-0">
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
         <Button
           variant="ghost"

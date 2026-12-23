@@ -1184,7 +1184,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's other sums
   count something else (dev data, 2026-12-22: `totals.bytes` 2.4 MB = `cloud_versions`, `byArea` 24 MB = the nodes' own
   `size_bytes`, `storage.usedBytes` 3.3 GB = all blobs, former presentations included): never beside each other as one.
-  `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
+  Tabs keep their names however narrow the row and scroll sideways (the user, 2026-12-23); only the
+  page's one action drops its name (`ListToolbar`, `CalendarToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).
 - An agent is written to while it works (`work(…, 'wait')` in `services/cloud-agents.ts`): the
@@ -2235,8 +2236,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   agent's other chat opens by `?chat=` (`AgentChatPage`, Cloud's `AgentPage`).
 - New mail (`MailCompose`): the `:threadId` `neu` (`NEW_MAIL`) of the mail route – the form
   stands in the reader pane (split/expand/close like a thread), the page on a phone. „Neue Mail“
-  in the folders' row left of Posteingang (`MailToolbar`, both apps; on a phone that row is icons
-  only) and Cloud's Neu menu. Von (picker only with several mailboxes, default
+  in the folders' row left of Posteingang (`MailToolbar`, both apps; on a phone that row scrolls
+  sideways) and Cloud's Neu menu. Von (picker only with several mailboxes, default
   the list's tab), An (comma/space separated, checked client-side; server: `mailSendSchema`
   refuses CR/LF and non-addresses), Betreff, text; ⌘↵ / „Senden“ closes at once with „Mail
   gesendet“, a refusal puts the draft back, toasts and reopens the form if still on the list.

@@ -26,14 +26,15 @@ import {
 } from '../lib/kinds';
 import { ColumnsIcon, FunnelIcon, ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
 
-/** Narrower (px), tabs and action keep only their signs: with all names the row no longer fits. */
-const ROOM_FOR_NAMES = 800;
+/** Narrower (px), the action keeps only its sign. */
+const ROOM_FOR_NAME = 800;
 
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
  * (`lead`) – or, without any, how the list is drawn –, on the right the search, how it is drawn,
- * what kind of files (`TypeFilterMenu`) and the page's one action. Without room for their names –
- * a file's details beside, a phone – tabs and action are asked for `tight`.
+ * what kind of files (`TypeFilterMenu`) and the page's one action. Without room – a file's details
+ * beside, a phone – the tabs keep their names and scroll sideways (the user, 2026-12-23); only the
+ * action is asked for `tight`.
  */
 export function ListToolbar({
   lead,
@@ -47,7 +48,7 @@ export function ListToolbar({
   columns = false,
   action,
 }: {
-  lead?: ((tight: boolean) => ReactNode) | undefined;
+  lead?: ReactNode;
   /** The page's own search field (`ViewSearch`). */
   search?: ReactNode;
   filter?: TypeFilter;
@@ -68,7 +69,7 @@ export function ListToolbar({
   useLayoutEffect(() => {
     const element = row.current;
     if (!element) return;
-    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAMES);
+    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAME);
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(element);
@@ -90,7 +91,7 @@ export function ListToolbar({
   );
   return (
     <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-      <div className="flex max-w-full min-w-0">{lead?.(tight) ?? views}</div>
+      <div className="flex max-w-full min-w-0">{lead ?? views}</div>
       <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
         {search}
         {sort && onSortChange && (

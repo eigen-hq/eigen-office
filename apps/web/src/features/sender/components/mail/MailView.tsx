@@ -29,7 +29,6 @@ import {
 } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useListToMiddle } from '../../hooks/useListToMiddle';
 import { useSender } from '../../hooks/useSender';
@@ -203,13 +202,11 @@ const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
 
 /**
  * The open mailbox's folders: Posteingang, Gesendet, Archiv, Spam, Papierkorb as a row, one's own
- * (however many) behind „Weitere“ – so the row stays as short as it is and nothing is cut at its
- * edge. On a phone (beside „Neue Mail“) icons only, the picked one backed, its name in its
- * tooltip. Tab with nothing focused steps through all.
+ * (however many) behind „Weitere“ – so the row stays as short as it is. On a phone they keep their
+ * names and scroll sideways (the user, 2026-12-23). Tab with nothing focused steps through all.
  */
 function MailFolderPicker({ view }: { view: MailViewState }) {
   const ui = useSender();
-  const narrow = useMediaQuery('(max-width: 639px)');
   const { folders, folder, setFolder } = view;
   const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
   const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
@@ -301,7 +298,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
                     : countOf(each.key),
               // „Postausgang“ and „Papierkorb“: their sign (and count) are enough (the user,
               // 2026-12-20).
-              iconOnly: narrow || each.key === MAIL_OUTBOX || each.role === 'trash',
+              iconOnly: each.key === MAIL_OUTBOX || each.role === 'trash',
               busy: fetching.busy && shown === each.key,
             })),
           ]}
