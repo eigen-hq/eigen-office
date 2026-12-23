@@ -12,34 +12,44 @@ const withPictures = new Set<string>();
 const KEY_FIELDS = ['key', 'code', 'metaKey', 'ctrlKey', 'altKey', 'shiftKey', 'repeat'] as const;
 
 /**
- * The colour a mail lies on: its body's, else that of the outermost thing in it that is as wide and
- * as tall as the whole mail (a newsletter's table). `null`: none, the sheet stays white.
+ * The colour a mail lies on, as seen along its edges: that of the innermost thing that is as wide
+ * and as tall as the whole mail (its body, a newsletter's table over it). `null`: none, the sheet
+ * stays white.
  */
 function sheetColour(page: Document, bottom: number): string | null {
   const view = page.defaultView;
   if (!view) return null;
-  // The page's own room around a mail without a body (`mailHtmlDocument`).
-  const style = view.getComputedStyle(page.body);
-  const [top, right, foot, left] = (['Top', 'Right', 'Bottom', 'Left'] as const).map(
-    (side) => parseFloat(style[`padding${side}`]) || 0,
-  ) as [number, number, number, number];
-  const covers = (element: Element) => {
-    const box = element.getBoundingClientRect();
-    return (
-      box.left <= left + 1 &&
-      box.top <= top + 1 &&
-      box.right >= page.documentElement.clientWidth - right - 1 &&
-      box.bottom >= bottom - foot - 1
-    );
+  // The page's own room around a mail without a body (`mailHtmlDocument`) counts as the mail's.
+  const own = view.getComputedStyle(page.body);
+  const room = (side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
+    parseFloat(own[`padding${side}`]) || 0;
+  let area = {
+    left: room('Left'),
+    top: room('Top'),
+    right: page.documentElement.clientWidth - room('Right'),
+    bottom: bottom - room('Bottom'),
   };
+  let found: string | null = null;
   let element: Element | undefined = page.body;
   while (element) {
     const colour = view.getComputedStyle(element).backgroundColor;
-    // Only a full colour (`rgb(…)`): a see-through one lies on the white sheet as it is.
-    if (colour.startsWith('rgb(')) return colour;
-    element = Array.from(element.children).find(covers);
+    // Only a full colour (`rgb(…)`): a see-through one lies on what is under it.
+    if (colour.startsWith('rgb(')) {
+      found = colour;
+      // What lies in it with room around it leaves its colour at the edges.
+      area = element.getBoundingClientRect();
+    }
+    element = Array.from(element.children).find((child) => {
+      const box = child.getBoundingClientRect();
+      return (
+        box.left <= area.left + 1 &&
+        box.top <= area.top + 1 &&
+        box.right >= area.right - 1 &&
+        box.bottom >= area.bottom - 1
+      );
+    });
   }
-  return null;
+  return found;
 }
 
 /**
