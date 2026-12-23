@@ -37,7 +37,6 @@ export function InstallPage({ phone }: { phone: Phone }) {
     <Page
       title={`${APP_NAME} installieren`}
       hint={state === 'asked' ? 'Nur noch ein Klick.' : 'Nur ein paar Klicks.'}
-      text={`Auf dem Handy öffnest du ${APP_NAME} als App von deinem ${homeScreen}.`}
       fine={`Schon installiert? Dann öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
     >
       {state === 'asked' ? (
@@ -74,7 +73,7 @@ function Page({
 }: {
   title: string;
   hint: string;
-  text: string;
+  text?: string;
   fine?: string;
   children?: ReactNode;
 }) {
@@ -100,7 +99,7 @@ function Page({
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl">{title}</h1>
           <p className="brand-ink w-fit">{hint}</p>
-          <p className="pt-4 text-foreground/70">{text}</p>
+          {text && <p className="pt-4 text-foreground/70">{text}</p>}
         </div>
         {children}
         {fine && (
