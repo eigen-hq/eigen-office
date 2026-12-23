@@ -12,10 +12,42 @@ const withPictures = new Set<string>();
 const KEY_FIELDS = ['key', 'code', 'metaKey', 'ctrlKey', 'altKey', 'shiftKey', 'repeat'] as const;
 
 /**
+ * The colour a mail lies on: its body's, else that of the outermost thing in it that is as wide and
+ * as tall as the whole mail (a newsletter's table). `null`: none, the sheet stays white.
+ */
+function sheetColour(page: Document, bottom: number): string | null {
+  const view = page.defaultView;
+  if (!view) return null;
+  // The page's own room around a mail without a body (`mailHtmlDocument`).
+  const style = view.getComputedStyle(page.body);
+  const [top, right, foot, left] = (['Top', 'Right', 'Bottom', 'Left'] as const).map(
+    (side) => parseFloat(style[`padding${side}`]) || 0,
+  ) as [number, number, number, number];
+  const covers = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return (
+      box.left <= left + 1 &&
+      box.top <= top + 1 &&
+      box.right >= page.documentElement.clientWidth - right - 1 &&
+      box.bottom >= bottom - foot - 1
+    );
+  };
+  let element: Element | undefined = page.body;
+  while (element) {
+    const colour = view.getComputedStyle(element).backgroundColor;
+    // Only a full colour (`rgb(…)`): a see-through one lies on the white sheet as it is.
+    if (colour.startsWith('rgb(')) return colour;
+    element = Array.from(element.children).find(covers);
+  }
+  return null;
+}
+
+/**
  * A mail as it looks (its HTML): a page of its own (`services/mail-html.ts`, sanitized, its own
  * CSP) in a frame that runs nothing (`sandbox` without scripts; same origin only so its height can
  * be fitted and the pictures come with the session), on a white sheet as mail is designed for –
- * also in dark mode. Pictures from outside only on „Bilder laden“ – or at once where that is set
+ * also in dark mode –, or in the colour the mail itself lies on, to the sheet's foot
+ * (`sheetColour`). Pictures from outside only on „Bilder laden“ – or at once where that is set
  * („Einstellungen“ › Mail) – through Slider's server.
  */
 export function MailHtml({ threadId, message }: { threadId: string; message: MailMessage }) {
@@ -25,6 +57,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
   const pictures = asked || look.pictures === 'always';
   const [leftOut, setLeftOut] = useState(0);
   const [height, setHeight] = useState(0);
+  const [colour, setColour] = useState<string | null>(null);
   const src = `${API_PREFIX}/mail/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(message.id)}/html${pictures ? '?bilder=1' : ''}`;
 
   // As tall as the mail; a mail wider than the sheet zoomed out to fit, as mail apps on a phone do.
@@ -45,6 +78,11 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
     }
     const padding = parseFloat(view?.getComputedStyle(body).paddingBottom ?? '') || 0;
     const bottom = Math.max(body.getBoundingClientRect().bottom, last + padding);
+    // On the page's root, which fills the frame below the mail, and on the frame itself: its white
+    // showed as a line along the round corners (the user, 2026-12-23).
+    const sheet = sheetColour(page, bottom);
+    page.documentElement.style.backgroundColor = sheet ?? '';
+    setColour(sheet);
     const room = frame.clientWidth;
     const wide = page.documentElement.scrollWidth;
     const zoom = room > 0 && wide > room + 1 ? room / wide : 1;
@@ -80,6 +118,8 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
       },
       { passive: false },
     );
+    // A mail with a dark look of its own changes with the app's: its colour read again.
+    page.defaultView?.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fit);
     fit();
   };
 
@@ -120,12 +160,11 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
         referrerPolicy="no-referrer"
         onLoad={loaded}
         // Until it is measured, a sheet of a few lines, unseen – it fades in at its height, no jump.
-        style={{ height: height || 120 }}
-        // To the frame's edges (`MailCards` cuts it to the frame's round corners); its own top
-        // corners as round as the frame's, a sheet laid in under the sender.
+        style={{ height: height || 120, backgroundColor: colour ?? undefined }}
+        // A sheet laid in under the sender, all its corners round.
         // Grows where the latest mail does: the page's own background fills the rest.
         className={cn(
-          'block w-full shrink-0 grow rounded-t-xl border-0 bg-white',
+          'block w-full shrink-0 grow rounded-xl border-0 bg-white',
           !height && 'opacity-0',
         )}
       />

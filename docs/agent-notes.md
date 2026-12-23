@@ -2360,8 +2360,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the app's `style-src 'self'`) in `<iframe sandbox="allow-same-origin allow-popups
 allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the parent can fit
   its height, zoom a too-wide mail to fit (phone) and forward keydown (dispatched on the iframe,
-  so app shortcuts see it). White sheet in both themes; the mail's body colour reaches its
-  edges; no `roll-away-list` fade over it. Pictures from outside: left out (count in
+  so app shortcuts see it). White sheet in both themes; the colour a mail lies on
+  (its body's or its outermost full-size block's, `sheetColour`) reaches the edges and the foot –
+  set on the frame's root and on the iframe itself (its white shows along the round corners); no `roll-away-list` fade over it. Pictures from outside: left out (count in
   `<meta name="slider-remote-images">`) until „Bilder laden“ (per mail, remembered per tab) –
   then each goes through `…/messages/:m/image?src=` which fetches only a URL the mail itself
   names (404 otherwise, so no open proxy), upgrades http to https, `safeFetch` (public IPs, DNS
