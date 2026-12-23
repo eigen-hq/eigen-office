@@ -10,6 +10,7 @@ import { GridList, itemControlProps } from '@/components/ui/grid-list';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { formatRelativeTime, pluralize } from '@/lib/format';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -93,6 +94,7 @@ export function Component() {
     <CloudPage
       docTitle="Team"
       title="Team"
+      cover={PAGE_COVERS.team}
       crumbs={[{ label: 'Team' }]}
       barRow={routes.cloudTeam(ui.workspace.id)}
       nodes={[]}

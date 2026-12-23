@@ -308,6 +308,13 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '78304a 8d3f5b f5c94f 74c6be 2f9894 1c686a 0b111a ee5f52 f7ecdf 130b0f',
     ),
   },
+  voegel: {
+    seed: 57,
+    colors: pair(
+      '8f9ff2 b3bffa ffd45c 86dcc0 ffa3b8 4a5fc4 1c2448 ff7059 fffdf6 f2f4fd',
+      '2a3580 37449a f8cb52 78cdb1 f293a8 5f77d8 0b0f28 f9684f f8f2e4 0a0c18',
+    ),
+  },
   diaprojektor: {
     seed: 53,
     colors: pair(
@@ -1585,6 +1592,7 @@ export function drawArt({
     luftpost: [0.77, 158],
     flieger: [0.98, 142],
     telefon: [0.9, 140],
+    voegel: [0.95, 146],
     diaprojektor: [0.95, 150],
     jahresplan: [0.98, 146],
   };
@@ -3517,6 +3525,169 @@ export function drawArt({
       p.arc(544, 26, r0, -0.35, 1.05);
       line(p, pale, 6, 0.95 - k * 0.2);
     }
+  };
+
+  posters.voegel = () => {
+    // The team: birds of every colour side by side on a wire, talking – and one more coming.
+    const post = 1130;
+    const wireAt = (x: number) => 84 - 62 * (x / post) ** 2;
+    for (const side of [-1, 1]) {
+      const x = side * post;
+      fill(box(x - 9, -30, 18, 380, 4), deep);
+      fill(box(x - 62, -6, 124, 11, 4), deep);
+      for (const at of [-48, 0, 48]) fill(box(x + at - 6, -24, 12, 20, 4), at ? pale : accent);
+    }
+    const wire = new Path2D();
+    for (let x = -post; x <= post; x += 10) wire.lineTo(x, wireAt(x));
+    line(wire, deep, 5);
+    for (const side of [-1, 1])
+      line(path(`M${side * post},22 Q${side * 1500},92 ${side * 1950},60`), deep, 5);
+
+    interface Bird {
+      c: C;
+      wing: C;
+      /** Its width and height; negative wide: it looks to the left. */
+      wide: number;
+      tall: number;
+      belly?: C;
+      beak?: C;
+      crest?: boolean;
+      talks?: boolean;
+      dozes?: boolean;
+      flies?: boolean;
+    }
+    const shape = path(
+      'M12,-130 C40,-130 56,-110 56,-86 C56,-68 61,-54 56,-36 C49,-11 26,0 0,0 C-24,0 -42,-10 -56,-26 L-106,12 C-114,14 -120,4 -114,-6 C-88,-46 -58,-66 -38,-96 C-26,-118 -10,-130 12,-130 Z',
+    );
+    /** A bird as if at 0/0, its feet's height. */
+    const body = (b: Bird) => {
+      const beak = b.beak ?? sun;
+      if (b.crest)
+        for (const [dx, dy] of [
+          [-22, -30],
+          [-4, -40],
+          [14, -36],
+        ] as const)
+          line(
+            path(`M8,-126 Q${8 + dx * 0.3},${-132 + dy * 0.6} ${8 + dx},${-124 + dy}`),
+            b.wing,
+            7,
+          );
+      if (b.talks) {
+        fill(path('M46,-106 L84,-114 L52,-92 Z'), beak);
+        fill(path('M48,-92 L78,-78 L48,-80 Z'), beak);
+      } else fill(path('M48,-106 Q74,-98 82,-91 Q66,-84 48,-82 Z'), beak);
+      fill(shape, b.c);
+      inside(shape, () => fill(oval(46, -26, 46, 50, -0.35), b.belly ?? pale, 0.85));
+      spray(shape, deep, [-118, -130, 62, 14], (x, y) => step(-70, 40, y - x * 0.45) * 0.55, 0.45);
+      spray(
+        shape,
+        [255, 255, 255],
+        [-40, -131, 50, -100],
+        (x, y) => step(-108, -132, y + Math.abs(x - 10) * 0.2) * 0.8,
+        0.65,
+      );
+      if (b.dozes) line(path('M20,-98 Q28,-90 37,-98'), deep, 4.5);
+      else {
+        fill(oval(29, -100, 9.5), pale);
+        fill(oval(31, -100, 6), deep);
+        fill(oval(33, -102.5, 2), pale);
+      }
+      fill(oval(24, -80, 8, 5), accent, 0.4);
+      if (b.flies) return;
+      const wing = path(
+        'M-28,-76 C6,-86 28,-60 13,-36 C-4,-13 -46,-10 -78,-4 C-60,-28 -46,-50 -28,-76 Z',
+      );
+      fill(wing, b.wing);
+      spray(wing, deep, [-80, -86, 28, 0], (x, y) => step(-64, 10, y - x * 0.2) * 0.6, 0.5);
+      line(
+        path('M-50,-18 C-28,-20 -10,-26 0,-38 M-38,-34 C-22,-36 -10,-42 -2,-52'),
+        deep,
+        2.6,
+        0.4,
+      );
+    };
+    const sits = (x: number, b: Bird) => {
+      ctx.save();
+      ctx.translate(x, wireAt(x));
+      ctx.scale(b.wide, b.tall);
+      line(path('M-8,-18 L-8,-3 M16,-18 L16,-3'), deep, 5);
+      ctx.save();
+      ctx.translate(0, -12);
+      body(b);
+      ctx.restore();
+      // Its toes around the wire.
+      line(
+        path('M-15,-3 L-15,4 M-8,-3 L-8,5 M-1,-3 L-1,4 M9,-3 L9,4 M16,-3 L16,5 M23,-3 L23,4'),
+        deep,
+        4.5,
+      );
+      ctx.restore();
+    };
+    sits(-560, { c: sun, wing: accent, wide: 0.86, tall: 0.86, beak: accent });
+    sits(-405, { c: far, wing: near, wide: -0.7, tall: 0.66, talks: true });
+    sits(-262, { c: accent, wing: near, wide: 0.78, tall: 1.02, crest: true });
+    sits(-95, {
+      c: pale,
+      wing: mid,
+      wide: 0.96,
+      tall: 0.94,
+      belly: sun,
+      beak: accent,
+      talks: true,
+    });
+    sits(72, { c: mid, wing: accent, wide: -0.72, tall: 0.7 });
+    sits(216, { c: near, wing: far, wide: 0.9, tall: 0.9, beak: accent, dozes: true });
+    sits(352, { c: sun, wing: near, wide: 0.6, tall: 0.58, beak: accent, talks: true });
+
+    // The one that comes: its wings up, its feet out for the free place.
+    ctx.save();
+    ctx.translate(600, 30);
+    ctx.rotate(0.16);
+    ctx.scale(-0.8, 0.8);
+    const feather = (d: string, c: C) => {
+      const p = path(d);
+      fill(p, c);
+      spray(p, deep, [-130, -230, 60, -40], (x, y) => step(-190, -50, y) * 0.5, 0.45);
+    };
+    feather('M10,-62 C34,-120 40,-170 20,-212 C-2,-196 -40,-150 -44,-70 Z', near);
+    line(path('M0,-6 L22,22 M22,-6 L46,18'), deep, 5);
+    line(path('M22,22 L36,20 M22,22 L30,32 M46,18 L60,15 M46,18 L55,28'), deep, 4.5);
+    body({ c: far, wing: near, wide: 1, tall: 1, flies: true });
+    feather(
+      'M6,-52 C-14,-112 -56,-160 -122,-176 C-126,-128 -96,-66 -42,-34 C-20,-22 8,-28 6,-52 Z',
+      mid,
+    );
+    line(
+      path('M-14,-52 C-34,-92 -62,-124 -98,-146 M-32,-46 C-52,-72 -76,-96 -104,-114'),
+      deep,
+      2.6,
+      0.4,
+    );
+    ctx.restore();
+    for (const [x, y, l] of [
+      [716, -36, 74],
+      [734, -8, 112],
+      [716, 20, 60],
+    ] as const)
+      line(path(`M${x},${y} l${l},${-l * 0.16}`), pale, 5, 0.8);
+
+    // What they say: a heart, and three dots for who is still thinking.
+    const bubble = (x: number, y: number, w: number, h: number, to: number) => {
+      const p = box(x - w / 2, y - h / 2, w, h, h / 2.3);
+      p.addPath(path(`M${x + to * 6},${y + h / 2 - 3} l${to * 24},0 l${to * -2},20 Z`));
+      fill(p, pale);
+    };
+    bubble(26, -84, 84, 58, -1);
+    const [hx, hy] = [26, -82];
+    fill(
+      path(
+        `M${hx},${hy + 17} C${hx - 8},${hy + 9} ${hx - 20},${hy + 3} ${hx - 19},${hy - 9} C${hx - 17},${hy - 20} ${hx - 4},${hy - 19} ${hx},${hy - 9} C${hx + 4},${hy - 19} ${hx + 17},${hy - 20} ${hx + 19},${hy - 9} C${hx + 20},${hy + 3} ${hx + 8},${hy + 9} ${hx},${hy + 17} Z`,
+      ),
+      accent,
+    );
+    bubble(-420, -50, 88, 48, 1);
+    for (const dx of [-22, 0, 22]) fill(oval(-420 + dx, -50, 6.5), deep);
   };
 
   posters.diaprojektor = () => {
