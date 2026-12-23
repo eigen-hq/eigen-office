@@ -20,6 +20,7 @@ import { mailRows, revealMailRow } from '../../lib/mail-rows';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { BarHandle } from '@/shell/BarHandle';
+import { HeadButton } from '@/components/head-button';
 import { useDotsEnd } from '@/components/page-dots';
 import {
   startViewSwitch,
@@ -41,7 +42,6 @@ import { MailInbox } from './MailInbox';
 import { MailLabelFilter } from './MailLabelFilter';
 import { MailViewToggle } from './MailViewToggle';
 import { overlayOpen } from '@/lib/overlays';
-import { Button } from '@/components/ui/button';
 import { ActionContextMenu } from '@/components/action-menu';
 import {
   Select,
@@ -354,19 +354,18 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         {view.replying || view.threadId === NEW_MAIL ? (
           // A draft open – a reply or a new mail: the page's one action is sending it (the user,
           // 2026-12-20).
-          <Button
-            className="shrink-0"
+          <HeadButton
+            label="Senden"
+            icon={PaperPlaneRightIcon}
+            first
             onPress={() =>
               document
                 .querySelector<HTMLFormElement>('[data-mail-reply] form, form[data-mail-new]')
                 ?.requestSubmit()
             }
-          >
-            <PaperPlaneRightIcon data-icon="inline-start" />
-            <span className="max-sm:sr-only">Senden</span>
-          </Button>
+          />
         ) : (
-          <NewMailButton className="shrink-0" />
+          <NewMailButton />
         )}
       </PageTools>
     </div>

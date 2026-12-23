@@ -24,7 +24,7 @@ const IN_BAR = ['areas', 'team', 'mail', 'agents'];
 
 /**
  * A phone's bar at the lower edge, under the thumb, on every page of Cloud and Sender, which have no
- * header there (the user, 2026-12-23): Bereiche, Team, Mail, Agenten – each opens where one was last
+ * header there (the user, 2026-12-23): Mail, Team, Agenten, Bereiche – each opens where one was last
  * in it, as the side bar's rows – and „Profil“: the account's sheet, from it the settings and the
  * workspace's. A press on the one that is open brings a sheet with all the other places; to its
  * start leads the page's button back (`PageBack`). The count is only what is new: Team's unread.
@@ -42,19 +42,19 @@ export function PlacesBar() {
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
   const places = [
-    { to: routes.cloudAreas(workspace.id), label: 'Bereiche', icon: <UsersFourIcon /> },
     ...(sender
       ? [
+          { to: routes.cloudMail(workspace.id), label: 'Mail', icon: <MailboxIcon /> },
           {
             to: routes.cloudTeam(workspace.id),
             label: 'Team',
             icon: <ChatsCircleIcon />,
             count: team.unread,
           },
-          { to: routes.cloudMail(workspace.id), label: 'Mail', icon: <MailboxIcon /> },
         ]
       : []),
     { to: routes.cloudAgents(workspace.id), label: 'Agenten', icon: <PersonSimpleTaiChiIcon /> },
+    { to: routes.cloudAreas(workspace.id), label: 'Bereiche', icon: <UsersFourIcon /> },
   ];
   return (
     <>

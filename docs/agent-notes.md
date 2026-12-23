@@ -1328,7 +1328,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
-  2026-12-23): Bereiche, Team, Mail, Agenten, Profil. A press on the one that is open brings the sheet with
+  2026-12-23): Mail, Team, Agenten, Bereiche, Profil. A press on the one that is open brings the sheet with
   all other places (`CloudSidebar without`);
   „Profil“ is the account's sheet, from it the settings and the workspace's. While it is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
@@ -1347,7 +1347,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   is folded there too, and open the row is its alone (X closes it). Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
-  „Neu“) have `PageBackRow`. 8px at the page's sides, as everywhere.
+  „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide) and its
+  picture goes to the screen's edges; what stands on it keeps 8px at the sides. What is made there is
+  `HeadButton`: without room for its word shadcn's square icon button, not the word hidden in a wide one.
 - Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the

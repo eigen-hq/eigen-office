@@ -3,9 +3,9 @@ import { Navigate, parsePath, useNavigate } from 'react-router';
 import { searchFold, type SenderChannel } from '@slider/shared';
 import { Unread, useSenderOrNull } from '@/features/sender';
 import { PageTools, ViewSearch } from '@/features/workspaces';
+import { HeadButton } from '@/components/head-button';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { MovingGridListItem } from '@/components/motion';
-import { Button } from '@/components/ui/button';
 import { GridList, itemControlProps } from '@/components/ui/grid-list';
 import {
   Item,
@@ -127,10 +127,11 @@ export function Component() {
             )}
             <ViewSearch label="Team durchsuchen" value={query} onChange={setQuery} fill />
             {sender && (
-              <Button className="shrink-0" onPress={() => void navigate(sender.newPath('gruppe'))}>
-                <span className="max-sm:sr-only">Neue Gruppe</span>
-                <PlusIcon data-icon="inline-end" />
-              </Button>
+              <HeadButton
+                label="Neue Gruppe"
+                icon={PlusIcon}
+                onPress={() => void navigate(sender.newPath('gruppe'))}
+              />
             )}
           </PageTools>
         )

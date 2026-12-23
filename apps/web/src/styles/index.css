@@ -18,6 +18,17 @@
   --spacing-panel: min(clamp(32rem, 30vw, 64rem), 100vw);
 }
 
+/* A page's distance from the window's top – none on a phone, whose status bar keeps its own
+   (the user, 2026-12-23). */
+:root {
+  --page-top: 8px;
+}
+@media (max-width: 767px) and (pointer: coarse) {
+  :root {
+    --page-top: 0px;
+  }
+}
+
 /* A phone's bar floating at the lower edge (`BottomNav`): the room it takes while it is there, from
    its top to the window's edge – what a page's height leaves for it, its lists rolling on under it
    (`LIST_AT_FOOT`), and what else floats at the bottom stands above. The phone's own home bar lies in

@@ -13,7 +13,6 @@ import {
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { cn } from '@/lib/utils';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
@@ -103,13 +102,7 @@ export function Component() {
               )}
               {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
               give way to it (`useGiveWayToPanel`). */}
-              <div
-                className={cn(
-                  'relative isolate min-w-0 flex-1 self-stretch px-2',
-                  // Under a phone's status bar half of it: that keeps its own distance.
-                  narrow ? 'pt-1' : 'pt-2',
-                )}
-              >
+              <div className="relative isolate min-w-0 flex-1 self-stretch px-2 pt-(--page-top)">
                 <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
                 <FoldForPage value={foldForPage}>{page}</FoldForPage>
               </div>
@@ -137,7 +130,7 @@ function Page() {
   const sender = useSenderOrNull();
   if (sender && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col gap-1">
+      <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-1">
         <PageBackRow to={pathname} />
         <NewConversation kind={asked} />
       </div>

@@ -27,6 +27,7 @@ import {
   UserIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
+import { HeadButton } from '@/components/head-button';
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -564,12 +565,7 @@ export function TodoToolbar({
         />
         <MineToggle />
         <TodoFilter inbox={inbox} />
-        {canAdd && (
-          <Button className="shrink-0" onPress={inbox.add}>
-            <span className="max-sm:sr-only">Neue Aufgabe</span>
-            <ListPlusIcon data-icon="inline-end" />
-          </Button>
-        )}
+        {canAdd && <HeadButton label="Neue Aufgabe" icon={ListPlusIcon} onPress={inbox.add} />}
       </PageTools>
     </div>
   );

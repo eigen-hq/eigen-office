@@ -63,6 +63,7 @@ import {
   RemoveCalendarsDialog,
 } from '@/features/cloud';
 import { openRowClass } from '@/lib/selection-classes';
+import { HeadButton } from '@/components/head-button';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
@@ -667,13 +668,7 @@ function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => voi
  */
 export function NewMailboxButton() {
   const ui = useSender();
-  return (
-    <LinkButton href={ui.newMailboxPath}>
-      {/* On a phone the plus alone, as „Neue Mail“ – the page's title keeps its room. */}
-      <span className="max-sm:sr-only">Neues Postfach</span>
-      <PlusIcon data-icon="inline-end" />
-    </LinkButton>
-  );
+  return <HeadButton href={ui.newMailboxPath} label="Neues Postfach" icon={PlusIcon} />;
 }
 
 /** The mail page on a mailbox: where a new one is gone to once it is there. */

@@ -9,6 +9,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './CommunityLayout';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowsClass } from '@/lib/page-row';
+import { HeadButton } from '@/components/head-button';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import {
   Item,
@@ -247,10 +248,7 @@ export function Component() {
               )}
               <ViewSearch label="Bereiche durchsuchen" value={query} onChange={setQuery} fill />
               {ui.home?.canCreateAreas && (
-                <Button className="shrink-0" onPress={() => ui.newArea()}>
-                  <span className="max-sm:sr-only">Neuer Bereich</span>
-                  <PlusIcon data-icon="inline-end" />
-                </Button>
+                <HeadButton label="Neuer Bereich" icon={PlusIcon} onPress={() => ui.newArea()} />
               )}
             </PageTools>
           </div>

@@ -12,6 +12,7 @@ import {
   ListBulletsIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { HeadButton } from '@/components/head-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -139,10 +140,12 @@ export function CalendarToolbar({
         <PageTools className="flex-none">
           {phone && filter}
           {onNew && (
-            <Button className="shrink-0" onPress={onNew} title={tight ? 'Neuer Termin' : undefined}>
-              <span className={tight ? 'sr-only' : undefined}>Neuer Termin</span>
-              <CalendarPlusIcon data-icon="inline-end" />
-            </Button>
+            <HeadButton
+              label="Neuer Termin"
+              icon={CalendarPlusIcon}
+              tight={tight}
+              onPress={onNew}
+            />
           )}
         </PageTools>
       )}

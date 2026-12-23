@@ -798,7 +798,7 @@ export function CloudPage({
     <PathEndProvider value={pathEnd}>
       <div
         // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col gap-5"
+        className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5"
         // An empty list's picture stands at the same height on every page (`Empty`).
         data-empty-frame=""
         style={selectionStyle(user.color)}
@@ -822,7 +822,8 @@ export function CloudPage({
               <>
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
+                  // On a phone to the screen's edges, rounder there (the user, 2026-12-23).
+                  className="pointer-events-none absolute inset-y-0 -inset-x-2 -z-10 overflow-hidden rounded-t-xl bar-beside:inset-x-0 bar-beside:rounded-t-lg"
                 >
                   <FadeSwitch at={cover.preset ?? cover.url}>
                     <CoverPicture cover={cover} />

@@ -14,8 +14,8 @@ import { CloudPage, FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM } from './compon
 import { useCloud } from './hooks/useCloud';
 import { useNewAgent } from './hooks/useNewAgent';
 import { AGENTS_TAB_PARAM, RULES_TAB, useOpenedAgent } from './hooks/useOpenedAgent';
+import { HeadButton } from '@/components/head-button';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Button } from '@/components/ui/button';
 import { LightningIcon, PersonSimpleTaiChiIcon, PlusIcon } from '@phosphor-icons/react';
 
 const TABS = [
@@ -88,15 +88,13 @@ function Agents() {
               fill
             />
             {tab === 'agents' && canCreateDecks(ui.workspace.role) && (
-              <Button
+              <HeadButton
+                label="Neuer Agent"
+                icon={PlusIcon}
                 variant="outline"
-                className="shrink-0"
                 isDisabled={fresh.busy}
                 onPress={fresh.make}
-              >
-                <span className="max-sm:sr-only">Neuer Agent</span>
-                <PlusIcon data-icon="inline-end" />
-              </Button>
+              />
             )}
             {ordering.can && <NewOrderButton ordering={ordering} />}
           </PageTools>

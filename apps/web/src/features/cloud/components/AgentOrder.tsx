@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { CloudArea } from '@slider/shared';
+import { HeadButton } from '@/components/head-button';
 import { Fold } from '@/components/motion';
-import { Button } from '@/components/ui/button';
 import { ListBoxHeader, ListBoxSection, ListBoxSeparator } from '@/components/ui/list-box';
 import { useCloudAgents, useOrderCloudAgent, useOrderStandingAgent } from '@/lib/api';
 import { draftKeys, draftOf } from '@/lib/drafts';
@@ -75,10 +75,7 @@ type Ordering = ReturnType<typeof useAgentOrdering>;
 
 export function NewOrderButton({ ordering }: { ordering: Ordering }) {
   return (
-    <Button className="shrink-0" onPress={() => ordering.setOpen(true)}>
-      <span className="max-sm:sr-only">Neuer Auftrag</span>
-      <ListPlusIcon data-icon="inline-end" />
-    </Button>
+    <HeadButton label="Neuer Auftrag" icon={ListPlusIcon} onPress={() => ordering.setOpen(true)} />
   );
 }
 

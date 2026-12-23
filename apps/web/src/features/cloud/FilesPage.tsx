@@ -475,7 +475,7 @@ function Place({
                 actions={filesInto(ui, target)}
                 className="shrink-0"
                 triggerVariant="default"
-                triggerText={<span className={tight ? 'sr-only' : undefined}>Hinzufügen</span>}
+                triggerText={tight ? undefined : 'Hinzufügen'}
                 triggerIcon={PlusIcon}
               />
             ) : (

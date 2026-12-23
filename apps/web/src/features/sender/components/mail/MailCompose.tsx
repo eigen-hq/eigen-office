@@ -20,6 +20,7 @@ import {
   type DraftTarget,
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
+import { HeadButton } from '@/components/head-button';
 import {
   Select,
   SelectContent,
@@ -98,14 +99,15 @@ function mailRefusal(
 const joined = (addresses: string[]) => addresses.join(', ');
 
 /** „Neue Mail“ in the mail page's head: the form in the pane where an opened mail stands. */
-export function NewMailButton({ className }: { className?: string }) {
+export function NewMailButton() {
   const ui = useSender();
   const { search } = useLocation();
   return (
-    <LinkButton href={`${ui.mailThreadPath(NEW_MAIL)}${search}`} className={className}>
-      <span className="max-sm:sr-only">Neue Mail</span>
-      <PencilSimpleLineIcon data-icon="inline-end" />
-    </LinkButton>
+    <HeadButton
+      href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
+      label="Neue Mail"
+      icon={PencilSimpleLineIcon}
+    />
   );
 }
 
