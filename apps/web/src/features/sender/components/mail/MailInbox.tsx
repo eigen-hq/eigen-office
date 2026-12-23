@@ -1293,14 +1293,15 @@ export function MailInbox({
                     >
                       {phone ? (
                         <>
-                          {mark}
+                          {/* The second row from the row's very left, under the picture (the user, 2026-12-23). */}
                           <span className="flex min-w-0 flex-1 flex-col gap-1">
                             <span
                               className={cn(
-                                'flex h-8 items-center gap-2 text-sm font-medium',
+                                'flex h-8 items-center gap-3 text-sm font-medium',
                                 tone,
                               )}
                             >
+                              {mark}
                               <span className="flex min-w-0 flex-1 items-center gap-2">{who}</span>
                               <span
                                 {...itemControlProps}
