@@ -236,6 +236,28 @@ export const ART: Record<string, { seed: number; colors?: Pair }> = {
       '263c44 34505a f0dcb0 f58a68 e4593c a83a26 2a0f0c 466a74 d8e4e2 0b1012',
     ),
   },
+  // Eigen's own three: the company and its two products, each in its colour on the website.
+  eigen: {
+    seed: 54,
+    colors: pair(
+      'f2c766 f9de9c ffd968 b7c07c 86a955 4c7d45 22392f e0483a fffaf0 fbf6e9',
+      '5e3468 7d4c84 ffd05c 6f7a52 47703c 2d5437 0f1b1c e4543f f6ecd6 100b12',
+    ),
+  },
+  workspace: {
+    seed: 55,
+    colors: pair(
+      '7398f2 98b5f7 ffd257 f3bd84 cf8247 2f9a7c 18213f f2604c fffaf0 f1f4fd',
+      '2440a6 3354bf ffcc4c e8ae74 b06c3a 34957a 0a1026 f0604e f6eeda 0a0c17',
+    ),
+  },
+  platform: {
+    seed: 56,
+    colors: pair(
+      '56bb8a 7ed0a6 ffd04f ffa585 5a86ee 1d6a50 11271f ee5340 fffaf0 eff8f3',
+      '0e5a3c 17744f ffcb4c f59c7c 5f8bea 0b3a2a 06140f ee5a45 f5eedb 08110d',
+    ),
+  },
   // „Alle“'s own (`PAGE_COVERS`), one for each page: not among those to pick.
   gesichter: {
     seed: 43,
@@ -1553,6 +1575,9 @@ export function drawArt({
     saturn: [0.86, 160],
     stift: [0.94, 164],
     bruecke: [0.92, 188],
+    eigen: [1, 158],
+    workspace: [0.96, 162],
+    platform: [0.92, 166],
     gesichter: [0.95, 152],
     messer: [0.8, 160],
     zettel: [0.95, 189],
@@ -2241,6 +2266,529 @@ export function drawArt({
   };
 
   // „Alle“'s own, one for each page (`PAGE_COVERS`).
+
+  posters.eigen = () => {
+    // The hills of the website's first page, and on them a house of one's own: our mark's three
+    // blocks as its floors and its tower, glass between them – not the plain logo.
+    const end = W / 2 + 40;
+    const hill = (at: (x: number) => number, c: C, shade: number) => {
+      const p = new Path2D();
+      p.moveTo(-end, 330);
+      for (let x = -end; x <= end; x += 8) p.lineTo(x, at(x));
+      p.lineTo(end, 330);
+      p.closePath();
+      fill(p, c);
+      // Lit along its crest, darker down the slope.
+      spray(p, sun, [-end, -160, end, 300], (x, y) => step(26, 0, y - at(x)) * 0.4, 0.4);
+      spray(p, deep, [-end, -160, end, 300], (x, y) => step(10, 190, y - at(x)) * shade, 0.45);
+      return p;
+    };
+    const fir = (x: number, y: number, h: number, c: C) => {
+      fill(box(x - 2, y - 8, 4, 12), deep);
+      for (const [from, wide] of [
+        [0, 0.2],
+        [0.26, 0.27],
+        [0.54, 0.33],
+      ] as const) {
+        const [t, b] = [y - h + h * from, y - h + h * Math.min(0.94, from + 0.44)];
+        fill(path(`M${x},${t} L${x + h * wide},${b} L${x - h * wide},${b} Z`), c);
+      }
+    };
+    const tree = (x: number, y: number, r: number, c: C) => {
+      fill(box(x - 2.5, y - r, 5, r + 3), deep);
+      const crown = oval(x, y - r * 1.7, r, r * 1.12);
+      fill(crown, c);
+      spray(
+        crown,
+        deep,
+        [x - r, y - r * 3, x + r, y],
+        (px, py) => step(-r * 0.4, r * 1.3, px - x + (py - y + r * 1.7)) * 0.6,
+        0.5,
+      );
+    };
+    const farAt = (x: number) => 34 - Math.cos((x - 330) / 420) * 34 - Math.cos(x / 173) * 9;
+    hill(farAt, mix(far, top, 0.35), 0.2);
+    const midAt = (x: number) => 74 + (x / 620) ** 2 * 34 - Math.exp(-(((x + 60) / 420) ** 2)) * 8;
+    // The wood on the hill behind the house, thick as on the photo.
+    for (let x = -540; x < -190; x += between(17, 27))
+      fir(x, midAt(x) + 4, between(74, 122), mix(near, deep, between(0.1, 0.5)));
+    for (let x = 210; x < 400; x += between(18, 28))
+      fir(x, midAt(x) + 4, between(56, 92), mix(near, deep, between(0.1, 0.5)));
+    hill(midAt, mid, 0.42);
+
+    // The house, a unit of the mark's 32 as `u`.
+    const u = 6.4;
+    const at = (x: number, y: number, w: number, h: number, r = 4) =>
+      box((x - 16) * u, (y - 32) * u + 70, w * u, h * u, r);
+    spray(
+      null,
+      deep,
+      [-150, 60, 190, 92],
+      (x, y) => step(1, 0.2, Math.hypot((x - 14) / 160, (y - 74) / 14)) * 0.7,
+      0.5,
+    );
+    // Glass behind the blocks, a light on in it.
+    fill(at(1.5, 1, 15.5, 30.5, 1), deep);
+    fill(at(16, 9, 9, 16, 1), deep);
+    fill(at(18.4, 10.4, 5.2, 12.8, 1), sun);
+    fill(at(20.7, 10.4, 0.6, 12.8, 0), deep);
+    fill(at(9.4, 18.6, 8.4, 5, 1), sun);
+    fill(at(13.3, 18.6, 0.6, 5, 0), deep);
+    // A tree on the roof's terrace.
+    tree(12.4 * u, (8 - 32) * u + 70, 15, near);
+    const tower = new Path2D();
+    tower.moveTo(8 * u + 2, -24 * u + 70);
+    for (const [x, y] of [
+      [16, -24],
+      [16, 0],
+      [-8, 0],
+      [-8, -8],
+      [8, -8],
+      [8, -24],
+    ] as const)
+      tower.lineTo(x * u, y * u + 70);
+    tower.closePath();
+    const floors = [at(0, 0, 18, 8), at(0, 10, 18, 8), tower];
+    for (const block of floors) {
+      fill(block, pale);
+      spray(
+        block,
+        mix(mid, deep, 0.5),
+        [-16 * u, -32 * u + 70, 16 * u, 72],
+        (x, y) => step(-40, 210, x + y * 0.9) * 0.42,
+        0.55,
+      );
+    }
+    for (const y of [2.4, 12.4])
+      for (const x of [2, 6, 10, 14]) {
+        const lit = (x + y) % 8 < 4.5;
+        fill(at(x, y, 2.6, 3.4, 2), lit ? sun : deep);
+        if (lit) line(at(x, y, 2.6, 3.4, 2), deep, 2);
+      }
+    for (const y of [10.4, 15.4, 20.4]) fill(at(26.4, y, 3.4, 2.6, 2), y === 15.4 ? sun : deep);
+    line(at(26.4, 15.4, 3.4, 2.6, 2), deep, 2);
+    fill(at(18.4, 26.2, 3.6, 5.8, 2), accent);
+    fill(oval(5.2 * u, 52, 2.2), pale);
+    fill(at(11, 26.4, 5, 2.8, 2), sun);
+    line(at(11, 26.4, 5, 2.8, 2), deep, 2);
+    fill(at(0.8, 24, 0.9, 8, 1), pale);
+
+    // The way up to its door.
+    const way = path(
+      'M24,70 C30,92 96,96 92,112 C86,130 -40,132 -70,158 C-104,190 40,206 90,330 L330,330 C240,206 30,196 10,164 C-2,142 136,142 142,114 C146,92 60,90 48,70 Z',
+    );
+    fill(way, mix(pale, sun, 0.4));
+    spray(way, mid, [-110, 70, 330, 300], () => 0.16, 0.6);
+    // Slopes before it, left and right, their own trees on them.
+    const leftAt = (x: number) => 150 - step(-240, -1500, x) * 178 + step(-300, 300, x) * 230;
+    const rightAt = (x: number) => 160 - step(330, 1500, x) * 160 + step(420, -160, x) * 230;
+    for (let x = -1800; x < -1010; x += between(20, 36))
+      fir(x, leftAt(x) + 6, between(50, 112), mix(near, deep, between(0.3, 0.62)));
+    hill(leftAt, mix(mid, near, 0.55), 0.5);
+    for (let x = 940; x < 1800; x += between(20, 34))
+      fir(x, rightAt(x) + 6, between(54, 118), mix(near, deep, between(0.3, 0.62)));
+    hill(rightAt, near, 0.45);
+    for (const [x, r] of [
+      [-820, 25],
+      [-742, 18],
+      [-560, 21],
+    ] as const)
+      tree(x, leftAt(x) + 5, r, near);
+    for (const [x, r] of [
+      [560, 20],
+      [690, 27],
+      [752, 19],
+    ] as const)
+      tree(x, rightAt(x) + 5, r, mix(mid, near, 0.4));
+    for (const [x, y] of [
+      [-300, -92],
+      [-262, -104],
+      [-338, -112],
+      [286, -96],
+      [330, -84],
+    ] as const)
+      line(
+        path(
+          `M${x - 11},${y - 4} Q${x - 4},${y - 8} ${x},${y} Q${x + 4},${y - 8} ${x + 11},${y - 4}`,
+        ),
+        deep,
+        2.6,
+        0.8,
+      );
+  };
+
+  /** One of the agents (`gesichter`), small: a coat with a face, its middle at x/y. */
+  const agent = (x: number, y: number, size: number, coat: C, look = 0, tilt = 0) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    const shape = box(-size / 2, -size / 2, size, size, size * 0.27);
+    fill(shape, coat);
+    spray(
+      shape,
+      mix(coat, deep, 0.45),
+      [-size / 2, 0, size / 2, size / 2],
+      (px, py) => step(size * 0.2, size * 0.62, py + px * 0.25) * 0.5,
+      0.5,
+    );
+    const k = size / 160;
+    for (const side of [-1, 1])
+      fill(box((side * 22 + look * 9 - 10) * k, -46 * k, 20 * k, 46 * k, 10 * k), deep);
+    const m = look * 6;
+    line(
+      path(`M${(m - 25) * k},${22 * k} L${m * k},${40 * k} L${(m + 25) * k},${22 * k}`),
+      deep,
+      12 * k,
+    );
+    ctx.restore();
+  };
+
+  posters.workspace = () => {
+    // One long table the whole team sits at, people and agents: files, mail, to-dos, the calendar
+    // and the chat between them.
+    const end = W / 2 / 0.96 + 40;
+    const board = 62;
+    const shaded = (p: Path2D, c: C, b: [number, number, number, number], much = 0.5) => {
+      fill(p, c);
+      spray(p, deep, b, (x, y) => step(b[1], b[3] + 30, y + (x - b[0]) * 0.1) * much, 0.45);
+    };
+    const person = (x: number, shirt: C, skin: C, hair: C, bun: boolean, look: number) => {
+      const body = path(
+        `M${x - 74},90 C${x - 74},18 ${x - 52},4 ${x - 20},0 L${x + 20},0 C${x + 52},4 ${x + 74},18 ${x + 74},90 Z`,
+      );
+      shaded(body, shirt, [x - 74, 0, x + 74, 90]);
+      fill(box(x - 13, -22, 26, 34, 12), mix(skin, deep, 0.16));
+      if (bun) fill(oval(x - look * 10, -112, 17), hair);
+      const head = box(x - 36, -92, 72, 80, 34);
+      fill(oval(x - look * 5, -62, 43, 41), hair);
+      fill(head, skin);
+      inside(head, () => {
+        fill(
+          path(
+            `M${x - 60},-110 L${x + 60},-110 L${x + 60},${-60 - look * 12} Q${x + look * 12},-84 ${x - 60},${-60 + look * 12} Z`,
+          ),
+          hair,
+        );
+      });
+      for (const side of [-1, 1]) fill(oval(x + side * 13 + look * 7, -48, 4, 5), deep);
+      line(path(`M${x + look * 8 - 9},-32 Q${x + look * 8},-24 ${x + look * 8 + 9},-32`), deep, 4);
+    };
+    const bubble = (x: number, y: number, w: number, h: number, c: C, tail: number) => {
+      fill(box(x - w / 2, y - h / 2, w, h, h * 0.38), c);
+      fill(
+        path(
+          `M${x + tail * w * 0.12},${y + h / 2 - 6} L${x + tail * w * 0.4},${y + h / 2 + 20} L${x + tail * w * 0.38},${y + h / 2 - 12} Z`,
+        ),
+        c,
+      );
+    };
+
+    // Who sits there.
+    person(-478, near, far, deep, false, 1);
+    agent(-226, 8, 128, sun, 0.8, -0.05);
+    person(236, accent, mix(mid, deep, 0.2), mix(deep, mid, 0.18), true, -1);
+    agent(492, 8, 128, pale, -0.8, 0.05);
+
+    // The chat over their heads.
+    bubble(-352, -104, 104, 50, pale, -1);
+    for (const x of [-376, -352, -328]) fill(oval(x, -104, 6), deep);
+    bubble(362, -106, 96, 48, sun, 1);
+    line(path('M334,-113 L390,-113 M334,-99 L370,-99'), deep, 5.5);
+
+    // Files: ring binders side by side, one leaning.
+    for (const [x, c, tilt] of [
+      [-694, accent, 0],
+      [-646, sun, 0],
+      [-596, pale, 0.13],
+    ] as const) {
+      ctx.save();
+      ctx.translate(x, board);
+      ctx.rotate(-tilt);
+      const back = box(-22, -128, 44, 128, 5);
+      shaded(back, c, [-22, -128, 22, 0], 0.4);
+      fill(box(-13, -112, 26, 42, 3), c === pale ? sun : pale);
+      line(path('M-7,-101 L7,-101 M-7,-91 L4,-91'), deep, 3);
+      fill(oval(0, -26, 9), deep);
+      fill(oval(0, -26, 4.5), c);
+      ctx.restore();
+    }
+
+    // To-dos: the board on the screen in the middle.
+    fill(path(`M-20,20 L20,20 L28,${board} L-28,${board} Z`), mix(deep, pale, 0.3));
+    fill(box(-50, board - 8, 100, 9, 4), deep);
+    fill(box(-134, -122, 268, 156, 13), deep);
+    const screen = box(-123, -111, 246, 134, 5);
+    fill(screen, pale);
+    for (const [i, cards] of (
+      [
+        [sun, accent, sun],
+        [near, sun],
+        [near, near, near],
+      ] as const
+    ).entries()) {
+      const x = -113 + i * 77;
+      fill(box(x, -101, 72, 114, 6), mix(pale, top, 0.28));
+      fill(box(x + 7, -94, 34, 6, 3), deep);
+      for (const [k, c] of cards.entries()) {
+        fill(box(x + 6, -81 + k * 30, 60, 25, 5), c);
+        if (i === 2) line(path(`M${x + 14},${-69 + k * 30} l6,6 l11,-12`), pale, 5);
+        else line(path(`M${x + 14},${-69 + k * 30} l${k % 2 ? 22 : 34},0`), deep, 4, 0.8);
+      }
+    }
+
+    // Mail: a letter leaning on more of them.
+    for (const [y, c] of [
+      [board - 10, pale],
+      [board - 20, mix(pale, accent, 0.35)],
+    ] as const)
+      fill(box(-416, y, 118, 9, 2), c);
+    ctx.save();
+    ctx.translate(-356, board - 21);
+    ctx.rotate(-0.07);
+    const letter = box(-54, -72, 108, 72, 5);
+    shaded(letter, pale, [-54, -72, 54, 0], 0.25);
+    line(path('M-50,-68 L0,-28 L50,-68'), deep, 4.5);
+    fill(oval(0, -28, 11), accent);
+    ctx.restore();
+
+    // The calendar, today in red.
+    ctx.save();
+    ctx.translate(364, board);
+    fill(path('M-60,0 L-50,-112 L50,-112 L60,0 Z'), mix(deep, pale, 0.2));
+    const sheet = path('M-54,-8 L-46,-112 L46,-112 L54,-8 Z');
+    shaded(sheet, pale, [-54, -112, 54, -8], 0.2);
+    fill(path('M-46,-112 L46,-112 L48.5,-84 L-48.5,-84 Z'), accent);
+    for (const x of [-26, 0, 26]) line(path(`M${x},-120 L${x},-104`), deep, 5);
+    for (let k = 0; k < 12; k++) {
+      const [x, y] = [-33 + (k % 4) * 22, -70 + Math.floor(k / 4) * 21];
+      if (k === 6) fill(oval(x, y + 1, 11), accent);
+      else fill(box(x - 6, y - 5, 12, 12, 3), deep, k < 6 ? 0.85 : 0.35);
+    }
+    ctx.restore();
+
+    // A mug, a notebook with its pencil, a plant.
+    line(path('M-118,28 C-140,26 -140,52 -116,48'), accent, 7);
+    shaded(box(-120, 18, 40, board - 18, 7), accent, [-120, 18, -80, board]);
+    fill(box(110, board - 12, 96, 12, 3), near);
+    fill(box(114, board - 9, 92, 6, 1), pale);
+    line(path(`M118,${board - 17} L186,${board - 21}`), sun, 7);
+    line(path(`M186,${board - 21} L195,${board - 21.5}`), deep, 5);
+    for (const [turn, long] of [
+      [-1.05, 78],
+      [-0.55, 106],
+      [-0.08, 120],
+      [0.42, 104],
+      [0.95, 80],
+    ] as const) {
+      ctx.save();
+      ctx.translate(652, 14);
+      ctx.rotate(turn);
+      const leaf = path(
+        `M0,0 C-26,${-long * 0.4} -18,${-long * 0.8} 0,${-long} C18,${-long * 0.8} 26,${-long * 0.4} 0,0 Z`,
+      );
+      fill(leaf, mix(near, pale, turn > 0 ? 0 : 0.14));
+      line(path(`M0,0 L0,${-long * 0.8}`), deep, 2.4, 0.5);
+      ctx.restore();
+    }
+    shaded(path(`M612,8 L692,8 L682,${board} L622,${board} Z`), pale, [612, 8, 692, board], 0.4);
+    fill(box(606, 0, 92, 15, 5), pale);
+
+    // The table, as long as the team needs it.
+    const plank = box(-end, board, end * 2, 24);
+    fill(plank, far);
+    for (let i = 0; i < 90; i++) {
+      const x = between(-end, end);
+      line(path(`M${x},${between(board + 5, board + 19)} l${between(60, 240)},0`), mid, 1.8, 0.55);
+    }
+    fill(box(-end, board + 24, end * 2, 9), mid);
+    spray(
+      null,
+      deep,
+      [-end, board + 33, end, board + 74],
+      (_, y) => step(board + 74, board + 33, y) * 0.5,
+      0.45,
+    );
+    for (const x of [-1500, -900, -300, 300, 900, 1500])
+      for (const side of [-1, 1])
+        fill(
+          path(
+            `M${x + side * 26 - 9},${board + 33} L${x + side * 26 + 9},${board + 33} L${x + side * 74 + 7},330 L${x + side * 74 - 9},330 Z`,
+          ),
+          mid,
+        );
+  };
+
+  posters.platform = () => {
+    // What everything stands on: a base of machines, the apps on it side by side, a crane setting
+    // the next one down, the ops agent watching over them; its lines run out to both sides.
+    const end = W / 2 / 0.92 + 40;
+    const floor = 48;
+    const size = 86;
+    const violet = mix(mid, accent, 0.42);
+    /** An app: its tile and its sign, its foot's middle at x/y. */
+    const app = (x: number, y: number, c: C, sign: string) => {
+      const tile = box(x - size / 2, y - size, size, size, 19);
+      fill(tile, c);
+      spray(
+        tile,
+        mix(c, deep, 0.5),
+        [x - size / 2, y - size, x + size / 2, y],
+        (px, py) => step(-20, 66, py - y + size / 2 + (px - x) * 0.3) * 0.55,
+        0.5,
+      );
+      spray(
+        tile,
+        [255, 255, 255],
+        [x - size / 2, y - size, x + size / 2, y - size + 14],
+        (_, py) => step(y - size + 14, y - size, py) * 0.7,
+        0.6,
+      );
+      const ink = c === pale || c === sun || c === far ? deep : pale;
+      ctx.save();
+      ctx.translate(x, y - size / 2);
+      if (sign === 'mail') {
+        fill(box(-26, -18, 52, 37, 6), ink);
+        line(path('M-22,-13 L0,5 L22,-13'), c, 5);
+      } else if (sign === 'files') {
+        fill(path('M-26,-20 L-6,-20 L1,-12 L26,-12 L26,20 L-26,20 Z'), ink);
+        line(path('M-26,-3 L26,-3'), c, 4);
+      } else if (sign === 'chat') {
+        fill(box(-26, -22, 52, 36, 14), ink);
+        fill(path('M-14,8 L-18,26 L4,12 Z'), ink);
+        for (const dx of [-12, 0, 12]) fill(oval(dx, -4, 3.8), c);
+      } else if (sign === 'key') {
+        line(oval(-12, 0, 11), ink, 8);
+        line(path('M1,0 L25,0 M15,0 L15,11 M25,0 L25,9'), ink, 8);
+      } else if (sign === 'chart') {
+        for (const [i, h] of [20, 34, 26, 44].entries())
+          fill(box(-26 + i * 14, 22 - h, 10, h, 3), ink);
+      } else if (sign === 'branch') {
+        line(path('M-12,-14 L-12,14 M-12,8 C-12,-2 13,4 13,-12'), ink, 6);
+        for (const [dx, dy] of [
+          [-12, -18],
+          [-12, 18],
+          [13, -16],
+        ] as const)
+          fill(oval(dx, dy, 8.5), ink);
+      } else if (sign === 'db') {
+        for (const dy of [-17, -1, 15]) {
+          fill(box(-22, dy - 6, 44, 13, 6.5), ink);
+        }
+      } else if (sign === 'calendar') {
+        fill(box(-24, -20, 48, 43, 7), ink);
+        line(path('M-17,-7 L17,-7'), c, 4.5);
+        for (const dx of [-12, 0, 12]) fill(box(dx - 3.5, 3, 7, 7, 2), c);
+        line(path('M-12,-26 L-12,-17 M12,-26 L12,-17'), ink, 5.5);
+      } else if (sign === 'check') {
+        line(path('M-20,2 L-6,16 L21,-15'), ink, 10);
+      } else if (sign === 'shield') {
+        fill(path('M0,-27 L23,-18 L23,2 C23,16 12,24 0,29 C-12,24 -23,16 -23,2 L-23,-18 Z'), ink);
+        line(path('M-10,0 L-2,8 L11,-8'), c, 5.5);
+      } else if (sign === 'globe') {
+        line(oval(0, 0, 23), ink, 5.5);
+        line(oval(0, 0, 9.5, 23), ink, 4.5);
+        line(path('M-22,0 L22,0'), ink, 4.5);
+      } else {
+        fill(path('M-24,-22 L10,-22 L24,-8 L24,24 L-24,24 Z'), ink);
+        line(path('M-13,-6 L8,-6 M-13,4 L13,4 M-13,14 L4,14'), c, 4.5);
+      }
+      ctx.restore();
+    };
+
+    // The lines out to everyone, what runs through them.
+    for (const side of [-1, 1])
+      for (const [k, y] of [78, 96].entries()) {
+        const p = new Path2D();
+        for (let x = 640; x <= end; x += 8)
+          p.lineTo(side * x, y + Math.sin(x / 110 + k * 2.4) * 11 * step(640, 900, x));
+        line(p, deep, 5, 0.9);
+        for (let x = 740 + k * 90; x < end; x += 230)
+          fill(
+            oval(side * x, y + Math.sin(x / 110 + k * 2.4) * 11 * step(640, 900, x), 8),
+            k ? pale : sun,
+          );
+      }
+
+    // The crane over its middle.
+    const leg = (x: number) => {
+      fill(
+        path(`M${x - 11},-150 L${x + 11},-150 L${x + 17},${floor} L${x - 17},${floor} Z`),
+        accent,
+      );
+      for (let y = -128; y < floor - 20; y += 36)
+        line(path(`M${x - 8},${y} L${x + 9},${y + 30}`), pale, 3.4, 0.85);
+    };
+    leg(-300);
+    leg(300);
+    const beam = box(-350, -160, 700, 26, 5);
+    fill(beam, accent);
+    spray(beam, deep, [-350, -160, 350, -134], (_, y) => step(-154, -130, y) * 0.5, 0.45);
+    for (let x = -330; x < 330; x += 33)
+      line(path(`M${x},-139 L${x + 16},-155 L${x + 32},-139`), pale, 3.2, 0.85);
+    fill(box(-34, -142, 68, 19, 6), deep);
+    for (const x of [-22, 22]) line(path(`M${x},-124 L${x * 1.2},-86`), deep, 4);
+
+    const up = floor - size - 4;
+    app(-590, floor, sun, 'files');
+    app(-590, up, accent, 'calendar');
+    app(-494, floor, pale, 'chat');
+    app(-398, floor, mid, 'mail');
+    app(-398, up, far, 'note');
+    app(-196, floor, violet, 'shield');
+    app(-196, up, pale, 'db');
+    app(-100, floor, far, 'chart');
+    app(100, floor, mid, 'globe');
+    app(196, floor, sun, 'key');
+    app(196, up, violet, 'check');
+    app(398, floor, accent, 'note');
+    app(494, floor, mid, 'chart');
+    app(590, floor, far, 'files');
+    app(590, up, sun, 'mail');
+    // The next one on its way down to its place.
+    ctx.save();
+    ctx.rotate(-0.03);
+    app(0, -2, pale, 'branch');
+    ctx.restore();
+    for (const x of [-30, 30]) line(path(`M${x},16 L${x},32`), pale, 4, 0.8);
+
+    // The ops agent, up where it sees them all.
+    for (const x of [382, 414]) {
+      line(path(`M${x},-60 L${x},-44`), deep, 7);
+      fill(box(x - 8, -46, 18, 8, 4), deep);
+    }
+    line(path('M434,-84 Q456,-92 450,-124'), deep, 7);
+    line(path('M362,-84 Q344,-76 346,-60'), deep, 7);
+    agent(398, -92, 74, pale, -0.7, 0);
+    fill(path('M362,-116 C362,-150 434,-150 434,-116 Z'), sun);
+    fill(box(352, -120, 92, 9, 4.5), sun);
+
+    // The base: machines in a row, their lights on.
+    spray(
+      null,
+      deep,
+      [-690, 118, 690, 150],
+      (x, y) => step(150, 118, y) * step(690, 600, Math.abs(x)) * 0.6,
+      0.5,
+    );
+    const base = box(-660, floor, 1320, 72, 12);
+    fill(base, pale);
+    spray(
+      base,
+      deep,
+      [-660, floor, 660, floor + 72],
+      (_, y) => step(floor + 20, floor + 90, y) * 0.5,
+      0.4,
+    );
+    for (let k = 0; k < 8; k++) {
+      const x = -644 + k * 162;
+      fill(box(x, floor + 14, 154, 44, 7), deep);
+      for (let i = 0; i < 6; i++)
+        fill(box(x + 14 + i * 12, floor + 25, 6, 22, 3), mix(deep, pale, 0.35));
+      for (const [i, c] of [sun, low, k === 5 ? accent : low].entries())
+        fill(oval(x + 98 + i * 19, floor + 36, 6), c);
+    }
+    for (const x of [-590, -200, 200, 590]) fill(box(x - 32, floor + 72, 64, 12, 4), deep);
+  };
 
   posters.gesichter = () => {
     // Agents hand in hand, their faces the website's mascot (`contact-mascot.ts`, its measures and
