@@ -13,6 +13,11 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('keynote') },
   );
   expect(uploaded.status()).toBe(201);
+  // The bare domain is the start; an address that is none leads there, the starts before too.
+  for (const address of ['/', '/workspace', '/cloud', `/w/${workspaceId}/dateien/gibt/es/nicht`]) {
+    await page.goto(address);
+    await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/dateien$`));
+  }
   await page.goto(`/w/${workspaceId}/dateien/meine`);
   // Come to it from another page of Cloud: one Esc still ends details and pick together.
   await page.getByRole('link', { name: 'Entwürfe' }).click();

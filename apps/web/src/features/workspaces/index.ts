@@ -8,7 +8,7 @@ export { ViewToolbar } from './components/ViewToolbar';
 export { PageTools } from './components/PageTools';
 export { ViewSearch } from './components/ViewSearch';
 export { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './components/viewSwitch';
-export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/useWorkspace';
+export { useActiveWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';
 export { useSignOut } from './hooks/useSignOut';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';

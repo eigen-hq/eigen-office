@@ -4,7 +4,7 @@
   "short_name": "Eigen",
   "description": "Workspace. Dateien und Nachrichten deines Teams.",
   "lang": "de",
-  "start_url": "/workspace",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

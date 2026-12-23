@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { InstallationArrival } from '@/features/workspaces';
+import { routes } from '@/lib/routes';
 import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
@@ -130,13 +131,8 @@ export const router = createBrowserRouter([
           {
             lazy: () => import('@/features/auth/AccountGate'),
             children: [
+              // The bare domain: where the app starts (`cloud.webmanifest`).
               { index: true, lazy: () => import('@/features/workspaces/HomePage') },
-              // Cloud – the one web app – starts here (`cloud.webmanifest`).
-              { path: 'workspace', lazy: () => import('@/features/cloud/CloudStart') },
-              // Its addresses before (`OLD_STARTS`): installed apps, the desktop app and old links
-              // still start there.
-              { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
-              { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
               {
                 path: 'w/:workspaceId',
                 lazy: () => import('@/features/workspaces/WorkspaceLayout'),
@@ -161,7 +157,9 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', lazy: () => import('./NotFoundPage') },
+      // An address that is none (any more) leads to the start – so do the start's own before
+      // (`/workspace`, `/cloud`, `/office`), where installed apps still begin.
+      { path: '*', element: <Navigate to={routes.home()} replace /> },
     ],
   },
 ]);
