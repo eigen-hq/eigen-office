@@ -107,6 +107,28 @@
   }
 }
 
+/* A line in the brand's four colours, moving through them – the website's and its mails' second line
+   (`--gradient-accent-loop`, eigen-website; darker on a light ground, where they have to be read).
+   Only on the page that looks like them (`InstallPage`). */
+@utility brand-ink {
+  --brand-ink: #0a8540, #0b77c9, #c48a00, #dc2238, #0a8540;
+  color: transparent;
+  background: linear-gradient(90deg, var(--brand-ink)) 0 0 / 300% 100%;
+  background-clip: text;
+  animation: brand-ink 5s linear infinite;
+  @variant dark {
+    --brand-ink: #1eaa6d, #6595e5, #ffb100, #fc6064, #1eaa6d;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes brand-ink {
+  from {
+    background-position: 300% 0;
+  }
+}
+
 /*
  * shadcn's theme as it ships (shadcn.css) – nothing of ours on top (design-system.md). What stands
  * here is not look:
