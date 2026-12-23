@@ -69,8 +69,14 @@ interface InstallPromptEvent extends Event {
   prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' } | undefined>;
 }
 
-/** `asked`: Chrome's own dialog is there to open; `installed`: it was, just now. */
-type InstallState = 'none' | 'asked' | 'installed';
+/**
+ * `asked`: Chrome's own dialog is there to open; `wanted`: tapped before it was – Chrome offers it
+ * only after a first tap and about 30 seconds on the page; `installed`: it was, just now.
+ */
+type InstallState = 'none' | 'wanted' | 'asked' | 'installed';
+
+/** A browser that has such a dialog at all (Chrome, Edge, Samsung's; not Firefox, no iPhone). */
+export const asksToInstall = (): boolean => 'onbeforeinstallprompt' in window;
 
 let offer: InstallPromptEvent | null = null;
 let state: InstallState = 'none';
@@ -86,7 +92,10 @@ export function watchInstall(): void {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     offer = event as InstallPromptEvent;
+    const tapped = state === 'wanted' && navigator.userActivation?.isActive;
     set('asked');
+    // Tapped a moment ago: opened at once. Later the browser wants a tap of its own for it.
+    if (tapped) void openInstallPrompt();
   });
   window.addEventListener('appinstalled', () => {
     offer = null;
@@ -103,10 +112,10 @@ export const useInstallState = (): InstallState =>
     () => state,
   );
 
-/** Opens Chrome's dialog. An offer counts once: declined, the page says the way by hand. */
+/** Opens Chrome's dialog, or says that it is wanted. An offer counts once: declined, Chrome makes a new one. */
 export async function openInstallPrompt(): Promise<void> {
   const current = offer;
-  if (!current) return;
+  if (!current) return set('wanted');
   offer = null;
   const choice = await current.prompt();
   // `appinstalled` comes only once it is on the home screen: accepted, the page says so already.

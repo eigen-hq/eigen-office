@@ -6,7 +6,7 @@ import {
   SquaresFourIcon,
 } from '@phosphor-icons/react';
 import { appTitle } from '@/lib/app';
-import { openInstallPrompt, useInstallState, type Phone } from '@/lib/install';
+import { asksToInstall, openInstallPrompt, useInstallState, type Phone } from '@/lib/install';
 import { LogoMark } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
@@ -18,12 +18,14 @@ import { SafariSteps } from './SafariSteps';
 const APP_NAME = 'Eigen';
 
 /**
- * The way to install the web app on this phone: Chrome's own dialog where it offers one, else the
- * steps by hand (an iPhone lets no page install itself). It looks like the website and its mails,
+ * The way to install the web app on this phone: a button for Android's own dialog where the browser
+ * has one (the user, 2026-12-23) – with the steps by hand once it was tapped too early –, else the
+ * steps (an iPhone lets no page install itself). It looks like the website and its mails,
  * where people come from (the user, 2026-12-23), not like the office.
  */
 export function InstallPage({ phone }: { phone: Phone }) {
   const state = useInstallState();
+  const asks = phone === 'android' && asksToInstall();
   const homeScreen = phone === 'iphone' ? 'Home-Bildschirm' : 'Startbildschirm';
   if (state === 'installed')
     return (
@@ -36,17 +38,24 @@ export function InstallPage({ phone }: { phone: Phone }) {
   return (
     <Page
       title={`${APP_NAME} installieren`}
-      hint={state === 'asked' ? 'Nur noch ein Klick.' : 'Nur ein paar Klicks.'}
+      hint={asks ? 'Nur noch ein Klick.' : 'Nur ein paar Klicks.'}
       fine={`Schon installiert? Dann öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
     >
-      {state === 'asked' ? (
+      {asks && (
         <Button size="lg" className="w-full" onPress={() => void openInstallPrompt()}>
           <DownloadSimpleIcon data-icon="inline-start" />
           Installieren
         </Button>
-      ) : phone === 'iphone' ? (
+      )}
+      {asks && state === 'wanted' && (
+        <p role="status" className="text-foreground/70">
+          Dein Browser braucht noch etwa eine halbe Minute. Tippe dann noch einmal, oder installiere
+          über das Menü:
+        </p>
+      )}
+      {phone === 'iphone' ? (
         <SafariSteps appName={APP_NAME} />
-      ) : (
+      ) : asks && state !== 'wanted' ? null : (
         <Steps
           steps={[
             { icon: <DotsThreeVerticalIcon />, text: 'Menü des Browsers öffnen' },
