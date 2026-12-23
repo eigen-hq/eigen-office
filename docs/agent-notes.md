@@ -842,7 +842,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `app` the head is the words „Eigen Office“ alone (no picture) and the text ends „– Eigen Office“; with `app` the
   app's mark travels inline (`cid:<app>-logo`, PNGs 72 px wide in `mail/logo.ts`, drawn from
   `features/cloud/assets/<app>-mark.svg`) beside its name. The From display name is the
-  operator's `MAIL_FROM`. Left from before: `/office` still leads to `/cloud` (`router.tsx`, `OLD_START`),
+  operator's `MAIL_FROM`. The start address is `/workspace` (2026-12-23); `/cloud`
+  and `/office` still lead there (`router.tsx`, `OLD_STARTS`) – the desktop app opens `/cloud`, which older servers know too,
   the usage feature is still `office` (rows in the database).
   Since 2026-11-27 (the user: „eigen office ist jetzt der name also office von eigen. eigen ist das
   unternehmen“) the family's name is „Eigen Office“ – Eigen is the company. Every use above that
@@ -1375,7 +1376,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
   (`appTitle`). One web app (the user's call 2026-11-29: the office is one
   hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
-  manifest stays Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`, called „Eigen“ – the user,
+  manifest stays Cloud's on every page (`cloud.webmanifest`, `start_url` `/workspace`; its `id` stays `/cloud`, or an
+  installed app would count as another one; called „Eigen“ – the user,
   2026-12-23; who has it on the home screen keeps the old name till adding it anew,
   a shortcut to `/sender`), so installing from any page installs
   Cloud, and the installed window moves between the apps like a tab (`desktopApp` `null`). The

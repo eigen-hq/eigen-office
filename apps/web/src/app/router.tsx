@@ -140,8 +140,10 @@ export const router = createBrowserRouter([
             children: [
               { index: true, lazy: () => import('@/features/workspaces/HomePage') },
               // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
+              { path: 'workspace', lazy: () => import('@/features/cloud/CloudStart') },
+              // Its addresses before (`OLD_STARTS`): installed apps, the desktop app and old links
+              // still start there.
               { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
-              // Its address before it was called Cloud: installed apps and old links still start there.
               { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
               // Sender's desktop app starts here.
               { path: 'sender', lazy: () => import('@/features/sender/SenderStart') },

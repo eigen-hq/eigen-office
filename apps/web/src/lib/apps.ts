@@ -22,9 +22,9 @@ const NEUTRAL = ['/', '/login', '/desktop-anmelden'];
  * Where Cloud starts – the one web app, installed or not (`cloud.webmanifest`): on to the files of
  * the workspace last open.
  */
-const CLOUD_START = '/cloud';
-/** Its address before it was called Cloud – still leads there (`router.tsx`). */
-const OLD_START = '/office';
+const CLOUD_START = '/workspace';
+/** Its addresses under the names it had before – they still lead there (`router.tsx`). */
+const OLD_STARTS = ['/cloud', '/office'];
 
 /** Where Sender starts (its desktop app, a link): on to the messages of the workspace last open. */
 const SENDER_START = '/sender';
@@ -37,9 +37,9 @@ function appOfPath(pathname: string): AppId | null {
   if (matchPath(SENDER_START, pathname) || matchPath('/w/:workspaceId/nachrichten/*', pathname))
     return 'sender';
   if (
-    // `matchPath`: with a slash at the end too (`/cloud/`, as the router takes it).
+    // `matchPath`: with a slash at the end too (`/workspace/`, as the router takes it).
     matchPath(CLOUD_START, pathname) ||
-    matchPath(OLD_START, pathname) ||
+    OLD_STARTS.some((start) => matchPath(start, pathname)) ||
     matchPath('/w/:workspaceId/dateien/*', pathname) ||
     // What a link of Cloud's shows to someone outside.
     matchPath('/s/:token', pathname)
