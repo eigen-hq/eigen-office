@@ -823,7 +823,7 @@ export function CloudPage({
                 <div
                   aria-hidden
                   // On a phone to the screen's edges, rounder there (the user, 2026-12-23).
-                  className="pointer-events-none absolute inset-y-0 -inset-x-2 -z-10 overflow-hidden rounded-t-3xl bar-beside:inset-x-0 bar-beside:rounded-t-lg"
+                  className="pointer-events-none absolute inset-y-0 -inset-x-2 -z-10 overflow-hidden rounded-t-4xl bar-beside:inset-x-0 bar-beside:rounded-t-lg"
                 >
                   <FadeSwitch at={cover.preset ?? cover.url}>
                     <CoverPicture cover={cover} />
