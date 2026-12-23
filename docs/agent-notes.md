@@ -1344,6 +1344,18 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   an icon tells them apart (`AppMark`: `cloud`, `chatBubble`). The Finder's sidebar symbol
   (`drive/cloud.svg`, compiled into `drive/Assets.car`) is still the cloud. After new pictures bump
   `?v=` (`index.html`, `cloud.webmanifest`) and delete `desktop/node_modules/.<app>-dev`.
+- On a phone the office is an app (the user, 2026-12-23: „ohne Ausweg“): its browser shows only how to
+  install the web app (`InstallGate` around `AccountGate`, `InstallPage`; which browser:
+  `lib/install.ts`) – before the login, as the installed app has its own cookies on an iPhone. Open
+  in a phone's browser stay `/login`, `/s/:token` and `/desktop-anmelden` (the native apps sign in
+  through the system's browser). A phone by its user agent, not its width (turning it is no way
+  out, a narrow iPad window no phone); let in are `display-mode: standalone`, `navigator.standalone`
+  and the native apps' `EigenOffice/`; Android over plain http too (it installs nothing there).
+  Chrome's `beforeinstallprompt` is caught in `main.tsx` (it comes once). The steps on an iPhone are
+  Safari's of iOS 26 („•••“ › Teilen › Mehr anzeigen › Zum Home-Bildschirm), walked in the
+  simulator. To see the phone's pages: from the simulator's home screen, or a scratch e2e that
+  fakes `navigator.standalone` – the browser pane's „Mobile“ shows the gate. Not checked yet:
+  the platform's login inside the installed app, a real Android phone.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
   7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
   Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`

@@ -94,8 +94,9 @@ const cloudPages: RouteObject[] = [
  * Feature pages are lazy-loaded so a page doesn't ship the whole app.
  * Each page module exports `Component` (React Router lazy-route convention).
  *
- * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`); login
- * and what a link shows to someone outside stay outside it. Accounts come from the platform's
+ * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`), itself below
+ * `InstallGate` (a phone's browser installs the web app first); login and what a link shows to
+ * someone outside stay outside both. Accounts come from the platform's
  * login; there are no guests.
  */
 export const router = createBrowserRouter([
@@ -122,59 +123,73 @@ export const router = createBrowserRouter([
       {
         lazy: () => import('@/features/auth/AccountGate'),
         children: [
-          { index: true, lazy: () => import('@/features/workspaces/HomePage') },
-          // The desktop app signs in here, in the browser (BER-201).
+          // The desktop and phone apps sign in here, in the browser (BER-201) – so it stays open
+          // in a phone's, before `InstallGate`.
           {
             path: 'desktop-anmelden',
             lazy: () => import('@/features/auth/DesktopSignInPage'),
           },
-          // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
-          { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
-          // Its address before it was called Cloud: installed apps and old links still start there.
-          { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
-          // Sender's desktop app starts here.
-          { path: 'sender', lazy: () => import('@/features/sender/SenderStart') },
+        ],
+      },
+      {
+        // In a phone's browser only the way to install the web app.
+        lazy: () => import('@/features/auth/InstallGate'),
+        children: [
           {
-            path: 'w/:workspaceId',
-            lazy: () => import('@/features/workspaces/WorkspaceLayout'),
+            lazy: () => import('@/features/auth/AccountGate'),
             children: [
-              // The workspace itself: on to its files.
-              { index: true, element: <Navigate to="dateien" replace /> },
+              { index: true, lazy: () => import('@/features/workspaces/HomePage') },
+              // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
+              { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
+              // Its address before it was called Cloud: installed apps and old links still start there.
+              { path: 'office', lazy: () => import('@/features/cloud/CloudStart') },
+              // Sender's desktop app starts here.
+              { path: 'sender', lazy: () => import('@/features/sender/SenderStart') },
               {
-                // Cloud – the workspace's files, with a side bar of its own.
-                path: 'dateien',
-                lazy: () => import('@/features/cloud/CloudLayout'),
-                // „Bereiche“'s column beside an area's pages, „Team“'s beside a chat's (the user, 2026-12-21).
+                path: 'w/:workspaceId',
+                lazy: () => import('@/features/workspaces/WorkspaceLayout'),
                 children: [
+                  // The workspace itself: on to its files.
+                  { index: true, element: <Navigate to="dateien" replace /> },
                   {
-                    lazy: () => import('@/features/cloud/CommunityLayout'),
-                    children: cloudPages,
-                  },
-                ],
-              },
-              {
-                // Sender: Cloud's pages and side bar, Sender's defaults on them (the user,
-                // 2026-12-16: „eine und dieselbe App“); its old addresses lead on.
-                path: 'nachrichten',
-                lazy: () => import('@/features/cloud/CloudLayout'),
-                // Their columns as in Cloud (the user, 2026-12-22).
-                children: [
-                  {
-                    lazy: () => import('@/features/cloud/CommunityLayout'),
+                    // Cloud – the workspace's files, with a side bar of its own.
+                    path: 'dateien',
+                    lazy: () => import('@/features/cloud/CloudLayout'),
+                    // „Bereiche“'s column beside an area's pages, „Team“'s beside a chat's (the user, 2026-12-21).
                     children: [
-                      // An area is its chat here: its Startseite, files, to-dos and agents lead to it.
-                      ...cloudPages.filter((page) => !SENDER_AREA_PAGES.includes(page.path ?? '')),
-                      ...SENDER_AREA_PAGES.map((path) => ({
-                        path,
-                        lazy: () => import('@/features/sender/OldAddress'),
-                      })),
                       {
-                        path: 'kanal/:channelId/*',
-                        lazy: () => import('@/features/sender/OldAddress'),
+                        lazy: () => import('@/features/cloud/CommunityLayout'),
+                        children: cloudPages,
                       },
+                    ],
+                  },
+                  {
+                    // Sender: Cloud's pages and side bar, Sender's defaults on them (the user,
+                    // 2026-12-16: „eine und dieselbe App“); its old addresses lead on.
+                    path: 'nachrichten',
+                    lazy: () => import('@/features/cloud/CloudLayout'),
+                    // Their columns as in Cloud (the user, 2026-12-22).
+                    children: [
                       {
-                        path: 'agent/:agentId/*',
-                        lazy: () => import('@/features/sender/OldAddress'),
+                        lazy: () => import('@/features/cloud/CommunityLayout'),
+                        children: [
+                          // An area is its chat here: its Startseite, files, to-dos and agents lead to it.
+                          ...cloudPages.filter(
+                            (page) => !SENDER_AREA_PAGES.includes(page.path ?? ''),
+                          ),
+                          ...SENDER_AREA_PAGES.map((path) => ({
+                            path,
+                            lazy: () => import('@/features/sender/OldAddress'),
+                          })),
+                          {
+                            path: 'kanal/:channelId/*',
+                            lazy: () => import('@/features/sender/OldAddress'),
+                          },
+                          {
+                            path: 'agent/:agentId/*',
+                            lazy: () => import('@/features/sender/OldAddress'),
+                          },
+                        ],
                       },
                     ],
                   },
