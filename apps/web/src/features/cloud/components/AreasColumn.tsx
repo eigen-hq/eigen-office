@@ -62,7 +62,7 @@ const AREA_SORTS = [
 type AreaSort = (typeof AREA_SORTS)[number]['value'];
 const AREA_SORT_KEY = 'slider.community.areaSort';
 
-function useAreaSort() {
+export function useAreaSort() {
   const [sort, setSort] = useState<AreaSort>(() => {
     const kept = readString(AREA_SORT_KEY);
     return AREA_SORTS.find((each) => each.value === kept)?.value ?? 'made';
@@ -72,6 +72,42 @@ function useAreaSort() {
     writeString(AREA_SORT_KEY, next);
   };
   return [sort, keep] as const;
+}
+
+/** Its button: the list's order. */
+export function AreaSortMenu({
+  sort,
+  onSort,
+}: {
+  sort: AreaSort;
+  onSort: (sort: AreaSort) => void;
+}) {
+  return (
+    <DropdownMenuTrigger>
+      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
+        <SortAscendingIcon />
+      </Button>
+      <DropdownMenu placement="bottom end" className="w-auto">
+        <DropdownMenuGroup
+          aria-label="Sortieren nach"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[sort]}
+          onSelectionChange={(keys) => {
+            const key = keys === 'all' ? undefined : [...keys][0];
+            const next = AREA_SORTS.find((each) => each.value === key);
+            if (next) onSort(next.value);
+          }}
+        >
+          {AREA_SORTS.map((each) => (
+            <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
+              {each.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
 }
 
 /** The areas in that order – each still under its own, the two from the start still first. */
@@ -186,25 +222,30 @@ export function useAreaMenu() {
   return { area, at: menu.at, close: menu.close, propsFor };
 }
 
-/** „Bereiche“'s column: every area, its Unterbereiche under it. */
-export function AreasColumn({
-  ref,
-  width,
-  areaId,
+/**
+ * Every area with its picture, its Unterbereiche under it, folded or not: in the column beside a page
+ * and, where there is no room for one, as the page itself (`AreasPage`; the user, 2026-12-23).
+ */
+export function AreasList({
+  query,
+  onQuery,
+  sort,
+  areaId = null,
   menuProps,
   floating = false,
-  appear = false,
+  className,
 }: {
-  ref?: Ref<HTMLElement>;
-  width: number;
+  /** What is searched for. */
+  query: string;
+  onQuery: (query: string) => void;
+  sort: AreaSort;
   /** The area open beside it. */
-  areaId: string | null;
+  areaId?: string | null;
   /** A row's menu at the pointer. */
   menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
-  /** Over the page, from the side bar (`CommunityFloat`): as high as its card. */
+  /** Over the page, from the side bar (`CommunityFloat`). */
   floating?: boolean;
-  /** Its list unfolds from the top as it comes. */
-  appear?: boolean;
+  className?: string;
 }) {
   const ui = useCloud();
   // A name is typed in the column beside the page: floating, it is on its way out by then – two
@@ -212,10 +253,12 @@ export function AreasColumn({
   const areaDraft = floating ? null : ui.areaDraft;
   const areaNaming = floating ? null : ui.areaNaming;
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const fold = searchFold(query.trim());
+  // A new one's row stands among all the areas, not among a search's hits.
+  const fold = areaDraft ? '' : searchFold(query.trim());
+  useEffect(() => {
+    if (areaDraft) onQuery('');
+  }, [areaDraft, onQuery]);
   const areas = withOwnArea(ui.home) ?? [];
-  const [sort, setSort] = useAreaSort();
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
   // Open from the column's first show: it unfolds with the list, not after it (they fought, the
   // user 2026-12-21: „ruckelt“).
@@ -247,8 +290,6 @@ export function AreasColumn({
       draft: areaDraft,
       ids: areaDraft ? new Set(areas.map((each) => each.id)) : before.ids,
     });
-    // A new one's row stands among all the areas, not among a search's hits.
-    if (areaDraft) setQuery('');
   }
   const made = (id: string) => !!before.ids && !before.ids.has(id);
   const listed = sortedAreas(areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort);
@@ -420,7 +461,7 @@ export function AreasColumn({
               onPress={() => ui.newArea(area)}
               className={cn(
                 area.id !== areaId &&
-                  'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
+                  'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
               )}
             >
               <PlusIcon />
@@ -446,38 +487,66 @@ export function AreasColumn({
       </GridListItem>
     );
   return (
+    <GridList
+      aria-label="Bereiche"
+      renderEmptyState={() => (fold ? <NoHits /> : null)}
+      onAction={(id) => {
+        if (id !== DRAFT_AREA) void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+      }}
+      className={cn('w-full', pageRowsClass, className)}
+    >
+      {areaGroups.map((group, index) => (
+        // After an opened area's Unterbereiche, before the next area: a line, one row high
+        // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
+        <GridListSection
+          key={keyOf(group[0]!.area)}
+          aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
+          className={pageRowsClass}
+        >
+          <GridListHeader>
+            <FoldMark of="parent" open={lineOpen(index)} />
+            <div className="flex h-8 items-center">
+              <FieldSeparator className="w-full" />
+            </div>
+          </GridListHeader>
+          {group.map(areaRow)}
+        </GridListSection>
+      ))}
+    </GridList>
+  );
+}
+
+/** „Bereiche“'s column: its search and order, the list, at its foot „Neuer Bereich“. */
+export function AreasColumn({
+  ref,
+  width,
+  areaId,
+  menuProps,
+  floating = false,
+  appear = false,
+}: {
+  ref?: Ref<HTMLElement>;
+  width: number;
+  /** The area open beside it. */
+  areaId: string | null;
+  /** A row's menu at the pointer. */
+  menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
+  /** Over the page, from the side bar (`CommunityFloat`): as high as its card. */
+  floating?: boolean;
+  /** Its list unfolds from the top as it comes. */
+  appear?: boolean;
+}) {
+  const ui = useCloud();
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useAreaSort();
+  return (
     <ColumnFrame
       ref={ref}
       title="Bereiche"
       width={width}
       floating={floating}
       appear={appear}
-      action={
-        <DropdownMenuTrigger>
-          <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
-            <SortAscendingIcon />
-          </Button>
-          <DropdownMenu placement="bottom end" className="w-auto">
-            <DropdownMenuGroup
-              aria-label="Sortieren nach"
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[sort]}
-              onSelectionChange={(keys) => {
-                const key = keys === 'all' ? undefined : [...keys][0];
-                const next = AREA_SORTS.find((each) => each.value === key);
-                if (next) setSort(next.value);
-              }}
-            >
-              {AREA_SORTS.map((each) => (
-                <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
-                  {each.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenu>
-        </DropdownMenuTrigger>
-      }
+      action={<AreaSortMenu sort={sort} onSort={setSort} />}
       search={
         <ColumnSearch
           value={query}
@@ -492,32 +561,14 @@ export function AreasColumn({
         )
       }
     >
-      <GridList
-        aria-label="Bereiche"
-        renderEmptyState={() => (fold ? <NoHits /> : null)}
-        onAction={(id) => {
-          if (id !== DRAFT_AREA) void navigate(routes.cloudArea(ui.workspace.id, String(id)));
-        }}
-        className={cn('w-full', pageRowsClass)}
-      >
-        {areaGroups.map((group, index) => (
-          // After an opened area's Unterbereiche, before the next area: a line, one row high
-          // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
-          <GridListSection
-            key={keyOf(group[0]!.area)}
-            aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
-            className={pageRowsClass}
-          >
-            <GridListHeader>
-              <FoldMark of="parent" open={lineOpen(index)} />
-              <div className="flex h-8 items-center">
-                <FieldSeparator className="w-full" />
-              </div>
-            </GridListHeader>
-            {group.map(areaRow)}
-          </GridListSection>
-        ))}
-      </GridList>
+      <AreasList
+        query={query}
+        onQuery={setQuery}
+        sort={sort}
+        areaId={areaId}
+        menuProps={menuProps}
+        floating={floating}
+      />
     </ColumnFrame>
   );
 }
