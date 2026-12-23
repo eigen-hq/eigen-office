@@ -67,8 +67,12 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * The motion catalog (`styles/motion-catalog.test.ts`) allows motion in this file only.
  */
 
-/** As Post's rows have always moved: the one curve of the app's movements. */
-export const MOTION_EASE = [0.32, 0.72, 0, 1] as const;
+/**
+ * The one curve of the app's movements: Tailwind's own (its `transition-*`), so half the way takes a
+ * third of the time set. The one before (0.32, 0.72, 0, 1) was half there after a sixth and stood
+ * nearly still for the rest – a long time set looked as short as a small one (the user, 2026-12-23).
+ */
+export const MOTION_EASE = [0.4, 0, 0.2, 1] as const;
 
 /** More rows than this coming or going at once (a list made anew): they just stand there. */
 export const MOVING_AT_MOST = 20;
