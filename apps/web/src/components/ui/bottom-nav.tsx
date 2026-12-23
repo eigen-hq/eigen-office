@@ -44,8 +44,10 @@ function BottomNav({ className, children, ...props }: ComponentProps<'nav'>) {
   );
 }
 
+// In glass the word is small as in an iPhone's own bar: the lozenge narrows towards its foot, and
+// „Bereiche“ or „Agenten“ larger stood out of it (the user, 2026-12-23).
 const itemClass =
-  'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-xs font-medium text-foreground/70 ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] group-data-[look=material]/bottom-nav:gap-0.5 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
+  'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-xs font-medium text-foreground/70 ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] group-data-[look=glass]/bottom-nav:text-[0.625rem]/4 group-data-[look=material]/bottom-nav:gap-0.5 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
 
 type BottomNavItemProps = {
   icon: ReactNode;
@@ -71,7 +73,7 @@ function BottomNavItem({
   const look = cn(itemClass, isCurrent && 'text-foreground', className);
   const content = (
     <>
-      <span className="relative flex h-7 w-14 items-center justify-center">
+      <span className="relative flex h-7 w-14 items-center justify-center group-data-[look=glass]/bottom-nav:h-6">
         <span
           aria-hidden
           data-here={isCurrent || undefined}
