@@ -2423,6 +2423,11 @@ export const chatMessages = pgTable(
     /** The workspace's AI wrote it, asked in the conversation (⌘↵, `services/chat-ai.ts`). */
     ai: boolean('ai').notNull().default(false),
     text: encryptedText('sender_messages', 'text').notNull(),
+    /**
+     * An AI or a mail wrote it, whoever's name it carries (an app over MCP posts as the person):
+     * its addresses stay plain links (as `todos`').
+     */
+    plainLinks: boolean('plain_links').notNull().default(false),
     /** Files put on it (`services/attachments.ts`), in their order. */
     attachments: encryptedJsonList<Attachment>('sender_messages', 'attachments')
       .notNull()
@@ -2485,6 +2490,8 @@ export const chatScheduled = pgTable(
     /** Planned by an agent: it goes in the agent's name. */
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'cascade' }),
     text: encryptedText('sender_scheduled', 'text').notNull(),
+    /** An AI planned it as the person: posted so too (`chat_messages.plain_links`). */
+    plainLinks: boolean('plain_links').notNull().default(false),
     /** Files put on it (`services/attachments.ts`), taken while it waits. */
     attachments: encryptedJsonList<Attachment>('sender_scheduled', 'attachments')
       .notNull()

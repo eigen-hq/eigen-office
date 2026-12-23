@@ -851,7 +851,7 @@ export function MessageList({
                         jumbo ? 'text-4xl' : 'text-sm',
                       )}
                     >
-                      <AiWords ai={Boolean(message.agent || message.ai)}>
+                      <AiWords ai={Boolean(message.agent || message.ai || message.plainLinks)}>
                         <MessageText text={message.text} people={people} me={me} agents={agents} />
                       </AiWords>
                       {message.editedAt && (

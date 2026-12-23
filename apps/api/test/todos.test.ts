@@ -10,6 +10,7 @@ import type {
   PeoplePictures,
   ChatEvent,
   ChatHome,
+  ChatMessage,
   Todo,
   TodoActivity,
   TodoMilestone,
@@ -36,6 +37,7 @@ import {
   todoProjects,
   todos,
   workspaceMembers,
+  chatScheduled,
 } from '../src/db/schema';
 import { trashNodes } from '../src/services/cloud';
 import { openAgentChat } from '../src/services/agent-chats';
@@ -44,6 +46,7 @@ import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
 import { changeAppTaskIn, collectAppTasks } from '../src/services/app-tasks';
 import { AppToolsError } from '../src/services/app-tools';
 import { chatLive } from '../src/services/chat';
+import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { addInstanceAiKey, createTestContext, signedInUser, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -1141,6 +1144,33 @@ describe('To-dos', () => {
     expect((await app('read_conversation', { conversation: channel })).text).not.toContain(
       'Morgen früh',
     );
+    // What an app posts as the person keeps its addresses plain links – at once, planned, passed
+    // on by someone and after a change; what a person writes is previewed.
+    const plain = async (id: string | undefined) =>
+      (
+        await ok<{ messages: ChatMessage[] }>(send('GET', `/chat/channels/${channel}/messages`))
+      ).messages.find((one) => one.id === id)?.plainLinks ?? false;
+    expect(await plain(posted)).toBe(true);
+    await ok(send('PATCH', `/chat/messages/${posted}`, { text: 'Hallo https://ki.example/a' }));
+    expect(await plain(posted)).toBe(true);
+    const byHand = await ok<ChatMessage>(
+      send('POST', `/chat/channels/${channel}/messages`, { text: 'https://mensch.example' }),
+      201,
+    );
+    expect(await plain(byHand.id)).toBe(false);
+    const passOn = async (id: string | undefined) =>
+      (
+        await ok<ChatMessage>(
+          send('POST', `/chat/messages/${id}/forward`, { channelId: channel, text: 'Schau' }),
+          201,
+        )
+      ).plainLinks ?? false;
+    expect(await passOn(posted)).toBe(true);
+    expect(await passOn(byHand.id)).toBe(false);
+    const [later] = await ctx.deps.db.select().from(chatScheduled);
+    await ctx.deps.db.update(chatScheduled).set({ sendAt: ctx.deps.clock.now() });
+    await sendDueScheduled(ctx.deps);
+    expect(await plain(later!.id)).toBe(true);
     expect(await app('read_conversation', { conversation: 'nope' })).toMatchObject({ error: true });
     expect((await app('list_mailboxes', {})).error).toBe(false);
     expect((await app('list_agents', {})).error).toBe(false);

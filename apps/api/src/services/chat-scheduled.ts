@@ -114,6 +114,8 @@ export async function scheduleMessage(
   channelId: string,
   input: { text: string; attachments?: readonly string[]; replyTo?: string; sendAt: string },
   agent?: { id: string },
+  /** An AI plans it (`chat_scheduled.plain_links`). */
+  plainLinks = false,
 ): Promise<ChatScheduled> {
   const text = input.text.trim();
   const wanted = agent ? [] : (input.attachments ?? []);
@@ -137,6 +139,7 @@ export async function scheduleMessage(
       userId,
       agentId: agent?.id ?? null,
       text,
+      plainLinks,
       attachments: files,
       replyTo: input.replyTo ?? null,
       sendAt,
@@ -167,7 +170,7 @@ export async function scheduleForTool(
 ): Promise<string> {
   const now = BERLIN.format(deps.clock.now());
   try {
-    const planned = await scheduleMessage(deps, userId, channelId, input, agent);
+    const planned = await scheduleMessage(deps, userId, channelId, input, agent, true);
     return `Planned for ${BERLIN.format(new Date(planned.sendAt))} Berlin time (it is ${now} now) – until then only the person sees it, above their field; then it is posted.`;
   } catch (error) {
     if (error instanceof Error) error.message = `${error.message} (Berlin time now: ${now})`;
@@ -259,6 +262,8 @@ async function fire(deps: AppDeps, row: ChatScheduledRow) {
         row.attachments.map((one) => one.id),
         row.replyTo ?? undefined,
         row.id,
+        undefined,
+        { plainLinks: row.plainLinks },
       );
     }
     await deps.db.delete(chatScheduled).where(eq(chatScheduled.id, row.id));

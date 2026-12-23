@@ -71,6 +71,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, notFound } from '../http/errors';
+import { plainLinksAfter } from './plain-links';
 import { claimAttachments, copyAttachments, deleteAttachments, withFileNames } from './attachments';
 import { attachmentsOf } from './purge-attachments';
 import { dropAgentChats } from './agent-chats';
@@ -992,6 +993,7 @@ function messageDto(
     author: row.userId ? (people.get(row.userId) ?? null) : null,
     agent: row.agentId ? { id: row.agentId, title: agents.get(row.agentId) ?? 'Agent' } : null,
     ...(row.ai && { ai: true }),
+    ...(row.plainLinks && { plainLinks: true }),
     mail: row.mail && !row.deletedAt ? row.mail : null,
     text: row.deletedAt ? '' : row.text,
     attachments: row.deletedAt ? [] : row.attachments,
@@ -1309,7 +1311,8 @@ async function mentionsHere(
 async function append(
   deps: Deps,
   row: ChatChannelRow,
-  author: { userId: string | null; agentId: string | null; ai?: boolean },
+  /** `plainLinks`: a person's name on words an AI wrote (`services/plain-links.ts`). */
+  author: { userId: string | null; agentId: string | null; ai?: boolean; plainLinks?: boolean },
   text: string,
   mail: ChatMessageMail | null = null,
   callId: string | null = null,
@@ -1350,6 +1353,7 @@ async function append(
         agentId: author.agentId,
         ai: author.ai ?? false,
         text,
+        plainLinks: Boolean(author.agentId || author.ai || author.plainLinks || mail),
         attachments: files,
         mail,
         mentions,
@@ -1602,6 +1606,8 @@ export async function postMessage(
   id?: string,
   /** „Im Thread antworten“: into this message's thread – no agent named there is called. */
   threadId?: string,
+  /** An AI wrote it as the person (an app over MCP): its addresses stay plain links. */
+  { plainLinks = false }: { plainLinks?: boolean } = {},
 ): Promise<ChatMessage> {
   if (!text.trim() && attachmentIds.length === 0) throw badRequest('Schreib etwas.');
   const { row, ctx } = await checkPost(deps, userId, channelId, replyTo);
@@ -1609,7 +1615,7 @@ export async function postMessage(
   const { message, people } = await append(
     deps,
     row,
-    { userId, agentId: null },
+    { userId, agentId: null, plainLinks },
     text,
     null,
     null,
@@ -1658,7 +1664,12 @@ export async function forwardMessage(
   const { message, people } = await append(
     deps,
     row,
-    { userId, agentId: null },
+    // Passed on, an AI's words stay an AI's.
+    {
+      userId,
+      agentId: null,
+      plainLinks: source.plainLinks || source.ai || source.agentId !== null,
+    },
     text,
     null,
     null,
@@ -2207,6 +2218,7 @@ export async function editMessage(
     .update(chatMessages)
     .set({
       text,
+      ...plainLinksAfter(text, false),
       mentions: await mentionsHere(deps.db, row, text, people, userId),
       editedAt: deps.clock.now(),
     })

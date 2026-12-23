@@ -190,6 +190,7 @@ export async function keepAgentMessage(
       userId: message.userId ?? null,
       agentId: message.byAgent ? chat.agentId : null,
       text: message.text,
+      plainLinks: Boolean(message.byAgent),
       attachments: message.attachments ?? [],
       state: message.state ?? null,
       error: message.error ?? null,

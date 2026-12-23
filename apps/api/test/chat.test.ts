@@ -1833,6 +1833,8 @@ describe('Chat – the workspace’s messages', () => {
     const chat = (await page(withMia.id)).messages.at(-1);
     expect(chat).toMatchObject({
       text: 'Hast du den Stand gebucht?',
+      // A mail's addresses are never asked on their own.
+      plainLinks: true,
       mail: { subject: 'Messe' },
       author: { name: 'Mia Berg' },
     });

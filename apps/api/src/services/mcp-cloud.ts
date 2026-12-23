@@ -1724,6 +1724,9 @@ async function runPerson(
         viewer,
         input.files,
         input.reply_to,
+        undefined,
+        undefined,
+        { plainLinks: true },
       );
       return `Posted (${posted.id}).`;
     }

@@ -1639,6 +1639,13 @@
       "when": 1804939200000,
       "tag": "0233_plain_links",
       "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1805025600000,
+      "tag": "0234_chat_plain_links",
+      "breakpoints": true
     }
   ]
 }

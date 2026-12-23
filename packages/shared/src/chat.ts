@@ -226,6 +226,8 @@ export interface ChatMessage {
   agent: { id: string; title: string } | null;
   /** The workspace's AI wrote it, asked in the conversation (⌘↵): shown under its name. */
   ai?: boolean;
+  /** An AI or a mail wrote it, whoever's name it carries: its addresses stay plain links. */
+  plainLinks?: boolean;
   /** It came as a mail (a colleague's, to a mailbox here): its subject. */
   mail?: ChatMessageMail | null;
   text: string;

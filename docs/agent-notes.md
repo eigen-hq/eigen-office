@@ -28,7 +28,10 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - Writing the live DB (test data, e.g. the demo mailbox, whose `.invalid` server has no IMAP): stop
   the API and wait until no `src/server.ts` process is left – port 8787 frees before PGlite has
   closed, and a write in that gap was half lost (a thread row without its mails, a broken index on
-  `mail_messages`; `reindex table` repaired it). Then write, then start it again.
+  `mail_messages`; `reindex table` repaired it). Then write, then start it again. The desktop app's
+  `preview_stop` may end only the shell and leave the API running (2026-12-23: `preview_start` then
+  put a second one on 8788 beside it, on the same data – a broken index on `pg_attribute`, the next
+  migration refused): look with `pgrep -fl src/server.ts` after it, before any start.
 
 ## Shared checkout
 
@@ -2677,8 +2680,10 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
     addresses the page showed before stay. Pages from before 2026-12-23 stand as they were. A
     to-do's description and an event's notes: `plain_links` on the row (0233, `services/plain-links.ts`),
     set at every AI write (agent, panel AI, MCP, the task contract; an event from a mail or moved out of
-    a mailbox too), kept through a person's change until the words are emptied. Still open: a chat message
-    an app posts over MCP (`post_message`) is the person's own, with previews. Sender showed a card under every
+    a mailbox too), kept through a person's change until the words are emptied. A chat message
+    likewise (0234, `chat_messages`/`chat_scheduled`): an agent's, the AI's, a mail's, and what an app
+    posts over MCP (`post_message`, also planned) – under the person's name, but marked; passed on, it
+    stays marked. Sent over MCP before 2026-12-23: not marked, nothing tells them apart. Sender showed a card under every
     message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
   `WEB_CHIP_TRANSFORMER`/`WEB_CARD_TRANSFORMER`. `WEB_URL` lives in `nodes.tsx` (transformers import
