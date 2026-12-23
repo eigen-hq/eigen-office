@@ -11,12 +11,13 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { formatRelativeTime, pluralize } from '@/lib/format';
 import { PAGE_COVERS } from '@/lib/page-covers';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ChatsCircleIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   ChatLines,
+  chatMarkClass,
   chatName,
   chatRowClass,
   ChatSign,
@@ -50,8 +51,8 @@ function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
       {...menu.props}
       className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS)}
     >
-      <span className={rowMarkClass}>
-        <ChatSign chat={chat} className="size-4 shrink-0" />
+      <span className={chatMarkClass}>
+        <ChatSign chat={chat} size="lg" />
       </span>
       <ChatLines chat={chat}>
         <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />

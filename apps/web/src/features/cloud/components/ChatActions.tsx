@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import type { MailThreadSummary, SenderAgent, SenderChannel } from '@slider/shared';
 import {
+  GroupMark,
   isMailChat,
   mailGroupName,
   PersonFace,
@@ -12,6 +13,7 @@ import {
   useUnreadAction,
 } from '@/features/sender';
 import type { MenuAction } from '@/components/action-menu';
+import type { AvatarSize } from '@/components/user-avatar';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
@@ -35,6 +37,8 @@ export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
  * name and what stands at the end, in the second its last message (`ChatLines`).
  */
 export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start gap-3';
+/** Where its sign stands: shadcn's largest avatar (40px), as far from the row's top as from its side. */
+export const chatMarkClass = 'flex h-12 w-10 shrink-0 items-center justify-center';
 
 /**
  * A chat's name and under it its last message (the user, 2026-12-23) – one's own after „Du“, in a
@@ -96,12 +100,22 @@ export function useChatPath() {
 }
 
 /** Its sign: the person's face, else a group's. */
-export function ChatSign({ chat, className }: { chat: Chat; className?: string }): ReactNode {
+export function ChatSign({
+  chat,
+  size = 'sm',
+  className,
+}: {
+  chat: Chat;
+  size?: AvatarSize;
+  className?: string;
+}): ReactNode {
   const ui = useCloud();
   // A mail a colleague is on: as a group.
   if (isMailChat(chat)) return <UsersIcon className={className} />;
   if (chat.person)
-    return <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />;
+    return <PersonFace person={chat.person} size={size} workspaceId={ui.workspace.id} />;
+  // Larger than an icon's place: a group's square, as over its chat.
+  if (size !== 'sm') return <GroupMark size={size} />;
   return <UsersThreeIcon className={cn(className)} />;
 }
 

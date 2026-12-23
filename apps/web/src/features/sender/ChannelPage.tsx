@@ -84,6 +84,7 @@ import {
   UsersThreeIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import type { AvatarSize } from '@/components/user-avatar';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
@@ -148,11 +149,11 @@ export function ChatMark({ channel }: { channel: SenderChannel }) {
 }
 
 /** A group's sign by default (the user, 2026-12-21): people three, in a person's square. */
-export function GroupMark() {
+export function GroupMark({ size = 'default' }: { size?: AvatarSize }) {
   return (
-    <Avatar aria-hidden className={SQUARE_AVATAR}>
+    <Avatar aria-hidden size={size} className={SQUARE_AVATAR}>
       <AvatarFallback>
-        <UsersThreeIcon className="size-4" />
+        <UsersThreeIcon className={size === 'lg' ? 'size-5' : 'size-4'} />
       </AvatarFallback>
     </Avatar>
   );
