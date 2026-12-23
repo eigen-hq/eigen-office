@@ -31,6 +31,8 @@ import {
 } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
+import { PHONE_QUERY } from '@/lib/path-end';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useListToMiddle } from '../../hooks/useListToMiddle';
 import { useSender } from '../../hooks/useSender';
@@ -40,6 +42,7 @@ import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
 import { MailLabelFilter } from './MailLabelFilter';
+import { MailSortMenu } from './MailSort';
 import { MailViewToggle } from './MailViewToggle';
 import { overlayOpen } from '@/lib/overlays';
 import { ActionContextMenu } from '@/components/action-menu';
@@ -339,6 +342,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
  * head).
  */
 export function MailToolbar({ view }: { view: MailViewState }) {
+  const phone = useMediaQuery(PHONE_QUERY);
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2">
       <MailFolderPicker view={view} />
@@ -349,6 +353,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         <ViewSearch label="Mails durchsuchen" value={view.query} onChange={view.setQuery} fill />
         {/* Only one label's mails (the user, 2026-12-20) – its menu shows which there are. */}
         <MailLabelFilter view={view} />
+        {phone && <MailSortMenu />}
         {/* A mail open: as cards or as a chat (the user, 2026-12-20). */}
         {view.threadId && view.threadId !== NEW_MAIL && <MailViewToggle />}
         {view.replying || view.threadId === NEW_MAIL ? (

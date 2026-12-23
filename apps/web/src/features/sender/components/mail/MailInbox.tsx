@@ -56,7 +56,7 @@ import {
   useReadMailThread,
   useUnreadMailThread,
 } from '@/lib/api';
-import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
+import { Empty, usePagePicks } from '@/features/cloud';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
@@ -84,6 +84,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { MailAvatar } from './MailAvatar';
 import { MailFiles } from './MailFiles';
 import { MailLabel } from './MailLabel';
+import { useMailTurn } from './MailSort';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
@@ -115,12 +116,6 @@ import {
   PaperclipIcon,
 } from '@phosphor-icons/react';
 
-/**
- * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
- * search is for). Pinned ones stay on top.
- */
-const MAIL_TURNS = ['as-is', 'reversed'] as const;
-type MailTurn = (typeof MAIL_TURNS)[number];
 const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
   [...list].sort((a, b) =>
     oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
@@ -487,7 +482,7 @@ export function MailInbox({
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
-  const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
+  const [turn, setTurn] = useMailTurn();
   const oldestFirst = turn === 'reversed';
   // The column heads typed into (the user, 2026-12-19): „Absender“, „Betreff“, „Inhalt“ each
   // searched on the server, in the folder shown – newest first, scrolled on as the folder is.
@@ -618,7 +613,7 @@ export function MailInbox({
           <ColumnLabel
             label="Absender"
             search={typeColumn('person')}
-            className={cn(phone ? 'flex-1' : 'w-36', COLUMNS.person)}
+            className={cn('w-36', COLUMNS.person)}
           />
         </>
       ) : (
@@ -626,37 +621,28 @@ export function MailInbox({
           label="Absender"
           search={typeColumn('person')}
           afterMark
-          className={cn(phone ? 'flex-1' : 'w-45', COLUMNS.person)}
+          className={cn('w-45', COLUMNS.person)}
         />
       )}
-      {/* On a phone the names of the first row's two alone. */}
-      {!phone && (
-        <>
-          {/* „Label“ right after the sender (the user, 2026-12-20). */}
-          <ColumnLabel label="Label" className={COLUMNS.label} />
-          <ColumnLabel
-            label="Betreff"
-            search={typeColumn('subject')}
-            className={cn('w-80', COLUMNS.subject)}
-          />
-          <ColumnLabel
-            label="Inhalt"
-            search={typeColumn('text')}
-            className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
-          />
-          {narrowFiles ? (
-            <ColumnLabel label="Anhang" icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
-          ) : (
-            <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
-          )}
-        </>
+      {/* „Label“ right after the sender (the user, 2026-12-20). */}
+      <ColumnLabel label="Label" className={COLUMNS.label} />
+      <ColumnLabel
+        label="Betreff"
+        search={typeColumn('subject')}
+        className={cn('w-80', COLUMNS.subject)}
+      />
+      <ColumnLabel
+        label="Inhalt"
+        search={typeColumn('text')}
+        className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
+      />
+      {narrowFiles ? (
+        <ColumnLabel label="Anhang" icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
+      ) : (
+        <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       )}
       {/* As wide as the rows' date and buttons (`DATE_COLUMN`): every name stands over its column. */}
-      <ColumnLabel
-        label="Datum"
-        sort={byDate}
-        className={cn('ml-auto', phone ? PHONE_DATE_COLUMN : DATE_COLUMN)}
-      />
+      <ColumnLabel label="Datum" sort={byDate} className={cn('ml-auto', DATE_COLUMN)} />
     </ListHeader>
   );
   const listedShown = pinnedFirst(
@@ -892,7 +878,9 @@ export function MailInbox({
   if (!listed) return null;
   const folderName = view.folders.find((each) => each.key === folder)?.name ?? 'Posteingang';
   // The column heads stay over an empty list: typed into, what they hold stays where it is.
-  const header = headSlot ? createPortal(columnNames, headSlot) : columnNames;
+  // None on a phone, where a row says it all by itself: `MailSortMenu` in the page's head sorts there
+  // (the user, 2026-12-23).
+  const header = phone ? null : headSlot ? createPortal(columnNames, headSlot) : columnNames;
   if (shown.length === 0) {
     if (searchingServer)
       return (
