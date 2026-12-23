@@ -27,7 +27,7 @@ export function useActiveWorkspace(): Workspace | null {
 }
 
 /**
- * The workspace an app's start (`/workspace`, `/sender` …) opens: the active one, never a blocked
+ * The workspace the start (`/workspace`) opens: the active one, never a blocked
  * one – the blocked page's way back would lead into it again. `null`: the start page.
  */
 export function useStartWorkspace(): Workspace | null {

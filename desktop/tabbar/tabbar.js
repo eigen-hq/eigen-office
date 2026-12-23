@@ -21,8 +21,8 @@ const ICONS = {
 };
 
 /**
- * Eigen's mark (LogoMark in apps/web/src/components/logo.tsx), in the text's colour, for home – in every
- * app's window (Cloud and Sender have no marks of their own). Static markup, no input in it.
+ * Eigen's mark (LogoMark in apps/web/src/components/logo.tsx), in the text's colour, for home. Static
+ * markup, no input in it.
  */
 function mark() {
   const template = document.createElement('template');
@@ -133,7 +133,7 @@ function render(state) {
     nav.append(button);
   }
   if (fresh && freshMenu) {
-    // Beside „+“: a new tab on another app of the window's (Sender).
+    // Beside „+“: a new tab on another app of the window's (`app.newTabs`).
     const button = document.createElement('button');
     button.className = 'action more';
     button.type = 'button';
