@@ -66,7 +66,7 @@ import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/sender';
-import { ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
 import { placeIdOf } from '../../lib/areas';
 import { ALL_SCOPE, OWN_SCOPE, useAssignedOnly, WORKSPACE_SCOPE } from '../../lib/scopes';
@@ -553,15 +553,14 @@ export function TodoToolbar({
 }) {
   const { canAdd } = usePlaced(area);
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+    <div className="flex min-w-0 shrink-0 items-center gap-2">
       <TodoViews inbox={inbox} />
-      <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+      <PageTools className="pl-8">
         <ViewSearch
           label="Aufgaben durchsuchen"
           value={inbox.query}
           onChange={inbox.setQuery}
           fill
-          className="max-sm:order-last"
         />
         <MineToggle />
         <TodoFilter inbox={inbox} />
@@ -571,7 +570,7 @@ export function TodoToolbar({
             <ListPlusIcon data-icon="inline-end" />
           </Button>
         )}
-      </div>
+      </PageTools>
     </div>
   );
 }

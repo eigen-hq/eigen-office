@@ -39,11 +39,13 @@ import {
 } from '@/lib/api';
 import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
-import { canCreateDecks, ViewSearch } from '@/features/workspaces';
+import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
@@ -254,6 +256,7 @@ export function Conversation({
   // A pinned one clicked: gone to, its older messages loaded first.
   const [goingTo, setGoingTo] = useState<{ id: string } | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
+  const phone = useMediaQuery(PHONE_QUERY);
   const [renaming, setRenaming] = useState<'name' | 'topic' | null>(null);
   const [adding, setAdding] = useState(false);
   const muteAction = useMuteAction(workspaceId, ui.notify);
@@ -514,72 +517,81 @@ export function Conversation({
   // One's own conversation: no one to call, notes to oneself.
   const own = channel.kind === 'direct' && channel.person?.id === ui.me.id;
   const typing = ui.typingIn(channelId);
+  const here = (
+    <>
+      <AgentsHere channel={channel} />
+      {channel.kind !== 'direct' && channel.members.length > 0 && (
+        <AvatarStack authors={channel.members} max={4} size="sm" interactive />
+      )}
+    </>
+  );
 
   return (
     <section aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Under a title of its own (an area's chat): in that page's head. */}
       <InHead>
-        <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
+        <header className={cn(PAGE_HEADER, compact && 'min-h-8 empty:hidden')}>
           {!compact && <ChatMark channel={channel} />}
-          <div className="flex min-w-0 flex-1 flex-col">
-            {compact && renaming !== 'name' ? null : renaming === 'name' ? (
-              <InlineField
-                label="Name"
-                value={channel.name}
-                max={MAX_SENDER_NAME}
-                className="h-8"
-                onDone={(value) => {
-                  setRenaming(null);
-                  if (value !== null) update.mutate({ name: value }, { onError: fail });
-                }}
-              />
-            ) : (
-              <ChatTitle
-                name={shownName}
-                view={tab}
-                href={viewHref}
-                // The workspace's own chat: „Bereiche“ beside it, its people.
-                areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
-              />
-            )}
-            {/* The topic, typed where it stands – under an area's title too (`compact`). */}
-            {renaming === 'topic' ? (
-              <InlineField
-                label="Thema"
-                value={channel.topic}
-                max={MAX_SENDER_TOPIC}
-                onDone={(value) => {
-                  setRenaming(null);
-                  if (value !== null) update.mutate({ topic: value }, { onError: fail });
-                }}
-              />
-            ) : (
-              channel.topic && (
-                <p className="truncate text-xs text-muted-foreground" title={channel.topic}>
-                  {channel.topic}
-                </p>
-              )
-            )}
-          </div>
-          <ViewSearch
-            label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
-            value={search}
-            onChange={setSearch}
-            // On a phone on a line of its own, under the name.
-            className="max-sm:order-last"
-          />
-          {!own && <CallButtons channel={channel} />}
-          <AgentsHere channel={channel} />
-          {channel.kind !== 'direct' && channel.members.length > 0 && (
-            <AvatarStack authors={channel.members} max={4} size="sm" interactive />
+          {(!phone || !compact || renaming !== null || channel.topic) && (
+            <div className="flex min-w-0 flex-1 flex-col">
+              {compact && renaming !== 'name' ? null : renaming === 'name' ? (
+                <InlineField
+                  label="Name"
+                  value={channel.name}
+                  max={MAX_SENDER_NAME}
+                  className="h-8"
+                  onDone={(value) => {
+                    setRenaming(null);
+                    if (value !== null) update.mutate({ name: value }, { onError: fail });
+                  }}
+                />
+              ) : (
+                <ChatTitle
+                  name={shownName}
+                  view={tab}
+                  href={viewHref}
+                  // The workspace's own chat: „Bereiche“ beside it, its people.
+                  areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
+                />
+              )}
+              {/* The topic, typed where it stands – under an area's title too (`compact`). */}
+              {renaming === 'topic' ? (
+                <InlineField
+                  label="Thema"
+                  value={channel.topic}
+                  max={MAX_SENDER_TOPIC}
+                  onDone={(value) => {
+                    setRenaming(null);
+                    if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                  }}
+                />
+              ) : (
+                channel.topic && (
+                  <p className="truncate text-xs text-muted-foreground" title={channel.topic}>
+                    {channel.topic}
+                  </p>
+                )
+              )}
+            </div>
           )}
-          {actions.length > 0 && (
-            <ActionMenu
-              label={`Aktionen für ${shownName}`}
-              actions={actions}
-              triggerClassName="text-muted-foreground"
+          <PageTools className="flex-none gap-3">
+            <ViewSearch
+              label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+              value={search}
+              onChange={setSearch}
             />
-          )}
+            {!own && <CallButtons channel={channel} />}
+            {!phone && here}
+            {actions.length > 0 && (
+              <ActionMenu
+                label={`Aktionen für ${shownName}`}
+                actions={actions}
+                triggerClassName="text-muted-foreground"
+              />
+            )}
+          </PageTools>
+          {/* On a phone no room for them at the top, beside the path. */}
+          {phone && here}
         </header>
       </InHead>
       {adding && channel.kind === 'group' && (

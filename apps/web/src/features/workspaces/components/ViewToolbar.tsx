@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { SegmentedControl } from '@/components/segmented-control';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/path-end';
+import { PageTools } from './PageTools';
 import { ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
 
 type CollectionView = 'grid' | 'list';
@@ -10,7 +13,7 @@ interface ViewToolbarProps {
   filter: ReactNode;
   /** Right next to the filter – the area's select in „Kontakte“. */
   action?: ReactNode;
-  /** Left of the sort select – a `<search>` field, 352px wide (full width below sm). */
+  /** Left of the sort select – a `<search>` field, 352px wide. */
   search: ReactNode;
   /** The sort `Select`. */
   sort: ReactNode;
@@ -40,7 +43,8 @@ const SEARCH_FOLDED = 32;
  * One row as long as it fits: when it gets too narrow the search narrows (352 → 200px), then
  * search, sort and grid/list wrap into a row of their own. Measured on invisible copies of filter
  * and action and on the search's own width, so the choice never flips back and forth – and with
- * the widest sort (`sortVariants`), so it never changes with the filter's choice either.
+ * the widest sort (`sortVariants`), so it never changes with the filter's choice either. A phone
+ * has rows of its own (`PageTools`).
  */
 export function ViewToolbar({
   filter,
@@ -59,6 +63,7 @@ export function ViewToolbar({
   const [searchWidth, setSearchWidth] = useState<number>();
   const hasAction = action != null;
   const variants = sortVariants?.length ?? 0;
+  const phone = useMediaQuery(PHONE_QUERY);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -68,8 +73,6 @@ export function ViewToolbar({
     const width = (part: string) =>
       measure.querySelector(`[data-measure='${part}']`)?.getBoundingClientRect().width ?? 0;
     const choose = (): number | undefined => {
-      // Below sm search, sort and view always take their own rows.
-      if (window.matchMedia('(width < 40rem)').matches) return undefined;
       const available = root.getBoundingClientRect().width;
       const left = width('filter') + (hasAction ? GAP + width('action') : 0);
       // Search, sort and view with the search at its own width open or folded – however narrow
@@ -106,7 +109,37 @@ export function ViewToolbar({
       observer.disconnect();
       off();
     };
-  }, [hasAction, variants]);
+  }, [hasAction, variants, phone]);
+
+  const views = (
+    <SegmentedControl<CollectionView>
+      label="Ansicht"
+      iconOnly
+      value={listOnly ? 'list' : view}
+      onChange={onViewChange}
+      segments={[
+        { value: 'grid', label: 'Kachelansicht', icon: SquaresFourIcon, disabled: listOnly },
+        { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon, disabled: listOnly },
+      ]}
+      data-view-part="view"
+    />
+  );
+  // A phone: the filter in a row of its own, search and grid/list at the top (`PageTools`), the
+  // selects under it.
+  if (phone)
+    return (
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex max-w-full min-w-0">{filter}</div>
+        <div className="flex min-w-0 items-center gap-2 empty:hidden">
+          {action}
+          {sort}
+        </div>
+        <PageTools>
+          {search}
+          {views}
+        </PageTools>
+      </div>
+    );
 
   return (
     <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-2">
@@ -120,11 +153,10 @@ export function ViewToolbar({
           </div>
         )}
       </div>
-      {/* Below sm the search takes its own full-width row, sort and view sit under it. */}
-      <div ref={rightRef} className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap">
+      <div ref={rightRef} className="flex items-center gap-2">
         <div
           // Empty while the search stands in the path row (`usePathEnd`).
-          className="empty:hidden max-sm:basis-full"
+          className="empty:hidden"
           style={
             searchWidth === undefined
               ? undefined
@@ -137,17 +169,7 @@ export function ViewToolbar({
         <div className="flex" data-view-part="sort">
           {sort}
         </div>
-        <SegmentedControl<CollectionView>
-          label="Ansicht"
-          iconOnly
-          value={listOnly ? 'list' : view}
-          onChange={onViewChange}
-          segments={[
-            { value: 'grid', label: 'Kachelansicht', icon: SquaresFourIcon, disabled: listOnly },
-            { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon, disabled: listOnly },
-          ]}
-          data-view-part="view"
-        />
+        {views}
       </div>
       {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
       <div

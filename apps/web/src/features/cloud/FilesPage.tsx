@@ -459,7 +459,6 @@ function Place({
               value={query}
               onChange={setQuery}
               fill
-              className="max-sm:order-last"
             />
           }
           filter={filter}

@@ -18,7 +18,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
-import { ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { NewAreaField } from './components/NewAreaField';
 import { AreaMark } from './components/AreaMark';
@@ -233,29 +233,26 @@ export function Component() {
       toolbar={
         <div className="flex flex-col gap-3">
           {ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
-          <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-            <div className="flex flex-1 items-center justify-end gap-2 max-sm:contents">
+          <div className="flex min-w-0 shrink-0 items-center gap-2 empty:hidden">
+            <PageTools>
               {words !== '' && (
-                <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
+                <span
+                  className="text-xs whitespace-nowrap text-muted-foreground max-sm:sr-only"
+                  role="status"
+                >
                   {named.length === 0
                     ? 'Kein Bereich gefunden'
                     : pluralize(named.length, 'Bereich', 'Bereiche')}
                 </span>
               )}
-              <ViewSearch
-                label="Bereiche durchsuchen"
-                value={query}
-                onChange={setQuery}
-                fill
-                className="max-sm:order-last"
-              />
+              <ViewSearch label="Bereiche durchsuchen" value={query} onChange={setQuery} fill />
               {ui.home?.canCreateAreas && (
                 <Button className="shrink-0" onPress={() => ui.newArea()}>
                   <span className="max-sm:sr-only">Neuer Bereich</span>
                   <PlusIcon data-icon="inline-end" />
                 </Button>
               )}
-            </div>
+            </PageTools>
           </div>
         </div>
       }

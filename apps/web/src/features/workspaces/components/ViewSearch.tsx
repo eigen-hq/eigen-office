@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { usePathEnd } from '@/lib/path-end';
+import { PHONE_QUERY, usePathEnd } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
@@ -8,7 +8,7 @@ import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { MagnifyingGlassIcon, TextTIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, TextTIcon, XIcon } from '@phosphor-icons/react';
 
 interface ViewSearchProps {
   /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -47,8 +47,9 @@ interface ViewSearchProps {
  * A page's own search (Dateien, Agenten, Post, Papierkorb, a chat …), in the toolbar left
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
- * stays open while it holds a query or the focus. Escape clears it, then folds it. Below sm it is
- * always open, on a line of its own. By default it filters the names; the button in the field adds
+ * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone it
+ * stands in the path's row on every page, beside its other tools (`PageTools`); where there is no
+ * such row it is always open, on a line of its own. By default it filters the names; the button in the field adds
  * the contents.
  */
 export function ViewSearch({
@@ -69,9 +70,11 @@ export function ViewSearch({
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  // Below sm always open, on a line of its own.
-  const narrow = useMediaQuery('(max-width: 639px)');
-  const open = narrow || focused || value !== '';
+  const phone = useMediaQuery(PHONE_QUERY);
+  // In its page's path row, right of the breadcrumbs (`CloudPage`) – on a phone every page's.
+  const pathEnd = usePathEnd();
+  const inPath = !!pathEnd && (phone || !fill);
+  const open = (phone && !inPath) || focused || value !== '';
   // The folded button gave way to the field: the focus follows it there.
   const focusOnOpen = useRef(false);
   const focusField = () => {
@@ -89,9 +92,6 @@ export function ViewSearch({
     setFocused(true);
   };
   useSearchShortcut(unfold, !yields, first);
-  // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
-  const pathEnd = usePathEnd();
-  const inPath = !!pathEnd && !narrow && !fill;
 
   const field = (
     <search
@@ -183,7 +183,23 @@ export function ViewSearch({
                 </Button>
               )}
             </span>
-            <MagnifyingGlassIcon className="text-foreground" />
+            {phone && inPath ? (
+              // A phone has no Esc, and the row's other tools wait behind the open field.
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Suche schließen"
+                onPress={() => {
+                  onChange('');
+                  inputRef.current?.blur();
+                  setFocused(false);
+                }}
+              >
+                <XIcon />
+              </Button>
+            ) : (
+              <MagnifyingGlassIcon className="text-foreground" />
+            )}
           </InputGroupAddon>
         </InputGroup>
       )}

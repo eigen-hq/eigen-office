@@ -6,6 +6,7 @@ export { OnlineMembers } from './components/OnlineMembers';
 export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';
 export { ViewToolbar } from './components/ViewToolbar';
+export { PageTools } from './components/PageTools';
 export { ViewSearch } from './components/ViewSearch';
 export { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './components/viewSwitch';
 export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/useWorkspace';

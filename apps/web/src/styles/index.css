@@ -109,6 +109,14 @@
   #root {
     height: 100%;
   }
+  /* A phone (`NARROW_QUERY`): words, buttons and the room between them a step larger (the user,
+     2026-12-23) – every size here is a rem, so by the root's alone: 14px read as 16, a button of
+     32 is 36. */
+  @media (max-width: 767px) and (pointer: coarse) {
+    html {
+      font-size: 112.5%;
+    }
+  }
   #root {
     overflow-x: clip;
     /* An iPhone held across: clear of its camera (`viewport-fit=cover`, index.html). */

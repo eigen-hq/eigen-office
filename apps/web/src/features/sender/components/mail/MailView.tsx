@@ -25,6 +25,7 @@ import {
   startViewSwitch,
   useViewSwitchTop,
   VIEW_LINK_CLASS,
+  PageTools,
   ViewSearch,
 } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -339,20 +340,13 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
  */
 export function MailToolbar({ view }: { view: MailViewState }) {
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+    <div className="flex min-w-0 shrink-0 items-center gap-2">
       <MailFolderPicker view={view} />
       {/* At the right end: the search, then „Neue Mail“. Open, the search takes all the room up to
           the folders, a row's height (32px) apart from them – as the path row's beside the path.
-          On a phone the search on a line of its own, under the folders – as a chat's search
-          (`contents`: its order reaches the row). */}
-      <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
-        <ViewSearch
-          label="Mails durchsuchen"
-          value={view.query}
-          onChange={view.setQuery}
-          fill
-          className="max-sm:order-last"
-        />
+          On a phone all of it at the top (`PageTools`), the folders alone in their row. */}
+      <PageTools className="pl-8">
+        <ViewSearch label="Mails durchsuchen" value={view.query} onChange={view.setQuery} fill />
         {/* Only one label's mails (the user, 2026-12-20) – its menu shows which there are. */}
         <MailLabelFilter view={view} />
         {/* A mail open: as cards or as a chat (the user, 2026-12-20). */}
@@ -374,7 +368,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         ) : (
           <NewMailButton className="shrink-0" />
         )}
-      </div>
+      </PageTools>
     </div>
   );
 }

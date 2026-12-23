@@ -21,7 +21,7 @@ import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ListSplit, SPLIT_QUERY } from '@/features/sender';
-import { ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -419,7 +419,7 @@ function Overview({
       fill
       toolbar={
         // The row under the title, as „Aufgaben“'s (`TodoToolbar`).
-        <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
           <div className="flex max-w-full min-w-0">
             <SegmentedControl
               label="Ansicht"
@@ -431,7 +431,7 @@ function Overview({
               ]}
             />
           </div>
-          <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+          <PageTools className="pl-8">
             <ViewSearch
               label="Notizen durchsuchen"
               value={query}
@@ -439,9 +439,8 @@ function Overview({
               // ⌘F is the open note's.
               yields={!!note}
               fill
-              className="max-sm:order-last"
             />
-          </div>
+          </PageTools>
         </div>
       }
     >

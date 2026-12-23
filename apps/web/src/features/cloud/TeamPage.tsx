@@ -2,7 +2,7 @@ import { use, useState } from 'react';
 import { Navigate, parsePath, useNavigate } from 'react-router';
 import { searchFold, type SenderChannel } from '@slider/shared';
 import { Unread, useSenderOrNull } from '@/features/sender';
-import { ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { MovingGridListItem } from '@/components/motion';
 import { Button } from '@/components/ui/button';
@@ -114,28 +114,25 @@ export function Component() {
       // Wide, the column has the search and „Neue Gruppe“.
       toolbar={
         wide ? undefined : (
-          <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 max-sm:flex-wrap">
+          <PageTools className="min-w-0 shrink-0">
             {fold !== '' && (
-              <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
+              <span
+                className="text-xs whitespace-nowrap text-muted-foreground max-sm:sr-only"
+                role="status"
+              >
                 {none
                   ? 'Kein Chat gefunden'
                   : pluralize(chats.length + people.length, 'Chat', 'Chats')}
               </span>
             )}
-            <ViewSearch
-              label="Team durchsuchen"
-              value={query}
-              onChange={setQuery}
-              fill
-              className="max-sm:order-last"
-            />
+            <ViewSearch label="Team durchsuchen" value={query} onChange={setQuery} fill />
             {sender && (
               <Button className="shrink-0" onPress={() => void navigate(sender.newPath('gruppe'))}>
                 <span className="max-sm:sr-only">Neue Gruppe</span>
                 <PlusIcon data-icon="inline-end" />
               </Button>
             )}
-          </div>
+          </PageTools>
         )
       }
     >

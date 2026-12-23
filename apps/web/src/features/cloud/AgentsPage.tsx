@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useOutlet, useSearchParams } from 'react-router';
-import { canCreateDecks, ViewSearch } from '@/features/workspaces';
+import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
 import { ListSplit, SPLIT_QUERY } from '@/features/sender';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PAGE_COVERS } from '@/lib/page-covers';
@@ -62,7 +62,7 @@ function Agents() {
       fill
       toolbar={
         // The row under the title, as Post's: its tabs, the search and what is made here.
-        <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
           <SegmentedControl
             label="Agenten oder Workflows"
             segments={TABS}
@@ -79,14 +79,13 @@ function Agents() {
               )
             }
           />
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+          <PageTools className="min-w-0 pl-8">
             <ViewSearch
               label={tab === 'rules' ? 'Workflows durchsuchen' : 'Agenten durchsuchen'}
               value={list.query}
               onChange={list.setQuery}
               yields={!!agentId}
               fill
-              className="max-sm:order-last"
             />
             {tab === 'agents' && canCreateDecks(ui.workspace.role) && (
               <Button
@@ -100,7 +99,7 @@ function Agents() {
               </Button>
             )}
             {ordering.can && <NewOrderButton ordering={ordering} />}
-          </div>
+          </PageTools>
         </div>
       }
     >

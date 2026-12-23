@@ -24,7 +24,16 @@ import {
   type CloudView,
   type TypeFilter,
 } from '../lib/kinds';
-import { ColumnsIcon, FunnelIcon, ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
+import { PageTools } from '@/features/workspaces';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/path-end';
+import {
+  ArrowsDownUpIcon,
+  ColumnsIcon,
+  FunnelIcon,
+  ListBulletsIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react';
 
 /** Narrower (px), the action keeps only its sign. */
 const ROOM_FOR_NAME = 800;
@@ -32,7 +41,7 @@ const ROOM_FOR_NAME = 800;
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
  * (`lead`) – or, without any, how the list is drawn –, on the right the search, how it is drawn,
- * what kind of files (`TypeFilterMenu`) and the page's one action. Without room – a file's details
+ * what kind of files (`ListMenu`) and the page's one action. Without room – a file's details
  * beside, a phone – the tabs keep their names and scroll sideways (the user, 2026-12-23); only the
  * action is asked for `tight`.
  */
@@ -64,6 +73,8 @@ export function ListToolbar({
   /** At the right end: „Hinzufügen“. */
   action?: (tight: boolean) => ReactNode;
 }) {
+  // The order in the menu with the filter: up in the path's row is no room for its field.
+  const phone = useMediaQuery(PHONE_QUERY);
   const row = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(false);
   useLayoutEffect(() => {
@@ -90,11 +101,11 @@ export function ListToolbar({
     />
   );
   return (
-    <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+    <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2">
       <div className="flex max-w-full min-w-0">{lead ?? views}</div>
-      <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+      <PageTools className="pl-8">
         {search}
-        {sort && onSortChange && (
+        {!phone && sort && onSortChange && (
           <Select
             aria-label="Sortieren nach"
             value={sort}
@@ -115,57 +126,90 @@ export function ListToolbar({
           </Select>
         )}
         {lead && views && <div className="flex shrink-0">{views}</div>}
-        {filter && onFilterChange && <TypeFilterMenu filter={filter} onChange={onFilterChange} />}
+        {((filter && onFilterChange) || (phone && sort && onSortChange)) && (
+          <ListMenu
+            {...(filter && onFilterChange && { filter, onFilterChange })}
+            {...(phone && sort && onSortChange && { sort, onSortChange })}
+          />
+        )}
         {action?.(tight)}
-      </div>
+      </PageTools>
     </div>
   );
 }
 
 /**
  * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with the kinds of files –
- * one picked, the icon stands on its ground, which one its tooltip says.
+ * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
+ * it too – or alone, where nothing filters.
  */
-function TypeFilterMenu({
+function ListMenu({
   filter,
-  onChange,
+  onFilterChange,
+  sort,
+  onSortChange,
 }: {
-  filter: TypeFilter;
-  onChange: (filter: TypeFilter) => void;
+  filter?: TypeFilter;
+  onFilterChange?: (filter: TypeFilter) => void;
+  sort?: CloudSort;
+  onSortChange?: (sort: CloudSort) => void;
 }) {
   const picked = TYPE_FILTERS.find((each) => each.value === filter);
-  const named = filter === 'all' || !picked ? null : `Filter: ${picked.label}`;
+  const named = !filter || filter === 'all' || !picked ? null : `Filter: ${picked.label}`;
+  const label = named ?? (filter ? 'Nach Art filtern' : 'Sortieren nach');
   return (
     <DropdownMenuTrigger>
       <Button
         variant={named ? 'secondary' : 'ghost'}
         size="icon"
-        aria-label={named ?? 'Nach Art filtern'}
-        title={named ?? 'Nach Art filtern'}
+        aria-label={label}
+        title={label}
         className="shrink-0"
       >
-        <FunnelIcon />
+        {filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
-        <DropdownMenuGroup
-          aria-label="Art"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[filter]}
-          onSelectionChange={(keys) => {
-            const key = keys === 'all' ? undefined : [...keys][0];
-            const next = TYPE_FILTERS.find((each) => each.value === key);
-            if (next) onChange(next.value);
-          }}
-        >
-          <DropdownMenuLabel>Art</DropdownMenuLabel>
-          {TYPE_FILTERS.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuItem key={value} id={value} textValue={label}>
-              <Icon />
-              <span>{label}</span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        {filter && onFilterChange && (
+          <DropdownMenuGroup
+            aria-label="Art"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[filter]}
+            onSelectionChange={(keys) => {
+              const key = keys === 'all' ? undefined : [...keys][0];
+              const next = TYPE_FILTERS.find((each) => each.value === key);
+              if (next) onFilterChange(next.value);
+            }}
+          >
+            <DropdownMenuLabel>Art</DropdownMenuLabel>
+            {TYPE_FILTERS.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuItem key={value} id={value} textValue={label}>
+                <Icon />
+                <span>{label}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        )}
+        {sort && onSortChange && (
+          <DropdownMenuGroup
+            aria-label="Sortieren nach"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[sort]}
+            onSelectionChange={(keys) => {
+              const key = keys === 'all' ? undefined : [...keys][0];
+              const next = CLOUD_SORTS.find((each) => each === key);
+              if (next) onSortChange(next);
+            }}
+          >
+            <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
+            {CLOUD_SORTS.map((each) => (
+              <DropdownMenuItem key={each} id={each}>
+                {SORT_LABELS[each]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        )}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

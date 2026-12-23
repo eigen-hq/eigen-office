@@ -13,6 +13,7 @@ import {
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
@@ -101,7 +102,13 @@ export function Component() {
               )}
               {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
               give way to it (`useGiveWayToPanel`). */}
-              <div className="relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2">
+              <div
+                className={cn(
+                  'relative isolate min-w-0 flex-1 self-stretch px-4 bar-beside:px-2',
+                  // Under a phone's status bar half of it: that keeps its own distance.
+                  narrow ? 'pt-1' : 'pt-2',
+                )}
+              >
                 <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
                 <FoldForPage value={foldForPage}>{page}</FoldForPage>
               </div>

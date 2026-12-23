@@ -98,7 +98,7 @@ export function PageRow({
     <div className="flex min-w-0 items-center gap-x-2 gap-y-2 max-sm:flex-wrap">
       {/* At the row's top, not in the middle of the taller tools: level with the views' own row. */}
       {start && <div className="flex max-w-full min-w-0 self-start">{start}</div>}
-      {/* Wide in the path row over it (`usePathEnd`); on a phone here, on the right. */}
+      {/* In the path row over it (`usePathEnd`). */}
       <ViewSearch
         label="Seite durchsuchen"
         value={find.query}

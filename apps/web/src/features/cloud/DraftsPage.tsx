@@ -44,13 +44,7 @@ export function Component() {
             />
           }
           search={
-            <ViewSearch
-              label="Entwürfe durchsuchen"
-              value={query}
-              onChange={setQuery}
-              fill
-              className="max-sm:order-last"
-            />
+            <ViewSearch label="Entwürfe durchsuchen" value={query} onChange={setQuery} fill />
           }
         />
       }

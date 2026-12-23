@@ -16,7 +16,10 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { PageTools } from '@/features/workspaces';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { dayValue } from '@/lib/date-values';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { iso, todayNoon } from './days';
 import { CALENDAR_VIEWS, VIEW_LABELS, viewTitle, type CalendarView } from './entries';
 
@@ -79,6 +82,7 @@ export function CalendarToolbar({
   /** An event on the day one is on; none where one may put none in. */
   onNew?: (() => void) | undefined;
 }) {
+  const phone = useMediaQuery(PHONE_QUERY);
   const row = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(false);
   useLayoutEffect(() => {
@@ -91,11 +95,14 @@ export function CalendarToolbar({
     return () => watch.disconnect();
   }, []);
   return (
-    <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+    <div
+      ref={row}
+      className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-col max-sm:items-stretch"
+    >
       <div className="flex max-w-full min-w-0">
         <SegmentedControl label="Ansicht" value={view} onChange={onView} segments={VIEW_SEGMENTS} />
       </div>
-      <div className="flex flex-1 items-center justify-end gap-2 max-sm:order-last max-sm:min-w-0 max-sm:basis-full max-sm:gap-0">
+      <div className="flex flex-1 items-center justify-end gap-2 max-sm:min-w-0">
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
         <Button
           variant="ghost"
@@ -125,18 +132,19 @@ export function CalendarToolbar({
             <CaretRightIcon />
           </Button>
         </div>
-        {filter}
+        {!phone && filter}
       </div>
-      {/* On a phone beside the views, the days shown in a line of their own. */}
-      {onNew && (
-        <Button
-          className="shrink-0 max-sm:ml-auto"
-          onPress={onNew}
-          title={tight ? 'Neuer Termin' : undefined}
-        >
-          <span className={tight ? 'sr-only' : undefined}>Neuer Termin</span>
-          <CalendarPlusIcon data-icon="inline-end" />
-        </Button>
+      {/* On a phone at the top (`PageTools`), the days shown in a line of their own. */}
+      {(phone || onNew) && (
+        <PageTools className="flex-none">
+          {phone && filter}
+          {onNew && (
+            <Button className="shrink-0" onPress={onNew} title={tight ? 'Neuer Termin' : undefined}>
+              <span className={tight ? 'sr-only' : undefined}>Neuer Termin</span>
+              <CalendarPlusIcon data-icon="inline-end" />
+            </Button>
+          )}
+        </PageTools>
       )}
     </div>
   );

@@ -32,10 +32,11 @@ import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
-import { PathEndProvider } from '@/lib/path-end';
+import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
 import { useDayPart } from '@/hooks/use-day-part';
@@ -670,10 +671,15 @@ export function CloudPage({
   const room = useRoomBesidePanel();
   const tabsUnderTitle = subtitle != null && typeof subtitle !== 'string';
   // A picture's page with tabs under its title (an area's): its search at the tabs' end, as Post's
-  // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone.
-  const searchInTabs = coverPage && tabsUnderTitle;
+  // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone. On a phone
+  // every page has it in the path row, beside its other tools (`PageTools`).
+  const phone = useMediaQuery(PHONE_QUERY);
+  const searchInTabs = coverPage && tabsUnderTitle && !phone;
   const searchSlot = (
-    <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-8" />
+    <div
+      ref={setPathEnd}
+      className="flex min-w-0 flex-1 items-center justify-end pl-8 max-sm:gap-1 max-sm:pl-2"
+    />
   );
   const header = (
     <header
@@ -727,13 +733,20 @@ export function CloudPage({
       style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'flex h-8 min-w-0 shrink-0 items-center pl-2.5',
+        'group/path flex h-8 min-w-0 shrink-0 items-center pl-2.5',
+        // On a phone the page's tools stand here: clear of the picture's edge and round.
+        'max-sm:pr-1.5',
+        coverPage && 'max-sm:mt-1.5',
         !coverPage && 'mt-1',
         giveWay.className,
       )}
     >
       {crumbs?.length ? (
-        <Breadcrumb aria-label="Pfad" className="min-w-0">
+        <Breadcrumb
+          aria-label="Pfad"
+          // On a phone the open search takes its room.
+          className="min-w-0 max-sm:group-has-[search[data-open]]/path:hidden"
+        >
           <BreadcrumbList className="flex-nowrap">
             {crumbs.map((crumb, index) => (
               <BreadcrumbItem key={index} id={index} className="min-w-0">
@@ -751,7 +764,9 @@ export function CloudPage({
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
       {searchInTabs ? <div className="flex-1" /> : searchSlot}
       {coverPage && actions && (
-        <div className="ml-2 flex shrink-0 items-center gap-2">{actions}</div>
+        <div className="ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
+          {actions}
+        </div>
       )}
     </div>
   );
@@ -768,7 +783,9 @@ export function CloudPage({
           {headRow ? toolbar : (selectionBar ?? toolbar)}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}
-          {headRow && <div ref={setHeadSlot} className="flex min-h-8 min-w-0 flex-col gap-3" />}
+          {headRow && (
+            <div ref={setHeadSlot} className="flex min-h-8 min-w-0 flex-col gap-3 max-sm:min-h-0" />
+          )}
         </div>
       )}
     </>

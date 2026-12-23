@@ -25,6 +25,7 @@ import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { CalendarSettings } from './components/calendar/CalendarSettings';
 import { useCloud } from './hooks/useCloud';
+import { PageTools } from '@/features/workspaces';
 
 /** The tab in its address (`?tab=signaturen`): „Postfächer“ without. */
 const TAB_PARAM = 'tab';
@@ -93,7 +94,7 @@ export function Component() {
               { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
             ]}
           />
-          <div className="flex flex-1 items-center justify-end gap-2">
+          <PageTools>
             {/* Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on. */}
             {tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 && (
               <SegmentedControl
@@ -123,7 +124,7 @@ export function Component() {
             ) : (
               tab === 'postfaecher' && <NewMailboxButton />
             )}
-          </div>
+          </PageTools>
         </div>
       }
       nodes={[]}

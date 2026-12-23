@@ -7,6 +7,9 @@ import { createContext, useContext } from 'react';
  */
 const PathEndContext = createContext<HTMLElement | null>(null);
 
+/** A phone: there the page's other tools stand in that row too (`PageTools`). As `max-sm:`. */
+export const PHONE_QUERY = '(max-width: 639px)';
+
 export const PathEndProvider = PathEndContext.Provider;
 
 export const usePathEnd = () => useContext(PathEndContext);

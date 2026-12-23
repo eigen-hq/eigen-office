@@ -18,7 +18,7 @@ import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
-import { PathEndProvider } from '@/lib/path-end';
+import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -129,6 +129,7 @@ export function MenuPanel({
 
   const { pathname } = useLocation();
   const sheet = useMediaQuery(SHEET_QUERY);
+  const phone = useMediaQuery(PHONE_QUERY);
   const pageChanged = useEffectEvent(() => {
     if (open && sheet) giveWay();
   });
@@ -219,7 +220,8 @@ export function MenuPanel({
             />
             <SidePanelClose className="self-start" onPress={close} />
           </header>
-          <PathEndProvider value={searchSlot}>
+          {/* A phone's sheet shows no head: the search stands over the rows. */}
+          <PathEndProvider value={phone ? null : searchSlot}>
             <PanelHost value={asHost}>{children}</PanelHost>
           </PathEndProvider>
         </SidePanel>

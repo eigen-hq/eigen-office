@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { CloudArea } from '@slider/shared';
-import { ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
 import { AgentGroups, type useAgentGroups } from './AgentGroups';
@@ -33,15 +33,17 @@ export function AreaAgents({
         {bar}
         {/* Hidden under the bar, not gone. */}
         <div
-          className={cn('flex min-w-0 shrink-0 items-center justify-end gap-2', bar && 'hidden')}
+          className={cn('flex min-w-0 shrink-0 items-center gap-2 empty:hidden', bar && 'hidden')}
         >
-          <ViewSearch
-            label="Agenten durchsuchen"
-            value={shown.query}
-            onChange={shown.setQuery}
-            fill
-          />
-          {ordering.can && <NewOrderButton ordering={ordering} />}
+          <PageTools>
+            <ViewSearch
+              label="Agenten durchsuchen"
+              value={shown.query}
+              onChange={shown.setQuery}
+              fill
+            />
+            {ordering.can && <NewOrderButton ordering={ordering} />}
+          </PageTools>
         </div>
       </InHead>
       <div className="flex flex-col gap-1">

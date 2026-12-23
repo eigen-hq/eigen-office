@@ -202,13 +202,7 @@ export function Component() {
             />
           }
           search={
-            <ViewSearch
-              label={`${tab.label} durchsuchen`}
-              value={query}
-              onChange={setQuery}
-              fill
-              className="max-sm:order-last"
-            />
+            <ViewSearch label={`${tab.label} durchsuchen`} value={query} onChange={setQuery} fill />
           }
           // As rows, the header over them sorts instead (`FileBrowser`'s `heads`).
           {...(files &&
