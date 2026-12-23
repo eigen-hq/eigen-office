@@ -239,7 +239,9 @@ a scratch clone) plus Office's tests.
     prefixes, addresses right below) and adds each as its own `auth: 'cell'` row with `address`
     the shared one and `username` the person's; `loginFor` then sets `shared`, `scopedFolders`
     reads only its folders (roles by name, the namespace has no special use) and puts sent mail
-    into its Gesendet; one's own mailbox skips the shared namespaces. Access gone → the row goes.
+    into its Gesendet; archiving makes its „Archiv“ under its root where it has none
+    (`newFolderPath`; Stalwart allows that to members, else the refusal is shown), „Später“ is not
+    made there; one's own mailbox skips the shared namespaces. Access gone → the row goes.
     Testing: `ensureCellMailbox` looks once per person and
     workspace per 10 minutes (`CELL_LOOK_MS`, in memory, set before the token check), so a
     re-sign-in shows only after that. A person without an outside address is invited with a

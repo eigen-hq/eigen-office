@@ -101,6 +101,7 @@ import {
   foldersToRead,
   sharedAddresses,
   sharedPrefixes,
+  newFolderPath,
   sharedRoot,
   scopedFolders,
   MAX_RAW_BYTES,
@@ -2696,6 +2697,24 @@ describe('Sender – the workspace’s messages', () => {
       ],
     );
     expect(sharedRoot(withShared, prefixes, 'info@firma.de')).toBeUndefined();
+    // A folder made („Archiv“): beside the Posteingang of the mailbox it is for, and read back there
+    // as its archive.
+    const spaces = {
+      personal: [{ prefix: 'INBOX.', delimiter: '.' }],
+      other: false as const,
+      shared: [{ prefix: 'Shared Folders', delimiter: '/' }],
+    };
+    expect(newFolderPath(withShared, spaces, 'Archiv')).toBe('INBOX.Archiv');
+    const sharedArchive = newFolderPath(withShared, spaces, 'Archiv', 'contact@firma.de');
+    expect(sharedArchive).toBe('Shared Folders/contact@firma.de/Archiv');
+    expect(
+      foldersToRead([...withShared, box_(sharedArchive)], { root }).find(
+        (one) => one.key === 'archive',
+      )?.path,
+    ).toBe(sharedArchive);
+    expect(() => newFolderPath(withShared, spaces, 'Archiv', 'info@firma.de')).toThrow(
+      'Kein Zugriff mehr',
+    );
     // Another server's shared folders (Dovecot's „Public“) stay its own, as before.
     const fromList = (listed: ReturnType<typeof box_>[]) =>
       ({

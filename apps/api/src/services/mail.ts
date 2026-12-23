@@ -2934,10 +2934,10 @@ export async function archiveMail(
   if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
   const onServer = rows.filter((one) => one.uid !== null);
   if (onServer.length > 0 && !pathOf.has('archive')) {
-    // None there: made, as a mail program does (not in a shared mailbox: not ours to order).
+    // None there: made, as a mail program does – in a shared mailbox too (the user, 2026-12-23).
     const make = mailServersOf(deps).makeFolder;
     const login = await loginFor(deps, account);
-    if (login.shared || !make) throw badRequest('Dieses Postfach hat keinen Archiv-Ordner.');
+    if (!make) throw badRequest('Dieses Postfach hat keinen Archiv-Ordner.');
     const path = await make(login, ARCHIVE_FOLDER).catch((error: unknown) => {
       throw badRequest(
         `Der Archiv-Ordner ließ sich nicht anlegen: ${error instanceof Error ? error.message : error}`,

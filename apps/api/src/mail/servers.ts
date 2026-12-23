@@ -176,8 +176,8 @@ export interface MailServers {
   /** Moves mails to another folder on the server; returns those moved. */
   move?(login: MailLogin, moves: readonly MailMove[]): Promise<MailMoved[]>;
   /**
-   * Makes a folder `name` in one's own mailbox (under its personal namespace, beside the
-   * Posteingang) – there already, it stays; returns its path.
+   * Makes a folder `name` in the login's mailbox, beside its Posteingang (`newFolderPath`) – there
+   * already, it stays; returns its path.
    */
   makeFolder?(login: MailLogin, name: string): Promise<string>;
   /**
@@ -656,6 +656,23 @@ export function sharedRoot(
 ): string | undefined {
   const wanted = new Set(prefixes.map((prefix) => (prefix + address).toLowerCase()));
   return listed.find((box) => wanted.has(box.path.toLowerCase()))?.path;
+}
+
+/**
+ * Where a folder made in a login's mailbox lies: beside its Posteingang – under one's own personal
+ * namespace, or under a shared mailbox's root (`shared`, its address).
+ */
+export function newFolderPath(
+  listed: readonly ListedFolder[],
+  namespaces: ImapFlow['namespaces'] | undefined,
+  name: string,
+  shared?: string,
+): string {
+  if (!shared) return `${namespaces?.personal?.[0]?.prefix ?? ''}${name}`;
+  const root = sharedRoot(listed, sharedPrefixes(namespaces), shared);
+  if (!root) throw new Error(`Kein Zugriff mehr auf ${shared} – die Firma hat ihn beendet.`);
+  const delimiter = listed.find((box) => box.path === root)?.delimiter ?? '/';
+  return `${root}${delimiter}${name}`;
 }
 
 /** The shared mailboxes a login may read: the addresses right below a shared namespace. */
@@ -1151,7 +1168,6 @@ export const realMailServers: MailServers = {
   },
 
   async makeFolder(login, name) {
-    if (login.shared) throw new Error('Ein geteiltes Postfach bekommt keinen eigenen Ordner.');
     const client = await imap(login);
     try {
       await client.connect();
@@ -1159,9 +1175,8 @@ export const realMailServers: MailServers = {
       throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
     }
     try {
-      const personal = client.namespaces?.personal?.[0];
-      const path = `${personal?.prefix ?? ''}${name}`;
       const listed = await client.list();
+      const path = newFolderPath(listed, client.namespaces, name, login.shared);
       const there = listed.find((box) => box.path.toLowerCase() === path.toLowerCase());
       if (there) return there.path;
       const made = await client.mailboxCreate(path);
