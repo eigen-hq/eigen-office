@@ -76,6 +76,9 @@ const moves = () =>
 
 const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
 
+const runningMove = () =>
+  (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition;
+
 /**
  * A field focused as its page comes: only once that stands. Android's keyboard makes the window
  * smaller, and the browser drops the movement then. Not on an iPhone: its keyboard lies over the page,
@@ -87,8 +90,7 @@ function focusAfterMoves() {
   document.addEventListener(
     'focusin',
     ({ target }) => {
-      const run = (document as Document & { activeViewTransition?: ViewTransition | null })
-        .activeViewTransition;
+      const run = runningMove();
       if (!run || !(target instanceof HTMLElement) || !isTextTarget(target)) return;
       const first = !waiting;
       waiting = target;
@@ -102,6 +104,33 @@ function focusAfterMoves() {
     },
     true,
   );
+}
+
+/** How far down each page stood when it was left, by its path: its scrolled parts by their classes. */
+const leftAt = new Map<string, { part: string; top: number }[]>();
+const SCROLLERS = '[class*="overflow-y-auto"], [class*="overflow-auto"]';
+/** A long list's height is there some frames after its page. */
+const FRAMES_TO_WAIT = 20;
+
+function keepScroll(path: string) {
+  const parts = [...document.querySelectorAll(SCROLLERS)].filter((part) => part.scrollTop > 0);
+  leftAt.set(
+    path,
+    parts.map((part) => ({ part: part.className, top: part.scrollTop })),
+  );
+}
+
+/** Back on it, the page stands where it was left: it lay beside the one gone all along. */
+function restoreScroll(path: string, frames = FRAMES_TO_WAIT) {
+  const left = leftAt.get(path) ?? [];
+  const there = left.filter(({ part, top }) => {
+    const box = [...document.querySelectorAll(SCROLLERS)].find((one) => one.className === part);
+    if (!box || box.scrollHeight - box.clientHeight < top - 1) return false;
+    box.scrollTop = top;
+    return true;
+  });
+  if (there.length < left.length && frames > 0 && window.location.pathname === path)
+    requestAnimationFrame(() => restoreScroll(path, frames - 1));
 }
 
 export function installPageMoves(router: typeof appRouter) {
@@ -131,12 +160,15 @@ export function installPageMoves(router: typeof appRouter) {
       if (moves())
         next = moveBetween(here, target, { pressed, replace: !!options?.replace, steps: 0 });
     }
-    return go(to, next ? { ...options, flushSync: true } : options);
+    return go(to, options);
   }) as typeof router.navigate;
 
   // Before the page is drawn anew: the pictures' styles go by it.
-  let arrival: { state: unknown; how: { flushSync?: true; viewTransitionOpts?: Way } } | null =
-    null;
+  let arrival: {
+    state: unknown;
+    how: { flushSync?: true; viewTransitionOpts?: Way };
+    returns: boolean;
+  } | null = null;
   router.subscribe((state) => {
     const { location, historyAction } = state;
     if (location.key === at) return;
@@ -146,6 +178,8 @@ export function installPageMoves(router: typeof appRouter) {
       next =
         moves() && !moved ? moveBetween(here, to, { pressed: null, replace: false, steps }) : null;
     }
+    const narrow = window.matchMedia(NARROW_QUERY).matches && location.pathname !== left.pathname;
+    if (narrow) keepScroll(left.pathname);
     root.dataset.pageMove = next ?? 'none';
     root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
     arrival = {
@@ -153,8 +187,9 @@ export function installPageMoves(router: typeof appRouter) {
       how: {
         viewTransitionOpts: next ? { currentLocation: left, nextLocation: location } : undefined,
         // Moved by the phone already: at once, or the page left shows again for a moment.
-        ...(moved && { flushSync: true }),
+        ...((next || moved) && { flushSync: true }),
       },
+      returns: narrow && (next === 'back' || next === 'down' || historyAction === 'POP'),
     };
     here = to;
     left = location;
@@ -168,7 +203,14 @@ export function installPageMoves(router: typeof appRouter) {
   // after a phone's gesture.
   const subscribe = router.subscribe.bind(router);
   router.subscribe = (draw) =>
-    subscribe((state, how) =>
-      draw(state, arrival?.state === state ? { ...how, ...arrival.how } : how),
-    );
+    subscribe((state, how) => {
+      if (arrival?.state !== state) return draw(state, how);
+      draw(state, { ...how, ...arrival.how });
+      if (!arrival.returns) return;
+      const restore = () => restoreScroll(state.location.pathname);
+      // As soon as the page is there, before it shows.
+      const run = runningMove();
+      if (run) void run.updateCallbackDone.then(restore);
+      else requestAnimationFrame(restore);
+    });
 }

@@ -1386,7 +1386,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   so (`pressedBack`), a place in the bar too (`pressedTab`): by the address alone both look like a step forward.
   Pages' lists do not unfold there (`Fold appear`) and a head's picture does not fade over (`FadeSwitch`). A phone's own back gesture that moved the page already
   (`popstate.hasUAVisualTransition`) moves nothing twice. Android's keyboard resizes the window, which
-  drops a running view transition: focus waits for its end. To look at it: `--page-move-ms: 5000ms !important`.
+  drops a running view transition: focus waits for its end. To look at it: `--page-move-ms: 5000ms !important`. The router's own
+  `viewTransition` option is not used: it replays a move on every way back, also after the phone's gesture (the page
+  left flashed up on an iPhone); `page-moves.ts` sets `viewTransitionOpts` in `router.subscribe` instead – what
+  `RouterProvider` reads, not documented: look again after a React Router update. Going back, a page stands as far
+  down as it was left. „useAccount must be used below <AccountGate>“ after editing these files is the dev server's
+  hot swap: reload the page.
 - Android's status bar over a page's picture (2026-12-23, Chrome 159, installed): Chrome keeps the bar to
   itself – no page behind it, `env(safe-area-inset-top)` 0 – but paints it in `theme-color`. `StatusBarGround`
   sets that to the picture's upper edge and runs it into the picture; without a picture it is the canvas
