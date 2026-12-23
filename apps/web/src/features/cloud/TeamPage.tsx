@@ -36,7 +36,7 @@ import { COMMUNITY_QUERY } from './lib/areas';
  * A chat: its sign, its name and last message (`ChatLines`); when that was at the end. Held or by
  * a right click its menu, the side bar's – no „…“ in the row, as a mail's (the user, 2026-12-23).
  */
-function ChatItem({ chat, to, line }: { chat: ChatChannel; to: string; line: boolean }) {
+function ChatItem({ chat, to }: { chat: ChatChannel; to: string }) {
   const menu = useRowMenu();
   const actions = useChatActions(chat, to);
   const name = chatName(chat);
@@ -49,7 +49,7 @@ function ChatItem({ chat, to, line }: { chat: ChatChannel; to: string; line: boo
       {...menu.props}
       className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS)}
     >
-      <ChatLines chat={chat} line={line}>
+      <ChatLines chat={chat}>
         <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
         <span className="text-xs whitespace-nowrap text-muted-foreground">
           {formatRelativeTime(chat.updatedAt)}
@@ -140,8 +140,8 @@ export function Component() {
             }}
             className={cn('w-full overflow-y-auto', pageRowsClass, LIST_AT_FOOT, LIST_FOOT_ROOM)}
           >
-            {chats.map((chat, index) => (
-              <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} line={index > 0} />
+            {chats.map((chat) => (
+              <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
             ))}
             <PeopleWithoutChat people={people} />
           </GridList>

@@ -68,7 +68,8 @@ export function PeopleWithoutChat({
         >
           {/* No chat yet: not greyed, its name as a chat's (the user, 2026-12-23) – one row and a
               small picture say it. */}
-          <span className={rowMarkClass}>
+          {/* As wide as a chat's picture: every name begins at one line. */}
+          <span className={cn(rowMarkClass, 'w-10')}>
             <PersonFace person={person} size="sm" workspaceId={ui.workspace.id} />
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">

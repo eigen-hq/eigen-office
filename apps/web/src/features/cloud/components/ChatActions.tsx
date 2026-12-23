@@ -13,9 +13,8 @@ import {
   useUnreadAction,
 } from '@/features/chat';
 import type { MenuAction } from '@/components/action-menu';
-import { rowMarkClass } from '@/lib/page-row';
+import { twoRowsClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
@@ -38,7 +37,7 @@ export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
  * the first its sign, its name and what stands at the end, in the second, from the row's very left,
  * its last message (`ChatLines`).
  */
-export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start';
+export const chatRowClass = `flex ${twoRowsClass} shrink-0 cursor-pointer items-start`;
 
 /**
  * A chat's sign and name, under them its last message (the user, 2026-12-23) – one's own after „Du“, in a
@@ -47,16 +46,10 @@ export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start';
 export function ChatLines({
   chat,
   open,
-  line,
   children,
 }: {
   chat: ChatChannel;
   open?: boolean;
-  /**
-   * A chat stands above it: a line between the two (the user, 2026-12-23) – in the room between
-   * the rows, so none of them moves for it.
-   */
-  line?: boolean;
   /** At the first row's end: its count, when it was written in, its menu. */
   children?: ReactNode;
 }): ReactNode {
@@ -79,31 +72,33 @@ export function ChatLines({
     : chat.topic ||
       (chat.kind === 'group' ? chat.members.map((member) => member.name).join(', ') : '');
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-1">
-      {line && <Separator aria-hidden className="absolute inset-x-0 -top-0.5" />}
-      <span className="flex h-8 items-center gap-3">
-        <span className={rowMarkClass}>
-          {chat.person ? (
-            <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
-          ) : (
-            <GroupMark size="sm" />
-          )}
-        </span>
-        {/* As a mail's sender (the user, 2026-12-23). */}
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{chatName(chat)}</span>
-        {children}
-      </span>
-      {under && (
-        // On the open row's ground (`openRowClass`) its light words, as an open mail's.
-        <span
-          className={cn(
-            'truncate text-sm leading-8',
-            open ? 'text-primary-foreground' : 'text-muted-foreground',
-          )}
-        >
-          {under}
-        </span>
+    // Two of the grid's rows as one (the user, 2026-12-23: as Slack's): the picture as high as its two
+    // lines, close together in the middle, the room above and below them. Its own height, not the
+    // row's: folding, the row only uncovers it.
+    <span className="flex h-17 min-w-0 flex-1 items-center gap-3">
+      {chat.person ? (
+        <PersonFace person={chat.person} size="lg" workspaceId={ui.workspace.id} />
+      ) : (
+        <GroupMark size="lg" />
       )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex h-5 items-center gap-3">
+          {/* As a mail's sender (the user, 2026-12-23). */}
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{chatName(chat)}</span>
+          {children}
+        </span>
+        {under && (
+          // On the open row's ground (`openRowClass`) its light words, as an open mail's.
+          <span
+            className={cn(
+              'truncate text-sm',
+              open ? 'text-primary-foreground' : 'text-muted-foreground',
+            )}
+          >
+            {under}
+          </span>
+        )}
+      </span>
     </span>
   );
 }

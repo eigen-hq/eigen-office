@@ -15,13 +15,28 @@ export const PAGE_ROW_INSET = 'pr-1 pl-1';
 const ROW_BUTTONS =
   '[&_[data-slot=button]]:hover:bg-foreground/8 [&_[data-slot=button]]:aria-expanded:bg-foreground/8';
 /**
+ * On a phone its icon buttons take a finger's 44px, unseen: as large as before, the room around
+ * them theirs too – sideways less, two stand next to each other (the user, 2026-12-23).
+ */
+const ROW_TOUCH =
+  'bar-over:[&_[data-size^=icon]]:relative bar-over:[&_[data-size^=icon]]:after:absolute bar-over:[&_[data-size^=icon]]:after:-inset-x-1.5 bar-over:[&_[data-size^=icon]]:after:-inset-y-2';
+/**
+ * How high a row is: 32px. A phone's a step higher (the user, 2026-12-23): 40.5px there, whose rem is
+ * 18px, 45 with the room to the next – a finger's 44.
+ */
+export const rowHeightClass = 'h-8 bar-over:h-9';
+/** Two of the grid's rows and the room between, a phone's no higher: after `pageRowClass`. */
+export const twoRowsClass = 'h-17 bar-over:h-17';
+/** A row's „…“ on a phone: gone, holding the row opens the menu (`useRowMenu`). */
+export const rowDotsClass = 'bar-over:hidden';
+/**
  * Under the pointer: as the ghost button's, `hover:bg-muted` (whole in dark too) – one hover for
  * buttons and rows (the user, 2026-12-19). Reached by the keys it looks just the same – no ring,
  * „ganz aus“ (the user, 2026-12-19); a row lit (picked, open) keeps its look, those grounds are `!`
  * (`selection-classes`).
  */
-export const pageRowClass = `group relative h-8 items-center rounded-md hover:bg-muted data-focus-visible:bg-muted data-focus-visible:ring-0 ${ROW_BUTTONS} ${PAGE_ROW_INSET}`;
-/** Where a row's mark stands: 24px wide, the row's 32 high, the mark in its middle. */
+export const pageRowClass = `group relative ${rowHeightClass} items-center rounded-md hover:bg-muted data-focus-visible:bg-muted data-focus-visible:ring-0 ${ROW_BUTTONS} ${ROW_TOUCH} ${PAGE_ROW_INSET}`;
+/** Where a row's mark stands: 24px wide, 32 high, the mark in its middle. */
 export const rowMarkClass = 'flex h-8 w-6 shrink-0 items-center justify-center';
 /** A row without a mark (`plain` notes): its words where the head's are, 10px in. */
 export const PLAIN_ROW_INSET = 'pr-1 pl-2.5';

@@ -85,7 +85,7 @@ export function TeamColumn({
           }}
           className={cn('w-full', pageRowsClass)}
         >
-          {shown.chats.map((chat, index) => (
+          {shown.chats.map((chat) => (
             <MovingGridListItem
               key={chat.id}
               id={chat.id}
@@ -93,7 +93,7 @@ export function TeamColumn({
               textValue={chatName(chat)}
               className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
             >
-              <ChatLines chat={chat} open={chat.id === chatId} line={index > 0}>
+              <ChatLines chat={chat} open={chat.id === chatId}>
                 <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
               </ChatLines>
             </MovingGridListItem>
