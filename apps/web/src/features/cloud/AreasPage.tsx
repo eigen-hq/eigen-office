@@ -120,6 +120,7 @@ export function Component() {
               onQuery={setQuery}
               sort={sort}
               menuProps={menu.propsFor}
+              openFirst
               className={cn('overflow-y-auto', LIST_AT_FOOT, LIST_FOOT_ROOM)}
             />
           )}

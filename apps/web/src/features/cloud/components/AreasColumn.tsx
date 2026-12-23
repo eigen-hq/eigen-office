@@ -140,36 +140,48 @@ function withDraftRow(
   return [...rows.slice(0, end), { area: null, depth }, ...rows.slice(end)];
 }
 
-/** The areas opened to show those under them (the user, 2026-12-21), kept in this browser. */
+/**
+ * The areas opened to show those under them (the user, 2026-12-21), kept in this browser. Where the
+ * list is the page itself all are open at first (the user, 2026-12-23): there the closed ones are kept.
+ */
 const OPEN_AREAS_KEY = 'slider.community.openAreas';
+const CLOSED_AREAS_KEY = 'slider.community.closedAreas';
 
 function useOpenAreas(
   /** Open from the first show (the area above the one open beside): not opening a moment later. */
   also: string | null,
+  /** All open till one closes them. */
+  openFirst: boolean,
 ) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+  const key = openFirst ? CLOSED_AREAS_KEY : OPEN_AREAS_KEY;
+  // Those that are not as all are at first.
+  const [turned, setTurned] = useState<ReadonlySet<string>>(() => {
     let kept: string[] = [];
     try {
-      const read: unknown = JSON.parse(readString(OPEN_AREAS_KEY) ?? '[]');
+      const read: unknown = JSON.parse(readString(key) ?? '[]');
       if (Array.isArray(read)) kept = read.filter((id): id is string => typeof id === 'string');
     } catch {
-      // Nothing kept: all closed.
+      // Nothing kept: all as at first.
     }
-    return new Set(also ? [...kept, also] : kept);
+    const set = new Set(kept);
+    if (also && openFirst) set.delete(also);
+    else if (also) set.add(also);
+    return set;
   });
+  const isOpen = (id: string) => turned.has(id) !== openFirst;
   const change = (id: string, to: boolean | null) =>
-    setOpen((was) => {
-      if (to !== null && was.has(id) === to) {
+    setTurned((was) => {
+      if (to !== null && (was.has(id) !== openFirst) === to) {
         // Open from the first show: kept so from now on.
-        writeString(OPEN_AREAS_KEY, JSON.stringify([...was]));
+        writeString(key, JSON.stringify([...was]));
         return was;
       }
       const next = new Set(was);
       if (!next.delete(id)) next.add(id);
-      writeString(OPEN_AREAS_KEY, JSON.stringify([...next]));
+      writeString(key, JSON.stringify([...next]));
       return next;
     });
-  return [open, change] as const;
+  return [isOpen, change] as const;
 }
 
 /**
@@ -178,7 +190,7 @@ function useOpenAreas(
  */
 function openRows(
   rows: { area: CloudArea | null; depth: number }[],
-  open: ReadonlySet<string>,
+  isOpen: (id: string) => boolean,
   shownAnyway: ReadonlySet<string>,
 ): { area: CloudArea | null; depth: number }[] {
   const shown: { area: CloudArea | null; depth: number }[] = [];
@@ -188,8 +200,7 @@ function openRows(
     if (row.depth <= hiddenBelow) hiddenBelow = Infinity;
     if (row.depth > hiddenBelow) continue;
     shown.push(row);
-    if (row.area && !open.has(row.area.id) && !shownAnyway.has(row.area.id))
-      hiddenBelow = row.depth;
+    if (row.area && !isOpen(row.area.id) && !shownAnyway.has(row.area.id)) hiddenBelow = row.depth;
   }
   return shown;
 }
@@ -233,6 +244,7 @@ export function AreasList({
   areaId = null,
   menuProps,
   floating = false,
+  openFirst = false,
   className,
 }: {
   /** What is searched for. */
@@ -245,6 +257,8 @@ export function AreasList({
   menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
   /** Over the page, from the side bar (`CommunityFloat`). */
   floating?: boolean;
+  /** Every area shows its Unterbereiche till one closes it. */
+  openFirst?: boolean;
   className?: string;
 }) {
   const ui = useCloud();
@@ -263,7 +277,7 @@ export function AreasList({
   // Open from the column's first show: it unfolds with the list, not after it (they fought, the
   // user 2026-12-21: „ruckelt“).
   const above = areas.find((each) => each.id === areaId)?.parentId ?? null;
-  const [openAreas, changeArea] = useOpenAreas(above);
+  const [keptOpen, changeArea] = useOpenAreas(above, openFirst);
   useEffect(() => {
     if (above) changeArea(above, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per area opened
@@ -295,7 +309,7 @@ export function AreasList({
   const listed = sortedAreas(areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort);
   const unsearched = openRows(
     withDraftRow(listedAreaRows(listed), areaDraft),
-    openAreas,
+    keptOpen,
     shownAnyway,
   );
   // Searched: the hits, each under its area, closed or not.
@@ -320,7 +334,7 @@ export function AreasList({
       closingTimers.current.delete(id);
       return notClosing();
     }
-    if (!openAreas.has(id) || still) return changeArea(id, null);
+    if (!keptOpen(id) || still) return changeArea(id, null);
     setClosing((was) => new Set(was).add(id));
     closingTimers.current.set(
       id,
@@ -331,7 +345,7 @@ export function AreasList({
       }, motionMs),
     );
   };
-  const isOpenArea = (id: string) => (openAreas.has(id) && !closing.has(id)) || shownAnyway.has(id);
+  const isOpenArea = (id: string) => (keptOpen(id) && !closing.has(id)) || shownAnyway.has(id);
   /** Each row's top area: its own, or the one it stands under. */
   const topOf = new Map<string, string>();
   let top = '';

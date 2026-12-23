@@ -677,7 +677,7 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`h-17`), a small sign and the name in the
   first, its last message in the second from the row's very left – `SenderChannel.last`, `ChatLines`; as a
-  phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding, the held menu) are two rows of the bar in Cloud and Sender – one page
+  phone's mail. Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar in Cloud and Sender – one page
   with tabs, „Gemeinschaft“, until 2026-12-22 (the user: „Team“ a page of its own). They share the
   column's frame, width and place (`ColumnFrame`, `CommunityLayout`); which one stands there says the
   address (`useCommunityOpen().list`), and wide each passes on to where one was last in it. „Team“'s
