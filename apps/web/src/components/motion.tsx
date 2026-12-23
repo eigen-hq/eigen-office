@@ -92,9 +92,16 @@ export function useMotionTiming() {
 const gapOf = (part: HTMLElement) =>
   parseFloat(getComputedStyle(part.parentElement ?? part).rowGap) || 0;
 
+/**
+ * Cut off while it folds: `clip`, not `hidden` – that one still scrolls by script, so the field
+ * focused in a reply opening pushed its words up at once and they slid down again as it grew,
+ * where every other Fold's stand still (the user, 2026-12-23).
+ */
+const CUT = 'clip';
+
 /** Its look closed: no height, nothing shown, the gap before it taken back. */
 function setClosed(part: HTMLElement) {
-  part.style.overflow = 'hidden';
+  part.style.overflow = CUT;
   part.style.height = '0px';
   part.style.opacity = '0';
   part.style.marginTop = `${-gapOf(part)}px`;
@@ -152,7 +159,7 @@ function useFold(
       from.opacity = 0;
       from.marginTop = -gapOf(part);
     }
-    part.style.overflow = 'hidden';
+    part.style.overflow = CUT;
     const to = { height: 0, opacity: open ? 1 : 0, marginTop: open ? 0 : -gapOf(part) };
     // Opening: towards its height as it is at each frame, not as measured at the start – what is
     // in it may still come (a reply's format bar and buttons a render later) and it jumped by that
