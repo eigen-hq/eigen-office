@@ -78,7 +78,8 @@ export function ChatLines({
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="flex h-8 items-center gap-3">
-        <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
+        {/* As a mail's sender (the user, 2026-12-23). */}
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{chatName(chat)}</span>
         {children}
       </span>
       {under && (
