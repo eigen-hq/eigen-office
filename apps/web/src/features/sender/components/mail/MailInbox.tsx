@@ -1048,8 +1048,8 @@ export function MailInbox({
                       : 'text-muted-foreground';
                   // Who it is with, as the conversation knows them: a colleague's id, signed or not.
                   const on = thread.people.find((each) => each.address === thread.person.address);
-                  // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
-                  // medium either way.
+                  // Unread: all its words in `fg` – read, a step back each. Name and subject
+                  // medium either way, alike (the user, 2026-12-23).
                   const marks =
                     thread.pinnedAt || spamMarkOf(thread) ? (
                       <>
@@ -1322,10 +1322,7 @@ export function MailInbox({
                               </span>
                               {/* Colleagues' has no subject of its own: its words. */}
                               <span
-                                className={cn(
-                                  'min-w-0 flex-1 truncate text-sm font-semibold',
-                                  tone,
-                                )}
+                                className={cn('min-w-0 flex-1 truncate text-sm font-medium', tone)}
                               >
                                 {group ? thread.snippet : thread.subject}
                               </span>
@@ -1363,7 +1360,7 @@ export function MailInbox({
                           </span>
                           <span
                             className={cn(
-                              'w-80 min-w-0 truncate text-sm font-semibold',
+                              'w-80 min-w-0 truncate text-sm font-medium',
                               COLUMNS.subject,
                               tone,
                             )}
