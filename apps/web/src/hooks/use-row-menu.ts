@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
   type SyntheticEvent,
 } from 'react';
 
@@ -25,6 +25,23 @@ const fromElsewhere = (event: SyntheticEvent<HTMLElement>) =>
   !event.currentTarget.contains(event.target as Node);
 
 /**
+ * The finger that opened the menu lifts: iOS clicks what lies under it by then, the row or what has
+ * just opened over it. None of that counts, till the next touch or key.
+ */
+function dropClick() {
+  const till = new AbortController();
+  const options = { capture: true, signal: till.signal };
+  const drop = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  for (const type of ['mousedown', 'mouseup', 'click'])
+    window.addEventListener(type, drop, options);
+  for (const type of ['pointerdown', 'keydown'])
+    window.addEventListener(type, () => till.abort(), options);
+}
+
+/**
  * A row's menu at the pointer (`ContextMenu`): a right click (Shift + right
  * click keeps the browser's own – open in a new tab), Shift+F10 or the menu key (under the row),
  * a long press on touch – which does not also open the row. Spread `props` on the row's link.
@@ -38,6 +55,27 @@ export function useRowMenu() {
     if (press.current) clearTimeout(press.current.timer);
   };
   useEffect(() => endPress, []);
+  const startPress = (event: ReactPointerEvent<HTMLElement>, endTheirs = false) => {
+    if (fromElsewhere(event)) return;
+    endPress();
+    press.current = null;
+    if (event.pointerType === 'mouse') return;
+    const { target } = event;
+    const current = {
+      x: event.clientX,
+      y: event.clientY,
+      opened: false,
+      timer: window.setTimeout(() => {
+        if (endTheirs) target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        // After it: it ends ours too.
+        press.current = current;
+        current.opened = true;
+        dropClick();
+        setAt({ x: current.x, y: current.y });
+      }, LONG_PRESS_MS),
+    };
+    press.current = current;
+  };
   const props = {
     'aria-keyshortcuts': 'Shift+F10',
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
@@ -56,23 +94,8 @@ export function useRowMenu() {
       const box = event.currentTarget.getBoundingClientRect();
       setAt({ x: box.left + 12, y: box.bottom });
     },
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (fromElsewhere(event)) return;
-      endPress();
-      press.current = null;
-      if (event.pointerType === 'mouse') return;
-      const current = {
-        x: event.clientX,
-        y: event.clientY,
-        opened: false,
-        timer: window.setTimeout(() => {
-          current.opened = true;
-          setAt({ x: current.x, y: current.y });
-        }, LONG_PRESS_MS),
-      };
-      press.current = current;
-    },
-    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startPress(event),
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       const current = press.current;
       if (!current || current.opened) return;
       if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > LONG_PRESS_SLOP) {
@@ -88,27 +111,21 @@ export function useRowMenu() {
       endPress();
       press.current = null;
     },
-    // The click that ends a long press: the menu is open, the row stays where it is.
-    onClickCapture: (event: MouseEvent<HTMLElement>) => {
-      if (!press.current?.opened) return;
-      press.current = null;
-      event.preventDefault();
-      event.stopPropagation();
-    },
   };
   /**
    * The same on a box around a React Aria link or button (a tree's row): they stop the pointer on
-   * its way up, so the long press is taken on its way down.
+   * its way up, so the long press is taken on its way down. Theirs ends as the menu opens
+   * (`pointercancel`, as React Aria's own `useLongPress`): else they miss the click, take the focus
+   * back from the menu and click themselves.
    */
   const captureProps = {
     'aria-keyshortcuts': props['aria-keyshortcuts'],
     onContextMenu: props.onContextMenu,
     onKeyDown: props.onKeyDown,
-    onPointerDownCapture: props.onPointerDown,
+    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => startPress(event, true),
     onPointerMoveCapture: props.onPointerMove,
     onPointerUpCapture: props.onPointerUp,
     onPointerCancelCapture: props.onPointerCancel,
-    onClickCapture: props.onClickCapture,
   };
   return { at, close, props, captureProps };
 }

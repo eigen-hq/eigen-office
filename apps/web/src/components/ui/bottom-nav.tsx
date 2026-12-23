@@ -88,8 +88,7 @@ function BottomNavItem({
     </>
   );
   return (
-    // The mark stands beside the link, which turns into a button once it is the open place: in it,
-    // it would be made anew each time and stay where it slid from.
+    // The mark stands beside the link, not in it: made anew with it, it stayed where it slid from.
     <div className="relative isolate flex min-w-0 flex-1">
       <SharedElement
         name="here"
