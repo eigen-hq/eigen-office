@@ -19,16 +19,8 @@ export const isModEnter = (event: Modifiers & { key: string }): boolean =>
 export const typesCharacter = (event: Modifiers & { key: string; altKey: boolean }): boolean =>
   event.key.length === 1 && !event.metaKey && (!event.ctrlKey || event.altKey);
 
-/**
- * The searches' keys, everywhere in the apps (the user's call 2026-11-24): ⌘F / Strg F the page's
- * own – its field, or what a page says –, ⇧⌘F / Strg ⇧ F the whole app's (the side bar's
- * field).
- */
+/** The page's own search, everywhere in the apps (the user's call 2026-11-24): ⌘F / Strg F. */
 export const isSearchKey = (
   event: Modifiers & { key: string; altKey: boolean; shiftKey: boolean },
-  search: 'page' | 'main',
 ): boolean =>
-  event.key.toLowerCase() === 'f' &&
-  isModKey(event) &&
-  !event.altKey &&
-  event.shiftKey === (search === 'main');
+  event.key.toLowerCase() === 'f' && isModKey(event) && !event.altKey && !event.shiftKey;

@@ -92,7 +92,7 @@ export interface CloudItems extends GridSelection {
   /** Right click on one of several picked: their shared actions instead of its own. */
   onSelectionMenu: (at: { x: number; y: number }) => void;
   pickOne?: ((id: string) => void) | undefined;
-  /** Nothing picked (stepped from a file to another kind of hit, `SearchResults`). */
+  /** Nothing picked. */
   clear?: (() => void) | undefined;
 }
 
@@ -101,8 +101,6 @@ interface BrowserProps {
   mode: BrowserMode;
   view: CloudView;
   selection: CloudItems;
-  /** As rows, a line under a name – where the search found it in the file. */
-  notes?: Readonly<Record<string, string>> | undefined;
   /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
   aside?: ((node: CloudNode) => ReactNode) | undefined;
   /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
@@ -300,8 +298,6 @@ export function useItem(node: CloudNode, selection: CloudItems) {
     id: node.id,
     textValue: shownName(node, extensions),
     [SELECT_ID]: node.id,
-    // ↑/↓ over a search's hits find the files by it (`PAGE_HIT`).
-    'data-name': '',
     ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
     onMouseEnter: ahead,
     onFocus: ahead,
@@ -885,19 +881,17 @@ function FileRow({
   index,
   mode,
   selection,
-  note,
   aside,
 }: {
   node: CloudNode;
   index: number;
   mode: BrowserMode;
   selection: CloudItems;
-  note?: string | undefined;
   aside?: ReactNode;
 }) {
   const { selected, alone, props, menu } = useItem(node, selection);
   const when = shownAt(node);
-  const more = Boolean(note || aside);
+  const more = Boolean(aside);
   return (
     <GridListItem
       {...props}
@@ -923,11 +917,6 @@ function FileRow({
             className="col-span-full row-start-2 min-w-0 self-start"
             inner="flex min-w-0 items-start gap-2 pl-9"
           >
-            {note && (
-              <span className="line-clamp-2 min-w-0 text-xs text-muted-foreground" title={note}>
-                {note}
-              </span>
-            )}
             {aside && <span {...OWN_PRESSES}>{aside}</span>}
           </Cell>
         )}
@@ -1333,7 +1322,6 @@ function AreaFolder({
   const props = {
     id: `${AREA_KEY}${area.id}`,
     textValue: area.name,
-    'data-name': '',
     onAction: () => void navigate(routes.cloudArea(area.workspaceId, area.id)),
   };
   if (view === 'list') {
@@ -1404,7 +1392,6 @@ export function FileBrowser({
   mode,
   view,
   selection,
-  notes,
   aside,
   areas = [],
   heads,
@@ -1444,7 +1431,6 @@ export function FileBrowser({
             index={areas.length + index}
             mode={mode}
             selection={selection}
-            note={notes?.[node.id] || undefined}
             aside={aside?.(node)}
           />
         ),

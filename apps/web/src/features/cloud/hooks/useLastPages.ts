@@ -16,14 +16,11 @@ type LastPages = Readonly<Record<string, LastPage>>;
 
 /** What is of the moment, not of the page: a panel beside it, „Neu“'s page over it, a fresh note. */
 const PASSING_PARAMS = [...PANEL_PARAMS, 'neu'];
-/** A search over the page (`useBarSearch`) – `von` is a list's own choice without one. */
-const SEARCH_PARAMS = ['suche', 'ort', 'von'];
 
 function without(to: string, params: readonly string[]): string {
   const { pathname = '', search } = parsePath(to);
   const kept = new URLSearchParams(search);
-  const passing = kept.has('suche') ? [...params, ...SEARCH_PARAMS] : params;
-  for (const param of passing) kept.delete(param);
+  for (const param of params) kept.delete(param);
   return kept.size ? `${pathname}?${kept}` : pathname;
 }
 

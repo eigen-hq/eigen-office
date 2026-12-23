@@ -152,19 +152,6 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await page.keyboard.press('Enter');
   await expect(page.getByText('Messe im März', { exact: true })).toBeVisible();
 
-  // Sender's search is the same page as Cloud's: it finds the words in messages, and the hit
-  // opens the conversation.
-  await page.goto(`/w/${workspace!.id}/nachrichten`);
-  await expect(page.getByRole('navigation', { name: 'Sender' })).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+Shift+f');
-  await page
-    .getByRole('searchbox', { name: 'Dateien, Bereiche, Chats, Personen und Mails suchen' })
-    .fill('Kabel');
-  await page.getByRole('button', { name: /Ich bringe die Kabel/ }).click();
-  // The area's own channel is its „Chat“ (no id of its own in the address).
-  await expect(page).toHaveURL(new RegExp(`/bereich/[^/]+/chat(/${chat.id})?$`));
-  await expect(page.getByText('Ich bringe die Kabel').first()).toBeVisible();
-
   // Sender's own address leads to its bar's first place, „Kontakte“ (no „Aktuell“ any more). Sender
   // is Cloud's side bar with its own places on (Kontakte, Post, Entwürfe – no Agenten, Aufgaben,
   // Dateien or Notizen); „Bereiche“ and „Team“ are Cloud's – a column beside an area or a chat –, an

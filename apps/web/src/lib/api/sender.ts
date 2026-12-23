@@ -3,7 +3,6 @@ import {
   mentionsIn,
   type AccountAuthor,
   type SenderReplyQuote,
-  type SenderMessageHit,
   type SenderChannel,
   type SenderCreateGroup,
   type SenderEvent,
@@ -108,19 +107,6 @@ export function useSetOwnCover(workspaceId: string, userId: string) {
 }
 
 type Pages = InfiniteData<SenderMessagePage, number | null>;
-
-/** The side bar's search: messages with these words in every conversation one sees. */
-export function useSenderMessageSearch(workspaceId: string, query: string) {
-  return useQuery({
-    queryKey: ['sender', workspaceId, 'search', query] as const,
-    queryFn: () =>
-      api.get<SenderMessageHit[]>(
-        `/workspaces/${workspaceId}/sender/search?q=${encodeURIComponent(query)}`,
-      ),
-    enabled: query.length >= 2,
-    staleTime: 10_000,
-  });
-}
 
 /** `enabled: false` (nothing typed yet) asks nothing; no workspace never asks. */
 export function useSenderHome(workspaceId: string, { enabled = true }: { enabled?: boolean } = {}) {

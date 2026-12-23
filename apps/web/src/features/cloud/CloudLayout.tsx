@@ -12,7 +12,6 @@ import {
 } from '@/features/sender';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
-import { useSearchKey } from '@/shell/SearchOpener';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
@@ -23,8 +22,6 @@ import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
-import { useBarSearch } from './hooks/useBarSearch';
-import { SearchResults } from './SearchResults';
 import { CloudProvider } from './hooks/useCloud';
 import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
@@ -123,18 +120,11 @@ export function Component() {
   );
 }
 
-/**
- * The page – or, while „Neu“ asks for one (`?neu=`), the form for a conversation in its place;
- * while one searches (`?suche=`), what it finds in detail.
- */
+/** The page – or, while „Neu“ asks for one (`?neu=`), the form for a conversation in its place. */
 function Page() {
   const [params] = useSearchParams();
   const asked = params.get('neu');
   const sender = useSenderOrNull();
-  const { searching, openSearch } = useBarSearch();
-  // ⇧⌘F anywhere opens the search's page; there it goes to its field (`SearchResults`).
-  useSearchKey(openSearch);
-  if (searching) return <SearchResults />;
   if (sender && isNewKind(asked)) {
     return (
       <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-8px)] flex-col">

@@ -58,8 +58,6 @@ import {
 
 export interface Crumb {
   label: string;
-  /** Typed into in the path's place (the search's own words, `SearchResults`). */
-  field?: ReactNode;
   to?: string;
   /** Where files and folders dragged onto it go, as onto the side bar's row – unset, nowhere. */
   into?: CloudTarget | undefined;
@@ -742,9 +740,7 @@ export function CloudPage({
                 {crumb.to ? (
                   <CrumbLink crumb={crumb} to={crumb.to} />
                 ) : (
-                  (crumb.field ?? (
-                    <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
-                  ))
+                  <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
                 )}
               </BreadcrumbItem>
             ))}

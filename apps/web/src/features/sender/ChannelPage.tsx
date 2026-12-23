@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   CONVERSATION_AGENT_TAG,
   callableHere,
@@ -299,14 +299,6 @@ export function Conversation({
     setAdding(false);
     setSearch('');
     setGoingTo(null);
-  }
-  // Opened from the side bar's search: its words searched here, once per visit.
-  const location = useLocation();
-  const find = (location.state as { find?: string } | null)?.find;
-  const [found, setFound] = useState<string | null>(null);
-  if (find && found !== location.key) {
-    setFound(location.key);
-    setSearch(find);
   }
 
   // Searched, its older messages come in too: the search looks through the whole conversation.

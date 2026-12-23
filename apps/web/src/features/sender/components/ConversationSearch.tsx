@@ -4,22 +4,6 @@ import { useSender } from '../hooks/useSender';
 import { UserAvatar } from '@/components/user-avatar';
 import { ChatCircleIcon, UsersIcon } from '@phosphor-icons/react';
 
-/** A hit of the search's page – ↑↓ step through them all, files and chats alike. */
-export const HIT = 'data-bar-hit';
-/** The search's field (Cloud's `SearchResults`), where ↑ on the first hit comes back to. */
-const FIELD = 'data-bar-search';
-
-/**
- * Where a page shows the header's hits itself (Cloud's „Suche“): ↓ in the field goes to its first.
- * Its hits are those marked `HIT` and the files' names (`[data-name]`), in the order they stand.
- */
-export const PAGE_HITS = 'data-page-hits';
-export const PAGE_HIT = `[${HIT}], [data-name]`;
-
-/** The header's field, back from its hits (↑ on the first). */
-export const toSearchField = () =>
-  document.querySelector<HTMLInputElement>(`[${FIELD}] input`)?.focus();
-
 /** A conversation's mark: an agent's face, a person, a group, an area. */
 export function ConversationMark({ conversation }: { conversation: SenderChannel | SenderAgent }) {
   const ui = useSender();

@@ -398,7 +398,7 @@ export function CloudProvider({
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
   const client = useQueryClient();
-  // Brought back elsewhere: a list or search fetched (not patched here) after it was deleted has
+  // Brought back elsewhere: a list fetched (not patched here) after it was deleted has
   // it again.
   useEffect(
     () =>
@@ -406,8 +406,7 @@ export function CloudProvider({
         if (event.type !== 'updated' || event.action.type !== 'success' || event.action.manual)
           return;
         const [root, id, kind] = event.query.queryKey as readonly unknown[];
-        if (root !== 'cloud' || id !== workspace.id || (kind !== 'nodes' && kind !== 'search'))
-          return;
+        if (root !== 'cloud' || id !== workspace.id || kind !== 'nodes') return;
         const listing = event.query.state.data as CloudListing | undefined;
         const fetched = event.query.state.dataUpdatedAt;
         const back = (listing?.nodes ?? []).filter((node) => !node.deleted).map((node) => node.id);

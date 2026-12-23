@@ -752,9 +752,12 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 ## No command panel
 
 - ⌘K and its command panel (`features/commands/`, `components/command-palette.tsx`,
-  `components/ui/command.tsx`) are gone (the user, 2026-12-19: „komplett raus“). Search is its
-  page, opened by ⇧⌘F – wide, nothing in the side bar opens it (the user, 2026-12-22); narrow, the
-  header's magnifier does too. Actions are in the menus.
+  `components/ui/command.tsx`) are gone (the user, 2026-12-19: „komplett raus“). Actions are
+  in the menus.
+- The workspace-wide search (its page, ⇧⌘F, „Suchen“ on a phone) is out for now (the user,
+  2026-12-23) – taken out in one commit of its own, „Workspace-weite Suche herausgenommen“: revert it
+  to have it back. The API's routes (`/cloud/search`, `/sender/search`, mail) stay, agents use them.
+  Each page keeps its own search (`ViewSearch`, ⌘F).
 
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
 
@@ -1326,7 +1329,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Bereiche, Team, Mail, Agenten, Profil. A press on the one that is open brings the sheet with
-  the search and all other places (`CloudSidebar without`), the page's path leads to its start;
+  all other places (`CloudSidebar without`), the page's path leads to its start;
   „Profil“ is the account's sheet, from it the settings and the workspace's. While it is there
   `--app-foot` (index.css) is its height: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-header - --app-foot`). It goes while the keyboard is on the screen
@@ -2132,27 +2135,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
-- (The header and its search are gone since: ⇧⌘F, on a phone „Suchen“ in the places' sheet.) Search, not a form, starts a direct message (the user's call 2026-11-19). The search stood in
-  the middle of the app's header (the user's call 2026-11-30; it was under „Neu“ in each side
-  bar): `HeaderSearch` (`ConversationSearch.tsx`), portalled there by `CloudLayout` /
-  `SenderLayout` through `HeaderCenter` (`shell/`; the header sits above their providers in
-  `WorkspaceLayout`), so Settings has none. Its hits in a `PopoverPanel` right
-  under the field (Tab goes round field and hits, a click elsewhere closes them, Esc empties and
-  then leaves the field); the header raises over the page while they are open
-  (`[data-header-search]`). Below 200px of the header's middle (≲ 1150px wide, the right side is
-  long) a magnifier lays the field over the whole row, the sides hidden. Sender: chats and
-  people (`ConversationHits`). Cloud: one field for everything, its query in the address
-  (`useBarSearch`: `?suche=…&ort=…&von=…`, first letter pushes, „Zurück“ ends it, going anywhere
-  ends it). Small searches names only – the header's panel (`BarHits`: files/folders, areas,
-  `ConversationHitRows`) –; the page (`SearchResults`, in the page's place) always names
-  and what files say (`in=all`: names first, then text hits, their place a line under the name –
-  `FileBrowser` `notes`), „Suche nach: „…““ where the path stands, „Ort“ (all, Mein Bereich, Mit mir geteilt, an area: API `area=own|shared|<id>`)
-  and „Von“ (API `owner=<user id>`) as `Select`s – narrowed, areas and chats step aside (the user's
-  call 2026-11-19). An area found as such hides its own
-  chat from the chat hits. Keys (the user's call 2026-11-24;
-  `isSearchKey` / `searchKeyLabel` in `lib/keyboard.ts`, `lib/platform.ts`): ⌘F is the page's own
-  search (its field); a page without one leaves ⌘F to the browser. ⇧⌘F is always the header's search, the whole app's
-  (`HeaderSearch`: the field, or the magnifier's field over the row where it is narrow). A page's
+- A page without a search of its own leaves ⌘F to the browser (`isSearchKey`, `searchKeyLabel`). A page's
   own field is one component, `ViewSearch`, on ⌘F (its tooltip says so), always on the right in the
   page's own row (the user's call). It is folded to its magnifier until wanted (the user's call
   2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
@@ -2161,13 +2144,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `fill()` still works. `ViewToolbar`/`ListToolbar` fit their row to it open or folded
   (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
   they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
-  before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Zuletzt (the
-  header's is its search), Bereiche (tree/net), short lists (Verbindungen, Postfächer, Entwürfe). Mails are in every search: the header's and `SearchResults` – the header's
-  by subject, names, addresses; the page and Post's field (`?in=all`) by what the
+  before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Bereiche's tree and
+  net and on short lists (Verbindungen, Postfächer). Post's field (`?in=all`) finds by what the
   mails say too (sealed, so read per search: the newest 20 000 within 3 s, ~1 s for 20 000 of 3 KB;
-  the hit's preview is where it says so). Chat order (`lib/search.ts`): named conversations, people
-  without a chat (click = `useOpenSenderDirect`, straight in), groups found only by a member.
-  ↑↓ step across all `[data-bar-hit]`. „Neu“: „Neuer Kanal“ · „Neue Gruppe“, no „Direktnachricht“.
+  the hit's preview is where it says so). „Neu“: „Neuer Kanal“ · „Neue Gruppe“, no „Direktnachricht“.
 - Looking at it: scratch API + Vite on own ports (`AUTH_DEV_LOGIN=true`, an own `DATA_DIR`:
   signs in by itself), seed people/areas through the
   normal routes as dev-login users. Other people need no login: with the scratch API stopped, a

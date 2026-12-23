@@ -1,39 +1,10 @@
 import { expect, test } from '../support';
 
-test('Cloud’s header search keeps what is typed fast, a click on a file its details', async ({
-  page,
-}) => {
+test('a click on a file shows its details, Esc and „Löschen“ end them', async ({ page }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
     id: string;
   }[];
   const workspaceId = workspace!.id;
-
-  // Cloud's search – the whole app's, ⇧⌘F – opens its page at once, typed into in its head; it
-  // keeps every letter typed fast – the address follows after (it lagged, and „Bericht“ became
-  // „t“); „Zurück“ ends the search.
-  await page.goto('/');
-  const bar = page.getByRole('searchbox', {
-    name: 'Dateien, Bereiche, Chats, Personen und Mails suchen',
-  });
-  const opener = page.getByRole('button', {
-    name: 'Dateien, Bereiche, Chats, Personen und Mails suchen',
-  });
-  // Wide, the side bar has no button for it.
-  await expect(page.getByRole('navigation', { name: 'Workspace' })).toBeVisible();
-  await expect(opener).toHaveCount(0);
-  await expect(bar).toBeHidden();
-  await page.keyboard.press('ControlOrMeta+Shift+f');
-  await expect(page.getByRole('heading', { level: 1, name: 'Suche' })).toBeVisible();
-  await expect(bar).toBeFocused();
-  await page.keyboard.type('Bericht', { delay: 0 });
-  await expect(bar).toHaveValue('Bericht');
-  await expect(page).toHaveURL(/suche=Bericht/);
-  // ↵ in the field opens nothing – ↓ steps into the hits first.
-  await page.keyboard.press('Enter');
-  await expect(bar).toBeFocused();
-  await expect(page).toHaveURL(/suche=Bericht/);
-  await page.goBack();
-  await expect(bar).toBeHidden();
 
   // One click on a file picks it and shows its details – never a toast, never opening; a file
   // the app does not open offers the download there, and Enter downloads it, as the Finder opens.

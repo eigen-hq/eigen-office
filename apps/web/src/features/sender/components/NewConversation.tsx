@@ -31,7 +31,7 @@ function Frame({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * „Neue Gruppe“: a few people – one alone opens the conversation with them (a single person is
- * found faster by the side bar's search, a click there starts it).
+ * found faster by the page's search, a click there starts it).
  */
 function NewDirect() {
   const ui = useSender();

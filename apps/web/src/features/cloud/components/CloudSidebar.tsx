@@ -431,8 +431,8 @@ export function CloudSidebar({
   onFold: (folded: boolean) => void;
   /**
    * Beside the page (wide, no header): the bar holds what the header did – the app
-   * (`SideBarHead`). No „Neu“ and no search button there (the user, 2026-12-22): what is new is
-   * made on its own page, the search is ⇧⌘F.
+   * (`SideBarHead`). No „Neu“ there (the user, 2026-12-22): what is new is made on its own
+   * page.
    */
   head?: boolean;
   /** Places that stand elsewhere, by their ids: a phone's bar at the lower edge (`PlacesBar`). */

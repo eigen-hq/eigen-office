@@ -46,8 +46,7 @@ interface ViewSearchProps {
 /**
  * A page's own search (Dateien, Agenten, Post, Papierkorb, a chat …), in the toolbar left
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
- * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F (⇧⌘F is the header's) opens it
- * to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
+ * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. Below sm it is
  * always open, on a line of its own. By default it filters the names; the button in the field adds
  * the contents.
@@ -89,7 +88,7 @@ export function ViewSearch({
     focusOnOpen.current = true;
     setFocused(true);
   };
-  useSearchShortcut(unfold, !yields, 'page', first);
+  useSearchShortcut(unfold, !yields, first);
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
   const pathEnd = usePathEnd();
   const inPath = !!pathEnd && !narrow && !fill;
@@ -122,7 +121,7 @@ export function ViewSearch({
           variant="ghost"
           size="icon"
           aria-label={label}
-          title={`${label} (${searchKeyLabel('page')})`}
+          title={`${label} (${searchKeyLabel()})`}
           onFocus={unfold}
           onPress={unfold}
           // Grey while folded, black when open (the user: the other way round looked wrong).

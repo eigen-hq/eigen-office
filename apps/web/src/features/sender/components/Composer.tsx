@@ -723,7 +723,7 @@ export function Composer({
   ];
 
   const open = suggestions.length > 0;
-  // The page's keys are not meant while one writes – ⌘F and ⇧⌘F (the searches) are.
+  // The page's keys are not meant while one writes – ⌘F (the search) is.
   const pageKeys = (event: KeyboardEvent<HTMLElement>) => {
     if (!(isModKey(event) && 'fk'.includes(event.key.toLowerCase()))) event.stopPropagation();
   };

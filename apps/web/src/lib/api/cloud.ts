@@ -13,7 +13,6 @@ import {
   type CloudPublic,
   type CloudApp,
   type CloudScope,
-  type CloudSearchResult,
   type CloudShare,
   type CloudShareInput,
   type CloudShareUpdate,
@@ -54,16 +53,6 @@ export const cloudKeys = {
       : (['cloud', workspaceId, 'nodes', place.scope, place.folder ?? place.area ?? ''] as const),
   node: (workspaceId: string, nodeId: string) => ['cloud', workspaceId, 'node', nodeId] as const,
   nodes: (workspaceId: string) => ['cloud', workspaceId, 'node'] as const,
-  search: (workspaceId: string, query: string, filter: CloudSearchFilter = {}) =>
-    [
-      'cloud',
-      workspaceId,
-      'search',
-      filter.in ?? 'name',
-      filter.area ?? '',
-      filter.owner ?? '',
-      query,
-    ] as const,
   people: (workspaceId: string) => ['cloud', workspaceId, 'people'] as const,
   overview: (workspaceId: string) => ['cloud', workspaceId, 'overview'] as const,
   public: (token: string, nodeId: string | null) => ['cloud-public', token, nodeId ?? ''] as const,
@@ -125,33 +114,6 @@ export const useCloudNode = (workspaceId: string, nodeId: string | null) =>
  */
 export const prefetchCloudNode = (queryClient: QueryClient, workspaceId: string, nodeId: string) =>
   void queryClient.prefetchQuery({ ...nodeQuery(workspaceId, nodeId), staleTime: 30_000 });
-
-/** The search by name, or (`within: 'text'`) in what the files say. */
-/** Where the search looks, and what narrows it: the page's „Ort“ and „Von“. */
-interface CloudSearchFilter {
-  in?: 'name' | 'text' | 'all';
-  /** An area's id, `own` or `shared`. */
-  area?: string;
-  /** Whose it is (a user id). */
-  owner?: string;
-}
-
-export const useCloudSearch = (
-  workspaceId: string,
-  query: string,
-  filter: CloudSearchFilter = {},
-) =>
-  useQuery({
-    queryKey: cloudKeys.search(workspaceId, query, filter),
-    queryFn: () =>
-      api.get<CloudSearchResult>(
-        `${base(workspaceId)}/search${queryOf({ q: query, in: filter.in ?? 'name', area: filter.area, owner: filter.owner })}`,
-      ),
-    enabled: query.trim().length > 0,
-    placeholderData: keepPreviousData,
-    // Files not read yet are read on with each asking.
-    refetchInterval: (state) => (state.state.data?.pending ? 1500 : false),
-  });
 
 export const useCloudPeople = (workspaceId: string, enabled = true) =>
   useQuery({
