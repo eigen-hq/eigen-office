@@ -7,8 +7,8 @@ import type { InkColor, InkPoint, InkTool } from './ink';
  * the title, `InkPalette`): the tool, each tool's colour and size, how the eraser wipes, and what the lasso
  * holds. Kept for the tab. „Ansehen“ (`view`, as a page first opens) only reads – nothing typable, the
  * page as one who may only read gets it; „Schreiben“ (`select`) is the mouse's text tool: the
- * caret, typing, picking blocks. The Pencil draws with the pen in either (from „Ansehen“ it takes
- * „Schreiben“ first, `PenCatcher`); every other tool is a drawing tool on a typable page.
+ * caret, typing, picking blocks. The Pencil draws with the pen in either and takes
+ * „Stift“ with its stroke (`PenCatcher`); every other tool is a drawing tool on a typable page.
  */
 
 /** A drawing on the page, as its view knows it (`registerInk`). */

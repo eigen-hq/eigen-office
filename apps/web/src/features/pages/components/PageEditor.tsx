@@ -231,8 +231,8 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
       // Back to „Ansehen“: what was typed goes now.
       if (!writing) collab.flush();
       // „Schreiben“ from „Ansehen“: the caret in the page at once, as the old Bearbeiten – not
-      // for the Pencil's stroke (it takes „Schreiben“ itself), nor for a drawing tool.
-      else if (penState().tool === 'select' && !penState().start) editor.commands.focus();
+      // for a drawing tool.
+      else if (penState().tool === 'select') editor.commands.focus();
     };
     const off = subscribePen(follow);
     return () => {
@@ -387,7 +387,7 @@ function PageTools({
 }) {
   return (
     <>
-      <PenCatcher editor={editor} onEdit={canEdit ? () => setPen({ tool: 'select' }) : undefined} />
+      <PenCatcher editor={editor} onEdit={canEdit ? () => setPen({ tool: 'pen' }) : undefined} />
       {canEdit && <InkReader editor={editor} />}
       {editing && <FormatBar editor={editor} />}
       {editing && <WebLinkBar editor={editor} />}
