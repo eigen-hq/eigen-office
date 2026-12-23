@@ -7,28 +7,45 @@ import { useSyncExternalStore } from 'react';
 
 export type Phone = 'iphone' | 'android';
 
+/** What tells a phone's browser from others. */
+interface Browser {
+  userAgent: string;
+  maxTouchPoints: number;
+  /** The screen's shorter side in CSS pixels – the same however the phone is turned. */
+  screenSide: number;
+}
+
+/** Phones are narrower than this, tablets (from the iPad mini's 744) and computers wider. */
+const PHONE_SIDE = 500;
+
 /**
  * The phone a browser runs on, `null` on tablets and computers. By the user agent, not by the
  * window's size: turning the phone is no way round the gate, a narrow window on an iPad no phone.
+ * Asked for the desktop site, a phone calls itself a computer – its small touch screen tells.
  */
-export const phoneOf = (userAgent: string): Phone | null =>
-  /\b(iPhone|iPod)\b/.test(userAgent)
+export function phoneOf({ userAgent, maxTouchPoints, screenSide }: Browser): Phone | null {
+  if (/\b(iPhone|iPod)\b/.test(userAgent)) return 'iphone';
+  if (/\bAndroid\b.*\bMobile\b/.test(userAgent)) return 'android';
+  if (maxTouchPoints < 2 || screenSide >= PHONE_SIDE) return null;
+  return /\bMacintosh\b/.test(userAgent)
     ? 'iphone'
-    : /\bAndroid\b.*\bMobile\b/.test(userAgent)
+    : /\b(Android|Linux)\b/.test(userAgent)
       ? 'android'
       : null;
+}
 
 /** The phone the office has to be installed on first – `null` where the page may simply open. */
-export function phoneToInstallOn(browser: {
-  userAgent: string;
-  /** Opened from the home screen, in a window of its own. */
-  standalone: boolean;
-  /** https or localhost – without it Android installs no web app: nobody is locked out there. */
-  secure: boolean;
-}): Phone | null {
+export function phoneToInstallOn(
+  browser: Browser & {
+    /** Opened from the home screen, in a window of its own. */
+    standalone: boolean;
+    /** https or localhost – without it Android installs no web app: nobody is locked out there. */
+    secure: boolean;
+  },
+): Phone | null {
   // The native apps' own web view (`mobile/ios`, `mobile/android`).
   if (browser.standalone || /\bEigenOffice\//.test(browser.userAgent)) return null;
-  const phone = phoneOf(browser.userAgent);
+  const phone = phoneOf(browser);
   return phone === 'android' && !browser.secure ? null : phone;
 }
 
@@ -36,6 +53,8 @@ export function phoneToInstallOn(browser: {
 export const installHere = (): Phone | null =>
   phoneToInstallOn({
     userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+    screenSide: Math.min(window.screen.width, window.screen.height),
     standalone:
       // iOS says it here, too, and did before it knew the media query.
       (navigator as Navigator & { standalone?: boolean }).standalone === true ||
@@ -47,7 +66,7 @@ export const installHere = (): Phone | null =>
 
 /** Chrome's offer to install the page (Android) – not in TypeScript's DOM types. */
 interface InstallPromptEvent extends Event {
-  prompt: () => Promise<unknown>;
+  prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' } | undefined>;
 }
 
 /** `asked`: Chrome's own dialog is there to open; `installed`: it was, just now. */
@@ -89,6 +108,8 @@ export async function openInstallPrompt(): Promise<void> {
   const current = offer;
   if (!current) return;
   offer = null;
-  await current.prompt();
-  if (!offer && state === 'asked') set('none');
+  const choice = await current.prompt();
+  // `appinstalled` comes only once it is on the home screen: accepted, the page says so already.
+  if (choice?.outcome === 'accepted') set('installed');
+  else if (!offer && state === 'asked') set('none');
 }
