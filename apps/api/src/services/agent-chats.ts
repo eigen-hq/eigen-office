@@ -166,6 +166,8 @@ export async function keepAgentMessage(
     userId?: string | null;
     /** The agent's (an answer, a call entry); else the person's. */
     byAgent?: boolean;
+    /** Under the person's name, not their own words (an app's order): as `chat_messages.plain_links`. */
+    plainLinks?: boolean;
     text: string;
     attachments?: Attachment[];
     state?: ChatAnswerState | null;
@@ -190,7 +192,7 @@ export async function keepAgentMessage(
       userId: message.userId ?? null,
       agentId: message.byAgent ? chat.agentId : null,
       text: message.text,
-      plainLinks: Boolean(message.byAgent),
+      plainLinks: Boolean(message.byAgent || message.plainLinks),
       attachments: message.attachments ?? [],
       state: message.state ?? null,
       error: message.error ?? null,

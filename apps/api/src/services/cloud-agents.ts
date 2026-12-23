@@ -2691,6 +2691,7 @@ async function keep(deps: AppDeps, agent: PlacedAgent, chat: AgentChatRow, messa
       id: message.id,
       userId: message.viewer.author.id,
       text: message.text,
+      plainLinks: message.foreign,
       attachments: message.attachments,
       replyTo: message.replyTo,
     });

@@ -2682,8 +2682,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
     set at every AI write (agent, panel AI, MCP, the task contract; an event from a mail or moved out of
     a mailbox too), kept through a person's change until the words are emptied. A chat message
     likewise (0234, `chat_messages`/`chat_scheduled`): an agent's, the AI's, a mail's, and what an app
-    posts over MCP (`post_message`, also planned) – under the person's name, but marked; passed on, it
-    stays marked. Sent over MCP before 2026-12-23: not marked, nothing tells them apart. Sender showed a card under every
+    posts over MCP (`post_message`, also planned; `message_agent` into an agent's chat) – under the
+    person's name, but marked; passed on, it stays marked. Sent over MCP before 2026-12-23: not marked, nothing tells them apart. Sender showed a card under every
     message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
   `WEB_CHIP_TRANSFORMER`/`WEB_CARD_TRANSFORMER`. `WEB_URL` lives in `nodes.tsx` (transformers import

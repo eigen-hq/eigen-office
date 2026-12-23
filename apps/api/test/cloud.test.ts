@@ -1152,6 +1152,8 @@ describe('Cloud – the workspace’s files', () => {
       text: 'Bericht liegt bereit.',
       author: null,
       agent: { id: agentId, title: 'Schreib einen Bericht' },
+      // Kept on the message: its addresses stay plain links when the agent is gone, too.
+      plainLinks: true,
     });
     ctx.clock.advance(2 * 3_600_000);
     await sendDueScheduled(ctx.deps);
@@ -1162,6 +1164,7 @@ describe('Cloud – the workspace’s files', () => {
       text: 'Nachher nachsehen.',
       author: null,
       agent: { id: agentId },
+      plainLinks: true,
     });
     // Its own message it changes, and deletes on Anna's click; it reacts and marks read as her;
     // groups and direct conversations are hers – not for a shared agent.

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   CloudAgentDetail,
@@ -37,6 +37,7 @@ import {
   todoProjects,
   todos,
   workspaceMembers,
+  chatMessages,
   chatScheduled,
 } from '../src/db/schema';
 import { trashNodes } from '../src/services/cloud';
@@ -1174,6 +1175,29 @@ describe('To-dos', () => {
     expect(await app('read_conversation', { conversation: 'nope' })).toMatchObject({ error: true });
     expect((await app('list_mailboxes', {})).error).toBe(false);
     expect((await app('list_agents', {})).error).toBe(false);
+    // An app's order stands in the agent's chat under the person's name: marked as well, its own
+    // agent's and one of the others' alike.
+    const ordered = await app('message_agent', { text: 'Prüf https://ki.example/b' });
+    const [, ownAgent, orderChat] =
+      /\(read_agent agent (\S+), chat (\S+)\)/.exec(ordered.text) ?? [];
+    await app('message_agent', { agent: ownAgent, text: 'Und https://ki.example/c' });
+    await ok(
+      send('POST', `/cloud/agents/${ownAgent}/messages`, { text: 'https://mensch.example' }),
+    );
+    await ctx.deps.background?.idle();
+    const orderRows = await ctx.deps.db
+      .select()
+      .from(chatMessages)
+      .where(inArray(chatMessages.channelId, [ownAgent!, orderChat!]));
+    expect(
+      Object.fromEntries(
+        orderRows.filter((one) => !one.agentId).map((one) => [one.text, one.plainLinks]),
+      ),
+    ).toMatchObject({
+      'Prüf https://ki.example/b': true,
+      'Und https://ki.example/c': true,
+      'https://mensch.example': false,
+    });
     expect(await app('read_agent', { agent: 'nope' })).toMatchObject({ error: true });
 
     // Made for another: in the „Eingang“ until taken in (one's own made for oneself is not).
