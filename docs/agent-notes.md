@@ -3122,7 +3122,9 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `POST /calls/:id/invite`: rung 45 s as a guest of the call (`Call.guests`) – in its audience and
   `people` though they do not see the conversation (`freshen` keeps them), they join through the
   conversation's call route like the others. Only direct and group calls end „unanswered“ /
-  „declined“; a meeting whose guest does not answer goes on.
+  „declined“; a meeting whose guest does not answer goes on. Every call asks anew who is let in
+  (`audienceFrom`; one with an agent: its caller and guests, while in the workspace), and a guest's
+  join checks it once more (`guestStill`).
 - No call goes on with nobody in it: a tab that dropped its call without hanging up (an error, a
   sign-in change, a page part reloaded) but still is a peer at the hub sees itself in the next
   `hello` / `call` and hangs up there (`leaveIfLeftBehind`, not while joining or handing over the

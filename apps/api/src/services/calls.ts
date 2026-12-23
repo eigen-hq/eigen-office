@@ -234,8 +234,8 @@ interface Call {
    * conversation: they hear of the call, may join it and are among its `people`.
    */
   guests: Map<string, AccountAuthor>;
-  /** Works out `audience` anew (a conversation's call), `audienceAt` when it last did. */
-  audienceFrom: ((guests: readonly string[]) => Promise<Set<string>>) | null;
+  /** Works out `audience` anew from who is let in now, `audienceAt` when it last did. */
+  audienceFrom: (guests: readonly string[]) => Promise<Set<string>>;
   audienceAt: number;
   /** Events held back while `audience` is worked out anew – sent in order after. */
   sending: Promise<void> | null;
@@ -377,9 +377,7 @@ export class CallHub {
     };
     // Who sees a conversation is asked anew first: one taken out of it (a page reloaded) hears
     // nothing of its call – and is out of it.
-    const asked = [...this.calls.values()].filter(
-      (call) => call.audience.has(userId) && call.audienceFrom,
-    );
+    const asked = [...this.calls.values()].filter((call) => call.audience.has(userId));
     if (asked.length === 0) hello();
     else void Promise.all(asked.map((call) => this.freshen(call))).then(hello);
     let gone = false;
@@ -424,6 +422,7 @@ export class CallHub {
     let call = this.calls.get(this.byChannel.get(channelId) ?? '');
     // A guest rung into the call joins it without seeing its conversation.
     const guest = call?.guests.has(me.id) ?? false;
+    if (guest) await this.guestStill(deps, call!, me.id);
     const place = guest ? null : await conversationForCall(deps, me.id, channelId);
     if (place?.row.kind === 'direct' && place.people.length < 2)
       throw forbidden('Diese Person ist nicht mehr im Workspace.');
@@ -542,7 +541,9 @@ export class CallHub {
         title: agent.title,
         people: [me],
         audience: new Set([me.id]),
-        audienceFrom: null,
+        // One's own call: whoever made it and those rung into it, while in the workspace.
+        audienceFrom: async (guests) =>
+          new Set(await stillMembers(deps.db, row.workspaceId, [me.id, ...guests])),
         audienceAt: this.now(),
         sending: null,
         guests: new Map(),
@@ -949,9 +950,16 @@ export class CallHub {
     const call = this.calls.get(callId);
     if (!call?.guests.has(me.id)) throw callNotFound();
     if (call.channelId) return this.join(deps, me, call.channelId, input);
+    await this.guestStill(deps, call, me.id);
     this.ownTab(me.id, input.peerId);
     this.leaveOthers(me.id, call.place);
     return this.withTicket(call, me, input.peerId, this.enter(call, me, input, deps.clock.now()));
+  }
+
+  /** A guest comes in only while in the workspace still, and while the call goes on. */
+  private async guestStill(deps: AppDeps, call: Call, userId: string): Promise<void> {
+    const [still] = await stillMembers(deps.db, call.workspaceId, [userId]);
+    if (!still || !this.calls.has(call.id)) throw callNotFound();
   }
 
   /**
@@ -2041,7 +2049,7 @@ export class CallHub {
       for (const userId of to)
         for (const tab of this.tabs.get(userId) ?? []) this.deliver(tab, event);
     };
-    const stale = call.audienceFrom && this.now() - call.audienceAt > AUDIENCE_FRESH_MS;
+    const stale = this.now() - call.audienceAt > AUDIENCE_FRESH_MS;
     if (!call.sending && !stale) return send();
     if (stale) {
       call.audienceAt = this.now();
@@ -2065,8 +2073,7 @@ export class CallHub {
    */
   freshenIn(workspaceId: string): void {
     for (const call of this.calls.values())
-      if (call.workspaceId === workspaceId && call.audienceFrom)
-        this.queue(call, () => this.freshen(call));
+      if (call.workspaceId === workspaceId) this.queue(call, () => this.freshen(call));
   }
 
   /**
@@ -2074,7 +2081,6 @@ export class CallHub {
    * them – and, in it still, is out of it with every tab.
    */
   private async freshen(call: Call): Promise<void> {
-    if (!call.audienceFrom) return;
     const before = call.audience;
     call.audienceAt = this.now();
     const guests = [...call.guests.keys()];
@@ -2085,7 +2091,12 @@ export class CallHub {
       // Not to be asked just now: the known audience a little longer.
       return;
     }
-    for (const id of guests) if (!audience.has(id)) call.guests.delete(id);
+    const left = guests.filter((id) => !audience.has(id));
+    for (const id of left) {
+      call.guests.delete(id);
+      this.stopRinging(call, id);
+    }
+    if (left.length > 0) call.people = call.people.filter((each) => !left.includes(each.id));
     audience = withGuests(call, audience);
     call.audience = audience;
     const gone: CallEvent = {
@@ -2099,6 +2110,7 @@ export class CallHub {
     for (const userId of before)
       if (!audience.has(userId))
         for (const tab of this.tabs.get(userId) ?? []) this.deliver(tab, gone);
+    if (left.length > 0 && this.calls.has(call.id)) this.changed(call);
   }
 
   private deliver(tab: Tab, event: CallEvent) {

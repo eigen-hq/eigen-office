@@ -1554,6 +1554,50 @@ describe('Calls – in a conversation, heard on every page', () => {
       vera.cookie,
     );
 
+    // A guest taken out of the workspace is out of it at once, quiet as it is, and does not come
+    // back in; the caller and the other guest stay.
+    const guarded = (await (
+      await send('POST', `/cloud/agents/${veras}/call`, { peerId: 'vera-tab-0001' }, vera.cookie)
+    ).json()) as CallJoined;
+    for (const [guest, peerId] of [
+      [tom, 'tom-tab-0001'],
+      [uwe, 'uwe-tab-0001'],
+    ] as const) {
+      await send(
+        'POST',
+        `/calls/${guarded.call.id}/invite`,
+        { peerId: 'vera-tab-0001', userId: guest.user.id },
+        vera.cookie,
+      );
+      const came = await send('POST', `/calls/${guarded.call.id}/join`, { peerId }, guest.cookie);
+      expect(came.status, await came.clone().text()).toBe(200);
+    }
+    expect(
+      (await send('DELETE', `/workspaces/${ctx.workspaceId}/members/${uwe.user.id}`)).status,
+    ).toBeLessThan(300);
+    expect(
+      (await send('POST', `/calls/${guarded.call.id}/join`, { peerId: 'uwe-tab-0001' }, uwe.cookie))
+        .status,
+    ).toBe(404);
+    await vi.waitFor(() => {
+      expect(
+        uweTab.heard.some((event) => event.type === 'ended' && event.callId === guarded.call.id),
+      ).toBe(true);
+      const now = veraTab.heard.findLast(
+        (event) => event.type === 'call' && event.call.id === guarded.call.id,
+      ) as Extract<CallEvent, { type: 'call' }>;
+      expect(now.call.peers.map((peer) => peer.peerId).sort()).toEqual([
+        'tom-tab-0001',
+        'vera-tab-0001',
+      ]);
+      expect(now.call.people.map((person) => person.id)).not.toContain(uwe.user.id);
+    });
+    for (const [person, peerId] of [
+      [tom, 'tom-tab-0001'],
+      [vera, 'vera-tab-0001'],
+    ] as const)
+      await send('POST', `/calls/${guarded.call.id}/leave`, { peerId }, person.cookie);
+
     // Whoever leaves the group while the call they started goes on is not back in it by its entry.
     const rest = (await (
       await send(
