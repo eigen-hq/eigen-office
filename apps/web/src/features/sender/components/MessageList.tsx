@@ -353,7 +353,6 @@ export function MessageList({
   agents,
   editing,
   older,
-  intro,
   onEditing,
   onSave,
   onDelete,
@@ -407,8 +406,6 @@ export function MessageList({
   agents?: readonly NamedAgent[];
   editing: string | null;
   older: { more: boolean; loading: boolean; load: () => void };
-  /** Above the first message, once there are no older ones. */
-  intro: ReactNode;
   onEditing: (id: string | null) => void;
   onSave: (message: SenderMessage, text: string) => void;
   onDelete: (message: SenderMessage) => void;
@@ -937,7 +934,6 @@ export function MessageList({
         )}
       >
         <div className="flex-1" />
-        {!older.more && !searching && intro}
         {older.loading && (
           <p className="py-3 text-center text-xs text-muted-foreground">
             {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}

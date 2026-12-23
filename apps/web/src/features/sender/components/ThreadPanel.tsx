@@ -90,7 +90,6 @@ function ThreadBody({ thread, onClose }: { thread: SenderThread; onClose: () => 
         agents={named}
         editing={editing}
         older={{ more: false, loading: false, load: () => {} }}
-        intro={null}
         onEditing={setEditing}
         onSave={(message, text) =>
           edit.mutate({ id: message.id, text, before: message }, { onError: fail })

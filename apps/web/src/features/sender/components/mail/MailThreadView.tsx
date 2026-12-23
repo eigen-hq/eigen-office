@@ -894,14 +894,6 @@ function MailChat({
       people={home?.people ?? []}
       editing={null}
       older={{ more: false, loading: false, load: () => {} }}
-      // As a chat it says nothing one does not see (the user, 2026-12-20).
-      intro={
-        asMail ? null : (
-          <p className="px-3 pt-6 pb-4 text-sm text-muted-foreground">
-            Eine Mail mit Leuten von außerhalb. Was du hier schreibst, geht als Mail an alle darauf.
-          </p>
-        )
-      }
       readOnly
       bubbles={asMail}
       onEditing={() => {}}

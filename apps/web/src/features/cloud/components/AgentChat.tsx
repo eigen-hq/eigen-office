@@ -300,7 +300,6 @@ export function AgentChat({
           people={ui.people}
           editing={editing}
           older={NO_OLDER}
-          intro={null}
           inline={inline}
           onEditing={setEditing}
           onSave={(each, text) =>

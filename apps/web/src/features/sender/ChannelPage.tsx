@@ -158,38 +158,6 @@ export function GroupMark() {
   );
 }
 
-function Intro({ channel }: { channel: SenderChannel }) {
-  const ui = useSender();
-  const text =
-    channel.kind === 'direct' && channel.person?.id === ui.me.id
-      ? 'Dein eigener Chat: für Notizen, Links und Dateien. Was du hier schreibst, liest nur du.'
-      : channel.kind === 'direct'
-        ? `Der Anfang eurer Unterhaltung. Was ihr hier schreibt, lest nur ihr beide.`
-        : channel.kind === 'group'
-          ? 'Der Anfang der Gruppe. Was hier steht, lesen nur ihre Personen.'
-          : channel.kind === 'area'
-            ? `Der Anfang des Kanals. Alle, die den Bereich ${channel.name} sehen, lesen mit.`
-            : `Der Anfang von #${channel.name}. Alle, die den Bereich sehen, lesen mit.`;
-  // Who calls an agent with @ shows it what was said before – as said, no order. In a group or a
-  // direct conversation only its own and those added are called; any other named is only linked.
-  const agent =
-    channel.kind === 'area' || channel.kind === 'channel'
-      ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand. Der Agent des Bereichs kennt dazu Dateien, die alle hier sehen dürfen. Ändern kann er sie in seinem Chat unter „Agenten“.'
-      : channel.kind === 'direct' && channel.person?.id === ui.me.id
-        ? ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.'
-        : ' Mit @Agent rufst du euren gemeinsamen Agenten: Er liest mit, was zuvor hier stand, und kennt nur Dateien, die ihr alle sehen dürft. Ändern kann er sie in seinem Chat unter „Agenten“ – dort macht ihr alle gemeinsam weiter.';
-  return (
-    <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
-      <ChatMark channel={channel} />
-      <p className="text-base font-semibold text-foreground">{channel.name}</p>
-      <p className="max-w-lg text-sm text-muted-foreground">
-        {text}
-        {agent}
-      </p>
-    </div>
-  );
-}
-
 type Asking = { kind: 'message'; message: SenderMessage } | { kind: 'channel' } | { kind: 'leave' };
 
 /**
@@ -639,7 +607,6 @@ export function Conversation({
                     loading: query.isFetchingNextPage,
                     load: () => void query.fetchNextPage(),
                   }}
-                  intro={<Intro channel={channel} />}
                   onEditing={setEditing}
                   onSave={(message, text) =>
                     edit.mutate({ id: message.id, text, before: message }, { onError: fail })
