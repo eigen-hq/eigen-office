@@ -87,6 +87,7 @@ import { MailLabel } from './MailLabel';
 import { useMailTurn } from './MailSort';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import { SpamMark } from './SpamMark';
+import { GroupMark } from '../../ChannelPage';
 import type { MailViewState } from '../../hooks/useMailView';
 import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -1151,12 +1152,21 @@ export function MailInbox({
                   // Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
                   // the picture faded – only the unread ones stand out.
                   const mark = (
-                    <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
+                    <span
+                      className={cn(
+                        phone ? 'flex shrink-0' : rowMarkClass,
+                        !unread && !isOpen && 'opacity-50',
+                      )}
+                    >
                       {group ? (
-                        <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                        phone ? (
+                          <GroupMark size="lg" />
+                        ) : (
+                          <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                        )
                       ) : thread.outgoing ? (
                         // One's own: one's own picture, as in the open conversation.
-                        <UserAvatar author={ui.me} size="sm" />
+                        <UserAvatar author={ui.me} size={phone ? 'lg' : 'sm'} />
                       ) : (
                         // Its picture as its name: a click brings the person's menu (the user,
                         // 2026-12-21).
@@ -1167,7 +1177,7 @@ export function MailInbox({
                             <MailAvatar
                               person={{ ...thread.person, userId: on?.userId }}
                               vouched={!!on?.vouched}
-                              size="sm"
+                              size={phone ? 'lg' : 'sm'}
                             />
                           }
                         />
@@ -1258,7 +1268,7 @@ export function MailInbox({
                       className={cn(
                         pageRowClass,
                         'flex cursor-pointer gap-3',
-                        phone && cn(twoRowsClass, 'items-start'),
+                        phone && twoRowsClass,
                         picked &&
                           ((selection?.selected.size ?? 0) > 1
                             ? selectedRowClass
@@ -1269,20 +1279,21 @@ export function MailInbox({
                       )}
                     >
                       {phone ? (
-                        <>
-                          {/* The second row from the row's very left, under the picture (the user, 2026-12-23). */}
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="flex h-17 min-w-0 flex-1 items-center gap-3">
+                          {/* As a chat in „Team“ (`ChatLines`; the user, 2026-12-23): the picture as high as
+                              the two lines beside it, together in the middle of the two rows. Its own height: the list measures it. */}
+                          {mark}
+                          <span className="flex min-w-0 flex-1 flex-col">
                             <span
                               className={cn(
-                                'flex h-8 items-center gap-3 text-sm font-medium',
+                                'flex h-5 items-center gap-3 text-sm font-medium',
                                 tone,
                               )}
                             >
-                              {mark}
                               <span className="flex min-w-0 flex-1 items-center gap-2">{who}</span>
                               <span className="flex shrink-0 items-center">{when}</span>
                             </span>
-                            <span className="flex h-8 items-center gap-2">
+                            <span className="flex h-5 items-center gap-2">
                               <span
                                 className={cn(
                                   'flex shrink-0 items-center empty:hidden',
@@ -1302,7 +1313,7 @@ export function MailInbox({
                               )}
                             </span>
                           </span>
-                        </>
+                        </span>
                       ) : (
                         <>
                           {mark}
