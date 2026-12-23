@@ -24,7 +24,8 @@ piece as glass, exported by Apple's Icon Composer from `icon/Eigen.icon/` (`scri
 Cloud has no mark or icon of its own: it wears Eigen's mark beside its name, and
 their desktop apps the same icon. From it come the desktop apps' icons (`desktop/icon.png`,
 `desktop/cloud/icon.png`) and the web app's icons in `apps/web/public`
-(`icon-192/512.png`, `apple-touch-icon.png`, `icon-maskable-512.png`). The browser-tab favicon
+(`icon-192/512.png`, `icon-maskable-512.png`); `apple-touch-icon.png` is the mark flat and all white on
+a nearly black tile (`#1c1c1c` to black), because iOS makes its own glass of it. The browser-tab favicon
 (`favicon.svg`) is the flat mark in the text's colour, `favicon-white.svg`/`favicon-black.svg` the
 same in one colour each (`theme-init.js` picks one, for Safari); `favicon.ico` the black tile at 16, 32 and
 48 px.

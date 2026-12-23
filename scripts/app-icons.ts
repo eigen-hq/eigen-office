@@ -9,11 +9,13 @@
  *
  * From the picture come the desktop apps' icons (Eigen Office's, Cloud's – the same) and
  * the web app's (192, 512) – all with the margin of Apple's icon grid (the shape 824 of 1024), or
- * one sits larger than the others in the Dock. The Apple touch icon and the manifest's `maskable`
- * stand edge to edge instead: iOS, Safari and Chrome cut their own shape out of them.
+ * one sits larger than the others in the Dock. The manifest's `maskable` stands edge to edge
+ * instead: Chrome cuts its own shape out of it. The Apple touch icon is drawn flat (`TOUCH`): iOS
+ * makes its own glass of it.
  *
- * Needs Xcode (Icon Composer). Run from the repository root: `bun scripts/app-icons.ts`, then bump
- * the icons' `?v=` (`index.html`, `cloud.webmanifest`).
+ * Needs Xcode (Icon Composer). Run from the repository root: `bun scripts/app-icons.ts` (the Apple
+ * touch icon alone, without Xcode: `bun scripts/app-icons.ts touch`), then bump the icons' `?v=`
+ * (`index.html`, `cloud.webmanifest`).
  *
  * (`brand/logo/icon/Cloud.icon`, the iPad app's icon in `mobile/ios/project.yml`, came from an
  * earlier version of this script.)
@@ -108,11 +110,31 @@ const shot = async (path: string, width: number, height: number, body: string) =
 
 /** Apple's macOS icon grid: the shape is 824 of the 1024 px canvas. */
 const MAC_SHAPE = 824 / 1024;
-/** The web icons a platform puts its own shape on: Apple touch (180) and `maskable` (512). */
+/** The web icon a platform puts its own shape on: `maskable`. */
 const EDGE_TO_EDGE: [path: string, size: number][] = [
-  ['apps/web/public/apple-touch-icon.png', 180],
   ['apps/web/public/icon-maskable-512.png', 512],
 ];
+/**
+ * The Apple touch icon: the bare mark, all white, on a nearly black tile – no glass edge, no grey
+ * parts. A web app has one picture for every look of the home screen (iOS reads no dark or tinted
+ * one), and iOS 26 takes the mark off its ground itself: an edge or a grey drawn into it stayed in
+ * „Klar“ and „Getönt“ as a pale rim and a dull mark among the others.
+ */
+const TOUCH = {
+  path: 'apps/web/public/apple-touch-icon.png',
+  size: 180,
+  background: `linear-gradient(180deg, #1c1c1c, ${EIGEN})`,
+};
+const mark = icons[0]!.layers
+  .map((layer) => layer.svg.replace(/ fill-opacity="[\d.]+"/, ''))
+  .join('');
+await shot(
+  TOUCH.path,
+  TOUCH.size,
+  TOUCH.size,
+  `<div style="width:${TOUCH.size}px;height:${TOUCH.size}px;background:${TOUCH.background}"><svg xmlns="http://www.w3.org/2000/svg" width="${TOUCH.size}" height="${TOUCH.size}" viewBox="0 0 256 256" style="display:block"><g transform="translate(128 128) scale(${MARK}) translate(-128 -128)">${mark}</g></svg></div>`,
+);
+console.info(`wrote ${TOUCH.path} (${TOUCH.size} × ${TOUCH.size}, flat)`);
 for (const icon of icons.filter((each) => !only || each.app === only)) {
   const document = `${DIR}/${icon.app}.icon`;
   mkdirSync(`${document}/Assets`, { recursive: true });
@@ -184,9 +206,9 @@ for (const icon of icons.filter((each) => !only || each.app === only)) {
     );
     console.info(`wrote ${path} (${size} × ${size}, shape ${drawn} px)`);
   }
-  // Edge to edge on the tile's colours, no transparent corners: the Apple touch icon (iOS, Safari's
-  // „Zum Dock hinzufügen“) and the manifest's `maskable` (Chrome) – they cut their own shape out
-  // of it. The picture with its margin there stood as an icon inside their icon.
+  // Edge to edge on the tile's colours, no transparent corners: the manifest's `maskable` – Chrome
+  // cuts its own shape out of it. The picture with its margin there stood as an icon inside its
+  // icon.
   for (const [path, size] of EDGE_TO_EDGE) {
     await shot(
       path,

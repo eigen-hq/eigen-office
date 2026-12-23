@@ -1379,9 +1379,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and desktop app wears Eigen's mark – the word mark is `Logo` with the app's name
   (`AppLogo`), the tab one `favicon.svg` – in the browser `theme-init.js` swaps in
   `favicon-white.svg`/`favicon-black.svg` by the system's scheme (Safari ignores the media query
-  inside an SVG favicon and lays a white tile behind the black mark) –, the tiles `icon-192/512.png`, `apple-touch-icon.png`,
+  inside an SVG favicon and lays a white tile behind the black mark) –, the tiles `icon-192/512.png`,
   `icon-maskable-512.png`, and `desktop/cloud/icon.png` are copies of `desktop/icon.png`
-  (`scripts/app-icons.ts`, `brand/logo/README.md`). Where a row names an app (switcher, settings)
+  (`scripts/app-icons.ts`, `brand/logo/README.md`). `apple-touch-icon.png` is not: flat, the mark all
+  white, no glass edge. iOS takes one PNG from a web app (no `.icon`, no dark or tinted one) and makes
+  its own glass for „Dunkel“, „Klar“, „Getönt“; the Icon Composer export's edge and greys showed there as
+  a pale rim (compared on iOS 26.5, 2026-12-23). An installed app keeps its icon: remove and add it again. Where a row names an app (switcher, settings)
   an icon tells them apart (`AppMark`: `cloud`, `chatBubble`). The Finder's sidebar symbol
   (`drive/cloud.svg`, compiled into `drive/Assets.car`) is still the cloud. After new pictures bump
   `?v=` (`index.html`, `cloud.webmanifest`) and delete `desktop/node_modules/.<app>-dev`.
