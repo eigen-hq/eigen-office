@@ -13,7 +13,7 @@ import {
   useUnreadAction,
 } from '@/features/sender';
 import type { MenuAction } from '@/components/action-menu';
-import type { AvatarSize } from '@/components/user-avatar';
+import { rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
@@ -33,19 +33,14 @@ export const chatName = (chat: Chat) => (isMailChat(chat) ? mailGroupName(chat) 
 export const conversationOf = (chat: Chat) => (isMailChat(chat) ? null : chat);
 
 /**
- * A chat's row in „Team“: two rows of the grid (the user, 2026-12-23) – in the first its sign, its
- * name and what stands at the end, in the second its last message (`ChatLines`).
+ * A chat's row in „Team“: two rows of the grid, as a mail's on a phone (the user, 2026-12-23) – in
+ * the first its sign, its name and what stands at the end, in the second, from the row's very left,
+ * its last message (`ChatLines`).
  */
-export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start gap-3';
-/**
- * Where its sign stands: over both rows (the user, 2026-12-23), 4px from the row's edges all round –
- * 60px, larger than shadcn's largest avatar, only here.
- */
-export const chatMarkClass =
-  'flex h-17 w-15 shrink-0 items-center justify-center *:data-[slot=avatar]:size-15!';
+export const chatRowClass = 'flex h-17 shrink-0 cursor-pointer items-start';
 
 /**
- * A chat's name and under it its last message (the user, 2026-12-23) – one's own after „Du“, in a
+ * A chat's sign and name, under them its last message (the user, 2026-12-23) – one's own after „Du“, in a
  * group and from an agent after who wrote it. Nothing written yet: its topic or its people.
  */
 export function ChatLines({
@@ -58,7 +53,8 @@ export function ChatLines({
   /** At the first row's end: its count, when it was written in, its menu. */
   children?: ReactNode;
 }): ReactNode {
-  const me = useCloud().userId;
+  const ui = useCloud();
+  const me = ui.userId;
   const { last } = chat;
   const mine = Boolean(last?.userId) && last?.userId === me;
   const toOneself = mine && chat.person?.id === me;
@@ -78,6 +74,13 @@ export function ChatLines({
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="flex h-8 items-center gap-3">
+        <span className={rowMarkClass}>
+          {chat.person ? (
+            <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
+          ) : (
+            <GroupMark size="sm" />
+          )}
+        </span>
         {/* As a mail's sender (the user, 2026-12-23). */}
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{chatName(chat)}</span>
         {children}
@@ -104,23 +107,13 @@ export function useChatPath() {
     !sender ? '' : isMailChat(chat) ? sender.mailThreadPath(chat.id) : sender.pathOf(chat);
 }
 
-/** Its sign: the person's face, else a group's. */
-export function ChatSign({
-  chat,
-  size = 'sm',
-  className,
-}: {
-  chat: Chat;
-  size?: AvatarSize;
-  className?: string;
-}): ReactNode {
+/** Its sign in the side bar: the person's face, else a group's icon. */
+export function ChatSign({ chat, className }: { chat: Chat; className?: string }): ReactNode {
   const ui = useCloud();
   // A mail a colleague is on: as a group.
   if (isMailChat(chat)) return <UsersIcon className={className} />;
   if (chat.person)
-    return <PersonFace person={chat.person} size={size} workspaceId={ui.workspace.id} />;
-  // Larger than an icon's place: a group's square, as over its chat.
-  if (size !== 'sm') return <GroupMark size={size} />;
+    return <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />;
   return <UsersThreeIcon className={cn(className)} />;
 }
 

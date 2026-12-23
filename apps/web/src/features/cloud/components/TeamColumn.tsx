@@ -9,14 +9,7 @@ import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTeam } from '../hooks/useTeam';
-import {
-  ChatLines,
-  chatMarkClass,
-  chatName,
-  chatRowClass,
-  ChatSign,
-  useChatPath,
-} from './ChatActions';
+import { ChatLines, chatName, chatRowClass, useChatPath } from './ChatActions';
 import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
@@ -100,9 +93,6 @@ export function TeamColumn({
               textValue={chatName(chat)}
               className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
             >
-              <span className={chatMarkClass}>
-                <ChatSign chat={chat} size="lg" />
-              </span>
               <ChatLines chat={chat} open={chat.id === chatId}>
                 <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
               </ChatLines>

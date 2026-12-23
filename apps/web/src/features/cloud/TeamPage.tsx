@@ -17,10 +17,8 @@ import { cn } from '@/lib/utils';
 import { ChatsCircleIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   ChatLines,
-  chatMarkClass,
   chatName,
   chatRowClass,
-  ChatSign,
   useChatActions,
   useChatPath,
 } from './components/ChatActions';
@@ -51,9 +49,6 @@ function ChatItem({ chat, to }: { chat: SenderChannel; to: string }) {
       {...menu.props}
       className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS)}
     >
-      <span className={chatMarkClass}>
-        <ChatSign chat={chat} size="lg" />
-      </span>
       <ChatLines chat={chat}>
         <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
         <span className="text-xs whitespace-nowrap text-muted-foreground">
