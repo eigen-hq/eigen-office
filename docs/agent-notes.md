@@ -1444,7 +1444,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Tabs switch by `TabSlide` (`components/motion.tsx`; the user, 2026-12-24), on a phone too. What goes out is a copy of
   the last page's nodes (`data-tab-left`, inert, gone after the slide), taken in `getSnapshotBeforeUpdate` or as the
   page unmounts – so it works between an area's tabs, which are routes of their own. Both start in one frame, once
-  the next page is drawn (two quick frames, at most one movement's time), by `element.animate`: Motion's `x` runs in
+  the next page is drawn (two quick frames, at most one movement's time; while it is fetched the last one stands, 2 s at most), by `element.animate`: Motion's `x` runs in
   script, and Post's old list was gone 250 ms before the new one came. No view transition: with one, Safari showed
   the glass sharp for a moment (2026-12-16). Measure it in a headless Chrome, a hidden pane draws one frame a second.
 - A phone's pages move as in its own apps (the user, 2026-12-23): `app/page-moves.ts` wraps

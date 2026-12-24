@@ -1796,7 +1796,7 @@ export interface TabPlace {
   of: string;
   /** Where it stands in it, from the left – and in a row within that one: its place there after it. */
   at: readonly number[];
-  /** What it shows is still fetched: the last tab stands until it is there – no longer than a movement takes. */
+  /** What it shows is still fetched: the last tab stands until it is there (`TAB_WAITS_MS`). */
   waits?: boolean;
 }
 
@@ -1807,6 +1807,8 @@ const TAB_GONE = 0.6;
 const TAB_COMES = 0.2;
 /** What a page left stands ready for the next one no longer than this. */
 const TAB_LEFT_MS = 1000;
+/** So long at most the last one stands while the next one is fetched – a slide onto an empty page shows nothing. */
+const TAB_WAITS_MS = 2000;
 /** Frames closer than this, two in a row: the page is drawn, the browser free again. */
 const QUIET_FRAME_MS = 50;
 
@@ -1952,7 +1954,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   }
 
   private arrive() {
-    const { tab, still, ms } = this.props;
+    const { tab, still } = this.props;
     const page = this.page.current;
     const left = leftTab;
     leftTab = null;
@@ -1970,8 +1972,8 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     this.held = left;
     comingTab = tab;
     page.style.opacity = '0';
-    this.timer = window.setTimeout(this.slide, ms);
-    if (!tab.waits) this.whenDrawn();
+    if (tab.waits) this.timer = window.setTimeout(this.slide, TAB_WAITS_MS);
+    else this.whenDrawn();
   }
 
   /** The picture where its page stood, over the next one. */
@@ -1998,11 +2000,12 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     for (const { part, top, left } of scrolled) parts[part]?.scrollTo({ top, left });
   }
 
-  /** Once the browser has drawn it: a long list takes a while, and a slide begun meanwhile is over unseen. */
+  /** Once the browser has drawn it: a long list takes a while, and a slide begun meanwhile is over unseen. No longer than a movement takes. */
   private whenDrawn() {
     let quick = 0;
     let last = performance.now();
-    cancelAnimationFrame(this.frame);
+    this.stopWaiting();
+    this.timer = window.setTimeout(this.slide, this.props.ms);
     const tick = (now: number) => {
       quick = now - last < QUIET_FRAME_MS ? quick + 1 : 0;
       last = now;
