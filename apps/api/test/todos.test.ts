@@ -1360,6 +1360,8 @@ describe('To-dos', () => {
       status: 'todo',
       assignee: { id: back.createdBy!.id },
     });
+    // Declined again by the same person, it stays with its writer.
+    expect((await decline(back.id, { reason }, anna.cookie)).status).toBe(400);
     expect(await ok<Todo>(send('GET', `/todos/${backStep.id}`))).toMatchObject({
       triage: true,
       assignee: { id: back.createdBy!.id },

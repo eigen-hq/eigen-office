@@ -9,6 +9,7 @@ import {
   MAX_AGENTS_CALLED,
   TAKEN_IN,
   TODO_STATUSES,
+  waitsFor,
   type Attachment,
   type CloudNode,
   type MilestoneChange,
@@ -615,8 +616,9 @@ export async function declineTodo(
 ): Promise<Todo> {
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
-  if (!row.triage) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
   const [todo] = await toTodos(deps, ctx, [row]);
+  // Given back already it waits in its writer's: declined again, it would be dropped there.
+  if (!waitsFor(todo!, userId)) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
   const writer = row.createdByAgent ? null : declinedTo(todo!, userId);
   const words = reason?.trim();
   const now = deps.clock.now();
