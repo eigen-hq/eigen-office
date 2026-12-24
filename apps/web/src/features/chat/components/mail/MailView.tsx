@@ -300,9 +300,9 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
                   : each.key === 'archive'
                     ? archiveCount || undefined
                     : countOf(each.key),
-              // „Postausgang“ and „Papierkorb“: their sign (and count) are enough (the user,
-              // 2026-12-20).
-              iconOnly: each.key === MAIL_OUTBOX || each.role === 'trash',
+              // „Postausgang“: its sign and count are enough (the user, 2026-12-20). „Papierkorb“
+              // with its name, as in „Dateien“ (the user, 2026-12-24).
+              iconOnly: each.key === MAIL_OUTBOX,
               busy: fetching.busy && shown === each.key,
             })),
           ]}

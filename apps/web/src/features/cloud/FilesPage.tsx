@@ -566,7 +566,7 @@ function FileListTabs({
       label="Dateien zeigen"
       value={list}
       onChange={setList}
-      // „Papierkorb“ with its name too; only in Post its sign alone (the user, 2026-12-22).
+      // „Papierkorb“ with its name too, as in Post (the user, 2026-12-24).
       segments={lists.map(({ value, label, icon }) => ({ value, label, icon }))}
     />
   );
