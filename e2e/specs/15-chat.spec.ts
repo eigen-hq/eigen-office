@@ -156,12 +156,24 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(page.getByText('Messe im März', { exact: true })).toBeVisible();
 
   // The workspace's own address leads to its bar's first place, „Agenten“ (no „Aktuell“ any more);
-  // every place is on at first. An area's views are tabs under its name.
+  // every place is on at first, in this order. An area's views are tabs under its name.
   await page.goto(`/w/${workspace!.id}/dateien`);
   await expect(page).toHaveURL(/\/dateien\/agenten$/);
   const bar = page.getByRole('navigation', { name: 'Workspace' });
-  await expect(bar.getByRole('link', { name: 'Agenten' })).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Kontakte' })).toBeVisible();
+  await expect(bar.getByLabel('Orte', { exact: true }).getByRole('link')).toHaveText([
+    /^Agenten/,
+    /^Bereiche/,
+    /^Team/,
+    /^Aufgaben/,
+    /^Dateien/,
+    /^Notizen/,
+    /^Post/,
+    /^Kontakte/,
+    // Its icon has the day in it.
+    /Kalender$/,
+    /^Bibliothek/,
+    /^Entwürfe/,
+  ]);
   // The areas: one entry „Bereiche“ in the bar, the column lists them, the one open last in it.
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);

@@ -444,6 +444,7 @@ export function CloudSidebar({
               }}
               places={[
                 {
+                  // The order as it ships (the user, 2026-12-24).
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   route: routes.cloudAgents(workspace.id),
@@ -527,30 +528,6 @@ export function CloudSidebar({
                   ),
                 },
                 {
-                  // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
-                  id: 'library',
-                  route: routes.cloudLibrary(workspace.id),
-                  label: 'Bibliothek',
-                  icon: BooksIcon,
-                  row: (
-                    <NavRow {...way(routes.cloudLibrary(workspace.id))} icon={BooksIcon}>
-                      Bibliothek
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Everyone of the workspace.
-                  id: 'contacts',
-                  route: routes.cloudContacts(workspace.id),
-                  label: 'Kontakte',
-                  icon: AddressBookTabsIcon,
-                  row: (
-                    <NavRow {...way(routes.cloudContacts(workspace.id))} icon={AddressBookTabsIcon}>
-                      Kontakte
-                    </NavRow>
-                  ),
-                },
-                {
                   // One's own notes – a folder in one's own files, so only where there are those
                   // (the id from when they were „Seiten“, so kept orders keep them).
                   id: 'pages',
@@ -561,18 +538,6 @@ export function CloudSidebar({
                   row: (
                     <NavRow {...way(routes.cloudNotes(workspace.id))} icon={ScrollIcon}>
                       Notizen
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
-                  id: 'calendar',
-                  route: routes.cloudCalendar(workspace.id),
-                  label: 'Kalender',
-                  icon: TodayIcon,
-                  row: (
-                    <NavRow {...way(routes.cloudCalendar(workspace.id))} icon={TodayIcon}>
-                      Kalender
                     </NavRow>
                   ),
                 },
@@ -591,6 +556,42 @@ export function CloudSidebar({
                       count={inboxCount}
                     >
                       Post
+                    </NavRow>
+                  ),
+                },
+                {
+                  // Everyone of the workspace.
+                  id: 'contacts',
+                  route: routes.cloudContacts(workspace.id),
+                  label: 'Kontakte',
+                  icon: AddressBookTabsIcon,
+                  row: (
+                    <NavRow {...way(routes.cloudContacts(workspace.id))} icon={AddressBookTabsIcon}>
+                      Kontakte
+                    </NavRow>
+                  ),
+                },
+                {
+                  // Besides the button in the side bar's head.
+                  id: 'calendar',
+                  route: routes.cloudCalendar(workspace.id),
+                  label: 'Kalender',
+                  icon: TodayIcon,
+                  row: (
+                    <NavRow {...way(routes.cloudCalendar(workspace.id))} icon={TodayIcon}>
+                      Kalender
+                    </NavRow>
+                  ),
+                },
+                {
+                  // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
+                  id: 'library',
+                  route: routes.cloudLibrary(workspace.id),
+                  label: 'Bibliothek',
+                  icon: BooksIcon,
+                  row: (
+                    <NavRow {...way(routes.cloudLibrary(workspace.id))} icon={BooksIcon}>
+                      Bibliothek
                     </NavRow>
                   ),
                 },

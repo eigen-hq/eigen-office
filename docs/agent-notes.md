@@ -735,7 +735,7 @@ the messages part of Workspace.
   (same place, icon, picked one), only a switch and, right of it, the handle glide in at their end,
   those off unfold (`useGlideOpen`, `Fold`; the user, 2026-12-22) – kept per account under
   `side-bar-places:cloud` (`/me/kept`). A new place gets an `id` that never changes.
-  Every place is on at first (the user, 2026-12-24). An account that once saved its order keeps
+  Every place is on at first, in the order of `CloudSidebar`'s list (the user, 2026-12-24). An account that once saved its order keeps
   what it saved. „Geteilt“ and pins are
   not part of it.
 
