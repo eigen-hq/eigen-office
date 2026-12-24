@@ -1674,7 +1674,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       }
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).
-      focusOnOpen={chatLike ? !split : focusDraft}
+      focusOnOpen={chatLike ? !split : focusDraft && 'asked'}
       // Esc in the draft's field closes the mail (the draft kept), as from its other fields.
       onEscape={
         chatLike

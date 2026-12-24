@@ -151,7 +151,7 @@ export function Composer({
   busy = false,
   working = false,
   onStop,
-  focusOnOpen,
+  focusOnOpen = true,
   maxHeight = '5lh',
   maxLength = MAX_MESSAGE_LENGTH,
   sendKey = 'enter',
@@ -213,11 +213,11 @@ export function Composer({
   working?: boolean;
   onStop?: () => void;
   /**
-   * The caret in the field when the conversation opens (not beside a list stepped with ↑/↓). Left
-   * out: yes, but not on a touch screen – there the finger's tap has to be what focuses it, or an
-   * iPad keeps the Pencil's small keyboard for it.
+   * The caret in the field when the conversation opens (not beside a list stepped with ↑/↓) – never
+   * on a touch screen: there the finger's tap has to be what focuses it, or an iPad keeps the
+   * Pencil's small keyboard for it. `asked`: opened to be written in („Antworten“), there too.
    */
-  focusOnOpen?: boolean;
+  focusOnOpen?: boolean | 'asked';
   /**
    * How tall the words grow before they scroll: five lines (the user, 2026-12-22); a mail's reply
    * grows with its words (`Infinity`).
@@ -357,7 +357,8 @@ export function Composer({
     }
   }
   useEffect(() => {
-    if (focusOnOpen ?? !window.matchMedia('(pointer: coarse)').matches) focusField();
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if (focusOnOpen === 'asked' || (focusOnOpen && !touch)) focusField();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on another conversation only
   }, [conversationId, focusOnOpen]);
   // A picked example lies in the field at once: taken while rendering, not an effect later.

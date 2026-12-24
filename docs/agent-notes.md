@@ -1296,8 +1296,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   36 px square centres an 18 px icon); no lines between its parts, a free row. Under its head it
   is one list that scrolls as a whole – no parts to drag or scroll on their own (they were, with
   handles, till 2026-12-16). Opening only adds the words to the right – change both or neither. „Aktuell“ is a row as
-  every other; the picked row, whichever, stands on the ink (`bg-primary`: black, white in the dark,
-  its words and counts in `on-ink`) – no row has a look of its own (2026-12-17).
+  every other; the picked row, whichever, stands on shadcn's accent, as the open row of a list
+  (`openRowClass`; black, `bg-primary`, until the user took it back on 2026-12-24) – no row has a look of its own (2026-12-17).
 - The side bar folding (256 ⇄ 36 px, `sideBarNav`) moves the page, it does not resize it: the
   column takes its new width at once and its margin eases with the bar (`--bar-at`/`--bar-to`,
   `side-bar-folded`, index.css), so it reaches past the screen (`#root` clips) or short of it for
