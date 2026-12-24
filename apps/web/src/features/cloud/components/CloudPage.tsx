@@ -720,7 +720,11 @@ export function CloudPage({
   const searchSlot = (
     <div
       ref={setPathEnd}
-      className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-8 max-sm:gap-1 max-sm:pl-2"
+      className={cn(
+        'flex flex-1 items-center justify-end gap-2 pl-8 max-sm:gap-1 max-sm:pl-2',
+        // Beside the tabs never narrower than its buttons: too little room, and the tabs scroll.
+        !searchInTabs && 'min-w-0',
+      )}
     />
   );
   const header = (
