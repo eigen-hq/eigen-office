@@ -2,6 +2,7 @@ import {
   Fragment,
   useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
@@ -11,6 +12,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   API_PREFIX,
   cloudAccessAtLeast,
+  cloudExtension,
   cloudPaths,
   type CloudArea,
   type CloudNode,
@@ -1134,56 +1136,62 @@ function FolderBack({
   );
 }
 
-/** A file's small picture where there is one, else its symbol on a quiet ground. */
+/**
+ * What a file's tile shows, out to its edges – no mat around it (the user, 2026-12-24: „randlos“):
+ * its small picture, a page's words, else its kind's colour with what it is („ZIP“) written on it.
+ */
 function FilePicture({ node, className }: { node: CloudNode; className?: string }) {
   const { src, failed, onError } = usePictureRetry(
     `${API_PREFIX}${cloudPaths.thumbnail(node.id, node.versionId)}`,
   );
-  // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
-  const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
-  // A page (a note) by its words: the top of the sheet, as it reads.
-  if (node.kind === 'file' && node.excerpt !== undefined && !node.deleted) {
+  // Did not load, asked for again: what it is stands there meanwhile, never a broken picture.
+  const [broken, setBroken] = useState(false);
+  // A page (a note) by its words, as it reads.
+  if (node.excerpt !== undefined && !node.deleted) {
     return (
-      <span className={cn('block size-full overflow-hidden px-[10%] pt-[8%]', className)}>
-        <span className="flex size-full flex-col gap-1.5 rounded-t-sm bg-muted px-3.5 pt-3 shadow-lg">
-          <span className="truncate text-sm font-semibold text-foreground">
-            {pageTitle(node.name)}
-          </span>
-          <span className="line-clamp-4 text-xs text-muted-foreground">{node.excerpt}</span>
+      <span className={cn('flex size-full flex-col gap-1.5 p-3.5', className)}>
+        <span className="truncate text-sm font-semibold text-foreground">
+          {pageTitle(node.name)}
         </span>
+        <span className="line-clamp-3 text-xs text-muted-foreground">{node.excerpt}</span>
       </span>
     );
   }
-  if (node.kind === 'file' && may && !failed && !node.deleted) {
-    // A picture fills its tile; a document shows as the top of its first page, lying on it.
-    return node.fileType === 'image' ? (
+  // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
+  const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
+  const pictured = may && !failed && !node.deleted;
+  const look = FILE_KINDS[node.fileType ?? 'other'];
+  const extension = cloudExtension(node.name);
+  const kind = (
+    <span className={cn('flex size-full items-end p-3.5', look.tile, look.ink, className)}>
+      <span className="truncate text-xl font-semibold">
+        {extension && extension.length <= 5 ? extension.toUpperCase() : look.label}
+      </span>
+    </span>
+  );
+  if (!pictured) return kind;
+  return (
+    <>
+      {broken && kind}
       <img
         src={src}
         alt=""
         loading="lazy"
         draggable={false}
-        onError={onError}
-        className={cn('size-full object-cover', className)}
+        onError={() => {
+          setBroken(true);
+          onError();
+        }}
+        onLoad={() => setBroken(false)}
+        // A document from the top of its first page, a picture from its middle.
+        className={cn(
+          'size-full object-cover',
+          node.fileType !== 'image' && 'object-top',
+          broken && 'invisible absolute',
+          className,
+        )}
       />
-    ) : (
-      <span className={cn('block size-full overflow-hidden px-[14%] pt-[9%]', className)}>
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          onError={onError}
-          className="w-full rounded-t-sm shadow-lg"
-        />
-      </span>
-    );
-  }
-  return (
-    <span className={cn('flex size-full items-center justify-center', className)}>
-      <span className="flex">
-        <FileIcon kind={node.kind} type={node.fileType} size={56} />
-      </span>
-    </span>
+    </>
   );
 }
 
@@ -1278,16 +1286,13 @@ function FileTile({
           className={cn(
             'relative overflow-hidden bg-muted',
             TILE_PICTURE,
-            // Its edge is a shadow too: it would take the place of the picked ring.
-            !(selected && !alone) && 'ring-1 ring-border',
+            // Its edge on the picture, as a folder's: the tile is no wider for it.
+            'after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:inset-ring after:inset-ring-border',
             frame,
           )}
         >
           {selected && !alone && <SelectedMark />}
-          <FilePicture
-            node={node}
-            className={cn(fetching === 'loading' && 'scale-95 brightness-50')}
-          />
+          <FilePicture node={node} className={cn(fetching === 'loading' && 'brightness-50')} />
           {fetching && (
             <span className="absolute inset-0 flex items-center justify-center">
               <Fetching state={fetching} />

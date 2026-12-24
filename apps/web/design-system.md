@@ -23,7 +23,7 @@ at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shad
 sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
 three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
-(`FileBrowser`), a file's or folder's name alone, no line under it (the user, 2026-12-24); never a height that follows the width (`aspect-*`).
+(`FileBrowser`), a file's or folder's name alone, no line under it (the user, 2026-12-24); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
