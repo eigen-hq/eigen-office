@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phoneToInstallOn } from './install';
+import { menuBehindDots, phoneToInstallOn } from './install';
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -35,5 +35,9 @@ describe('phoneToInstallOn', () => {
     // Android installs nothing over plain http: no one is locked out there. An iPhone does.
     expect(open(PIXEL, false, false)).toBeNull();
     expect(open(IPHONE, false, false)).toBe('iphone');
+    // Its steps are those of the Safari it has.
+    expect(menuBehindDots(IPHONE)).toBe(true);
+    expect(menuBehindDots(IPHONE.replace('Version/26.0', 'Version/27.2'))).toBe(false);
+    expect(menuBehindDots(IPHONE.replace('Version/26.0', 'CriOS/150.0'))).toBe(false);
   });
 });

@@ -7,16 +7,19 @@ import {
   BookOpenIcon,
   CaretDownIcon,
   CaretLeftIcon,
+  CopyIcon,
   DotsThreeIcon,
   ExportIcon,
   EyeglassesIcon,
   FileMagnifyingGlassIcon,
   FilesIcon,
+  ListIcon,
   PlusSquareIcon,
   RowsIcon,
   StarIcon,
   type Icon,
 } from '@phosphor-icons/react';
+import { menuBehindDots } from '@/lib/install';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import sky from '../assets/sky.webp';
@@ -29,11 +32,13 @@ const GLASS = 'bg-white shadow-[0_4px_20px_rgb(0_0_0/0.12)] dark:bg-white/15';
 /**
  * The way to the home screen on an iPhone, a card per tap as the website shows such things. They go
  * round by themselves (the user, 2026-12-23) and can be swiped. Each has the piece of the screen as
- * it looks there (iOS 26's Safari, measured in the simulator, at 85%; its German words out of iOS),
- * in our icons. Pictures only: nothing in them can be pressed, and a screen reader hears the sentence.
+ * it looks there (Safari's at 85%, measured in iOS 26's simulator; iOS 27's bar and menu after
+ * screenshots; its German words out of iOS), in our icons. Pictures only: nothing in them can be
+ * pressed, and a screen reader hears the sentence.
  */
 export function SafariSteps({ appName }: { appName: string }) {
   const still = useReducedMotion();
+  const dots = menuBehindDots(navigator.userAgent);
   // A finger on them holds them; let go, they go on.
   const [autoplay] = useState(() => Autoplay({ delay: 3000, stopOnInteraction: false }));
   return (
@@ -44,11 +49,11 @@ export function SafariSteps({ appName }: { appName: string }) {
       className="-mx-6"
     >
       <CarouselContent className="ml-0">
-        <Step text="Tippe auf die drei Punkte.">
-          <Bar />
+        <Step text={dots ? 'Tippe auf die drei Punkte.' : 'Tippe auf die drei Striche.'}>
+          <Bar dots={dots} />
         </Step>
         <Step text="Wähle „Teilen“.">
-          <Menu />
+          <Menu dots={dots} />
         </Step>
         <Step text="Tippe auf „Mehr anzeigen“.">
           <Sheet />
@@ -89,8 +94,8 @@ function Step({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-/** Safari's bar at the bottom of the screen. */
-function Bar() {
+/** Safari's bar at the bottom of the screen: the menu at the left in the address, up to iOS 26 beside it. */
+function Bar({ dots }: { dots: boolean }) {
   const round = 'flex size-[41px] shrink-0 items-center justify-center rounded-full';
   return (
     <div className="absolute inset-x-3 bottom-4 flex gap-1.5">
@@ -101,41 +106,70 @@ function Bar() {
         className={cn(
           'flex h-[41px] min-w-0 flex-1 items-center gap-1 rounded-full px-3',
           GLASS,
-          BACK,
+          dots && BACK,
         )}
       >
-        <RowsIcon size={17} className="shrink-0" />
-        <span className="flex-1 truncate text-center">{window.location.hostname}</span>
-        <ArrowClockwiseIcon size={17} className="shrink-0" />
+        {dots ? (
+          <RowsIcon size={17} className="shrink-0" />
+        ) : (
+          <ListIcon size={20} weight="bold" className="shrink-0" />
+        )}
+        <span className={cn('flex-1 truncate text-center', !dots && BACK)}>
+          {window.location.hostname}
+        </span>
+        <ArrowClockwiseIcon size={17} className={cn('shrink-0', !dots && BACK)} />
       </span>
-      <span className={cn(round, GLASS)}>
-        <DotsThreeIcon size={26} weight="bold" />
-      </span>
+      {dots ? (
+        <span className={cn(round, GLASS)}>
+          <DotsThreeIcon size={26} weight="bold" />
+        </span>
+      ) : (
+        <span className={cn(round, GLASS, BACK)}>
+          <CopyIcon size={21} className="-scale-x-100" />
+        </span>
+      )}
     </div>
   );
 }
 
-/** The menu the three dots open, cut off below its first entries. */
-function Menu() {
+/** The menu that opens, cut off below its first entries: since iOS 27 so narrow that they break. */
+function Menu({ dots }: { dots: boolean }) {
   return (
     <div
       className={cn(
-        'absolute top-4 right-3 left-5 flex flex-col rounded-t-[29px] pt-2 pb-8',
+        'absolute top-4 flex flex-col rounded-t-[29px] pt-2 pb-8',
+        dots ? 'right-3 left-5' : 'inset-x-[26px]',
         GLASS,
       )}
     >
       <MenuRow icon={ExportIcon} text="Teilen" />
-      <MenuRow icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back />
-      <MenuRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back />
+      <MenuRow icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back breaks={!dots} />
+      <MenuRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back breaks={!dots} />
     </div>
   );
 }
 
-function MenuRow({ icon: RowIcon, text, back }: { icon: Icon; text: string; back?: boolean }) {
+function MenuRow({
+  icon: RowIcon,
+  text,
+  back,
+  breaks,
+}: {
+  icon: Icon;
+  text: string;
+  back?: boolean;
+  breaks?: boolean;
+}) {
   return (
-    <span className={cn('flex h-[38px] items-center gap-3 px-5', back && BACK)}>
+    <span
+      className={cn(
+        'flex shrink-0 items-center gap-3 px-5',
+        breaks ? 'h-[55px]' : 'h-[38px]',
+        back && BACK,
+      )}
+    >
       <RowIcon size={19} className="shrink-0" />
-      <span className="truncate">{text}</span>
+      <span className={cn(!breaks && 'truncate')}>{text}</span>
     </span>
   );
 }
