@@ -476,6 +476,20 @@ export function CoverPicture({
   );
 }
 
+/**
+ * Behind what stands on a head's picture: the page's own ground, soft at every edge and as wide as
+ * the words before it (the nearest `relative`) – they read on any picture, the rest of it stays as
+ * it is.
+ */
+function PictureVeil() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute -inset-x-2 -inset-y-1 -z-10 rounded-full bg-background/75 blur-md"
+    />
+  );
+}
+
 export function CloudPage({
   docTitle,
   title,
@@ -803,32 +817,44 @@ export function CloudPage({
     >
       {phone ? (
         // The open search takes its room.
-        <div className="flex shrink-0 group-has-[search[data-open]]/path:hidden">
+        <div className="relative flex shrink-0 group-has-[search[data-open]]/path:hidden">
+          {cover && <PictureVeil />}
           <PageBack crumbs={crumbs} />
         </div>
       ) : (
-        <HistoryButtons />
+        <div
+          className={cn(
+            'relative flex min-w-0 items-center gap-2',
+            // Its grey words nearer to the ink on a picture, as on glass (`panel-glass`).
+            cover &&
+              '[--muted-foreground:color-mix(in_oklab,var(--foreground)_80%,var(--background))]',
+          )}
+        >
+          {cover && <PictureVeil />}
+          <HistoryButtons />
+          {crumbs?.length ? (
+            <Breadcrumb aria-label="Pfad" className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
+                {crumbs.map((crumb, index) => (
+                  <BreadcrumbItem key={index} id={index} className="min-w-0">
+                    {crumb.to ? (
+                      <CrumbLink crumb={crumb} to={crumb.to} />
+                    ) : (
+                      <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
+          ) : null}
+        </div>
       )}
-      {!phone && crumbs?.length ? (
-        <Breadcrumb aria-label="Pfad" className="ml-2 min-w-0">
-          <BreadcrumbList className="flex-nowrap">
-            {crumbs.map((crumb, index) => (
-              <BreadcrumbItem key={index} id={index} className="min-w-0">
-                {crumb.to ? (
-                  <CrumbLink crumb={crumb} to={crumb.to} />
-                ) : (
-                  <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
-                )}
-              </BreadcrumbItem>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
-      ) : null}
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
       {searchInTabs ? <div className="flex-1" /> : searchSlot}
       {coverPage && actions && (
-        <div className="ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
+        <div className="relative ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
+          {cover && <PictureVeil />}
           {actions}
         </div>
       )}
