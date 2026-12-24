@@ -20,7 +20,7 @@ import {
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
-import { ListSwitch, useFrameWipe, WipeRow } from '@/components/motion';
+import { FolderPart, ListSwitch, useFrameWipe, WipeRow } from '@/components/motion';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
@@ -450,6 +450,8 @@ function flapShape(
   tab = '42%',
   /** Only its upper edge, as a line this many px thick. */
   line = 0,
+  /** Its upper edge this much lower: the folder open. */
+  down = '0px',
 ): string {
   const corner = (x: string, y: string, from: number, lower = 0) =>
     Array.from({ length: 5 }, (_, step) => {
@@ -459,14 +461,14 @@ function flapShape(
   const near = radius;
   const far = `100% - ${radius}`;
   const top = (lower = 0) => [
-    ...corner(near, near, 180, lower),
+    ...corner(near, `${near} + ${down}`, 180, lower),
     ...Array.from({ length: 17 }, (_, step) => {
       const t = step / 16;
       // Smoothstep: flat where it starts and where it ends.
-      const down = t * t * (3 - 2 * t);
-      return `calc(${tab} + ${(slope * t).toFixed(2)}px) calc(${drop} * ${down.toFixed(4)} + ${lower}px)`;
+      const fallen = t * t * (3 - 2 * t);
+      return `calc(${tab} + ${(slope * t).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${lower}px + ${down})`;
     }),
-    ...corner(far, `${drop} + ${radius}`, 270, lower),
+    ...corner(far, `${drop} + ${radius} + ${down}`, 270, lower),
   ];
   const rest = line ? top(line).reverse() : [...corner(far, far, 0), ...corner(near, far, 90)];
   return `polygon(${[...top(), ...rest].join(', ')})`;
@@ -481,8 +483,13 @@ const FLAP_HEIGHT =
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
-const CARD_FLAP = flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%');
-const CARD_FLAP_EDGE = flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', 1);
+/** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
+const flapCut = (line = 0) => ({
+  shut: flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', line),
+  open: flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', line, FLAP_STEP),
+});
+const CARD_FLAP = flapCut();
+const CARD_FLAP_EDGE = flapCut(1);
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
@@ -1045,31 +1052,35 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
 
 // ── Cards and tiles ─────────────────────────────────────────────────────────
 
-/** Where each of the sheets peeking out of a folder lies, back to front, and where it goes on hover. */
+/** Where each of the sheets peeking out of a folder lies, back to front, and where it goes as that opens. */
 const SHEETS = [
-  'left-[9%] right-[13%] top-3',
-  'left-[12%] right-[9%] top-5',
-  'left-[7%] right-[11%] top-7',
+  { at: 'left-[9%] right-[13%] top-3', open: 'translateY(-0.375rem) rotate(-2deg)' },
+  { at: 'left-[12%] right-[9%] top-5', open: 'translateY(-0.3125rem) rotate(2deg)' },
+  { at: 'left-[7%] right-[11%] top-7', open: 'translateY(-0.25rem) rotate(-1deg)' },
 ] as const;
 
 /** One file peeking out of its folder: its small picture, else its kind's colour and symbol. */
 function Sheet({
   file,
-  className,
+  place,
+  open,
 }: {
   file: NonNullable<CloudNode['peek']>[number];
-  className: string;
+  place: (typeof SHEETS)[number];
+  open: boolean;
 }) {
   const picture = usePictureRetry(`${API_PREFIX}${cloudPaths.thumbnail(file.id, file.versionId)}`);
   const look = FILE_KINDS[file.fileType];
   const pictured =
     (file.thumbnail || file.fileType === 'image' || file.fileType === 'pdf') && !picture.failed;
   return (
-    <span
+    <FolderPart
+      open={open}
+      move={{ shut: 'none', open: place.open }}
       data-peek={file.id}
       className={cn(
         'absolute h-[72%] overflow-hidden rounded-md bg-muted shadow-lg ring-1 ring-black/10',
-        className,
+        place.at,
       )}
     >
       {pictured ? (
@@ -1087,36 +1098,35 @@ function Sheet({
           <span className="mt-1 h-1 w-10 rounded-full bg-current opacity-40" />
         </span>
       )}
-    </span>
+    </FolderPart>
   );
 }
 
 /**
  * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour (its
  * area's by default) – the newest files peeking out, and a frosted flap in front that blurs them –
- * one guesses what is inside. On hover the flap tips forward and the sheets rise and fan; a file
- * dragged over tips it further.
+ * one guesses what is inside. Under the pointer the flap goes down a row and the sheets rise and fan
+ * (`FolderPart`); picked, or a file dragged over, it stays `open`.
  */
-function FolderPicture({ node, over }: { node: CloudNode; over: boolean }) {
-  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} over={over} />;
+function FolderPicture({ node, open }: { node: CloudNode; open: boolean }) {
+  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} open={open} />;
 }
 
-/** `FolderPicture` by what it shows: the files peeking out, its colour, a file dragged over. */
+/** `FolderPicture` by what it shows: the files peeking out, its colour, whether it stays open. */
 function FolderBack({
   peek,
   tint,
-  over,
+  open,
 }: {
   peek: NonNullable<CloudNode['peek']>;
   tint: string | null;
-  over: boolean;
+  open: boolean;
 }) {
   return (
     <span
       aria-hidden
-      // Behind the name (`-z-10` in the tile's `isolate`). The perspective stands on the flap's own
-      // parent – higher up it would not reach it, and the flap would only shrink instead of tipping.
-      className="pointer-events-none absolute inset-0 -z-10 [perspective-origin:50%_100%] [perspective:520px]"
+      // Behind the name (`-z-10` in the tile's `isolate`).
+      className="pointer-events-none absolute inset-0 -z-10"
       style={tint ? ({ '--folder': tint } as CSSProperties) : undefined}
     >
       <span
@@ -1130,27 +1140,22 @@ function FolderBack({
         .slice(0, SHEETS.length)
         .reverse()
         .map((file, at) => (
-          <Sheet key={file.id} file={file} className={SHEETS[at] ?? SHEETS[0]} />
+          <Sheet key={file.id} file={file} place={SHEETS[at] ?? SHEETS[0]} open={open} />
         ))}
-      {/* The flap, hinged at the bottom, cut as a file’s front. */}
-      <span
-        className={cn(
-          'absolute inset-x-0 bottom-0 origin-bottom',
-          FLAP_HEIGHT,
-          over && '[transform:rotateX(-32deg)]',
-        )}
-      >
+      {/* The flap, cut as a file’s front. */}
+      <span className={cn('absolute inset-x-0 bottom-0', FLAP_HEIGHT)}>
         {/* Glass at the top – one guesses what is inside – denser towards the bottom. */}
-        <span
+        <FolderPart
+          open={open}
+          cut={CARD_FLAP}
           data-flap-ground={FLAP_GROUND(!!tint)}
           style={{
-            clipPath: CARD_FLAP,
             background: `linear-gradient(to bottom, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 30%, transparent) 0%, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 86%, transparent) 58%)`,
           }}
           className="absolute inset-0 backdrop-blur-[10px] backdrop-brightness-75 backdrop-saturate-150"
         />
         {/* Its edge: a light line along the cut. */}
-        <span style={{ clipPath: CARD_FLAP_EDGE }} className="absolute inset-0 bg-white/20" />
+        <FolderPart open={open} cut={CARD_FLAP_EDGE} className="absolute inset-0 bg-white/20" />
       </span>
     </span>
   );
@@ -1284,7 +1289,7 @@ function FileTile({
             >
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
-              <FolderPicture node={node} over={!!isDropTarget} />
+              <FolderPicture node={node} open={selected || !!isDropTarget} />
               {caption(PLAIN_ROW_INSET)}
               {fetching && (
                 <span className="absolute inset-0 flex items-center justify-center">
@@ -1420,7 +1425,7 @@ function AreaFolder({
             )}
           >
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
-            <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
+            <FolderBack peek={[]} tint={null} open={selected || !!isDropTarget} />
             {/* Its mark 4px from the edge, as in a row; the lock at the other end (the user, 2026-12-24). */}
             <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2.5 pl-1')}>
               <AreaMark area={area} />

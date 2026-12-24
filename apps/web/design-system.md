@@ -38,6 +38,8 @@ and „Bewegung reduzieren“ are settled there:
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `ValueChoice` with `words="picked"`.
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
+- **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
+  picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its

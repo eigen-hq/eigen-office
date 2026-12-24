@@ -44,6 +44,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
+ * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -354,6 +355,50 @@ export function DotGrow({
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * Ordner aufklappen: a part of a folder's tile – its flap by its outline (`cut`), a file peeking out
+ * by its place (`move`), each shut and open – under the pointer on the tile (a `group`), and `open`
+ * for good, picked or with something dragged over it (the user, 2026-12-25). An outline, never a tilt
+ * in 3D: Chrome draws frosted glass wrong in one, and the flap stood out over the tile's edge.
+ */
+export function FolderPart({
+  open,
+  cut,
+  move,
+  className,
+  style,
+  ...props
+}: ComponentProps<'span'> & {
+  open: boolean;
+  cut?: { shut: string; open: string };
+  move?: { shut: string; open: string };
+}) {
+  const { ms, still } = useMotionTiming();
+  return (
+    <span
+      {...props}
+      className={cn(
+        'transition-[clip-path,transform]',
+        open
+          ? '[clip-path:var(--cut-open)] [transform:var(--move-open)]'
+          : '[clip-path:var(--cut-shut)] [transform:var(--move-shut)] group-hover:[clip-path:var(--cut-open)] group-hover:[transform:var(--move-open)]',
+        className,
+      )}
+      style={
+        {
+          '--cut-shut': cut?.shut ?? 'none',
+          '--cut-open': cut?.open ?? 'none',
+          '--move-shut': move?.shut ?? 'none',
+          '--move-open': move?.open ?? 'none',
+          transitionDuration: `${still ? 0 : ms}ms`,
+          transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+          ...style,
+        } as CSSProperties
+      }
+    />
   );
 }
 
