@@ -8,15 +8,17 @@ import {
   type PointerEvent as ReactPointerEvent,
   type SyntheticEvent,
 } from 'react';
+import { holdDown } from '@/components/motion';
 import { isTextTarget } from '@/lib/dom';
+import { dropClick, dropPress, LONG_PRESS_SLOP, stopsGliding } from '@/lib/press';
 
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
 export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
 
 /** Press length (ms) that opens the menu on touch – iOS Safari fires no `contextmenu`. */
 const LONG_PRESS_MS = 500;
-/** Finger travel (px) that turns a long press into a scroll. */
-export const LONG_PRESS_SLOP = 10;
+/** The phone's own tick as the menu opens (ms) – Android; an iPhone lets no web page have it. */
+const TICK_MS = 20;
 
 /**
  * From what the row opened over the page (a card, a menu): React passes its events on to the row
@@ -25,76 +27,104 @@ export const LONG_PRESS_SLOP = 10;
 const fromElsewhere = (event: SyntheticEvent<HTMLElement>) =>
   !event.currentTarget.contains(event.target as Node);
 
-/**
- * The finger that opened the menu lifts: iOS clicks what lies under it by then, the row or what has
- * just opened over it. None of that counts, till the next touch or key.
- */
-function dropClick() {
-  const till = new AbortController();
-  const options = { capture: true, signal: till.signal };
-  const drop = (event: Event) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  for (const type of ['mousedown', 'mouseup', 'click'])
-    window.addEventListener(type, drop, options);
-  for (const type of ['pointerdown', 'keydown'])
-    window.addEventListener(type, () => till.abort(), options);
-}
-
-/**
- * The press going on ends without a click – what is under the finger is swiped, not pressed: React
- * Aria's by a `pointercancel` (its `useLongPress`'s way), a held row's menu with it. By no finger's
- * number: Motion, following the real one, leaves it alone.
- */
-export function cancelPress(target: EventTarget) {
-  target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: -1 }));
-  dropClick();
+/** A finger on a row: from the touch until its menu closes, or it turns out to be none. */
+interface Press {
+  opened: boolean;
+  /** Held long enough: the menu. */
+  open: () => void;
+  /** No press (any more), or its menu has closed: the row as it was. */
+  end: () => void;
 }
 
 /**
  * A row's menu at the pointer (`ContextMenu`): a right click (Shift + right
  * click keeps the browser's own – open in a new tab), Shift+F10 or the menu key (under the row),
- * a long press on touch – which does not also open the row. Spread `props` on the row's link.
+ * a long press on touch – which does not also open the row. The finger is felt meanwhile
+ * (`holdDown`), and scrolling is never a press: neither once it moves nor where it stops a list
+ * gliding on. No library has all of that (looked up 2026-12-24): React Aria's `useLongPress` and
+ * `useContextMenu` and `use-long-press` only count the time, Material Web's ripple only shows a
+ * press. Spread `props` on the row's link.
  */
 export function useRowMenu() {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  const close = useCallback(() => setAt(null), []);
-  // A touch press: its timer, where it started, whether it opened the menu already.
-  const press = useRef<{ timer: number; x: number; y: number; opened: boolean } | null>(null);
-  const endPress = () => {
-    if (press.current) clearTimeout(press.current.timer);
-  };
-  useEffect(() => endPress, []);
+  const press = useRef<Press | null>(null);
+  const endPress = useCallback(() => {
+    press.current?.end();
+    press.current = null;
+  }, []);
+  const close = useCallback(() => {
+    setAt(null);
+    endPress();
+  }, [endPress]);
+  useEffect(() => endPress, [endPress]);
   const startPress = (event: ReactPointerEvent<HTMLElement>, endTheirs = false) => {
     // Held in a field (a name typed anew): its words are picked, no menu.
     if (fromElsewhere(event) || isTextTarget(event.target)) return;
     endPress();
-    press.current = null;
-    if (event.pointerType === 'mouse') return;
-    const { target } = event;
-    const current = {
-      x: event.clientX,
-      y: event.clientY,
+    // A second finger is no press.
+    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (stopsGliding(event)) return dropPress(event.target);
+    const { target, currentTarget: row, clientX: x, clientY: y } = event;
+    const look = holdDown(row, LONG_PRESS_MS);
+    // What ends it is heard at the window: a row in a list that scrolls does not hear all of it.
+    const pending = new AbortController();
+    const touching = new AbortController();
+    const current: Press = {
       opened: false,
-      timer: window.setTimeout(() => {
-        if (endTheirs) target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
-        // After it: it ends ours too.
-        press.current = current;
+      open: () => {
+        if (current.opened) return;
         current.opened = true;
+        window.clearTimeout(timer);
+        pending.abort();
+        if (endTheirs) target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
         dropClick();
-        setAt({ x: current.x, y: current.y });
-      }, LONG_PRESS_MS),
+        look.spring();
+        navigator.vibrate?.(TICK_MS);
+        setAt({ x, y });
+      },
+      end: () => {
+        window.clearTimeout(timer);
+        pending.abort();
+        look.letGo();
+      },
     };
+    const timer = window.setTimeout(current.open, LONG_PRESS_MS);
     press.current = current;
+    const over = () => {
+      if (press.current === current) endPress();
+    };
+    const options = { capture: true, passive: true, signal: pending.signal };
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel'])
+      window.addEventListener(type, over, options);
+    window.addEventListener(
+      'pointermove',
+      (move) => {
+        if (Math.hypot(move.clientX - x, move.clientY - y) > LONG_PRESS_SLOP) over();
+      },
+      options,
+    );
+    window.addEventListener(
+      'scroll',
+      ({ target: box }) => {
+        if (box instanceof Node && box.contains(row)) over();
+      },
+      options,
+    );
+    // The menu there, the finger still down: the list stays where it is under it.
+    const stay = (move: Event) => {
+      if (current.opened && move.cancelable) move.preventDefault();
+    };
+    target.addEventListener('touchmove', stay, { passive: false, signal: touching.signal });
+    for (const type of ['touchend', 'touchcancel'])
+      target.addEventListener(type, () => touching.abort(), { signal: touching.signal });
   };
   const props = {
     'aria-keyshortcuts': 'Shift+F10',
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (event.shiftKey || fromElsewhere(event)) return;
       event.preventDefault();
-      // Android's long press: ours may have opened it already – keep it where it is.
-      if (press.current?.opened) return;
+      // Android's own long press, which may come before ours or after it: one menu, where it is.
+      if (press.current) return press.current.open();
       setAt({ x: event.clientX, y: event.clientY });
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
@@ -107,22 +137,6 @@ export function useRowMenu() {
       setAt({ x: box.left + 12, y: box.bottom });
     },
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startPress(event),
-    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      const current = press.current;
-      if (!current || current.opened) return;
-      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > LONG_PRESS_SLOP) {
-        endPress();
-        press.current = null;
-      }
-    },
-    onPointerUp: () => {
-      endPress();
-      if (press.current && !press.current.opened) press.current = null;
-    },
-    onPointerCancel: () => {
-      endPress();
-      press.current = null;
-    },
   };
   /**
    * The same on a box around a React Aria link or button (a tree's row): they stop the pointer on
@@ -135,9 +149,6 @@ export function useRowMenu() {
     onContextMenu: props.onContextMenu,
     onKeyDown: props.onKeyDown,
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => startPress(event, true),
-    onPointerMoveCapture: props.onPointerMove,
-    onPointerUpCapture: props.onPointerUp,
-    onPointerCancelCapture: props.onPointerCancel,
   };
   return { at, close, props, captureProps };
 }

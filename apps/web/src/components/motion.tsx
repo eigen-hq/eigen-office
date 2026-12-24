@@ -28,9 +28,9 @@ import { GridListItem } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
-import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
+import { motionMs, oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { cancelPress, LONG_PRESS_SLOP } from '@/hooks/use-row-menu';
+import { cancelPress, LONG_PRESS_SLOP } from '@/lib/press';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
@@ -72,6 +72,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   down (`usePanelSwipe`).
  * - Zeile wischen: a list's row follows a finger sideways and uncovers what can be done with it
  *   (`useRowSwipe`; how that looks is `components/ui/swipe-row.tsx`).
+ * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
@@ -1666,6 +1667,64 @@ export function useRowSwipe(
       onPan,
       onPanEnd,
       style: { touchAction: 'pan-y' } as CSSProperties,
+    },
+  };
+}
+
+/** A finger down for less (ms) shows nothing yet: it may be a scroll (Android's `TAP_TIMEOUT`). */
+const HOLD_SHOWN_AFTER = 100;
+/** How long (ms) its ground takes to come. */
+const HOLD_GROUND_MS = 150;
+/** How far (px) its longer side draws in, and the least of its size that is left. */
+const HOLD_DEPTH = 14;
+const HOLD_LEAST = 0.94;
+
+/**
+ * Halten: a finger on something that brings a menu when held (`useRowMenu`) is felt – a ground comes
+ * under it and it goes down slowly, all the way by the time the menu opens (`ms`); then it springs
+ * back up and keeps the ground while the menu is there (`spring`). Let go or scrolled away, both go
+ * at once (`letGo`). After Material's pressed state and Compose's `clickable`: nothing at first, so a
+ * list scrolled does not flicker, then the thing's own ink over it – seen on a black row too.
+ * On `scale` and the shadow, not `transform`: that one is the lists' own movements'.
+ */
+export function holdDown(part: HTMLElement, ms: number) {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { boxShadow } = getComputedStyle(part);
+  const own = boxShadow && boxShadow !== 'none' ? `, ${boxShadow}` : '';
+  const ground = (ink: string) => `inset 0 0 0 100vmax ${ink}${own}`;
+  const easing = `cubic-bezier(${MOTION_EASE.join()})`;
+  const come = (frames: PropertyIndexedKeyframes, duration: number) =>
+    part.animate(frames, { delay: HOLD_SHOWN_AFTER, duration, easing, fill: 'forwards' });
+  const lit = come(
+    {
+      boxShadow: [
+        ground('transparent'),
+        ground('color-mix(in oklab, currentColor 10%, transparent)'),
+      ],
+    },
+    HOLD_GROUND_MS,
+  );
+  const size = Math.max(part.offsetWidth, part.offsetHeight, 1);
+  const down = still
+    ? null
+    : come(
+        { scale: ['1', String(Math.max(HOLD_LEAST, 1 - HOLD_DEPTH / size))] },
+        ms - HOLD_SHOWN_AFTER,
+      );
+  /** The way it came back again, a step faster than the rest moves; gone where nothing was seen yet. */
+  const back = (movement: Animation | null) => {
+    if (!movement || movement.playbackRate < 0) return;
+    const way = Number(movement.currentTime ?? 0) - HOLD_SHOWN_AFTER;
+    if (way <= 0) return movement.cancel();
+    movement.playbackRate = -Math.max(way / oneFaster(motionMs()), 1);
+    movement.play();
+    movement.onfinish = () => movement.cancel();
+  };
+  return {
+    spring: () => back(down),
+    letGo: () => {
+      back(down);
+      back(lit);
     },
   };
 }

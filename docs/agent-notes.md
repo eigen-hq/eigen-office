@@ -1397,6 +1397,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   not belong there (`PageTools inHead` keeps one at the top); a place's settings stay in the head. The search opens in
   the search's box; over the keyboard the bar is only hidden, not emptied: moved, its open menus would go. A mail
   written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none.
+- Holding is felt and never mixes with scrolling (the user, 2026-12-24): `useRowMenu` starts `holdDown`
+  (`components/motion.tsx`) – nothing for 100 ms, then a ground and the thing going down until the menu opens
+  (500 ms), a tick of `navigator.vibrate` on Android. An iPhone has no vibration for web pages: the trick with
+  a hidden `<input switch>` (`ios-haptics`, `web-haptics`) ends with iOS 26.5. What ends a press is heard at the
+  window (`pointercancel`, a second finger, any scroll of a box around the row): heard only at the row, a menu
+  opened now and then in the middle of a fling, and the next touch picked „Als Spam“ in it. A touch that stops a
+  list gliding (`stopsGliding`, `lib/press.ts`) is no press at all, as in Android's `ScrollView`: no menu,
+  nothing opened. Measured with Chrome's `Input.dispatchTouchEvent` and the simulator (`touch_path`). Trying
+  such things on the dev data: block every request but GET first.
 - „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (`page-dots.tsx`, by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
@@ -1430,7 +1439,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Post's rows swiped by a finger, as Apple's Mail (`SwipeRow`; the user, 2026-12-24): to the right „Erledigt“ and
   „Später“ (in the archive „Posteingang“, in Spam „Kein Spam“), to the left „Löschen“ and „Spam“ – the row's
   menu actions themselves, so „Löschen“ asks there too. `touch-action: pan-y` leaves scrolling to the browser, which then
-  does not end React Aria's press: `cancelPress` (`hooks/use-row-menu`) does, or letting go opened the mail. A
+  does not end React Aria's press: `cancelPress` (`lib/press.ts`) does, or letting go opened the mail. A
   Virtualizer's row is what `fixed` in it counts from: a menu's point goes into `body` (`ActionContextMenu`).
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
