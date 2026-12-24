@@ -50,13 +50,30 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(loose).toBeVisible();
   await shot(page, 'files-own');
+  // A file's details stay beside, the same ones, on the way to another place – Esc closes them.
+  await loose.click();
+  const beside = page.getByRole('complementary', { name: 'Details zu „Oben.txt“' });
+  await expect(beside).toBeVisible();
+  await beside.evaluate((element) => element.setAttribute('data-same', ''));
   const path = page.getByRole('navigation', { name: 'Pfad' });
+  await path.getByRole('link', { name: 'Mein Workspace' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await expect(beside).toHaveAttribute('data-same', '');
+  await own.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
+  await expect(beside).toHaveAttribute('data-same', '');
+  await page.keyboard.press('Escape');
+  await expect(beside).toHaveCount(0);
   await path.getByRole('link', { name: 'Mein Workspace' }).click();
   // As columns the area opens beside, its files in it.
   await page.getByRole('tab', { name: 'Spalten' }).click();
   await own.click();
   await expect(page.getByRole('row', { name: 'Oben', exact: true })).toBeVisible();
   await shot(page, 'files-columns');
+  // A double click goes there.
+  await own.dblclick();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
+  await path.getByRole('link', { name: 'Mein Workspace' }).click();
   await page.getByRole('tab', { name: 'Kacheln' }).click();
   await shot(page, 'files-tiles');
   await page.getByRole('tab', { name: 'Liste' }).click();

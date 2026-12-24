@@ -10,8 +10,8 @@ export const routes = {
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
   /**
-   * „Dateien“: tabs as the title, as „Agenten“ and „Aufgaben“ – all one reaches, one's own, the
-   * workspace's, each area's (`?von=`).
+   * „Dateien“: the workspace's files at their top, the areas in it as folders (`?von=`,
+   * `cloudFilesArea`).
    */
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
   /** One's own files („Mein Bereich“): their folder in „Dateien“. */

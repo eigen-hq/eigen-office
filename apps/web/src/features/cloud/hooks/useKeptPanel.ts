@@ -9,6 +9,7 @@ import {
   SIDE_PANEL_PARAMS,
   routes,
 } from '@/lib/routes';
+import { SCOPE_PARAM } from '../lib/scopes';
 
 /** Each panel beside the page with what belongs to it in the address (a new event's day, hour). */
 const PANELS = [
@@ -33,9 +34,11 @@ function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string
   if (!target.pathname?.startsWith('/')) return null;
   const inside = (pathname: string) => pathname === base || pathname.startsWith(`${base}/`);
   if (!inside(from.pathname) || !inside(target.pathname)) return null;
-  if (target.pathname === from.pathname) return null;
   const now = new URLSearchParams(from.search);
   const next = new URLSearchParams(target.search);
+  // An area in „Dateien“ is a page of its own, though it has the address of „Dateien“ (`?von=`).
+  if (target.pathname === from.pathname && next.get(SCOPE_PARAM) === now.get(SCOPE_PARAM))
+    return null;
   if (SIDE_PANEL_PARAMS.some((key) => next.has(key))) return null;
   const open = PANELS.find(([key]) => now.has(key));
   if (!open) return null;
