@@ -818,14 +818,14 @@ function Person({ node }: { node: CloudNode }) {
 
 /** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
 const ACROSS_GRID =
-  'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_minmax(0,220px)_80px_72px]';
+  'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_minmax(0,220px)_80px_72px]';
 const ROW_GRID: Record<BrowserMode, string> = {
   folder:
-    'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_80px_72px]',
   across: ACROSS_GRID,
   recent: ACROSS_GRID,
   trash:
-    'grid-cols-[minmax(0,1fr)_auto_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto_auto] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_80px_72px]',
 };
 
 /**
@@ -884,8 +884,19 @@ function MarkedCells({
   );
 }
 
-/** The first column: the symbol and the name. */
-function NameCell({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+/**
+ * The first column: the symbol, the name and right after it what else there is to know (`Marks`, an
+ * area's lock) – as in the notes' list and on tiles, never in a column no head names.
+ */
+function NameCell({
+  mark,
+  after,
+  children,
+}: {
+  mark: ReactNode;
+  after: ReactNode;
+  children: ReactNode;
+}) {
   const { wiping } = useFrameWipe();
   return (
     <MarkedCells
@@ -894,7 +905,10 @@ function NameCell({ mark, children }: { mark: ReactNode; children: ReactNode }) 
       mark={mark}
       markInner={rowMarkClass}
     >
-      {children}
+      <span className="flex min-w-0 items-center gap-2">
+        {children}
+        {after}
+      </span>
     </MarkedCells>
   );
 }
@@ -931,7 +945,7 @@ function FileRow({
       )}
     >
       <WipeRow index={index}>
-        <NameCell mark={<RowIcon node={node} size={20} />}>
+        <NameCell mark={<RowIcon node={node} size={20} />} after={<Marks node={node} />}>
           <NodeName node={node} className="text-sm text-foreground" />
         </NameCell>
         {more && (
@@ -944,9 +958,6 @@ function FileRow({
             {aside && <span {...OWN_PRESSES}>{aside}</span>}
           </Cell>
         )}
-        <Cell inner="flex">
-          <Marks node={node} />
-        </Cell>
         <Cell
           className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
           inner="block truncate"
@@ -989,7 +1000,6 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
   return (
     <ListHeader className={cn('grid gap-x-3', ROW_GRID[mode])}>
       <ColumnLabel label="Name" search={column('name')} sort={sort('name')} afterMark />
-      <span aria-hidden />
       <ColumnLabel
         label={trash ? 'Gelöscht' : mode === 'recent' ? 'Zuletzt' : 'Geändert'}
         sort={sort('changed')}
@@ -1363,10 +1373,9 @@ function AreaFolder({
         )}
       >
         <WipeRow index={index}>
-          <NameCell mark={<AreaMark area={area} />}>{name('text-sm text-foreground')}</NameCell>
-          <Cell className="shrink-0" inner="flex items-center gap-1.5">
-            {lock}
-          </Cell>
+          <NameCell mark={<AreaMark area={area} />} after={lock}>
+            {name('text-sm text-foreground')}
+          </NameCell>
           <Cell
             className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
             inner="block truncate"
