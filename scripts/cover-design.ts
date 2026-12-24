@@ -2,8 +2,8 @@
  * Eigen's own three banners (`cover-images.ts` renders them): the company, its office and its
  * platform. Not drawn as the others (`cover-art.ts`) but designed (the user, 2026-12-24: „viel
  * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in clear colours
- * of their own. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office four pointers
- * at work at once (`WAYS`), Platform the trail of a block's earlier states (`HEATS`).
+ * of their own. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office the ways of
+ * several at work at once (`WAYS`), Platform the trail of a block's earlier states (`HEATS`).
  *
  * Each is a page Chrome photographs. The head is about ten times as wide as high and runs out from
  * the middle down: what a picture is about stands in its middle and upper half.
@@ -158,47 +158,69 @@ const along = (run: string[], t: number) => {
 };
 
 /**
- * The ways of Office's four pointers, from where they come in to where they stand. Each its own –
- * none mirrors or accompanies another –, and all four ends in the middle, which is all a phone shows.
+ * Office's five ways, each in from one side and out by another; `peak` is where along it (0–1) its
+ * colour is strongest. Each its own – none mirrors another –, and all five pass the middle, which is
+ * all a phone shows. Green keeps low on the left, where the path stands above it.
  */
-const WAYS: { color: 'green' | 'blue' | 'gold' | 'red'; points: Point[] }[] = [
+const WAYS: {
+  color: 'green' | 'blue' | 'violet' | 'gold' | 'red';
+  peak: number;
+  points: Point[];
+}[] = [
   {
     color: 'blue',
+    peak: 0.62,
     points: [
-      [596, 300],
-      [596, 60],
-      [708, 60],
+      [604, 300],
+      [604, 60],
+      [705, 60],
+      [705, 300],
     ],
   },
   {
     color: 'green',
+    peak: 0.84,
     points: [
       [-80, 5],
       [190, 5],
       [190, 60],
-      [448, 60],
-      [448, 5],
-      [812, 5],
-      [812, 44],
+      [522, 60],
+      [522, 5],
+      [690, 5],
+      [690, -130],
+    ],
+  },
+  {
+    color: 'violet',
+    peak: 0.5,
+    points: [
+      [775, -130],
+      [775, 30],
+      [860, 30],
+      [860, 300],
+    ],
+  },
+  {
+    color: 'red',
+    peak: 0.36,
+    points: [
+      [1226, -130],
+      [1226, 5],
+      [945, 5],
+      [945, 300],
     ],
   },
   {
     color: 'gold',
+    peak: 0.7,
     points: [
       [1890, 60],
       [1640, 60],
       [1640, 5],
       [1372, 5],
       [1372, 60],
-      [886, 60],
-    ],
-  },
-  {
-    color: 'red',
-    points: [
-      [1226, -130],
-      [1226, 5],
-      [962, 5],
+      [1030, 60],
+      [1030, 300],
     ],
   },
 ];
@@ -242,9 +264,9 @@ function places(points: Point[], step: number): Point[] {
 }
 
 /**
- * Office: several at work at once (the user, 2026-12-24, out of twenty ideas) – four pointers, each
- * leaving its way behind it, along the grid, turning at right angles as the mark does. By light on paper with black
- * pointers, in the dark on a deep green with white ones.
+ * Office: several at work at once (the user, 2026-12-24, out of twenty ideas) – the trails of five
+ * mouse pointers along the grid, turning at right angles as the mark does. The pointers themselves
+ * are gone: every way leaves the picture again. By light on paper, in the dark on a deep green.
  */
 function office(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
@@ -254,20 +276,22 @@ function office(mode: Mode, part: string): string {
     ? {
         green: ['#0a5a45', '#2fd095', '#d8ffe9'],
         blue: ['#0a3fb0', '#2f8fff', '#c4e6ff'],
+        violet: ['#4a14a8', '#9a5cff', '#e6d6ff'],
         gold: ['#8f4300', '#ffa30a', '#ffedb8'],
         red: ['#8a0a3c', '#ff3d56', '#ffc9c0'],
       }
     : {
         green: ['#d3f3e1', '#4fcf95', '#04724a'],
         blue: ['#cfe0ff', '#5c98ff', '#0a3ac4'],
+        violet: ['#e6dbff', '#a884ff', '#5a22cc'],
         gold: ['#ffebb8', '#ffbf2e', '#ee8200'],
         red: ['#ffd8ce', '#ff7862', '#cf1a2c'],
       };
   const size = 0.74;
-  // Its tip at 0,0; the stroke of its own colour rounds it, the wider one under it is its edge.
-  const pointer = ([x, y]: Point, scale: number, fill: string, edge: string, rim: number) =>
-    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})">${[
-      [edge, 9 + (2 * rim) / scale],
+  // A pointer, its tip at 0,0: the stroke of its own colour rounds it, the wider one is its edge.
+  const pointer = ([x, y]: Point, fill: string) =>
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size})">${[
+      [mix(fill, '#ffffff', dark ? 0.36 : 0.5), 9 + 1.6 / size],
       [fill, 9],
     ]
       .map(
@@ -275,14 +299,12 @@ function office(mode: Mode, part: string): string {
           `<path d="M5 5L58 25L33 33L25 58Z" fill="${color}" stroke="${color}" stroke-width="${width}"/>`,
       )
       .join('')}</g>`;
-  const ways = WAYS.map(({ color, points }) => {
-    const all = places(points, 7);
-    return all
-      .map((at, i) => {
-        if (i === all.length - 1)
-          return pointer(at, size * 1.14, dark ? '#ffffff' : '#111113', ground, 3.6);
-        const ink = along([ground, ...inks[color]], i / (all.length - 1));
-        return pointer(at, size, ink, mix(ink, '#ffffff', dark ? 0.36 : 0.5), 0.8);
+  const ways = WAYS.map(({ color, peak, points }) => {
+    const run = [ground, ...inks[color]];
+    return places(points, 7)
+      .map((at, i, all) => {
+        const t = i / (all.length - 1);
+        return pointer(at, along(run, t < peak ? t / peak : (1 - t) / (1 - peak)));
       })
       .join('');
   });
