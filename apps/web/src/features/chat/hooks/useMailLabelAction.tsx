@@ -63,10 +63,10 @@ export function useMailLabelAction(
             icon: <TagIcon />,
             onSelect: () => undefined,
             submenu: [
-              ...Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => ({
+              ...Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, ink, about }]) => ({
                 label: name,
                 key,
-                icon: target.label === key ? <CheckIcon /> : <Icon />,
+                icon: target.label === key ? <CheckIcon /> : <Icon className={ink} />,
                 title: about,
                 onSelect: () => pick(target, key),
               })),

@@ -1448,18 +1448,18 @@ export function MailInbox({
                               {who}
                             </span>
                             <span className="ml-auto flex shrink-0 items-center">{when}</span>
+                            {/* Done stands beside the date, the label under it (the user, 2026-12-24). */}
+                            {tick && (
+                              <span
+                                {...itemControlProps}
+                                data-part="tick"
+                                className="flex shrink-0 items-center"
+                              >
+                                {tick}
+                              </span>
+                            )}
                           </span>
                           <span className="flex h-6 items-center gap-2">
-                            <span
-                              data-part="label"
-                              className={cn(
-                                // Beside an open mail its icon alone: the subject needs the room.
-                                'flex shrink-0 items-center empty:hidden @max-2xs:@container/label @max-2xs:w-8',
-                                !unread && !isOpen && 'opacity-70',
-                              )}
-                            >
-                              <MailLabel thread={thread} />
-                            </span>
                             {/* Colleagues' has no subject of its own: its words. */}
                             <span
                               data-part="subject"
@@ -1467,15 +1467,17 @@ export function MailInbox({
                             >
                               {group ? thread.snippet : thread.subject}
                             </span>
-                            {tick && (
-                              <span
-                                {...itemControlProps}
-                                data-part="tick"
-                                className="ml-auto flex items-center"
-                              >
-                                {tick}
-                              </span>
-                            )}
+                            {/* At the end: every second line starts at the left with what the mail is about
+                                (the user, 2026-12-24). */}
+                            <span
+                              data-part="label"
+                              className={cn(
+                                'flex shrink-0 items-center empty:hidden',
+                                !unread && !isOpen && 'opacity-70',
+                              )}
+                            >
+                              <MailLabel thread={thread} plain />
+                            </span>
                           </span>
                         </span>
                       ) : (

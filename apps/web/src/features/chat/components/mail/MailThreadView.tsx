@@ -605,7 +605,7 @@ function MailCards({
                       <time
                         dateTime={message.sentAt}
                         title={formatDateTime(message.sentAt)}
-                        className="flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                        className="flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
                       >
                         {isPendingMail(message) ? (
                           'Wird gesendet …'

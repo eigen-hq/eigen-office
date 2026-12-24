@@ -42,9 +42,9 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
           }
         >
           <DropdownMenuLabel>Label</DropdownMenuLabel>
-          {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => (
+          {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, ink, about }]) => (
             <DropdownMenuItem key={key} id={key} textValue={name}>
-              <Icon />
+              <Icon className={ink} />
               <span title={about}>{name}</span>
             </DropdownMenuItem>
           ))}

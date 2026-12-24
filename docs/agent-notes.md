@@ -1360,8 +1360,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Android's Chrome as a tab counts what is seen 24px too high (the gesture bar); installed it is right.
 - What scrolls sideways (tabs) needs `overflow-y-hidden` too: `overflow-x-auto` alone makes the other way `auto`,
   and the tabs' underline reaches out a pixel, by which a finger moved the row up and down.
+- iOS' bar over the keyboard (arrows and a tick) cannot be turned off from a web page, installed or not – no CSS, no
+  attribute; only a native shell can (Capacitor's `setAccessoryBarVisible(false)`). Looked up 2026-12-24.
 - Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`twoRowsClass`) – sender,
-  date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
+  date and the tick, under them subject and, below the tick, the label, its coloured icon and name (`MAIL_LABELS` › `ink`) without a pill (`MailLabel` `plain`; the user,
+  2026-12-24) – so every second line starts with its subject. „Inhalt“ and „Anhang“ are
   not there. Its height is told to the Virtualizer too (`mailRowSize`). The same on a tablet while its list is
   narrower than 40rem – upright, or a mail open beside it (`useNarrowList`; the user, 2026-12-24) –, there under a
   head of sender, subject and date. The picture is `sm` in the first line, the second starts at the row's left (the
