@@ -386,18 +386,18 @@ export function AreasList({
   const areaRow = ({ area, depth }: { area: CloudArea | null; depth: number }) =>
     area === null ? (
       depth > 0 ? (
-        // An Unterbereich's: one row, growing in as the others under its area.
+        // An Unterbereich's: growing in as the others under its area.
         <MovingGridListItem
           {...moving(null)}
           key={DRAFT_AREA}
           id={DRAFT_AREA}
           textValue="Neuer Bereich"
-          className={cn(pageRowClass, 'isolate flex items-start gap-3 overflow-hidden')}
+          className={cn(pageRowClass, twoRowsClass, 'isolate flex items-start overflow-hidden')}
         >
           <NewAreaRowContent />
         </MovingGridListItem>
       ) : (
-        // A top area's: two rows high – no motion's height on it.
+        // A top area's: no motion's height on it.
         <GridListItem
           key={DRAFT_AREA}
           id={DRAFT_AREA}
@@ -408,9 +408,9 @@ export function AreasList({
         </GridListItem>
       )
     ) : depth > 0 ? (
-      // An Unterbereich (the user, 2026-12-21): one row high, its picture behind it, never a
-      // step in. Picture, mark and name stand at the top at their full height while it folds – the
-      // row only uncovers them; laid out by its height, the picture shifted and pushed the row past it.
+      // An Unterbereich: two rows high as its area (the user, 2026-12-24), never a step in.
+      // Picture, mark and name stand at the top at their full height while it folds – the row
+      // only uncovers them; laid out by its height, the picture shifted and pushed the row past it.
       <MovingGridListItem
         {...moving(area)}
         key={area.id}
@@ -419,7 +419,8 @@ export function AreasList({
         {...menuProps(area)}
         className={cn(
           pageRowClass,
-          'isolate flex cursor-pointer items-start gap-3 overflow-hidden',
+          twoRowsClass,
+          'isolate flex cursor-pointer items-start overflow-hidden',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
@@ -428,22 +429,24 @@ export function AreasList({
           aria-hidden
           className={cn(
             'pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden',
-            rowHeightClass,
+            twoRowsClass,
           )}
         >
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
-        <span className={cn(rowMarkClass, rowHeightClass)}>
-          <AreaMark area={area} />
-        </span>
-        {areaNaming === area.id ? (
-          // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
-          <AreaNameInput area={area} />
-        ) : (
-          <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
-            {area.name}
+        <span className={cn('flex min-w-0 flex-1 items-end gap-3', twoRowsClass)}>
+          <span className={cn(rowMarkClass, rowHeightClass)}>
+            <AreaMark area={area} />
           </span>
-        )}
+          {areaNaming === area.id ? (
+            // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
+            <AreaNameInput area={area} />
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-sm leading-8 tablet:leading-9">
+              {area.name}
+            </span>
+          )}
+        </span>
       </MovingGridListItem>
     ) : (
       <GridListItem
