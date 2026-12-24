@@ -2,8 +2,8 @@
  * Eigen's own three banners (`cover-images.ts` renders them): the company, its office and its
  * platform. Not drawn as the others (`cover-art.ts`) but designed (the user, 2026-12-24: „viel
  * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in the colours of
- * the website's accents. Eigen wears all four and no logo – light in lanes that turn at the mark's
- * right angle (`LANES`) –, Office the blue, Platform the green.
+ * the website's accents. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office the blue,
+ * Platform the green.
  *
  * Each is a page Chrome photographs. The head is about ten times as wide as high and runs out from
  * the middle down: what a picture is about stands in its middle and upper half.
@@ -75,129 +75,122 @@ ${css}</style>
 <div class="ground">${ground}<div class="wash"></div><div class="hour"></div></div>${body}`;
 }
 
-/** Which way the lanes run: up at the right, up at the left, or up at both ends. */
-type Turn = 'right' | 'left' | 'both';
-
 /**
- * Light in lanes that run along and turn up at a right angle – the mark's corner as a principle, not
- * as a logo (the user, 2026-12-24: as Raycast's wallpapers, which work without theirs). Each lane is
- * a pane of glass over the same light: hard at its outer edge, soft inwards, the light a little
- * shifted from lane to lane. `inks` are the light's colours from left to right.
+ * Eigen's blocks, four rows of the grid: a letter is a block, its places joined; a capital one is
+ * measured in yellow. Laid by hand: the great corner stands in the middle (all a phone shows), and
+ * the mark itself never comes about.
  */
-const LANES = `#version 300 es
-precision highp float;
-out vec4 result;
-uniform vec2 size;
-uniform float dark, seed, turn, hourAt, hourAmount;
-uniform vec3 inks[5], hour;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * f * (f * (f * 6. - 15.) + 10.);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
-vec3 ink(float at) {
-  at = clamp(at, 0., .9999) * 4.;
-  int i = int(at);
-  return mix(lin(inks[i]), lin(inks[i + 1]), smoothstep(0., 1., fract(at)));
-}
-/** The larger of two, their meeting rounded: a right angle with a soft corner. */
-float corner(float a, float b, float round) {
-  float h = max(round - abs(a - b), 0.) / round;
-  return max(a, b) + h * h * round * .25;
-}
-void main() {
-  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) * ${W}. / size.x;
-  float x = p.x - ${CX}.;
-  // Across the lanes, and along them from the corner.
-  float side = turn > 1.5 ? sqrt(x * x + 2500.) - 330. : turn > .5 ? -x : x;
-  // The first lane stands whole at the top edge: three of them above where the head runs out.
-  vec2 q = vec2(side + 40., p.y + 46.);
-  float across = corner(q.x, q.y, 56.) / 46.;
-  float along = (q.x - q.y) / 560.;
-  float lane = floor(across), f = fract(across);
-  float rim = smoothstep(1., .975, f);
-  float bend = (f - .5) * .34 + sin(lane * 1.9 + seed) * .3;
-  float n = noise(vec2(along * 1.25 + bend + seed * 3.7, lane * .42 + f * .25 + seed));
-  float m = noise(vec2(along * 2.3 - bend * 1.4 + 9. + seed, lane * .37 + 2.));
-  float glow = exp(-pow((p.x / ${W}. - hourAt) * 3.2, 2.));
-  float light = smoothstep(.3, .78, n * .72 + m * .28 + .17 * exp(-along * along * 3.5) + .06 * glow);
-  float at = clamp(.5 + x / 1750. + (n - .5) * .22 + (f - .5) * .1, 0., 1.);
-  vec3 c;
-  if (dark > .5) {
-    float e = light * pow(f, 1.25) * rim;
-    // Where it dims, the colour deepens towards the next one instead of turning brown.
-    vec3 lit = ink(at + .09 * (1. - e));
-    lit = mix(lit, lin(hour), hourAmount * .22 * glow);
-    c = lit * pow(e, 1.45) * 1.75 + pow(e, 5.) * vec3(.62, .58, .56) * .7;
-    c += vec3(.0022, .0024, .003) + vec3(.007, .0075, .009) * pow(f, 5.) * rim;
-  } else {
-    float e = clamp(light * 1.6, 0., 1.) * mix(.22, 1., pow(f, .8));
-    vec3 paper = mix(lin(vec3(.965, .97, .98)), lin(hour), hourAmount * .22 * (.4 + glow));
-    // Its shade is the light's own colour, never grey.
-    paper = mix(paper * mix(.95, 1.06, f), mix(vec3(1.), ink(at), .5), .34 * (1. - pow(f, .6)));
-    vec3 lit = mix(ink(at), lin(hour), hourAmount * .18 * glow) * mix(.9, 1.12, f);
-    c = mix(paper, lit, pow(e, .85)) + pow(f, 9.) * .16 * rim;
-  }
-  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
-  // Under a step of colour: no bands in the soft parts.
-  result = vec4(c + (hash(gl_FragCoord.xy) - .5) / 150., 1.);
-}`;
+const BLOCKS = [
+  'aa.bbbC.dd.ee.f.GG.h.iii',
+  'aJJb.kCCd.MMM.ffG.hh.N.i',
+  'aJ.blkk...M.oo.pp.q.rNN.',
+  '.Jssl..tttM.o.up..qqr.vv',
+];
 
-/** In the page: draws the lanes on its canvas. */
-const drawLanes = (source: string, values: Record<string, number | number[]>) => {
-  const canvas = document.querySelector('canvas')!;
-  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true })!;
-  const program = gl.createProgram()!;
-  const whole =
-    '#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}';
-  for (const [kind, code] of [
-    [gl.VERTEX_SHADER, whole],
-    [gl.FRAGMENT_SHADER, source],
-  ] as const) {
-    const shader = gl.createShader(kind)!;
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  gl.useProgram(program);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  for (const [name, value] of Object.entries(values)) {
-    const place = gl.getUniformLocation(program, name);
-    if (typeof value === 'number') gl.uniform1f(place, value);
-    else if (value.length === 2) gl.uniform2fv(place, value);
-    else gl.uniform3fv(place, value);
-  }
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+/** The hour's light on the drawing's blue: always a blue, so it never turns grey. */
+const BLUES: Record<string, string> = {
+  morgen: '#7f86f2',
+  vormittag: '#27a5ea',
+  mittag: '#2f8ff5',
+  nachmittag: '#4f8fe6',
+  abend: '#7c5fe6',
+  nacht: '#2f49c4',
 };
 
-const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+type Point = [x: number, y: number];
 
-function lanes(mode: Mode, part: string, inks: string[], seed: number, turn: Turn): string {
-  const hour = HOURS[part]!;
-  const values = {
-    size: [W * 2, H * 2],
-    dark: mode === 'dunkel' ? 1 : 0,
-    seed,
-    turn: ['right', 'left', 'both'].indexOf(turn),
-    inks: inks.flatMap(rgb),
-    hour: rgb(hour.tint),
-    hourAt: hour.at,
-    hourAmount: hour.amount,
-  };
-  return `<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block;width:${W}px;height:${H}px}</style>
-<canvas width="${W * 2}" height="${H * 2}"></canvas><script>(${drawLanes.toString()})(${JSON.stringify(LANES)},${JSON.stringify(values)})</script>`;
+/** The outline of joined places in the mark's units: a block 8, the joint 2. Clockwise. */
+function outline(places: Point[]): Point[] {
+  const has = (x: number, y: number) => places.some(([a, b]) => a === x && b === y);
+  // On twice the grid the joints have places of their own: filled between two of the block's.
+  const on = (x: number, y: number) =>
+    [Math.floor(x / 2), Math.ceil(x / 2)].every((a) =>
+      [Math.floor(y / 2), Math.ceil(y / 2)].every((b) => has(a, b)),
+    );
+  const next = new Map<string, Point>();
+  for (const [px, py] of places)
+    for (const [x, y] of [
+      [2 * px, 2 * py],
+      [2 * px + 1, 2 * py],
+      [2 * px, 2 * py + 1],
+    ] as Point[]) {
+      if (!on(x, y)) continue;
+      if (!on(x, y - 1)) next.set(`${x},${y}`, [x + 1, y]);
+      if (!on(x + 1, y)) next.set(`${x + 1},${y}`, [x + 1, y + 1]);
+      if (!on(x, y + 1)) next.set(`${x + 1},${y + 1}`, [x, y + 1]);
+      if (!on(x - 1, y)) next.set(`${x},${y + 1}`, [x, y]);
+    }
+  const first = [...next.keys()][0]!.split(',').map(Number) as Point;
+  const around: Point[] = [];
+  let at = first;
+  do {
+    around.push(at);
+    at = next.get(at.join())!;
+  } while (at.join() !== first.join());
+  const unit = (n: number) => Math.floor(n / 2) * 10 + (n % 2 ? 8 : 0);
+  return around
+    .filter(([x], i) => {
+      const before = around.at(i - 1)!;
+      const after = around[(i + 1) % around.length]!;
+      return (before[0] === x) !== (x === after[0]);
+    })
+    .map(([x, y]) => [unit(x), unit(y)]);
 }
 
-/** Eigen: the lanes in all four accents, in the order of the spectrum – so none turns grey between. */
+/**
+ * Eigen: the mark's own construction as a blueprint – its grid (block 8, joint 2), and at every
+ * corner the circle its radius comes from – laid out as blocks, never as the logo (the user,
+ * 2026-12-24, out of thirty ideas). In the light a clear blue, in the dark a deep one.
+ */
 function eigen(mode: Mode, part: string): string {
-  const inks =
-    mode === 'dunkel'
-      ? ['#1a59f2', '#0db36b', '#ffb30d', '#ff383d', '#db1a4d']
-      : ['#2f78ff', '#0cba74', '#ffab00', '#ff4a3d', '#ec1f5c'];
-  return lanes(mode, part, inks, 8.2, 'right');
+  const dark = mode === 'dunkel';
+  const yellow = dark ? '#ffd34d' : '#ffe066';
+  const scale = 8;
+  const [columns, rows] = [BLOCKS[0]!.length * 10 - 2, BLOCKS.length * 10];
+  const left = (W / scale - columns) / 2;
+
+  const lines = (count: number, draw: (n: number) => string) =>
+    Array.from({ length: count + 1 }, (_, n) => {
+      const strong = n % 10 === 0 || n % 10 === 8;
+      return `<path d="${draw(n)}" stroke-opacity="${strong ? 0.34 : 0.1}"/>`;
+    }).join('');
+  const grid = lines(columns, (x) => `M${x} 0V${rows}`) + lines(rows, (y) => `M0 ${y}H${columns}`);
+
+  const blocks = [...new Set(BLOCKS.join('').replaceAll('.', ''))].map((letter) => {
+    const measured = letter !== letter.toLowerCase();
+    const corners = outline(
+      BLOCKS.flatMap((row, y) =>
+        [...row].flatMap((c, x) => (c === letter ? [[x, y] as Point] : [])),
+      ),
+    );
+    let d = '';
+    let circles = '';
+    corners.forEach(([x, y], i) => {
+      const before = corners.at(i - 1)!;
+      const after = corners[(i + 1) % corners.length]!;
+      const from: Point = [Math.sign(before[0] - x), Math.sign(before[1] - y)];
+      const to: Point = [Math.sign(after[0] - x), Math.sign(after[1] - y)];
+      const outer = from[1] * to[0] - from[0] * to[1] < 0 ? 0 : 1;
+      d += `${i ? 'L' : 'M'}${x + from[0]} ${y + from[1]}A1 1 0 0 ${outer} ${x + to[0]} ${y + to[1]}`;
+      circles += `<circle cx="${x + from[0] + to[0]}" cy="${y + from[1] + to[1]}" r="1"/>`;
+    });
+    const [x0, x1] = [Math.min, Math.max].map((most) => most(...corners.map(([x]) => x)));
+    const top = Math.min(...corners.map(([, y]) => y)) - 1;
+    return `<path d="${d}Z" fill="#fff" fill-opacity="${measured ? (dark ? 0.17 : 0.24) : dark ? 0.05 : 0.08}" stroke-width=".17"/>${
+      measured
+        ? `<g stroke="${yellow}" stroke-width=".18">${circles}<path d="M${x0} ${top}H${x1}M${x0} ${top - 0.5}v1M${x1} ${top - 0.5}v1"/></g>`
+        : `<g stroke-width=".08" stroke-opacity=".75">${circles}</g>`
+    }`;
+  });
+
+  // The head writes in black on it by light: bright enough to read that.
+  const edge = dark ? '#04204d' : '#3d8dea';
+  const lit = dark ? BLUES[part]! : `color-mix(in srgb, ${BLUES[part]!} 76%, #fff)`;
+  const glow = `radial-gradient(1100px 330px at ${HOURS[part]!.at * 100}% 10%,${lit},transparent)`;
+  return `<!doctype html><meta charset="utf-8"><style>
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${edge}}
+i,svg{position:absolute;inset:0}i{background:${glow};opacity:${dark ? 0.68 : 0.85}}</style><i></i>
+<svg width="${W}" height="${H}"><g transform="scale(${scale}) translate(${left} -5)" fill="none" stroke="#fff" stroke-width=".06">${grid}${blocks.join('')}</g></svg>`;
 }
 
 /**
