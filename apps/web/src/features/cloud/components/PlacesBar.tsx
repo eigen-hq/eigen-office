@@ -16,9 +16,11 @@ import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatOrNull } from '@/features/chat';
 import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
 import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
 import { pressedTab } from '@/lib/next-move';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
@@ -62,7 +64,9 @@ export function PlacesBar({
   const preferences = useSettingsPanel('preferences');
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
-  const { folded, fold, unfold } = useFoldOnScroll(useLocation().pathname);
+  const { folded: folds, fold, unfold } = useFoldOnScroll(useLocation().pathname);
+  // Wider than a phone the page keeps search and actions in its head: nothing to make room for.
+  const folded = useMediaQuery(PHONE_QUERY) && folds;
   const move = useBarFold();
   const places = [
     ...(chatUi

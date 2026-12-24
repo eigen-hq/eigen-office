@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { MAX_MAIL_TEXT, type MailUpload } from '@slider/shared';
 import {
@@ -42,6 +42,9 @@ import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
 import { SendMailButton } from './SendMailButton';
+import { BarActions } from '@/components/bar-actions';
+import { BottomNavAction } from '@/components/ui/bottom-nav';
+import { useInBar } from '@/lib/path-end';
 import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -421,26 +424,14 @@ export function MailCompose() {
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
-      {/* Its clip and delete in the head, a button group as a reply's (the user, 2026-12-20). */}
+      {/* Its clip and delete in the head (the user, 2026-12-20); a phone has them in the bar beside
+          the folded one. „Senden“ stays up here: over the keyboard that bar is gone. */}
       {from && (
-        <ButtonGroup>
-          <FileTrigger multiple onFiles={files.add}>
-            <Button
-              aria-label="Datei anhängen"
-              size="icon"
-              variant="outline"
-              title="Datei anhängen"
-            >
-              <PaperclipIcon />
-            </Button>
-          </FileTrigger>
-          {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
-          <Button
-            aria-label="Entwurf löschen"
-            title="Entwurf löschen"
-            size="icon"
-            variant="outline"
-            onPress={() => {
+        <BarActions>
+          <DraftActions
+            onFiles={files.add}
+            // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20).
+            onDelete={() => {
               const was = draftFor(key);
               dropDraft(key);
               void navigate(closeHref);
@@ -452,10 +443,8 @@ export function MailCompose() {
                 },
               });
             }}
-          >
-            <TrashIcon />
-          </Button>
-        </ButtonGroup>
+          />
+        </BarActions>
       )}
       {from && !split && <SendMailButton />}
       <Button
@@ -745,5 +734,45 @@ export function MailCompose() {
       {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
     </section>
+  );
+}
+
+/** A new mail's clip and delete: a button group as a reply's, in a phone's bar each its own. */
+function DraftActions({
+  onFiles,
+  onDelete,
+}: {
+  onFiles: ComponentProps<typeof FileTrigger>['onFiles'];
+  onDelete: () => void;
+}) {
+  const inBar = useInBar();
+  return inBar ? (
+    <>
+      <FileTrigger multiple onFiles={onFiles}>
+        <BottomNavAction icon={<PaperclipIcon />} aria-label="Datei anhängen">
+          Anhängen
+        </BottomNavAction>
+      </FileTrigger>
+      <BottomNavAction icon={<TrashIcon />} aria-label="Entwurf löschen" onPress={onDelete}>
+        Löschen
+      </BottomNavAction>
+    </>
+  ) : (
+    <ButtonGroup>
+      <FileTrigger multiple onFiles={onFiles}>
+        <Button aria-label="Datei anhängen" size="icon" variant="outline" title="Datei anhängen">
+          <PaperclipIcon />
+        </Button>
+      </FileTrigger>
+      <Button
+        aria-label="Entwurf löschen"
+        title="Entwurf löschen"
+        size="icon"
+        variant="outline"
+        onPress={onDelete}
+      >
+        <TrashIcon />
+      </Button>
+    </ButtonGroup>
   );
 }
