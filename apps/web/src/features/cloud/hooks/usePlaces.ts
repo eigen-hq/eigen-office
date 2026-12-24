@@ -1,5 +1,5 @@
 import { parsePath, useLocation, useSearchParams, type NavigateOptions } from 'react-router';
-import { ALL_MAILBOXES } from '@slider/shared';
+import { ALL_MAILBOXES, waitsFor } from '@slider/shared';
 import { useMailInboxCount, useMailThreads, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
@@ -12,7 +12,6 @@ import {
 } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { conversationOf, useChatPath, withoutAgents } from '../components/ChatActions';
-import { isMine } from '../components/todos/order';
 import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
 import { useCloud } from './useCloud';
 import { useLastArea, useLastChat } from './useCommunity';
@@ -54,9 +53,9 @@ export function usePlaces() {
   const all = withoutAgents(withMailChats(chatsOf(chatUi?.home), threads));
   const chats = all.filter(isMailChat);
   const drafts = useWorkspaceDrafts();
-  // What is one's to do: one's own and an area's given to one – open.
+  // „Aufgaben“: how many wait in one's „Eingang“, as its group there (the user, 2026-12-24).
   const todos = useTodos(ui.workspace.id).data ?? [];
-  const myTodos = todos.filter((todo) => isMine(todo, ui.userId)).length;
+  const todosWaiting = todos.filter((todo) => waitsFor(todo, ui.userId)).length;
   // One's own too („Mein Bereich“): opened from „Bereiche“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -141,7 +140,7 @@ export function usePlaces() {
     way,
     chats,
     drafts,
-    myTodos,
+    todosWaiting,
     inboxCount: inbox?.count,
     inboxUnread: inbox?.unread,
     team,

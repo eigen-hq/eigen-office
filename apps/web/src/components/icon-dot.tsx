@@ -13,10 +13,13 @@ import { cn } from '@/lib/utils';
  */
 export function IconDot({
   count,
+  shown = true,
   open = false,
   className,
 }: {
   count?: number;
+  /** Whether anything is there: come or gone while it is in the page, it grows in and shrinks away. */
+  shown?: boolean;
   open?: boolean;
   className?: string;
 }) {
@@ -24,6 +27,7 @@ export function IconDot({
   return (
     <DotGrow
       aria-hidden
+      shown={shown}
       open={open}
       data-slot="icon-dot"
       className={cn(

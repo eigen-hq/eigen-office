@@ -222,7 +222,7 @@ function NavRow({
 
 function NavRowBody({
   icon: Icon,
-  count = 0,
+  count,
   unread = 0,
   isCurrent,
   onNodes,
@@ -256,10 +256,15 @@ function NavRowBody({
     >
       <Icon className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
-      <TreeCount count={count} className={cn(folded && foldedHide)} />
+      <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
       {/* Where the open row has a number at its end; under the pointer, and where one is, that number. */}
-      {folded && count > 0 && (
-        <IconDot count={count} open={isCurrent} className="left-5.5 bar-over:hidden" />
+      {folded && count !== undefined && (
+        <IconDot
+          count={count}
+          shown={count > 0}
+          open={isCurrent}
+          className="left-5.5 bar-over:hidden"
+        />
       )}
     </TreeLink>
   );
@@ -413,7 +418,7 @@ export function CloudSidebar({
   const ui = useCloud();
   const chatUi = useChatOrNull();
   const { pathname } = useLocation();
-  const { placeShown, placeKept, way, chats, drafts, myTodos, inboxCount, inboxUnread, team } =
+  const { placeShown, placeKept, way, chats, drafts, todosWaiting, inboxCount, inboxUnread, team } =
     usePlaces();
   // On a phone the bar at the lower edge keeps it (`PlacesBar`): it is always there.
   useKeepLastPage(head ? placeKept : null);
@@ -527,14 +532,14 @@ export function CloudSidebar({
                 {
                   id: 'todos',
                   route: routes.cloudTodos(workspace.id),
-                  count: myTodos,
+                  count: todosWaiting,
                   label: 'Aufgaben',
                   icon: ListChecksIcon,
                   row: (
                     <NavRow
                       {...way(routes.cloudTodos(workspace.id))}
                       icon={ListChecksIcon}
-                      count={myTodos}
+                      count={todosWaiting}
                     >
                       Aufgaben
                     </NavRow>

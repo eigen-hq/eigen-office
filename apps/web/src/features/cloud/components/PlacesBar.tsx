@@ -117,8 +117,9 @@ export function PlacesBar({
               icon={icon}
               aria-label={count ? `${label}, ${count} ungelesen` : undefined}
               mark={
-                count ? (
+                count !== undefined ? (
                   <IconDot
+                    shown={count > 0}
                     className={cn(
                       '-top-0.5 left-9',
                       to === placeShown ? 'ring-primary' : 'ring-popover',

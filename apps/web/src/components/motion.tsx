@@ -306,15 +306,17 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
  * Punkt aufgehen: the dot on an icon's corner grows to the number in it and back (`IconDot`, the user,
  * 2026-12-24) – under the pointer or with the keyboard on its row (a `group/menu-button`), or `open`
  * for good. The dot is in `--dot`, the number in its row's colours, hovered or picked (the user,
- * 2026-12-24). Without a number it stays a dot.
+ * 2026-12-24). Without a number it stays a dot. It comes from nothing and goes back to it (`shown`);
+ * there at the first show, it just stands.
  */
 export function DotGrow({
+  shown,
   open,
   className,
   style,
   children,
   ...props
-}: ComponentProps<'span'> & { open: boolean }) {
+}: ComponentProps<'span'> & { shown: boolean; open: boolean }) {
   const { ms, still } = useMotionTiming();
   const timing = {
     transitionDuration: `${still ? 0 : ms}ms`,
@@ -325,7 +327,8 @@ export function DotGrow({
     <span
       {...props}
       className={cn(
-        'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,color,background-color]',
+        'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,color,background-color,scale]',
+        !shown && 'scale-0',
         open
           ? '-top-1 h-4 min-w-4 grid-cols-[1fr] bg-primary text-primary-foreground'
           : 'top-0.5 h-2 min-w-2 grid-cols-[0fr] bg-(--dot) text-sidebar-accent-foreground',
