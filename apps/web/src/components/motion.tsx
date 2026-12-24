@@ -18,8 +18,11 @@ import {
   AnimatePresence,
   animate,
   motion,
+  useMotionValue,
   usePresence,
   useReducedMotion,
+  useTransform,
+  type PanInfo,
   type Variants,
 } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
@@ -28,6 +31,7 @@ import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
+import { endPress, LONG_PRESS_SLOP } from '@/hooks/use-row-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
@@ -65,6 +69,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   (`useSlideFromBar`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in, a phone's sheet the finger
  *   down (`usePanelSwipe`).
+ * - Zeile wischen: a list's row follows a finger sideways and uncovers what can be done with it
+ *   (`useRowSwipe`; how that looks is `components/ui/swipe-row.tsx`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
@@ -1441,6 +1447,188 @@ export function useStripGlide() {
       going = false;
       run.stop();
     };
+  };
+}
+
+/** Begun this near the screen's left edge (px) a swipe is the phone's own, back to the page before. */
+const SYSTEM_EDGE = 20;
+/** From this speed (px/s) letting a row go decides by its way, not by how far it is. */
+const ROW_KICK = 300;
+
+/** What a row's swipe uncovers: `lead` at its left (swiped right), `trail` at its right. */
+export type SwipeSide = 'lead' | 'trail';
+const SIGN = { lead: 1, trail: -1 } as const;
+
+/**
+ * Zeile wischen: a row in `box` follows a finger sideways, as Apple's Mail (the user, 2026-12-24).
+ * Let go a little way out it stays open, its actions there to press (`room`: how wide they are, 0:
+ * nothing on that side, it does not move); past half the row the first of them is meant (`others`
+ * goes to 0, the first takes all the room) and letting go does it (`onFar`). Touching anything else
+ * closes it. By touch only: Motion's pan gesture, its direction told apart from a scroll by
+ * `touch-action: pan-y` and the first px. Not Motion's `drag`: that measures every row for its layout.
+ */
+export function useRowSwipe(
+  box: RefObject<HTMLElement | null>,
+  {
+    enabled,
+    room,
+    onFar,
+  }: {
+    enabled: boolean;
+    room: (side: SwipeSide) => number;
+    onFar: (side: SwipeSide) => void;
+  },
+) {
+  const { ms, still, transition } = useMotionTiming();
+  const x = useMotionValue(0);
+  const width = useTransform(x, (at) => Math.abs(at));
+  const others = useMotionValue(1);
+  const [side, setSide] = useState<SwipeSide | null>(null);
+  const [open, setOpen] = useState(false);
+  const finger = useRef<{
+    target: EventTarget | null;
+    side: SwipeSide | null;
+    from: number;
+    far: boolean;
+    dead: boolean;
+  } | null>(null);
+  const spring = useRef<{ stop: () => void } | null>(null);
+  const timer = useRef(0);
+
+  /** To its place, on from the speed it has – no faster than it can still come to rest there. */
+  const settle = (to: number, speed = 0) => {
+    window.clearTimeout(timer.current);
+    spring.current?.stop();
+    const arrive = () => {
+      x.set(to);
+      if (to === 0) setSide(null);
+    };
+    const way = to - x.get();
+    if (still || !ms || !way) return arrive();
+    // Apple's spring without a bounce, as a swiped panel's (`usePanelSwipe`).
+    const pace = (2 * Math.PI) / ((ms * 1.5) / 1000);
+    const kick = Math.max(0, Math.min(pace * Math.abs(way), speed * Math.sign(way)));
+    spring.current = animate(x, to, {
+      type: 'spring',
+      stiffness: pace ** 2,
+      damping: 2 * pace,
+      mass: 1,
+      velocity: Math.sign(way) * kick,
+      restDelta: 0.5,
+      restSpeed: 10,
+      onComplete: arrive,
+    });
+  };
+  const close = (speed = 0) => {
+    setOpen(false);
+    settle(0, speed);
+  };
+  /** Out of the list with what was done; still there after a while (it did not go), back again. */
+  const goOut = (to: SwipeSide, speed = 0) => {
+    setOpen(false);
+    settle(SIGN[to] * (box.current?.offsetWidth ?? 0), speed);
+    timer.current = window.setTimeout(() => settle(0), 1000 + ms);
+  };
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      spring.current?.stop();
+    },
+    [],
+  );
+
+  // Open: a touch anywhere but on its actions closes it, and in its list does nothing else.
+  const touched = useEffectEvent((event: PointerEvent) => {
+    const { target, pointerId } = event;
+    const row = box.current;
+    if (!row || !(target instanceof Element)) return;
+    const own = row.contains(target);
+    if (own && target.closest('[data-swipe-actions]')) return;
+    if (!row.closest('[role=grid]')?.contains(target)) return close();
+    // Another row: at once. Its own words: swiped on it goes from where it is, let go it closes.
+    if (own) finger.current = null;
+    else close();
+    const lift = new AbortController();
+    const lifted = (end: PointerEvent) => {
+      if (end.pointerId !== pointerId) return;
+      lift.abort();
+      // Before React Aria hears of it, which would open the mail under the finger.
+      if (end.type === 'pointerup') endPress(target);
+      if (own && !finger.current?.side) close();
+    };
+    const options = { capture: true, signal: lift.signal };
+    window.addEventListener('pointerup', lifted, options);
+    window.addEventListener('pointercancel', lifted, options);
+  });
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('pointerdown', touched, true);
+    return () => window.removeEventListener('pointerdown', touched, true);
+  }, [open]);
+
+  const setFar = (at: { far: boolean }, far: boolean) => {
+    if (at.far === far) return;
+    at.far = far;
+    animate(others, far ? 0 : 1, transition);
+  };
+  const onPanSessionStart = (event: PointerEvent, info: PanInfo) => {
+    finger.current = {
+      target: event.target,
+      side: null,
+      from: 0,
+      far: false,
+      dead: event.pointerType === 'mouse' || info.point.x < SYSTEM_EDGE,
+    };
+  };
+  const onPan = (_: PointerEvent, { offset }: PanInfo) => {
+    const at = finger.current;
+    if (!at || at.dead) return;
+    if (!at.side) {
+      if (Math.hypot(offset.x, offset.y) < LONG_PRESS_SLOP) return;
+      const to = side && Math.abs(x.get()) >= 1 ? side : offset.x > 0 ? 'lead' : 'trail';
+      if (!enabled || Math.abs(offset.x) < Math.abs(offset.y) || !room(to)) {
+        at.dead = true;
+        return;
+      }
+      if (at.target) endPress(at.target);
+      window.clearTimeout(timer.current);
+      spring.current?.stop();
+      others.set(1);
+      at.side = to;
+      at.from = x.get() - offset.x;
+      setSide(to);
+    }
+    const full = box.current?.offsetWidth ?? 0;
+    const way = Math.max(0, Math.min(full, SIGN[at.side] * (at.from + offset.x)));
+    x.set(SIGN[at.side] * way);
+    // Never where its actions just stand open.
+    setFar(at, way > Math.max(full / 2, room(at.side) * 1.2));
+  };
+  const onPanEnd = (event: PointerEvent, { velocity }: PanInfo) => {
+    const at = finger.current;
+    finger.current = null;
+    if (!at?.side) return;
+    if (at.far && event.type !== 'pointercancel') return onFar(at.side);
+    setFar(at, false);
+    const speed = SIGN[at.side] * velocity.x;
+    const opens = Math.abs(speed) > ROW_KICK ? speed > 0 : Math.abs(x.get()) > room(at.side) / 2;
+    if (!opens) return close(velocity.x);
+    setOpen(true);
+    settle(SIGN[at.side] * room(at.side), velocity.x);
+  };
+  return {
+    side,
+    x,
+    width,
+    others,
+    close,
+    goOut,
+    pan: {
+      onPanSessionStart,
+      onPan,
+      onPanEnd,
+      style: { touchAction: 'pan-y' } as CSSProperties,
+    },
   };
 }
 

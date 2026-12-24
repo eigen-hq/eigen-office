@@ -142,6 +142,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
+import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row';
 import { MailPersonChip } from './MailPeople';
 import {
   Fold,
@@ -230,6 +231,19 @@ function withThreadMails(
   };
 }
 
+/** A row's swipe has room for one word an action; else its menu's. */
+const SWIPE_WORDS: Record<string, string> = {
+  'In den Posteingang': 'Posteingang',
+  'Als Spam markieren': 'Spam',
+};
+
+/** What a mail's row uncovers, swiped (`SwipeRow`) – an action with a `submenu` opens that there. */
+interface MailSwipe {
+  lead: readonly (Omit<SwipeAction, 'onSelect'> & { action: MenuAction })[];
+  trail: MailSwipe['lead'];
+  lines: 'one' | 'two';
+}
+
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
@@ -259,6 +273,7 @@ function MailItem({
   textValue,
   menuLabel,
   actions,
+  swipe,
   several,
   onSelectionMenu,
   onFetch,
@@ -282,6 +297,8 @@ function MailItem({
   textValue: string;
   menuLabel: string;
   actions: readonly MenuAction[];
+  /** Under a finger: what a swipe sideways uncovers. */
+  swipe: MailSwipe | undefined;
   /** Picked with others: a right click is for all of them. */
   several: boolean;
   onSelectionMenu: ((at: { x: number; y: number }) => void) | undefined;
@@ -299,6 +316,20 @@ function MailItem({
   children: ReactNode;
 }) {
   const menu = useRowMenu();
+  // „Später“ swiped: its times, under it.
+  const [times, setTimes] = useState<{
+    label: string;
+    actions: readonly MenuAction[];
+    at: { x: number; y: number };
+  } | null>(null);
+  const swiped = (side: MailSwipe['lead']): SwipeAction[] =>
+    side.map(({ action, ...look }) => ({
+      ...look,
+      onSelect: (at) =>
+        action.submenu
+          ? setTimes({ label: action.label, actions: action.submenu, at })
+          : action.onSelect(),
+    }));
   // Aufklappen as everywhere (`useRowFoldProps`, the user, 2026-12-21): from no height to its own
   // and back, the rows below making room or closing up – its room below too (`MailRowsLayout`), so
   // nothing else moves at once. Only a row coming in starts from none; still: it just stands.
@@ -331,10 +362,23 @@ function MailItem({
       onPress={onPress}
       className={cn(className, ROW_MENU_CLASS)}
     >
-      {children}
+      {swipe ? (
+        <SwipeRow
+          lead={swiped(swipe.lead)}
+          trail={swiped(swipe.trail)}
+          lines={swipe.lines}
+          enabled={!menu.at}
+          className="gap-3"
+        >
+          {children}
+        </SwipeRow>
+      ) : (
+        children
+      )}
       {menu.at && (
         <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
       )}
+      {times && <ActionContextMenu {...times} onClose={() => setTimes(null)} />}
     </Item>
   );
   // Out of the list's AnimatePresence (`initial={false}` for the folder's first show): that stays
@@ -605,6 +649,8 @@ export function MailInbox({
   const [listBox, setListBox] = useState<HTMLElement | null>(null);
   const narrow = useNarrowList(listBox, headSlot ?? undefined);
   const tall = phone || narrow;
+  // A finger's: a mail swiped sideways is done, put off, spam or deleted (the user, 2026-12-24).
+  const touch = useMediaQuery('(pointer: coarse)');
   const layoutOptions = useMemo(() => rowsLayout(tall), [tall]);
   const { account, folder } = view;
   // One mailbox's, or every one's („Alle“) – what the list, its search and its end ask for.
@@ -1197,6 +1243,48 @@ export function MailInbox({
                     ) : undefined;
                   // Its menu, held or by a right click – no „…“ in the row (the user, 2026-12-23): pin
                   // it first.
+                  // Out of the inbox (inbox zero): the conversation by its entry.
+                  // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
+                  const moves = (isMirror(key) ? NO_MOVES : archiving).actions(
+                    {
+                      threadId: thread.id,
+                      messageId: thread.messageId,
+                      outgoing: thread.outgoing,
+                    },
+                    folder,
+                  );
+                  // „Später“: until a time back in the Posteingang; open, the next mail opens.
+                  const later = (isMirror(key) ? NO_MOVES : snoozing).actions(
+                    {
+                      threadId: thread.id,
+                      messageId: thread.messageId,
+                      outgoing: thread.outgoing,
+                      until: thread.snoozedUntil,
+                    },
+                    folder,
+                    {
+                      // The whole conversation goes: open, any of its rows – the next opens.
+                      onDone:
+                        thread.id === view.threadId && folder === INBOX
+                          ? () => goOn()()
+                          : undefined,
+                      onPickTime: () => pickTimeFor(thread),
+                      reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
+                    },
+                  );
+                  // That mail alone; the whole conversation by its own entry.
+                  const spamOrNot = spamActions(thread, (isSpam, toast) =>
+                    spam.mutate(
+                      { ...targetOf(thread), spam: isSpam },
+                      { onSuccess: () => ui.notify(toast), onError: fail },
+                    ),
+                  );
+                  const removal: MenuAction = {
+                    label: 'Löschen',
+                    icon: <TrashIcon />,
+                    tone: 'danger',
+                    onSelect: () => setDeleting({ rows: [thread], whole: false }),
+                  };
                   const actions: MenuAction[] = [
                     // That mail alone (a row per mail); the whole conversation by its own entry.
                     thread.messageId
@@ -1222,45 +1310,10 @@ export function MailInbox({
                           icon: <EnvelopeIcon />,
                           onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                         },
-                    // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
-                    // tick in the row, so not again here (the user, 2026-12-20).
-                    // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
-                    ...(isMirror(key) ? NO_MOVES : archiving)
-                      .actions(
-                        {
-                          threadId: thread.id,
-                          messageId: thread.messageId,
-                          outgoing: thread.outgoing,
-                        },
-                        folder,
-                      )
-                      .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
-                    // „Später“: until a time back in the Posteingang; open, the next mail opens.
-                    ...(isMirror(key) ? NO_MOVES : snoozing).actions(
-                      {
-                        threadId: thread.id,
-                        messageId: thread.messageId,
-                        outgoing: thread.outgoing,
-                        until: thread.snoozedUntil,
-                      },
-                      folder,
-                      {
-                        // The whole conversation goes: open, any of its rows – the next opens.
-                        onDone:
-                          thread.id === view.threadId && folder === INBOX
-                            ? () => goOn()()
-                            : undefined,
-                        onPickTime: () => pickTimeFor(thread),
-                        reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
-                      },
-                    ),
-                    // That mail alone; the whole conversation by its own entry below.
-                    ...spamActions(thread, (isSpam, toast) =>
-                      spam.mutate(
-                        { ...targetOf(thread), spam: isSpam },
-                        { onSuccess: () => ui.notify(toast), onError: fail },
-                      ),
-                    ),
+                    // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
+                    ...moves.filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
+                    ...later,
+                    ...spamOrNot,
                     ...(thread.messageId && !thread.spam
                       ? [
                           {
@@ -1281,12 +1334,7 @@ export function MailInbox({
                     ...(group ? [] : labelAction(rowLabelTarget(thread))),
                     // A rule for its sender – a group's only from the open mail, where its sender shows.
                     ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
-                    {
-                      label: 'Löschen',
-                      icon: <TrashIcon />,
-                      tone: 'danger',
-                      onSelect: () => setDeleting({ rows: [thread], whole: false }),
-                    },
+                    removal,
                     // The whole conversation it is of, every mail in it (the user, 2026-12-20).
                     ...(thread.messageId
                       ? [
@@ -1369,29 +1417,72 @@ export function MailInbox({
                   );
                   // Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
                   // next mail opens in its place.
+                  const tickOff = () => {
+                    // The whole conversation goes: open, any of its rows – the next opens.
+                    const then = thread.id === view.threadId ? goOn() : undefined;
+                    archiving.run(
+                      {
+                        threadId: thread.id,
+                        messageId: thread.messageId,
+                        outgoing: thread.outgoing,
+                      },
+                      folder,
+                    );
+                    then?.();
+                  };
                   const tick = folder === INBOX && !isMirror(key) && (
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`„${name}“ erledigt`}
                       title="Erledigt (E)"
-                      onPress={() => {
-                        // The whole conversation goes: open, any of its rows – the next opens.
-                        const then = thread.id === view.threadId ? goOn() : undefined;
-                        archiving.run(
-                          {
-                            threadId: thread.id,
-                            messageId: thread.messageId,
-                            outgoing: thread.outgoing,
-                          },
-                          folder,
-                        );
-                        then?.();
-                      }}
+                      onPress={tickOff}
                     >
                       <ChecksIcon />
                     </Button>
                   );
+                  // Swiped to the right it goes on – done, put off, back in the Posteingang –, to the
+                  // left away; the first of each by a long swipe.
+                  const swipeOf = (
+                    action: MenuAction,
+                    tone: SwipeAction['tone'],
+                  ): MailSwipe['lead'][number] => ({
+                    label: SWIPE_WORDS[action.label] ?? action.label,
+                    icon: action.icon,
+                    tone,
+                    // Found by a search it stays among what was found; „Löschen“ asks first.
+                    leaves: !query && !action.submenu && action !== removal,
+                    action,
+                  });
+                  const swipe: MailSwipe | undefined = touch
+                    ? {
+                        lines: tall ? 'two' : 'one',
+                        lead: isSpam
+                          ? spamOrNot
+                              .filter((action) => action.label === 'Kein Spam')
+                              .map((action) => swipeOf(action, 'green'))
+                          : [
+                              ...moves.map((action) =>
+                                swipeOf(
+                                  action.label === 'Erledigt'
+                                    ? { ...action, onSelect: tickOff }
+                                    : action,
+                                  'green',
+                                ),
+                              ),
+                              // One's own is not put off, only reminded of: by its menu.
+                              ...(thread.outgoing ? [] : later).map((action) =>
+                                swipeOf(action, action.submenu ? 'blue' : 'green'),
+                              ),
+                            ],
+                        trail: [
+                          swipeOf(removal, 'red'),
+                          ...(thread.outgoing || thread.spam ? [] : spamOrNot)
+                            .filter((action) => action.label === 'Als Spam markieren')
+                            .map((action) => swipeOf(action, 'yellow')),
+                        ],
+                      }
+                    : undefined;
                   return (
                     <MailItem
                       key={key}
@@ -1402,6 +1493,7 @@ export function MailInbox({
                       textValue={name}
                       menuLabel={`Aktionen für „${name}“`}
                       actions={actions}
+                      swipe={swipe}
                       several={picked && (selection?.selected.size ?? 0) > 1}
                       onSelectionMenu={selection?.onSelectionMenu}
                       justClosed={!view.threadId && closed?.id === key}

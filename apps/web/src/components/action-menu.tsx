@@ -1,4 +1,5 @@
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Button as ButtonPrimitive, PopoverContext } from 'react-aria-components';
 import { Button } from '@/components/ui/button';
 import {
@@ -254,7 +255,11 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
   const point = useRef<HTMLSpanElement>(null);
   return (
     <>
-      <span ref={point} aria-hidden className="fixed" style={{ left: at.x, top: at.y }} />
+      {/* In the page, not the row: in a virtualizer's row (Post) `fixed` counts from that row. */}
+      {createPortal(
+        <span ref={point} aria-hidden className="fixed" style={{ left: at.x, top: at.y }} />,
+        document.body,
+      )}
       {/* The open state and anchor, as React Aria's MenuTrigger hands them to the popover. */}
       <PopoverContext
         value={{

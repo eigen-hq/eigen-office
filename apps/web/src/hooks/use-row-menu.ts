@@ -16,7 +16,7 @@ export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
 /** Press length (ms) that opens the menu on touch – iOS Safari fires no `contextmenu`. */
 const LONG_PRESS_MS = 500;
 /** Finger travel (px) that turns a long press into a scroll. */
-const LONG_PRESS_SLOP = 10;
+export const LONG_PRESS_SLOP = 10;
 
 /**
  * From what the row opened over the page (a card, a menu): React passes its events on to the row
@@ -40,6 +40,16 @@ function dropClick() {
     window.addEventListener(type, drop, options);
   for (const type of ['pointerdown', 'keydown'])
     window.addEventListener(type, () => till.abort(), options);
+}
+
+/**
+ * The press going on ends without a click – what is under the finger is swiped, not pressed: React
+ * Aria's by a `pointercancel` (its `useLongPress`'s way), a held row's menu with it. By no finger's
+ * number: Motion, following the real one, leaves it alone.
+ */
+export function endPress(target: EventTarget) {
+  target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: -1 }));
+  dropClick();
 }
 
 /**

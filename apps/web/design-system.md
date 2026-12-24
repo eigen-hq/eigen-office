@@ -59,6 +59,9 @@ and „Bewegung reduzieren“ are settled there:
   side panel takes („Bereiche“ over an area that fills the page): `useSlideFromBar`.
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in, a phone's sheet the
   finger down: `usePanelSwipe`, in every `SidePanel` (its `onClose`).
+- **Zeile wischen** – a list's row following a finger sideways, what can be done with it uncovered beside
+  it (Post, the user, 2026-12-24): `SwipeRow` (`components/ui/swipe-row.tsx`) around what is in the row, on
+  `useRowSwipe`. A little way: it stands open, its actions to press; past half: the first of that side.
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.

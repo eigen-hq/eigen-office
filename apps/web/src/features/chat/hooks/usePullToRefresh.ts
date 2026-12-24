@@ -26,17 +26,24 @@ export function usePullToRefresh(
     const box = ref.current;
     if (!box || !enabled) return;
     let startY: number | null = null;
+    let startX = 0;
     let pulled = 0;
     const set = (next: number) => {
       pulled = next;
       setPull(next);
     };
     const onTouchStart = (event: TouchEvent) => {
+      startX = event.touches[0]!.clientX;
       startY = box.scrollTop <= 0 && event.touches.length === 1 ? event.touches[0]!.clientY : null;
     };
     const onTouchMove = (event: TouchEvent) => {
       if (startY === null) return;
       const way = event.touches[0]!.clientY - startY;
+      // More sideways than down: a row's swipe (`useRowSwipe`), not a pull.
+      if (!pulled && Math.abs(event.touches[0]!.clientX - startX) > Math.abs(way)) {
+        startY = null;
+        return;
+      }
       if (way <= 0 || box.scrollTop > 0) {
         if (pulled) set(0);
         if (way < 0) startY = null;

@@ -1,0 +1,126 @@
+import { useRef, type ReactNode } from 'react';
+import { Button as ButtonPrimitive } from 'react-aria-components';
+import { motion } from 'motion/react';
+import { useRowSwipe, type SwipeSide } from '@/components/motion';
+import { itemControlProps } from '@/components/ui/grid-list';
+import { cn } from '@/lib/utils';
+
+/*
+ * shadcn has no row that is swiped: what is in a list's row (`GridListItem`), moved aside by a finger,
+ * and in the room it leaves what can be done with it – React Aria's buttons, icon and word, as Apple's
+ * Mail. The first of a side stands at the row's edge: swiped past half the row, it alone is there and
+ * letting go does it. The movement is `useRowSwipe` (`components/motion.tsx`). A screen reader and the
+ * keys do the same by the row's menu.
+ */
+
+export interface SwipeAction {
+  /** One short word. */
+  label: string;
+  icon: ReactNode;
+  tone: keyof typeof toneClass;
+  /** The row leaves the list by it: it goes on out, instead of back to its place. */
+  leaves?: boolean;
+  /** `at`: under its button, where a menu it opens hangs. */
+  onSelect: (at: { x: number; y: number }) => void;
+}
+
+const toneClass = {
+  green: 'bg-accent-green text-white',
+  blue: 'bg-accent-blue text-white',
+  yellow: 'bg-accent-yellow text-black',
+  red: 'bg-accent-red text-white',
+};
+
+/** How wide each action stands open, in rem: its word under its icon, or beside it. */
+const ACTION_REM = { two: 5, one: 7 };
+
+export function SwipeRow({
+  lead,
+  trail,
+  lines,
+  enabled,
+  className,
+  children,
+}: {
+  /** Swiped to the right, from the row's left edge on. */
+  lead: readonly SwipeAction[];
+  /** Swiped to the left, from the row's right edge on. */
+  trail: readonly SwipeAction[];
+  /** How high the row is: in a row of one line an action's word stands beside its icon. */
+  lines: keyof typeof ACTION_REM;
+  /** Not while its menu is open. */
+  enabled: boolean;
+  /** How the row's content stands in it. */
+  className?: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const of = { lead, trail };
+  const select = (side: SwipeSide, action: SwipeAction, from: Element | null) => {
+    const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
+    if (action.leaves) swipe.goOut(side);
+    else swipe.close();
+    action.onSelect({ x: left, y: bottom });
+  };
+  const swipe = useRowSwipe(box, {
+    enabled,
+    room: (side) =>
+      of[side].length *
+      ACTION_REM[lines] *
+      (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16),
+    onFar: (side) => {
+      const first = of[side][0];
+      if (first) select(side, first, box.current);
+    },
+  });
+  const { side } = swipe;
+  return (
+    <motion.div
+      ref={box}
+      data-slot="swipe-row"
+      {...swipe.pan}
+      className={cn('relative flex min-w-0 flex-1 self-stretch', side && 'overflow-clip')}
+    >
+      <motion.div
+        style={{ x: swipe.x }}
+        className={cn('flex min-w-0 flex-1 items-center', className)}
+      >
+        {children}
+      </motion.div>
+      {side && (
+        <motion.div
+          data-swipe-actions
+          {...itemControlProps}
+          style={{ width: swipe.width }}
+          className={cn(
+            'absolute inset-y-0 flex overflow-clip',
+            side === 'lead' ? 'left-0' : 'right-0 flex-row-reverse',
+          )}
+        >
+          {of[side].map((action, index) => (
+            <motion.div
+              key={action.label}
+              style={{ flexGrow: index === 0 ? 1 : swipe.others }}
+              className={cn(
+                'flex min-w-0 basis-0 overflow-clip',
+                side === 'lead' ? 'pr-1' : 'pl-1',
+              )}
+            >
+              <ButtonPrimitive
+                onPress={(event) => select(side, action, event.target)}
+                className={cn(
+                  'flex min-w-0 flex-1 items-center justify-center overflow-clip rounded-md text-xs font-medium whitespace-nowrap ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-5 [&_svg]:shrink-0',
+                  lines === 'two' ? 'flex-col gap-1' : 'gap-1.5',
+                  toneClass[action.tone],
+                )}
+              >
+                {action.icon}
+                {action.label}
+              </ButtonPrimitive>
+            </motion.div>
+          ))}
+        </motion.div>
+      )}
+    </motion.div>
+  );
+}
