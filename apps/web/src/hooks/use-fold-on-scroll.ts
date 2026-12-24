@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
-import { twoSlower, useMotionMs } from '@/lib/preferences/motion-ms';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 
 /** How far a finger's way goes in one direction before it counts (px): no trembling on the spot. */
 const WAY_MIN = 24;
+
+/** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24). */
+const WAIT_TIMES = 3;
 
 /** Down a list by less than this there is nothing to win by folding. */
 const ROOM_MIN = 80;
 
 /**
  * Whether what floats over the page is folded (the user, 2026-12-24): a moment after a page is
- * chosen (`fold`, or another page: `at`), and it stays so. The moment is two steps of
- * „Animationsdauer“ longer than set, counted anew with each page: one can go through the places
+ * chosen (`fold`, or another page: `at`), and it stays so. The moment is three times
+ * the „Animationsdauer“ set, counted anew with each page: one can go through the places
  * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
  * that lifts, so the wait stands still till then. Opened by hand (`unfold`) – or before any page was
  * chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down any
@@ -26,7 +29,7 @@ export function useFoldOnScroll(at: string) {
   const [byScroll, setByScroll] = useState(true);
   // A page chosen, the bar about to fold: a new object each time, so the wait starts anew.
   const [waiting, setWaiting] = useState<object | null>(null);
-  const wait = twoSlower(useMotionMs());
+  const wait = WAIT_TIMES * useMotionMs();
   const [was, setWas] = useState(at);
   const foldSoon = () => {
     setWaiting({});
