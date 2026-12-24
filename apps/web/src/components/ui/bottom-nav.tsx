@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
@@ -25,13 +25,34 @@ type BottomNavProps = ComponentProps<'nav'> & {
   fieldRef?: Ref<HTMLDivElement>;
   /** The keyboard is there: the field alone, over it (`--keyboard`). */
   fieldOnly?: boolean;
+  /** Down to a circle with the open place's icon, the field beside it; a press on it opens it again. */
+  folded?: boolean;
+  onUnfold?: () => void;
+  unfoldLabel?: string;
+  /** What the circle shows where no place is open. */
+  foldedIcon?: ReactNode;
+  /** How long folding takes: `--bottom-nav-ms`. */
+  moveStyle?: CSSProperties;
 };
 
-function BottomNav({ className, children, fieldRef, fieldOnly = false, ...props }: BottomNavProps) {
+function BottomNav({
+  className,
+  children,
+  fieldRef,
+  fieldOnly = false,
+  folded = false,
+  onUnfold,
+  unfoldLabel,
+  foldedIcon,
+  moveStyle,
+  ...props
+}: BottomNavProps) {
   return (
     <div
       data-slot="bottom-nav"
       data-look={isApplePlatform() ? 'glass' : 'material'}
+      data-folded={folded || undefined}
+      style={moveStyle}
       // Under the side panels (`z-40`), which come up over it as sheets. The page fades out behind
       // it into the window's edge.
       // As high with a field as without: the page's change moves it as one picture (index.css).
@@ -41,13 +62,26 @@ function BottomNav({ className, children, fieldRef, fieldOnly = false, ...props 
         {!fieldOnly && (
           <nav
             className={cn(
-              'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full rounded-full p-1',
+              'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
+              'transition-[width,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:size-12',
               groundClass,
               className,
             )}
             {...props}
           >
-            <SharedElementTransition>{children}</SharedElementTransition>
+            {/* Folded, no finger and no screen reader finds what is not seen. */}
+            <div inert={folded} className="flex min-w-0 flex-1">
+              <SharedElementTransition>{children}</SharedElementTransition>
+            </div>
+            {folded && (
+              <ButtonPrimitive
+                aria-label={unfoldLabel}
+                onPress={onUnfold}
+                className="absolute inset-0 flex items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
+              >
+                {foldedIcon}
+              </ButtonPrimitive>
+            )}
           </nav>
         )}
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
@@ -56,7 +90,10 @@ function BottomNav({ className, children, fieldRef, fieldOnly = false, ...props 
           ref={fieldRef}
           data-slot="bottom-nav-field"
           className={cn(
-            'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden in-data-keyboard:bottom-0',
+            'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden',
+            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:bottom-0 group-data-folded/bottom-nav:left-14 group-data-folded/bottom-nav:h-12',
+            // With the keyboard at once: the page is measured as it comes.
+            'in-data-keyboard:bottom-0 in-data-keyboard:left-0 in-data-keyboard:transition-none',
             groundClass,
           )}
         />
@@ -103,23 +140,29 @@ function BottomNavItem({
         <span
           aria-hidden
           data-here={isCurrent || undefined}
-          className="absolute inset-0 -z-10 scale-x-50 rounded-full bg-foreground/15 opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-[look=glass]/bottom-nav:hidden data-here:scale-x-100 data-here:opacity-100"
+          className="absolute inset-0 -z-10 scale-x-50 rounded-full bg-foreground/15 opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-[look=glass]/bottom-nav:hidden data-here:scale-x-100 not-in-data-folded:data-here:opacity-100"
         />
         {icon}
         {count > 0 && (
           <Badge className="absolute -top-1.5 left-8">{count > 99 ? '99+' : count}</Badge>
         )}
       </span>
-      <span className="max-w-full truncate">{children}</span>
+      <span className="h-4 max-w-full truncate transition-[height,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:h-0 group-data-folded/bottom-nav:opacity-0">
+        {children}
+      </span>
     </>
   );
   return (
     // The mark stands beside the link, not in it: made anew with it, it stayed where it slid from.
-    <div className="relative isolate flex min-w-0 flex-1">
+    <div
+      data-here={isCurrent || undefined}
+      // Folded, the others give their room to the open one, gone before they lie on each other.
+      className="relative isolate flex min-w-0 flex-1 transition-[flex-grow,opacity] duration-(--bottom-nav-ms) not-data-here:group-data-folded/bottom-nav:grow-0 not-data-here:group-data-folded/bottom-nav:opacity-0"
+    >
       <SharedElement
         name="here"
         isVisible={isCurrent}
-        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground/10 transition-[translate,width,height] duration-200 ease-out group-data-[look=material]/bottom-nav:hidden"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground/10 transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0 group-data-[look=material]/bottom-nav:hidden"
       />
       {props.href !== undefined ? (
         <LinkPrimitive

@@ -56,6 +56,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`); a button of
  *   the bar that has another place folded goes there with it (`GlideInBar`).
+ * - Leiste falten: a phone's bar folds to a circle as one scrolls down, the search over it coming
+ *   down beside it, and back (`useBarFold`; what goes where is `components/ui/bottom-nav.tsx`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
@@ -780,6 +782,12 @@ export function useGlide() {
   const { ms, still } = useMotionTiming();
   const glide = still ? 0 : oneFaster(ms);
   return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
+}
+
+/** Leiste falten: a phone's bar (`BottomNav`) and what floats over it, in the movements' time. */
+export function useBarFold() {
+  const { ms, still } = useMotionTiming();
+  return { style: { '--bottom-nav-ms': `${still ? 0 : ms}ms` } as CSSProperties };
 }
 
 /**

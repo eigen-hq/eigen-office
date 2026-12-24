@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+
+/** How far a finger's way goes in one direction before it counts (px): no trembling on the spot. */
+const WAY_MIN = 24;
+
+/** Down a list by less than this there is nothing to win by folding. */
+const ROOM_MIN = 80;
+
+/**
+ * Whether what floats over the page is folded (the user, 2026-12-24): at once as a page is chosen
+ * (`fold`, or another page: `at`), and it stays so. Opened by hand (`unfold`) – or before any page
+ * was chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down
+ * any list of the page, open again on the way back up and at the top. Every page scrolls in boxes of
+ * its own, so it listens at the document; what lies over the page (panels, menus) is not in
+ * `[data-cloud-page]`.
+ *
+ * Only since a finger or a wheel was on the page: a list put where it was, or a chat going to its
+ * newest message, scrolls by itself.
+ */
+export function useFoldOnScroll(at: string) {
+  const [folded, setFolded] = useState(false);
+  const [byScroll, setByScroll] = useState(true);
+  const [was, setWas] = useState(at);
+  if (was !== at) {
+    setWas(at);
+    setFolded(true);
+    setByScroll(false);
+  }
+  useEffect(() => {
+    if (!byScroll) return;
+    const tops = new WeakMap<Element, number>();
+    let byHand = false;
+    let way = 0;
+    const hand = (event: Event) => {
+      byHand = true;
+      // Where the boxes under it stand before they move.
+      for (let box = event.target; box instanceof Element; box = box.parentElement)
+        if (!tops.has(box)) tops.set(box, box.scrollTop);
+    };
+    const onScroll = (event: Event) => {
+      const box = event.target;
+      if (!(box instanceof HTMLElement) || !box.closest('[data-cloud-page]')) return;
+      const room = box.scrollHeight - box.clientHeight;
+      // Past its ends (an iPhone's bounce) it is at them.
+      const top = Math.min(Math.max(box.scrollTop, 0), room);
+      const before = tops.get(box);
+      tops.set(box, top);
+      if (before === undefined || top === before || !byHand) return;
+      // Over the keyboard there is no bar, and its coming and going scrolls the lists.
+      if ('keyboard' in document.documentElement.dataset) return;
+      const step = top - before;
+      way = Math.sign(step) === Math.sign(way) ? way + step : step;
+      if (top === 0 || way < -WAY_MIN) setFolded(false);
+      else if (way > WAY_MIN && room > ROOM_MIN) setFolded(true);
+    };
+    const listen = { capture: true, passive: true };
+    document.addEventListener('touchstart', hand, listen);
+    document.addEventListener('wheel', hand, listen);
+    document.addEventListener('scroll', onScroll, listen);
+    return () => {
+      document.removeEventListener('touchstart', hand, listen);
+      document.removeEventListener('wheel', hand, listen);
+      document.removeEventListener('scroll', onScroll, listen);
+    };
+  }, [byScroll]);
+  return {
+    folded,
+    fold: () => {
+      setFolded(true);
+      setByScroll(false);
+    },
+    unfold: () => {
+      setFolded(false);
+      setByScroll(true);
+    },
+  };
+}

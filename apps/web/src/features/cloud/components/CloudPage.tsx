@@ -925,11 +925,11 @@ export function CloudPage({
             <div
               ref={contentRef}
               // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
-              // would stand under its edge; its columns scroll in themselves. Over a phone's keyboard
-              // there is less, and the field stays in sight.
+              // would stand under its edge; its columns scroll in themselves. A phone has less, a small
+              // one or over its keyboard, and the field stays in sight over the bar.
               className={cn(
                 'relative flex flex-col gap-5',
-                fill ? 'h-full min-h-80 in-data-keyboard:min-h-0' : 'min-h-full',
+                fill ? 'h-full min-h-80 bar-over:min-h-0' : 'min-h-full',
               )}
             >
               <PagePicks value={{ register: setListPicks, selection: items }}>

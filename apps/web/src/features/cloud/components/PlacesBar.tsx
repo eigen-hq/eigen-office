@@ -1,17 +1,21 @@
 import type { Ref } from 'react';
+import { useLocation } from 'react-router';
 import {
   ChatsCircleIcon,
   ListChecksIcon,
+  ListIcon,
   MailboxIcon,
   PersonSimpleTaiChiIcon,
   UserIcon,
   UsersFourIcon,
 } from '@phosphor-icons/react';
 import { MenuPanel } from '@/components/menu-panel';
+import { useBarFold } from '@/components/motion';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatOrNull } from '@/features/chat';
 import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
+import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
 import { pressedTab } from '@/lib/next-move';
@@ -35,7 +39,8 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * brings a sheet with all the other places and „Profil“, which also stands at a place's top left
  * (`PageBack`): the account's sheet, from it the settings and the workspace's. The count is only what
  * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
- * `useBarField`; the user, 2026-12-24).
+ * `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
+ * bar a circle with the open place's icon, which brings it back, the search beside it.
  */
 export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
   const { workspace } = useCloud();
@@ -49,6 +54,8 @@ export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
   const preferences = useSettingsPanel('preferences');
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
+  const { folded, fold, unfold } = useFoldOnScroll(useLocation().pathname);
+  const move = useBarFold();
   const places = [
     ...(chatUi
       ? [
@@ -71,6 +78,12 @@ export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
         aria-label="Orte"
         fieldRef={fieldRef}
         fieldOnly={typing}
+        folded={folded && !typing}
+        onUnfold={unfold}
+        unfoldLabel="Orte zeigen"
+        // On a page that is none of its places the circle has no icon of its own.
+        foldedIcon={places.some(({ to }) => to === placeShown) ? null : <ListIcon />}
+        moveStyle={move.style}
         className={ROW_MENU_CLASS}
         {...others.captureProps}
       >
@@ -81,7 +94,11 @@ export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
               key={to}
               href={href}
               routerOptions={routerOptions}
-              onPress={pressedTab}
+              onPress={() => {
+                pressedTab();
+                // The open one too, at its start already.
+                fold();
+              }}
               icon={icon}
               count={count}
               isCurrent={to === placeShown}

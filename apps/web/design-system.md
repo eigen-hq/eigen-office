@@ -48,6 +48,8 @@ and „Bewegung reduzieren“ are settled there:
   column, the rows standing, a mark and its name (a person's picture) apart – `ListSwitch` (`at`: which
   list, `loading`: the last one stands until it is known), `WipeRow` in each row, `useFrameWipe` in
   each column.
+- **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `useBarFold`,
+  what goes where is `BottomNav`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
   the folded bar going there with it (the foot's icons): `GlideInBar`.

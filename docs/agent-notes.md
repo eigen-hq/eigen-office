@@ -1348,7 +1348,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`useScreenKeyboard`). The page's search floats over it (`searchRow`): `PlacesBar` holds an empty box beside the `nav`
   (`BottomNav fieldRef`), `CloudLayout` hands it down (`useBarField`), `ViewSearch` fills it by portal; filled, its row
   counts in `--app-foot` (`--bottom-nav-field`). Over the keyboard the box stays, the same element – made anew it would
-  lose the focus and close the keyboard – and `--app-foot` is `--keyboard` and that row; typing in another field hides it. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
+  lose the focus and close the keyboard – and `--app-foot` is `--keyboard` and that row; typing in another field hides it.
+  A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24): the bar a circle with the open
+  place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
+  up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
+- „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (`page-dots.tsx`, by `touch`
+  alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
   scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
