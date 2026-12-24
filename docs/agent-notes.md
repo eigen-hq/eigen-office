@@ -2195,8 +2195,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
-  width and grow to five lines; the mic and „Senden“ are buttons of their own beside the field, and the tools („+“ with
-  file, @, formatting; emoji, camera, the AI) float over it, outside it, in the field's own frame (the user,
+  width and grow to five lines; the mic and „Senden“ are buttons of their own beside the field – all a row high
+  (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, and the tools („+“ with
+  file, @, formatting; emoji, camera, the AI) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
   they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. `leading` (whom it goes to) stays in the field.

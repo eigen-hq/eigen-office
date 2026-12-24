@@ -119,6 +119,7 @@ export function VoiceMemoBar({
         <>
           <FieldError className="min-w-0 flex-1">{state.message}</FieldError>
           <Button
+            size="sm"
             variant="ghost"
             onPress={() => {
               reset();
@@ -133,7 +134,8 @@ export function VoiceMemoBar({
           src={recording.url}
           durationMs={recording.durationMs}
           peaks={recording.peaks}
-          className="min-w-0 flex-1"
+          // In the field's frame already: no box of its own.
+          className="min-w-0 flex-1 bg-transparent p-0"
         />
       ) : recordingNow ? (
         <>

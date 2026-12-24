@@ -57,6 +57,16 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const send = await page.getByRole('button', { name: 'Senden', exact: true }).boundingBox();
   expect([mic!.y, mic!.height]).toEqual([send!.y, send!.height]);
   expect(send!.x - (mic!.x + mic!.width)).toBeLessThan(12);
+  // All of it one row: the field, its buttons and the side bar's last one.
+  const row = await page.locator('form [data-slot=input-group]').last().boundingBox();
+  const fold = await page.getByRole('button', { name: 'Seitenleiste einklappen' }).boundingBox();
+  expect([row!.y, row!.height]).toEqual([send!.y, send!.height]);
+  expect(row!.y + row!.height / 2).toBe(fold!.y + fold!.height / 2);
+  // Its bar takes the words' place and is no higher: the chat stays (here without a microphone).
+  await page.getByRole('button', { name: 'Sprachnachricht aufnehmen' }).click();
+  await expect(page.getByRole('button', { name: 'Erneut' })).toBeVisible();
+  expect(await answer.boundingBox()).toEqual(withTools[0]);
+  await page.getByRole('button', { name: 'Sprachmemo löschen' }).click();
 
   // A right click on a message: the emoji in a row, then what one does with it.
   await answer.getByText('Ich bringe die').click({ button: 'right' });

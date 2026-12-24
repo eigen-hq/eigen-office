@@ -51,6 +51,7 @@ import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
 import { useFade } from '@/components/motion';
+import { ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import {
   InputGroup,
@@ -58,7 +59,6 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from '@/components/ui/input-group';
-import { TEXTAREA_CONTROL } from '../lib/field';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
@@ -85,11 +85,6 @@ import {
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
-
-/** As high as the field with one line in it (`TEXTAREA_CONTROL`, its frame). */
-const FIELD_HEIGHT = 'h-[calc(1lh+1rem+2px)] text-base md:text-sm';
-/** A button beside the field: a square of that height. */
-const BESIDE_FIELD = `aspect-square w-auto ${FIELD_HEIGHT}`;
 
 /**
  * The end of a recording's file name by its type – the server (Bun) takes a file's type from it,
@@ -906,7 +901,8 @@ export function Composer({
       inert={!toolsShown}
       style={toolsFade.style}
       className={cn(
-        'flex starting:opacity-0',
+        // The bar's line lies outside it: a pixel of room, or the list cuts it off.
+        'flex px-px starting:opacity-0',
         toolsFade.className,
         !anyTools && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
@@ -917,35 +913,23 @@ export function Composer({
         !toolsShown && 'opacity-0',
       )}
     >
-      {/* The field's own frame and ground, its line dark with it: one look for both (the user,
-          2026-12-24). */}
-      <div className="rounded-lg bg-background">
-        <InputGroup className={cn('w-fit', FIELD_HEIGHT, atField.focused && 'border-ring')}>
-          <Toolbar
-            bare
-            aria-label="Werkzeuge"
-            className="px-1"
-            // A press between the tools leaves the caret in the words.
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {plus}
-            {besidePlus}
-          </Toolbar>
-        </InputGroup>
-      </div>
+      {/* A floating surface as a menu's, no second field to write in – a row high and as round as
+          the field's row under it (the user, 2026-12-24). */}
+      <Toolbar
+        aria-label="Werkzeuge"
+        className="h-(--row-height) rounded-lg bg-popover px-0.5 py-0 shadow-md"
+        // A press between the tools leaves the caret in the words.
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        {plus}
+        {besidePlus}
+      </Toolbar>
     </div>
   );
   const sending = !headTools && (
     <>
       {working && onStop && (
-        <Button
-          aria-label="Stoppen"
-          size="icon"
-          className={BESIDE_FIELD}
-          onPress={onStop}
-          variant="outline"
-          title="Stoppen"
-        >
+        <Button aria-label="Stoppen" size="icon" onPress={onStop} variant="outline" title="Stoppen">
           <SquareIcon />
         </Button>
       )}
@@ -955,7 +939,6 @@ export function Composer({
           aria-label="Sprachnachricht aufnehmen"
           title="Sprachnachricht aufnehmen"
           size="icon"
-          className={BESIDE_FIELD}
           onPointerDown={(event) => event.preventDefault()}
           onPress={() => setVoice(true)}
           variant="outline"
@@ -985,7 +968,6 @@ export function Composer({
               (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
             }
             size="icon"
-            className={BESIDE_FIELD}
           >
             <ArrowUpIcon />
           </Button>
@@ -1074,7 +1056,8 @@ export function Composer({
         {...drop.props}
         {...atField.props}
         className={cn(
-          'relative flex flex-col gap-2',
+          // The tools' row over the field's, 4px apart as rows are.
+          'relative flex flex-col gap-1',
           variant === 'page' ? 'min-h-0 flex-1' : 'shrink-0',
         )}
       >
@@ -1156,8 +1139,9 @@ export function Composer({
               <div className="flex w-full min-w-0 flex-1">
                 <div className="flex min-w-0 flex-1 flex-col">
                   {voice && (
-                    // In the words' place, in their room.
-                    <div className={cn(TEXTAREA_CONTROL, 'min-h-0')}>
+                    // In the words' place, a row high as they are: the chat stays where it is as one
+                    // records (the user, 2026-12-24).
+                    <div className="grid min-h-[calc(var(--row-height)-2px)] items-center px-2.5">
                       <VoiceMemoBar
                         onChange={setMemo}
                         onRecordingChange={setMemoRunning}
@@ -1273,7 +1257,7 @@ export function Composer({
                               fill={variant === 'page'}
                               // A page's field starts three rows high (3 × 36px, the page's row grid) –
                               // room to write before it grows (the user, 2026-12-21).
-                              className={variant === 'page' ? 'min-h-27' : 'min-h-0'}
+                              className={variant === 'page' ? 'min-h-27' : ONE_ROW}
                               onKeyDownCapture={(event) => {
                                 suggest.onKeyDownCapture(event);
                                 if (event.isPropagationStopped()) return;
@@ -1289,7 +1273,7 @@ export function Composer({
                           ) : (
                             <InputGroupTextarea
                               rows={1}
-                              className="min-h-0"
+                              className={ONE_ROW}
                               ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                               aria-label="Nachricht"
                               role="combobox"

@@ -6,3 +6,9 @@
  */
 export const TEXTAREA_CONTROL =
   'min-h-16 w-full flex-1 bg-transparent px-2.5 py-2 text-base outline-none md:text-sm';
+
+/**
+ * Over it: with one line in it as high as a row (its frame's two pixels off), as every other field
+ * and what stands beside it at the page's foot (the user, 2026-12-24) – it grows line by line.
+ */
+export const ONE_ROW = 'min-h-0 py-[calc((var(--row-height)-2px-1lh)/2)]';
