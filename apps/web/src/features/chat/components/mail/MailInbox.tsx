@@ -1182,10 +1182,11 @@ export function MailInbox({
                     ? 'text-primary-foreground'
                     : unread
                       ? 'text-foreground'
-                      : 'text-muted-foreground';
+                      : 'text-foreground/70';
                   // Who it is with, as the conversation knows them: a colleague's id, signed or not.
                   const on = thread.people.find((each) => each.address === thread.person.address);
-                  // Unread: all its words in `fg` – read, a step back each. The name medium,
+                  // Unread: all its words in `fg` – read, all of it one step back, words and pictures alike, still
+                  // easy to read (70 %, the user, 2026-12-24; the muted grey was too faint). The name medium,
                   // the subject plain, as a chat's in „Team“ (the user, 2026-12-23).
                   const marks =
                     thread.pinnedAt || spamMarkOf(thread) ? (
@@ -1308,7 +1309,7 @@ export function MailInbox({
                         // Over two rows it stands in the first line, beside the name.
                         rowMarkClass,
                         tall ? 'h-6' : rowHeightClass,
-                        !unread && !isOpen && 'opacity-50',
+                        !unread && !isOpen && 'opacity-70',
                       )}
                     >
                       {group ? (
@@ -1351,10 +1352,7 @@ export function MailInbox({
                     <>
                       <span
                         data-part="date"
-                        className={cn(
-                          'mr-auto text-xs whitespace-nowrap tabular-nums',
-                          isOpen ? tone : unread ? 'text-foreground' : 'text-muted-foreground',
-                        )}
+                        className={cn('mr-auto text-xs whitespace-nowrap tabular-nums', tone)}
                       >
                         {/* In „Später“: when it comes back. */}
                         {thread.snoozedUntil
@@ -1456,7 +1454,7 @@ export function MailInbox({
                               className={cn(
                                 // Beside an open mail its icon alone: the subject needs the room.
                                 'flex shrink-0 items-center empty:hidden @max-2xs:@container/label @max-2xs:w-8',
-                                !unread && !isOpen && 'opacity-50',
+                                !unread && !isOpen && 'opacity-70',
                               )}
                             >
                               <MailLabel thread={thread} />
@@ -1500,7 +1498,7 @@ export function MailInbox({
                             className={cn(
                               '@container/label flex min-w-0 items-center',
                               COLUMNS.label,
-                              !unread && !isOpen && 'opacity-50',
+                              !unread && !isOpen && 'opacity-70',
                             )}
                           >
                             <MailLabel thread={thread} />
@@ -1531,7 +1529,7 @@ export function MailInbox({
                             className={cn(
                               'flex items-center',
                               narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
-                              !unread && !isOpen && 'opacity-50',
+                              !unread && !isOpen && 'opacity-70',
                               isOpen
                                 ? FILE_RINGS.open
                                 : picked || closed?.id === key
