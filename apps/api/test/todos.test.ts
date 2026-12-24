@@ -1402,6 +1402,13 @@ describe('To-dos', () => {
     expect(
       await byApp({ inbox: 'decline', reason, status: 'canceled' }, anna.user.id),
     ).toMatchObject({ triage: true, status: 'todo', assignee: { id: back.createdBy!.id } });
+    // Dropped by its writer and put back, it is open again.
+    expect(await byApp({ inbox: 'decline' })).toMatchObject({ triage: false, status: 'canceled' });
+    expect(await byApp({ inbox: 'put_back' })).toMatchObject({
+      triage: true,
+      status: 'todo',
+      completedAt: null,
+    });
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

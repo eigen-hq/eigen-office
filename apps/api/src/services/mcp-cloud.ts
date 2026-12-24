@@ -1544,6 +1544,8 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           ...(input.inbox === 'put_back'
             ? {
                 triage: true,
+                // Done or dropped, it is open again there.
+                ...(!input.status && !isOpenTodo(todo.status) && { status: 'todo' as const }),
                 ...(await threadChange(deps, userId, workspaceId, todo, { parent: input.parent })),
               }
             : await threadChange(deps, userId, workspaceId, todo, {
