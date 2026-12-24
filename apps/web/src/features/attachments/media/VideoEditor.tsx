@@ -10,6 +10,7 @@ import {
 import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
+import { PICTURE_BOX } from './lib/recording';
 import { cn } from '@/lib/utils';
 import {
   canCutVideo,
@@ -327,7 +328,10 @@ export function VideoEditor({
           controls
           playsInline
           preload="metadata"
-          className="block max-h-72 w-full bg-background object-contain"
+          className={cn(
+            'block bg-background object-contain pointer-coarse:max-sm:object-cover',
+            PICTURE_BOX,
+          )}
         />
       </div>
 
@@ -398,7 +402,7 @@ export function VideoEditor({
             isDisabled={progress !== null}
             className="pointer-events-none absolute inset-0"
           >
-            <SliderTrack className="absolute inset-0">
+            <SliderTrack className="h-full">
               <SliderThumb
                 inputRef={playhead}
                 className="top-1/2 h-full w-0.5 bg-foreground outline-none"
@@ -416,7 +420,7 @@ export function VideoEditor({
             isDisabled={progress !== null}
             className="pointer-events-none absolute inset-0"
           >
-            <SliderTrack className="absolute inset-0">
+            <SliderTrack className="h-full">
               {(['start', 'end'] as const).map((edge, index) => (
                 <SliderThumb
                   key={edge}
@@ -477,17 +481,23 @@ export function VideoEditor({
               <Badge variant="secondary">Beta</Badge>
             </Button>
           ) : null}
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
-            {untouched
-              ? formatDuration(durationMs)
-              : `${formatDuration(keptLength * 1000)} von ${formatDuration(durationMs)}`}
+          {/* Uncut, the player tells its length. On a phone a line of its own over the buttons. */}
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums',
+              !untouched && 'max-sm:order-first max-sm:basis-full',
+            )}
+          >
+            {!untouched && `${formatDuration(keptLength * 1000)} von ${formatDuration(durationMs)}`}
           </span>
-          {actions}
-          {(!onlyWhenCut || !untouched) && (
-            <Button onPress={() => void done()} isDisabled={asking}>
-              {doneLabel}
-            </Button>
-          )}
+          <span className="ml-auto flex items-center gap-2">
+            {actions}
+            {(!onlyWhenCut || !untouched) && (
+              <Button onPress={() => void done()} isDisabled={asking}>
+                {doneLabel}
+              </Button>
+            )}
+          </span>
         </div>
       )}
       {error ? (

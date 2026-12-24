@@ -51,6 +51,15 @@ export const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
 /** Where a video comment's picture comes from: the camera, the shared screen, or both. */
 export type VideoSource = 'camera' | 'screen' | 'both';
 
+/**
+ * The picture's box, the same while filming and after, so the panel does not jump. A phone held
+ * upright films upright: there it takes the whole width, cut a little above and below, instead of
+ * standing as a strip in a wide frame (the user, 2026-12-24) – as high as leaves room for the panel's
+ * other rows, the field and the bar under it (22rem).
+ */
+export const PICTURE_BOX =
+  'aspect-video w-full pointer-coarse:max-sm:aspect-3/4 pointer-coarse:max-sm:max-h-[calc(100dvh-22rem)]';
+
 /** Screens carry text: 1080p at 24 fps reads crisp, and 2.5 Mbit/s ≈ 19 MB per minute. */
 export const SCREEN_MAX_SIZE = { width: 1920, height: 1080 } as const;
 export const SCREEN_FRAME_RATE = 24;

@@ -105,8 +105,7 @@ take it out again.
 `ValueChoice` (`components/value-choice.tsx`: `tabs`, variant `button` of ours: the picked one
 filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
 default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
-the page's link bar (`WebLinkBar`) and the recorder's picture source, whose
-disabled choices say why on hover (`ValueChoice` takes none). The page's tools (`InkPalette`) are `ValueChoice` too, in a quiet line without a
+the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) are `ValueChoice` too, in a quiet line without a
 pill (`Toolbar bare`): only the picked one shows its word (`words="picked"`), sizes only their dots (`words="none"`) –
 joined buttons did not please (the user, 2026-12-24).
 
