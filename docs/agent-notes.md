@@ -741,7 +741,7 @@ the messages part of Workspace.
   Folded to its icons a place shows a dot on the icon's corner wherever its open row has a number, as
   Slack does (`IconDot`; the user, 2026-12-24), under the pointer and where one is the number, which reaches out of the
   bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). The dot is in one's own colour
-  („Meine Farbe“), unread or merely open; the number in the row's own colours (hovered, picked). It grows
+  („Meine Farbe“), unread or merely open, the number too – hovered and picked as well. It grows
   in as something comes and shrinks away with the last (`shown`). „Aufgaben“ counts what waits in one's „Eingang“
   (`waitsFor`; the user, 2026-12-24), not all that is open. A phone's bar has the same dot. A number elsewhere is `CountBadge`: one digit a circle.
 

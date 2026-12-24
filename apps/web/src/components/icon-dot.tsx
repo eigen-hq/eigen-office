@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react';
 import { DotGrow } from '@/components/motion';
-import { accentColor } from '@/lib/accent';
+import { accentColor, onAccentClass } from '@/lib/accent';
 import { useOwnColor } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 /**
- * That something is there, on an icon's corner: a dot as Slack's, in one's own colour (the user,
- * 2026-12-24). With a `count` it grows to that number under the pointer or with the keyboard on it,
- * and is it all the time where one is (`open`) – then in its row's colours (`DotGrow`). The ring keeps
+ * That something is there, on an icon's corner: a dot as Slack's, always in one's own
+ * colour (the user, 2026-12-24), the number on it as `Unread`'s. With a `count` it grows to that number
+ * under the pointer or with the keyboard on it, and is it all the time where one is (`open`). The ring keeps
  * it off the icon, as shadcn's `AvatarBadge`, which itself only goes on an avatar. For the eye alone:
  * the link says in words what is there.
  */
@@ -32,6 +32,7 @@ export function IconDot({
       data-slot="icon-dot"
       className={cn(
         'pointer-events-none absolute font-mono text-xs font-medium ring-2 ring-background',
+        color ? onAccentClass(color) : 'text-white',
         className,
       )}
       style={{ '--dot': color ? accentColor(color) : 'var(--color-logo)' } as CSSProperties}

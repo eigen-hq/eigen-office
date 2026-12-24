@@ -305,8 +305,8 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
 /**
  * Punkt aufgehen: the dot on an icon's corner grows to the number in it and back (`IconDot`, the user,
  * 2026-12-24) – under the pointer or with the keyboard on its row (a `group/menu-button`), or `open`
- * for good. The dot is in `--dot`, the number in its row's colours, hovered or picked (the user,
- * 2026-12-24). Without a number it stays a dot. It comes from nothing and goes back to it (`shown`);
+ * for good. Dot and number are in `--dot` all the time, hovered or picked (the user, 2026-12-24).
+ * Without a number it stays a dot. It comes from nothing and goes back to it (`shown`);
  * there at the first show, it just stands.
  */
 export function DotGrow({
@@ -327,13 +327,11 @@ export function DotGrow({
     <span
       {...props}
       className={cn(
-        'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,color,background-color,scale]',
+        'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,scale] bg-(--dot)',
         !shown && 'scale-0',
-        open
-          ? '-top-1 h-4 min-w-4 grid-cols-[1fr] bg-primary text-primary-foreground'
-          : 'top-0.5 h-2 min-w-2 grid-cols-[0fr] bg-(--dot) text-sidebar-accent-foreground',
+        open ? '-top-1 h-4 min-w-4 grid-cols-[1fr]' : 'top-0.5 h-2 min-w-2 grid-cols-[0fr]',
         grows &&
-          'group-hover/menu-button:-top-1 group-hover/menu-button:bg-sidebar-accent group-focus-visible/menu-button:-top-1 group-focus-visible/menu-button:bg-sidebar-accent group-hover/menu-button:h-4 group-hover/menu-button:min-w-4 group-hover/menu-button:grid-cols-[1fr] group-focus-visible/menu-button:h-4 group-focus-visible/menu-button:min-w-4 group-focus-visible/menu-button:grid-cols-[1fr]',
+          'group-hover/menu-button:-top-1 group-focus-visible/menu-button:-top-1 group-hover/menu-button:h-4 group-hover/menu-button:min-w-4 group-hover/menu-button:grid-cols-[1fr] group-focus-visible/menu-button:h-4 group-focus-visible/menu-button:min-w-4 group-focus-visible/menu-button:grid-cols-[1fr]',
         className,
       )}
       style={{ ...timing, ...style }}
