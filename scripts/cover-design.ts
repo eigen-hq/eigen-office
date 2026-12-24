@@ -135,137 +135,75 @@ ${glass}<g class="mark"><g transform="${at(CX - size / 2, 20, size)}" fill="url(
   );
 }
 
-/** Office: its pages as floating cards – chat, mail, calendar, to-dos, files – and who works in them. */
+/**
+ * Office: a wallpaper – wide, soft sheets in blue flowing over each other –, and on it what one works
+ * with, in glass as the marks on Eigen's.
+ */
 function office(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const c = ACCENTS[mode];
   const ground = patches([
-    [200, 40, 900, 320, dark ? '#1d3fa8' : '#5aa9ee', dark ? 0.75 : 0.9],
-    [900, -10, 900, 260, dark ? '#2f6fe0' : '#2f8fe6', dark ? 0.7 : 0.9],
-    [1500, 60, 900, 320, dark ? '#3b34b8' : '#7f9cf5', dark ? 0.75 : 0.9],
-    [900, 210, 700, 160, dark ? '#3fa7d8' : '#bfe6ff', dark ? 0.35 : 0.9],
+    [200, 0, 900, 200, dark ? '#1d3fa8' : '#6cc3f5', 0.9],
+    [900, -10, 900, 200, dark ? '#2456c4' : '#5aa5f5', 0.9],
+    [1500, 0, 900, 200, dark ? '#4a37c8' : '#98a4fb', 0.9],
   ]);
-  const bar = (w: number, tone = 1, h = 5) =>
-    `<b style="width:${w}px;height:${h}px;opacity:${tone}"></b>`;
-  const face = (from: string, to: string, size = 18) =>
-    `<u style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${from},${to})"></u>`;
-  const row = (...inner: string[]) => `<div class="row">${inner.join('')}</div>`;
-  const glyph = (name: string, color: string, size = 14, weight = 'fill') =>
-    `<svg width="${size}" height="${size}" viewBox="0 0 256 256" fill="${color}"><path d="${icon(name, weight)}"/></svg>`;
-  const card = (x: number, y: number, w: number, h: number, inner: string, more = '') =>
-    `<div class="card" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${more}">${inner}</div>`;
-  const cursor = (x: number, y: number, color: string) =>
-    `<svg class="cursor" style="left:${x}px;top:${y}px" width="20" height="20" viewBox="0 0 20 20"><path d="M3.2 2.4 17 8.1c.8.3.7 1.4-.1 1.6l-5.6 1.6-2.2 5.5c-.3.8-1.4.7-1.6-.1L2.1 3.5c-.2-.8.4-1.4 1.1-1.1Z" fill="${color}" stroke="#fff" stroke-width="1.4"/></svg>`;
-  const { green, blue, yellow, red } = c;
+  // Each sheet its own run of colour from left to right, from the furthest to the nearest.
+  const sheets: [number, number, number, string[]][] = dark
+    ? [
+        [34, 26, 0.4, ['#16409f', '#1f56c8', '#2b49b8', '#4a3fc4']],
+        [82, 30, 1.9, ['#1a55c0', '#173a96', '#3a6fe6', '#3c33a8']],
+        [128, 26, 3.3, ['#122c72', '#2f6be0', '#1d3f9e', '#5a4fd8']],
+        [174, 20, 4.9, ['#1c49ac', '#142c70', '#2857c6', '#231f70']],
+      ]
+    : [
+        [34, 26, 0.4, ['#7fd0f7', '#5aa9f6', '#86b4fb', '#a9a8fc']],
+        [82, 30, 1.9, ['#5fb6f4', '#8cc6fb', '#4f93f3', '#9db0fd']],
+        [128, 26, 3.3, ['#a6dcfb', '#63a6f6', '#94bdfc', '#8494f8']],
+        [174, 20, 4.9, ['#86c8f9', '#b4d9fd', '#7fb1fa', '#b7bffe']],
+      ];
+  const edge = (y: number, swing: number, turn: number) => {
+    let d = '';
+    for (let x = -60; x <= W + 60; x += 12)
+      d += `${d ? 'L' : 'M'}${x} ${(y + Math.sin(x / 310 + turn) * swing + Math.sin(x / 170 + turn * 2.3) * swing * 0.22).toFixed(1)}`;
+    return d;
+  };
+  const waves = sheets
+    .map(([y, swing, turn], i) => {
+      const d = edge(y, swing, turn);
+      const body = `${d}V320H-60Z`;
+      return `<path d="${body}" fill="${dark ? '#000a2c' : '#0d3f9c'}" opacity="${dark ? 0.55 : 0.3}" filter="url(#fall)" transform="translate(0 -5)"/><path d="${body}" fill="url(#run${i})"/><path d="${body}" fill="url(#lit)"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity="${dark ? 0.28 : 0.6}" stroke-width="1"/>`;
+    })
+    .join('');
 
-  // The calendar in the middle: a week, its events in the accents.
-  const events: [number, number, number, string][] = [
-    [0, 8, 34, blue],
-    [0, 50, 22, yellow],
-    [1, 22, 44, green],
-    [2, 4, 24, red],
-    [2, 36, 40, blue],
-    [3, 16, 30, yellow],
-    [4, 8, 52, blue],
-    [4, 68, 20, green],
-    [1, 74, 24, red],
-    [3, 56, 36, green],
+  const size = 124;
+  const things: [number, string][] = [
+    [-4, 'CheckCircle'],
+    [4, 'Robot'],
+    [-3, 'FolderSimple'],
+    [3, 'UsersThree'],
+    [-2, 'EnvelopeSimple'],
+    [2, 'Notebook'],
+    [-1, 'ChatCircle'],
+    [1, 'CalendarBlank'],
+    [0, 'SquaresFour'],
   ];
-  const week = `<div class="top">${row(bar(46, 0.85, 6))}${row(bar(20, 0.18, 9), bar(20, 0.18, 9))}</div><div class="week">${[
-    0, 1, 2, 3, 4,
-  ]
-    .map(
-      (d) =>
-        `<div>${events
-          .filter(([at]) => at === d)
-          .map(
-            ([, y, h, color]) =>
-              `<em style="top:${y}px;height:${h}px;--c:${color}"><b style="width:55%;height:3.5px"></b></em>`,
-          )
-          .join('')}</div>`,
-    )
-    .join('')}</div>`;
-  const todo = (done: boolean, w: number, color: string) =>
-    row(done ? glyph('CheckCircle', color, 17) : `<s></s>`, bar(w, done ? 0.22 : 0.6));
-  const mail = (f: string, t: string, w: number, strong: boolean) =>
-    row(
-      face(f, t, 22),
-      `<div class="lines">${bar(w * 0.55, strong ? 0.85 : 0.4)}${bar(w, 0.2, 4)}</div>`,
-    );
-  const file = (name: string, color: string) =>
-    `<div class="file" style="--c:${color}">${glyph(name, color, 26)}</div>`;
-
-  const cards = [
-    // Far out: out of focus.
-    card(
-      60,
-      46,
-      190,
-      120,
-      mail('#9ec5ff', blue, 120, true) +
-        mail('#ffd27a', red, 104, false) +
-        mail('#a4e6c4', green, 116, false),
-      'filter:blur(3px);opacity:.8',
-    ),
-    card(
-      1560,
-      34,
-      180,
-      120,
-      todo(true, 96, green) + todo(false, 110, green) + todo(false, 80, green),
-      'filter:blur(3px);opacity:.8',
-    ),
-    // Mail.
-    card(
-      318,
-      26,
-      226,
-      132,
-      mail('#8fc0ff', blue, 150, true) +
-        mail('#ffc56b', red, 130, true) +
-        mail('#93e0ba', green, 144, false),
-    ),
-    // The chat: two bubbles.
-    `<div class="say" style="left:572px;top:22px;width:158px">${face('#ffc56b', red, 22)}<div class="lines">${bar(92, 0.55)}${bar(64, 0.25)}</div></div>`,
-    `<div class="say mine" style="left:604px;top:78px;width:132px"><div class="lines">${bar(96, 0.95)}${bar(58, 0.6)}</div></div>`,
-    card(762, 16, 276, 150, week, 'padding:12px'),
-    // To-dos.
-    card(
-      1068,
-      30,
-      184,
-      122,
-      todo(true, 92, green) +
-        todo(true, 112, green) +
-        todo(false, 98, green) +
-        todo(false, 74, green),
-      'gap:9px',
-    ),
-    // Files.
-    `<div class="files" style="left:1280px;top:22px">${file('Folder', blue)}${file('FilePdf', red)}${file('Table', green)}${file('Image', yellow)}</div>`,
-    cursor(1016, 112, red),
-    cursor(724, 60, green),
-    cursor(1226, 74, yellow),
-  ].join('');
-  return pageOf(
-    mode,
-    part,
-    dark ? '#070a16' : '#dcebfb',
-    ground,
-    cards,
-    `.card,.say,.file{background:${dark ? 'linear-gradient(170deg,rgb(38 44 66/.86),rgb(20 24 40/.82))' : 'linear-gradient(170deg,rgb(255 255 255/.97),rgb(255 255 255/.86))'};backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgb(255 255 255/${dark ? 0.12 : 0.7}),0 1px 2px rgb(8 24 64/.1),0 16px 36px rgb(8 24 64/${dark ? 0.5 : 0.2})}
-.card{position:absolute;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
-.row{display:flex;align-items:center;gap:9px}.lines{display:flex;flex-direction:column;gap:6px}
-.top{display:flex;justify-content:space-between}
-b{display:block;border-radius:9px;background:${dark ? '#fff' : '#101828'}}
-u{display:block;border-radius:50%;flex:none}s{display:block;width:15px;height:15px;margin:1px;border-radius:50%;border:1.6px solid ${dark ? 'rgb(255 255 255/.35)' : 'rgb(16 24 40/.25)'}}
-.week{display:grid;grid-template-columns:repeat(5,1fr);flex:1;margin-top:-2px}.week>div{position:relative;border-left:1px solid ${dark ? 'rgb(255 255 255/.08)' : 'rgb(16 24 40/.07)'}}.week>div:first-child{border:0}
-em{position:absolute;inset-inline:3px;border-radius:5px;padding:5px 5px 5px 8px;overflow:hidden;background:color-mix(in srgb,var(--c) ${dark ? 42 : 20}%,${dark ? '#141a2c' : '#fff'})}em::before{content:'';position:absolute;inset:0 auto 0 0;width:2.5px;background:var(--c)}em b{background:color-mix(in srgb,var(--c) ${dark ? 55 : 100}%,#fff)}
-.say{position:absolute;display:flex;gap:10px;align-items:center;padding:12px 13px;border-radius:16px 16px 16px 4px}
-.mine{background:linear-gradient(170deg,#2b2b2e,#0c0c0d);border-radius:16px 16px 4px 16px}.mine b{background:#fff}
-.files{position:absolute;display:grid;grid-template-columns:62px 62px;gap:12px}.file{height:62px;border-radius:15px;display:grid;place-items:center}
-.cursor{position:absolute;filter:drop-shadow(0 3px 5px rgb(8 24 64/.35))}`,
-  );
+  const row = things
+    .map(([at, name]) => {
+      const k = Math.abs(at);
+      const big = (size + (k ? 0 : 16)) * (1 - k * 0.09);
+      const x = CX + Math.sign(at) * (k * 212 - k * k * 6) - big / 2;
+      return `<g style="filter:${k > 1 ? `blur(${(k - 1) * 0.8}px) ` : ''}drop-shadow(0 8px 11px rgb(5 20 80/${dark ? 0.45 : 0.26}))"><path transform="translate(${x.toFixed(1)} ${(82 - big / 2).toFixed(1)}) scale(${(big / 256).toFixed(4)})" d="${icon(name)}" fill="url(#${k ? 'glass' : 'solid'})"/></g>`;
+    })
+    .join('');
+  const svg = (inner: string) =>
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">${inner}</svg>`;
+  const defs = `<defs>
+<filter id="fall" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+${sheets.map(([, , , run], i) => `<linearGradient id="run${i}">${run.map((color, at) => `<stop offset="${(at / (run.length - 1)).toFixed(2)}" stop-color="${color}"/>`).join('')}</linearGradient>`).join('')}
+<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.14 : 0.34}"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.86 : 0.98}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.56 : 0.8}"/></linearGradient>
+<linearGradient id="solid" x1="0" y1="0" x2="0" y2="1">${dark ? '<stop stop-color="#fff"/><stop offset="1" stop-color="#c9ccd3"/>' : '<stop stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0b"/>'}</linearGradient></defs>`;
+  // The hour's light lies on the sheets, under what stands on them.
+  return pageOf(mode, part, dark ? '#070a16' : '#dcebfb', ground + svg(defs + waves), svg(row));
 }
 
 /** Platform: layers of glass, the mark on top, on a field of tiles – its apps stand out of it. */
