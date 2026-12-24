@@ -14,16 +14,6 @@ import type { Mode } from './cover-art';
 export const DESIGN_SIZE = { width: 1800, height: 225 };
 const { width: W, height: H } = DESIGN_SIZE;
 
-/** The hour's light: its colour, how much of it, and where it stands along the picture. */
-const HOURS: Record<string, { tint: string; amount: number; at: number }> = {
-  morgen: { tint: '#ff9d8a', amount: 0.34, at: 0.2 },
-  vormittag: { tint: '#a6e6f2', amount: 0.26, at: 0.34 },
-  mittag: { tint: '#ffffff', amount: 0.3, at: 0.5 },
-  nachmittag: { tint: '#ffd27a', amount: 0.32, at: 0.64 },
-  abend: { tint: '#ff7a45', amount: 0.38, at: 0.78 },
-  nacht: { tint: '#2a2f8f', amount: 0.42, at: 0.6 },
-};
-
 /**
  * Eigen's blocks, four rows of the grid: a letter is a block, its places joined; a capital one is
  * measured in yellow. Laid by hand: the great corner stands in the middle (all a phone shows), and
@@ -36,14 +26,27 @@ const BLOCKS = [
   '.Jssl..tttM.o.up..qqr.vv',
 ];
 
-/** The hour's light on the drawing's blue: always a blue, so it never turns grey. */
-const BLUES: Record<string, string> = {
-  morgen: '#7f86f2',
-  vormittag: '#27a5ea',
-  mittag: '#2f8ff5',
-  nachmittag: '#4f8fe6',
-  abend: '#7c5fe6',
-  nacht: '#2f49c4',
+/**
+ * Eigen's day: always a blue, from the morning's lavender over the clear sky to the night's indigo –
+ * the paper by light and in the dark, the light on it, where that stands along the picture, and the
+ * colour of what is measured.
+ */
+const BLUES: Record<
+  string,
+  { hell: string; dunkel: string; light: string; at: number; measured: string }
+> = {
+  morgen: { hell: '#6fa8f5', dunkel: '#1a1c60', light: '#b58cf8', at: 0.3, measured: '#ffd9b0' },
+  vormittag: { hell: '#3fa8ee', dunkel: '#033058', light: '#1fc4e6', at: 0.4, measured: '#fff08a' },
+  mittag: { hell: '#4ea2f6', dunkel: '#07326c', light: '#4fabff', at: 0.5, measured: '#ffe352' },
+  nachmittag: {
+    hell: '#3f7cf0',
+    dunkel: '#06185e',
+    light: '#2f62f6',
+    at: 0.6,
+    measured: '#ffc02e',
+  },
+  abend: { hell: '#6f7cf0', dunkel: '#22104e', light: '#b04ee8', at: 0.66, measured: '#ffc48a' },
+  nacht: { hell: '#5570da', dunkel: '#040828', light: '#3438b4', at: 0.5, measured: '#ffeeb8' },
 };
 
 type Point = [x: number, y: number];
@@ -93,7 +96,7 @@ function outline(places: Point[]): Point[] {
  */
 function eigen(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const yellow = dark ? '#ffd34d' : '#ffe066';
+  const blue = BLUES[part]!;
   const scale = 8;
   const [columns, rows] = [BLOCKS[0]!.length * 10 - 2, BLOCKS.length * 10];
   const left = (W / scale - columns) / 2;
@@ -127,15 +130,15 @@ function eigen(mode: Mode, part: string): string {
     const top = Math.min(...corners.map(([, y]) => y)) - 1;
     return `<path d="${d}Z" fill="#fff" fill-opacity="${measured ? (dark ? 0.17 : 0.24) : dark ? 0.05 : 0.08}" stroke-width=".17"/>${
       measured
-        ? `<g stroke="${yellow}" stroke-width=".18">${circles}<path d="M${x0} ${top}H${x1}M${x0} ${top - 0.5}v1M${x1} ${top - 0.5}v1"/></g>`
+        ? `<g stroke="${blue.measured}" stroke-width=".18">${circles}<path d="M${x0} ${top}H${x1}M${x0} ${top - 0.5}v1M${x1} ${top - 0.5}v1"/></g>`
         : `<g stroke-width=".08" stroke-opacity=".75">${circles}</g>`
     }`;
   });
 
   // The head writes in black on it by light: bright enough to read that.
-  const edge = dark ? '#04204d' : '#3d8dea';
-  const lit = dark ? BLUES[part]! : `color-mix(in srgb, ${BLUES[part]!} 76%, #fff)`;
-  const glow = `radial-gradient(1100px 330px at ${HOURS[part]!.at * 100}% 10%,${lit},transparent)`;
+  const edge = blue[mode];
+  const lit = dark ? blue.light : `color-mix(in srgb, ${blue.light} 76%, #fff)`;
+  const glow = `radial-gradient(1100px 330px at ${blue.at * 100}% 10%,${lit},transparent)`;
   return `<!doctype html><meta charset="utf-8"><style>
 *{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${edge}}
 i,svg{position:absolute;inset:0}i{background:${glow};opacity:${dark ? 0.68 : 0.85}}</style><i></i>
@@ -157,13 +160,15 @@ const along = (run: string[], t: number) => {
   return mix(run[Math.floor(at)]!, run[Math.floor(at) + 1]!, at % 1);
 };
 
+type Ink = 'green' | 'blue' | 'violet' | 'gold' | 'red';
+
 /**
  * Office's five ways, each in from one side and out by another; `peak` is where along it (0–1) its
  * colour is strongest. Each its own – none mirrors another –, and all five pass the middle, which is
  * all a phone shows. Green keeps low on the left, where the path stands above it.
  */
 const WAYS: {
-  color: 'green' | 'blue' | 'violet' | 'gold' | 'red';
+  color: Ink;
   peak: number;
   points: Point[];
 }[] = [
@@ -264,29 +269,64 @@ function places(points: Point[], step: number): Point[] {
 }
 
 /**
+ * Office's day: the sky behind the ways, from the left to the right, by light and in the dark, and
+ * the ways' own colours at that hour. Picked, never tinted: a veil over all of them turns them muddy.
+ */
+const SKIES: Record<
+  string,
+  { hell: [string, string]; dunkel: [string, string]; inks: Record<Ink, string> }
+> = {
+  morgen: {
+    hell: ['#dcd5ff', '#ffdccf'],
+    dunkel: ['#1c1e4c', '#5a2944'],
+    inks: { green: '#45d6a8', blue: '#6f90ff', violet: '#b274ff', gold: '#ffab62', red: '#ff5f80' },
+  },
+  vormittag: {
+    hell: ['#c6ecf7', '#e6f7ea'],
+    dunkel: ['#05405a', '#04302e'],
+    inks: { green: '#1fd0a0', blue: '#1fa2ff', violet: '#8a7aff', gold: '#ffc42e', red: '#ff5c66' },
+  },
+  mittag: {
+    hell: ['#f9f5ec', '#f9f5ec'],
+    dunkel: ['#063a2c', '#04231c'],
+    inks: { green: '#2fd095', blue: '#2f8fff', violet: '#9a5cff', gold: '#ffa30a', red: '#ff3d56' },
+  },
+  nachmittag: {
+    hell: ['#fff0c4', '#ffd98a'],
+    dunkel: ['#3a2206', '#573706'],
+    inks: { green: '#86cc3a', blue: '#2aa6dc', violet: '#bb62ea', gold: '#ffb200', red: '#ff5a2e' },
+  },
+  abend: {
+    hell: ['#f0bfe0', '#ffb084'],
+    dunkel: ['#3c0e40', '#782a12'],
+    inks: { green: '#25b8a4', blue: '#6c6cff', violet: '#c44ade', gold: '#ff8c1f', red: '#ff3a4c' },
+  },
+  nacht: {
+    hell: ['#b9c3f6', '#d3c9f5'],
+    dunkel: ['#060a30', '#10145a'],
+    inks: { green: '#12bcb4', blue: '#3a66ff', violet: '#7c4aff', gold: '#ff9f52', red: '#e23a96' },
+  },
+};
+
+/** A colour's deep tone: more of what it has most of, so it darkens without greying. */
+const deep = (color: string, light: number) =>
+  `#${[1, 3, 5]
+    .map((at) =>
+      Math.round((parseInt(color.slice(at, at + 2), 16) / 255) ** 1.8 * 255 * light)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
+/**
  * Office: several at work at once (the user, 2026-12-24, out of twenty ideas) – the trails of five
  * mouse pointers along the grid, turning at right angles as the mark does. The pointers themselves
- * are gone: every way leaves the picture again. By light on paper, in the dark on a deep green.
+ * are gone: every way leaves the picture again. The sky behind them is the hour's (`SKIES`).
  */
 function office(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const hour = HOURS[part]!;
-  const ground = dark ? '#04231c' : '#f7f2e8';
-  const inks = dark
-    ? {
-        green: ['#0a5a45', '#2fd095', '#d8ffe9'],
-        blue: ['#0a3fb0', '#2f8fff', '#c4e6ff'],
-        violet: ['#4a14a8', '#9a5cff', '#e6d6ff'],
-        gold: ['#8f4300', '#ffa30a', '#ffedb8'],
-        red: ['#8a0a3c', '#ff3d56', '#ffc9c0'],
-      }
-    : {
-        green: ['#d3f3e1', '#4fcf95', '#04724a'],
-        blue: ['#cfe0ff', '#5c98ff', '#0a3ac4'],
-        violet: ['#e6dbff', '#a884ff', '#5a22cc'],
-        gold: ['#ffebb8', '#ffbf2e', '#ee8200'],
-        red: ['#ffd8ce', '#ff7862', '#cf1a2c'],
-      };
+  const sky = SKIES[part]!;
+  const [left, right] = sky[mode];
   const size = 0.74;
   // A pointer, its tip at 0,0: the stroke of its own colour rounds it, the wider one is its edge.
   const pointer = ([x, y]: Point, fill: string) =>
@@ -300,28 +340,61 @@ function office(mode: Mode, part: string): string {
       )
       .join('')}</g>`;
   const ways = WAYS.map(({ color, peak, points }) => {
-    const run = [ground, ...inks[color]];
+    const ink = sky.inks[color];
+    const run = dark
+      ? [deep(ink, 0.6), ink, mix(ink, '#ffffff', 0.76)]
+      : [mix(ink, '#ffffff', 0.7), mix(ink, '#ffffff', 0.16), deep(ink, 0.95)];
     return places(points, 7)
       .map((at, i, all) => {
         const t = i / (all.length - 1);
-        return pointer(at, along(run, t < peak ? t / peak : (1 - t) / (1 - peak)));
+        const ground = mix(left, right, Math.min(1, Math.max(0, at[0] / W)));
+        return pointer(at, along([ground, ...run], t < peak ? t / peak : (1 - t) / (1 - peak)));
       })
       .join('');
   });
   return `<!doctype html><meta charset="utf-8"><style>
-*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${ground}}
-i,svg{position:absolute;inset:0}i{background:radial-gradient(1000px 300px at ${hour.at * 100}% 0,${hour.tint},transparent 78%);opacity:${hour.amount * (dark ? 0.5 : 0.65)}}</style><i></i>
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(90deg,${left},${right})}</style>
 <svg width="${W}" height="${H}" stroke-linejoin="round">${ways.join('')}</svg>`;
 }
 
-/** The states' colours through the day, from the oldest to the newest. */
-const HEATS: Record<string, string[]> = {
-  morgen: ['#8a1c5c', '#e0356f', '#ff6f7d', '#ffa08c', '#ffd9c4'],
-  vormittag: ['#a3123f', '#ea3350', '#ff6450', '#ff9c62', '#ffe0b0'],
-  mittag: ['#7d0f3a', '#dc2238', '#ff5a3c', '#ff9a4a', '#ffd9a0'],
-  nachmittag: ['#8c1f1c', '#e2452a', '#ff7a2e', '#ffae3d', '#ffe197'],
-  abend: ['#6a0d4a', '#c91f52', '#fb4a3f', '#ff8038', '#ffc982'],
-  nacht: ['#33124f', '#7c1f78', '#c92e6c', '#f2605a', '#ffb184'],
+/**
+ * Platform's day: the states' colours, from the oldest to the newest, and the sky behind them, from
+ * the left to the right, by light and in the dark.
+ */
+const HEATS: Record<
+  string,
+  { states: string[]; hell: [string, string]; dunkel: [string, string] }
+> = {
+  morgen: {
+    states: ['#5b2a94', '#c44ab8', '#ff74a6', '#ffa9a6', '#ffe0d2'],
+    hell: ['#dcd2ff', '#ffd8cc'],
+    dunkel: ['#231650', '#5a2440'],
+  },
+  vormittag: {
+    states: ['#b0124a', '#f5385c', '#ff7560', '#ffb076', '#fff0c4'],
+    hell: ['#d2eff7', '#dff5ea'],
+    dunkel: ['#062e48', '#043834'],
+  },
+  mittag: {
+    states: ['#8a0f2c', '#e6202e', '#ff5230', '#ff8f3a', '#ffd79a'],
+    hell: ['#fdf3e7', '#fdf3e7'],
+    dunkel: ['#2c0a10', '#2c0a10'],
+  },
+  nachmittag: {
+    states: ['#9a3a00', '#ec7000', '#ffa000', '#ffc832', '#fff0ae'],
+    hell: ['#fff0c4', '#ffd27c'],
+    dunkel: ['#3a1a04', '#5c3604'],
+  },
+  abend: {
+    states: ['#5a0d66', '#d8358a', '#fa4a58', '#ff7030', '#ffb55c'],
+    hell: ['#f2bce2', '#ffa983'],
+    dunkel: ['#3a0a44', '#7e2610'],
+  },
+  nacht: {
+    states: ['#1a1f7a', '#7d66e6', '#a765ea', '#d25cc4', '#ffa6bc'],
+    hell: ['#bac4f8', '#dcc2f2'],
+    dunkel: ['#070a34', '#2a1260'],
+  },
 };
 
 /**
@@ -331,8 +404,8 @@ const HEATS: Record<string, string[]> = {
  */
 function platform(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const heat = HEATS[part]!;
-  const ground = dark ? mix(heat[0]!, '#080207', 0.86) : mix(heat[3]!, '#ffffff', 0.72);
+  const { states: heat, ...sky } = HEATS[part]!;
+  const [ground, right] = sky[mode];
   const run = dark
     ? [mix(heat[0]!, ground, 0.7), ...heat]
     : [mix(heat[3]!, ground, 0.5), mix(heat[2]!, ground, 0.25), ...heat.slice(1)];
@@ -350,7 +423,7 @@ function platform(mode: Mode, part: string): string {
     return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${18 * unit}" height="${8 * unit}" rx="${unit}" fill="${today ? '#fffaf3' : color}" stroke="${today ? '#fff' : mix(color, '#fff0dc', dark ? 0.45 : 0.6)}" stroke-width=".9"${today && !dark ? ' filter="url(#fall)"' : ''}/>`;
   });
   return `<!doctype html><meta charset="utf-8"><style>
-*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:${ground}}svg{display:block}</style>
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(90deg,${ground},${right})}svg{display:block}</style>
 <svg width="${W}" height="${H}"><defs><filter id="fall" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="${heat[1]}" flood-opacity=".35"/></filter></defs>${bars.join('')}</svg>`;
 }
 
