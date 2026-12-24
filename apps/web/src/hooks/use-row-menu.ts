@@ -47,7 +47,7 @@ function dropClick() {
  * Aria's by a `pointercancel` (its `useLongPress`'s way), a held row's menu with it. By no finger's
  * number: Motion, following the real one, leaves it alone.
  */
-export function endPress(target: EventTarget) {
+export function cancelPress(target: EventTarget) {
   target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: -1 }));
   dropClick();
 }

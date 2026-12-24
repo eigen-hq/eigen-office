@@ -1385,7 +1385,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Post's rows swiped by a finger, as Apple's Mail (`SwipeRow`; the user, 2026-12-24): to the right „Erledigt“ and
   „Später“ (in the archive „Posteingang“, in Spam „Kein Spam“), to the left „Löschen“ and „Spam“ – the row's
   menu actions themselves, so „Löschen“ asks there too. `touch-action: pan-y` leaves scrolling to the browser, which then
-  does not end React Aria's press: `endPress` (`hooks/use-row-menu`) does, or letting go opened the mail. A
+  does not end React Aria's press: `cancelPress` (`hooks/use-row-menu`) does, or letting go opened the mail. A
   Virtualizer's row is what `fixed` in it counts from: a menu's point goes into `body` (`ActionContextMenu`).
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the

@@ -31,7 +31,7 @@ import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { endPress, LONG_PRESS_SLOP } from '@/hooks/use-row-menu';
+import { cancelPress, LONG_PRESS_SLOP } from '@/hooks/use-row-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
@@ -1553,7 +1553,7 @@ export function useRowSwipe(
       if (end.pointerId !== pointerId) return;
       lift.abort();
       // Before React Aria hears of it, which would open the mail under the finger.
-      if (end.type === 'pointerup') endPress(target);
+      if (end.type === 'pointerup') cancelPress(target);
       if (own && !finger.current?.side) close();
     };
     const options = { capture: true, signal: lift.signal };
@@ -1590,7 +1590,7 @@ export function useRowSwipe(
         at.dead = true;
         return;
       }
-      if (at.target) endPress(at.target);
+      if (at.target) cancelPress(at.target);
       window.clearTimeout(timer.current);
       spring.current?.stop();
       others.set(1);
