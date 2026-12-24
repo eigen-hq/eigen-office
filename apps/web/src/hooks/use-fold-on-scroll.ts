@@ -11,7 +11,8 @@ const ROOM_MIN = 80;
  * Whether what floats over the page is folded (the user, 2026-12-24): a moment after a page is
  * chosen (`fold`, or another page: `at`), and it stays so. The moment is two steps of
  * „Animationsdauer“ longer than set, counted anew with each page: one can go through the places
- * without the bar folding under the thumb. Opened by hand (`unfold`) – or before any page was
+ * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
+ * that lifts, so the wait stands still till then. Opened by hand (`unfold`) – or before any page was
  * chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down any
  * list of the page, open again on the way back up and at the top. Every page scrolls in boxes of its
  * own, so it listens at the document; what lies over the page (panels, menus) is not in
@@ -37,11 +38,36 @@ export function useFoldOnScroll(at: string) {
   }
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => {
-      setFolded(true);
-      setWaiting(null);
-    }, wait);
-    return () => clearTimeout(timer);
+    let timer = 0;
+    let held = false;
+    const start = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setFolded(true);
+        setWaiting(null);
+      }, wait);
+    };
+    const onDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('[data-slot="bottom-nav"]'))
+        return;
+      held = true;
+      window.clearTimeout(timer);
+    };
+    const onLift = () => {
+      if (!held) return;
+      held = false;
+      start();
+    };
+    start();
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('pointerup', onLift, true);
+    document.addEventListener('pointercancel', onLift, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('pointerup', onLift, true);
+      document.removeEventListener('pointercancel', onLift, true);
+    };
   }, [waiting, wait]);
   useEffect(() => {
     if (!byScroll) return;
