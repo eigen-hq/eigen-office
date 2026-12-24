@@ -17,7 +17,7 @@ import { getStroke, type StrokeOptions } from 'perfect-freehand';
  * The block is INK_WIDTH units wide at any width it is shown; the number after `ink` is its height
  * in the same units. `ink 0` takes no room: its ink lies over the page's text, y 0 at the top of the
  * block after it (its words) – reaching above it, below it and into the margins. A stroke: `draw`, its tool, its colour (`text` – the page's text colour – or an
- * accent), its width and its points as whole numbers, each `x y force` (force 1–100 as the pen
+ * accent), its width and its points to a tenth of a unit, each `x y force` (force 1–100 as the pen
  * pressed; 0 where nothing measured it – a mouse – and the line is thinned by its speed). Longer
  * than a line holds, it goes on in `more` lines of points. `shape`: a form drawn true (a line, a
  * box, a circle), its corners as `x y`. `text`: what the handwriting says, read on the device, for the
@@ -159,6 +159,8 @@ export function parseInk(text: string): Ink {
 }
 
 const round = (value: number) => Math.round(value);
+/** A place as written: to a tenth – whole numbers made a Pencil's dense points wobble. */
+const tenth = (value: number) => Math.round(value * 10) / 10;
 const forceOf = (point: InkPoint) =>
   point[2] === undefined ? 0 : Math.max(1, Math.min(100, Math.round(point[2] * 100)));
 
@@ -172,8 +174,8 @@ export function strokeLines(stroke: InkStroke): string[] {
   let line = head;
   for (const point of stroke.points) {
     const word = stroke.exact
-      ? ` ${round(point[0])} ${round(point[1])}`
-      : ` ${round(point[0])} ${round(point[1])} ${forceOf(point)}`;
+      ? ` ${tenth(point[0])} ${tenth(point[1])}`
+      : ` ${tenth(point[0])} ${tenth(point[1])} ${forceOf(point)}`;
     if (line.length + word.length > MAX_LINE && !stroke.exact) {
       lines.push(line);
       line = 'more';
@@ -393,19 +395,22 @@ const MARKER: StrokeOptions = {
 
 const average = (a: number, b: number) => (a + b) / 2;
 
-/** The outline's points as a closed, smooth path (perfect-freehand's own recipe). */
+/**
+ * The outline's points as a closed, smooth path: a curve from middle to middle, each point the
+ * curve's own control point. Never SVG's short `T` (perfect-freehand's recipe): it mirrors the
+ * control point before it, so what rounding takes off adds up from point to point – a Pencil's
+ * long, dense strokes grew teeth.
+ */
 function outlinePath(points: readonly number[][]): string {
   const count = points.length;
   if (count < 4) return '';
-  let a = points[0]!;
-  let b = points[1]!;
-  const c = points[2]!;
-  const n = (value: number) => value.toFixed(1);
-  let d = `M${n(a[0]!)},${n(a[1]!)} Q${n(b[0]!)},${n(b[1]!)} ${n(average(b[0]!, c[0]!))},${n(average(b[1]!, c[1]!))} T`;
-  for (let at = 2; at < count - 1; at += 1) {
-    a = points[at]!;
-    b = points[at + 1]!;
-    d += `${n(average(a[0]!, b[0]!))},${n(average(a[1]!, b[1]!))} `;
+  const n = (value: number) => value.toFixed(2);
+  const middle = (a: readonly number[], b: readonly number[]) =>
+    `${n(average(a[0]!, b[0]!))},${n(average(a[1]!, b[1]!))}`;
+  let d = `M${middle(points[count - 1]!, points[0]!)}`;
+  for (let at = 0; at < count; at += 1) {
+    const point = points[at]!;
+    d += `Q${n(point[0]!)},${n(point[1]!)} ${middle(point, points[(at + 1) % count]!)}`;
   }
   return `${d}Z`;
 }

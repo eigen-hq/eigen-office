@@ -6,6 +6,7 @@ import { loneUrl } from '@/lib/links';
 import {
   addStrokes,
   INK_HEIGHT,
+  inkShape,
   lassoHolds,
   parseInk,
   parseStroke,
@@ -15,6 +16,7 @@ import {
   strokeLines,
   strokesMark,
   wipePoints,
+  type InkStroke,
 } from './ink';
 import { moveInk } from './ink-keep';
 import { inkLines } from './ink-read';
@@ -85,7 +87,7 @@ describe('page ink and pen', () => {
     // stroke in the margin, not moved sideways, stays out there.
     const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
     expect(moveInk(margin, 0, 20, 100)).toBe('```ink 0\ndraw pen text 4 -56 30 0 300 60 0\n```');
-    expect(moveInk(margin, 2000, 0, 100)).toBe('```ink 0\ndraw pen text 4 698 10 0 1054 40 0\n```');
+    expect(moveInk(margin, 2000, 0, 100)).toBe('```ink 0\ndraw pen text 4 697.6 10 0 1053.6 40 0\n```');
     expect(moveInk(margin, -100, 0, 100)).toBe(margin);
     expect(moveInk(margin, 2000, 0, 5)).toBe(margin);
     expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);
@@ -117,6 +119,20 @@ describe('page ink and pen', () => {
     );
     expect(parseStroke('pen text 4 1 2 3')).toBeNull();
     expect(parseStroke('draw pen text 4 1 2 3 4')).toBeNull();
+    // A Pencil's dense points keep their tenths; the outline's every control point stays by the
+    // line (chained, their rounding added up: teeth all along the stroke).
+    const dense: InkStroke = {
+      tool: 'pen',
+      color: 'text',
+      width: 2,
+      points: Array.from({ length: 600 }, (_, at) => [at * 1.23, 100, 0.4] as const),
+    };
+    const written = parseStroke(strokeLines(dense)[0]!)!;
+    expect(written.points[1]).toEqual([1.2, 100, 0.4]);
+    const outline = inkShape(written).d;
+    expect(outline).not.toMatch(/T/i);
+    const heights = [...outline.matchAll(/,(-?[\d.]+)/g)].map((match) => Number(match[1]));
+    expect(Math.max(...heights.map((y) => Math.abs(y - 100)))).toBeLessThan(1.4);
     // A form drawn true is its corners; what the handwriting says is a line of its own, before
     // the fence – new strokes go above it, its mark says which strokes it was read from.
     expect(parseStroke('shape pen blue 4 0 0 100 0')).toEqual({
