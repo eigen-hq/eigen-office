@@ -13,7 +13,7 @@ import {
   type KeptSideBarPlaces,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Fold, MovingGridListItem, useGlideOpen } from '@/components/motion';
+import { Fold, GroundSlide, MovingGridListItem, useGlideOpen } from '@/components/motion';
 import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
@@ -210,11 +210,12 @@ export function SideBarPlaces({
                   slide={false}
                   className={cn(
                     sideBarRow({ isActive: current }),
-                    'gap-0 p-0',
+                    'relative gap-0 p-0',
                     // On the ink the handle takes its own colour (`theme-invert` below).
                     current && '[&_svg]:text-current',
                   )}
                 >
+                  <GroundSlide shown={current} />
                   <div className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
                     <place.icon className={cn(sideBarIcon, current && 'text-current')} />
                     <FieldLabel

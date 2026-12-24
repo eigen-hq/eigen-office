@@ -179,7 +179,7 @@ function BottomNavItem({
       <SharedElement
         name="here"
         isVisible={isCurrent}
-        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary transition-[translate,width,height,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:opacity-0"
       />
       {props.href !== undefined ? (
         <LinkPrimitive

@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import { GLIDE_CLASS } from '@/components/motion';
+import { GLIDE_CLASS, GROUND_COLOR_CLASS } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
 import { SidebarSimpleIcon } from '@phosphor-icons/react';
@@ -93,14 +93,16 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // The focus ring inside: the bar's list scrolls and would cut one drawn around it.
     'ring-inset',
     // Its width jumps with the bar's (`sideBarNav`): eased, the row was still 32px wide a moment
-    // after unfolding and its count, chevron or plus (at its end) stood over its icon.
-    'transition-none',
+    // after unfolding and its count, chevron or plus (at its end) stood over its icon. Only its
+    // colour goes with the ground.
+    GROUND_COLOR_CLASS,
     // Cut round where the gliding bar ends (`sideBarEdge`).
     sideBarEdge,
     // Picked: primary – black ground, white icon and name in the light theme (the user,
-    // 2026-12-19), under the pointer too.
+    // 2026-12-19), under the pointer too. The ground is a part in the row (`GroundSlide`), coming
+    // from the last one's: this row cuts nothing, the ground ends with the bar itself.
     isActive
-      ? 'bg-primary font-medium text-primary-foreground hover:bg-primary hover:text-primary-foreground [&_[data-slot=sidebar-menu-badge]]:text-primary-foreground [&_svg]:text-primary-foreground'
+      ? 'overflow-visible [clip-path:none] font-medium text-primary-foreground hover:bg-transparent hover:text-primary-foreground [&_[data-slot=sidebar-menu-badge]]:text-primary-foreground [&_svg]:text-primary-foreground'
       : unread
         ? 'font-semibold text-foreground'
         : 'text-muted-foreground',

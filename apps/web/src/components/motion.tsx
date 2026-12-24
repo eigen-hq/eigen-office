@@ -24,6 +24,7 @@ import {
   useTransform,
   type PanInfo,
 } from 'motion/react';
+import { SharedElement } from 'react-aria-components';
 import { GridListItem } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import type { AccentColor } from '@slider/shared';
@@ -62,6 +63,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`); a button of
  *   the bar that has another place folded goes there with it (`GlideInBar`).
+ * - Grund gleiten: the black ground of the side bar's open place goes to the one opened next, as a
+ *   tab's (`GroundSlide`, `GROUND_COLOR_CLASS`, timed by `useGroundSlide`).
  * - Leiste falten: a phone's bar folds to a circle as one scrolls down, the search over it coming
  *   down beside it, and back (`useBarFold`; what goes where is `components/ui/bottom-nav.tsx`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
@@ -875,6 +878,33 @@ export function useGlide() {
   const { ms, still } = useMotionTiming();
   const glide = still ? 0 : oneFaster(ms);
   return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
+}
+
+/** Grund gleiten: its time, set once around the rows (the side bar) for all in them. */
+export function useGroundSlide() {
+  const { ms, still } = useMotionTiming();
+  return { style: { '--ground-ms': `${still ? 0 : ms}ms` } as CSSProperties };
+}
+
+/** Grund gleiten: a row's icon, name and count turn light and dark with the ground, in its time. */
+export const GROUND_COLOR_CLASS =
+  'transition-[color] duration-(--ground-ms) [&_[data-slot=sidebar-menu-badge]]:transition-[color] [&_[data-slot=sidebar-menu-badge]]:duration-(--ground-ms) [&_svg]:transition-[color] [&_svg]:duration-(--ground-ms)';
+
+/**
+ * Grund gleiten: the ground of the row one is on (`shown`), in each row of the side bar – React Aria's
+ * shared element, as the tabs' and the phone's bar's: it comes from the row it was in last (the user,
+ * 2026-12-24). The rows stand in one `SharedElementTransition` and one `isolate`: the row it is
+ * in has no stacking of its own and cuts nothing, so it passes under the other rows on its way.
+ * It ends where the gliding bar does (`100cqw`), its own corners there.
+ */
+export function GroundSlide({ shown }: { shown: boolean }) {
+  return (
+    <SharedElement
+      name="ground"
+      isVisible={shown}
+      className="pointer-events-none absolute inset-y-0 right-[max(0px,calc(100%-100cqw))] left-0 -z-10 rounded-md bg-primary transition-[translate] duration-(--ground-ms)"
+    />
+  );
 }
 
 /** Leiste falten: a phone's bar (`BottomNav`) and what floats over it, in the movements' time. */
