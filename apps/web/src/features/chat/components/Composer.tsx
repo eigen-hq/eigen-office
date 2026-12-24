@@ -151,7 +151,7 @@ export function Composer({
   busy = false,
   working = false,
   onStop,
-  focusOnOpen = true,
+  focusOnOpen,
   maxHeight = '5lh',
   maxLength = MAX_MESSAGE_LENGTH,
   sendKey = 'enter',
@@ -212,7 +212,11 @@ export function Composer({
   /** An agent works: „Stoppen“ beside „Senden“ (`onStop`) – and one writes on all the same. */
   working?: boolean;
   onStop?: () => void;
-  /** The caret in the field when the conversation opens (not beside a list stepped with ↑/↓). */
+  /**
+   * The caret in the field when the conversation opens (not beside a list stepped with ↑/↓). Left
+   * out: yes, but not on a touch screen – there the finger's tap has to be what focuses it, or an
+   * iPad keeps the Pencil's small keyboard for it.
+   */
   focusOnOpen?: boolean;
   /**
    * How tall the words grow before they scroll: five lines (the user, 2026-12-22); a mail's reply
@@ -353,7 +357,7 @@ export function Composer({
     }
   }
   useEffect(() => {
-    if (focusOnOpen) focusField();
+    if (focusOnOpen ?? !window.matchMedia('(pointer: coarse)').matches) focusField();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on another conversation only
   }, [conversationId, focusOnOpen]);
   // A picked example lies in the field at once: taken while rendering, not an effect later.
