@@ -40,6 +40,7 @@ import {
   rowMarkClass,
   rowDotsClass,
   twoRowsClass,
+  PLAIN_ROW_INSET,
 } from '@/lib/page-row';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
@@ -474,8 +475,16 @@ function flapShape(
   const rest = line ? top(line).reverse() : [...corner(far, far, 0), ...corner(near, far, 90)];
   return `polygon(${[...top(), ...rest].join(', ')})`;
 }
-const CARD_FLAP = flapShape(14, 30, '14.3%', '38%');
-const CARD_FLAP_EDGE = flapShape(14, 30, '14.3%', '38%', 1);
+/**
+ * A tile's flap, its steps on the row grid (the user, 2026-12-24): its left part starts with the
+ * second row, its right one with the third (`FLAP_STEP` lower), the name stands in the fourth. In a
+ * phone's one column – seven rows high – with the third, the fourth and the seventh.
+ */
+const FLAP_HEIGHT =
+  'h-[calc(var(--row-height)*3_+_--spacing(2))] max-sm:h-[calc(var(--row-height)*5_+_--spacing(4))]';
+const FLAP_STEP = '(var(--row-height) + var(--spacing))';
+const CARD_FLAP = flapShape(14, 52, FLAP_STEP, '34%');
+const CARD_FLAP_EDGE = flapShape(14, 52, FLAP_STEP, '34%', 1);
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
@@ -892,7 +901,7 @@ function MarkedCells({
 
 /**
  * The first column: the symbol, the name and right after it what else there is to know (`Marks`, an
- * area's lock) – as in the notes' list and on tiles, never in a column no head names.
+ * area's lock) – as in the notes' list, never in a column no head names.
  */
 function NameCell({
   mark,
@@ -1128,7 +1137,8 @@ function FolderBack({
       {/* The flap, hinged at the bottom, cut as a file’s front. */}
       <span
         className={cn(
-          'absolute inset-x-0 bottom-0 h-[70%] origin-bottom',
+          'absolute inset-x-0 bottom-0 origin-bottom',
+          FLAP_HEIGHT,
           over && '[transform:rotateX(-32deg)]',
         )}
       >
@@ -1277,7 +1287,7 @@ function FileTile({
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
               <FolderPicture node={node} over={!!isDropTarget} />
-              {caption('pr-2 pl-3.5')}
+              {caption(PLAIN_ROW_INSET)}
               {fetching && (
                 <span className="absolute inset-0 flex items-center justify-center">
                   <Fetching state={fetching} />
@@ -1412,9 +1422,10 @@ function AreaFolder({
           >
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
             <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
-            <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2 pl-3.5')}>
+            {/* Its mark 4px from the edge, as in a row; the lock at the other end (the user, 2026-12-24). */}
+            <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2.5 pl-1')}>
               <AreaMark area={area} />
-              {name('text-sm font-medium text-foreground')}
+              {name('flex-1 text-sm font-medium text-foreground')}
               {lock}
             </div>
           </div>
