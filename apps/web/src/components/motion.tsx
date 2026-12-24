@@ -573,6 +573,8 @@ export function useReflow() {
         done.push(() => (box.style.transform = ''));
       }
       const draw = (at: number) => {
+        // Motion draws once more as it is stopped: by then all is put back.
+        if (halted) return;
         for (const each of drawn) each(at);
       };
       draw(0);
