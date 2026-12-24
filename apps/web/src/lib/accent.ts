@@ -61,8 +61,9 @@ export const ACCENT_COLOR_NAMES: Record<AccentColor, string> = {
   violet: 'Violett',
 };
 
-// The brand's first four are as light as each other (7:1 on black): black on them, white on violet.
-const LIGHT: ReadonlySet<AuthorColor> = new Set(['red', 'yellow', 'green', 'blue', 'cyan']);
+// Measured as the eye reads small text (APCA): white is clearer on red, green, blue and violet (61–71
+// against 38–48 for black), black on yellow and cyan. WCAG's ratio says black on red, which reads badly.
+const LIGHT: ReadonlySet<AuthorColor> = new Set(['yellow', 'cyan']);
 
 /** Bright accents need black text/icons on top; the rest take white. */
 export const isLightAccent = (color: AuthorColor): boolean => LIGHT.has(color);
@@ -81,5 +82,5 @@ export const onAccentClass = (color: AuthorColor): 'text-black' | 'text-white' =
 export const selectionStyle = (color: AuthorColor) =>
   ({
     '--selection': accentColor(color),
-    '--on-selection': isLightAccent(color) ? 'var(--primary-foreground)' : 'var(--primary)',
+    '--on-selection': isLightAccent(color) ? 'black' : 'white',
   }) as CSSProperties;

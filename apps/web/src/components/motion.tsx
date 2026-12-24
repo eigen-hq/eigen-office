@@ -312,8 +312,8 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
  * Punkt aufgehen: the dot on an icon's corner grows to the number in it and back (`IconDot`, the user,
  * 2026-12-24) – under the pointer or with the keyboard on its row (a `group/menu-button`), or `open`
  * for good. Dot and number are in `--dot` all the time, hovered or picked (the user, 2026-12-24).
- * Without a number it stays a dot. It comes from nothing and goes back to it (`shown`);
- * there at the first show, it just stands.
+ * The number is as large as `CountBadge` (20px, shadcn's badge). Without a number it stays a dot. It
+ * comes from nothing and goes back to it (`shown`); there at the first show, it just stands.
  */
 export function DotGrow({
   shown,
@@ -335,9 +335,9 @@ export function DotGrow({
       className={cn(
         'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,scale] bg-(--dot)',
         !shown && 'scale-0',
-        open ? '-top-1 h-4 min-w-4 grid-cols-[1fr]' : 'top-0.5 h-2 min-w-2 grid-cols-[0fr]',
+        open ? '-top-1 h-5 min-w-5 grid-cols-[1fr]' : 'top-0.5 h-2 min-w-2 grid-cols-[0fr]',
         grows &&
-          'group-hover/menu-button:-top-1 group-focus-visible/menu-button:-top-1 group-hover/menu-button:h-4 group-hover/menu-button:min-w-4 group-hover/menu-button:grid-cols-[1fr] group-focus-visible/menu-button:h-4 group-focus-visible/menu-button:min-w-4 group-focus-visible/menu-button:grid-cols-[1fr]',
+          'group-hover/menu-button:-top-1 group-focus-visible/menu-button:-top-1 group-hover/menu-button:h-5 group-hover/menu-button:min-w-5 group-hover/menu-button:grid-cols-[1fr] group-focus-visible/menu-button:h-5 group-focus-visible/menu-button:min-w-5 group-focus-visible/menu-button:grid-cols-[1fr]',
         className,
       )}
       style={{ ...timing, ...style }}
