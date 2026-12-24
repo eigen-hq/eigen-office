@@ -32,9 +32,10 @@
   // An iPad's installed app starts under its status bar, not behind it: there iPadOS blurs what
   // lies near the bar, deep into the page's head. The bar's ground comes from `.ipad-bar-ground`
   // (index.css). iOS takes this over as the app is put on the home screen. (An iPad says it is a
-  // Mac; a Mac has no touch screen.)
+  // Mac; a Mac has no touch screen, an iPhone asked for the desktop site a small one: lib/install.ts.)
   var agent = navigator.userAgent;
-  if (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+  var tablet = Math.min(window.screen.width, window.screen.height) >= 500;
+  if (tablet && (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1))) {
     document.documentElement.setAttribute('data-ipad', '');
     var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (bar) bar.setAttribute('content', 'default');
