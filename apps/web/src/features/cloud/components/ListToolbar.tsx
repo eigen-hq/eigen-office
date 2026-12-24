@@ -36,6 +36,17 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
+/** What the filter offers: the first keeps everything. */
+interface ListFilter<Filter extends string> {
+  value: Filter;
+  label: string;
+  icon?: PhosphorIcon;
+  /** A picture of its own instead of an icon (an area's mark). */
+  mark?: ReactNode;
+}
+
+const FILE_SORTS = () => CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
+
 type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
 /** Narrower (px), the action keeps only its sign. */
@@ -46,14 +57,17 @@ const ROOM_FOR_NAME = 800;
  * (`lead`) – or, without any, how the list is drawn –, on the right the search, how it is drawn,
  * what kind of files (`ListMenu`) and the page's one action. Without room – a file's details
  * beside, a phone – the tabs keep their names and scroll sideways (the user, 2026-12-23); only the
- * action is asked for `tight`.
+ * action is asked for `tight`. Files unless a page names its own filters and orders („Kontakte“).
  */
-export function ListToolbar({
+export function ListToolbar<Filter extends string = TypeFilter, Sort extends string = CloudSort>({
   lead,
   search,
   filter,
+  filters = TYPE_FILTERS as unknown as readonly ListFilter<Filter>[],
+  filterLabel = 'Art',
   onFilterChange,
   sort,
+  sorts = FILE_SORTS() as unknown as readonly { value: Sort; label: string }[],
   onSortChange,
   view,
   onViewChange,
@@ -63,11 +77,15 @@ export function ListToolbar({
   lead?: ReactNode;
   /** The page's own search field (`ViewSearch`). */
   search?: ReactNode;
-  filter?: TypeFilter;
-  onFilterChange?: (filter: TypeFilter) => void;
+  filter?: Filter;
+  filters?: readonly ListFilter<Filter>[];
+  /** What it filters by, as its menu says it. */
+  filterLabel?: string;
+  onFilterChange?: (filter: Filter) => void;
   /** Where no header over the rows sorts (tiles, columns). */
-  sort?: CloudSort;
-  onSortChange?: (sort: CloudSort) => void;
+  sort?: Sort;
+  sorts?: readonly { value: Sort; label: string }[];
+  onSortChange?: (sort: Sort) => void;
   /** Without them the page has only its rows: no switch. */
   view?: CloudView;
   onViewChange?: (view: CloudView) => void;
@@ -116,16 +134,16 @@ export function ListToolbar({
           <Select
             aria-label="Sortieren nach"
             value={sort}
-            onChange={(key) => onSortChange(key as CloudSort)}
+            onChange={(key) => onSortChange(key as Sort)}
           >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {CLOUD_SORTS.map((each) => (
-                  <SelectItem key={each} id={each}>
-                    {SORT_LABELS[each]}
+                {sorts.map((each) => (
+                  <SelectItem key={each.value} id={each.value}>
+                    {each.label}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -136,8 +154,8 @@ export function ListToolbar({
         {((filter && onFilterChange) || (phone && sort && onSortChange) || inMenu) && (
           <ListMenu
             {...(inMenu && { views: segments, view: shownAs, onViewChange })}
-            {...(filter && onFilterChange && { filter, onFilterChange })}
-            {...(phone && sort && onSortChange && { sort, onSortChange })}
+            {...(filter && onFilterChange && { filter, filters, filterLabel, onFilterChange })}
+            {...(phone && sort && onSortChange && { sort, sorts, onSortChange })}
           />
         )}
         {action?.(tight)}
@@ -147,31 +165,38 @@ export function ListToolbar({
 }
 
 /**
- * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with the kinds of files –
+ * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with the kinds (`filters`) –
  * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
  * it too – or alone, where nothing filters –, and beside tabs how the list is drawn.
  */
-function ListMenu({
+function ListMenu<Filter extends string, Sort extends string>({
   views,
   view,
   onViewChange,
   filter,
+  filters = [],
+  filterLabel = '',
   onFilterChange,
   sort,
+  sorts = [],
   onSortChange,
 }: {
   /** How the list is drawn, on a phone. */
   views?: readonly ViewSegment[];
   view?: CloudView;
   onViewChange?: (view: CloudView) => void;
-  filter?: TypeFilter;
-  onFilterChange?: (filter: TypeFilter) => void;
-  sort?: CloudSort;
-  onSortChange?: (sort: CloudSort) => void;
+  filter?: Filter;
+  filters?: readonly ListFilter<Filter>[];
+  filterLabel?: string;
+  onFilterChange?: (filter: Filter) => void;
+  sort?: Sort;
+  sorts?: readonly { value: Sort; label: string }[];
+  onSortChange?: (sort: Sort) => void;
 }) {
-  const picked = TYPE_FILTERS.find((each) => each.value === filter);
-  const named = !filter || filter === 'all' || !picked ? null : `Filter: ${picked.label}`;
-  const label = named ?? (views ? 'Ansicht' : filter ? 'Nach Art filtern' : 'Sortieren nach');
+  const picked = filters.find((each) => each.value === filter);
+  const named = !picked || picked === filters[0] ? null : `Filter: ${picked.label}`;
+  const label =
+    named ?? (views ? 'Ansicht' : filter ? `Nach ${filterLabel} filtern` : 'Sortieren nach');
   const ShownAs = views?.find((each) => each.value === view)?.icon ?? ListBulletsIcon;
   return (
     <DropdownMenuTrigger>
@@ -206,20 +231,20 @@ function ListMenu({
         )}
         {filter && onFilterChange && (
           <DropdownMenuGroup
-            aria-label="Art"
+            aria-label={filterLabel}
             selectionMode="single"
             disallowEmptySelection
             selectedKeys={[filter]}
             onSelectionChange={(keys) => {
               const key = keys === 'all' ? undefined : [...keys][0];
-              const next = TYPE_FILTERS.find((each) => each.value === key);
+              const next = filters.find((each) => each.value === key);
               if (next) onFilterChange(next.value);
             }}
           >
-            <DropdownMenuLabel>Art</DropdownMenuLabel>
-            {TYPE_FILTERS.map(({ value, label, icon: Icon }) => (
+            <DropdownMenuLabel>{filterLabel}</DropdownMenuLabel>
+            {filters.map(({ value, label, icon: Icon, mark }) => (
               <DropdownMenuItem key={value} id={value} textValue={label}>
-                <Icon />
+                {mark ?? (Icon && <Icon />)}
                 <span>{label}</span>
               </DropdownMenuItem>
             ))}
@@ -233,14 +258,14 @@ function ListMenu({
             selectedKeys={[sort]}
             onSelectionChange={(keys) => {
               const key = keys === 'all' ? undefined : [...keys][0];
-              const next = CLOUD_SORTS.find((each) => each === key);
-              if (next) onSortChange(next);
+              const next = sorts.find((each) => each.value === key);
+              if (next) onSortChange(next.value);
             }}
           >
             <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
-            {CLOUD_SORTS.map((each) => (
-              <DropdownMenuItem key={each} id={each}>
-                {SORT_LABELS[each]}
+            {sorts.map((each) => (
+              <DropdownMenuItem key={each.value} id={each.value}>
+                {each.label}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

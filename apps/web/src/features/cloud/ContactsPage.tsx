@@ -21,7 +21,7 @@ export function Component() {
       target={null}
       toolbar={toolbar}
     >
-      {() => <div className="pt-2">{body}</div>}
+      {() => body}
     </CloudPage>
   );
 }

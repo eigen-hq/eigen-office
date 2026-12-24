@@ -107,7 +107,7 @@ export function ViewSearch({
 
   const field = (
     <search
-      // The toolbars fit their row to it open or folded (`ViewToolbar`).
+      // The toolbars fit their row to it open or folded (`ListToolbar`).
       data-open={open || undefined}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {

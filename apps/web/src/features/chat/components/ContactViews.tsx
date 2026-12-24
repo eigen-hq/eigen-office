@@ -1,25 +1,20 @@
 import type { MailContact } from '@slider/shared';
 import { TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
 import { cn } from '@/lib/utils';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { InlineButton, Link } from '@/components/ui/link';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { InlineButton } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import { mailAuthor } from '../lib/mail';
+import { nameOf } from '../lib/people';
 import { telHref } from '../lib/person';
+import { RowLink, type PeopleHeads } from './PeopleViews';
 import { Portrait } from './PersonProfile';
 
 /** „Kontakte“ › „Von außen“: one's own contacts as tiles and as a list, as the workspace's people. */
 
-const nameOf = (contact: MailContact) => contact.name || contact.address;
-
-/** The name as the row's or tile's button: the whole of it opens (`after:inset-0`). */
+/** The name as the tile's button: the whole of it opens (`after:inset-0`). */
 function OpenName({
   contact,
   onOpen,
@@ -64,52 +59,84 @@ export function ContactTile({ contact, onOpen }: { contact: MailContact; onOpen:
   );
 }
 
-const COLUMN = {
-  name: 'w-[40%]',
-  company: 'w-[35%] max-sm:hidden',
-  phone: 'w-[25%]',
+const COLUMNS = {
+  name: 'flex w-56 min-w-0 items-center gap-3 @max-xl:w-auto @max-xl:flex-1',
+  email: 'flex min-w-0 flex-1 items-center text-sm text-muted-foreground @max-xl:hidden',
+  company: 'flex w-56 min-w-0 items-center text-sm text-muted-foreground @max-3xl:hidden',
+  phone: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-lg:w-auto',
 } as const;
 
-/** As a list: React Aria's Table in shadcn's look, as the people's (`PeopleList`). */
+/** As a list: rows as the people's (`PeopleList`). */
 export function ContactList({
   contacts,
+  heads,
   onOpen,
 }: {
-  contacts: MailContact[];
+  contacts: readonly MailContact[];
+  heads: PeopleHeads;
   onOpen: (contact: MailContact) => void;
 }) {
+  const { column } = heads.search;
   return (
-    <div className="pb-6">
-      <Table aria-label="Kontakte von außen" className="table-fixed">
-        <TableHeader>
-          <TableHead isRowHeader className={COLUMN.name}>
-            Name
-          </TableHead>
-          <TableHead className={COLUMN.company}>Firma</TableHead>
-          <TableHead className={COLUMN.phone}>Telefon</TableHead>
-        </TableHeader>
-        <TableBody items={contacts} dependencies={[onOpen]}>
-          {(contact) => (
-            <TableRow id={contact.id} className="relative">
-              <TableCell className={cn(COLUMN.name, 'whitespace-normal')}>
-                <span className="flex min-w-0 items-center gap-3">
-                  <UserAvatar author={mailAuthor(contact, [])} size="default" />
-                  <span className="flex min-w-0 flex-col">
-                    <OpenName contact={contact} onOpen={() => onOpen(contact)} />
-                    <span className="relative z-10 truncate">
-                      <Link href={`mailto:${contact.address}`}>{contact.address}</Link>
-                    </span>
-                  </span>
+    <div className="@container">
+      <ListHeader className="flex gap-3">
+        <ColumnLabel
+          label="Name"
+          search={column('name')}
+          sort={heads.sortBy('name')}
+          afterMark
+          className={COLUMNS.name}
+        />
+        <ColumnLabel label="E-Mail" search={column('email')} className={COLUMNS.email} />
+        <ColumnLabel label="Firma" search={column('company')} className={COLUMNS.company} />
+        <ColumnLabel
+          label="Telefon"
+          search={column('phone')}
+          className={cn(COLUMNS.phone, '@max-lg:hidden')}
+        />
+      </ListHeader>
+      {contacts.length === 0 ? (
+        <NoColumnHits />
+      ) : (
+        <GridList
+          aria-label="Kontakte von außen"
+          onAction={(key) => {
+            const contact = contacts.find((each) => each.id === key);
+            if (contact) onOpen(contact);
+          }}
+          className={pageRowsClass}
+        >
+          {contacts.map((contact) => (
+            <GridListItem
+              key={contact.id}
+              id={contact.id}
+              textValue={nameOf(contact)}
+              className={cn(pageRowClass, 'flex gap-3')}
+            >
+              <span className={COLUMNS.name}>
+                <span className={rowMarkClass}>
+                  <UserAvatar author={mailAuthor(contact, [])} />
                 </span>
-              </TableCell>
-              <TableCell className={cn(COLUMN.company, 'truncate')}>{contact.company}</TableCell>
-              <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
-                {contact.phone && <Link href={telHref(contact.phone)}>{contact.phone}</Link>}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                <span
+                  title={nameOf(contact)}
+                  className="truncate text-sm font-medium text-foreground"
+                >
+                  {nameOf(contact)}
+                </span>
+              </span>
+              <span className={COLUMNS.email}>
+                <RowLink href={`mailto:${contact.address}`}>{contact.address}</RowLink>
+              </span>
+              <span className={COLUMNS.company}>
+                <span className="truncate">{contact.company}</span>
+              </span>
+              <span className={COLUMNS.phone}>
+                {contact.phone && <RowLink href={telHref(contact.phone)}>{contact.phone}</RowLink>}
+              </span>
+            </GridListItem>
+          ))}
+        </GridList>
+      )}
     </div>
   );
 }

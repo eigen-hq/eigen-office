@@ -24,8 +24,8 @@ const GAP = 4;
  * `SegmentedControl`'s segments), so nothing below moves by a pixel when a pick comes or goes.
  *
  * One row: what does not fit beside the count (a panel beside the page, a narrow window) goes,
- * from the end, behind a „…“ menu – measured on invisible copies of the buttons, as `ViewToolbar`
- * measures its parts, so the choice never flips back and forth.
+ * from the end, behind a „…“ menu – measured on invisible copies of the buttons,
+ * so the choice never flips back and forth.
  */
 export function SelectionBar({
   count,

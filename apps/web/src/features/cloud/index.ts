@@ -7,7 +7,8 @@ export { FilesPreferences } from './components/FilesPreferences';
 export { AccountCalendars } from './components/calendar/CalendarList';
 export { ConnectionNameInput, RemoveCalendarsDialog } from './components/calendar/CalendarAccounts';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
-export { appFor, FILE_KINDS, SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
+export { appFor, FILE_KINDS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_TURNS } from './lib/kinds';
+export { ListToolbar } from './components/ListToolbar';
 export { pageTitle } from './lib/pages';
 export { FileIcon } from './components/FileIcon';
 export { AgentAvatar } from './components/AgentAvatar';
@@ -24,6 +25,7 @@ export { useGiveWayToPanel } from './lib/panel';
 export { AgentGroups, useAgentGroups } from './components/AgentGroups';
 export { OrderField, useAgentOrdering } from './components/AgentOrder';
 export {
+  FileBrowserSkeleton,
   TILE_CAPTION,
   TILE_GRID,
   TILE_LAYOUT,

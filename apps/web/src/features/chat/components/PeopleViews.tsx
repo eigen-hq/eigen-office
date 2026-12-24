@@ -2,15 +2,12 @@ import type { WorkspacePerson } from '@slider/shared';
 import { AreaMark, TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import type { useColumnSearch } from '@/hooks/use-column-search';
+import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
+import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { authorOf, BIRTHDAY_DAYS, type PeopleColumn, type PeopleSort } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
@@ -18,7 +15,7 @@ import { InlineButton, Link } from '@/components/ui/link';
 
 /** „Kontakte“'s tiles and list (`usePeopleDirectory`). */
 
-/** The name as the row's or tile's button: the whole of it opens (`after:inset-0`). */
+/** The name as the tile's button: the whole of it opens (`after:inset-0`). */
 function OpenName({
   person,
   me,
@@ -87,118 +84,180 @@ export function PersonTile({
   );
 }
 
+/** „12. März“, and how soon where it is soon. */
 function BirthdayText({ birthday }: { birthday: string }) {
   const days = daysToBirthday(birthday);
+  const soon =
+    days === 0
+      ? 'heute'
+      : days === 1
+        ? 'morgen'
+        : days <= BIRTHDAY_DAYS
+          ? `in ${days} Tagen`
+          : null;
   return (
-    <span className="text-foreground">
+    <span className="truncate">
       {birthdayText(birthday)}
-      {days === 0 ? (
-        <span className="text-muted-foreground"> | heute</span>
-      ) : days === 1 ? (
-        <span className="text-muted-foreground"> | morgen</span>
-      ) : days <= BIRTHDAY_DAYS ? (
-        <span className="text-muted-foreground"> | in {days} Tagen</span>
-      ) : null}
+      {soon && ` | ${soon}`}
     </span>
   );
 }
 
-/** Columns' widths (fixed layout): a narrower window hides some, the rest share their room. */
-const COLUMN = {
-  name: 'w-[30%]',
-  areas: 'w-[23%] max-lg:hidden',
-  phone: 'w-[18%]',
-  birthday: 'w-[15%] max-sm:hidden',
-  since: 'w-[14%] max-lg:hidden',
+/** Which list's heads sort and search (`usePeopleDirectory`). */
+export interface PeopleHeads {
+  sortBy: (by: PeopleSort) => { on: boolean; reversed: boolean; onSort: () => void };
+  search: ReturnType<typeof useColumnSearch<PeopleColumn>>;
+}
+
+/** Narrower (a panel open beside it), the name keeps its room: the least telling column goes first. */
+const COLUMNS = {
+  name: 'flex w-56 min-w-0 items-center gap-3 @max-xl:w-auto @max-xl:flex-1',
+  email: 'flex min-w-0 flex-1 items-center text-sm text-muted-foreground @max-xl:hidden',
+  areas: 'flex w-28 shrink-0 items-center text-sm text-muted-foreground @max-3xl:hidden',
+  phone: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-lg:w-auto',
+  birthday: 'flex w-44 shrink-0 items-center text-sm text-muted-foreground @max-4xl:hidden',
+  since: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-5xl:hidden',
 } as const;
 
-/** „Kontakte“ as a list: React Aria's Table in shadcn's look (`Table`). */
+/** An address or a number in a row: a press on it writes or calls, it does not open the row. */
+export function RowLink({ href, children }: { href: string; children: string }) {
+  return (
+    <span {...itemControlProps} className="flex min-w-0">
+      <Link href={href} title={children} className="truncate text-muted-foreground">
+        {children}
+      </Link>
+    </span>
+  );
+}
+
+/** At most so many of a person's areas side by side, then how many more. */
+const AREAS_SHOWN = 4;
+
+/** Their areas as shadcn's avatar group: the marks, each saying its name (and their title there). */
+function AreasCell({ areas }: { areas: WorkspacePerson['areas'] }) {
+  if (areas.length === 0) return null;
+  const named = (area: WorkspacePerson['areas'][number]) =>
+    area.title ? `${area.name} | ${area.title}` : area.name;
+  // A „+1“ would take the place of the one it stands for.
+  const shown = areas.length === AREAS_SHOWN + 1 ? areas : areas.slice(0, AREAS_SHOWN);
+  const more = areas.slice(shown.length);
+  return (
+    <AvatarGroup
+      role="img"
+      aria-label={areas.map((area) => area.name).join(', ')}
+      className="items-center"
+    >
+      {shown.map((area) => (
+        // The ring the group draws round an avatar is its frame's, which holds the name.
+        <span
+          key={area.id}
+          title={named(area)}
+          className="relative flex rounded-[25%] ring-2 ring-background"
+        >
+          <AreaMark area={area} />
+        </span>
+      ))}
+      {more.length > 0 && (
+        <AvatarGroupCount className="rounded-[25%]" title={more.map(named).join(', ')}>
+          +{more.length}
+        </AvatarGroupCount>
+      )}
+    </AvatarGroup>
+  );
+}
+
+/** „Kontakte“ as a list: rows as every page's (`pageRowClass`), under heads that sort and search. */
 export function PeopleList({
   people,
   myId,
   workspaceId,
-  opens,
+  heads,
   onOpen,
 }: {
-  people: WorkspacePerson[];
+  people: readonly WorkspacePerson[];
   myId: string;
   workspaceId: string;
-  opens: boolean;
+  heads: PeopleHeads;
   onOpen: (person: WorkspacePerson) => void;
 }) {
+  const { column } = heads.search;
   return (
-    <div className="pb-6">
-      <Table aria-label="Kontakte" className="table-fixed">
-        <TableHeader>
-          <TableHead isRowHeader className={COLUMN.name}>
-            Name
-          </TableHead>
-          <TableHead className={COLUMN.areas}>Bereiche</TableHead>
-          <TableHead className={COLUMN.phone}>Telefon</TableHead>
-          <TableHead className={COLUMN.birthday}>Geburtstag</TableHead>
-          <TableHead className={COLUMN.since}>Dabei seit</TableHead>
-        </TableHeader>
-        <TableBody
-          items={people}
-          // Rows are kept per person: drawn anew when what they show around the person changes.
-          dependencies={[opens, myId, workspaceId, onOpen]}
-        >
-          {(person) => {
-            const me = person.userId === myId;
-            return (
-              <TableRow id={person.userId} className="relative">
-                <TableCell className={cn(COLUMN.name, 'whitespace-normal')}>
-                  <span className="flex min-w-0 items-center gap-3">
-                    <PersonFace
-                      person={authorOf(person)}
-                      size="default"
-                      workspaceId={workspaceId}
-                    />
-                    <span className="flex min-w-0 flex-col">
-                      <OpenName
-                        person={person}
-                        me={me}
-                        opens={opens || me}
-                        onOpen={() => onOpen(person)}
-                      />
-                      <span className="relative z-10 truncate">
-                        {person.email.includes('…') ? (
-                          <span className="text-muted-foreground">{person.email}</span>
-                        ) : (
-                          <Link href={`mailto:${person.email}`}>{person.email}</Link>
-                        )}
-                      </span>
-                    </span>
-                  </span>
-                </TableCell>
-                <TableCell className={cn(COLUMN.areas, 'whitespace-normal')}>
-                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
-                    {person.areas.map((area) => (
-                      <span
-                        key={area.id}
-                        title={area.title ?? undefined}
-                        className="flex min-w-0 items-center gap-1.5"
-                      >
-                        <AreaMark area={area} />
-                        <span className="truncate text-foreground">{area.name}</span>
-                      </span>
-                    ))}
-                  </span>
-                </TableCell>
-                <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
-                  {person.phone && <Link href={telHref(person.phone)}>{person.phone}</Link>}
-                </TableCell>
-                <TableCell className={cn(COLUMN.birthday, 'truncate')}>
-                  {person.birthday && <BirthdayText birthday={person.birthday} />}
-                </TableCell>
-                <TableCell className={cn(COLUMN.since, 'truncate')}>
-                  {longDay.format(new Date(person.joinedAt))}
-                </TableCell>
-              </TableRow>
-            );
+    <div className="@container">
+      <ListHeader className="flex gap-3">
+        <ColumnLabel
+          label="Name"
+          search={column('name')}
+          sort={heads.sortBy('name')}
+          afterMark
+          className={COLUMNS.name}
+        />
+        <ColumnLabel label="E-Mail" search={column('email')} className={COLUMNS.email} />
+        <ColumnLabel label="Bereiche" search={column('areas')} className={COLUMNS.areas} />
+        <ColumnLabel
+          label="Telefon"
+          search={column('phone')}
+          className={cn(COLUMNS.phone, '@max-lg:hidden')}
+        />
+        <ColumnLabel
+          label="Geburtstag"
+          sort={heads.sortBy('birthday')}
+          className={COLUMNS.birthday}
+        />
+        <ColumnLabel label="Dabei seit" sort={heads.sortBy('joined')} className={COLUMNS.since} />
+      </ListHeader>
+      {people.length === 0 ? (
+        <NoColumnHits />
+      ) : (
+        <GridList
+          aria-label="Kontakte"
+          onAction={(key) => {
+            const person = people.find((each) => each.userId === key);
+            if (person) onOpen(person);
           }}
-        </TableBody>
-      </Table>
+          className={pageRowsClass}
+        >
+          {people.map((person) => (
+            <GridListItem
+              key={person.userId}
+              id={person.userId}
+              textValue={person.name}
+              className={cn(pageRowClass, 'flex gap-3')}
+            >
+              <span className={COLUMNS.name}>
+                <span className={rowMarkClass}>
+                  <PersonFace person={authorOf(person)} size="sm" workspaceId={workspaceId} />
+                </span>
+                <span title={person.name} className="truncate text-sm font-medium text-foreground">
+                  {person.name}
+                  {person.userId === myId && (
+                    <span className="font-normal text-muted-foreground"> (du)</span>
+                  )}
+                </span>
+              </span>
+              <span className={COLUMNS.email}>
+                {/* Guests see it masked: nothing to write to. */}
+                {person.email.includes('…') ? (
+                  <span className="truncate">{person.email}</span>
+                ) : (
+                  <RowLink href={`mailto:${person.email}`}>{person.email}</RowLink>
+                )}
+              </span>
+              <span className={COLUMNS.areas}>
+                <AreasCell areas={person.areas} />
+              </span>
+              <span className={COLUMNS.phone}>
+                {person.phone && <RowLink href={telHref(person.phone)}>{person.phone}</RowLink>}
+              </span>
+              <span className={COLUMNS.birthday}>
+                {person.birthday && <BirthdayText birthday={person.birthday} />}
+              </span>
+              <span className={COLUMNS.since}>
+                <span className="truncate">{longDay.format(new Date(person.joinedAt))}</span>
+              </span>
+            </GridListItem>
+          ))}
+        </GridList>
+      )}
     </div>
   );
 }

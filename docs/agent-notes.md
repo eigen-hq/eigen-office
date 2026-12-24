@@ -721,10 +721,12 @@ the messages part of Workspace.
 - „Kontakte“ (`usePeopleDirectory`, `features/chat/components/PeopleDirectory.tsx`;
   `/dateien/kontakte`, off at first): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
-  same function, so list and profile never differ). Tiles as business cards, all of one size (2:1,
-  the user 2026-12-02: the picture over the card's height, name, role, since when – nothing
-  more; mail, phone, birthday, areas only in the list) or list (`ViewToolbar`, `slider.contacts.view`), filter Alle | Neu dabei (≤ 90 days) | Geburtstag bald (≤ 30 days),
-  one area (Select), sort by name, newest, next birthday. The search is client-side over name,
+  same function, so list and profile never differ). Laid out as „Dateien“ (the user, 2026-12-24): `ListToolbar`
+  with its own `filters` (one area, in the funnel's menu) and `sorts` (a select over tiles only), rows as every
+  page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
+  (name, role, since when – the rest only in the list); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
+  their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu dabei (≤ 90
+  days) | Geburtstag bald (≤ 30 days) | Von außen (one's own mail contacts, the same rows and tiles). The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
 - The places at the top of the bar are `SideBarPlaces` (`shell/`): right click
@@ -2288,7 +2290,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
   when they narrow it – callers give no width), a query or the focus keeps it open, Esc clears,
   then folds; on a phone in the path's row (`PageTools`) or its own (`useSearchRow`); on a line of its own always open, shadcn's field as it is. The input lies over the folded field (opacity 0), so e2e
-  `fill()` still works. `ViewToolbar`/`ListToolbar` fit their row to it open or folded
+  `fill()` still works. `ListToolbar` fits its row to it open or folded
   (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
   they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
   before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Bereiche's tree and
