@@ -825,7 +825,9 @@ export function CloudPage({
         <div
           style={giveWay.style}
           className={cn(
-            'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:min-h-9',
+            // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
+            // bar) and takes no room then.
+            'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
             giveWay.className,
           )}
         >
@@ -835,6 +837,7 @@ export function CloudPage({
           {headRow && (
             <div
               ref={setHeadSlot}
+              data-head-slot=""
               className="flex min-h-8 sm:pointer-coarse:min-h-9 min-w-0 flex-col gap-3 max-sm:min-h-0 pointer-coarse:*:min-h-9"
             />
           )}
