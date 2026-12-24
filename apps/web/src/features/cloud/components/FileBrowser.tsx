@@ -1206,17 +1206,16 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
   );
 }
 /**
- * A tile's picture and the name under it, on the row grid (36px a step, design-system.md) however
- * wide the tile: the picture four rows high (a phone's one column six), 4px under it the name level
- * with a row. With `TILE_GRID`'s 32px between them the next tile starts on a row again.
+ * A tile is four rows high in all (the user, 2026-12-24), on the row grid (36px a step,
+ * design-system.md) however wide: the picture three rows (a phone's one column six), 4px under it
+ * the name in the fourth. `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
 export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
-export const TILE_PICTURE = 'h-35 max-sm:h-53 pointer-coarse:h-39 max-sm:pointer-coarse:h-59';
-/** The name's row, and room for the small line under it – there or not, tiles are of one height. */
-export const TILE_CAPTION = 'flex h-10 min-w-0 items-start gap-1 pointer-coarse:h-11';
-/** The words in it: one line alone stands in the row's middle. */
-export const TILE_WORDS =
-  'flex min-h-8 pointer-coarse:min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5';
+export const TILE_PICTURE = 'h-26 max-sm:h-53 pointer-coarse:h-29 max-sm:pointer-coarse:h-59';
+/** The name's row, a small line under the name in it too – there or not, tiles are of one height. */
+export const TILE_CAPTION = 'flex h-8 min-w-0 items-center gap-1 pointer-coarse:h-9';
+/** The words in it, in the row's middle: two lines reach 2px into the room over and under it. */
+export const TILE_WORDS = 'flex min-w-0 flex-1 flex-col';
 export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
 
 function FileTile({
@@ -1266,7 +1265,7 @@ function FileTile({
         {({ isDropTarget }) => (
           <TileFrame index={index}>
             <span aria-hidden className={TILE_PICTURE} />
-            <span aria-hidden className="h-10" />
+            <span aria-hidden className={TILE_CAPTION} />
             <div
               data-flown
               className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}
@@ -1398,7 +1397,7 @@ function AreaFolder({
       {({ isDropTarget }) => (
         <TileFrame index={index}>
           <span aria-hidden className={TILE_PICTURE} />
-          <span aria-hidden className="h-10" />
+          <span aria-hidden className={TILE_CAPTION} />
           <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50 group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
             <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
@@ -1423,7 +1422,7 @@ function AreaFolder({
 
 /** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
 export const TILE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8 pointer-coarse:gap-y-9';
+  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in

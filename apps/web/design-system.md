@@ -21,8 +21,8 @@ A button, a row of tabs, a field is as high as a row, on both (the user, 2026-12
 at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shadcn's `lg`) – `button`, `tabs`, `input`,
 `input-group`, `select`, `toggle`, `date-field`, `tag-group`. Re-adding one with `npx shadcn add` undoes it. The small
 sizes (`sm`, `xs`) stay as they are.
-Tiles stand on it too, however wide they get (the user, 2026-12-23): the picture four rows high, the name
-level with a row, six rows from tile to tile – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
+Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
+three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
 (`FileBrowser`); never a height that follows the width (`aspect-*`).
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
