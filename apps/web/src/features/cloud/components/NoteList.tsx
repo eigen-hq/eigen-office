@@ -17,11 +17,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { dateTimeOf } from '@/features/chat';
 import { formatRelativeTime } from '@/lib/format';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowDotsClass } from '@/lib/page-row';
-import {
-  highlightedCardClass,
-  highlightedRowClass,
-  selectedRowClass,
-} from '@/lib/selection-classes';
+import { selectedCardClass, highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
@@ -227,10 +223,7 @@ function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems 
       <Item
         variant="muted"
         size="xs"
-        className={cn(
-          CARD_ITEM,
-          selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
-        )}
+        className={cn('relative', CARD_ITEM, selected && selectedCardClass)}
       >
         <ItemHeader className="h-8 pointer-coarse:h-9 min-w-0">
           <ItemTitle className="min-w-0">

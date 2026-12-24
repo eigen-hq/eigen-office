@@ -75,7 +75,7 @@ function Tile({ tile }: { tile: LibraryTile }) {
       <div {...menu.captureProps} className={TILE_LAYOUT}>
         <div
           className={cn(
-            'relative flex items-center justify-center overflow-hidden rounded-xl bg-muted ring-1 ring-border group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+            'relative flex items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
             TILE_PICTURE,
           )}
         >

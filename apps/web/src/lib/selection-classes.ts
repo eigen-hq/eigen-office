@@ -5,8 +5,12 @@ export const selectedRowClass = 'bg-accent!';
  * above an open folder's `bg-muted` in the columns.
  */
 export const highlightedRowClass = 'bg-accent!';
-/** …a card picked so: its ring in the selection colour, faint, the picture as it is. */
-export const highlightedCardClass = 'ring-2 ring-(--selection)/45';
+/**
+ * A picked card or tile, one or several (these with `SelectedMark`): a black line as the picked tab's,
+ * inside its edge so it stays on the row grid, over what the card shows (the user, 2026-12-24).
+ */
+export const selectedCardClass =
+  'after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:inset-ring-2 after:inset-ring-primary';
 /**
  * The row whose mail is open beside the list: lit as the side bar's picked place – primary, black
  * ground and white words in the light theme (the user, 2026-12-19). Its words set their colour

@@ -29,11 +29,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
-import {
-  highlightedCardClass,
-  highlightedRowClass,
-  selectedRowClass,
-} from '@/lib/selection-classes';
+import { selectedCardClass, highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import {
   pageRowClass,
   pageRowsClass,
@@ -445,10 +441,10 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
 /**
  * The front of a folder as a file's: on the left it stands at full height, a soft S over
  * `slope` px leads down to the right part, lower by `drop` (of its height) – no kink where it
- * leaves the top or meets the lower edge. Corners rounded by `radius` px.
+ * leaves the top or meets the lower edge. Corners rounded by `radius` (a CSS length).
  */
 function flapShape(
-  radius: number,
+  radius: string,
   slope: number,
   drop = '14.3%',
   tab = '42%',
@@ -458,10 +454,10 @@ function flapShape(
   const corner = (x: string, y: string, from: number, lower = 0) =>
     Array.from({ length: 5 }, (_, step) => {
       const angle = ((from + step * 22.5) * Math.PI) / 180;
-      return `calc(${x} + ${(Math.cos(angle) * radius).toFixed(2)}px) calc(${y} + ${(Math.sin(angle) * radius + lower).toFixed(2)}px)`;
+      return `calc(${x} + ${radius} * ${Math.cos(angle).toFixed(4)}) calc(${y} + ${radius} * ${Math.sin(angle).toFixed(4)} + ${lower}px)`;
     });
-  const near = `${radius}px`;
-  const far = `100% - ${radius}px`;
+  const near = radius;
+  const far = `100% - ${radius}`;
   const top = (lower = 0) => [
     ...corner(near, near, 180, lower),
     ...Array.from({ length: 17 }, (_, step) => {
@@ -470,7 +466,7 @@ function flapShape(
       const down = t * t * (3 - 2 * t);
       return `calc(${tab} + ${(slope * t).toFixed(2)}px) calc(${drop} * ${down.toFixed(4)} + ${lower}px)`;
     }),
-    ...corner(far, `${drop} + ${radius}px`, 270, lower),
+    ...corner(far, `${drop} + ${radius}`, 270, lower),
   ];
   const rest = line ? top(line).reverse() : [...corner(far, far, 0), ...corner(near, far, 90)];
   return `polygon(${[...top(), ...rest].join(', ')})`;
@@ -483,8 +479,10 @@ function flapShape(
 const FLAP_HEIGHT =
   'h-[calc(var(--row-height)*3_+_--spacing(2))] max-sm:h-[calc(var(--row-height)*5_+_--spacing(4))]';
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
-const CARD_FLAP = flapShape(14, 52, FLAP_STEP, '34%');
-const CARD_FLAP_EDGE = flapShape(14, 52, FLAP_STEP, '34%', 1);
+/** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
+const FLAP_RADIUS = 'var(--radius-lg)';
+const CARD_FLAP = flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%');
+const CARD_FLAP_EDGE = flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', 1);
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
@@ -547,7 +545,7 @@ function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
           )}
           style={{
             background: `color-mix(in srgb, ${FLAP_GROUND(!!tint)} 78%, transparent)`,
-            clipPath: flapShape(radius, size === 32 ? 6 : 4, '22%', '36%'),
+            clipPath: flapShape(`${radius}px`, size === 32 ? 6 : 4, '22%', '36%'),
           }}
         />
       </span>
@@ -1124,7 +1122,7 @@ function FolderBack({
       <span
         data-folder-back
         className={cn(
-          'absolute inset-0 rounded-xl',
+          'absolute inset-0 rounded-lg',
           tint ? 'bg-(--folder)' : 'bg-muted inset-ring inset-ring-border',
         )}
       />
@@ -1267,8 +1265,8 @@ function FileTile({
     </div>
   );
   const frame = cn(
-    'rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-    selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
+    'rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+    selected && selectedCardClass,
     'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
   );
   // The ring stands on the picture, not around the tile with its name.
@@ -1309,7 +1307,8 @@ function FileTile({
             'relative overflow-hidden bg-muted',
             TILE_PICTURE,
             // Its edge on the picture, as a folder's: the tile is no wider for it.
-            'after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:inset-ring after:inset-ring-border',
+            !selected &&
+              'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
             frame,
           )}
         >
@@ -1415,8 +1414,8 @@ function AreaFolder({
           <span aria-hidden className={TILE_CAPTION} />
           <div
             className={cn(
-              'absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-              selected && highlightedCardClass,
+              'absolute inset-0 isolate flex flex-col justify-end rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+              selected && selectedCardClass,
               'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
             )}
           >
