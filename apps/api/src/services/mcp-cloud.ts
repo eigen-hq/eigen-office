@@ -24,6 +24,7 @@ import {
   searchFold,
   TODO_STATUSES,
   type TodoPriority,
+  waitsFor,
   type CloudArea,
   type CloudNode,
   WRITER_KINDS,
@@ -72,8 +73,15 @@ import {
 } from './cloud';
 import { runTool, target, TEXT_EXTENSIONS, TOOLS as CLOUD_TOOLS } from './cloud-chat';
 import {
+  createMilestone,
+  createProject,
   createTodo,
   declineTodo,
+  deleteMilestone,
+  deleteProject,
+  deleteTodo,
+  listMilestones,
+  listProjects,
   listTodos,
   milestoneNamed,
   projectNamed,
@@ -85,6 +93,8 @@ import {
   threadChange,
   addTodoComment,
   todoLine,
+  updateMilestone,
+  updateProject,
   updateTodo,
 } from './todos';
 import {
@@ -230,6 +240,8 @@ const PAGE_MARKDOWN = `Markdown as the pages show it: # headings, paragraphs, - 
 /** As much of a document as one answer carries. */
 const DOCUMENT_CHARS = 100_000;
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
+const milestoneName = z.string().trim().min(1).max(MAX_MILESTONE_NAME);
+const projectName = z.string().trim().min(1).max(MAX_PROJECT_NAME);
 const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
   status: z.enum(TODO_STATUSES).optional(),
@@ -245,8 +257,8 @@ const todoInput = {
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable()
     .optional(),
-  milestone: z.string().trim().min(1).max(MAX_MILESTONE_NAME).nullable().optional(),
-  project: z.string().trim().min(1).max(MAX_PROJECT_NAME).nullable().optional(),
+  milestone: milestoneName.nullable().optional(),
+  project: projectName.nullable().optional(),
 };
 const todoProperties = {
   description: {
@@ -254,7 +266,12 @@ const todoProperties = {
     description:
       'Details, plain text or Markdown. On update it replaces the old one: keep what stays.',
   },
-  status: { type: 'string', enum: [...TODO_STATUSES] },
+  status: {
+    type: 'string',
+    enum: [...TODO_STATUSES],
+    description:
+      'Its column: backlog „Backlog“ (planned, not yet up), todo „Zu tun“, in_progress „In Arbeit“, done „Erledigt“, canceled „Verworfen“. On update it moves there, from any to any.',
+  },
   priority: { type: 'integer', description: '0 none, 1 urgent, 2 high, 3 medium, 4 low.' },
   assignee: {
     type: ['string', 'null'],
@@ -353,6 +370,24 @@ const INPUTS = {
     reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
+  delete_todo: z.object({ todo: id }),
+  list_projects: z.object({ area: id.optional() }),
+  create_project: z.object({ name: projectName, area: id.optional() }),
+  update_project: z.object({ project: id, name: projectName }),
+  delete_project: z.object({ project: id }),
+  list_milestones: z.object({ area: id.optional() }),
+  create_milestone: z.object({
+    name: milestoneName,
+    area: id.optional(),
+    project: projectName.optional(),
+    due: todoInput.due,
+  }),
+  update_milestone: z.object({
+    milestone: id,
+    name: milestoneName.optional(),
+    due: todoInput.due,
+  }),
+  delete_milestone: z.object({ milestone: id }),
 };
 type MoreName = keyof typeof INPUTS;
 
@@ -373,6 +408,12 @@ const tool = (
     ...(required.length ? { required } : {}),
   },
   annotations,
+});
+
+/** A project or milestone as a tool's argument. */
+const planRef = (kind: 'project' | 'milestone') => ({
+  type: 'string',
+  description: `Its id (list_${kind}s), or its name if only one is called that.`,
 });
 
 const MORE_TOOLS: McpTool[] = [
@@ -622,7 +663,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'create_todo',
     'Create a to-do',
-    'Makes a to-do. With area: in that area, seen by its people (needs edit rights there); without: the person’s own, only they see it. Only when the person asks for to-dos or for planning work as tasks.',
+    'Makes a to-do. With area: in that area, seen by its people (needs edit rights there); without: the person’s own, only they see it. It goes into the backlog unless status says otherwise (todo: „Zu tun“). Only when the person asks for to-dos or for planning work as tasks.',
     {
       title: { type: 'string', description: 'Short, as a task: what is to be done.' },
       area: { type: 'string', description: 'An area id; left out: the person’s own.' },
@@ -638,7 +679,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'update_todo',
     'Change a to-do',
-    'Changes a to-do (by id or number): only the fields given. area moves it – an area id, or null for the person’s own; whoever would not see it there is no longer the one doing it.',
+    'Changes a to-do (by id or number): only the fields given. status moves it between the columns (backlog, todo …) – one waiting in the person’s Eingang is taken in by that. area moves it to another place – an area id, or null for the person’s own; whoever would not see it there is no longer the one doing it.',
     {
       todo: { type: 'string' },
       title: { type: 'string' },
@@ -680,6 +721,89 @@ const MORE_TOOLS: McpTool[] = [
     'Writes a comment under a to-do (id or number), under the person’s name – everyone who sees the to-do reads it. Only when the person asks for it; write as they would, in their language.',
     { todo: { type: 'string' }, text: { type: 'string' } },
     ['todo', 'text'],
+  ),
+  tool(
+    'delete_todo',
+    'Delete a to-do',
+    'Deletes a to-do (id or number) with its thread and files, for good; its sub-tasks stay, on their own. Only when the person asks to delete it – one merely dropped gets the status canceled.',
+    { todo: { type: 'string' } },
+    ['todo'],
+    { destructiveHint: true, openWorldHint: false },
+  ),
+  tool(
+    'list_projects',
+    'List projects',
+    'The projects the to-dos stand in: the person’s own and those of the areas they see (with area: that area’s only) – id, name, place, its page if it has one.',
+    { area: { type: 'string', description: 'An area id: only its projects.' } },
+    [],
+    read,
+  ),
+  tool(
+    'create_project',
+    'Create a project',
+    'Makes a project for to-dos: in an area, or (without area) among the person’s own. create_todo and update_todo make one too, by naming it.',
+    {
+      name: { type: 'string' },
+      area: { type: 'string', description: 'An area id; left out: the person’s own.' },
+    },
+    ['name'],
+  ),
+  tool(
+    'update_project',
+    'Rename a project',
+    'Renames a project (its page with it). To move to-dos into one: update_todo’s project.',
+    { project: planRef('project'), name: { type: 'string' } },
+    ['project', 'name'],
+  ),
+  tool(
+    'delete_project',
+    'Delete a project',
+    'Deletes a project: its to-dos and milestones stay, without it; its page goes to the „Papierkorb“. Only when the person asks for it.',
+    { project: planRef('project') },
+    ['project'],
+    { destructiveHint: true, openWorldHint: false },
+  ),
+  tool(
+    'list_milestones',
+    'List milestones',
+    'The milestones to-dos lead to: the person’s own and those of the areas they see (with area: that area’s only) – id, name, when due, place, project.',
+    { area: { type: 'string', description: 'An area id: only its milestones.' } },
+    [],
+    read,
+  ),
+  tool(
+    'create_milestone',
+    'Create a milestone',
+    'Makes a milestone: in an area, or (without area) among the person’s own; in a project of that place if one is named. create_todo and update_todo make one too, by naming it.',
+    {
+      name: { type: 'string' },
+      area: { type: 'string', description: 'An area id; left out: the person’s own.' },
+      project: {
+        type: 'string',
+        description: 'A project of that place, by name (made if there is none of that name yet).',
+      },
+      due: todoProperties.due,
+    },
+    ['name'],
+  ),
+  tool(
+    'update_milestone',
+    'Change a milestone',
+    'Renames a milestone or moves when it is due: only the fields given.',
+    {
+      milestone: planRef('milestone'),
+      name: { type: 'string' },
+      due: todoProperties.due,
+    },
+    ['milestone'],
+  ),
+  tool(
+    'delete_milestone',
+    'Delete a milestone',
+    'Deletes a milestone; its to-dos stay, without it. Only when the person asks for it.',
+    { milestone: planRef('milestone') },
+    ['milestone'],
+    { destructiveHint: true, openWorldHint: false },
   ),
 ];
 
@@ -1188,12 +1312,46 @@ async function writeChanges(
   return plan.operations.length;
 }
 
+const TODO_TOOL_NAMES = [
+  'list_todos',
+  'read_todo',
+  'create_todo',
+  'update_todo',
+  'comment_todo',
+  'delete_todo',
+  'list_projects',
+  'create_project',
+  'update_project',
+  'delete_project',
+  'list_milestones',
+  'create_milestone',
+  'update_milestone',
+  'delete_milestone',
+] as const satisfies readonly MoreName[];
+type TodoToolName = (typeof TODO_TOOL_NAMES)[number];
+const isTodoTool = (name: MoreName): name is TodoToolName =>
+  (TODO_TOOL_NAMES as readonly string[]).includes(name);
+
+/** The project or milestone an app names, among those listed: by id, else by a name only one has. */
+function planNamed<T extends { id: string; name: string }>(
+  kind: 'project' | 'milestone',
+  all: readonly T[],
+  ref: string,
+): T {
+  const byId = all.filter((each) => each.id === ref);
+  const found = byId.length
+    ? byId
+    : all.filter((each) => searchFold(each.name) === searchFold(ref));
+  if (found.length === 1 && found[0]) return found[0];
+  throw new ToolChatError(
+    found.length
+      ? `${found.length} ${kind}s are called "${ref}" – name it by id (list_${kind}s).`
+      : `No ${kind} "${ref}" (list_${kind}s).`,
+  );
+}
+
 /** To-dos as the person may (`services/todos.ts`) – an app works as them, under their name. */
-async function runTodoTool(
-  call: Call,
-  name: 'list_todos' | 'read_todo' | 'create_todo' | 'update_todo' | 'comment_todo',
-  raw: unknown,
-): Promise<string> {
+async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promise<string> {
   const { deps, userId } = call;
   const workspaceId = await call.workspaceId();
   const ctx = await cloudContext(deps.db, workspaceId, userId);
@@ -1201,6 +1359,10 @@ async function runTodoTool(
     todoLine(todo, (areaId) => ctx.areas.get(areaId)?.row.name, around);
   const who = async (assignee: string | null | undefined) =>
     assignee ? (await personNamed(call, workspaceId, assignee)).id : assignee;
+  const placeName = (areaId: string | null) =>
+    areaId ? `area „${ctx.areas.get(areaId)?.row.name}“` : 'own';
+  const projects = (area?: string) => listProjects(deps, userId, workspaceId, { areaId: area });
+  const milestones = (area?: string) => listMilestones(deps, userId, workspaceId, { areaId: area });
   switch (name) {
     case 'list_todos': {
       const input = INPUTS.list_todos.parse(raw);
@@ -1247,7 +1409,8 @@ async function runTodoTool(
           description: input.description,
           areaId: input.area ?? null,
           projectId,
-          status: input.status,
+          // Planned, not begun, unless it is said (the user, 2026-12-24).
+          status: input.status ?? 'backlog',
           priority: input.priority as TodoPriority | undefined,
           assigneeId: await who(input.assignee),
           startOn: input.start,
@@ -1305,6 +1468,8 @@ async function runTodoTool(
           blockedBy: input.blocked_by
             ? await blockersByRef(deps, userId, workspaceId, input.blocked_by)
             : undefined,
+          // Moved to a column out of the person's „Eingang“, it is taken in, as on the board.
+          ...(input.status && !input.inbox && waitsFor(todo, userId) && { triage: false }),
           ...(await threadChange(deps, userId, workspaceId, input)),
         },
         { ai: true },
@@ -1325,18 +1490,87 @@ async function runTodoTool(
       await addTodoComment(deps, userId, todo.id, input.text);
       return `Commented on #${todo.number}.`;
     }
+    case 'delete_todo': {
+      const todo = await todoByRef(deps, userId, workspaceId, INPUTS.delete_todo.parse(raw).todo);
+      await deleteTodo(deps, userId, todo.id);
+      return `Deleted: #${todo.number} ${todo.title}.`;
+    }
+    case 'list_projects': {
+      const list = await projects(INPUTS.list_projects.parse(raw).area);
+      return (
+        list
+          .map(
+            (one) =>
+              `${one.id}: ${one.name} – ${placeName(one.areaId)}${one.pageId ? `, page id ${one.pageId}` : ''}`,
+          )
+          .join('\n') || 'No projects.'
+      );
+    }
+    case 'create_project': {
+      const input = INPUTS.create_project.parse(raw);
+      const made = await createProject(deps, userId, workspaceId, {
+        name: input.name,
+        areaId: input.area ?? null,
+      });
+      return `Made: ${made.id}: ${made.name} – ${placeName(made.areaId)}.`;
+    }
+    case 'update_project': {
+      const input = INPUTS.update_project.parse(raw);
+      const one = planNamed('project', await projects(), input.project);
+      const changed = await updateProject(deps, userId, one.id, { name: input.name });
+      return `Changed: ${changed.name}.`;
+    }
+    case 'delete_project': {
+      const input = INPUTS.delete_project.parse(raw);
+      const one = planNamed('project', await projects(), input.project);
+      await deleteProject(deps, userId, one.id);
+      return `Deleted: ${one.name}.`;
+    }
+    case 'list_milestones': {
+      const { area } = INPUTS.list_milestones.parse(raw);
+      const [list, around] = await Promise.all([milestones(area), projects(area)]);
+      return (
+        list
+          .map((one) => {
+            const project = around.find((each) => each.id === one.projectId);
+            return `${one.id}: ${one.name}${one.dueOn ? ` (due ${one.dueOn})` : ''} – ${placeName(one.areaId)}${project ? `, project „${project.name}“` : ''}`;
+          })
+          .join('\n') || 'No milestones.'
+      );
+    }
+    case 'create_milestone': {
+      const input = INPUTS.create_milestone.parse(raw);
+      const areaId = input.area ?? null;
+      const made = await createMilestone(deps, userId, workspaceId, {
+        name: input.name,
+        areaId,
+        projectId: await projectNamed(deps, userId, workspaceId, areaId, input.project),
+        dueOn: input.due,
+      });
+      return `Made: ${made.id}: ${made.name} – ${placeName(made.areaId)}.`;
+    }
+    case 'update_milestone': {
+      const input = INPUTS.update_milestone.parse(raw);
+      const one = planNamed('milestone', await milestones(), input.milestone);
+      const changed = await updateMilestone(deps, userId, one.id, {
+        name: input.name,
+        dueOn: input.due,
+      });
+      return `Changed: ${changed.name}${changed.dueOn ? ` (due ${changed.dueOn})` : ''}.`;
+    }
+    case 'delete_milestone': {
+      const input = INPUTS.delete_milestone.parse(raw);
+      const one = planNamed('milestone', await milestones(), input.milestone);
+      await deleteMilestone(deps, userId, one.id);
+      return `Deleted: ${one.name}.`;
+    }
   }
 }
 
 async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string> {
   const { deps, userId } = call;
+  if (isTodoTool(name)) return runTodoTool(call, name, raw);
   switch (name) {
-    case 'list_todos':
-    case 'read_todo':
-    case 'create_todo':
-    case 'update_todo':
-    case 'comment_todo':
-      return runTodoTool(call, name, raw);
     case 'list_areas': {
       const ctx = await cloudContext(deps.db, await call.workspaceId(), userId);
       const areas = await listAreas(deps, ctx);

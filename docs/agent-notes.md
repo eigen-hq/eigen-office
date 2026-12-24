@@ -577,7 +577,11 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   Agents and apps (`cloud-agents.ts`, `mcp-cloud.ts`, Cloud's chat): `read_todo` adds the sub-tasks
   and the thread (`todoThreadText`), `create_todo`/`update_todo` take `parent`, `update_todo`
   `inbox: accept | decline` (`threadChange`), `comment_todo` writes one – an agent's stands as its
-  own for its person (`author_agent_id`), an app's under the person's name.
+  own for its person (`author_agent_id`), an app's under the person's name. Over MCP (the user,
+  2026-12-24: „alles machbar“) a new one goes into the backlog unless `status` says otherwise
+  (`tasks_create` too), a `status` takes one out of the person's „Eingang“, and `delete_todo` and
+  list/create/update/delete for projects and milestones are there; giving a to-do to an agent is not
+  (`NO_SENDING`) – `message_agent` is.
 - Agents called in a to-do's thread (`sayOnTodo` in `services/todos.ts`, the user's call 2026-12-22):
   `@Agent` is the agent given it, else its area's standing one (`standingAgent`) or one's own;
   `@Name` one of `callableOn` – on an area's to-do only agents shared in that area, never one's

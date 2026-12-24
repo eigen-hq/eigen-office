@@ -581,6 +581,7 @@ describe('To-dos', () => {
       .from(todos)
       .where(and(eq(todos.workspaceId, ctx.workspaceId), eq(todos.number, Number(fairNumber))));
     expect(fairRow?.createdBy).toBe(ctx.ownerId);
+    expect(fairRow?.status).toBe('backlog');
     // A description an AI wrote keeps its addresses plain links – through a person's change,
     // until it is emptied; a person's own are previewed.
     const described = async (description: string, byAi: boolean) => {
@@ -702,6 +703,14 @@ describe('To-dos', () => {
     });
     expect((await ok<Todo>(send('GET', `/todos/${madeTask.id}`))).plainLinks).toBe(true);
     expect((await contract('tasks_update', { id: 'nope' })).isError).toBe(true);
+    // In the backlog; the progress it has already does not move it on.
+    expect(madeTask.nativeStatus).toBe('Backlog');
+    expect(
+      readTaskAnswer(
+        TASK_SCHEMAS.update.output,
+        await contract('tasks_update', { id: madeTask.id, progress: 'needs-action' }),
+      ).task.nativeStatus,
+    ).toBe('Backlog');
     expect(PROGRESS_TO_TODO.failed).toBe('canceled');
     expect([0, 1, 2, 4, 5, 6, 9, 12].map(todoPriorityOf)).toEqual([0, 1, 2, 2, 3, 4, 4, 0]);
 
@@ -1022,6 +1031,34 @@ describe('To-dos', () => {
         )
       ).map((one) => one.name),
     ).toEqual(['Messe']);
+    // Over MCP all of it: into any column at once or later, projects and milestones, deleted.
+    const planned = await app('create_todo', { title: 'Keller', status: 'todo' });
+    expect(planned.text).toContain('[todo]');
+    const plannedRef = /#(\d+)/.exec(planned.text)![1]!;
+    expect((await app('update_todo', { todo: plannedRef, status: 'backlog' })).text).toContain(
+      '[backlog]',
+    );
+    expect((await app('create_project', { name: 'Garten' })).error).toBe(false);
+    expect(
+      (await app('create_milestone', { name: 'Beet', project: 'Garten', due: '2027-04-01' })).error,
+    ).toBe(false);
+    await app('update_project', { project: 'garten', name: 'Hof' });
+    await app('update_milestone', { milestone: 'Beet', due: null });
+    expect((await app('list_milestones', {})).text).toMatch(/: Beet – own, project „Hof“/);
+    expect(
+      (await app('update_todo', { todo: plannedRef, project: 'Hof', milestone: 'Beet' })).text,
+    ).toMatch(/project „Hof“.*milestone „Beet“/);
+    for (const [name, args] of [
+      ['delete_milestone', { milestone: 'Beet' }],
+      ['delete_project', { project: 'Hof' }],
+      ['delete_todo', { todo: plannedRef }],
+    ] as const) {
+      // Another person has none of that name.
+      expect((await app(name, args, anna.user.id)).error).toBe(true);
+      expect((await app(name, args)).text).toMatch(/^Deleted: /);
+    }
+    expect((await app('list_projects', {})).text).not.toContain('Hof');
+    expect((await app('read_todo', { todo: plannedRef })).error).toBe(true);
     expect(
       (await send('PATCH', `/todo-projects/${ownProject.id}`, { name: 'X' }, anna.cookie)).status,
     ).toBe(404);
@@ -1311,6 +1348,13 @@ describe('To-dos', () => {
     expect(await stepNow()).toMatchObject({ triage: true, status: 'todo', completedAt: null });
     await ok(send('PATCH', `/todos/${back.id}`, TAKEN_IN));
     expect(await stepNow()).toMatchObject({ triage: false, status: 'backlog' });
+    // An app moving one out of the person's „Eingang“ into a column takes it in.
+    await ok(send('PATCH', `/todos/${back.id}`, { triage: true }));
+    await app('update_todo', { todo: String(back.number), status: 'todo' });
+    expect(await ok<Todo>(send('GET', `/todos/${back.id}`))).toMatchObject({
+      triage: false,
+      status: 'todo',
+    });
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

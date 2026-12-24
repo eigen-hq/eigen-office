@@ -11,6 +11,7 @@ import {
   isOpenTodo,
   type ContractTask,
   type Todo,
+  waitsFor,
 } from '@slider/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -171,7 +172,13 @@ async function run(
       userId,
       todo.id,
       {
-        ...(input.progress && { status: PROGRESS_TO_TODO[input.progress] }),
+        // The progress it has already moves nothing: one in the backlog is `needs-action` too.
+        ...(input.progress &&
+          input.progress !== TODO_TO_PROGRESS[todo.status] && {
+            status: PROGRESS_TO_TODO[input.progress],
+            // Out of the person's „Eingang“ by that, as on the board.
+            ...(waitsFor(todo, userId) && { triage: false }),
+          }),
         ...(input.title !== undefined && { title: input.title }),
         ...(input.description !== undefined && { description: input.description }),
         ...(input.due !== undefined && { dueOn: input.due === null ? null : day(input.due) }),
@@ -195,6 +202,8 @@ async function run(
       title: input.title,
       description: input.description,
       areaId: place === OWN ? null : place,
+      // As `create_todo` over MCP: planned, not begun.
+      status: 'backlog',
       dueOn: input.due ? day(input.due) : undefined,
     },
     { ai: true },
