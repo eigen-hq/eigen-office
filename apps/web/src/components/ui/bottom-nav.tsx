@@ -8,16 +8,14 @@ import {
   type LinkProps,
 } from 'react-aria-components';
 import { Badge } from '@/components/ui/badge';
-import { isApplePlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
 /*
  * shadcn has no bar at a phone's lower edge: React Aria's Link (a place) and Button (what opens
  * over the page) side by side, icon over word. It floats over the page, which rolls on under it, and
- * looks as the phone's own (the user, 2026-12-23): on an iPhone Liquid Glass with a lozenge
- * behind the open place that slides to the next, elsewhere Material 3 – a tonal bar, a pill behind
- * the open place's icon. Both after Konsta UI (MIT, `Tabbar`), whose stylesheet would bring a
- * theme of its own. While it is there `--app-foot` is the room it takes (index.css).
+ * looks the same on every phone, as the app itself (the user, 2026-12-24): the ground, line and shadow
+ * of shadcn's popover, the open place black as in the side bar, its mark sliding to the next one.
+ * While it is there `--app-foot` is the room it takes (index.css).
  */
 
 type BottomNavProps = ComponentProps<'nav'> & {
@@ -53,7 +51,6 @@ function BottomNav({
   return (
     <div
       data-slot="bottom-nav"
-      data-look={isApplePlatform() ? 'glass' : 'material'}
       data-folded={folded || undefined}
       style={moveStyle}
       // Under the side panels (`z-40`), which come up over it as sheets. The page fades out behind
@@ -119,15 +116,13 @@ function BottomNav({
   );
 }
 
-const groundClass = cn(
-  'group-data-[look=glass]/bottom-nav:nav-glass',
-  'group-data-[look=material]/bottom-nav:bg-secondary group-data-[look=material]/bottom-nav:shadow-lg',
-);
+/** shadcn's popover: what floats over the page elsewhere looks so too. */
+const groundClass = 'bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10';
 
-// In glass the word is small as in an iPhone's own bar: the lozenge narrows towards its foot, and
-// „Bereiche“ or „Agenten“ larger stood out of it (the user, 2026-12-23).
+// The word is small: the mark narrows towards its foot, and „Bereiche“ or „Agenten“ larger stood out
+// of it (the user, 2026-12-23).
 const itemClass =
-  'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-xs font-medium text-foreground/70 ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] group-data-[look=glass]/bottom-nav:text-[0.625rem]/4 group-data-[look=material]/bottom-nav:gap-0.5 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
+  'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-[0.625rem]/4 font-medium text-muted-foreground ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
 
 type BottomNavItemProps = {
   icon: ReactNode;
@@ -150,18 +145,21 @@ function BottomNavItem({
   className,
   ...props
 }: BottomNavItemProps) {
-  const look = cn(itemClass, isCurrent && 'text-foreground', className);
+  const look = cn(
+    itemClass,
+    // Black as the side bar's open place; folded, its icon stands on the bar's own ground.
+    isCurrent && 'text-primary-foreground group-data-folded/bottom-nav:text-foreground',
+    className,
+  );
   const content = (
     <>
-      <span className="relative flex h-7 w-14 items-center justify-center group-data-[look=glass]/bottom-nav:h-6">
-        <span
-          aria-hidden
-          data-here={isCurrent || undefined}
-          className="absolute inset-0 -z-10 scale-x-50 rounded-full bg-foreground/15 opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-[look=glass]/bottom-nav:hidden data-here:scale-x-100 not-in-data-folded:data-here:opacity-100"
-        />
+      <span className="relative flex h-6 w-14 items-center justify-center">
         {icon}
         {count > 0 && (
-          <Badge className="absolute -top-1.5 left-8">{count > 99 ? '99+' : count}</Badge>
+          // On the black mark the black badge would not be seen.
+          <Badge variant={isCurrent ? 'secondary' : 'default'} className="absolute -top-1.5 left-8">
+            {count > 99 ? '99+' : count}
+          </Badge>
         )}
       </span>
       <span className="h-4 max-w-full truncate transition-[height,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:h-0 group-data-folded/bottom-nav:opacity-0">
@@ -179,7 +177,7 @@ function BottomNavItem({
       <SharedElement
         name="here"
         isVisible={isCurrent}
-        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-foreground/10 transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0 group-data-[look=material]/bottom-nav:hidden"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0"
       />
       {props.href !== undefined ? (
         <LinkPrimitive
@@ -219,15 +217,13 @@ function BottomNavAction({
 }) {
   const look = cn(
     itemClass,
-    'aria-expanded:bg-foreground/10 disabled:opacity-50 data-pressed:bg-foreground/10',
-    isOn && 'bg-foreground/10 text-foreground',
+    'text-foreground aria-expanded:bg-accent disabled:opacity-50 data-pressed:bg-accent',
+    isOn && 'bg-primary text-primary-foreground',
     className,
   );
   const content = (
     <>
-      <span className="flex h-7 items-center justify-center group-data-[look=glass]/bottom-nav:h-6">
-        {icon}
-      </span>
+      <span className="flex h-6 items-center justify-center">{icon}</span>
       <span className="h-4 max-w-full truncate">{children}</span>
     </>
   );

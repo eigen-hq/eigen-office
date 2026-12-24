@@ -40,7 +40,7 @@
   --app-foot: 0px;
   --keyboard: 0px;
   --bottom-nav-height: 3.5rem;
-  --bottom-nav-gap: max(0.75rem, env(safe-area-inset-bottom) - 0.75rem);
+  --bottom-nav-gap: max(1rem, env(safe-area-inset-bottom) - 1rem);
   --bottom-nav-field: 0px;
 }
 :root:has([data-slot='bottom-nav']) {
@@ -56,33 +56,6 @@
   --bottom-nav-field: 0px;
   [data-slot='bottom-nav-field'] {
     display: none;
-  }
-}
-
-/* Liquid Glass, as near as CSS comes to it: the page blurred through, light caught on its rim (the
-   rim is Konsta UI's, MIT; the shadow under it far fainter, as Apple's over a plain ground – the
-   user, 2026-12-23). No bending of what lies under it: Safari has none for the web. */
-@utility nav-glass {
-  background-color: color-mix(in oklab, var(--popover) 60%, transparent);
-  backdrop-filter: blur(16px) saturate(1.8);
-  box-shadow:
-    inset -1px -1px 0 -0.5px #fff,
-    inset 1px 1px 0 -0.5px #fff,
-    inset 0 0 5px 1px #fff,
-    inset 0 0 0 0.5px rgb(0 0 0 / 0.15),
-    0 4px 16px 0 rgb(0 0 0 / 0.08);
-  @variant dark {
-    box-shadow:
-      inset -2px -2px 0.5px -2.5px rgb(255 255 255 / 0.4),
-      inset 3px 3px 0.5px -3.5px rgb(255 255 255 / 0.4),
-      inset 0 0 0 1px rgb(255 255 255 / 0.15),
-      inset 0 0 10px 0 rgb(255 255 255 / 0.075),
-      0 4px 16px 0 rgb(0 0 0 / 0.15);
-  }
-  /* „Transparenz reduzieren“. */
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--popover);
-    backdrop-filter: none;
   }
 }
 
@@ -322,8 +295,7 @@ html[data-page-move]::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 /* The bar's places stand over both pages; where only one of them has it, it goes along with that one.
-   Named only while they move: Safari cuts what has a name off from the page under it, and the glass
-   (`nav-glass`) blurred nothing any more (iOS 27, 2026-12-24). */
+   Named only while they move: Safari cuts what has a name off from the page under it. */
 html[data-page-move]:not([data-page-move='none']):active-view-transition [data-slot='bottom-nav'] {
   view-transition-name: places;
 }

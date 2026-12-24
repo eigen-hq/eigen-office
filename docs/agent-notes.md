@@ -1374,11 +1374,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-header - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
-  foot stands above it. Its look is the phone's own (`data-look`, `isApplePlatform`): glass
-  (`nav-glass`) on an iPhone, Material 3 elsewhere – values from Konsta UI (MIT), not installed: its
-  stylesheet overrides `--color-primary` and `dark`. The sliding mark (`SharedElement`) stands beside the
+  foot stands above it. It looks the same on every phone (the user, 2026-12-24; before: imitated Liquid Glass
+  on an iPhone, Material 3 elsewhere – Safari cannot bend what lies under it, the drawn light looked false):
+  the ground, line and shadow of shadcn's popover, the open place black as in the side bar. The screen's corner
+  radius is not told to the web (looked up 2026-12-24: css-env-1 and Chromium have only insets, w3c/csswg-drafts#6259
+  is open), so the bar is a pill with the same gap at the sides and below (`--bottom-nav-gap`). The sliding mark (`SharedElement`) stands beside the
   link, not in it: made anew with it, StrictMode's second run leaves it where it slid from, over
-  another place, whose taps it takes. Playwright's WebKit draws no backdrop blur; the simulator does. It goes while the keyboard is on the screen
+  another place, whose taps it takes. It goes while the keyboard is on the screen
   (`useScreenKeyboard`). The page's search floats over it (`searchRow`): `PlacesBar` holds an empty box beside the `nav`
   (`BottomNav fieldRef`), `CloudLayout` hands it down (`useBarField`), `ViewSearch` fills it by portal; filled, its row
   counts in `--app-foot` (`--bottom-nav-field`). Over the keyboard the box stays, the same element – made anew it would
