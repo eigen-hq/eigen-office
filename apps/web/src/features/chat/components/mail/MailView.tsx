@@ -1,14 +1,13 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type RefObject,
-} from 'react';
-import { Link, useNavigate, useOutlet } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useNavigate, useOutlet } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from '@slider/shared';
+import {
+  ALL_MAILBOXES,
+  MAIL_OUTBOX,
+  mailThreadKind,
+  type MailAccount,
+  type MailFolderRole,
+} from '@slider/shared';
 import {
   prefetchMailFolder,
   useMailFolder,
@@ -21,13 +20,7 @@ import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { BarHandle } from '@/shell/BarHandle';
 import { useDotsEnd } from '@/components/page-dots';
-import {
-  startViewSwitch,
-  useViewSwitchTop,
-  VIEW_LINK_CLASS,
-  PageTools,
-  ViewSearch,
-} from '@/features/workspaces';
+import { startViewSwitch, useViewSwitchTop, PageTools, ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { PHONE_QUERY } from '@/lib/path-end';
@@ -38,6 +31,7 @@ import { useChat } from '../../hooks/useChat';
 import { NEW_MAIL } from '../../lib/mail';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
+import { MailboxMark } from './MailboxMark';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
 import { MailLabelFilter } from './MailLabelFilter';
@@ -46,6 +40,12 @@ import { MailViewToggle } from './MailViewToggle';
 import { overlayOpen } from '@/lib/overlays';
 import { SendMailButton } from './SendMailButton';
 import { ActionContextMenu } from '@/components/action-menu';
+import { AllMark, TitleChoice } from '@/components/title-choice';
+import {
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import {
   Select,
   SelectContent,
@@ -78,118 +78,109 @@ function toListTop() {
 }
 
 /**
- * The mailboxes as the page's title, side by side – the open one large, the others smaller links,
- * as a chat's views (`ChatViews`). Its own name or its default
- * (`mailboxLabels`); without a mailbox, „Post“. From two on „Alle“ leads them – every mailbox at
- * once, the default. A double click on the open one or „Umbenennen“ on any (right click) makes the
- * name a field where it stands. Too many for a phone: the row scrolls.
+ * The open mailbox as the page's title, by its own name or its default (`mailboxLabels`) – from two
+ * on a click lists the others, „Alle“ first (every mailbox at once, the default), as the places of
+ * „Aufgaben“ (the user, 2026-12-24); without a mailbox, „Post“. „Umbenennen“ in the list – with
+ * only one mailbox a double click or a right click on it – makes the name a field where it stands.
  */
-export function MailboxTabs({ view }: { view: MailViewState }) {
+export function MailboxTitle({ view }: { view: MailViewState }) {
   const ui = useChat();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const accounts = view.accounts ?? [];
   const current = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
-  // „Alle“ first, from two mailboxes on.
-  const lead = accounts.length > 1 ? 1 : 0;
+  const several = accounts.length > 1;
   useViewSwitchTop(current);
   // The others' Posteingang ahead: switched to, the list flips straight to their mails.
   const others = accounts.map((account) => account.id).join(' ');
   useEffect(() => {
-    for (const id of [...others.split(' '), ...(lead ? [ALL_MAILBOXES] : [])])
+    for (const id of [...others.split(' '), ...(several ? [ALL_MAILBOXES] : [])])
       if (id && id !== current) prefetchMailFolder(queryClient, ui.workspace.id, id);
-  }, [others, lead, current, queryClient, ui.workspace.id]);
+  }, [others, several, current, queryClient, ui.workspace.id]);
+  const labelOf = (account: MailAccount) => view.labels.get(account.id) ?? account.address;
+  const open = view.account;
   if (accounts.length === 0) return <>Post</>;
-  const menuFor = (id: string) => (event: MouseEvent) => {
-    if (event.shiftKey) return;
-    event.preventDefault();
-    setMenu({ id, at: { x: event.clientX, y: event.clientY } });
-  };
-  const named = accounts.find((account) => account.id === menu?.id);
+  if (open && renaming === open.id)
+    return (
+      <MailboxNameInput
+        key={open.id}
+        account={open}
+        shown={labelOf(open)}
+        onDone={() => setRenaming(null)}
+        className="w-auto max-w-full field-sizing-content"
+      />
+    );
+  if (several)
+    return (
+      <TitleChoice
+        label="Postfach"
+        groupLabel="Postfächer"
+        options={[
+          { key: ALL_MAILBOXES, label: 'Alle', hint: 'Alle Postfächer', mark: <AllMark /> },
+          ...accounts.map((account) => ({
+            key: account.id,
+            label: labelOf(account),
+            hint: account.address,
+            mark: <MailboxMark label={labelOf(account)} />,
+          })),
+        ]}
+        current={current}
+        onPick={(id) => {
+          if (id === current) return;
+          toListTop();
+          startViewSwitch();
+          void navigate(view.listHref(id));
+        }}
+      >
+        {open && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup aria-label={`Aktionen für „${labelOf(open)}“`}>
+              <DropdownMenuItem
+                id=":umbenennen"
+                textValue="Umbenennen"
+                onAction={() => setRenaming(open.id)}
+              >
+                <PencilSimpleIcon />
+                <span>Umbenennen</span>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
+      </TitleChoice>
+    );
+  if (!open) return <>Post</>;
   return (
-    // On a phone the row fades out at its end: there is more to scroll to.
-    <span className="flex min-w-0 items-baseline gap-5 overflow-x-auto overflow-y-hidden max-sm:pr-8 max-sm:mask-r-from-80%">
-      {lead > 0 &&
-        (view.all ? (
-          <span aria-current="page" title="Alle Postfächer" className="shrink-0">
-            Alle
-          </span>
-        ) : (
-          <Link
-            to={view.listHref(ALL_MAILBOXES)}
-            onClick={() => {
-              toListTop();
-              startViewSwitch();
-            }}
-            title="Alle Postfächer"
-            className={cn(
-              VIEW_LINK_CLASS,
-              // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
-              'shrink-0 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset',
-            )}
-          >
-            Alle
-          </Link>
-        ))}
-      {accounts.map((account) => {
-        const label = view.labels.get(account.id) ?? account.address;
-        if (renaming === account.id)
-          return (
-            <MailboxNameInput
-              key={account.id}
-              account={account}
-              shown={label}
-              onDone={() => setRenaming(null)}
-              className="w-auto shrink-0 field-sizing-content"
-            />
-          );
-        return account.id === current ? (
-          <span
-            key={account.id}
-            aria-current="page"
-            title={account.address}
-            className="shrink-0"
-            onDoubleClick={() => setRenaming(account.id)}
-            onContextMenu={menuFor(account.id)}
-          >
-            {label}
-          </span>
-        ) : (
-          <Link
-            key={account.id}
-            to={view.listHref(account.id)}
-            onClick={() => {
-              toListTop();
-              startViewSwitch();
-            }}
-            onContextMenu={menuFor(account.id)}
-            title={account.address}
-            className={cn(
-              VIEW_LINK_CLASS,
-              // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
-              'shrink-0 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset',
-            )}
-          >
-            {label}
-          </Link>
-        );
-      })}
-      {menu && named && (
+    <>
+      <span
+        title={open.address}
+        className="truncate"
+        onDoubleClick={() => setRenaming(open.id)}
+        onContextMenu={(event) => {
+          if (event.shiftKey) return;
+          event.preventDefault();
+          setMenu({ x: event.clientX, y: event.clientY });
+        }}
+      >
+        {labelOf(open)}
+      </span>
+      {menu && (
         <ActionContextMenu
-          label={`Aktionen für ${view.labels.get(named.id) ?? named.address}`}
-          at={menu.at}
+          label={`Aktionen für ${labelOf(open)}`}
+          at={menu}
           onClose={() => setMenu(null)}
           actions={[
             {
               label: 'Umbenennen',
               icon: <PencilSimpleIcon />,
-              onSelect: () => setRenaming(named.id),
+              onSelect: () => setRenaming(open.id),
             },
           ]}
         />
       )}
-    </span>
+    </>
   );
 }
 

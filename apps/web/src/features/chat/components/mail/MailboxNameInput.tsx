@@ -6,7 +6,7 @@ import { useChat } from '../../hooks/useChat';
 import { Input } from '@/components/ui/input';
 
 /**
- * „Umbenennen“ a mailbox in place, as a folder's name in Cloud: the name itself – a title tab on
+ * „Umbenennen“ a mailbox in place, as a folder's name in Cloud: the name itself – the title of
  * the mail page, its row under „Postfächer“ – turns into a field. Enter or leaving it saves,
  * Escape cancels; emptied it is called by its default again (the provider or the domain), shown
  * as the hint. Every list shows the new name at once; a refusal toasts and the old one is back.

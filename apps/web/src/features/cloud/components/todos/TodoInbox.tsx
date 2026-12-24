@@ -42,6 +42,7 @@ import {
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
+import { TITLE_TRIGGER } from '@/components/title-choice';
 import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import {
@@ -81,7 +82,7 @@ import { useCloud } from '../../hooks/useCloud';
 import { placeIdOf } from '../../lib/areas';
 import { ALL_SCOPE, OWN_SCOPE, useAssignedOnly, WORKSPACE_SCOPE } from '../../lib/scopes';
 import { AreaMark } from '../AreaMark';
-import { PlaceMark, PlaceTitle, TITLE_TRIGGER } from '../PlaceTitle';
+import { PlaceMark, PlaceTitle } from '../PlaceTitle';
 import type { CloudItems } from '../FileBrowser';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';

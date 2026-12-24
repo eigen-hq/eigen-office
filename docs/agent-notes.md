@@ -2573,11 +2573,14 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   there changes no list), re-linked when a mail is read again. A mail moved out of the inbox
   elsewhere keeps its last state here (its old UID). The AI reading by itself marks nothing read;
   there is no „als ungelesen markieren“ yet (`mark` and `seen_pending` carry `seen: false` too).
-- Mail page (`components/mail/MailView.tsx`, `hooks/useMailView.ts`): the mailboxes are the title
+- Mail page (`components/mail/MailView.tsx`, `hooks/useMailView.ts`): the open mailbox is the title,
+  from two on a click lists the others, „Alle“ first (`MailboxTitle`; one part with the places of
+  „Aufgaben“ and the calendar's sources: `components/title-choice.tsx` – the user, 2026-12-24)
   (`mailboxLabels`: its own name `mail_accounts.label` (migration 0146, encrypted, ≤ 60, trimmed,
   empty = default) else Google / Microsoft by sign-in, else the preset's name, else the domain; the
   same default twice → addresses). Renamed in place (`MailboxNameInput`, like Cloud's
-  `NodeNameInput`): double-click the open tab or right-click a tab „Umbenennen“, or „Umbenennen“ in
+  `NodeNameInput`): „Umbenennen“ in the title's list (only one
+  mailbox: double or right click on the title), or in
   a row's menu under „Postfächer“; PATCH `{label}` optimistic (`useRenameMailAccount`), owner only
   (others 404). `mailAccountPatchSchema` has no defaults – zod 4 fills a `.default()` in even under
   `.partial()`, so a rename once set the name empty and the ports to 993/465. SMTP whose port is

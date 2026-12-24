@@ -1,14 +1,5 @@
-import { CaretDownIcon, SquaresFourIcon } from '@phosphor-icons/react';
-import { Button as ButtonPrimitive } from 'react-aria-components';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import { AllMark, TitleChoice } from '@/components/title-choice';
 import { useCloud } from '../hooks/useCloud';
 import {
   ALL_SCOPE,
@@ -25,23 +16,12 @@ import { MeAvatar } from './todos/TodoList';
 export function PlaceMark({ scope }: { scope: string }) {
   const ui = useCloud();
   if (scope === OWN_SCOPE) return <MeAvatar />;
-  if (scope === ALL_SCOPE)
-    return (
-      <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
-        <AvatarFallback>
-          <SquaresFourIcon />
-        </AvatarFallback>
-      </Avatar>
-    );
+  if (scope === ALL_SCOPE) return <AllMark />;
   const area = ui.home?.areas.find((each) =>
     scope === WORKSPACE_SCOPE ? each.root : each.id === scope,
   );
   return area ? <AreaMark area={area} size="md" /> : null;
 }
-
-/** A word of the title that opens its choice: the words as they stand, shadcn's focus ring. */
-export const TITLE_TRIGGER =
-  'flex min-w-0 cursor-pointer items-baseline gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /**
  * An overview's title as „Aufgaben“'s (`TodoTitle`, the user, 2026-12-21): only the place open –
@@ -59,7 +39,6 @@ export function PlaceTitle({
 }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const open = tabs.find((each) => each.key === current) ?? tabs[0];
   const pick = (key: string) => {
     const next = new URLSearchParams(home ? undefined : params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -68,30 +47,17 @@ export function PlaceTitle({
     else setParams(next);
   };
   return (
-    <DropdownMenuTrigger>
-      <ButtonPrimitive aria-label={`Bereich: ${open?.label ?? ''}`} className={TITLE_TRIGGER}>
-        <span className="truncate">{open?.label}</span>
-        <CaretDownIcon className="size-4 shrink-0 self-center" />
-      </ButtonPrimitive>
-      <DropdownMenu className="w-max">
-        <DropdownMenuGroup
-          aria-label="Bereiche"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[current]}
-          onSelectionChange={(keys) => {
-            const key = keys === 'all' ? undefined : [...keys][0];
-            if (key !== undefined) pick(String(key));
-          }}
-        >
-          {tabs.map((each) => (
-            <DropdownMenuItem key={each.key} id={each.key} textValue={each.label}>
-              <PlaceMark scope={each.key} />
-              <span title={each.hint}>{each.label}</span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenu>
-    </DropdownMenuTrigger>
+    <TitleChoice
+      label="Bereich"
+      groupLabel="Bereiche"
+      options={tabs.map((each) => ({
+        key: each.key,
+        label: each.label,
+        hint: each.hint,
+        mark: <PlaceMark scope={each.key} />,
+      }))}
+      current={current}
+      onPick={pick}
+    />
   );
 }

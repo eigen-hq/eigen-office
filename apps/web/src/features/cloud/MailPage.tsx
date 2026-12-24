@@ -1,7 +1,7 @@
 import { Outlet, useNavigate } from 'react-router';
 import {
   MailBody,
-  MailboxTabs,
+  MailboxTitle,
   MailToolbar,
   useMailboxCover,
   useMailboxCoverActions,
@@ -30,7 +30,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Post"
-      title={<MailboxTabs view={view} />}
+      title={<MailboxTitle view={view} />}
       cover={coverActions.preview ?? cover}
       searchRow
       crumbs={[{ label: 'Post' }]}
