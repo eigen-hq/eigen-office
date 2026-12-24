@@ -78,6 +78,21 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(loose).toBeVisible();
   await shot(page, 'files-own');
+  // „Verschieben …“ walks the same way: the Unterbereich in its area alone, „Zurück“ up into that.
+  await loose.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Verschieben …', exact: true }).click();
+  const move = page.getByRole('dialog');
+  const target = (name: string) => move.getByRole('option', { name, exact: true });
+  await expect(target('Mein Workspace')).toBeVisible();
+  await expect(target('Einkauf')).toHaveCount(0);
+  await target('Mein Workspace').click();
+  await target('Einkauf').click();
+  await expect(target('Einkauf')).toHaveCount(0);
+  await expect(move.getByRole('button', { name: 'Hierher verschieben' })).toBeEnabled();
+  await move.getByRole('button', { name: 'Zurück', exact: true }).click();
+  await expect(target('Einkauf')).toBeVisible();
+  await move.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+  await expect(move).toHaveCount(0);
   // A file's details stay beside, the same ones, on the way to another place – Esc closes them.
   await loose.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Info', exact: true }).click();

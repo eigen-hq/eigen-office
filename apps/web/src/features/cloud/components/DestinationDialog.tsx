@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { CloudNode } from '@slider/shared';
+import type { CloudArea, CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { areaTree, ownAreaName } from '../lib/areas';
+import { ownAreaName, withOwnArea } from '../lib/areas';
 import { AreaMark } from './AreaMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -26,8 +26,9 @@ type Step =
 
 /**
  * „Verschieben …“, „Kopieren nach …“ and „In Cloud ablegen …“: walk to where it should go – one's own files, an area,
- * a folder in either – and say „Hierher“. Places one may only look at are not offered, and a
- * folder is never offered itself or anything inside it.
+ * a folder in either – and say „Hierher“. As in „Dateien“ an Unterbereich lies in its area alone,
+ * before its folders. Places one may only look at are not offered, and a folder is never offered
+ * itself or anything inside it.
  */
 export function DestinationDialog({
   workspaceId,
@@ -64,9 +65,23 @@ export function DestinationDialog({
     (node) => node.kind === 'folder' && !moving.has(node.id),
   );
   const top = home.data?.top;
-  const areas = areaTree(
-    (home.data?.areas ?? []).filter((area) => cloudAccessAtLeast(area.access, 'edit')),
+  const areas = (withOwnArea(home.data) ?? []).filter((area) =>
+    cloudAccessAtLeast(area.access, 'edit'),
   );
+  // Under one that is not offered it stands at the top: else there would be no way to it.
+  const above = (area: CloudArea | undefined) => areas.find((each) => each.id === area?.parentId);
+  const areasIn = (parentId: string | undefined) =>
+    areas.filter((area) => !area.personal && above(area)?.id === parentId);
+  const areaRow = (area: CloudArea) => ({
+    id: area.id,
+    label: area.name,
+    icon: (
+      <span className="flex size-5 items-center justify-center">
+        <AreaMark area={area} />
+      </span>
+    ),
+    go: () => setStep({ at: 'area', areaId: area.id, name: area.name }),
+  });
   const first = nodes[0];
   const title = heading
     ? heading
@@ -96,12 +111,11 @@ export function DestinationDialog({
     );
   const mayPut = step.at !== 'top' && cloudAccessAtLeast(listing.data?.access ?? null, 'edit');
 
-  /** What one can go into from here: one's own files and the areas, or a place's folders. */
+  /** What one can go into from here: one's own files and the areas, or a place's areas and folders. */
   const rows: {
     id: string;
     label: string;
     icon: ReactNode;
-    depth?: number;
     into?: boolean;
     go: () => void;
   }[] =
@@ -124,27 +138,30 @@ export function DestinationDialog({
             icon: <HouseIcon className="size-4 shrink-0" />,
             go: () => setStep({ at: 'own' }),
           },
-          ...areas.map(({ area, depth }) => ({
-            id: area.id,
-            label: area.name,
-            depth,
-            icon: (
-              <span className="flex size-5 items-center justify-center">
-                <AreaMark area={area} />
-              </span>
-            ),
-            go: () => setStep({ at: 'area', areaId: area.id, name: area.name }),
-          })),
+          ...areasIn(undefined).map(areaRow),
         ]
-      : folders.map((folder) => ({
-          id: folder.id,
-          label: folder.name,
-          icon: <FolderIcon className="size-4 shrink-0" />,
-          into: true,
-          go: () => setStep({ at: 'folder', folderId: folder.id }),
-        }));
+      : [
+          ...(step.at === 'folder'
+            ? []
+            : areasIn(step.at === 'own' ? home.data?.ownArea?.id : step.areaId).map((area) => ({
+                ...areaRow(area),
+                into: true,
+              }))),
+          ...folders.map((folder) => ({
+            id: folder.id,
+            label: folder.name,
+            icon: <FolderIcon className="size-4 shrink-0" />,
+            into: true,
+            go: () => setStep({ at: 'folder', folderId: folder.id }),
+          })),
+        ];
 
   const up = () => {
+    if (step.at === 'area') {
+      const over = above(areas.find((each) => each.id === step.areaId));
+      if (over?.personal) return setStep({ at: 'own' });
+      return setStep(over ? { at: 'area', areaId: over.id, name: over.name } : { at: 'top' });
+    }
     if (step.at !== 'folder' || !listing.data) return setStep({ at: 'top' });
     const path = listing.data.path;
     const parent = path[path.length - 2];
