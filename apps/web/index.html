@@ -5,7 +5,8 @@
     <!-- cover: only then an iPhone says how high its home bar is (`--app-foot`, index.css). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- An iPhone's installed app reaches up behind the status bar (`--page-top`, index.css); iOS
-         takes this over as the app is put on the home screen. -->
+         takes this over as the app is put on the home screen. An iPad's starts under it: theme-init.js
+         sets `default` there. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="color-scheme" content="dark light" />
     <!-- Workspace, the one web app (lib/app.ts). -->
@@ -24,6 +25,8 @@
     <script src="/theme-init.js"></script>
   </head>
   <body class="antialiased">
+    <!-- The ground of an iPad's status bar (index.css); here, so it is there from the first paint. -->
+    <div class="ipad-bar-ground" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

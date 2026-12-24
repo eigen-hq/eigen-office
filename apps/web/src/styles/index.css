@@ -197,6 +197,26 @@
       height: min(100lvh, 100dvh + env(safe-area-inset-top));
     }
   }
+  /* An iPad's installed app: iPadOS blurs the page under its status bar unless WebKit finds something
+     fixed at the top, over 10px high and as wide as the window – the bar then takes its colour
+     (`LocalFrameView::fixedContainerEdges`). This is it: clipped to its text, of which there is
+     none, it paints nothing itself. Works only with the status bar's style `default`
+     (theme-init.js). */
+  .ipad-bar-ground {
+    display: none;
+  }
+  @media (display-mode: standalone) {
+    [data-ipad] .ipad-bar-ground {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 12px;
+      z-index: 2147483647;
+      pointer-events: none;
+      background-color: var(--background);
+      background-clip: text;
+    }
+  }
   /* A phone and a tablet – what a finger works: words, buttons and the room between them a step
      larger (the user, 2026-12-23, tablets 2026-12-24) – every size here is a rem, so by the root's
      alone: 14px read as 16. A mouse or a trackpad: as a computer. */

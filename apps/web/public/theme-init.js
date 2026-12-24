@@ -29,6 +29,16 @@
   // The browser's chrome and the tablet apps' system bars take the canvas from the first paint.
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', CANVAS[theme]);
+  // An iPad's installed app starts under its status bar, not behind it: there iPadOS blurs what
+  // lies near the bar, deep into the page's head. The bar's ground comes from `.ipad-bar-ground`
+  // (index.css). iOS takes this over as the app is put on the home screen. (An iPad says it is a
+  // Mac; a Mac has no touch screen.)
+  var agent = navigator.userAgent;
+  if (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+    document.documentElement.setAttribute('data-ipad', '');
+    var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (bar) bar.setAttribute('content', 'default');
+  }
   // The tab's icon: the bare mark, white on a dark tab bar, black on a light one. By the system
   // (the tab bar follows it), not by the theme chosen here. Files of their own, as Safari ignores
   // the colour scheme inside favicon.svg and puts a white tile behind the black mark.
