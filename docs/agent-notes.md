@@ -1385,8 +1385,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`BottomNav fieldRef`), `CloudLayout` hands it down (`useBarField`), `ViewSearch` fills it by portal; filled, its row
   counts in `--app-foot` (`--bottom-nav-field`). Over the keyboard the box stays, the same element – made anew it would
   lose the focus and close the keyboard – and `--app-foot` is `--keyboard` and that row; typing in another field hides it.
-  A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), one step of „Animationsdauer“
-  later than set (`oneSlower`), so one can go through the places first: the bar a circle with the open
+  A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), two steps of „Animationsdauer“
+  later than set (`twoSlower`), so one can go through the places first: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):

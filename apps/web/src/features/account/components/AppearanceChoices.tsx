@@ -79,11 +79,13 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
   );
 }
 
+/** By their numbers: five words were wider than a phone (the user's fifth, 2026-12-24). */
 const MOTION_SEGMENTS = [
-  { value: '150', label: 'Kurz' },
-  { value: '300', label: 'Normal' },
-  { value: '500', label: 'Lang' },
-  { value: '750', label: 'Sehr lang' },
+  { value: '150', label: '150' },
+  { value: '300', label: '300' },
+  { value: '500', label: '500' },
+  { value: '750', label: '750' },
+  { value: '1000', label: '1000' },
 ] as const satisfies readonly { value: `${MotionMs}`; label: string }[];
 
 /** How long the app's own movements take (`useMotionMs`), in this browser – shown as it is picked. */
@@ -91,13 +93,13 @@ export function MotionChoice({ color }: { color: AccentColor }) {
   const ms = useMotionMs();
   return (
     <SettingRow
-      label="Animationsdauer"
-      words="Animationsdauer Animationen Bewegung Tempo schnell"
+      label="Animationsdauer in ms"
+      words="Animationsdauer in ms Millisekunden Animationen Bewegung Tempo schnell kurz lang"
       wrap
     >
       <MotionSample color={color} />
       <ValueChoice
-        label="Animationsdauer"
+        label="Animationsdauer in ms"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
         onChange={(next) => storeMotionMs(Number(next) as MotionMs)}

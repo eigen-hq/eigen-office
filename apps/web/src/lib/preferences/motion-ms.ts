@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '../storage';
 
 /** The choices for how long the app's own movements take, in ms – none without (the user, 2026-12-21). */
-export const MOTION_MS = [150, 300, 500, 750] as const;
+export const MOTION_MS = [150, 300, 500, 750, 1000] as const;
 export type MotionMs = (typeof MOTION_MS)[number];
 
 /**
@@ -33,11 +33,11 @@ export function oneFaster(ms: MotionMs): MotionMs {
 }
 
 /**
- * One choice slower than `ms`, the slowest staying itself – how long a phone's bar waits before it
- * folds (the user, 2026-12-24).
+ * Two choices slower than `ms`, never slower than the slowest – how long a phone's bar waits before
+ * it folds (the user, 2026-12-24).
  */
-export function oneSlower(ms: MotionMs): MotionMs {
-  return MOTION_MS[Math.min(MOTION_MS.length - 1, MOTION_MS.indexOf(ms) + 1)]!;
+export function twoSlower(ms: MotionMs): MotionMs {
+  return MOTION_MS[Math.min(MOTION_MS.length - 1, MOTION_MS.indexOf(ms) + 2)]!;
 }
 
 export function storeMotionMs(ms: MotionMs): void {
