@@ -64,7 +64,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`); a button of
  *   the bar that has another place folded goes there with it (`GlideInBar`).
  * - Grund gleiten: the black ground of the side bar's open place goes to the one opened next, as a
- *   tab's (`GroundSlide`, `GROUND_COLOR_CLASS`, timed by `useGroundSlide`).
+ *   tab's (`GroundSlide`, `groundColorClass`, timed by `useGroundSlide`).
  * - Leiste falten: a phone's bar folds to a circle as one scrolls down, the search over it coming
  *   down beside it, and back (`useBarFold`; what goes where is `components/ui/bottom-nav.tsx`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
@@ -886,9 +886,17 @@ export function useGroundSlide() {
   return { style: { '--ground-ms': `${still ? 0 : ms}ms` } as CSSProperties };
 }
 
-/** Grund gleiten: a row's icon, name and count turn light and dark with the ground, in its time. */
-export const GROUND_COLOR_CLASS =
-  'transition-[color] duration-(--ground-ms) [&_[data-slot=sidebar-menu-badge]]:transition-[color] [&_[data-slot=sidebar-menu-badge]]:duration-(--ground-ms) [&_svg]:transition-[color] [&_svg]:duration-(--ground-ms)';
+/**
+ * Grund gleiten: a row's icon turns light and dark with the ground, in its time, the name and count
+ * where it goes to. Not those of the other rows: under the pointer theirs change at once, as their ground.
+ */
+export const groundColorClass = (isActive: boolean) =>
+  cn(
+    '[&_svg]:transition-[color] [&_svg]:duration-(--ground-ms)',
+    isActive
+      ? 'transition-[color] duration-(--ground-ms) [&_[data-slot=sidebar-menu-badge]]:transition-[color] [&_[data-slot=sidebar-menu-badge]]:duration-(--ground-ms)'
+      : 'transition-none',
+  );
 
 /**
  * Grund gleiten: the ground of the row one is on (`shown`), in each row of the side bar – React Aria's

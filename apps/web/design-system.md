@@ -55,8 +55,8 @@ and „Bewegung reduzieren“ are settled there:
   list, `loading`: the last one stands until it is known), `WipeRow` in each row, `useFrameWipe` in
   each column.
 - **Grund gleiten** – the black ground of the side bar's open place goes to the one opened next, under the
-  icons between, as a tab's; icon and name turn with it: `GroundSlide` in each row, `GROUND_COLOR_CLASS`,
-  timed by `useGroundSlide`. The phone's bar moves its own in the same time.
+  icons between, as a tab's; icon and name turn with it: `GroundSlide` in each row, `groundColorClass`,
+  timed by `useGroundSlide`.
 - **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `useBarFold`,
   what goes where is `BottomNav`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
