@@ -2195,8 +2195,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
-  width and grow to five lines; „Senden“ is a button of its own beside the field, and the tools („+“ with
-  file, @, formatting; emoji, mic, camera, the AI) float over it, outside it, in the field's own frame (the user,
+  width and grow to five lines; the mic and „Senden“ are buttons of their own beside the field, and the tools („+“ with
+  file, @, formatting; emoji, camera, the AI) float over it, outside it, in the field's own frame (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the
   field is tapped or typed in (`useToolsOnFocus`). In a conversation their room is always kept, so nothing moves as
   they come; at a page's top (`top`) and in a column (`inline`) they stand under the field, with room only then. `leading` (whom it goes to) stays in the field.
@@ -2793,7 +2793,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Videos (`isVideoAttachment`: mp4/webm) go up to 200 MB (`attachmentLimit`), the rest 25 MB;
   the route serves them inline with byte ranges (206/416), `?download=1` still downloads.
   `SentAttachments` plays them in the message (own `<video>`). Mail skips attachments over 25 MB anyway.
-- Recorded video (Sender's composer: the camera button beside the mic, `RecorderPanel` with
+- Recorded video (Sender's composer: the camera button in the field's tools, `RecorderPanel` with
   `editor`; alone in the field it goes at once as a voice memo does, beside words or files it is
   put on them) is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the

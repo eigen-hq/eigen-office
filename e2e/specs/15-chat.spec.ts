@@ -52,6 +52,11 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await field.blur();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   expect(await where()).toEqual(withTools);
+  // The mic is no tool there: beside „Senden“, always.
+  const mic = await page.getByRole('button', { name: 'Sprachnachricht aufnehmen' }).boundingBox();
+  const send = await page.getByRole('button', { name: 'Senden', exact: true }).boundingBox();
+  expect([mic!.y, mic!.height]).toEqual([send!.y, send!.height]);
+  expect(send!.x - (mic!.x + mic!.width)).toBeLessThan(12);
 
   // A right click on a message: the emoji in a row, then what one does with it.
   await answer.getByText('Ich bringe die').click({ button: 'right' });

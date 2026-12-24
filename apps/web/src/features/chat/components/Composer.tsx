@@ -640,14 +640,14 @@ export function Composer({
   };
 
   // The tools float at the field, outside it (the user, 2026-12-24): „+“ with what one puts into the
-  // words, emoji, mic, camera and the AI – only while one is in the field (`useToolsOnFocus`);
-  // „Senden“ stands beside it, always. Too narrow for them, they go into „+“ too. Not while a memo
+  // words, emoji, camera and the AI – only while one is in the field (`useToolsOnFocus`); the mic
+  // and „Senden“ stand beside it, always. Too narrow for them, they go into „+“ too. Not while a memo
   // or a video is taken: those keep their own buttons.
   const recording = voice || filming;
   const attachRef = useRef<HTMLInputElement>(null);
   const canMemo = !!attach?.enabled && canFilm;
   const [narrow, setNarrow] = useState(false);
-  const beside = 1 + (canMemo ? 2 : 0) + (onAsk ? 1 : 0);
+  const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
@@ -684,11 +684,6 @@ export function Composer({
       : []),
     ...(canMemo && crowded
       ? [
-          {
-            label: 'Sprachnachricht aufnehmen',
-            icon: <MicrophoneIcon />,
-            onSelect: () => setVoice(true),
-          },
           {
             label: 'Videonachricht aufnehmen',
             icon: <VideoCameraIcon />,
@@ -842,6 +837,7 @@ export function Composer({
       {assisting && <Spinner aria-label="Die KI schreibt" />}
     </>
   );
+  const askable = onAsk && !filming && (!voice || (memoWithWords && !memoRunning));
   const besidePlus = (
     <>
       {/* A phone's keyboard has its own. */}
@@ -865,25 +861,6 @@ export function Composer({
           />
         </PopoverTrigger>
       )}
-      {canMemo && !filming && !crowded && (
-        <Button
-          aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-          size="icon-sm"
-          onPointerDown={(event) => event.preventDefault()}
-          onPress={() => {
-            if (voice) {
-              closeVoice();
-              focusField();
-            } else setVoice(true);
-          }}
-          variant="ghost"
-          title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-          aria-pressed={voice}
-          className="aria-pressed:bg-muted aria-pressed:text-foreground"
-        >
-          <MicrophoneIcon />
-        </Button>
-      )}
       {canMemo && !voice && !crowded && (
         <Button
           aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
@@ -901,7 +878,7 @@ export function Composer({
           <VideoCameraIcon />
         </Button>
       )}
-      {onAsk && !filming && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
+      {askable && !crowded && (
         <Button
           aria-label="Senden und die KI fragen"
           title={`Senden und die KI fragen (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
@@ -922,9 +899,11 @@ export function Composer({
   const anyTools = hasTools || canMemo;
   // While a memo or a video is taken, or the AI writes, wherever the focus is.
   const toolsKept = recording || assisting;
+  // A memo leaves none of them but the AI: no empty frame over it.
+  const toolsShown = (atField.shown || toolsKept) && (!voice || Boolean(askable));
   const toolbar = !headTools && (
     <div
-      inert={!(atField.shown || toolsKept)}
+      inert={!toolsShown}
       style={toolsFade.style}
       className={cn(
         'flex starting:opacity-0',
@@ -935,7 +914,7 @@ export function Composer({
         // only while one is in it, so neither the field moves away under the finger nor words are
         // covered.
         variant === 'float' ? 'order-first' : !(atField.focused || toolsKept) && 'hidden',
-        !(atField.shown || toolsKept) && 'opacity-0',
+        !toolsShown && 'opacity-0',
       )}
     >
       {/* The field's own frame and ground, its line dark with it: one look for both (the user,
@@ -968,6 +947,20 @@ export function Composer({
           title="Stoppen"
         >
           <SquareIcon />
+        </Button>
+      )}
+      {/* Its bar takes the focus and has its own „Löschen“. */}
+      {canMemo && !recording && (
+        <Button
+          aria-label="Sprachnachricht aufnehmen"
+          title="Sprachnachricht aufnehmen"
+          size="icon"
+          className={BESIDE_FIELD}
+          onPointerDown={(event) => event.preventDefault()}
+          onPress={() => setVoice(true)}
+          variant="outline"
+        >
+          <MicrophoneIcon />
         </Button>
       )}
       {/* While the memo records, its bar has its own – a video's recorder always. */}
