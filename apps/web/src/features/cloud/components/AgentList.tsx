@@ -87,9 +87,9 @@ function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefine
  * it), the name keeps its room: who can use it goes, then the words and the date.
  */
 export const AGENT_COLUMNS = {
-  name: 'flex w-72 min-w-0 items-center gap-3 @max-2xl:w-auto @max-2xl:flex-1',
-  text: 'flex min-w-0 flex-1 items-center text-sm @max-2xl:hidden',
-  from: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-4xl:hidden',
+  name: 'flex w-72 min-w-0 items-center gap-3 @max-4xl:w-auto @max-4xl:flex-1',
+  text: 'flex min-w-0 flex-1 items-center text-sm @max-4xl:hidden',
+  from: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-5xl:hidden',
   state: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-lg:w-auto',
   date: 'w-28 shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
