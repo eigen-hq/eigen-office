@@ -93,7 +93,7 @@ export function PlacesBar({
         // Kept over the keyboard, only not seen: put elsewhere, open menus and fields would go.
         actionsRef={folded ? actionsRef : undefined}
         fieldOnly={typing}
-        folded={folded && !typing}
+        folded={folded}
         onUnfold={unfold}
         unfoldLabel="Orte zeigen"
         // On a page that is none of its places the circle has no icon of its own.

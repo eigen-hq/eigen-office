@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { expectKeyboard } from '@/hooks/use-screen-keyboard';
 import { PHONE_QUERY, useBarActions, useBarField, usePathEnd, useSearchRow } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
@@ -10,6 +11,13 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
 import { MagnifyingGlassIcon, TextTIcon, XIcon } from '@phosphor-icons/react';
+
+/** Over a phone's bar it goes over the keyboard by itself: iOS would push the whole page up for it. */
+function typeInto(field: HTMLInputElement | null) {
+  const overBar = !!field?.closest('[data-slot="bottom-nav-field"]');
+  field?.focus({ preventScroll: overBar });
+  if (overBar) expectKeyboard();
+}
 
 interface ViewSearchProps {
   /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -90,7 +98,7 @@ export function ViewSearch({
   // The folded button gave way to the field: the focus follows it there.
   const focusOnOpen = useRef(false);
   const focusField = () => {
-    inputRef.current?.focus();
+    typeInto(inputRef.current);
     inputRef.current?.select();
   };
   useLayoutEffect(() => {
@@ -174,11 +182,17 @@ export function ViewSearch({
               // iOS brings the keyboard.
               row &&
                 !wanted &&
-                'group-data-folded/bottom-nav:absolute group-data-folded/bottom-nav:inset-0 group-data-folded/bottom-nav:h-full group-data-folded/bottom-nav:opacity-0',
+                'group-data-folded/bottom-nav-field:absolute group-data-folded/bottom-nav-field:inset-0 group-data-folded/bottom-nav-field:h-full group-data-folded/bottom-nav-field:opacity-0',
             )}
             ref={inputRef}
             type="search"
             aria-label={label}
+            onMouseDown={(event) => {
+              if (!row || document.activeElement === event.currentTarget) return;
+              event.preventDefault();
+              typeInto(event.currentTarget);
+              event.currentTarget.setSelectionRange(value.length, value.length);
+            }}
             placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -201,14 +215,17 @@ export function ViewSearch({
                 className={cn(
                   row &&
                     !wanted &&
-                    'group-data-folded/bottom-nav:size-6 group-data-folded/bottom-nav:text-foreground',
+                    'group-data-folded/bottom-nav-field:size-6 group-data-folded/bottom-nav-field:text-foreground',
                 )}
               />
             </InputGroupAddon>
           )}
           <InputGroupAddon
             align="inline-end"
-            className={cn(row && 'pr-4', row && !wanted && 'group-data-folded/bottom-nav:hidden')}
+            className={cn(
+              row && 'pr-4',
+              row && !wanted && 'group-data-folded/bottom-nav-field:hidden',
+            )}
           >
             <span className="flex items-center gap-1.5">
               {searching ? (
@@ -229,7 +246,7 @@ export function ViewSearch({
                   aria-pressed={content}
                   onPress={() => {
                     onContentChange(!content);
-                    inputRef.current?.focus();
+                    typeInto(inputRef.current);
                   }}
                   variant={content ? 'secondary' : 'ghost'}
                   title={contentLabel}
@@ -246,7 +263,7 @@ export function ViewSearch({
                   aria-label="Suche leeren"
                   onPress={() => {
                     onChange('');
-                    inputRef.current?.focus();
+                    typeInto(inputRef.current);
                   }}
                 >
                   <XIcon />

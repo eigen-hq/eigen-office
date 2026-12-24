@@ -1382,11 +1382,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   radius is not told to the web (looked up 2026-12-24: css-env-1 and Chromium have only insets, w3c/csswg-drafts#6259
   is open), so the bar is a pill with the same gap at the sides and below (`--bottom-nav-gap`). The sliding mark (`SharedElement`) stands beside the
   link, not in it: made anew with it, StrictMode's second run leaves it where it slid from, over
-  another place, whose taps it takes. It goes while the keyboard is on the screen
+  another place, whose taps it takes. It fades while the keyboard is on the screen
   (`useScreenKeyboard`). The page's search floats over it (`searchRow`): `PlacesBar` holds an empty box beside the `nav`
   (`BottomNav fieldRef`), `CloudLayout` hands it down (`useBarField`), `ViewSearch` fills it by portal; filled, its row
   counts in `--app-foot` (`--bottom-nav-field`). Over the keyboard the box stays, the same element – made anew it would
   lose the focus and close the keyboard – and `--app-foot` is `--keyboard` and that row; typing in another field hides it.
+  The box glides there and back (the user, 2026-12-24). iOS tells of the keyboard only when it is halfway up, so a tap makes the
+  room at once by the last one's height (`expectKeyboard`; the first after a load comes out from behind it), and the field is
+  focused with `preventScroll` (`typeInto` in `ViewSearch`): else iOS pushes the whole page up, and taken back it drops and slides.
   A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), five times
   „Animationsdauer“ later (`WAIT_TIMES`), so one can go through the places first – or with the first step a finger scrolls: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,

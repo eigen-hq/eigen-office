@@ -15,7 +15,32 @@ function subscribe(changed: () => void) {
  */
 function coveredHeight() {
   const view = window.visualViewport;
-  return view ? document.documentElement.offsetHeight - view.height * view.scale : 0;
+  const real = view ? document.documentElement.offsetHeight - view.height * view.scale : 0;
+  return real > KEYBOARD_MIN ? real : Math.max(real, expected);
+}
+
+/** The last keyboard's height, in a window this wide; and that height while one is on its way. */
+let last = { height: 0, width: 0 };
+let expected = 0;
+
+/** Longer than a keyboard takes to be told of (ms). */
+const EXPECTED_MS = 600;
+
+/**
+ * A tap brings the keyboard: the page makes its room at once, by the last one's height. iOS tells of
+ * it only when it is halfway up, and what goes up with it came out from behind it. None comes (keys
+ * of its own on a tablet): the room goes again.
+ */
+export function expectKeyboard() {
+  const view = window.visualViewport;
+  if (!view || covered() || last.height === 0 || last.width !== window.innerWidth) return;
+  const changed = () => view.dispatchEvent(new Event('resize'));
+  expected = last.height;
+  changed();
+  window.setTimeout(() => {
+    expected = 0;
+    changed();
+  }, EXPECTED_MS);
 }
 
 const covered = () => coveredHeight() > KEYBOARD_MIN;
@@ -46,13 +71,18 @@ export function useRoomOverKeyboard() {
     };
     const fit = () => {
       if (!covered()) return clear();
+      last = { height: coveredHeight(), width: window.innerWidth };
       root.style.setProperty('--keyboard', `${coveredHeight()}px`);
       root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
       root.dataset.keyboard = '';
       const field = document.activeElement;
       // Zoomed in, the view is where the fingers put it.
       if (!field || view.scale > 1.01 || (window.scrollY === 0 && view.offsetTop === 0)) return;
-      if (field.getBoundingClientRect().bottom + window.scrollY <= view.height)
+      // The page's search is on its way there (`BottomNav`).
+      if (
+        field.closest('[data-slot="bottom-nav-field"]') ||
+        field.getBoundingClientRect().bottom + window.scrollY <= view.height
+      )
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
     fit();

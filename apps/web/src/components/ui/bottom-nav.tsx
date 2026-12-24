@@ -57,45 +57,48 @@ function BottomNav({
       // As high with a field as without: the page's change moves it as one picture (index.css).
       className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap))] bg-linear-to-t from-background to-transparent in-data-keyboard:bg-none"
     >
-      <div className="absolute inset-x-4 bottom-(--bottom-nav-gap) in-data-keyboard:bottom-[calc(var(--keyboard)+0.5rem)]">
-        {!fieldOnly && (
-          <nav
-            className={cn(
-              'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
-              'transition-[width] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:w-(--bottom-nav-height)',
-              groundClass,
-              className,
-            )}
-            {...props}
-          >
-            {/* Folded, no finger and no screen reader finds what is not seen. */}
-            <div inert={folded} className="flex min-w-0 flex-1">
-              <SharedElementTransition>{children}</SharedElementTransition>
-            </div>
-            {folded && (
-              <ButtonPrimitive
-                aria-label={unfoldLabel}
-                onPress={onUnfold}
-                className="absolute inset-0 flex items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
-              >
-                {foldedIcon}
-              </ButtonPrimitive>
-            )}
-          </nav>
-        )}
+      <div className="absolute inset-x-4 bottom-(--bottom-nav-gap)">
+        {/* Under the keyboard it stays, not seen, and comes back as that goes (the user, 2026-12-24). */}
+        <nav
+          inert={fieldOnly}
+          className={cn(
+            'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
+            'transition-[width,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:w-(--bottom-nav-height) inert:opacity-0',
+            groundClass,
+            className,
+          )}
+          {...props}
+        >
+          {/* Folded, no finger and no screen reader finds what is not seen. */}
+          <div inert={folded} className="flex min-w-0 flex-1">
+            <SharedElementTransition>{children}</SharedElementTransition>
+          </div>
+          {folded && (
+            <ButtonPrimitive
+              aria-label={unfoldLabel}
+              onPress={onUnfold}
+              className="absolute inset-0 flex items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
+            >
+              {foldedIcon}
+            </ButtonPrimitive>
+          )}
+        </nav>
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
             element all the time – made anew it lost the focus, and with it the keyboard. Beside the
             folded bar a circle of its own at the right till one searches (`data-wanted`; the user,
-            2026-12-24). */}
+            2026-12-24). Over the keyboard it goes there and back as one movement (the user, 2026-12-24):
+            the page is measured by the keyboard, not by it. */}
         <div
           ref={fieldRef}
           data-slot="bottom-nav-field"
+          data-folded={(folded && !fieldOnly) || undefined}
           className={cn(
-            'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden',
-            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:bottom-0 group-data-folded/bottom-nav:left-16 group-data-folded/bottom-nav:h-(--bottom-nav-height)',
-            'group-data-folded/bottom-nav:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
-            // With the keyboard at once: the page is measured as it comes.
-            'in-data-keyboard:bottom-0 in-data-keyboard:left-0 in-data-keyboard:transition-none',
+            'group/bottom-nav-field pointer-events-auto absolute right-0 left-0 h-(--row-height) rounded-full empty:hidden',
+            'transition-[left,bottom,height] duration-(--bottom-nav-ms)',
+            fieldOnly
+              ? 'bottom-[calc(var(--keyboard)+0.5rem-var(--bottom-nav-gap))]'
+              : 'bottom-[calc(var(--bottom-nav-height)+0.5rem)] data-folded:bottom-0 data-folded:left-16 data-folded:h-(--bottom-nav-height)',
+            'data-folded:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
             groundClass,
           )}
         />
