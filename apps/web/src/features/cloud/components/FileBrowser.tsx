@@ -505,10 +505,10 @@ const FLAP_HEIGHT =
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
-/** Shut, and open: two rows lower, so its steps stand on the rows then too (the user, 2026-12-25). */
+/** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
 const flapCut = (lines: { line?: number; rim?: number } = {}) => {
   const shape = { radius: FLAP_RADIUS, slope: 52, drop: FLAP_STEP, tab: '34%', ...lines };
-  return { shut: flapShape(shape), open: flapShape({ ...shape, down: `(${FLAP_STEP} * 2)` }) };
+  return { shut: flapShape(shape), open: flapShape({ ...shape, down: FLAP_STEP }) };
 };
 const CARD_FLAP = flapCut();
 const CARD_FLAP_EDGE = flapCut({ line: 1 });
@@ -1134,7 +1134,7 @@ function Sheet({
 /**
  * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour (its
  * area's by default) – the newest files peeking out, and a frosted flap in front that blurs them –
- * one guesses what is inside. Under the pointer the flap goes down two rows and the sheets rise and fan
+ * one guesses what is inside. Under the pointer the flap goes down a row and the sheets rise and fan
  * (`FolderPart`); picked, or a file dragged over, it stays open.
  */
 function FolderPicture({ node, ...state }: { node: CloudNode; picked: boolean; over: boolean }) {
