@@ -158,65 +158,58 @@ const along = (run: string[], t: number) => {
 };
 
 /**
- * The ways of Office's four pointers, from where they come in to where they stand: two from each
- * side, on two levels under each other, all four ends in the middle, which is all a phone shows.
+ * The ways of Office's four pointers, from where they come in to where they stand. Each its own –
+ * none mirrors or accompanies another –, and all four ends in the middle, which is all a phone shows.
  */
 const WAYS: { color: 'green' | 'blue' | 'gold' | 'red'; points: Point[] }[] = [
   {
-    color: 'green',
+    color: 'blue',
     points: [
-      [-90, 6],
-      [70, 6],
-      [170, 66],
-      [330, 66],
-      [440, 4],
-      [580, 4],
-      [690, 12],
-      [826, 5],
+      [596, 300],
+      [596, 60],
+      [708, 60],
     ],
   },
   {
-    color: 'blue',
+    color: 'green',
     points: [
-      [490, 300],
-      [560, 58],
-      [650, 40],
-      [752, 46],
+      [-80, 5],
+      [190, 5],
+      [190, 60],
+      [448, 60],
+      [448, 5],
+      [812, 5],
+      [812, 44],
     ],
   },
   {
     color: 'gold',
     points: [
-      [1330, 300],
-      [1235, 62],
-      [1100, 36],
-      [1000, 54],
-      [872, 46],
+      [1890, 60],
+      [1640, 60],
+      [1640, 5],
+      [1372, 5],
+      [1372, 60],
+      [886, 60],
     ],
   },
   {
     color: 'red',
     points: [
-      [1890, 60],
-      [1760, 60],
-      [1650, 4],
-      [1500, 4],
-      [1400, 60],
-      [1290, 60],
-      [1180, 2],
-      [1060, 2],
-      [942, 7],
+      [1226, -130],
+      [1226, 5],
+      [962, 5],
     ],
   },
 ];
 
-/** Places evenly along a way of straight lines whose corners are swung round. */
+/** Places evenly along a way of straight lines whose corners are rounded. */
 function places(points: Point[], step: number): Point[] {
   const way: Point[] = [points[0]!];
   points.slice(1, -1).forEach((corner, i) => {
     const near = [points[i]!, points[i + 2]!].map(([x, y]): Point => {
       const far = Math.hypot(x - corner[0], y - corner[1]);
-      const part = Math.min(90, far / 2) / far;
+      const part = Math.min(30, far / 2) / far;
       return [corner[0] + (x - corner[0]) * part, corner[1] + (y - corner[1]) * part];
     });
     for (let k = 0; k <= 24; k++) {
@@ -250,7 +243,7 @@ function places(points: Point[], step: number): Point[] {
 
 /**
  * Office: several at work at once (the user, 2026-12-24, out of twenty ideas) – four pointers, each
- * leaving its way behind it, along the grid with swung corners. By light on paper with black
+ * leaving its way behind it, along the grid, turning at right angles as the mark does. By light on paper with black
  * pointers, in the dark on a deep green with white ones.
  */
 function office(mode: Mode, part: string): string {
@@ -259,18 +252,18 @@ function office(mode: Mode, part: string): string {
   const ground = dark ? '#04231c' : '#f7f2e8';
   const inks = dark
     ? {
-        green: ['#0d6b52', '#1fb57d', '#3ddc9f', '#b9f9d8'],
-        blue: ['#0b4fc4', '#1f78ff', '#3a97ff', '#9dd2ff'],
-        gold: ['#b85c00', '#ff9d0a', '#ffb71f', '#ffe08c'],
-        red: ['#a80f45', '#f52f50', '#ff4c5c', '#ffa79f'],
+        green: ['#0a5a45', '#2fd095', '#d8ffe9'],
+        blue: ['#0a3fb0', '#2f8fff', '#c4e6ff'],
+        gold: ['#8f4300', '#ffa30a', '#ffedb8'],
+        red: ['#8a0a3c', '#ff3d56', '#ffc9c0'],
       }
     : {
-        green: ['#c8f0da', '#5fd6a0', '#0fa968'],
-        blue: ['#c6dcff', '#6fa6ff', '#1b5cf0'],
-        gold: ['#ffe5a6', '#ffc640', '#ffa800'],
-        red: ['#ffd0c4', '#ff8a70', '#f5402f'],
+        green: ['#d3f3e1', '#4fcf95', '#04724a'],
+        blue: ['#cfe0ff', '#5c98ff', '#0a3ac4'],
+        gold: ['#ffebb8', '#ffbf2e', '#ee8200'],
+        red: ['#ffd8ce', '#ff7862', '#cf1a2c'],
       };
-  const size = 0.62;
+  const size = 0.74;
   // Its tip at 0,0; the stroke of its own colour rounds it, the wider one under it is its edge.
   const pointer = ([x, y]: Point, scale: number, fill: string, edge: string, rim: number) =>
     `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})">${[
@@ -283,7 +276,7 @@ function office(mode: Mode, part: string): string {
       )
       .join('')}</g>`;
   const ways = WAYS.map(({ color, points }) => {
-    const all = places(points, 6);
+    const all = places(points, 7);
     return all
       .map((at, i) => {
         if (i === all.length - 1)
