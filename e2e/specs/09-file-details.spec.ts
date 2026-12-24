@@ -65,6 +65,15 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await page.keyboard.press('Escape');
   await expect(beside).toHaveCount(0);
   await path.getByRole('link', { name: 'Mein Workspace' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  // „Zurück“ and „Vor“ before the path: the way one came, forward only after a step back.
+  const onward = page.getByRole('button', { name: 'Vor', exact: true });
+  await expect(onward).toBeDisabled();
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
+  await onward.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await expect(onward).toBeDisabled();
   // As columns the area opens beside, its files in it.
   await page.getByRole('tab', { name: 'Spalten' }).click();
   await own.click();

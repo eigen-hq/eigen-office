@@ -33,6 +33,7 @@ import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
 import { PathEndProvider, PHONE_QUERY, SearchRowProvider, useBarField } from '@/lib/path-end';
+import { HistoryButtons } from './HistoryButtons';
 import { PageBack } from './PageBack';
 import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
@@ -783,15 +784,18 @@ export function CloudPage({
   // The path, in the row under the title – level with the side bar's fold button and search, so
   // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves –
   // then a bare row, no empty „Pfad“ for screen readers.
-  // shadcn's breadcrumb, on one line – on a phone a button back in its place (`PageBack`).
+  // „Zurück“ and „Vor“ before it (`HistoryButtons`), then shadcn's breadcrumb, on one line – on a
+  // phone a button back in their place (`PageBack`).
   const path = (
     <div
       style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'group/path flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center pl-2.5',
+        'group/path flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center',
+        // The first button's sign over the title's first letter (10px in).
+        'pl-0.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
-        'max-sm:pr-1.5 max-sm:pl-0.5',
+        'max-sm:pr-1.5',
         coverPage && 'max-sm:mt-1.5',
         !coverPage && 'mt-1',
         giveWay.className,
@@ -802,8 +806,11 @@ export function CloudPage({
         <div className="flex shrink-0 group-has-[search[data-open]]/path:hidden">
           <PageBack crumbs={crumbs} />
         </div>
-      ) : crumbs?.length ? (
-        <Breadcrumb aria-label="Pfad" className="min-w-0">
+      ) : (
+        <HistoryButtons />
+      )}
+      {!phone && crumbs?.length ? (
+        <Breadcrumb aria-label="Pfad" className="ml-2 min-w-0">
           <BreadcrumbList className="flex-nowrap">
             {crumbs.map((crumb, index) => (
               <BreadcrumbItem key={index} id={index} className="min-w-0">

@@ -1,5 +1,6 @@
 import { parsePath, type Location, type To } from 'react-router';
 import { isTextTarget } from '@/lib/dom';
+import { historyIndex } from '@/lib/history';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { takePressed } from '@/lib/next-move';
 import { isApplePlatform } from '@/lib/platform';
@@ -73,8 +74,6 @@ const moves = () =>
   'startViewTransition' in document &&
   window.matchMedia(NARROW_QUERY).matches &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
 
 const runningMove = () =>
   (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition;
