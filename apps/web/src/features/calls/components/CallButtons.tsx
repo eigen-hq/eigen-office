@@ -1,8 +1,10 @@
 import type { ChatChannel } from '@slider/shared';
 import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
+import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import { AvatarStack } from '@/components/user-avatar';
+import { useInBar } from '@/lib/path-end';
 import { PhoneIcon } from '@phosphor-icons/react';
 
 /**
@@ -18,6 +20,16 @@ function StartCall({
   isDisabled: boolean;
   onPress: () => void;
 }) {
+  if (useInBar())
+    return (
+      <PageAction
+        icon={<PhoneIcon />}
+        label="Anrufen"
+        word="Anrufen"
+        isDisabled={isDisabled}
+        onPress={onPress}
+      />
+    );
   return (
     <Button
       variant="ghost"
@@ -39,13 +51,22 @@ function StartCall({
  */
 export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'canWrite'> }) {
   const calls = useCallsOrNull();
+  const inBar = useInBar();
   if (!calls?.snap.me) return null;
   const { snap, client, setExpanded } = calls;
   const running = [...snap.calls.values()].find((call) => call.channelId === channel.id);
   const busy = snap.joining !== null;
 
   if (snap.active?.channelId === channel.id) {
-    return (
+    return inBar ? (
+      <PageAction
+        icon={<PhoneIcon />}
+        label="Im Anruf"
+        word="Im Anruf"
+        on
+        onPress={() => setExpanded(true)}
+      />
+    ) : (
       <Button variant="secondary" onPress={() => setExpanded(true)}>
         <PhoneIcon data-icon="inline-start" />
         Im Anruf
@@ -53,7 +74,17 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
     );
   }
   if (running && running.peers.length > 0) {
-    return (
+    // Who is in it, its message says too.
+    return inBar ? (
+      <PageAction
+        icon={<PhoneIcon />}
+        label="Beitreten"
+        word="Beitreten"
+        on
+        isDisabled={busy}
+        onPress={() => void client.join(channel.id, { video: false })}
+      />
+    ) : (
       <div className="flex items-center gap-2">
         <NotesBadge call={running} />
         <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} />
@@ -83,10 +114,19 @@ export function AgentCallButton({
   size?: 'icon' | 'icon-sm';
 }) {
   const calls = useCallsOrNull();
+  const inBar = useInBar();
   if (!calls?.snap.me || !agent.canWrite) return null;
   const { snap, client, setExpanded } = calls;
   if (snap.active?.agentId === agent.id) {
-    return (
+    return inBar ? (
+      <PageAction
+        icon={<PhoneIcon />}
+        label="Im Anruf"
+        word="Im Anruf"
+        on
+        onPress={() => setExpanded(true)}
+      />
+    ) : (
       <Button
         variant="secondary"
         size={size === 'icon-sm' ? 'sm' : 'default'}

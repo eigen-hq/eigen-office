@@ -1,6 +1,7 @@
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Button as ButtonPrimitive, PopoverContext } from 'react-aria-components';
+import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { askAt } from '@/lib/asked-at';
+import { useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import {
   CaretDownIcon,
@@ -87,6 +89,8 @@ interface MenuProps {
    * (what makes something new has its icon on the right) – the icon trigger's in place of "…".
    */
   triggerIcon?: PhosphorIcon;
+  /** Under its icon in the phone's bar (`PageAction`). */
+  triggerWord?: string;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
   /**
@@ -120,6 +124,7 @@ export function ActionMenu({
   triggerClassName,
   triggerText,
   triggerIcon: TriggerIcon,
+  triggerWord = TriggerIcon ? label : 'Mehr',
   pickFirst = false,
   triggerChip,
   triggerTitle,
@@ -127,6 +132,7 @@ export function ActionMenu({
   align = triggerChip ? 'start' : 'end',
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const inBar = useInBar();
   const items = useActionItems(actions, false, triggerRef);
   // The thing's own trigger (`triggerChip`): what it stands for in shadcn's tooltip on hover.
   const tip = (trigger: ReactNode) =>
@@ -141,11 +147,24 @@ export function ActionMenu({
 
   return (
     // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
-    <div className={cn(!isPositioned(className) && 'relative', className)}>
+    <div
+      className={cn(
+        !isPositioned(className) && 'relative',
+        className,
+        inBar && 'flex min-w-0 flex-1',
+      )}
+    >
       {/* shadcn's dropdown menu: Enter/Space/↓ open it with the first item focused, a click with
           the menu itself (React Aria's MenuTrigger). */}
       <DropdownMenuTrigger>
-        {triggerChip && triggerPlain ? (
+        {inBar ? (
+          <PageAction
+            ref={triggerRef}
+            icon={TriggerIcon ? <TriggerIcon /> : <DotsThreeVerticalIcon />}
+            label={label}
+            word={triggerWord}
+          />
+        ) : triggerChip && triggerPlain ? (
           tip(
             <ButtonPrimitive
               ref={triggerRef}

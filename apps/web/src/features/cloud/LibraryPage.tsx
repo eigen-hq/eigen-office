@@ -8,6 +8,7 @@ import { PAGE_COVERS } from '@/lib/page-covers';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
+import { HeadButton } from '@/components/head-button';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { CloudPage } from './components/CloudPage';
@@ -42,6 +43,7 @@ import {
   StarIcon,
   TextTIcon,
   UploadSimpleIcon,
+  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
 const TABS = [
@@ -127,33 +129,28 @@ export function Component() {
   ) : null;
 
   /** The tab's one action: in the toolbar, and where the tab is still empty. */
+  // In the head as every page's (`HeadButton`), in an empty list large.
   const action = (tight: boolean, size?: 'lg'): ReactNode => {
-    const words = (text: string) => <span className={tight ? 'sr-only' : undefined}>{text}</span>;
-    const look = { className: 'shrink-0', ...(size && { size }) };
-    if (files)
-      return (
-        target && (
-          <Button {...look} onPress={() => ui.pickAndUpload(target)}>
-            {words('Hochladen')}
-            <UploadSimpleIcon data-icon="inline-end" />
-          </Button>
-        )
+    const button = (label: string, icon: PhosphorIcon, onPress: () => void) => {
+      const Icon = icon;
+      return size ? (
+        <Button className="shrink-0" size={size} onPress={onPress}>
+          {label}
+          <Icon data-icon="inline-end" />
+        </Button>
+      ) : (
+        <HeadButton label={label} icon={icon} tight={tight} onPress={onPress} />
       );
+    };
+    if (files)
+      return target && button('Hochladen', UploadSimpleIcon, () => ui.pickAndUpload(target));
     if (!mayAdd) return null;
     if (tab.value === 'farben')
-      return (
-        <Button
-          {...look}
-          onPress={() => {
-            // A search left standing would hide what is added.
-            setQuery('');
-            setMixing(true);
-          }}
-        >
-          {words('Farbe hinzufügen')}
-          <PlusIcon data-icon="inline-end" />
-        </Button>
-      );
+      return button('Farbe hinzufügen', PlusIcon, () => {
+        // A search left standing would hide what is added.
+        setQuery('');
+        setMixing(true);
+      });
     if (tab.value === 'emojis')
       return (
         <FileTrigger
@@ -165,10 +162,7 @@ export function Component() {
             setEmoji({ picture, preview: URL.createObjectURL(picture) });
           }}
         >
-          <Button {...look}>
-            {words('Hochladen')}
-            <UploadSimpleIcon data-icon="inline-end" />
-          </Button>
+          {button('Hochladen', UploadSimpleIcon, () => {})}
         </FileTrigger>
       );
     return null;

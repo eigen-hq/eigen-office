@@ -30,6 +30,7 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { initialsOf } from './MailAccounts';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
+import { HeadButton } from '@/components/head-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -79,7 +80,9 @@ export function NewSignatureButton() {
   const add = useAddMailSignature(ui.workspace.id);
   const [, setOpen] = useOpenSignature();
   return (
-    <Button
+    <HeadButton
+      label="Neue Signatur"
+      icon={PlusIcon}
       onPress={() =>
         add.mutate(
           { name: 'Neue Signatur', text: '' },
@@ -89,10 +92,7 @@ export function NewSignatureButton() {
           },
         )
       }
-    >
-      Neue Signatur
-      <PlusIcon data-icon="inline-end" />
-    </Button>
+    />
   );
 }
 

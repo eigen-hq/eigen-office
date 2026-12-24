@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 /**
  * The end of a page's path row (`CloudPage`): where the page's search (`ViewSearch`) stands, right
@@ -31,3 +32,26 @@ const BarFieldContext = createContext<HTMLElement | null>(null);
 export const BarFieldProvider = BarFieldContext.Provider;
 
 export const useBarField = () => useContext(BarFieldContext);
+
+/**
+ * Beside the phone's folded bar (`PlacesBar`), at the right: the open page's actions in a bar of their
+ * own (`BarActions`, `PageTools`; the user, 2026-12-24).
+ */
+const BarActionsContext = createContext<HTMLElement | null>(null);
+
+export const BarActionsProvider = BarActionsContext.Provider;
+
+/** Whether one stands in that bar: a button there is icon over word (`PageAction`). */
+const InBarContext = createContext(false);
+
+export const InBarProvider = InBarContext.Provider;
+
+export const useInBar = () => useContext(InBarContext);
+
+/** `null`: no such place – no phone, the bar open, or the page's search stands there (`useSearchRow`). */
+export function useBarActions() {
+  const place = useContext(BarActionsContext);
+  const search = useSearchRow();
+  const phone = useMediaQuery(PHONE_QUERY);
+  return phone && !search ? place : null;
+}

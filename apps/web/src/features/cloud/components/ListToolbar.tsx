@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Button } from '@/components/ui/button';
+import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -33,7 +33,10 @@ import {
   FunnelIcon,
   ListBulletsIcon,
   SquaresFourIcon,
+  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+
+type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
 /** Narrower (px), the action keeps only its sign. */
 const ROOM_FOR_NAME = 800;
@@ -86,18 +89,22 @@ export function ListToolbar({
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
-  const views = view && onViewChange && (
+  const segments: ViewSegment[] = [
+    { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+    { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
+    ...(columns ? [{ value: 'columns' as const, label: 'Spalten', icon: ColumnsIcon }] : []),
+  ];
+  const shownAs = view === 'columns' && !columns ? 'list' : view;
+  // Beside tabs a phone has them in the menu.
+  const inMenu = phone && lead && shownAs && onViewChange;
+  const views = shownAs && onViewChange && (
     <SegmentedControl<CloudView>
       label="Ansicht"
       // Beside tabs their signs alone; as the row's only tabs, as on „Notizen“, with their names.
       iconOnly={!!lead}
-      value={view === 'columns' && !columns ? 'list' : view}
+      value={shownAs}
       onChange={onViewChange}
-      segments={[
-        { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-        { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
-        ...(columns ? [{ value: 'columns' as const, label: 'Spalten', icon: ColumnsIcon }] : []),
-      ]}
+      segments={segments}
     />
   );
   return (
@@ -125,9 +132,10 @@ export function ListToolbar({
             </SelectContent>
           </Select>
         )}
-        {lead && views && <div className="flex shrink-0">{views}</div>}
-        {((filter && onFilterChange) || (phone && sort && onSortChange)) && (
+        {!phone && lead && views && <div className="flex shrink-0">{views}</div>}
+        {((filter && onFilterChange) || (phone && sort && onSortChange) || inMenu) && (
           <ListMenu
+            {...(inMenu && { views: segments, view: shownAs, onViewChange })}
             {...(filter && onFilterChange && { filter, onFilterChange })}
             {...(phone && sort && onSortChange && { sort, onSortChange })}
           />
@@ -141,14 +149,21 @@ export function ListToolbar({
 /**
  * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with the kinds of files –
  * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
- * it too – or alone, where nothing filters.
+ * it too – or alone, where nothing filters –, and beside tabs how the list is drawn.
  */
 function ListMenu({
+  views,
+  view,
+  onViewChange,
   filter,
   onFilterChange,
   sort,
   onSortChange,
 }: {
+  /** How the list is drawn, on a phone. */
+  views?: readonly ViewSegment[];
+  view?: CloudView;
+  onViewChange?: (view: CloudView) => void;
   filter?: TypeFilter;
   onFilterChange?: (filter: TypeFilter) => void;
   sort?: CloudSort;
@@ -156,19 +171,39 @@ function ListMenu({
 }) {
   const picked = TYPE_FILTERS.find((each) => each.value === filter);
   const named = !filter || filter === 'all' || !picked ? null : `Filter: ${picked.label}`;
-  const label = named ?? (filter ? 'Nach Art filtern' : 'Sortieren nach');
+  const label = named ?? (views ? 'Ansicht' : filter ? 'Nach Art filtern' : 'Sortieren nach');
+  const ShownAs = views?.find((each) => each.value === view)?.icon ?? ListBulletsIcon;
   return (
     <DropdownMenuTrigger>
-      <Button
-        variant={named ? 'secondary' : 'ghost'}
-        size="icon"
-        aria-label={label}
-        title={label}
+      <PageAction
+        icon={views ? <ShownAs /> : filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
+        label={label}
+        word={views ? 'Ansicht' : filter ? 'Filter' : 'Sortieren'}
+        on={named !== null}
         className="shrink-0"
-      >
-        {filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
-      </Button>
+      />
       <DropdownMenu placement="bottom end" className="w-auto">
+        {views && view && onViewChange && (
+          <DropdownMenuGroup
+            aria-label="Ansicht"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[view]}
+            onSelectionChange={(keys) => {
+              const key = keys === 'all' ? undefined : [...keys][0];
+              const next = views.find((each) => each.value === key);
+              if (next) onViewChange(next.value);
+            }}
+          >
+            <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+            {views.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuItem key={value} id={value} textValue={label}>
+                <Icon />
+                <span>{label}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        )}
         {filter && onFilterChange && (
           <DropdownMenuGroup
             aria-label="Art"

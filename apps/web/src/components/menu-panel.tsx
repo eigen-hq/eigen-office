@@ -18,7 +18,7 @@ import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
-import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
+import { BarActionsProvider, BarFieldProvider, PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -222,7 +222,12 @@ export function MenuPanel({
           </header>
           {/* A phone's sheet shows no head: the search stands over the rows. */}
           <PathEndProvider value={phone ? null : searchSlot}>
-            <PanelHost value={asHost}>{children}</PanelHost>
+            {/* Opened from a page: the phone's bar holds that page's things, not the panel's. */}
+            <BarFieldProvider value={null}>
+              <BarActionsProvider value={null}>
+                <PanelHost value={asHost}>{children}</PanelHost>
+              </BarActionsProvider>
+            </BarFieldProvider>
           </PathEndProvider>
         </SidePanel>
       )}

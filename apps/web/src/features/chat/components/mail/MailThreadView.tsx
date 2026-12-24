@@ -91,6 +91,7 @@ import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
+import { SendMailButton } from './SendMailButton';
 import { ReplyRecipients } from './ReplyRecipients';
 import { ReplyPeople } from './ReplyPeople';
 import { splitQuote, splitSignature, type SignatureSplit } from '@eigen/mail-parts';
@@ -102,6 +103,8 @@ import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { BarActions } from '@/components/bar-actions';
+import { PageAction } from '@/components/page-action';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -1775,6 +1778,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
         {/* No close of its own: one closing it closes the conversation (the user, 2026-12-21). */}
         <ButtonGroup ref={setHeadTools} />
+        {!split && <SendMailButton />}
       </header>
       <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
       {/* The format bar's rows: under its field (`formatBar`). */}
@@ -1830,59 +1834,55 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
-        {!group && latestMail && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Antworten"
-            title="Antworten (R)"
-            aria-expanded={replying}
-            onPress={() => replyTo(latestMail, false)}
-          >
-            <ArrowUUpLeftIcon />
-          </Button>
-        )}
-        {/* Several mails as cards: all open, or back to the one opened from the list (the user,
+        <BarActions>
+          {!group && latestMail && (
+            <PageAction
+              icon={<ArrowUUpLeftIcon />}
+              label="Antworten"
+              word="Antwort"
+              title="Antworten (R)"
+              aria-expanded={replying}
+              onPress={() => replyTo(latestMail, false)}
+            />
+          )}
+          {/* Several mails as cards: all open, or back to the one opened from the list (the user,
             2026-12-20) – right of „Antworten“. */}
-        {!group && !asChat && several && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-            title={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-            onPress={() => setAllControl((count) => count + 1)}
-          >
-            {allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
-          </Button>
-        )}
-        {/* Ticked off (inbox zero): to the archive, the next mail in its place. */}
-        {listFolder === 'inbox' && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Erledigt"
-            title="Erledigt (E)"
-            onPress={done}
-          >
-            <ChecksIcon />
-          </Button>
-        )}
-        {/* „Später“: its times beside the tick (inbox zero). */}
-        {listFolder === 'inbox' && (
+          {!group && !asChat && several && (
+            <PageAction
+              icon={allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
+              label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+              word={allOpen ? 'Alle zu' : 'Alle auf'}
+              onPress={() => setAllControl((count) => count + 1)}
+            />
+          )}
+          {/* Ticked off (inbox zero): to the archive, the next mail in its place. */}
+          {listFolder === 'inbox' && (
+            <PageAction
+              icon={<ChecksIcon />}
+              label="Erledigt"
+              word="Erledigt"
+              title="Erledigt (E)"
+              onPress={done}
+            />
+          )}
+          {/* „Später“: its times beside the tick (inbox zero). */}
+          {listFolder === 'inbox' && (
+            <ActionMenu
+              label="Später"
+              triggerIcon={AlarmIcon}
+              triggerWord="Später"
+              actions={snoozing.times(snoozed, {
+                onDone: goOn,
+                onPickTime: () => setPickingTime(snoozed),
+              })}
+            />
+          )}
+          {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
           <ActionMenu
-            label="Später"
-            triggerIcon={AlarmIcon}
-            actions={snoozing.times(snoozed, {
-              onDone: goOn,
-              onPickTime: () => setPickingTime(snoozed),
-            })}
+            label={`Aktionen für „${title}“`}
+            actions={actions.filter((action) => !onButtons.has(action.label))}
           />
-        )}
-        {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
-        <ActionMenu
-          label={`Aktionen für „${title}“`}
-          actions={actions.filter((action) => !onButtons.has(action.label))}
-        />
+        </BarActions>
         <Button
           aria-label="Schließen"
           title="Schließen (Esc)"

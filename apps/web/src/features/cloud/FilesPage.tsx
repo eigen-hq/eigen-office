@@ -45,6 +45,7 @@ import {
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { ActionMenu } from '@/components/action-menu';
 import { SegmentedControl } from '@/components/segmented-control';
+import { HeadButton } from '@/components/head-button';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
@@ -481,16 +482,15 @@ function Place({
             ) : (
               inTrash &&
               all.length > 0 && (
-                <Button
+                <HeadButton
+                  label="Alles endgültig löschen"
+                  word="Leeren"
+                  icon={TrashIcon}
+                  tight={tight}
                   variant="ghost"
-                  className="shrink-0"
                   // Of one place only what lay there goes.
                   onPress={() => (across ? ui.emptyTrash() : ui.purge(all))}
-                  title={tight ? 'Alles endgültig löschen' : undefined}
-                >
-                  <span className={tight ? 'sr-only' : undefined}>Alles endgültig löschen</span>
-                  <TrashIcon data-icon="inline-end" />
-                </Button>
+                />
               )
             )
           }

@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_QUERY, usePathEnd, useSearchRow } from '@/lib/path-end';
+import { PHONE_QUERY, useBarActions, useBarField, usePathEnd, useSearchRow } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
+import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
@@ -49,7 +50,8 @@ interface ViewSearchProps {
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone it
  * stands in the path's row, beside its other tools (`PageTools`); where the page has a
- * place for it over the bar at the lower edge (`useSearchRow`), or no path row, it is always open. By default it filters the names; the button in the field adds
+ * place for it over the bar at the lower edge (`useSearchRow`), or no path row, it is always open –
+ * elsewhere its magnifier opens it there, and closed it stands beside that bar folded. By default it filters the names; the button in the field adds
  * the contents.
  */
 export function ViewSearch({
@@ -75,11 +77,16 @@ export function ViewSearch({
   const pathEnd = usePathEnd();
   // Or on a phone over the bar at the lower edge – never a side panel's.
   const pageRow = useSearchRow();
-  const row = phone && !first ? pageRow : null;
+  const barField = useBarField();
+  const barActions = useBarActions();
+  const wanted = focused || value !== '';
+  const row = phone && !first ? (pageRow ?? (wanted ? barField : null)) : null;
+  // Its magnifier among the page's actions, beside that bar folded.
+  const inBar = !row && !first ? barActions : null;
   const inPath = !row && !!pathEnd && (phone || !fill);
   // A line of its own: always open, written from the left as any field.
-  const own = phone && !inPath;
-  const open = own || focused || value !== '';
+  const own = phone && !inPath && !inBar;
+  const open = own || wanted;
   // The folded button gave way to the field: the focus follows it there.
   const focusOnOpen = useRef(false);
   const focusField = () => {
@@ -117,10 +124,20 @@ export function ViewSearch({
           : // flex: a block's line box set the button on the text's baseline, a little low.
             'flex shrink-0',
         row && 'h-full',
+        inBar && 'order-first min-w-0 flex-1',
         className,
       )}
     >
-      {!open ? (
+      {!open && inBar ? (
+        <BottomNavAction
+          icon={<MagnifyingGlassIcon />}
+          aria-label={label}
+          onFocus={unfold}
+          onPress={unfold}
+        >
+          Suchen
+        </BottomNavAction>
+      ) : !open ? (
         // Folded: shadcn's ghost icon button, free on the row as the path beside it; a click, Tab or the
         // shortcut opens the field in its place.
         <Button
@@ -202,7 +219,7 @@ export function ViewSearch({
                 </Button>
               )}
             </span>
-            {own ? (
+            {own && (pageRow || !row) ? (
               value !== '' && (
                 <Button
                   variant="ghost"
@@ -238,6 +255,7 @@ export function ViewSearch({
       )}
     </search>
   );
-  if (row) return createPortal(field, row);
+  const place = row ?? inBar;
+  if (place) return createPortal(field, place);
   return inPath ? createPortal(field, pathEnd) : field;
 }

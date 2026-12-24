@@ -579,7 +579,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `inbox: accept | decline` (`threadChange`), `comment_todo` writes one – an agent's stands as its
   own for its person (`author_agent_id`), an app's under the person's name. Over MCP (the user,
   2026-12-24: „alles machbar“) a new one goes into the backlog unless `status` says otherwise
-  (`tasks_create` too), a `status` takes one out of the person's „Eingang“, and `delete_todo` and
+  (`tasks_create` too), a `status` takes one out of the person's „Eingang“, `files` go on it, `inbox: put_back`; `delete_todo`, `delete_todo_comment` and
   list/create/update/delete for projects and milestones are there; giving a to-do to an agent is not
   (`NO_SENDING`) – `message_agent` is.
 - Agents called in a to-do's thread (`sayOnTodo` in `services/todos.ts`, the user's call 2026-12-22):
@@ -1361,6 +1361,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24): the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
+- Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): as wide as
+  what is left, looking like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
+  while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open
+  the same buttons stand in the head. A button there is a `PageAction` (or `HeadButton`, `ActionMenu`): `useInBar` tells
+  them, each has a short `word` – five side by side leave about 50px each. A plain `Button` or `SegmentedControl` does
+  not belong there (`PageTools inHead` keeps one at the top); a place's settings stay in the head. The search opens in
+  the search's box; over the keyboard the bar is only hidden, not emptied: moved, its open menus would go. A mail
+  written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none.
 - „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (`page-dots.tsx`, by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
@@ -1399,7 +1407,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
-  is folded there too, and open the row is its alone (X closes it). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
+  is folded there too, and open the row is its alone (X closes it) – with the bar at the lower edge folded all of it stands
+  beside that instead. Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
   `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
   look. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place

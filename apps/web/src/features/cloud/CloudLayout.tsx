@@ -11,7 +11,7 @@ import {
 } from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { BarFieldProvider } from '@/lib/path-end';
+import { BarActionsProvider, BarFieldProvider } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useRoomOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { COMMUNITY_QUERY } from './lib/areas';
@@ -50,6 +50,8 @@ export function Component() {
   useRoomOverKeyboard();
   // Where the page's search floats over that bar.
   const [barField, setBarField] = useState<HTMLElement | null>(null);
+  // Where the page's actions stand beside that bar folded.
+  const [barActions, setBarActions] = useState<HTMLElement | null>(null);
   // Beside the page it folds in to its icons; how it opens is one's own setting („Einstellungen“).
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
@@ -113,11 +115,13 @@ export function Component() {
               >
                 <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
                 <BarFieldProvider value={barField}>
-                  <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                  <BarActionsProvider value={barActions}>
+                    <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                  </BarActionsProvider>
                 </BarFieldProvider>
               </div>
             </div>
-            {narrow && <PlacesBar fieldRef={setBarField} />}
+            {narrow && <PlacesBar fieldRef={setBarField} actionsRef={setBarActions} />}
           </CommunityFloatProvider>
         </PageBefore>
         <Preview />

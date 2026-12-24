@@ -42,6 +42,7 @@ import {
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
+import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -49,6 +50,7 @@ import {
   GridListItem,
   itemControlProps,
 } from '@/components/ui/grid-list';
+import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { Spinner } from '@/components/ui/spinner';
 import { SwipeRow } from '@/components/ui/swipe-row';
 import { Toggle } from '@/components/ui/toggle';
@@ -64,6 +66,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
+import { useInBar } from '@/lib/path-end';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass, rowDotsClass, rowHeightClass } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
@@ -484,15 +487,13 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   const named = picked.length > 0 ? `Filter: ${picked.join(' | ')}` : null;
   return (
     <DropdownMenuTrigger>
-      <Button
-        variant={named ? 'secondary' : 'ghost'}
-        size="icon"
-        aria-label={named ?? 'Filtern'}
-        title={named ?? 'Filtern'}
+      <PageAction
+        icon={<FunnelIcon />}
+        label={named ?? 'Filtern'}
+        word="Filter"
+        on={named !== null}
         className="shrink-0"
-      >
-        <FunnelIcon />
-      </Button>
+      />
       <DropdownMenu placement="bottom end" className="w-auto">
         <DropdownMenuGroup
           aria-label="Status"
@@ -527,7 +528,17 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
 /** „Mir zugeteilt“ on its own between the search and the filter (the user, 2026-12-21): pressed, only one's own. */
 function MineToggle() {
   const [mine, setMine] = useAssignedOnly();
-  return (
+  return useInBar() ? (
+    <BottomNavAction
+      icon={<UserIcon />}
+      aria-label="Mir zugeteilt"
+      aria-pressed={mine}
+      isOn={mine}
+      onPress={() => setMine(!mine)}
+    >
+      Meine
+    </BottomNavAction>
+  ) : (
     <Toggle aria-label="Mir zugeteilt" isSelected={mine} onChange={setMine} className="shrink-0">
       <UserIcon />
     </Toggle>

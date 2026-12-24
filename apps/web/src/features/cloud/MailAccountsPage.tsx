@@ -94,9 +94,9 @@ export function Component() {
               { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
             ]}
           />
-          <PageTools>
-            {/* Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on. */}
-            {tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 && (
+          {tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 && (
+            <PageTools inHead>
+              {/* Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on. */}
               <SegmentedControl
                 label="Postfach"
                 value={view.all ? ALL_MAILBOXES : (view.account?.id ?? ALL_MAILBOXES)}
@@ -116,7 +116,13 @@ export function Component() {
                   })),
                 ]}
               />
-            )}
+            </PageTools>
+          )}
+          <PageTools
+            className={
+              tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 ? 'flex-none' : undefined
+            }
+          >
             {tab === 'signaturen' ? (
               <NewSignatureButton />
             ) : tab === 'automatisch' ? (

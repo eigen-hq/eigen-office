@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { rowMinHeightClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { PageTools } from './PageTools';
+import { PageAction } from '@/components/page-action';
 import { ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
 
 type CollectionView = 'grid' | 'list';
@@ -140,7 +141,15 @@ export function ViewToolbar({
         </div>
         <PageTools>
           {search}
-          {views}
+          {/* Two of them: the other one, a press away. */}
+          {!listOnly && (
+            <PageAction
+              icon={view === 'list' ? <SquaresFourIcon /> : <ListBulletsIcon />}
+              label={view === 'list' ? 'Kachelansicht' : 'Listenansicht'}
+              word={view === 'list' ? 'Kacheln' : 'Liste'}
+              onPress={() => onViewChange(view === 'list' ? 'grid' : 'list')}
+            />
+          )}
         </PageTools>
       </div>
     );

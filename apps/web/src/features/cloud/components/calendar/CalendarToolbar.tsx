@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { HeadButton } from '@/components/head-button';
 import { SegmentedControl } from '@/components/segmented-control';
+import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
@@ -86,6 +87,7 @@ export function CalendarToolbar({
   onNew?: (() => void) | undefined;
 }) {
   const phone = useMediaQuery(PHONE_QUERY);
+  const today = iso(anchor) === iso(todayNoon());
   const row = useRef<HTMLDivElement>(null);
   const [tight, setTight] = useState(false);
   useLayoutEffect(() => {
@@ -112,14 +114,11 @@ export function CalendarToolbar({
         )}
       >
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
-        <Button
-          variant="ghost"
-          isDisabled={iso(anchor) === iso(todayNoon())}
-          onPress={onToday}
-          title="Heute (T)"
-        >
-          Heute
-        </Button>
+        {!phone && (
+          <Button variant="ghost" isDisabled={today} onPress={onToday} title="Heute (T)">
+            Heute
+          </Button>
+        )}
         <div role="group" aria-label="Blättern" className="flex shrink-0 items-center gap-1">
           <Button
             aria-label="Zurück (←)"
@@ -145,6 +144,15 @@ export function CalendarToolbar({
       {/* On a phone at the top (`PageTools`), the days shown in a line of their own. */}
       {(phone || onNew) && (
         <PageTools className="flex-none">
+          {phone && (
+            <PageAction
+              icon={<CalendarDotIcon />}
+              label="Heute"
+              word="Heute"
+              isDisabled={today}
+              onPress={onToday}
+            />
+          )}
           {phone && filter}
           {onNew && (
             <HeadButton

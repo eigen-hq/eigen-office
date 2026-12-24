@@ -1,7 +1,8 @@
 import type { Icon } from '@phosphor-icons/react';
 import { Button, LinkButton } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { PHONE_QUERY } from '@/lib/path-end';
+import { BottomNavAction } from '@/components/ui/bottom-nav';
+import { PHONE_QUERY, useInBar } from '@/lib/path-end';
 
 type HeadButtonProps = {
   label: string;
@@ -10,7 +11,9 @@ type HeadButtonProps = {
   first?: boolean;
   /** No room for the word – on a phone never. */
   tight?: boolean;
-  variant?: 'default' | 'outline';
+  variant?: 'default' | 'outline' | 'ghost';
+  /** Under its icon in the phone's bar, where the label is too long for it. */
+  word?: string;
   isDisabled?: boolean;
   className?: string;
 } & ({ href: string; onPress?: never } | { href?: never; onPress: () => void });
@@ -22,6 +25,8 @@ type HeadButtonProps = {
  */
 export function HeadButton({
   label,
+  // „Neue Aufgabe“, „Neuer Termin“: its sign says what.
+  word = /^Neue[rs]? /.test(label) ? 'Neu' : label,
   icon: Icon,
   first,
   tight,
@@ -32,6 +37,18 @@ export function HeadButton({
   variant = 'default',
 }: HeadButtonProps) {
   const phone = useMediaQuery(PHONE_QUERY);
+  // One among the page's others there, no colour of its own.
+  if (useInBar())
+    return (
+      <BottomNavAction
+        icon={<Icon />}
+        aria-label={label}
+        isDisabled={isDisabled ?? false}
+        {...(href === undefined ? { onPress } : { href })}
+      >
+        {word}
+      </BottomNavAction>
+    );
   const alone = phone || tight;
   const look = {
     variant,

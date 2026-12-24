@@ -23,6 +23,8 @@ import { cn } from '@/lib/utils';
 type BottomNavProps = ComponentProps<'nav'> & {
   /** Where a field floats over the bar (put there from elsewhere): a box in the bar's look, none while empty. */
   fieldRef?: Ref<HTMLDivElement>;
+  /** Beside the folded bar, at the right: the open page's actions (put there from elsewhere), none while empty. */
+  actionsRef?: Ref<HTMLDivElement> | undefined;
   /** The keyboard is there: the field alone, over it (`--keyboard`). */
   fieldOnly?: boolean;
   /** Down to a circle with the open place's icon, the field beside it; a press on it opens it again. */
@@ -39,6 +41,7 @@ function BottomNav({
   className,
   children,
   fieldRef,
+  actionsRef,
   fieldOnly = false,
   folded = false,
   onUnfold,
@@ -63,7 +66,7 @@ function BottomNav({
           <nav
             className={cn(
               'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
-              'transition-[width,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:size-12',
+              'transition-[width] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:w-(--bottom-nav-height)',
               groundClass,
               className,
             )}
@@ -91,9 +94,23 @@ function BottomNav({
           data-slot="bottom-nav-field"
           className={cn(
             'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden',
-            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:bottom-0 group-data-folded/bottom-nav:left-14 group-data-folded/bottom-nav:h-12',
+            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:bottom-0 group-data-folded/bottom-nav:left-16 group-data-folded/bottom-nav:h-(--bottom-nav-height)',
             // With the keyboard at once: the page is measured as it comes.
             'in-data-keyboard:bottom-0 in-data-keyboard:left-0 in-data-keyboard:transition-none',
+            groundClass,
+          )}
+        />
+        {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
+            and as high as what is left of the bar, its `BottomNavAction`s as the places. */}
+        <div
+          ref={actionsRef}
+          role="group"
+          aria-label="Aktionen"
+          data-slot="bottom-nav-actions"
+          className={cn(
+            'pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:hidden',
+            'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
             groundClass,
           )}
         />
@@ -182,4 +199,52 @@ function BottomNavItem({
   );
 }
 
-export { BottomNav, BottomNavItem };
+/** What one does on the page, in the bar beside the folded one: as a place, icon over word. */
+function BottomNavAction({
+  icon,
+  children,
+  isOn = false,
+  className,
+  href,
+  ...props
+}: Omit<ButtonProps, 'children' | 'className'> & {
+  /** It leads somewhere: a link. */
+  href?: string;
+  icon: ReactNode;
+  children: string;
+  /** Something is picked there: the lozenge of an open place. */
+  isOn?: boolean;
+  className?: string | undefined;
+  ref?: Ref<HTMLButtonElement> | undefined;
+}) {
+  const look = cn(
+    itemClass,
+    'aria-expanded:bg-foreground/10 disabled:opacity-50 data-pressed:bg-foreground/10',
+    isOn && 'bg-foreground/10 text-foreground',
+    className,
+  );
+  const content = (
+    <>
+      <span className="flex h-7 items-center justify-center group-data-[look=glass]/bottom-nav:h-6">
+        {icon}
+      </span>
+      <span className="h-4 max-w-full truncate">{children}</span>
+    </>
+  );
+  return href === undefined ? (
+    <ButtonPrimitive data-slot="bottom-nav-item" className={look} {...props}>
+      {content}
+    </ButtonPrimitive>
+  ) : (
+    <LinkPrimitive
+      data-slot="bottom-nav-item"
+      href={href}
+      aria-label={props['aria-label']}
+      className={look}
+    >
+      {content}
+    </LinkPrimitive>
+  );
+}
+
+export { BottomNav, BottomNavAction, BottomNavItem };

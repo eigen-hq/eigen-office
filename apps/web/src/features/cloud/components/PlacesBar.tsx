@@ -40,9 +40,17 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * (`PageBack`): the account's sheet, from it the settings and the workspace's. The count is only what
  * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
  * `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
- * bar a circle with the open place's icon, which brings it back, the search beside it.
+ * bar a circle with the open place's icon, which brings it back, the search beside it – or, on a page
+ * without it there, what one does on that page (`actionsRef`).
  */
-export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
+export function PlacesBar({
+  fieldRef,
+  actionsRef,
+}: {
+  fieldRef: Ref<HTMLDivElement>;
+  /** Where the page's actions stand while the bar is folded (`useBarActions`). */
+  actionsRef: Ref<HTMLDivElement>;
+}) {
   const { workspace } = useCloud();
   const chatUi = useChatOrNull();
   const { placeShown, placeKept, way, team } = usePlaces();
@@ -77,6 +85,8 @@ export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
       <BottomNav
         aria-label="Orte"
         fieldRef={fieldRef}
+        // Kept over the keyboard, only not seen: put elsewhere, open menus and fields would go.
+        actionsRef={folded ? actionsRef : undefined}
         fieldOnly={typing}
         folded={folded && !typing}
         onUnfold={unfold}

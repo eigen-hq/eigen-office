@@ -1,6 +1,6 @@
 import { FunnelIcon, ListChecksIcon } from '@phosphor-icons/react';
 import type { Calendar } from '@slider/shared';
-import { Button } from '@/components/ui/button';
+import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -58,15 +58,13 @@ export function CalendarFilter({
     dropped.length > 0 ? `Filter: ohne ${dropped.map((row) => row.name).join(', ')}` : null;
   return (
     <DropdownMenuTrigger>
-      <Button
-        variant={named ? 'secondary' : 'ghost'}
-        size="icon"
-        aria-label={named ?? 'Filtern'}
-        title={named ?? 'Filtern'}
+      <PageAction
+        icon={<FunnelIcon />}
+        label={named ?? 'Filtern'}
+        word="Filter"
+        on={named !== null}
         className="shrink-0"
-      >
-        <FunnelIcon />
-      </Button>
+      />
       <DropdownMenu placement="bottom end" className="w-auto">
         {parts.map((part) => (
           <DropdownMenuGroup

@@ -32,7 +32,7 @@ import {
 import { FileDropHint } from '@/features/attachments';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
-import { useMailView } from '../../hooks/useMailView';
+import { useMailView, useMailSplit } from '../../hooks/useMailView';
 import { useChat } from '../../hooks/useChat';
 import { NEW_MAIL } from '../../lib/mail';
 import { addressesIn, MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
@@ -41,6 +41,7 @@ import { takeHandedFiles } from '../../lib/mail-handoff';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
+import { SendMailButton } from './SendMailButton';
 import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -182,6 +183,7 @@ export function MailCompose() {
     subject: useId(),
     error: useId(),
   };
+  const split = useMailSplit();
   const toRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<RichFieldHandle>(null);
   // Where the format bar stands: the column's bottom rows, in line with its fields.
@@ -455,6 +457,7 @@ export function MailCompose() {
           </Button>
         </ButtonGroup>
       )}
+      {from && !split && <SendMailButton />}
       <Button
         aria-label="Schließen"
         title="Schließen (Esc)"
