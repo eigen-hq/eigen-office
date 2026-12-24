@@ -850,6 +850,11 @@
   word-break: normal;
   pointer-events: none;
 }
+/* Between two blocks (beside ink over the text) it takes no line of its own: the words stay. */
+.page-body > .page-caret {
+  position: absolute;
+  height: 1lh;
+}
 .page-caret-name {
   position: absolute;
   bottom: 100%;

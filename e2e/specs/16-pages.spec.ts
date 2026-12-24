@@ -606,6 +606,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await someone.goto(page.url().replace(/\?.*$/, ''));
   await expect(someone.locator('.page-body')).toContainText('Ende der Liste');
   await someone.keyboard.press('t');
+  // Their caret between two blocks (before the first words, after the ink) takes no line there.
+  await expect(page.locator('.page-body > .page-caret')).toHaveCount(1);
+  near((await milk.boundingBox())!.y, at.y);
+  await shot(page, 'caret-between');
   await someone.locator('.page-body').getByText('Ende der Liste', { exact: true }).click();
   await someone.keyboard.press(LINE_END);
   // Their step, sent once it is typed.
