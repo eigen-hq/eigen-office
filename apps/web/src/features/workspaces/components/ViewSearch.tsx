@@ -109,6 +109,8 @@ export function ViewSearch({
     <search
       // The toolbars fit their row to it open or folded (`ListToolbar`).
       data-open={open || undefined}
+      // Beside a phone's folded bar it is a circle till then (`BottomNav`).
+      data-wanted={wanted || undefined}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         // Within it (the contents button) it stays open.
@@ -159,13 +161,21 @@ export function ViewSearch({
         <InputGroup
           className={cn(
             !own && 'border-0',
-            row && 'h-full rounded-full border-transparent text-sm dark:bg-transparent',
+            row && 'h-full rounded-full border-0 text-sm dark:bg-transparent',
           )}
         >
           <InputGroupInput
             // As large as the page's tabs: `text-sm` here and on the group is 16px on touch (index.css),
             // the least iOS does not zoom in on.
-            className={cn(!own && 'text-right', row && 'text-sm placeholder:text-foreground/60')}
+            className={cn(
+              !own && 'text-right',
+              row && 'text-sm placeholder:text-foreground/60',
+              // The circle beside the folded bar is the field itself, not seen: a tap goes into it, and
+              // iOS brings the keyboard.
+              row &&
+                !wanted &&
+                'group-data-folded/bottom-nav:absolute group-data-folded/bottom-nav:inset-0 group-data-folded/bottom-nav:h-full group-data-folded/bottom-nav:opacity-0',
+            )}
             ref={inputRef}
             type="search"
             aria-label={label}
@@ -187,10 +197,19 @@ export function ViewSearch({
           />
           {own && (
             <InputGroupAddon className={cn(row && 'pl-4 text-foreground/60')}>
-              <MagnifyingGlassIcon />
+              <MagnifyingGlassIcon
+                className={cn(
+                  row &&
+                    !wanted &&
+                    'group-data-folded/bottom-nav:size-6 group-data-folded/bottom-nav:text-foreground',
+                )}
+              />
             </InputGroupAddon>
           )}
-          <InputGroupAddon align="inline-end" className={cn(row && 'pr-4')}>
+          <InputGroupAddon
+            align="inline-end"
+            className={cn(row && 'pr-4', row && !wanted && 'group-data-folded/bottom-nav:hidden')}
+          >
             <span className="flex items-center gap-1.5">
               {searching ? (
                 <Spinner aria-label="Sucht in den Inhalten" />

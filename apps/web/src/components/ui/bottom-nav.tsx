@@ -85,27 +85,32 @@ function BottomNav({
           </nav>
         )}
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
-            element all the time – made anew it lost the focus, and with it the keyboard. */}
+            element all the time – made anew it lost the focus, and with it the keyboard. Beside the
+            folded bar a circle of its own at the right till one searches (`data-wanted`; the user,
+            2026-12-24). */}
         <div
           ref={fieldRef}
           data-slot="bottom-nav-field"
           className={cn(
             'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden',
             'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:bottom-0 group-data-folded/bottom-nav:left-16 group-data-folded/bottom-nav:h-(--bottom-nav-height)',
+            'group-data-folded/bottom-nav:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
             // With the keyboard at once: the page is measured as it comes.
             'in-data-keyboard:bottom-0 in-data-keyboard:left-0 in-data-keyboard:transition-none',
             groundClass,
           )}
         />
         {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
-            and as high as what is left of the bar, its `BottomNavAction`s as the places. */}
+            and as high as what is left of the bar, its `BottomNavAction`s as the places – a single one
+            a circle at the right, its icon alone, as the folded bar. */}
         <div
           ref={actionsRef}
           role="group"
           aria-label="Aktionen"
           data-slot="bottom-nav-actions"
           className={cn(
-            'pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
+            'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
+            'has-[>:only-child]:left-[calc(100%-var(--bottom-nav-height))]',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:hidden',
             'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
             groundClass,
@@ -224,7 +229,9 @@ function BottomNavAction({
   const content = (
     <>
       <span className="flex h-6 items-center justify-center">{icon}</span>
-      <span className="h-4 max-w-full truncate">{children}</span>
+      <span className="h-4 max-w-full truncate group-has-[>:only-child]/bottom-nav-actions:sr-only">
+        {children}
+      </span>
     </>
   );
   return href === undefined ? (

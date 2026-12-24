@@ -1389,6 +1389,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   later than set (`oneSlower`), so one can go through the places first: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
+- What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
+  the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
+  keyboard), and a single action, its icon alone (Notizen has only „Suchen“).
 - Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): as wide as
   what is left, looking like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
   while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open
