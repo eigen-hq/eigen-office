@@ -1,13 +1,13 @@
 import type { AccountAuthor, ChatReaction } from '@slider/shared';
 
-/** The emoji at hand without the picker – those of WhatsApp and Teams. */
+/** The emoji at hand without the picker – the user's choice (2026-12-24). */
 export const QUICK_REACTIONS = [
   { emoji: '👍', label: 'Daumen hoch' },
   { emoji: '❤️', label: 'Herz' },
   { emoji: '😂', label: 'Lachen' },
-  { emoji: '😮', label: 'Staunen' },
-  { emoji: '😢', label: 'Traurig' },
-  { emoji: '🙏', label: 'Danke' },
+  { emoji: '🚀', label: 'Rakete' },
+  { emoji: '✅', label: 'Haken' },
+  { emoji: '❌', label: 'Kreuz' },
 ] as const;
 
 export interface ReactionState {

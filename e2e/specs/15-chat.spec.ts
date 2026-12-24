@@ -25,7 +25,11 @@ test('Messages: a message is formatted, answered with its quote, found from the 
 
   // „Antworten“: the quote above the field, then above the answer – it survives a reload.
   await sent.hover();
-  await sent.getByRole('button', { name: 'Antworten' }).click();
+  const reply = sent.getByRole('button', { name: 'Antworten' });
+  // The tools lie over the line of the face: its time stays in sight.
+  const [tools, time] = [await reply.boundingBox(), await sent.locator('time').boundingBox()];
+  expect(tools!.y + tools!.height).toBeLessThanOrEqual(time!.y);
+  await reply.click();
   await expect(page.getByRole('button', { name: 'Nicht antworten' })).toBeVisible();
   // Typed Markdown turns into its formatting at once; ⌘B formats too.
   await field.pressSequentially('Ich bringe die **Kabel** ');
@@ -46,9 +50,9 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     /Daumen hoch/,
     /Herz/,
     /Lachen/,
-    /Staunen/,
-    /Traurig/,
-    /Danke/,
+    /Rakete/,
+    /Haken/,
+    /Kreuz/,
     'Alle Emoji',
     'Antworten',
     'Im Thread antworten',

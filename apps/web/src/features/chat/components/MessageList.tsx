@@ -157,20 +157,17 @@ function Editor({
 }
 
 /**
- * A message's tools over it while the pointer is on its words (the user, 2026-12-22: over the
- * message, not in the line of the face) – on a popover's surface, at the end away from the face
- * where the message is wide enough, else beside the face.
+ * A message's tools over it while the pointer is on it (the user, 2026-12-22: over the message, not
+ * in the line of the face) – on a popover's surface, at the end away from the face. Where a face
+ * stands over the message, over its line: the time and the name stay in sight (the user, 2026-12-24).
  */
 function Tools({
   own,
-  head,
   reaction,
   onReply,
   more,
 }: {
   own: boolean;
-  /** A face stands over the message (the first of a row): it stays in sight. */
-  head: boolean;
   /** The usual emoji and all others, before the rest. */
   reaction?: ReactionState;
   onReply?: () => void;
@@ -186,13 +183,12 @@ function Tools({
         // pointer gets there.
         'invisible absolute bottom-full z-10 flex w-full min-w-max group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
         own ? 'right-0 justify-start' : 'left-0 justify-end',
-        head && (own ? 'pr-7.5' : 'pl-7.5'),
       )}
     >
       <div className="flex items-center gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10">
         {reaction && (
           <>
-            {QUICK_REACTIONS.slice(0, 3).map(({ emoji, label }) => (
+            {QUICK_REACTIONS.map(({ emoji, label }) => (
               <Button
                 key={emoji}
                 variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
@@ -759,23 +755,10 @@ export function MessageList({
             searching && 'cursor-pointer',
           )}
         >
-          {head &&
-            (own ? (
-              <div className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
-                {time}
-                <Who message={message} />
-              </div>
-            ) : (
-              <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                <Who message={message} />
-                <span className="truncate">{name}</span>
-                {message.agent && <Badge variant="secondary">Agent</Badge>}
-                {time}
-              </div>
-            ))}
           <div
             className={cn(
-              'group/message relative max-w-full min-w-0',
+              'group/message relative flex max-w-full min-w-0 flex-col gap-1',
+              own ? 'items-end' : 'items-start',
               (editing === message.id || message.call) && 'w-full',
             )}
           >
@@ -784,15 +767,29 @@ export function MessageList({
               <span
                 aria-hidden
                 className={cn(
-                  'invisible absolute inset-y-0 min-w-52 group-hover/message:visible',
+                  'invisible absolute inset-y-0 min-w-60 group-hover/message:visible',
                   own ? 'right-0' : 'left-0',
                 )}
               />
             )}
+            {head &&
+              (own ? (
+                <div className="relative flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
+                  {time}
+                  <Who message={message} />
+                </div>
+              ) : (
+                <div className="relative flex min-h-6 max-w-full min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <Who message={message} />
+                  <span className="truncate">{name}</span>
+                  {message.agent && <Badge variant="secondary">Agent</Badge>}
+                  {time}
+                </div>
+              ))}
             <div
               title={head ? undefined : stampOf(message.createdAt)}
               className={cn(
-                'relative min-w-0',
+                'relative max-w-full min-w-0',
                 editing === message.id || message.call
                   ? 'w-full'
                   : bubbles
@@ -892,9 +889,7 @@ export function MessageList({
               )}
               {below?.(message)}
             </div>
-            {touchable && (
-              <Tools own={own} head={head} reaction={canReact} onReply={answers} more={more} />
-            )}
+            {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
           </div>
           {reaction && <ReactionChips state={reaction} />}
           {message.thread && onThread && (
