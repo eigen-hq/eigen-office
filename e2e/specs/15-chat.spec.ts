@@ -43,6 +43,15 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(answer).toContainText('Ich bringe die Kabel mit');
   await expect(answer.locator('strong')).toHaveText(['Kabel', 'mit']);
   await expect(answer).toContainText('Aufbau');
+  // The field's tools come and go over it in a room of their own: nothing in the chat moves.
+  const fieldTools = page.getByRole('toolbar', { name: 'Werkzeuge', includeHidden: true });
+  const where = async () => [await answer.boundingBox(), await field.boundingBox()];
+  await field.focus();
+  await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(0);
+  const withTools = await where();
+  await field.blur();
+  await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
+  expect(await where()).toEqual(withTools);
 
   // A right click on a message: the emoji in a row, then what one does with it.
   await answer.getByText('Ich bringe die').click({ button: 'right' });

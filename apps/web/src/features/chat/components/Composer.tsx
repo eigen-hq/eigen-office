@@ -50,6 +50,7 @@ import { rowSizes } from '@/lib/page-row';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
+import { useFade } from '@/components/motion';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import {
   InputGroup,
@@ -85,8 +86,10 @@ import {
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
 
-/** A button beside the field: a square as high as its one line (`TEXTAREA_CONTROL`, its frame). */
-const BESIDE_FIELD = 'aspect-square h-[calc(1lh+1rem+2px)] w-auto text-base md:text-sm';
+/** As high as the field with one line in it (`TEXTAREA_CONTROL`, its frame). */
+const FIELD_HEIGHT = 'h-[calc(1lh+1rem+2px)] text-base md:text-sm';
+/** A button beside the field: a square of that height. */
+const BESIDE_FIELD = `aspect-square w-auto ${FIELD_HEIGHT}`;
 
 /**
  * The end of a recording's file name by its type – the server (Bun) takes a file's type from it,
@@ -385,6 +388,7 @@ export function Composer({
   const filmRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const atField = useToolsOnFocus(formRef);
+  const toolsFade = useFade();
   // A page's field (a mail's reply): as high as whole rows of the page's grid, whatever font and
   // size its words are in – the field takes the rest to the next row (the user, 2026-12-21: „das
   // feld soll von der größe immer an zeilen ausgerichtet sein“). Measured without that first:
@@ -921,26 +925,35 @@ export function Composer({
   const toolbar = !headTools && (
     <div
       inert={!(atField.shown || toolsKept)}
+      style={toolsFade.style}
       className={cn(
-        // The bar's line lies outside it: a pixel of room, or the list cuts it off.
-        'flex px-px transition-opacity starting:opacity-0',
+        'flex starting:opacity-0',
+        toolsFade.className,
         !anyTools && 'pointer-coarse:hidden',
-        // Over a conversation's field, with room of their own: the newest message stands above them.
-        // Elsewhere under it, so neither the field moves away under the finger nor words are covered.
-        variant === 'float' && 'order-first',
-        !(atField.focused || toolsKept) && 'hidden',
+        // Over a conversation's field, their room kept from the start: the messages stay where they
+        // are as the tools come and go (the user, 2026-12-24). Elsewhere under the field, there
+        // only while one is in it, so neither the field moves away under the finger nor words are
+        // covered.
+        variant === 'float' ? 'order-first' : !(atField.focused || toolsKept) && 'hidden',
         !(atField.shown || toolsKept) && 'opacity-0',
       )}
     >
-      <Toolbar
-        aria-label="Werkzeuge"
-        className="bg-popover shadow-md"
-        // A press between the tools leaves the caret in the words.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        {plus}
-        {besidePlus}
-      </Toolbar>
+      {/* The field's own frame and ground, its line dark with it: one look for both (the user,
+          2026-12-24). */}
+      <div className="rounded-lg bg-background">
+        <InputGroup className={cn('w-fit', FIELD_HEIGHT, atField.focused && 'border-ring')}>
+          <Toolbar
+            bare
+            aria-label="Werkzeuge"
+            className="px-1"
+            // A press between the tools leaves the caret in the words.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {plus}
+            {besidePlus}
+          </Toolbar>
+        </InputGroup>
+      </div>
     </div>
   );
   const sending = !headTools && (

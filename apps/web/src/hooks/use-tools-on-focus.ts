@@ -13,8 +13,8 @@ const FOCUS_WAY_MS = 150;
  * the tools, or in a menu they opened, counts as in the field.
  *
  * Only a finger's or a wheel's scroll: the keyboard, a new message and a growing field scroll
- * the list too. `focused` stays while they are only scrolled away: their room is kept so long, or
- * the list would jump under the finger.
+ * the list too. `focused` stays while they are only scrolled away: where their room is not kept
+ * for good (`Composer`), it is so long, or the page would jump under the finger.
  */
 export function useToolsOnFocus(box: RefObject<HTMLElement | null>) {
   const [focused, setFocused] = useState(false);
