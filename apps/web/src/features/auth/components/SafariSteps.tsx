@@ -2,43 +2,35 @@ import { useState, type ReactNode } from 'react';
 import Autoplay from 'embla-carousel-autoplay';
 import { useReducedMotion } from 'motion/react';
 import {
-  ArrowClockwiseIcon,
   BookmarkSimpleIcon,
   BookOpenIcon,
   CaretDownIcon,
-  CaretLeftIcon,
-  CopyIcon,
-  DotsThreeIcon,
   ExportIcon,
   EyeglassesIcon,
   FileMagnifyingGlassIcon,
   FilesIcon,
-  ListIcon,
   PlusSquareIcon,
-  RowsIcon,
   StarIcon,
   type Icon,
 } from '@phosphor-icons/react';
-import { menuBehindDots } from '@/lib/install';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import sky from '../assets/sky.webp';
 
 /** What is not to be tapped stands back. */
 const BACK = 'opacity-35';
-/** Safari's glass: its bar and its menu. */
+/** The glass of Safari's menu. */
 const GLASS = 'bg-white shadow-[0_4px_20px_rgb(0_0_0/0.12)] dark:bg-white/15';
 
 /**
  * The way to the home screen on an iPhone, a card per tap as the website shows such things. They go
- * round by themselves (the user, 2026-12-23) and can be swiped. Each has the piece of the screen as
- * it looks there (Safari's at 85%, measured in iOS 26's simulator; iOS 27's bar and menu after
- * screenshots; its German words out of iOS), in our icons. Pictures only: nothing in them can be
- * pressed, and a screen reader hears the sentence.
+ * round by themselves (the user, 2026-12-23) and can be swiped. They begin at „Teilen“: the button of
+ * its menu moves with every iOS, and one finds it (the user, 2026-12-24). Each has the piece of the
+ * screen as it looks there (at 85%; its German words out of iOS), in our icons. Pictures only:
+ * nothing in them can be pressed, and a screen reader hears the sentence.
  */
 export function SafariSteps({ appName }: { appName: string }) {
   const still = useReducedMotion();
-  const dots = menuBehindDots(navigator.userAgent);
   // A finger on them holds them; let go, they go on.
   const [autoplay] = useState(() => Autoplay({ delay: 3000, stopOnInteraction: false }));
   return (
@@ -49,11 +41,8 @@ export function SafariSteps({ appName }: { appName: string }) {
       className="-mx-6"
     >
       <CarouselContent className="ml-0">
-        <Step text={dots ? 'Tippe auf die drei Punkte.' : 'Tippe auf die drei Striche.'}>
-          <Bar dots={dots} />
-        </Step>
         <Step text="Wähle „Teilen“.">
-          <Menu dots={dots} />
+          <Menu />
         </Step>
         <Step text="Tippe auf „Mehr anzeigen“.">
           <Sheet />
@@ -94,57 +83,18 @@ function Step({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-/** Safari's bar at the bottom of the screen: the menu at the left in the address, up to iOS 26 beside it. */
-function Bar({ dots }: { dots: boolean }) {
-  const round = 'flex size-[41px] shrink-0 items-center justify-center rounded-full';
-  return (
-    <div className="absolute inset-x-3 bottom-4 flex gap-1.5">
-      <span className={cn(round, GLASS, BACK)}>
-        <CaretLeftIcon size={20} />
-      </span>
-      <span
-        className={cn(
-          'flex h-[41px] min-w-0 flex-1 items-center gap-1 rounded-full px-3',
-          GLASS,
-          dots && BACK,
-        )}
-      >
-        {dots ? (
-          <RowsIcon size={17} className="shrink-0" />
-        ) : (
-          <ListIcon size={20} weight="bold" className="shrink-0" />
-        )}
-        <span className={cn('flex-1 truncate text-center', !dots && BACK)}>
-          {window.location.hostname}
-        </span>
-        <ArrowClockwiseIcon size={17} className={cn('shrink-0', !dots && BACK)} />
-      </span>
-      {dots ? (
-        <span className={cn(round, GLASS)}>
-          <DotsThreeIcon size={26} weight="bold" />
-        </span>
-      ) : (
-        <span className={cn(round, GLASS, BACK)}>
-          <CopyIcon size={21} className="-scale-x-100" />
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** The menu that opens, cut off below its first entries: since iOS 27 so narrow that they break. */
-function Menu({ dots }: { dots: boolean }) {
+/** Safari's menu, cut off below its first entries: so narrow that the long ones break. */
+function Menu() {
   return (
     <div
       className={cn(
-        'absolute top-4 flex flex-col rounded-t-[29px] pt-2 pb-8',
-        dots ? 'right-3 left-5' : 'inset-x-[26px]',
+        'absolute inset-x-[26px] top-4 flex flex-col rounded-t-[29px] pt-2 pb-8',
         GLASS,
       )}
     >
       <MenuRow icon={ExportIcon} text="Teilen" />
-      <MenuRow icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back breaks={!dots} />
-      <MenuRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back breaks={!dots} />
+      <MenuRow icon={BookmarkSimpleIcon} text="Zu Lesezeichen hinzufügen" back breaks />
+      <MenuRow icon={BookOpenIcon} text="Lesezeichen hinzufügen zu …" back breaks />
     </div>
   );
 }
@@ -169,7 +119,7 @@ function MenuRow({
       )}
     >
       <RowIcon size={19} className="shrink-0" />
-      <span className={cn(!breaks && 'truncate')}>{text}</span>
+      <span>{text}</span>
     </span>
   );
 }

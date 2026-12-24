@@ -34,16 +34,6 @@ export function phoneOf({ userAgent, maxTouchPoints, screenSide }: Browser): Pho
       : null;
 }
 
-/**
- * Safari up to iOS 26 has „Teilen“ behind three dots beside the address, since iOS 27 behind three
- * lines in it. By Safari's own version: the system's stands still in the user agent (18_7). A browser
- * that names none counts as today's.
- */
-export function menuBehindDots(userAgent: string): boolean {
-  const version = /\bVersion\/(\d+)/.exec(userAgent)?.[1];
-  return version !== undefined && Number(version) < 27;
-}
-
 /** The phone the office has to be installed on first – `null` where the page may simply open. */
 export function phoneToInstallOn(
   browser: Browser & {

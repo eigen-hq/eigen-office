@@ -1437,9 +1437,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   out, a narrow iPad window no phone), asked for the desktop site by its small touch screen; let in are `display-mode: standalone`, `navigator.standalone`
   and the native apps' `EigenOffice/`; Android over plain http too (it installs nothing there).
   Chrome's `beforeinstallprompt` is caught in `main.tsx` (it comes once). The steps on an iPhone are
-  Safari's of iOS 27 („≡“ at the left in the address › Teilen › Mehr anzeigen › Zum Home-Bildschirm; from
-  published screenshots of 2026-06 and 2026-11, not walked yet: no iOS 27 simulator here), up to
-  `Version/26` those of iOS 26 („•••“ beside the address, the rest alike; walked in the simulator). To see the phone's pages: from the simulator's home screen, or a scratch e2e that
+  Safari's: Teilen › Mehr anzeigen › Zum Home-Bildschirm. The tap before them is left out (the user,
+  2026-12-24): iOS 26 has „Teilen“ behind „•••“ beside the address, iOS 27 behind „≡“ in it. To see the phone's pages: from the simulator's home screen, or a scratch e2e that
   fakes `navigator.standalone` – the browser pane's „Mobile“ shows the gate. New windows of
   our own pages (`window.open`, `_blank`) stay in the installed app on an iPhone. Not checked yet:
   the platform's login inside the installed app, a real Android phone.
