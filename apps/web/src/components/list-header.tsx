@@ -80,6 +80,7 @@ export function ColumnLabel({
     return (
       <span
         role="columnheader"
+        data-part={label}
         aria-label={label}
         title={label}
         className={cn('flex items-center justify-center text-muted-foreground', className)}
@@ -90,6 +91,7 @@ export function ColumnLabel({
   return (
     <span
       role="columnheader"
+      data-part={label}
       aria-sort={
         sort ? (sort.on ? (sort.reversed ? 'descending' : 'ascending') : 'none') : undefined
       }

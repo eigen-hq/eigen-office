@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -7,7 +8,14 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { ListLayout, Size, Virtualizer, type Key, type PressEvent } from 'react-aria-components';
+import {
+  ListLayout,
+  Rect,
+  Size,
+  Virtualizer,
+  type Key,
+  type PressEvent,
+} from 'react-aria-components';
 import { mailRowSize, setMailRows } from '../../lib/mail-rows';
 
 /**
@@ -18,8 +26,36 @@ import { mailRowSize, setMailRows } from '../../lib/mail-rows';
  * (`Rect.intersects`) – one starting to grow in would be gone.
  */
 class MailRowsLayout extends ListLayout<object> {
+  /**
+   * Its rows are turning from one line to two or back (`useReflow`): from where to where they are in
+   * sight, before or after. Only those are drawn, and what is measured is on its way.
+   */
+  static turning: { top: number; bottom: number } | null = null;
+
+  /** Another height a row: the heights kept of the old one go, also of rows out of sight. */
+  protected override shouldInvalidateEverything(
+    context: Parameters<ListLayout<object>['shouldInvalidateEverything']>[0],
+  ): boolean {
+    const next = context.layoutOptions?.estimatedRowSize;
+    return (
+      super.shouldInvalidateEverything(context) ||
+      (next !== undefined && next !== this.estimatedRowSize)
+    );
+  }
+
+  override getVisibleLayoutInfos(rect: Rect) {
+    const { turning } = MailRowsLayout;
+    return super.getVisibleLayoutInfos(
+      turning && rect.height > 1
+        ? new Rect(rect.x, turning.top, rect.width, turning.bottom - turning.top)
+        : rect,
+    );
+  }
+
   override updateItemSize(key: Key, size: Size): boolean {
     const { height, gap } = mailRowSize();
+    if (MailRowsLayout.turning)
+      return super.updateItemSize(key, new Size(size.width, this.estimatedRowSize ?? height + gap));
     // Never more than a whole row: its buttons' unseen touch room (`pageRowClass`) reaches out of it
     // and is measured with it.
     const whole = (this.estimatedRowSize ?? height + gap) - gap;
@@ -35,7 +71,7 @@ const rowsLayout = (tall: boolean) => {
   return { estimatedRowSize: height + gap, gap: 0 };
 };
 import { AnimatePresence, motion, PresenceContext } from 'motion/react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -101,7 +137,6 @@ import { MailLabel } from './MailLabel';
 import { useMailTurn } from './MailSort';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import { SpamMark } from './SpamMark';
-import { GroupMark } from '../../ChannelPage';
 import type { MailViewState } from '../../hooks/useMailView';
 import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -113,6 +148,7 @@ import {
   MOVING_AT_MOST,
   PAGE_SLIDE,
   useMotionTiming,
+  useReflow,
   useRowFoldProps,
 } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -380,15 +416,81 @@ function useFileSlots(list: string) {
 /** Narrower than this (rem) a tablet's columns say no names any more: a mail takes two rows. */
 const NARROW_REM = 40;
 
-/** Whether the list is too narrow for its columns – on a tablet only, whose words are larger. */
-function useNarrowList(box: HTMLElement | null) {
+/**
+ * Whether the list is too narrow for its columns – on a tablet only, whose words are larger. Turning
+ * while it stands there (the side bar folded, a mail opened beside it), its rows and heads go to
+ * their new places (`useReflow`, the user, 2026-12-24), and the open mail, else the topmost in
+ * sight, keeps its place.
+ */
+function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
   const tablet = useMediaQuery(TABLET_QUERY);
   const [narrow, setNarrow] = useState(false);
+  const reflow = useReflow();
+  const turn = useEffectEvent((list: HTMLElement, to: boolean) => {
+    const rows = () => [...list.querySelectorAll<HTMLElement>('[data-mail-thread]')];
+    const scroller = list.closest<HTMLElement>('[data-mail-scroll]');
+    const view = scroller?.getBoundingClientRect();
+    const inSight = (row: HTMLElement) => {
+      const { top, bottom } = row.getBoundingClientRect();
+      return !!view && bottom > view.top + 1 && top < view.bottom - 1;
+    };
+    // Its place in the list, by its row's box in the Virtualizer: every row is as high.
+    const placeOf = (row: HTMLElement) => row.parentElement?.offsetTop ?? 0;
+    const seen = rows()
+      .filter(inSight)
+      .sort((a, b) => placeOf(a) - placeOf(b));
+    const kept = seen.find((row) => row.dataset.mailOpen) ?? seen[0];
+    const step = (tall: boolean) => {
+      const { height, gap } = mailRowSize(tall);
+      return height + gap;
+    };
+    const nth = (row: HTMLElement | undefined) => (row ? Math.round(placeOf(row) / step(!to)) : 0);
+    const down = nth(kept) * (step(to) - step(!to));
+    const top = scroller?.scrollTop ?? 0;
+    // Where the window will stand over the list, and the rows in it now.
+    const over = (view?.top ?? 0) - list.getBoundingClientRect().top + down;
+    const turning = {
+      top: Math.max(0, Math.min(over, nth(seen[0]) * step(to))),
+      bottom: Math.max(
+        over + (view?.height ?? window.innerHeight),
+        (nth(seen.at(-1)) + 1) * step(to),
+      ),
+    };
+    reflow({
+      rows: () =>
+        rows().flatMap((row) =>
+          row.parentElement
+            ? [{ key: row.dataset.mailThread ?? '', box: row.parentElement, row }]
+            : [],
+        ),
+      heads: () => [...(head?.children ?? [])] as HTMLElement[],
+      change: async () => {
+        MailRowsLayout.turning = turning;
+        flushSync(() => setNarrow(to));
+        // The Virtualizer learns of its new height in a microtask: then the scroll's place.
+        await null;
+        if (!scroller || down === 0) return;
+        scroller.scrollTop = top + down;
+        // Told at once, not at the next frame: its rows there are measured before they are shown.
+        scroller.dispatchEvent(new Event('scroll'));
+      },
+      onEnd: () => {
+        MailRowsLayout.turning = null;
+      },
+    });
+  });
   useLayoutEffect(() => {
     if (!tablet || !box) return;
-    const measure = () => setNarrow(box.offsetWidth < NARROW_REM * rowSizes().rem);
-    measure();
-    const observer = new ResizeObserver(measure);
+    const measure = () => box.offsetWidth < NARROW_REM * rowSizes().rem;
+    let was = measure();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- measured before it is first drawn
+    setNarrow(was);
+    const observer = new ResizeObserver(() => {
+      const now = measure();
+      if (now === was) return;
+      was = now;
+      turn(box, now);
+    });
     observer.observe(box);
     return () => observer.disconnect();
   }, [tablet, box]);
@@ -501,7 +603,7 @@ export function MailInbox({
   const listEl = useRef<HTMLElement | null>(null);
   // As state too: it comes with its mails, and anew with each folder.
   const [listBox, setListBox] = useState<HTMLElement | null>(null);
-  const narrow = useNarrowList(listBox);
+  const narrow = useNarrowList(listBox, headSlot ?? undefined);
   const tall = phone || narrow;
   const layoutOptions = useMemo(() => rowsLayout(tall), [tall]);
   const { account, folder } = view;
@@ -637,7 +739,7 @@ export function MailInbox({
     <ListHeader className="flex gap-3">
       {threadRows > 1 || onlyOpen ? (
         <>
-          <span className={cn(rowMarkClass, tall && 'w-10')}>
+          <span className={rowMarkClass}>
             <Button
               variant="ghost"
               size="icon-xs"
@@ -660,8 +762,7 @@ export function MailInbox({
           label="Absender"
           search={typeColumn('person')}
           afterMark
-          // Over two rows the picture is larger (40px).
-          className={cn('w-45', tall && 'pl-13', COLUMNS.person)}
+          className={cn('w-45', COLUMNS.person)}
         />
       )}
       {/* „Label“ right after the sender (the user, 2026-12-20). Over two rows a mail only what still
@@ -1201,21 +1302,20 @@ export function MailInbox({
                   // the picture faded – only the unread ones stand out.
                   const mark = (
                     <span
+                      data-part="mark"
                       className={cn(
                         // As high as the row: growing in, the row is as high as what it holds.
-                        tall ? 'flex shrink-0' : cn(rowMarkClass, rowHeightClass),
+                        // Over two rows it stands in the first line, beside the name.
+                        rowMarkClass,
+                        tall ? 'h-6' : rowHeightClass,
                         !unread && !isOpen && 'opacity-50',
                       )}
                     >
                       {group ? (
-                        tall ? (
-                          <GroupMark size="lg" />
-                        ) : (
-                          <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                        )
+                        <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
                       ) : thread.outgoing ? (
                         // One's own: one's own picture, as in the open conversation.
-                        <UserAvatar author={ui.me} size={tall ? 'lg' : 'sm'} />
+                        <UserAvatar author={ui.me} size="sm" />
                       ) : (
                         // Its picture as its name: a click brings the person's menu (the user,
                         // 2026-12-21).
@@ -1226,7 +1326,7 @@ export function MailInbox({
                             <MailAvatar
                               person={{ ...thread.person, userId: on?.userId }}
                               vouched={!!on?.vouched}
-                              size={tall ? 'lg' : 'sm'}
+                              size="sm"
                             />
                           }
                         />
@@ -1250,6 +1350,7 @@ export function MailInbox({
                   const when = (
                     <>
                       <span
+                        data-part="date"
                         className={cn(
                           'mr-auto text-xs whitespace-nowrap tabular-nums',
                           isOpen ? tone : unread ? 'text-foreground' : 'text-muted-foreground',
@@ -1328,42 +1429,54 @@ export function MailInbox({
                       )}
                     >
                       {tall ? (
+                        // Who and when, the picture no higher than that line – so what the mail is
+                        // about starts under it, at the row's left (the user, 2026-12-24). In the
+                        // middle of the two rows, its own height: the list measures it.
                         <span
-                          className={cn('flex min-w-0 flex-1 items-center gap-3', twoRowsClass)}
+                          className={cn(
+                            'flex min-w-0 flex-1 flex-col justify-center gap-1',
+                            twoRowsClass,
+                          )}
                         >
-                          {/* As a chat in „Team“ (`ChatLines`; the user, 2026-12-23): the picture as high as
-                              the two lines beside it, together in the middle of the two rows. Its own height: the list measures it. */}
-                          {mark}
-                          <span className="flex min-w-0 flex-1 flex-col">
+                          <span
+                            className={cn('flex h-6 items-center gap-3 text-sm font-medium', tone)}
+                          >
+                            {mark}
                             <span
+                              data-part="person"
+                              className="flex min-w-0 flex-1 items-center gap-2"
+                            >
+                              {who}
+                            </span>
+                            <span className="ml-auto flex shrink-0 items-center">{when}</span>
+                          </span>
+                          <span className="flex h-6 items-center gap-2">
+                            <span
+                              data-part="label"
                               className={cn(
-                                'flex h-5 items-center gap-3 text-sm font-medium',
-                                tone,
+                                // Beside an open mail its icon alone: the subject needs the room.
+                                'flex shrink-0 items-center empty:hidden @max-2xs:@container/label @max-2xs:w-8',
+                                !unread && !isOpen && 'opacity-50',
                               )}
                             >
-                              <span className="flex min-w-0 flex-1 items-center gap-2">{who}</span>
-                              <span className="flex shrink-0 items-center">{when}</span>
+                              <MailLabel thread={thread} />
                             </span>
-                            <span className="flex h-5 items-center gap-2">
+                            {/* Colleagues' has no subject of its own: its words. */}
+                            <span
+                              data-part="subject"
+                              className={cn('min-w-0 flex-1 truncate text-sm', tone)}
+                            >
+                              {group ? thread.snippet : thread.subject}
+                            </span>
+                            {tick && (
                               <span
-                                className={cn(
-                                  // Beside an open mail its icon alone: the subject needs the room.
-                                  'flex shrink-0 items-center empty:hidden @max-2xs:@container/label @max-2xs:w-8',
-                                  !unread && !isOpen && 'opacity-50',
-                                )}
+                                {...itemControlProps}
+                                data-part="tick"
+                                className="ml-auto flex items-center"
                               >
-                                <MailLabel thread={thread} />
+                                {tick}
                               </span>
-                              {/* Colleagues' has no subject of its own: its words. */}
-                              <span className={cn('min-w-0 flex-1 truncate text-sm', tone)}>
-                                {group ? thread.snippet : thread.subject}
-                              </span>
-                              {tick && (
-                                <span {...itemControlProps} className="flex items-center">
-                                  {tick}
-                                </span>
-                              )}
-                            </span>
+                            )}
                           </span>
                         </span>
                       ) : (
@@ -1372,6 +1485,7 @@ export function MailInbox({
                           {/* Its columns, as the head's: sender (with its marks), subject, its words – each
                   cut short where it does not fit; narrow, the words go. */}
                           <span
+                            data-part="person"
                             className={cn(
                               'flex w-36 min-w-0 items-center gap-2 text-sm font-medium',
                               COLUMNS.person,
@@ -1382,6 +1496,7 @@ export function MailInbox({
                           </span>
                           {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
                           <span
+                            data-part="label"
                             className={cn(
                               '@container/label flex min-w-0 items-center',
                               COLUMNS.label,
@@ -1391,6 +1506,7 @@ export function MailInbox({
                             <MailLabel thread={thread} />
                           </span>
                           <span
+                            data-part="subject"
                             className={cn('w-80 min-w-0 truncate text-sm', COLUMNS.subject, tone)}
                             title={group ? undefined : thread.subject}
                           >
@@ -1399,6 +1515,7 @@ export function MailInbox({
                           </span>
                           <span
                             data-col="text"
+                            data-part="text"
                             className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
                             title={thread.snippet}
                           >
@@ -1410,6 +1527,7 @@ export function MailInbox({
                       user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
                           <span
                             data-col="files"
+                            data-part="files"
                             className={cn(
                               'flex items-center',
                               narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
@@ -1446,7 +1564,11 @@ export function MailInbox({
                             )}
                           >
                             {when}
-                            {tick}
+                            {tick && (
+                              <span data-part="tick" className="flex">
+                                {tick}
+                              </span>
+                            )}
                           </span>
                         </>
                       )}

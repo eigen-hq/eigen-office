@@ -1364,7 +1364,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
   not there. Its height is told to the Virtualizer too (`mailRowSize`). The same on a tablet while its list is
   narrower than 40rem – upright, or a mail open beside it (`useNarrowList`; the user, 2026-12-24) –, there under a
-  head of sender, subject and date. A computer keeps its columns however narrow. Growing in, Motion leaves a mail's
+  head of sender, subject and date. The picture is `sm` in the first line, the second starts at the row's left (the
+  user, 2026-12-24). A computer keeps its columns however narrow. Turning between one line and two (the side bar
+  folded, a mail opened) is „Umbrechen“ (`useReflow` in `components/motion.tsx`): parts are matched by `data-part` –
+  the same name in both layouts and on the column heads' `ColumnLabel` –, `MailRowsLayout.turning` says which rows
+  are drawn meanwhile, and the open or topmost mail keeps its place. `useReflow` sets min/max-height, never
+  `height`: Motion writes that again. Growing in, Motion leaves a mail's
   row at `height: auto`: what it holds must be a whole row high – measure with movements on.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the

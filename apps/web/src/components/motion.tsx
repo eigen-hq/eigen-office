@@ -42,6 +42,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
+ * - Umbrechen: rows turning from one line to two or back – each goes to its new place and height,
+ *   the parts in it (`data-part`) to theirs, what only one of the two has fades (`useReflow`).
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`).
  * - Seiten schieben: a phone's whole page comes in over the last one and goes off again, as in its
  *   own apps – which way is `app/page-moves.ts`, the movement itself index.css (the browser moves
@@ -390,6 +392,199 @@ export function useRowFoldProps() {
     transition,
     style: { overflow: 'hidden' } as CSSProperties,
   });
+}
+
+/** A list's row that turns (`useReflow`): `box` has its place, `row` its height and its parts. */
+interface ReflowRow {
+  key: string;
+  box: HTMLElement;
+  row: HTMLElement;
+}
+
+/** Where a part or a row stood before it turned. */
+interface Stood {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  opacity: number;
+  element: HTMLElement;
+}
+
+/** Its content's left and its middle: what a part keeps, whatever room it has around it. */
+const standing = (element: HTMLElement, from: DOMRect): Stood => {
+  const at = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  return {
+    x: at.left + (parseFloat(style.paddingLeft) || 0) - from.left,
+    y: at.top + at.height / 2 - from.top,
+    width: at.width,
+    height: at.height,
+    opacity: parseFloat(style.opacity),
+    element,
+  };
+};
+
+const partsOf = (box: HTMLElement) =>
+  new Map(
+    [...box.querySelectorAll<HTMLElement>('[data-part]')].map(
+      (part) => [part.dataset.part ?? '', part] as const,
+    ),
+  );
+
+/** Where all parts of a box stand, from its corner. */
+const standingIn = (box: HTMLElement) => {
+  const from = box.getBoundingClientRect();
+  return {
+    from,
+    parts: new Map([...partsOf(box)].map(([name, part]) => [name, standing(part, from)])),
+  };
+};
+
+/**
+ * Umbrechen: rows laid out anew all at once – Post's from one line to two and back. The place says
+ * what changes (`change`); from where everything stood to where it stands then, rows, their heights
+ * and their parts go in one time and curve. Ours, not Motion's `layout`: that would move the rows
+ * at every render, also where the Virtualizer only makes room for one more. Turned back on the
+ * way, all go on from where they are.
+ */
+export function useReflow() {
+  const { ms, still } = useMotionTiming();
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+  return ({
+    rows,
+    heads,
+    change,
+    onEnd,
+  }: {
+    rows: () => ReflowRow[];
+    /** What stands over the rows and has parts too. */
+    heads: () => HTMLElement[];
+    /** Lays them out anew; done when all stand at their new places. */
+    change: () => Promise<void>;
+    onEnd: () => void;
+  }) => {
+    const before = new Map(rows().map(({ key, row }) => [key, standingIn(row)]));
+    const headsBefore = heads().map(standingIn);
+    stop.current?.();
+    const done: (() => void)[] = [onEnd];
+    let halted = false;
+    stop.current = () => {
+      if (halted) return;
+      halted = true;
+      for (const each of done) each();
+    };
+    const end = stop.current;
+    void change().then(() => {
+      if (halted) return;
+      if (still) return end();
+      /** What is drawn at `at` of the way (0 as before, 1 there). */
+      const drawn: ((at: number) => void)[] = [];
+      const turnParts = (box: HTMLElement, was: ReturnType<typeof standingIn>) => {
+        const now = standingIn(box);
+        for (const [name, part] of now.parts) {
+          const { style } = part.element;
+          const stood = was.parts.get(name);
+          if (!stood) {
+            // Only here now: comes once the others have made room.
+            drawn.push((at) => (style.opacity = String(part.opacity * Math.max(0, 2 * at - 1))));
+            done.push(() => (style.opacity = ''));
+            continue;
+          }
+          // Taking all the room there is: only as it gets there, else its words run over the others'.
+          if (part.width > stood.width && getComputedStyle(part.element).flexGrow !== '0') {
+            const more = part.width - stood.width;
+            drawn.push((at) => (style.maxWidth = `${stood.width + more * at}px`));
+            done.push(() => (style.maxWidth = ''));
+          }
+          const x = stood.x - part.x;
+          const y = stood.y - part.y;
+          if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) continue;
+          drawn.push((at) => (style.transform = `translate(${x * (1 - at)}px, ${y * (1 - at)}px)`));
+          done.push(() => (style.transform = ''));
+        }
+        for (const [name, stood] of was.parts) {
+          if (now.parts.has(name) || stood.width === 0) continue;
+          // Only there before: it fades where it stood, out of the others' way.
+          const gone = stood.element.cloneNode(true) as HTMLElement;
+          gone.removeAttribute('data-part');
+          gone.setAttribute('aria-hidden', 'true');
+          Object.assign(gone.style, {
+            position: 'absolute',
+            left: `${stood.x}px`,
+            top: `${stood.y - stood.height / 2}px`,
+            width: `${stood.width}px`,
+            height: `${stood.height}px`,
+            margin: '0',
+            pointerEvents: 'none',
+          });
+          box.append(gone);
+          drawn.push(
+            (at) => (gone.style.opacity = String(stood.opacity * Math.max(0, 1 - 3 * at))),
+          );
+          done.push(() => gone.remove());
+        }
+      };
+      heads().forEach((head, index) => {
+        const was = headsBefore[index];
+        if (was) turnParts(head, was);
+      });
+      const now = rows()
+        .map((each) => ({
+          ...each,
+          at: each.row.getBoundingClientRect(),
+          was: before.get(each.key),
+        }))
+        .sort((a, b) => a.at.top - b.at.top);
+      // One that was not in the page: it comes from where it would have stood, as far from the
+      // others as they were from each other.
+      const known = now.flatMap(({ at, was }) => (was ? [{ now: at.top, was: was.from.top }] : []));
+      const [first, last] = [known[0], known.at(-1)];
+      const step =
+        first && last && last.now !== first.now
+          ? (last.was - first.was) / (last.now - first.now)
+          : 1;
+      const seen = (top: number, bottom: number) => bottom > 0 && top < window.innerHeight;
+      const turning = now.flatMap(({ box, row, at, was }) => {
+        const top = was?.from.top ?? (first ? first.was + (at.top - first.now) * step : at.top);
+        const height = was?.from.height ?? at.height;
+        // Out of sight before and after: it just stands.
+        if (!seen(at.top, at.bottom) && !seen(top, top + height)) return [];
+        return [{ box, row, was, y: top - at.top, from: height, to: at.height }];
+      });
+      // As high as before first, then where their parts stand: those in its middle move with it.
+      for (const { row, from, to } of turning) {
+        const { style } = row;
+        // Growing in or shrinking away already (`useRowFoldProps`): that goes on.
+        if (from === to || (style.height && style.height !== 'auto')) continue;
+        // Not `height`: Motion writes a row's own again as it is drawn.
+        const setHeight = (px: string) => {
+          style.minHeight = px;
+          style.maxHeight = px;
+        };
+        setHeight(`${from}px`);
+        drawn.push((at) => setHeight(`${from + (to - from) * at}px`));
+        done.push(() => setHeight(''));
+      }
+      for (const { row, was } of turning) if (was) turnParts(row, was);
+      for (const { box, y } of turning) {
+        drawn.push((at) => (box.style.transform = `translateY(${y * (1 - at)}px)`));
+        done.push(() => (box.style.transform = ''));
+      }
+      const draw = (at: number) => {
+        for (const each of drawn) each(at);
+      };
+      draw(0);
+      const run = animate(0, 1, {
+        duration: ms / 1000,
+        ease: MOTION_EASE,
+        onUpdate: draw,
+        onComplete: end,
+      });
+      done.push(() => run.stop());
+    });
+  };
 }
 
 /**
