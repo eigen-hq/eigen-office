@@ -2154,7 +2154,8 @@ async function runTodoTool(
         {
           title: input.title,
           description: input.description,
-          status: input.status,
+          // Declining says what becomes of it: back in its writer's „Eingang“, or dropped.
+          status: input.inbox === 'decline' ? undefined : input.status,
           priority: input.priority as TodoPriority | undefined,
           assigneeId: input.assignee,
           startOn: input.start,

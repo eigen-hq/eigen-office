@@ -1525,7 +1525,8 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           description: input.description,
           areaId: input.area,
           projectId: input.project !== undefined ? projectId : undefined,
-          status: input.status,
+          // Declining says what becomes of it: back in its writer's „Eingang“, or dropped.
+          status: input.inbox === 'decline' ? undefined : input.status,
           priority: input.priority as TodoPriority | undefined,
           assigneeId: await who(input.assignee),
           assigneeAgentId: await whichAgent(input.agent),

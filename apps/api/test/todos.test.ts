@@ -1397,6 +1397,11 @@ describe('To-dos', () => {
       return ok<Todo>(send('GET', `/todos/${back.id}`));
     };
     expect(await byApp({ inbox: 'accept' })).toMatchObject({ triage: false, status: 'todo' });
+    // Declined by an app, a status given along does not close it in its writer's „Eingang“.
+    await ok(send('PATCH', `/todos/${back.id}`, { triage: true, assigneeId: anna.user.id }));
+    expect(
+      await byApp({ inbox: 'decline', reason, status: 'canceled' }, anna.user.id),
+    ).toMatchObject({ triage: true, status: 'todo', assignee: { id: back.createdBy!.id } });
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);
