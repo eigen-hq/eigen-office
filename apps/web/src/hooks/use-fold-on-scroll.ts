@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { oneSlower, useMotionMs } from '@/lib/preferences/motion-ms';
 
 /** How far a finger's way goes in one direction before it counts (px): no trembling on the spot. */
 const WAY_MIN = 24;
@@ -7,11 +8,13 @@ const WAY_MIN = 24;
 const ROOM_MIN = 80;
 
 /**
- * Whether what floats over the page is folded (the user, 2026-12-24): at once as a page is chosen
- * (`fold`, or another page: `at`), and it stays so. Opened by hand (`unfold`) – or before any page
- * was chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down
- * any list of the page, open again on the way back up and at the top. Every page scrolls in boxes of
- * its own, so it listens at the document; what lies over the page (panels, menus) is not in
+ * Whether what floats over the page is folded (the user, 2026-12-24): a moment after a page is
+ * chosen (`fold`, or another page: `at`), and it stays so. The moment is one step of
+ * „Animationsdauer“ longer than set, counted anew with each page: one can go through the places
+ * without the bar folding under the thumb. Opened by hand (`unfold`) – or before any page was
+ * chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down any
+ * list of the page, open again on the way back up and at the top. Every page scrolls in boxes of its
+ * own, so it listens at the document; what lies over the page (panels, menus) is not in
  * `[data-cloud-page]`.
  *
  * Only since a finger or a wheel was on the page: a list put where it was, or a chat going to its
@@ -20,12 +23,26 @@ const ROOM_MIN = 80;
 export function useFoldOnScroll(at: string) {
   const [folded, setFolded] = useState(false);
   const [byScroll, setByScroll] = useState(true);
+  // A page chosen, the bar about to fold: a new object each time, so the wait starts anew.
+  const [waiting, setWaiting] = useState<object | null>(null);
+  const wait = oneSlower(useMotionMs());
   const [was, setWas] = useState(at);
+  const foldSoon = () => {
+    setWaiting({});
+    setByScroll(false);
+  };
   if (was !== at) {
     setWas(at);
-    setFolded(true);
-    setByScroll(false);
+    foldSoon();
   }
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      setFolded(true);
+      setWaiting(null);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [waiting, wait]);
   useEffect(() => {
     if (!byScroll) return;
     const tops = new WeakMap<Element, number>();
@@ -65,11 +82,9 @@ export function useFoldOnScroll(at: string) {
   }, [byScroll]);
   return {
     folded,
-    fold: () => {
-      setFolded(true);
-      setByScroll(false);
-    },
+    fold: foldSoon,
     unfold: () => {
+      setWaiting(null);
       setFolded(false);
       setByScroll(true);
     },

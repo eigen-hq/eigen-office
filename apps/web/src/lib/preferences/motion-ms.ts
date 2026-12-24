@@ -32,6 +32,14 @@ export function oneFaster(ms: MotionMs): MotionMs {
   return MOTION_MS[Math.max(0, MOTION_MS.indexOf(ms) - 1)]!;
 }
 
+/**
+ * One choice slower than `ms`, the slowest staying itself – how long a phone's bar waits before it
+ * folds (the user, 2026-12-24).
+ */
+export function oneSlower(ms: MotionMs): MotionMs {
+  return MOTION_MS[Math.min(MOTION_MS.length - 1, MOTION_MS.indexOf(ms) + 1)]!;
+}
+
 export function storeMotionMs(ms: MotionMs): void {
   store.set(ms);
 }
