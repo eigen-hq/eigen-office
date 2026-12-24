@@ -42,7 +42,8 @@ and „Bewegung reduzieren“ are settled there:
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
 - **Aus dem Ordner** – a folder or an area opened from its tile: the files that peeked out of it go from there
   to their own tiles, everything else in it just stands (the user, 2026-12-25): `takeOut` as it opens,
-  `useTakenOut` on a file's picture. As rows and on a phone (there the page slides) nothing flies.
+  `useTakenOut` on a file's picture. Back out of it they go into its tile again, behind the flap:
+  `useLeftFiles` in the list, `usePutBack` on the folder's picture. As rows and on a phone (there the page slides) nothing flies.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its

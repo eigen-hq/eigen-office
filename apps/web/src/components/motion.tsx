@@ -47,7 +47,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
  * - Aus dem Ordner: opened, the files that peeked out of a folder's tile go from there to their own
- *   tiles in it (`takeOut`, `useTakenOut`).
+ *   tiles in it (`takeOut`, `useTakenOut`); back out of it they go into its tile again
+ *   (`useLeftFiles`, `usePutBack`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -491,6 +492,90 @@ export function useTakenOut(file: string) {
       };
     },
     [file, ms, still],
+  );
+}
+
+/** Where the files' pictures stood in the list just left, by file. Beside the components, as `takenOut`. */
+const leftFiles = new Map<string, { box: DOMRect; at: number }>();
+
+/**
+ * Zurück in den Ordner (the user, 2026-12-25): a list of files, on its page going – where the pictures
+ * of its tiles stand (`data-file-picture`), for the tile of the folder they lie in (`usePutBack`).
+ */
+export function useLeftFiles() {
+  // As a layout effect ends its page still stands.
+  useLayoutEffect(
+    () => () => {
+      const at = performance.now();
+      for (const [file, left] of leftFiles) if (at - left.at > TAKEN_OUT_MS) leftFiles.delete(file);
+      if (window.matchMedia(NARROW_QUERY).matches) return;
+      for (const picture of document.querySelectorAll<HTMLElement>('[data-file-picture]')) {
+        const box = picture.getBoundingClientRect();
+        if (box.width === 0 || box.bottom < 0 || box.top > window.innerHeight) continue;
+        // Added to what is there: in development React ends and starts an effect once more, on the
+        // page that comes.
+        leftFiles.set(picture.dataset.filePicture ?? '', { box, at });
+      }
+    },
+    [],
+  );
+}
+
+/**
+ * What a folder's tile shows (its `ref`): the files peeking out of it come from where they stood in
+ * that folder, just left (`useLeftFiles`), over the other tiles and in behind its flap.
+ */
+export function usePutBack() {
+  const { ms, still } = useMotionTiming();
+  return useCallback(
+    (folder: HTMLElement | null) => {
+      if (!folder || still || leftFiles.size === 0) return;
+      const runs: Animation[] = [];
+      const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+      // Before it is drawn, but once the page's head has its height.
+      const frame = requestAnimationFrame(() => {
+        const at = folder.getBoundingClientRect();
+        if (at.bottom < 0 || at.top > window.innerHeight) return;
+        for (const sheet of folder.querySelectorAll<HTMLElement>('[data-peek]')) {
+          const file = sheet.dataset.peek ?? '';
+          const left = leftFiles.get(file);
+          leftFiles.delete(file);
+          if (!left || performance.now() - left.at > TAKEN_OUT_MS) continue;
+          const { box } = left;
+          const now = sheet.getBoundingClientRect();
+          const { transform } = getComputedStyle(sheet);
+          const { e, f } = new DOMMatrix(transform === 'none' ? undefined : transform);
+          // The middle of its upper edge as laid out, before it is turned.
+          const x = now.left + now.width / 2 - e;
+          const y = now.top + now.height / 2 - f - sheet.offsetHeight / 2;
+          const scale = box.width / sheet.offsetWidth;
+          const cut = Math.max(0, 1 - box.height / (sheet.offsetHeight * scale)) * 100;
+          runs.push(
+            sheet.animate(
+              [
+                {
+                  transformOrigin: '50% 0',
+                  transform: `translate(${box.left + box.width / 2 - x}px, ${box.top - y}px) scale(${scale})`,
+                  clipPath: `inset(0 0 ${cut}% 0 round var(--radius-lg))`,
+                },
+                // Where it goes is its own look, open or shut; past its edges: its shadow.
+                { clipPath: 'inset(-2rem -2rem -2rem -2rem round 2rem)' },
+              ],
+              timing,
+            ),
+          );
+        }
+        // The folder over the tiles beside it as long as they are on their way.
+        const tile = folder.parentElement;
+        if (runs.length > 0 && tile)
+          runs.push(tile.animate([{ zIndex: 1 }, { zIndex: 1 }], timing));
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        for (const run of runs) run.cancel();
+      };
+    },
+    [ms, still],
   );
 }
 

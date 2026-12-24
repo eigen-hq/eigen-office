@@ -25,6 +25,8 @@ import {
   ListSwitch,
   takeOut,
   useFrameWipe,
+  useLeftFiles,
+  usePutBack,
   useTakenOut,
   WipeRow,
 } from '@/components/motion';
@@ -1157,7 +1159,7 @@ function FolderBack({
   picked,
   over,
 }: {
-  /** Which folder or area: opened, its files go from here to their tiles (`takeOut`). */
+  /** Which folder or area: opened, its files go from here to their tiles (`takeOut`), left, back. */
   of: string;
   peek: NonNullable<CloudNode['peek']>;
   tint: string | null;
@@ -1165,9 +1167,11 @@ function FolderBack({
   over: boolean;
 }) {
   const open = picked || over;
+  const putBack = usePutBack();
   return (
     <span
       aria-hidden
+      ref={putBack}
       data-peeks-of={of}
       // Behind the name (`-z-10` in the tile's `isolate`).
       className="pointer-events-none absolute inset-0 -z-10"
@@ -1358,6 +1362,7 @@ function FileTile({
       <TileFrame index={index}>
         <div
           ref={takenOut}
+          data-file-picture={node.id}
           className={cn(
             'relative overflow-hidden bg-muted',
             TILE_PICTURE,
@@ -1527,6 +1532,7 @@ export function FileBrowser({
   turn,
 }: BrowserProps) {
   const list = useFileList(nodes, selection, { into, areas, draggable: mode !== 'trash' });
+  useLeftFiles();
   const tiles = view === 'tiles';
   const shownAs = tiles ? 'tiles' : 'list';
   const grid = (className: string) => (
