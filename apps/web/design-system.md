@@ -34,6 +34,7 @@ and „Bewegung reduzieren“ are settled there:
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `ValueChoice` with `words="picked"`.
+- **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its

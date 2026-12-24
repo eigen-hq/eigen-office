@@ -740,8 +740,8 @@ the messages part of Workspace.
   not part of it.
   Folded to its icons a place shows a dot on the icon's corner wherever its open row has a number, as
   Slack does (`IconDot`; the user, 2026-12-24), under the pointer and where one is the number, which reaches out of the
-  bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). In one's own colour with something
-  unread (`NavRow`'s `unread`: „Team“, „Post“'s of `/mail/inbox-count`), else a grey dot and a black number. A phone's bar has the same
+  bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). The dot is in one's own colour
+  („Meine Farbe“), unread or merely open; the number in the row's own colours (hovered, picked). A phone's bar has the same
   dot. A number elsewhere is `CountBadge`: one digit a circle.
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)

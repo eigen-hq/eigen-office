@@ -187,7 +187,7 @@ function NavRow({
   routerOptions?: NavigateOptions;
   icon: BarIcon;
   count?: number;
-  /** How much of it is new: folded, the dot on the icon's corner is then the coloured one. */
+  /** How much of it is new: said with the name of the folded row. */
   unread?: number;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
@@ -259,17 +259,7 @@ function NavRowBody({
       <TreeCount count={count} className={cn(folded && foldedHide)} />
       {/* Where the open row has a number at its end; under the pointer, and where one is, that number. */}
       {folded && count > 0 && (
-        <IconDot
-          count={count}
-          open={isCurrent}
-          unread={unread > 0}
-          className={cn(
-            'left-5.5 bar-over:hidden',
-            isCurrent
-              ? '-top-1'
-              : 'top-0.5 group-hover/menu-button:-top-1 group-focus-visible/menu-button:-top-1',
-          )}
-        />
+        <IconDot count={count} open={isCurrent} className="left-5.5 bar-over:hidden" />
       )}
     </TreeLink>
   );

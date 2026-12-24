@@ -42,6 +42,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one
  *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
+ * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -297,6 +298,55 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
       }}
     >
       <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
+/**
+ * Punkt aufgehen: the dot on an icon's corner grows to the number in it and back (`IconDot`, the user,
+ * 2026-12-24) – under the pointer or with the keyboard on its row (a `group/menu-button`), or `open`
+ * for good. The dot is in `--dot`, the number in its row's colours, hovered or picked (the user,
+ * 2026-12-24). Without a number it stays a dot.
+ */
+export function DotGrow({
+  open,
+  className,
+  style,
+  children,
+  ...props
+}: ComponentProps<'span'> & { open: boolean }) {
+  const { ms, still } = useMotionTiming();
+  const timing = {
+    transitionDuration: `${still ? 0 : ms}ms`,
+    transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+  };
+  const grows = children !== undefined && !open;
+  return (
+    <span
+      {...props}
+      className={cn(
+        'grid items-center overflow-hidden rounded-full transition-[grid-template-columns,min-width,height,top,color,background-color]',
+        open
+          ? '-top-1 h-4 min-w-4 grid-cols-[1fr] bg-primary text-primary-foreground'
+          : 'top-0.5 h-2 min-w-2 grid-cols-[0fr] bg-(--dot) text-sidebar-accent-foreground',
+        grows &&
+          'group-hover/menu-button:-top-1 group-hover/menu-button:bg-sidebar-accent group-focus-visible/menu-button:-top-1 group-focus-visible/menu-button:bg-sidebar-accent group-hover/menu-button:h-4 group-hover/menu-button:min-w-4 group-hover/menu-button:grid-cols-[1fr] group-focus-visible/menu-button:h-4 group-focus-visible/menu-button:min-w-4 group-focus-visible/menu-button:grid-cols-[1fr]',
+        className,
+      )}
+      style={{ ...timing, ...style }}
+    >
+      {children !== undefined && (
+        <span
+          className={cn(
+            'flex min-w-0 justify-center overflow-hidden transition-opacity',
+            grows &&
+              'opacity-0 group-hover/menu-button:opacity-100 group-focus-visible/menu-button:opacity-100',
+          )}
+          style={timing}
+        >
+          <span className="px-1">{children}</span>
+        </span>
+      )}
     </span>
   );
 }

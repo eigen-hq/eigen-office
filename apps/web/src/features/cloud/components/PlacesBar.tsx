@@ -119,7 +119,6 @@ export function PlacesBar({
               mark={
                 count ? (
                   <IconDot
-                    unread
                     className={cn(
                       '-top-0.5 left-9',
                       to === placeShown ? 'ring-primary' : 'ring-popover',
