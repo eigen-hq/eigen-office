@@ -5,14 +5,14 @@ import { useMotionMs } from '@/lib/preferences/motion-ms';
 const WAY_MIN = 24;
 
 /** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24). */
-const WAIT_TIMES = 3;
+const WAIT_TIMES = 5;
 
 /** Down a list by less than this there is nothing to win by folding. */
 const ROOM_MIN = 80;
 
 /**
  * Whether what floats over the page is folded (the user, 2026-12-24): a moment after a page is
- * chosen (`fold`, or another page: `at`), and it stays so. The moment is three times
+ * chosen (`fold`, or another page: `at`), and it stays so. The moment is five times
  * the „Animationsdauer“ set, counted anew with each page: one can go through the places
  * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
  * that lifts, so the wait stands still till then. Opened by hand (`unfold`) – or before any page was
