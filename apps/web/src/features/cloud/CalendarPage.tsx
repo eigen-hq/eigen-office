@@ -29,7 +29,7 @@ import {
 import { useShownEvent, type NewEvent } from './components/calendar/EventPanel';
 import { useZoomGestures, ZOOM_CHAIN, zoomLevel } from './components/calendar/zoom';
 import { useBusyDays } from './components/calendar/useBusyDays';
-import { CalendarSourceTabs } from './components/calendar/CalendarSourceTabs';
+import { CalendarSourceTitle } from './components/calendar/CalendarSourceTitle';
 import { hiddenIn, useCalendarSource, WORKSPACE_SOURCE } from './components/calendar/sources';
 import { useSourceCover } from './components/calendar/useSourceCover';
 import { useCloud } from './hooks/useCloud';
@@ -201,7 +201,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Kalender"
-      title={<CalendarSourceTabs calendars={calendars.data} source={source} />}
+      title={<CalendarSourceTitle calendars={calendars.data} source={source} />}
       cover={cover}
       crumbs={[{ label: 'Kalender' }]}
       // On a mailbox's calendars the way to it, on „Alle“ the picture over the head. No way to the
