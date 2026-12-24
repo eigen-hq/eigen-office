@@ -8,9 +8,8 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   }[];
   const workspaceId = workspace!.id;
 
-  // One click on a file or folder picks it and nothing else, a double click opens it, its menu's
-  // „Info“ shows its details; a file the app does not open offers the download there, and Enter
-  // downloads it, as the Finder opens.
+  // One click on a file or folder picks it and nothing else, a double click opens it: a file
+  // the app does not open shows its details, as its menu's „Info“, and offers the download there.
   const uploaded = await page.request.post(
     `/api/workspaces/${workspaceId}/cloud/files?name=${encodeURIComponent('Vision.key')}`,
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('keynote') },
@@ -98,14 +97,17 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await page.getByRole('tab', { name: 'Liste' }).click();
   await own.dblclick();
   // Its name without the ending, as „Dateiendungen zeigen“ is off by default. A row of the list:
-  // a click picks it, its details stay away; the menu's „Info“ shows them.
+  // a click picks it, its details stay away; a double click or Enter shows them.
   const key = page.getByRole('row', { name: 'Vision', exact: true });
   await key.click();
   const details = page.getByRole('complementary', { name: 'Details zu „Vision.key“' });
   await expect(page.locator('[data-selection-bar]')).toHaveCount(1);
   await expect(details).toHaveCount(0);
-  await key.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Info', exact: true }).click();
+  await page.keyboard.press('Enter');
+  await expect(details).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
+  await key.dblclick();
   const open = details.getByRole('button', { name: 'Öffnen', exact: true });
   await expect(open).toBeDisabled();
   await expect(open).toHaveAttribute('title', 'Eigen Office kann .key-Dateien nicht öffnen');
@@ -116,7 +118,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(page.locator('[data-selection-bar]')).toHaveCount(0);
   await expect(details.getByRole('button', { name: 'Löschen', exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.keyboard.press('Enter');
+  await details.getByRole('button', { name: 'Herunterladen', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('Vision.key');
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);

@@ -47,9 +47,15 @@ import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { intoArea, openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
-import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { shownAt, type CloudSort, type CloudView, type SortTurn } from '../lib/kinds';
+import {
+  appFor,
+  FILE_KINDS,
+  shownAt,
+  type CloudSort,
+  type CloudView,
+  type SortTurn,
+} from '../lib/kinds';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from '@/lib/accent';
@@ -168,7 +174,7 @@ function DragPicture({ text }: { text: string }) {
 
 /**
  * Everything a list of files shares, rows, tiles or columns: the Finder's picking (a click picks,
- * a double click or Enter opens; „Info“ in the menu shows the panel beside), dragging the picked out (onto a folder,
+ * a double click or Enter opens – a file the app has no page for its panel beside, as the menu's „Info“), dragging the picked out (onto a folder,
  * the side bar, a chat, the page beside) and taking drops – onto a folder, or between the items
  * into the open folder (`into`).
  */
@@ -282,7 +288,11 @@ export function useFileList(
     onAction: (key: unknown) => {
       const node = byId(key);
       // Deleted things open nowhere – brought back first.
-      if (node && !node.deleted) ui.open(node);
+      if (!node || node.deleted) return;
+      // A file the app has no page for: its panel beside, with its pages, „Öffnen“ and
+      // „Herunterladen“ – never a download at once (the user, 2026-12-24).
+      if (node.kind === 'file' && !appFor(node)) ui.openFile(node.id, !!shownId);
+      else ui.open(node);
     },
     dragAndDropHooks,
   };
