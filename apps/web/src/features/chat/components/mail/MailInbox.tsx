@@ -127,7 +127,7 @@ import { useChat } from '../../hooks/useChat';
 import { INBOX, mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { mailAfterOpen } from '../../lib/next-mail';
 import { pinnedFirst } from '../../lib/pins';
-import { dateTimeOf } from '../../lib/time';
+import { dateTimeOf, stampOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
 import { UserAvatar } from '@/components/user-avatar';
@@ -1352,6 +1352,7 @@ export function MailInbox({
                     <>
                       <span
                         data-part="date"
+                        title={stampOf(thread.sentAt ?? thread.updatedAt)}
                         className={cn('mr-auto text-xs whitespace-nowrap tabular-nums', tone)}
                       >
                         {/* In „Später“: when it comes back. */}

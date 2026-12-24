@@ -601,7 +601,7 @@ function MailCards({
                           <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
                         </span>
                       )}
-                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                      {/* Whole, the time first as in the list: „20:16 16. Dez 26“ on the name's line. */}
                       <time
                         dateTime={message.sentAt}
                         title={formatDateTime(message.sentAt)}
@@ -611,8 +611,8 @@ function MailCards({
                           'Wird gesendet …'
                         ) : message.outbox ? null : (
                           <>
-                            <span>{dateAndTimeOf(message.sentAt).day}</span>
                             <span>{dateAndTimeOf(message.sentAt).time}</span>
+                            <span>{dateAndTimeOf(message.sentAt).day}</span>
                           </>
                         )}
                       </time>

@@ -17,16 +17,20 @@ export const timeOf = (iso: string) => clock.format(new Date(iso));
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 /**
- * „17. Dez 26 14:32“ – a mail's date in the list's „Datum“ column: the day two digits, the month
- * its three letters without a dot, the year two digits (the user, 2026-12-17) – the same width in
- * every row.
+ * When, in a list's „Datum“ column: the time before the day, and only what one needs of it (the
+ * user, 2026-12-24) – „14:32“ today, „14:32 17. Dez“ this year, „17. Dez 25“ before it; what is still
+ * to come in another year keeps both. The day two digits, the month its three letters without a dot.
  */
-export function dateTimeOf(iso: string): string {
+export function dateTimeOf(iso: string, now = new Date()): string {
+  const date = new Date(iso);
   const { day, time } = dateAndTimeOf(iso);
-  return `${day} ${time}`;
+  if (date.toDateString() === now.toDateString()) return time;
+  // An en space between the two: a plain one is so narrow that „10:15 20. Dez“ reads as one number.
+  if (date.getFullYear() === now.getFullYear()) return `${time}\u2002${day.slice(0, -3)}`;
+  return date < now ? day : `${time}\u2002${day}`;
 }
 
-/** The two halves of `dateTimeOf` – „17. Dez 26“ and „14:32“ – for an open mail's two rows. */
+/** „17. Dez 26“ and „14:32“, whole: an open mail's. */
 export function dateAndTimeOf(iso: string): { day: string; time: string } {
   const date = new Date(iso);
   const day = String(date.getDate()).padStart(2, '0');
