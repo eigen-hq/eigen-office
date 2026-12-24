@@ -1391,6 +1391,12 @@ describe('To-dos', () => {
       triage: false,
       status: 'todo',
     });
+    // Accepted once more, it stays in its column.
+    const byApp = async (args: object, as?: string) => {
+      await app('update_todo', { todo: String(back.number), ...args }, as);
+      return ok<Todo>(send('GET', `/todos/${back.id}`));
+    };
+    expect(await byApp({ inbox: 'accept' })).toMatchObject({ triage: false, status: 'todo' });
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

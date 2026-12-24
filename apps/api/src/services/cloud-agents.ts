@@ -2176,7 +2176,7 @@ async function runTodoTool(
           ...(input.parent !== undefined && {
             parentId: input.parent === null ? null : (await find(input.parent)).id,
           }),
-          ...(await threadChange(deps, userId, actor.workspaceId, {
+          ...(await threadChange(deps, userId, actor.workspaceId, todo, {
             inbox: input.inbox,
             status: input.status,
           })),

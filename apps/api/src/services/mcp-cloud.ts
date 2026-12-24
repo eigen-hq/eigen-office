@@ -1543,9 +1543,12 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           ...(input.inbox === 'put_back'
             ? {
                 triage: true,
-                ...(await threadChange(deps, userId, workspaceId, { parent: input.parent })),
+                ...(await threadChange(deps, userId, workspaceId, todo, { parent: input.parent })),
               }
-            : await threadChange(deps, userId, workspaceId, { ...input, inbox: input.inbox })),
+            : await threadChange(deps, userId, workspaceId, todo, {
+                ...input,
+                inbox: input.inbox,
+              })),
         },
         { ai: true, viewer: call.caller.viewer },
       );

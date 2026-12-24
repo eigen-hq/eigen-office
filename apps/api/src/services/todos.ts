@@ -1326,12 +1326,13 @@ export async function todoThreadText(
 /**
  * What an agent's or app's `parent` and `inbox` ask of a to-do, as `updateTodo` takes it: the
  * parent by id or number (null: none), „accept“ takes it in from the Eingang – into the backlog,
- * unless it names a status („decline“: `declineTodo`).
+ * unless it names a status („decline“: `declineTodo`). One taken in already stays where it is.
  */
 export async function threadChange(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
+  todo: Pick<Todo, 'triage'>,
   input: { parent?: string | null; inbox?: 'accept' | 'decline'; status?: TodoStatus },
 ): Promise<Pick<TodoChange, 'parentId' | 'triage' | 'status'>> {
   return {
@@ -1341,7 +1342,8 @@ export async function threadChange(
           ? null
           : (await todoByRef(deps, userId, workspaceId, input.parent)).id,
     }),
-    ...(input.inbox === 'accept' && { ...TAKEN_IN, ...(input.status && { status: input.status }) }),
+    ...(input.inbox === 'accept' &&
+      todo.triage && { ...TAKEN_IN, ...(input.status && { status: input.status }) }),
   };
 }
 
