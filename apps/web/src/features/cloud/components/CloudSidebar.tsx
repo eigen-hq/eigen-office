@@ -48,7 +48,7 @@ import {
   PencilSimpleIcon,
   PushPinIcon,
   UsersFourIcon,
-  UserIcon,
+  AddressBookTabsIcon,
   ChatsCircleIcon,
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
@@ -543,10 +543,10 @@ export function CloudSidebar({
                   id: 'contacts',
                   route: routes.cloudContacts(workspace.id),
                   label: 'Kontakte',
-                  icon: UserIcon,
+                  icon: AddressBookTabsIcon,
                   shown: false,
                   row: (
-                    <NavRow {...way(routes.cloudContacts(workspace.id))} icon={UserIcon}>
+                    <NavRow {...way(routes.cloudContacts(workspace.id))} icon={AddressBookTabsIcon}>
                       Kontakte
                     </NavRow>
                   ),
