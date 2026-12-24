@@ -508,7 +508,7 @@ export function Conversation({
                   label="Name"
                   value={channel.name}
                   max={MAX_CHAT_NAME}
-                  className="h-8"
+                  className="h-(--row-height)"
                   onDone={(value) => {
                     setRenaming(null);
                     if (value !== null) update.mutate({ name: value }, { onError: fail });

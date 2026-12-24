@@ -340,9 +340,9 @@ export function ShareDialog({
           <section aria-label="Link" className="flex flex-col gap-3 border-t border-border pt-4">
             {/* Not known yet is not „no link“: nothing to create before it is. */}
             {detail.isPending ? (
-              <Skeleton aria-hidden className="h-8" />
+              <Skeleton aria-hidden className="h-(--row-height)" />
             ) : detail.isLoadingError ? (
-              <p className="flex min-h-8 items-center justify-between gap-3 text-sm text-muted-foreground">
+              <p className="flex min-h-(--row-height) items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>
                 <InlineButton onPress={() => void detail.refetch()} className="shrink-0">
                   Erneut versuchen

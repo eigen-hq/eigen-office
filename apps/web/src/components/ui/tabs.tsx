@@ -21,7 +21,7 @@ function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive
 }
 
 const tabsListVariants = cva(
-  'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none',
+  'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-(--row-height) group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none',
   {
     variants: {
       variant: {
@@ -62,7 +62,7 @@ function TabsTrigger({ className, children, ...props }: React.ComponentProps<typ
         'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-selected:bg-transparent dark:group-data-[variant=line]/tabs-list:data-selected:border-transparent dark:group-data-[variant=line]/tabs-list:data-selected:bg-transparent',
         'data-selected:text-foreground',
         // On the filled ground the text turns with it, hovered or not.
-        'group-data-[variant=button]/tabs-list:h-8 group-data-[variant=button]/tabs-list:rounded-lg group-data-[variant=button]/tabs-list:px-2.5 group-data-[variant=button]/tabs-list:data-selected:text-primary-foreground group-data-[variant=button]/tabs-list:data-selected:hover:text-primary-foreground',
+        'group-data-[variant=button]/tabs-list:h-(--row-height) group-data-[variant=button]/tabs-list:rounded-lg group-data-[variant=button]/tabs-list:px-2.5 group-data-[variant=button]/tabs-list:data-selected:text-primary-foreground group-data-[variant=button]/tabs-list:data-selected:hover:text-primary-foreground',
         className,
       )}
       {...props}

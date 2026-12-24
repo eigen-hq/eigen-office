@@ -17,6 +17,10 @@ of the side bar's. A head with more room under it than between the rows breaks t
 On a touch screen, phone and tablet alike, a row is a step higher (`rowHeightClass`: 45px from row to row), and all
 that stands in rows with it – a page's head, its tabs, a mail's lines, tiles: `h-8 pointer-coarse:h-9`, two rows
 `twoRowsClass`. One height for computers, one for touch, no third (the user, 2026-12-24).
+A button, a row of tabs, a field is as high as a row, on both (the user, 2026-12-24): where shadcn's files say `h-8`
+at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shadcn's `lg`) – `button`, `tabs`, `input`,
+`input-group`, `select`, `toggle`, `date-field`, `tag-group`. Re-adding one with `npx shadcn add` undoes it. The small
+sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23): the picture four rows high, the name
 level with a row, six rows from tile to tile – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
 (`FileBrowser`); never a height that follows the width (`aspect-*`).

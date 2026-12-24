@@ -112,7 +112,7 @@ export function PageRow({
       {tools && (
         <div
           ref={tools}
-          className="ml-auto flex min-h-8 max-w-full min-w-0 shrink-0 max-sm:order-first max-sm:basis-full"
+          className="ml-auto flex min-h-(--row-height) max-w-full min-w-0 shrink-0 max-sm:order-first max-sm:basis-full"
         />
       )}
     </div>

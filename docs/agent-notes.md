@@ -1410,7 +1410,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`h-8 pointer-coarse:h-9`, `lib/page-row.ts`) is 40.5px there, 45 with the gap – a finger's 44. A plain
   `h-*` after `pageRowClass` does not undo the `pointer-coarse:` one: two rows are `twoRowsClass`. Two heights in
   all, a computer's and a finger's: nothing of a phone's or a tablet's own (the user, 2026-12-24) – what stands in
-  rows beside the lists (heads, tab rows, a mail's lines, tiles) says `h-8 pointer-coarse:h-9` too. Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
+  rows beside the lists (heads, tab rows, a mail's lines, tiles) says `h-8 pointer-coarse:h-9` too, shadcn's
+  buttons, tabs and fields `h-(--row-height)` (index.css) – so a caller's own `h-*` still wins over it. Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
   agents and notes there (`rowDotsClass`): holding the row opens the menu (`useRowMenu`'s
   `captureProps`), so files are not dragged on a phone – Android started a drag instead.
   Also what stands between rows (heads, „Weitere Personen“, settings: `rowMinHeightClass`). A mail there is laid

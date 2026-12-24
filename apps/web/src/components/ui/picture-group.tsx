@@ -53,7 +53,7 @@ function PictureGroupItem({
       >
         {picture}
       </span>
-      <span className="flex h-8 items-center justify-center text-sm font-medium whitespace-nowrap text-muted-foreground group-data-hovered/picture:text-foreground group-data-selected/picture:text-foreground">
+      <span className="flex h-(--row-height) items-center justify-center text-sm font-medium whitespace-nowrap text-muted-foreground group-data-hovered/picture:text-foreground group-data-selected/picture:text-foreground">
         {children}
       </span>
     </RadioPrimitive>

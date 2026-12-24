@@ -48,7 +48,7 @@ export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) 
 export function PageBackRow({ to }: { to: string }) {
   const phone = useMediaQuery(PHONE_QUERY);
   return phone ? (
-    <div className="flex h-8 shrink-0 items-center">
+    <div className="flex h-(--row-height) shrink-0 items-center">
       <BackButton to={to} />
     </div>
   ) : null;

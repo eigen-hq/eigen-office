@@ -182,10 +182,21 @@
   }
   /* A phone and a tablet – what a finger works: words, buttons and the room between them a step
      larger (the user, 2026-12-23, tablets 2026-12-24) – every size here is a rem, so by the root's
-     alone: 14px read as 16, a button of 32 is 36. A mouse or a trackpad: as a computer. */
+     alone: 14px read as 16. A mouse or a trackpad: as a computer. */
   @media (pointer: coarse) {
     html {
       font-size: 112.5%;
+    }
+  }
+  /* How high a row of the grid is (`rowHeightClass`) – and what stands in one: shadcn's buttons,
+     tabs and fields at their default size (`h-(--row-height)` in components/ui, where shadcn has
+     `h-8`; on a touch screen that is its `lg`; the user, 2026-12-24). */
+  :root {
+    --row-height: calc(var(--spacing) * 8);
+  }
+  @media (pointer: coarse) {
+    :root {
+      --row-height: calc(var(--spacing) * 9);
     }
   }
   #root {
