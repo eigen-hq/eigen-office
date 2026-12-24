@@ -288,9 +288,9 @@ export async function listPins(deps: CloudDeps, ctx: CloudCtx): Promise<CloudPin
   return nodes
     .filter((node) => visible.has(node.id))
     .map((node) => {
-      // Without a colour of its own a folder takes its area's – not the workspace's own area's.
+      // Without a colour of its own a folder takes its area's – not the workspace's own.
       const area = node.areaId ? ctx.areas.get(node.areaId)?.row : undefined;
-      const color = node.color ?? (area && !area.root ? area.color : null);
+      const color = node.color ?? (area && !area.root && !area.top ? area.color : null);
       return { id: node.id, name: node.name, color: color as CloudPin['color'] };
     });
 }

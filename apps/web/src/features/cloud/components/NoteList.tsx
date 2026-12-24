@@ -47,6 +47,7 @@ export function noteColumnText(
   if (name === 'title') return note.name;
   if (name === 'text') return note.excerpt ?? '';
   if (name === 'person') return note.updatedBy.name;
+  if (note.areaId && note.areaId === ui.home?.top?.id) return ui.home.top.name;
   return ui.home?.areas.find((each) => each.id === note.areaId)?.name ?? ui.ownFiles.name;
 }
 
@@ -121,10 +122,11 @@ export function NoteList({
 /** The start of its words, in one run. */
 const wordsOf = (note: CloudNode) => note.excerpt?.replace(/\s+/g, ' ').trim();
 
-/** Where it lies: its area, or one's own. */
+/** Where it lies: its area, no area, or one's own. */
 function NotePlace({ note }: { note: CloudNode }) {
   const ui = useCloud();
-  const area = ui.home?.areas.find((each) => each.id === note.areaId);
+  // In no area: by the workspace's mark.
+  const area = [...(ui.home?.areas ?? []), ui.home?.top].find((each) => each?.id === note.areaId);
   return (
     <>
       {area ? <AreaMark area={area} /> : <MeAvatar />}

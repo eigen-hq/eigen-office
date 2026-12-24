@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { cloudAccessAtLeast, searchFold, type CloudArea, type CloudNode } from '@slider/shared';
 import { cloudListQuery, useCloudList, type CloudPlace } from '@/lib/api';
 import { routes } from '@/lib/routes';
@@ -30,7 +30,7 @@ import {
   areasUnder,
   filesTrail,
   intoArea,
-  isWorkspaceOwn,
+  intoTop,
   withOwnArea,
 } from './lib/areas';
 import { filesInto } from './hooks/useNewActions';
@@ -77,6 +77,11 @@ const lastTrails = new Map<string, readonly string[]>();
 /** A place of its own each: the filter picked in one does not follow into the next. */
 export function Component() {
   const { areaId, folderId } = useParams();
+  const { home, workspace } = useCloud();
+  // The files in no area have no page of an area's.
+  if (areaId && areaId === home?.top?.id) {
+    return <Navigate to={routes.cloudFiles(workspace.id)} replace />;
+  }
   return areaId || folderId ? (
     <Place key={`${areaId ?? ''}:${folderId ?? ''}`} areaId={areaId} folderId={folderId} />
   ) : (
@@ -89,8 +94,9 @@ const placeIn = (address: string) => new URLSearchParams(address.split('?')[1]).
 
 /**
  * „Dateien“: the workspace's one file system, called as the workspace is (the user, 2026-12-24) –
- * no choice of areas over it, one clicks through the folders. At its top every area as a folder,
- * one's own too, beside what lies on the workspace itself; `?von=` opens an area as such a folder.
+ * no choice of areas over it, one clicks through the folders. At its top every area under no other
+ * as a folder, one's own and the workspace's own too, beside what lies in none; `?von=` opens an
+ * area as such a folder, its Unterbereiche in it.
  * Under the title the lists as tabs – its folders, what was last at hand, the favourites, what is
  * shared, the „Papierkorb“ –, at the top of all one reaches, in an area of it alone.
  */
@@ -99,18 +105,14 @@ function Overview() {
   const asked = useScope();
   const areas = withOwnArea(ui.home) ?? [];
   const area = areas.find((each) => (each.personal ? asked === OWN_SCOPE : each.id === asked));
-  // An area gone, and the workspace's own: the top. Not known yet, the address says it.
-  const top = ui.home ? !area || area.root : asked === ALL_SCOPE || asked === WORKSPACE_SCOPE;
+  // An area gone: the top. Not known yet, the address says it.
+  const top = ui.home ? !area : asked === ALL_SCOPE || asked === WORKSPACE_SCOPE;
   const scope = top ? ALL_SCOPE : asked;
   const cover = useScopeCover(scope);
   return (
     <Place
       key={scope}
-      areaId={
-        top
-          ? areas.find(isWorkspaceOwn)?.id
-          : (area?.id ?? (asked === OWN_SCOPE ? undefined : asked))
-      }
+      areaId={top ? ui.home?.top?.id : (area?.id ?? (asked === OWN_SCOPE ? undefined : asked))}
       all={top}
       overview={{
         place: scope,
@@ -155,7 +157,8 @@ function Place({
   const areas = withOwnArea(ui.home) ?? [];
   // An area's top is known before its files are: its tabs stand at once, and the switch from its
   // chat morphs them already the first time. One's own: its files are one's own (no area).
-  const known = areaId && !folderId ? areas.find((each) => each.id === areaId) : undefined;
+  const known =
+    areaId && !folderId ? [...areas, ui.home?.top].find((each) => each?.id === areaId) : undefined;
   // Where the lists across folders look: an area, or what is one's own.
   const listArea = known?.personal ? undefined : areaId;
   const place: CloudPlace = listed
@@ -241,9 +244,11 @@ function Place({
     : (data || area) && editable
       ? folder
         ? { parentId: folder.id, name: folder.name }
-        : area
-          ? intoArea(area)
-          : ui.ownFiles
+        : area?.top
+          ? intoTop(workspace, ui.home)
+          : area
+            ? intoArea(area)
+            : ui.ownFiles
       : null;
 
   const under = area && !folder && !listed ? areasUnder(areas, area) : [];
@@ -259,19 +264,21 @@ function Place({
   const crumbs: Crumb[] = [];
   if (overview) {
     // The workspace, then the areas down to the one open.
-    crumbs.push(...filesTrail(workspace, areas, area).slice(0, -1), { label: overview.title });
+    crumbs.push(...filesTrail(workspace, ui.home, area).slice(0, -1), { label: overview.title });
   } else if (data) {
     if (from) {
       // Back to the place it was opened from, on the tab open there.
       crumbs.push(
         ...filesTrail(
           workspace,
-          areas,
+          ui.home,
           data.sharedBy ? null : (area ?? ui.home?.ownArea ?? null),
         ).map((each) => (placeIn(each.to) === placeIn(from) ? { ...each, to: from } : each)),
       );
     } else if (data.sharedBy) {
       // Shared by someone: nothing above it is one's own to see – the path starts at it.
+    } else if (area?.top) {
+      crumbs.push(...filesTrail(workspace, ui.home, area));
     } else if (area) {
       // The workspace first, never „Bereiche“ (one of its tabs); the area itself where a folder
       // of it is open. The workspace's own at its top: its name alone, as on every page.
@@ -279,7 +286,7 @@ function Place({
       crumbs.push(...(folder ? trail : trail.slice(0, -1)));
     } else if (folder) {
       // One's own files lie in „Dateien“.
-      crumbs.push(...filesTrail(workspace, areas, ui.home?.ownArea ?? null));
+      crumbs.push(...filesTrail(workspace, ui.home, ui.home?.ownArea ?? null));
     }
     for (const each of data.path.slice(0, -1)) {
       crumbs.push({
@@ -305,7 +312,7 @@ function Place({
       ? routes.cloudFiles(workspace.id)
       : data?.sharedBy
         ? undefined
-        : area
+        : area && !area.top
           ? routes.cloudArea(workspace.id, area.id)
           : folder
             ? routes.cloudFiles(workspace.id)

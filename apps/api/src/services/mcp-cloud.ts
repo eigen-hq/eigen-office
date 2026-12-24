@@ -50,6 +50,7 @@ import {
   cloudContext,
   requireArea,
   ownPlaceName,
+  topPlaceOf,
   copyNodes,
   createArea,
   createShare,
@@ -1684,7 +1685,15 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
     case 'list_areas': {
       const ctx = await cloudContext(deps.db, await call.workspaceId(), userId);
       const areas = await listAreas(deps, ctx);
-      return areas.map(areaLine).join('\n') || 'No areas.';
+      const top = topPlaceOf(ctx);
+      return [
+        ...areas.map(areaLine),
+        ...(top
+          ? [
+              `No area, but the workspace's files in none, for files and folders alone: area ${top.row.id} „${top.row.name}“ – everyone in the workspace sees it.`,
+            ]
+          : []),
+      ].join('\n');
     }
     case 'create_area': {
       const input = INPUTS.create_area.parse(raw);

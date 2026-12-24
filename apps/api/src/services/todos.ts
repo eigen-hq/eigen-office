@@ -268,8 +268,9 @@ export async function getTodo(deps: AppDeps, userId: string, todoId: string): Pr
 function placeOf(ctx: CloudCtx, areaId: string | null | undefined) {
   // One's own area: one's own to-dos.
   if (!areaId || ctx.areas.get(areaId)?.row.personal) return { areaId: null, ownerId: ctx.userId };
-  const access = ctx.areas.get(areaId)?.access;
-  if (!access) throw areaNotFound();
+  const area = ctx.areas.get(areaId);
+  const access = area?.access;
+  if (!access || area?.row.top) throw areaNotFound();
   if (access === 'view') throw forbidden('In diesem Bereich darfst du nur ansehen.');
   return { areaId, ownerId: null };
 }

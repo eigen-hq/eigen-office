@@ -8,7 +8,7 @@ import {
   authorsOf,
   cloudContext,
   loadNode,
-  requireArea,
+  requirePlace,
   type CloudDeps,
 } from './context';
 
@@ -170,7 +170,7 @@ export async function listActivity(
     scope = eq(cloudEvents.nodeId, node.id);
     if (access === 'view') scope = and(scope, notSharing);
   } else if (query.area) {
-    const area = requireArea(ctx, query.area);
+    const area = requirePlace(ctx, query.area);
     scope = eq(cloudEvents.areaId, query.area);
     if (area.access === 'view') scope = and(scope, notSharing);
   } else {

@@ -26,17 +26,22 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await page.getByRole('link', { name: 'Entwürfe' }).click();
   await page.getByRole('treegrid').getByRole('link', { name: 'Dateien', exact: true }).click();
   // The workspace's file system, called as it is and with no choice of areas: at its top the areas
-  // as folders, one's own opened by a double click, the path leading back up. A file lies on the
-  // workspace itself too, in no area.
+  // as folders – the workspace's own among them, its Unterbereiche in it alone –, one's own opened
+  // by a double click, the path leading back up. A file lies on the workspace itself too, in no area.
   const home = (await (await page.request.get(`/api/workspaces/${workspaceId}/cloud`)).json()) as {
     areas: { id: string; root: boolean }[];
+    top: { id: string };
   };
   const root = home.areas.find((area) => area.root)!;
   const onTop = await page.request.post(
-    `/api/workspaces/${workspaceId}/cloud/files?name=Oben.txt&areaId=${root.id}`,
+    `/api/workspaces/${workspaceId}/cloud/files?name=Oben.txt&areaId=${home.top.id}`,
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('oben') },
   );
   expect(onTop.status()).toBe(201);
+  const madeUnder = await page.request.post(`/api/workspaces/${workspaceId}/cloud/areas`, {
+    data: { name: 'Einkauf', color: 'cyan', parentId: root.id },
+  });
+  expect(madeUnder.status()).toBe(201);
   await page.reload();
   const files = page.getByRole('grid', { name: 'Dateien', exact: true });
   const own = files.getByRole('row', { name: 'Mein Bereich', exact: true });
@@ -44,7 +49,22 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
   await expect(loose).toBeVisible();
   await expect(files.getByRole('row', { name: 'Vision', exact: true })).toHaveCount(0);
+  const ofWorkspace = files.getByRole('row', { name: 'Mein Workspace', exact: true });
+  const under = files.getByRole('row', { name: 'Einkauf', exact: true });
+  await expect(ofWorkspace).toBeVisible();
+  await expect(under).toHaveCount(0);
   await shot(page, 'files-top');
+  await ofWorkspace.dblclick();
+  await expect(under).toBeVisible();
+  await expect(loose).toHaveCount(0);
+  await expect(own).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'Pfad' })
+    .getByRole('link', { name: 'Mein Workspace' })
+    // The workspace, then its own area, called the same.
+    .first()
+    .click();
+  await expect(under).toHaveCount(0);
   // Dropped onto an area's folder, a file goes there.
   await loose.dragTo(own);
   await expect(loose).toHaveCount(0);

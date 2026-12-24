@@ -3302,6 +3302,40 @@ describe('Cloud – the workspace’s files', () => {
     ).json()) as CloudArea;
     expect(underRoot.parentId).toBe(rootArea?.id);
     await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'DELETE' });
+    // Files in no area: a place of the workspace's for them alone, seen by all, no area anywhere –
+    // nothing under it, no to-dos, not renamed, coloured or deleted.
+    const topHome = await cloudNow();
+    const top = topHome.top!;
+    expect([top.top, top.root, topHome.areas.some((each) => each.id === top.id)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    const loose = await uploaded('Lose.txt', 'l', { areaId: top.id }, anna.cookie);
+    const looseSeen = (await (
+      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/nodes?area=${top.id}`, {
+        cookie: vera.cookie,
+      })
+    ).json()) as CloudListing;
+    expect(looseSeen.nodes.map((each) => [each.name, each.access])).toEqual([['Lose.txt', 'view']]);
+    expect([
+      (
+        await post(`/workspaces/${ctx.workspaceId}/cloud/areas`, {
+          name: 'Darunter',
+          color: 'cyan',
+          parentId: top.id,
+        })
+      ).status,
+      (await post(`/workspaces/${ctx.workspaceId}/todos`, { title: 'x', areaId: top.id })).status,
+      (
+        await ctx.request(`/api/cloud/areas/${top.id}`, {
+          method: 'PATCH',
+          json: { color: 'green' },
+        })
+      ).status,
+      (await ctx.request(`/api/cloud/areas/${top.id}`, { method: 'DELETE' })).status,
+    ]).toEqual([404, 404, 404, 404]);
+    await post('/cloud/nodes/trash', { ids: [loose.node.id] }, anna.cookie);
     // Renamed, the workspace's area is called as the workspace is now.
     await ctx.deps.db
       .update(workspaces)
@@ -3555,7 +3589,7 @@ describe('Cloud – the workspace’s files', () => {
     // On her computer it lies under „Geteilt“, the shared folder at its top …
     const drive = await changes(undefined, vera.cookie);
     // Who only looks has no files of their own, here as in the browser.
-    expect(drive.roots).toEqual(['Mein Workspace', 'Vertrieb', 'Geteilt']);
+    expect(drive.roots).toEqual(['Ohne Bereich', 'Mein Workspace', 'Vertrieb', 'Geteilt']);
     expect([
       (await upload('Eigenes.txt', 'x', {}, vera.cookie)).status,
       unseen.ownFiles,
@@ -3635,7 +3669,7 @@ describe('Cloud – the workspace’s files', () => {
     const unshared = await changes(movedOut.cursor, vera.cookie);
     expect([unshared.reset, unshared.roots, unshared.nodes.size]).toEqual([
       true,
-      ['Mein Workspace', 'Vertrieb'],
+      ['Ohne Bereich', 'Mein Workspace', 'Vertrieb'],
       drive.nodes.size - 2,
     ]);
     // Who something in an area was shared with is not for who only looks there – in the area's
@@ -3699,14 +3733,20 @@ describe('Cloud – the workspace’s files', () => {
     const areasUrl = `/workspaces/${ctx.workspaceId}/cloud/areas`;
     const under = await area('Ausschuss', { parentId: board.id });
     expect([board.parentId, under.parentId]).toEqual([null, board.id]);
-    // On a computer the one under stands in the other's folder, and the workspace's own area is
-    // no folder: what lies in it lies in the workspace's.
+    // On a computer the one under stands in the other's folder, the workspace's own area is one as
+    // any, and the files in no area lie right in the workspace's.
     expect(
       (await changes()).places
-        .filter((place) => [under.id, board.id].includes(place.id) || place.kind === 'workspace')
+        .filter(
+          (place) =>
+            [under.id, board.id].includes(place.id) ||
+            place.kind === 'workspace' ||
+            place.name === 'Mein Workspace',
+        )
         .map((place) => [place.name, place.kind, place.parentId]),
     ).toEqual([
-      ['Mein Workspace', 'workspace', null],
+      ['Ohne Bereich', 'workspace', null],
+      ['Mein Workspace', 'area', null],
       [board.name, 'area', null],
       ['Ausschuss', 'area', board.id],
     ]);
@@ -4274,7 +4314,7 @@ describe('Cloud – the workspace’s files', () => {
     const mine = await uploaded('Privat.txt', 'privat');
     const vera = await member('Vera', 'viewer');
     const start = await changes();
-    expect(start.roots).toEqual(['Mein Bereich', 'Mein Workspace', 'Vertrieb']);
+    expect(start.roots).toEqual(['Mein Bereich', 'Ohne Bereich', 'Mein Workspace', 'Vertrieb']);
     expect([...start.nodes.values()].map((node) => node.name).sort()).toEqual([
       'Alt.pdf',
       'Angebote',

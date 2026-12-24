@@ -95,8 +95,8 @@ import { promptName, todayForPrompt } from './ai-prompt-parts';
 import {
   cloudContext,
   ownPlaceName,
+  placeNames,
   createFolder,
-  listAreas,
   loadNode,
   mimeOf,
   moveNodes,
@@ -1590,7 +1590,7 @@ async function fileDtos(
   const coverOf = await coversOf(deps, pictures ? rows : []);
   const pictureOf = await picturesOf(deps, rows);
   const ctx = await cloudContext(deps.db, agent.workspaceId, agent.userId);
-  const areas = new Map((await listAreas(deps, ctx)).map((area) => [area.id, area.name]));
+  const areas = placeNames(ctx);
   const desk = new Map((all ?? (await deskOf(deps, agent.id))).map((row) => [row.id, row]));
   const list: CloudAgentFile[] = [];
   for (const row of rows) {

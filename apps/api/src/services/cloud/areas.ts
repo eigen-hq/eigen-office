@@ -30,7 +30,9 @@ import {
   giveFirstCover,
   inOwnArea,
   ownAreaOf,
+  placeAreas,
   requireArea,
+  topPlaceOf,
   type CloudCtx,
   type CloudDeps,
 } from './context';
@@ -75,7 +77,7 @@ export async function toAreaDtos(
       .where(inArray(cloudAreaMembers.areaId, ids))
       .orderBy(asc(cloudAreaMembers.createdAt)),
     // The workspace's own area: its people are the workspace's, nobody is named for it.
-    rows.some((row) => row.root)
+    rows.some((row) => row.root || row.top)
       ? deps.db
           .select({ user: users, role: workspaceMembers.role })
           .from(workspaceMembers)
@@ -129,7 +131,7 @@ export async function toAreaDtos(
     members.set(row.member.areaId, list);
   }
   for (const row of rows) {
-    if (!row.root) continue;
+    if (!row.root && !row.top) continue;
     members.set(
       row.id,
       everyone.map((each) => ({ ...ownerAuthor(each.user), title: null, role: each.role })),
@@ -154,6 +156,7 @@ export async function toAreaDtos(
       color: row.color,
       visibility: row.visibility,
       root: row.root,
+      top: row.top,
       personal: row.personal,
       inOwn: inOwnArea(all, row),
       cover: covers[row.id] ?? null,
@@ -174,13 +177,18 @@ export async function ownArea(deps: Pick<CloudDeps, 'db' | 'storage'>, ctx: Clou
   return own ? ((await toAreaDtos(deps, ctx, [own.row]))[0] ?? null) : null;
 }
 
+/** The workspace's files in no area (`CloudHome.top`). */
+export async function topPlace(deps: Pick<CloudDeps, 'db' | 'storage'>, ctx: CloudCtx) {
+  const top = topPlaceOf(ctx);
+  return top ? ((await toAreaDtos(deps, ctx, [top.row]))[0] ?? null) : null;
+}
+
 /** The areas open to the caller, in the side bar's order – one's own aside (`ownArea`). */
 export async function listAreas(
   deps: Pick<CloudDeps, 'db' | 'storage'>,
   ctx: CloudCtx,
 ): Promise<CloudArea[]> {
-  const rows = [...ctx.areas.values()]
-    .filter((area) => area.access && !area.row.personal)
+  const rows = placeAreas(ctx)
     .map((area) => area.row)
     .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'de'));
   return toAreaDtos(deps, ctx, rows);
@@ -192,6 +200,7 @@ export const canCreateAreas = (ctx: CloudCtx) => atLeast(ctx.role, 'member');
 
 function assertFreeName(ctx: CloudCtx, name: string, exceptId?: string): void {
   for (const area of ctx.areas.values()) {
+    if (area.row.top) continue;
     // Only among the areas one sees: the answer must not tell that a hidden one has the name.
     if (area.access && area.row.id !== exceptId && sameName(area.row.name, name)) {
       throw new ApiError(409, 'bad_request', `Den Bereich „${area.row.name}“ gibt es schon.`);
@@ -224,7 +233,7 @@ export async function createArea(
     // workspace's own, everyone's, anyone's who founds areas.
     // One's own too: its owner manages it.
     const parent = ctx.areas.get(input.parentId);
-    if (!parent?.access) throw areaNotFound();
+    if (!parent?.access || parent.row.top) throw areaNotFound();
     if (!parent.row.root && parent.access !== 'manage') {
       throw forbidden('Unterbereiche legt an, wer den Bereich angelegt hat, oder ein Admin.');
     }
@@ -288,7 +297,7 @@ async function coveredArea(deps: CloudDeps, userId: string, areaId: string) {
   if (!row) throw areaNotFound();
   const ctx = await cloudContext(deps.db, row.workspaceId, userId);
   const access = ctx.areas.get(areaId)?.access;
-  if (!access) throw areaNotFound();
+  if (!access || row.top) throw areaNotFound();
   if (access !== 'manage') throw forbidden('Das Bild des Bereichs ändert, wer ihn verwaltet.');
   return row;
 }

@@ -4,7 +4,7 @@ import { routes } from '@/lib/routes';
 import type { Crumb } from './components/CloudPage';
 import { PageScreen } from './components/PageScreen';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail, filesTrail, withOwnArea } from './lib/areas';
+import { areaTrail, filesTrail } from './lib/areas';
 import { NEW_PAGE_PARAM, NOTES_FOLDER } from './lib/pages';
 
 /**
@@ -34,10 +34,10 @@ export function Component() {
 
   const crumbs = (title: string): Crumb[] => {
     const out: Crumb[] = [];
-    if (area) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
+    if (area && !area.top) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
     else if (node) {
-      // One's own files lie in „Dateien“, the row lit.
-      out.push(...filesTrail(workspace, withOwnArea(ui.home) ?? [], ui.home?.ownArea ?? null));
+      // One's own files and those in no area lie in „Dateien“, the row lit.
+      out.push(...filesTrail(workspace, ui.home, area ?? ui.home?.ownArea ?? null));
     }
     for (const each of folders) {
       out.push({ label: each.name, to: routes.cloudFolder(workspace.id, each.id) });
@@ -57,7 +57,7 @@ export function Component() {
       }}
       crumbs={node ? crumbs : undefined}
       barRow={
-        area
+        area && !area.top
           ? routes.cloudArea(workspace.id, area.id)
           : node
             ? routes.cloudFiles(workspace.id)

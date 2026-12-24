@@ -1581,6 +1581,12 @@ export const cloudAreas = pgTable(
      */
     root: boolean('root').notNull().default(false),
     /**
+     * The workspace's files in no area (the user, 2026-12-24): what lies at the top of „Dateien“
+     * beside the areas' folders. One each, open to the workspace; only a place for files – never
+     * listed as an area, without chat, calendar, to-dos, people or areas under it.
+     */
+    top: boolean('top').notNull().default(false),
+    /**
      * One's own area („Mein Bereich“), one per person, there from the start: only its owner sees
      * it – not even the workspace's admins – and that never changes; not deleted, not renamed.
      * Its files are one's own files (no area, `cloud_nodes.owner_id`) – nothing lies in it by its
@@ -1596,6 +1602,9 @@ export const cloudAreas = pgTable(
     uniqueIndex('cloud_areas_root_idx')
       .on(t.workspaceId)
       .where(sql`${t.root}`),
+    uniqueIndex('cloud_areas_top_idx')
+      .on(t.workspaceId)
+      .where(sql`${t.top}`),
     uniqueIndex('cloud_areas_personal_idx')
       .on(t.workspaceId, t.ownerId)
       .where(sql`${t.personal}`),

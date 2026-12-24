@@ -75,9 +75,9 @@ export function areaTrail(
   }));
 }
 
-/** Where an area opens as a folder in „Dateien“ – the workspace's own is its top. */
+/** Where an area opens as a folder in „Dateien“ – the files in no area lie at its top. */
 export const areaInFiles = (area: CloudArea) =>
-  area.root
+  area.top
     ? routes.cloudFiles(area.workspaceId)
     : area.personal
       ? routes.cloudOwn(area.workspaceId)
@@ -85,24 +85,22 @@ export const areaInFiles = (area: CloudArea) =>
 
 /**
  * The way to a place in „Dateien“, as crumbs: the workspace, called so (the user, 2026-12-24), then
- * the areas as its folders down to `area` – `null` or the workspace's own: its top alone.
+ * the areas as its folders down to `area` – `null` or the files in no area (`top`): its top alone.
  */
 export function filesTrail(
   workspace: { id: string; name: string },
-  areas: readonly CloudArea[],
+  home: { areas: CloudArea[]; ownArea: CloudArea | null; top: CloudArea | null } | undefined,
   area: CloudArea | null,
 ): { label: string; to: string; into?: { areaId?: string; name: string } }[] {
-  const root = areas.find(isWorkspaceOwn);
-  const below = area && !area.root ? [...areasAbove(areas, area), area] : [];
-  const into = (each: CloudArea | undefined) => {
-    const target = each && intoArea(each);
-    return target ? { into: target } : {};
-  };
+  const areas = withOwnArea(home) ?? [];
+  const below = area && !area.top ? [...areasAbove(areas, area), area] : [];
+  const top = intoTop(workspace, home);
   return [
-    { label: workspace.name, to: routes.cloudFiles(workspace.id), ...into(root) },
-    ...below
-      .filter((each) => !each.root)
-      .map((each) => ({ label: each.name, to: areaInFiles(each), ...into(each) })),
+    { label: workspace.name, to: routes.cloudFiles(workspace.id), ...(top && { into: top }) },
+    ...below.map((each) => {
+      const into = intoArea(each);
+      return { label: each.name, to: areaInFiles(each), ...(into && { into }) };
+    }),
   ];
 }
 
@@ -173,15 +171,22 @@ export const intoArea = (area: CloudArea): { areaId?: string; name: string } | n
     ? { ...(area.personal ? {} : { areaId: area.id }), name: area.name }
     : null;
 
+/** The top of „Dateien“ as a place files go to, called as the workspace: in no area. */
+export const intoTop = (
+  workspace: { name: string },
+  home: { top: CloudArea | null } | undefined,
+) => {
+  const into = home?.top && intoArea(home.top);
+  return into ? { ...into, name: workspace.name } : null;
+};
+
 /**
- * The areas standing right under one – its folders among the files. Under the workspace's own
- * every area at the top, one's own too: its files are the workspace's file system, the areas its
- * first level (the user, 2026-12-24).
+ * The areas standing right under one – its folders among the files. At the top of „Dateien“
+ * (`top`) those under none, the workspace's own and one's own too: an Unterbereich lies in its
+ * area's folder alone, as in any file system (the user, 2026-12-24).
  */
 export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
-  return areas.filter(
-    (each) => each.parentId === area.id || (area.root && !each.root && each.parentId === null),
-  );
+  return areas.filter((each) => each.parentId === (area.top ? null : area.id));
 }
 
 /**

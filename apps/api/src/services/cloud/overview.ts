@@ -24,7 +24,7 @@ import {
   totalBytes,
   workspaceStorageUsage,
 } from '../workspace-storage';
-import { canCreateAreas, listAreas, ownArea } from './areas';
+import { canCreateAreas, listAreas, ownArea, topPlace } from './areas';
 import {
   cloudContext,
   cloudMaxFileBytes,
@@ -160,9 +160,10 @@ export async function cloudHome(
   workspaceId: string,
 ): Promise<CloudHome> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const [areas, own, pins, sharedNew, trash, storage, shared] = await Promise.all([
+  const [areas, own, top, pins, sharedNew, trash, storage, shared] = await Promise.all([
     listAreas(deps, ctx),
     ownArea(deps, ctx),
+    topPlace(deps, ctx),
     listPins(deps, ctx),
     unseenShares(deps, userId, workspaceId),
     trashCount(deps.db, ctx, deps.clock.now()),
@@ -172,6 +173,7 @@ export async function cloudHome(
   return {
     areas,
     ownArea: own,
+    top,
     pins,
     canCreateAreas: canCreateAreas(ctx),
     counts: { sharedNew, trash },
@@ -318,7 +320,11 @@ export async function cloudOverview(
       color: area.row.color,
       files: areaSize.get(area.row.id)?.files ?? 0,
       bytes: num(areaSize.get(area.row.id)?.bytes),
-    }));
+      top: area.row.top,
+    }))
+    // The workspace's files in no area: only where there are any.
+    .filter((each) => !each.top || each.files > 0)
+    .map(({ top: _, ...each }) => each);
   byArea.push({
     areaId: null,
     name: 'Persönliche Dateien',

@@ -25,6 +25,7 @@ import {
   looksOnly,
   ownPlaceName,
   placeAreas,
+  topPlaceOf,
   type CloudCtx,
   type CloudDeps,
 } from './context';
@@ -150,11 +151,13 @@ const rootsOf = (ctx: CloudCtx, shared: boolean): CloudDriveRoot[] => [
           canEdit: true,
         },
       ]),
-  ...placeAreas(ctx)
+  // The workspace's files in no area lie right in its folder; its own area is a folder as any.
+  ...[topPlaceOf(ctx) ?? [], placeAreas(ctx)]
+    .flat()
     .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'))
     .map((area) => ({
       id: area.row.id,
-      kind: area.row.root ? ('workspace' as const) : ('area' as const),
+      kind: area.row.top ? ('workspace' as const) : ('area' as const),
       // Under an area the caller does not see it stands at the top, as in the web.
       parentId:
         area.row.parentId &&

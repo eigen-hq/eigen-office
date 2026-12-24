@@ -237,6 +237,11 @@ export const cloudAreaSchema = z.object({
    */
   root: z.boolean().default(false),
   /**
+   * The workspace's files in no area (`cloudHomeSchema.top`): a place for files alone, no area
+   * anyone is shown as one.
+   */
+  top: z.boolean().default(false),
+  /**
    * One's own area („Mein Bereich“): its owner's alone, not even the admins see it; its files are
    * one's own files. Not deleted, renamed or opened; areas under it are areas as any.
    */
@@ -274,6 +279,8 @@ export const CLOUD_AREA_MAX_DEPTH = 2;
 export const CLOUD_AREA_LIST_DEPTH = 10;
 /** One's own area's first name (the user, 2026-12-21); it may be renamed (`ownAreaName`). */
 export const OWN_AREA_NAME = 'Mein Bereich';
+/** What lies on the workspace itself, where a file's place is named („Ort“, for an agent). */
+export const TOP_PLACE_NAME = 'Ohne Bereich';
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
 export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
   parentId: z.string().min(1).nullable().default(null),
@@ -557,7 +564,7 @@ export const cloudChangesQuerySchema = z.object({
 export const cloudDriveRootSchema = z.object({
   /** `mine`, the area's id, or `shared`: what others shared from where one does not see. */
   id: z.string(),
-  /** `workspace`: the workspace's own area – no folder, what lies in it lies in the workspace's. */
+  /** `workspace`: its files in no area – no folder, what lies in it lies in the workspace's. */
   kind: z.enum(['mine', 'area', 'workspace', 'shared']),
   /** The area it stands under, as a folder in that one's; `null`: in the workspace's folder. */
   parentId: z.string().nullable(),
@@ -764,6 +771,8 @@ export const cloudHomeSchema = z.object({
   areas: z.array(cloudAreaSchema),
   /** The caller's own area („Mein Bereich“); `null` for who only looks. */
   ownArea: cloudAreaSchema.nullable().default(null),
+  /** The workspace's files in no area: the top of „Dateien“, beside the areas' folders. */
+  top: cloudAreaSchema.nullable().default(null),
   /** The folders the caller pinned, in the order pinned. */
   pins: z.array(cloudPinSchema),
   /** May found areas (members and admins). */

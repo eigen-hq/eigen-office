@@ -7,7 +7,7 @@ import {
   accessOf,
   nodeNotFound,
   noEditRight,
-  requireArea,
+  requirePlace,
   type AreaEntry,
   type CloudCtx,
   type CloudDeps,
@@ -213,7 +213,7 @@ export async function resolveTarget(
   }
   // One's own area is one's own files: what is put or looked for there has no area.
   if (target.areaId && target.areaId !== ownAreaOf(ctx)?.row.id) {
-    const area = requireArea(ctx, target.areaId, min);
+    const area = requirePlace(ctx, target.areaId, min);
     return {
       place: { workspaceId: ctx.workspaceId, areaId: area.row.id, ownerId: null, parentId: null },
       folder: null,

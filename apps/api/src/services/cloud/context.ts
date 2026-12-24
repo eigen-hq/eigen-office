@@ -4,6 +4,7 @@ import {
   strongerCloudAccess,
   cloudAccessAtLeast,
   OWN_AREA_NAME,
+  TOP_PLACE_NAME,
   randomCoverBanner,
   type Author,
   type CloudAccess,
@@ -254,6 +255,31 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
 }
 
 /**
+ * The workspace's place for files in no area, made the first time its files are looked at: every
+ * workspace has one. Two asking at once make one – the second finds the first's.
+ */
+async function makeTopPlace(db: Executor, workspaceId: string): Promise<CloudAreaRow> {
+  await db
+    .insert(cloudAreas)
+    .values({
+      id: crypto.randomUUID(),
+      workspaceId,
+      name: TOP_PLACE_NAME,
+      color: 'violet',
+      visibility: 'workspace',
+      position: -3,
+      top: true,
+    })
+    .onConflictDoNothing();
+  const [row] = await db
+    .select()
+    .from(cloudAreas)
+    .where(and(eq(cloudAreas.workspaceId, workspaceId), eq(cloudAreas.top, true)));
+  if (!row) throw new Error('The workspace has no place for files in no area');
+  return row;
+}
+
+/**
  * One's own area („Mein Bereich“), made the first time one's files are looked at: every member
  * and admin has one. Two asking at once make one – the second finds the first's.
  */
@@ -314,6 +340,7 @@ export async function cloudContext(
     area.root ? { ...area, name: workspace } : area,
   );
   if (!areaRows.some((row) => row.root)) areaRows.push(await makeRootArea(db, workspaceId));
+  if (!areaRows.some((row) => row.top)) areaRows.push(await makeTopPlace(db, workspaceId));
   if (!looksOnly(role) && !areaRows.some((row) => row.personal && row.ownerId === userId))
     areaRows.push(await makeOwnArea(db, workspaceId, userId));
   const memberOf = new Set(mine.map((row) => row.areaId));
@@ -378,22 +405,40 @@ export const ownAreaOf = (ctx: CloudCtx): AreaEntry | null =>
  */
 export const ownPlaceName = (ctx: CloudCtx): string => ownAreaOf(ctx)?.row.name ?? OWN_AREA_NAME;
 
-/**
- * The areas the caller sees where things lie by area (files, channels, calendars, computers'
- * copies) – not one's own, whose things are one's own files (no area).
- */
-export const placeAreas = (ctx: CloudCtx): AreaEntry[] =>
-  [...ctx.areas.values()].filter((each) => each.access && !each.row.personal);
+/** The workspace's files in no area (`cloud_areas.top`); `null`: not the caller's to see. */
+export const topPlaceOf = (ctx: CloudCtx): AreaEntry | null =>
+  [...ctx.areas.values()].find((each) => each.row.top && each.access) ?? null;
 
 /**
- * The area, if the caller may at least `min` in it. Not one's own: nothing lies in it by its id
- * (`resolveTarget` takes it as one's own files).
+ * The areas the caller sees where things lie by area (files, channels, calendars, computers'
+ * copies) – not one's own, whose things are one's own files (no area), nor the workspace's files
+ * in none (`topPlaceOf`).
  */
-export function requireArea(ctx: CloudCtx, areaId: string, min: CloudAccess = 'view'): AreaEntry {
+export const placeAreas = (ctx: CloudCtx): AreaEntry[] =>
+  [...ctx.areas.values()].filter((each) => each.access && !each.row.personal && !each.row.top);
+
+/** What the places files lie in by id are called – the areas, and the workspace's files in none. */
+export const placeNames = (ctx: CloudCtx): Map<string, string> =>
+  new Map(
+    [topPlaceOf(ctx) ?? [], placeAreas(ctx)].flat().map((each) => [each.row.id, each.row.name]),
+  );
+
+/**
+ * Where files lie by its id, if the caller may at least `min` there: an area, or the workspace's
+ * files in none. Not one's own area: nothing lies in it by its id (`resolveTarget` takes it as
+ * one's own files).
+ */
+export function requirePlace(ctx: CloudCtx, areaId: string, min: CloudAccess = 'view'): AreaEntry {
   const entry = ctx.areas.get(areaId);
   if (!entry?.access || entry.row.personal) throw areaNotFound();
   if (!cloudAccessAtLeast(entry.access, min)) throw noEditRight();
   return entry;
+}
+
+/** The same for all an area has besides files (its chat, agents, people): an area alone. */
+export function requireArea(ctx: CloudCtx, areaId: string, min: CloudAccess = 'view'): AreaEntry {
+  if (ctx.areas.get(areaId)?.row.top) throw areaNotFound();
+  return requirePlace(ctx, areaId, min);
 }
 
 /** The folders above `node`, nearest first, up to the top of its area or its owner's files. */

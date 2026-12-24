@@ -20,6 +20,8 @@ import {
   ancestorsOf,
   cloudContext,
   ownPlaceName,
+  placeNames,
+  topPlaceOf,
   openToWorkspace,
   createFolder,
   listAreas,
@@ -580,6 +582,9 @@ export async function runTool(
       if (!input.folder && !input.area) {
         const ctx = await cloudContext(deps.db, workspaceId, userId);
         const areas = await listAreas(deps, ctx);
+        const top = topPlaceOf(ctx);
+        if (top)
+          content += `\n\nOn the workspace itself, in no area:\narea ${top.row.id} „${top.row.name}“`;
         content += `\n\nAreas:\n${areas.map((area) => `area ${area.id} „${area.name}“`).join('\n') || 'None.'}`;
       }
       return { content, changed: false };
@@ -588,7 +593,7 @@ export async function runTool(
       const { query } = INPUTS.search_files.parse(raw);
       const found = await searchNodes(deps, userId, workspaceId, { q: query, limit: 60 });
       const ctx = await cloudContext(deps.db, workspaceId, userId);
-      const areas = new Map((await listAreas(deps, ctx)).map((area) => [area.id, area.name]));
+      const areas = placeNames(ctx);
       const own = ownPlaceName(ctx);
       const content =
         found.nodes.length === 0
@@ -1009,9 +1014,11 @@ async function placeText(deps: AppDeps, chat: CloudChat): Promise<string> {
         return `The person has the folder „${promptName(node.name)}“ open (id ${node.id}): „hier“, „dieser Ordner“ mean it.`;
     } else if (areaId) {
       const ctx = await cloudContext(deps.db, chat.workspaceId, chat.userId);
-      const area = (await listAreas(deps, ctx)).find((each) => each.id === areaId);
-      if (area)
-        return `The person has the area „${promptName(area.name)}“ open (id ${area.id}): „hier“ means its top level.`;
+      const name = placeNames(ctx).get(areaId);
+      if (name && topPlaceOf(ctx)?.row.id === areaId)
+        return `The person has the top of the workspace's files open, in no area (area id ${areaId}): „hier“ means it.`;
+      if (name)
+        return `The person has the area „${promptName(name)}“ open (id ${areaId}): „hier“ means its top level.`;
     }
   } catch {
     // Gone meanwhile, or not theirs: no place then.

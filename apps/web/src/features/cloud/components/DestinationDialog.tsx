@@ -63,6 +63,7 @@ export function DestinationDialog({
   const folders = (listing.data?.nodes ?? []).filter(
     (node) => node.kind === 'folder' && !moving.has(node.id),
   );
+  const top = home.data?.top;
   const areas = areaTree(
     (home.data?.areas ?? []).filter((area) => cloudAccessAtLeast(area.access, 'edit')),
   );
@@ -106,6 +107,17 @@ export function DestinationDialog({
   }[] =
     step.at === 'top'
       ? [
+          // The top of „Dateien“, in no area.
+          ...(top && cloudAccessAtLeast(top.access, 'edit')
+            ? [
+                {
+                  id: top.id,
+                  label: top.name,
+                  icon: <FolderIcon className="size-4 shrink-0" />,
+                  go: () => setStep({ at: 'area', areaId: top.id, name: top.name }),
+                },
+              ]
+            : []),
           {
             id: 'own',
             label: ownAreaName(home.data),

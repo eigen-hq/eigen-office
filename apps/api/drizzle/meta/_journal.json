@@ -1646,6 +1646,13 @@
       "when": 1805025600000,
       "tag": "0234_chat_plain_links",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1805112000000,
+      "tag": "0235_workspace_files",
+      "breakpoints": true
     }
   ]
 }

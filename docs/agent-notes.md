@@ -1347,11 +1347,16 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   folder's folder) and `CloudPage`'s `barRow` → `useCloud().barRow` → `NavRow`/`AreaRow` light
   that row alone (rows of the thing itself – its chat, a pin – by address).
 - „Dateien“ is one file system (the user, 2026-12-24): called as the workspace, no choice of areas
-  over it. At its top (`/dateien/meine`) lie the root area's own files and every top area as a
-  folder, one's own too (`areasUnder`); `?von=<id>` / `?von=meine` opens an area as such a folder,
-  the path (`filesTrail`) leads back up. What is added or dropped there – on the side bar's „Dateien“
-  too – goes to the root area, seen by the whole workspace. Files are dropped onto an area's folder
-  as onto any (`useFileList`'s `areas`). The query waits for the root area's id: asked without an
+  over it. At its top (`/dateien/meine`) lie every area under no other as a folder – the root area
+  and one's own too, an Unterbereich in its area's folder alone (`areasUnder`) – and the files in no
+  area; `?von=<id>` / `?von=meine` opens an area as such a folder, the path (`filesTrail`) leads back
+  up. The files in no area have a place of their own: a row of `cloud_areas` with `top` (migration
+  0235, one per workspace, made by `cloudContext`, `home.top`, called „Ohne Bereich“ where a place is
+  named), open to the workspace. So rights, „Papierkorb“, search and sync treat it as any area, but
+  it is none: left out of `placeAreas`/`listAreas`, refused by `requireArea` (files ask
+  `requirePlace`) – no chat, calendar, to-dos, agents, people or areas under it. What is added or
+  dropped at the top – on the side bar's „Dateien“ too – goes there, seen by the whole workspace. Files are dropped onto an area's folder
+  as onto any (`useFileList`'s `areas`). The query waits for that place's id: asked without an
   area the server lists one's own files. „Notizen“ and „Aufgaben“ keep „Alle“ and their choice.
 - Cloud's pages do not scroll the window: `CloudPage` is as high as the window leaves, header
   and tabs stay, the content scrolls in its own box (the selection box's `scroller`). `fill`
@@ -1627,12 +1632,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Finder asked, so an area renamed in Cloud kept its old folder name (seen 2026-11-18, „Writer“
   for „TestBereich“; right after the new build).
 - The drive's folders lie as the areas do (the user, 2026-11-19: „wenn ich im Workspace drin
-  bin, dann ist das der Bereich“): the workspace's own area is no folder – `changes` tells it
+  bin, dann ist das der Bereich“; since 2026-12-24 as in „Dateien“: the root area is a folder as
+  any): the workspace's files in no area (`top`) are no folder – `changes` tells their place
   as a root of kind `workspace`, the extension keeps it as `Store.home` and lays what is in it
   into the workspace's folder (`ws:…`, which then takes new things: `Account.place`); an area
   under another (`CloudDriveRoot.parentId`) is a folder in that one's (`folderOf`, `Items.swift`),
   names free per folder. A Mac that knew the flat way begins anew (`Anchor.layout`) and is told
-  the old folder went (`Store.left`). Not kept apart: a folder in the workspace's own area
+  the old folder went (`Store.left`). Not kept apart: a folder in no area
   called like an area beside it. Put on this Mac on 2026-11-19 (the recipe under „The Cloud
   app's tabs“): the drive stayed on, began anew (FP -1002 once), and `find` in
   `~/Library/CloudStorage/TheOfficeCloud` showed the old folder gone and „Website“ in „EC“.

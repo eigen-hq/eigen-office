@@ -768,7 +768,10 @@ function Where({ node }: { node: CloudNode }) {
   if (!location) return null;
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
   const own = isOwnFile(node, ui.userId);
-  const root = ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false;
+  // In no area: by the workspace's mark, as its own area.
+  const root =
+    location.areaId === ui.home?.top?.id ||
+    (ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false);
   const mark =
     location.areaName && location.areaColor ? (
       <AreaMark

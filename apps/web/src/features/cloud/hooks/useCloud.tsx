@@ -734,20 +734,25 @@ export function CloudProvider({
   // AI panel beside the page any more, the user 2026-12-15).
   const orderAgent = useOrderCloudAgent(workspace.id);
   const orderTidy = orderAgent.mutateAsync;
+  const topId = home?.top?.id;
   const tidy = useCallback(
     (target: CloudTarget) => {
+      // The files in no area: no area an agent could work in – told by the place's id.
+      const inNone = !!topId && target.areaId === topId;
       orderTidy({
         // By its id too: two folders of one name in an area are not mistaken for each other.
         text: target.parentId
           ? `Räum den Ordner „${target.name}“ auf (Ordner-ID ${target.parentId})`
-          : `Räum „${target.name}“ auf`,
-        areaId: target.areaId ?? null,
+          : inNone
+            ? `Räum auf, was im Workspace „${target.name}“ in keinem Bereich liegt (Bereichs-ID ${topId})`
+            : `Räum „${target.name}“ auf`,
+        areaId: inNone ? null : (target.areaId ?? null),
       }).then(
         (agent) => void navigate(routes.cloudAgent(workspace.id, agent.id)),
         (error: Error) => showToast(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
       );
     },
-    [orderTidy, navigate, workspace.id],
+    [orderTidy, navigate, topId, workspace.id],
   );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>

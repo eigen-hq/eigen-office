@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { currentOf, usePlaces } from '../hooks/usePlaces';
 import { useKeepLastPage } from '../hooks/useLastPages';
-import { intoArea, isWorkspaceOwn } from '../lib/areas';
+import { intoTop } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
@@ -418,8 +418,7 @@ export function CloudSidebar({
   useKeepLastPage(head ? placeKept : null);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
-  const rootArea = home?.areas.find(isWorkspaceOwn);
-  const filesTop = rootArea && intoArea(rootArea);
+  const filesTop = intoTop(workspace, home);
   useSideBarMoves(folded);
   // Folding: open till the width has arrived (`useFoldLook`) – the bar glides one choice faster
   // than the movements set (`useGlide`).
