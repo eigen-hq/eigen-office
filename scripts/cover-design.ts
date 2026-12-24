@@ -2,19 +2,17 @@
  * Eigen's own three banners (`cover-images.ts` renders them): the company, its office and its
  * platform. Not drawn as the others (`cover-art.ts`) but designed (the user, 2026-12-24: „viel
  * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in clear colours
- * of their own. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office a wallpaper in
- * blue, Platform the trail of a block's earlier states (`HEATS`).
+ * of their own. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office four pointers
+ * at work at once (`WAYS`), Platform the trail of a block's earlier states (`HEATS`).
  *
  * Each is a page Chrome photographs. The head is about ten times as wide as high and runs out from
  * the middle down: what a picture is about stands in its middle and upper half.
  */
-import { readFileSync } from 'node:fs';
 import type { Mode } from './cover-art';
 
 /** Laid out at this size, photographed at twice it (`ART_SIZE`). */
 export const DESIGN_SIZE = { width: 1800, height: 225 };
 const { width: W, height: H } = DESIGN_SIZE;
-const CX = W / 2;
 
 /** The hour's light: its colour, how much of it, and where it stands along the picture. */
 const HOURS: Record<string, { tint: string; amount: number; at: number }> = {
@@ -25,45 +23,6 @@ const HOURS: Record<string, { tint: string; amount: number; at: number }> = {
   abend: { tint: '#ff7a45', amount: 0.38, at: 0.78 },
   nacht: { tint: '#2a2f8f', amount: 0.42, at: 0.6 },
 };
-
-/** A Phosphor icon's path (256 × 256), as the app has it. */
-function icon(name: string, weight = 'fill'): string {
-  const source = readFileSync(
-    `apps/web/node_modules/@phosphor-icons/react/dist/defs/${name}.es.js`,
-    'utf8',
-  );
-  const from = source.indexOf(`"${weight}"`);
-  const d = /d: "([^"]+)"/.exec(source.slice(from))?.[1];
-  if (from < 0 || !d) throw new Error(`No ${weight} icon ${name}`);
-  return d;
-}
-
-/** A soft patch of colour on the ground: middle, size, colour, how strong. */
-type Patch = [x: number, y: number, w: number, h: number, color: string, alpha: number];
-const patches = (list: Patch[]) =>
-  list
-    .map(
-      ([x, y, w, h, color, alpha]) =>
-        `<i class="patch" style="left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;background:${color};opacity:${alpha}"></i>`,
-    )
-    .join('');
-
-/** A page around a picture: its ground, its patches of colour, the hour's light over them. */
-function pageOf(mode: Mode, part: string, base: string, ground: string, body: string, css = '') {
-  const dark = mode === 'dunkel';
-  const hour = HOURS[part]!;
-  const amount = hour.amount * (dark ? 0.6 : 1);
-  return `<!doctype html><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0}
-body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${base}}
-.ground{position:absolute;inset:0;overflow:hidden}
-.patch{position:absolute;border-radius:50%;filter:blur(60px)}
-.hour{position:absolute;inset:0;background:radial-gradient(900px 260px at ${hour.at * 100}% 0,${hour.tint},transparent 75%);opacity:${amount}}
-.wash{position:absolute;inset:0;background:${hour.tint};opacity:${amount * 0.1}}
-svg{display:block;overflow:visible}
-${css}</style>
-<div class="ground">${ground}<div class="wash"></div><div class="hour"></div></div>${body}`;
-}
 
 /**
  * Eigen's blocks, four rows of the grid: a letter is a block, its places joined; a capital one is
@@ -183,75 +142,161 @@ i,svg{position:absolute;inset:0}i{background:${glow};opacity:${dark ? 0.68 : 0.8
 <svg width="${W}" height="${H}"><g transform="scale(${scale}) translate(${left} -5)" fill="none" stroke="#fff" stroke-width=".06">${grid}${blocks.join('')}</g></svg>`;
 }
 
+const mix = (a: string, b: string, t: number) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const [x, y] = [a, b].map((c) => parseInt(c.slice(at, at + 2), 16)) as [number, number];
+      return Math.round(x + (y - x) * t)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+/** The colour at a place (0–1) of a run of them. */
+const along = (run: string[], t: number) => {
+  const at = Math.min(t, 0.9999) * (run.length - 1);
+  return mix(run[Math.floor(at)]!, run[Math.floor(at) + 1]!, at % 1);
+};
+
 /**
- * Office: a wallpaper – wide, soft sheets in blue flowing over each other –, and on it what one works
- * with, in glass as the marks on Eigen's.
+ * The ways of Office's four pointers, from where they come in to where they stand: two from each
+ * side, on two levels under each other, all four ends in the middle, which is all a phone shows.
+ */
+const WAYS: { color: 'green' | 'blue' | 'gold' | 'red'; points: Point[] }[] = [
+  {
+    color: 'green',
+    points: [
+      [-90, 6],
+      [70, 6],
+      [170, 66],
+      [330, 66],
+      [440, 4],
+      [580, 4],
+      [690, 12],
+      [826, 5],
+    ],
+  },
+  {
+    color: 'blue',
+    points: [
+      [490, 300],
+      [560, 58],
+      [650, 40],
+      [752, 46],
+    ],
+  },
+  {
+    color: 'gold',
+    points: [
+      [1330, 300],
+      [1235, 62],
+      [1100, 36],
+      [1000, 54],
+      [872, 46],
+    ],
+  },
+  {
+    color: 'red',
+    points: [
+      [1890, 60],
+      [1760, 60],
+      [1650, 4],
+      [1500, 4],
+      [1400, 60],
+      [1290, 60],
+      [1180, 2],
+      [1060, 2],
+      [942, 7],
+    ],
+  },
+];
+
+/** Places evenly along a way of straight lines whose corners are swung round. */
+function places(points: Point[], step: number): Point[] {
+  const way: Point[] = [points[0]!];
+  points.slice(1, -1).forEach((corner, i) => {
+    const near = [points[i]!, points[i + 2]!].map(([x, y]): Point => {
+      const far = Math.hypot(x - corner[0], y - corner[1]);
+      const part = Math.min(90, far / 2) / far;
+      return [corner[0] + (x - corner[0]) * part, corner[1] + (y - corner[1]) * part];
+    });
+    for (let k = 0; k <= 24; k++) {
+      const [t, u] = [k / 24, 1 - k / 24];
+      way.push(
+        [0, 1].map(
+          (axis) => u * u * near[0]![axis]! + 2 * u * t * corner[axis]! + t * t * near[1]![axis]!,
+        ) as Point,
+      );
+    }
+  });
+  way.push(points.at(-1)!);
+  const length = way.reduce(
+    (sum, [x, y], i) => sum + (i ? Math.hypot(x - way[i - 1]![0], y - way[i - 1]![1]) : 0),
+    0,
+  );
+  const count = Math.round(length / step);
+  const found: Point[] = [];
+  let walked = 0;
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1]!, way[i]!];
+    const far = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (found.length < count && (found.length / count) * length <= walked + far) {
+      const t = far ? ((found.length / count) * length - walked) / far : 0;
+      found.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    walked += far;
+  }
+  return [...found, points.at(-1)!];
+}
+
+/**
+ * Office: several at work at once (the user, 2026-12-24, out of twenty ideas) – four pointers, each
+ * leaving its way behind it, along the grid with swung corners. By light on paper with black
+ * pointers, in the dark on a deep green with white ones.
  */
 function office(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const ground = patches([
-    [200, 0, 900, 200, dark ? '#1d3fa8' : '#6cc3f5', 0.9],
-    [900, -10, 900, 200, dark ? '#2456c4' : '#5aa5f5', 0.9],
-    [1500, 0, 900, 200, dark ? '#4a37c8' : '#98a4fb', 0.9],
-  ]);
-  // Each sheet its own run of colour from left to right, from the furthest to the nearest.
-  const sheets: [number, number, number, string[]][] = dark
-    ? [
-        [34, 26, 0.4, ['#16409f', '#1f56c8', '#2b49b8', '#4a3fc4']],
-        [82, 30, 1.9, ['#1a55c0', '#173a96', '#3a6fe6', '#3c33a8']],
-        [128, 26, 3.3, ['#122c72', '#2f6be0', '#1d3f9e', '#5a4fd8']],
-        [174, 20, 4.9, ['#1c49ac', '#142c70', '#2857c6', '#231f70']],
-      ]
-    : [
-        [34, 26, 0.4, ['#7fd0f7', '#5aa9f6', '#86b4fb', '#a9a8fc']],
-        [82, 30, 1.9, ['#5fb6f4', '#8cc6fb', '#4f93f3', '#9db0fd']],
-        [128, 26, 3.3, ['#a6dcfb', '#63a6f6', '#94bdfc', '#8494f8']],
-        [174, 20, 4.9, ['#86c8f9', '#b4d9fd', '#7fb1fa', '#b7bffe']],
-      ];
-  const edge = (y: number, swing: number, turn: number) => {
-    let d = '';
-    for (let x = -60; x <= W + 60; x += 12)
-      d += `${d ? 'L' : 'M'}${x} ${(y + Math.sin(x / 310 + turn) * swing + Math.sin(x / 170 + turn * 2.3) * swing * 0.22).toFixed(1)}`;
-    return d;
-  };
-  const waves = sheets
-    .map(([y, swing, turn], i) => {
-      const d = edge(y, swing, turn);
-      const body = `${d}V320H-60Z`;
-      return `<path d="${body}" fill="${dark ? '#000a2c' : '#0d3f9c'}" opacity="${dark ? 0.55 : 0.3}" filter="url(#fall)" transform="translate(0 -5)"/><path d="${body}" fill="url(#run${i})"/><path d="${body}" fill="url(#lit)"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity="${dark ? 0.28 : 0.6}" stroke-width="1"/>`;
-    })
-    .join('');
-
-  const size = 124;
-  const things: [number, string][] = [
-    [-4, 'CheckCircle'],
-    [4, 'Robot'],
-    [-3, 'FolderSimple'],
-    [3, 'UsersThree'],
-    [-2, 'EnvelopeSimple'],
-    [2, 'Notebook'],
-    [-1, 'ChatCircle'],
-    [1, 'CalendarBlank'],
-    [0, 'SquaresFour'],
-  ];
-  const row = things
-    .map(([at, name]) => {
-      const k = Math.abs(at);
-      const big = (size + (k ? 0 : 16)) * (1 - k * 0.09);
-      const x = CX + Math.sign(at) * (k * 212 - k * k * 6) - big / 2;
-      return `<g style="filter:${k > 1 ? `blur(${(k - 1) * 0.8}px) ` : ''}drop-shadow(0 8px 11px rgb(5 20 80/${dark ? 0.45 : 0.26}))"><path transform="translate(${x.toFixed(1)} ${(82 - big / 2).toFixed(1)}) scale(${(big / 256).toFixed(4)})" d="${icon(name)}" fill="url(#${k ? 'glass' : 'solid'})"/></g>`;
-    })
-    .join('');
-  const svg = (inner: string) =>
-    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">${inner}</svg>`;
-  const defs = `<defs>
-<filter id="fall" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
-${sheets.map(([, , , run], i) => `<linearGradient id="run${i}">${run.map((color, at) => `<stop offset="${(at / (run.length - 1)).toFixed(2)}" stop-color="${color}"/>`).join('')}</linearGradient>`).join('')}
-<linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.14 : 0.34}"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.86 : 0.98}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.56 : 0.8}"/></linearGradient>
-<linearGradient id="solid" x1="0" y1="0" x2="0" y2="1">${dark ? '<stop stop-color="#fff"/><stop offset="1" stop-color="#c9ccd3"/>' : '<stop stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0b"/>'}</linearGradient></defs>`;
-  // The hour's light lies on the sheets, under what stands on them.
-  return pageOf(mode, part, dark ? '#070a16' : '#dcebfb', ground + svg(defs + waves), svg(row));
+  const hour = HOURS[part]!;
+  const ground = dark ? '#04231c' : '#f7f2e8';
+  const inks = dark
+    ? {
+        green: ['#0d6b52', '#1fb57d', '#3ddc9f', '#b9f9d8'],
+        blue: ['#0b4fc4', '#1f78ff', '#3a97ff', '#9dd2ff'],
+        gold: ['#b85c00', '#ff9d0a', '#ffb71f', '#ffe08c'],
+        red: ['#a80f45', '#f52f50', '#ff4c5c', '#ffa79f'],
+      }
+    : {
+        green: ['#c8f0da', '#5fd6a0', '#0fa968'],
+        blue: ['#c6dcff', '#6fa6ff', '#1b5cf0'],
+        gold: ['#ffe5a6', '#ffc640', '#ffa800'],
+        red: ['#ffd0c4', '#ff8a70', '#f5402f'],
+      };
+  const size = 0.62;
+  // Its tip at 0,0; the stroke of its own colour rounds it, the wider one under it is its edge.
+  const pointer = ([x, y]: Point, scale: number, fill: string, edge: string, rim: number) =>
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})">${[
+      [edge, 9 + (2 * rim) / scale],
+      [fill, 9],
+    ]
+      .map(
+        ([color, width]) =>
+          `<path d="M5 5L58 25L33 33L25 58Z" fill="${color}" stroke="${color}" stroke-width="${width}"/>`,
+      )
+      .join('')}</g>`;
+  const ways = WAYS.map(({ color, points }) => {
+    const all = places(points, 6);
+    return all
+      .map((at, i) => {
+        if (i === all.length - 1)
+          return pointer(at, size * 1.14, dark ? '#ffffff' : '#111113', ground, 3.6);
+        const ink = along([ground, ...inks[color]], i / (all.length - 1));
+        return pointer(at, size, ink, mix(ink, '#ffffff', dark ? 0.36 : 0.5), 0.8);
+      })
+      .join('');
+  });
+  return `<!doctype html><meta charset="utf-8"><style>
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${ground}}
+i,svg{position:absolute;inset:0}i{background:radial-gradient(1000px 300px at ${hour.at * 100}% 0,${hour.tint},transparent 78%);opacity:${hour.amount * (dark ? 0.5 : 0.65)}}</style><i></i>
+<svg width="${W}" height="${H}" stroke-linejoin="round">${ways.join('')}</svg>`;
 }
 
 /** The states' colours through the day, from the oldest to the newest. */
@@ -263,16 +308,6 @@ const HEATS: Record<string, string[]> = {
   abend: ['#6a0d4a', '#c91f52', '#fb4a3f', '#ff8038', '#ffc982'],
   nacht: ['#33124f', '#7c1f78', '#c92e6c', '#f2605a', '#ffb184'],
 };
-
-const mix = (a: string, b: string, t: number) =>
-  `#${[1, 3, 5]
-    .map((at) => {
-      const [x, y] = [a, b].map((c) => parseInt(c.slice(at, at + 2), 16)) as [number, number];
-      return Math.round(x + (y - x) * t)
-        .toString(16)
-        .padStart(2, '0');
-    })
-    .join('')}`;
 
 /**
  * Platform: every state is kept (the user, 2026-12-24, out of thirty ideas). The mark's bar moves
@@ -286,10 +321,6 @@ function platform(mode: Mode, part: string): string {
   const run = dark
     ? [mix(heat[0]!, ground, 0.7), ...heat]
     : [mix(heat[3]!, ground, 0.5), mix(heat[2]!, ground, 0.25), ...heat.slice(1)];
-  const colorAt = (t: number) => {
-    const at = Math.min(t, 0.9999) * (run.length - 1);
-    return mix(run[Math.floor(at)]!, run[Math.floor(at) + 1]!, at % 1);
-  };
   // The mark's bar: 18 by 8, its radius 1. It climbs to today, clear of a phone's buttons.
   const unit = 6.6;
   const states = 104;
@@ -300,7 +331,7 @@ function platform(mode: Mode, part: string): string {
     const x = middle - 9 * unit;
     const y = 63 - 31 * Math.cos(((end - middle) / 620) * 2 * Math.PI) - 4 * unit;
     const today = i === states - 1;
-    const color = colorAt(t);
+    const color = along(run, t);
     return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${18 * unit}" height="${8 * unit}" rx="${unit}" fill="${today ? '#fffaf3' : color}" stroke="${today ? '#fff' : mix(color, '#fff0dc', dark ? 0.45 : 0.6)}" stroke-width=".9"${today && !dark ? ' filter="url(#fall)"' : ''}/>`;
   });
   return `<!doctype html><meta charset="utf-8"><style>
