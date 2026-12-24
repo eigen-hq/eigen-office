@@ -42,7 +42,7 @@ import {
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
-import { openToWorkspace } from '../lib/areas';
+import { intoArea, openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
@@ -113,6 +113,8 @@ interface BrowserProps {
   aside?: ((node: CloudNode) => ReactNode) | undefined;
   /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
   areas?: readonly CloudArea[] | undefined;
+  /** Where such an area opens: in „Dateien“ as a folder of it, else on its own page. */
+  areaHref?: ((area: CloudArea) => string) | undefined;
   /** As rows, a header over the columns (`FilesHeader`): its buttons sort, its names search. */
   heads?: ListHeads | undefined;
   /** Where files dropped on the list between its items go (the open folder); unset, nowhere. */
@@ -148,7 +150,7 @@ interface ListHeads {
 // ── A list of files, however it is drawn ────────────────────────────────────
 
 /** Keys of what is no file among the files (`AreaFolder`): never picked, opened at a click. */
-const AREA_KEY = 'area:';
+export const AREA_KEY = 'area:';
 
 /** What a drag of files carries: their ids for the other pages of the app, their names as text. */
 function dragItemOf(workspaceId: string, nodes: readonly CloudNode[]) {
@@ -181,10 +183,13 @@ export function useFileList(
   selection: CloudItems,
   {
     into = null,
+    areas = [],
     draggable = true,
     onPicked,
   }: {
     into?: CloudTarget | null | undefined;
+    /** The areas among them as folders: what is dropped onto one goes there. */
+    areas?: readonly CloudArea[] | undefined;
     draggable?: boolean;
     /** Picked alone, after the details followed (the columns open a folder beside). */
     onPicked?: ((node: CloudNode) => void) | undefined;
@@ -212,9 +217,13 @@ export function useFileList(
       () => ui.notify(DROP_FAILED, 'danger'),
     );
   };
-  const folderOf = (key: unknown) => {
+  const targetOf = (key: unknown): CloudTarget | null => {
+    const area = areas.find((each) => `${AREA_KEY}${each.id}` === key);
+    if (area) return intoArea(area);
     const node = byId(key);
-    return node?.kind === 'folder' && editable(node) ? node : null;
+    return node?.kind === 'folder' && editable(node)
+      ? { parentId: node.id, name: node.name }
+      : null;
   };
 
   const { dragAndDropHooks } = useDragAndDrop({
@@ -234,14 +243,20 @@ export function useFileList(
     },
     acceptedDragTypes: 'all',
     shouldAcceptItemDrop: (target) =>
-      !!folderOf(target.key) && !ui.dragged().some((each) => each.id === target.key),
+      !!targetOf(target.key) && !ui.dragged().some((each) => each.id === target.key),
     getDropOperation: (target, types, allowed) => {
       const moving = ui.dragged();
       if (target.type === 'root') {
         // Between the items: into the open folder – not what lies there already.
         if (
           !into ||
-          (moving.length > 0 && moving.every((node) => node.parentId === (into.parentId ?? null)))
+          (moving.length > 0 &&
+            moving.every(
+              (node) =>
+                node.parentId === (into.parentId ?? null) &&
+                // At a place's top: of this place, not of another one's.
+                (!!into.parentId || node.areaId === (into.areaId ?? null)),
+            ))
         )
           return 'cancel';
       }
@@ -249,8 +264,8 @@ export function useFileList(
       return allowed.includes(wanted) ? wanted : (allowed[0] ?? 'cancel');
     },
     onItemDrop: (event) => {
-      const folder = folderOf(event.target.key);
-      if (folder) void drop(event.items, { parentId: folder.id, name: folder.name });
+      const target = targetOf(event.target.key);
+      if (target) void drop(event.items, target);
     },
     onRootDrop: (event) => {
       if (into) void drop(event.items, into);
@@ -1297,25 +1312,27 @@ function FileTile({
 // ── Areas among the files ───────────────────────────────────────────────────
 
 /**
- * An area under the open one, among its files as a folder – the area's colour, its files
- * counted, a click opens its files, not its Startseite (`areas`, the user, 2026-12-23). Not picked, dragged or with a menu: it is no folder of
- * Cloud, its own menu stands on its page.
+ * An area under the open one, among its files as a folder – with its avatar, not the folder icon
+ * (the user, 2026-12-24), its files
+ * counted, a click opens its files, not its Startseite (`areas`, the user, 2026-12-23), files
+ * dropped onto it go there. Not picked, dragged or with a menu: it is no folder of Cloud, its own
+ * menu stands on its page.
  */
 function AreaFolder({
   area,
+  href,
   index,
   view,
   mode,
 }: {
   area: CloudArea;
+  href: string;
   index: number;
   view: 'list' | 'tiles';
   mode: BrowserMode;
 }) {
   const navigate = useNavigate();
   const ui = useCloud();
-  // Areas have no colour (the user, 2026-12-21): a plain folder.
-  const tint = null;
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = !openToWorkspace(ui.home?.areas ?? [], area) && (
     <LockSimpleIcon
@@ -1332,15 +1349,21 @@ function AreaFolder({
   const props = {
     id: `${AREA_KEY}${area.id}`,
     textValue: area.name,
-    onAction: () => void navigate(routes.cloudArea(area.workspaceId, area.id)),
+    onAction: () => void navigate(href),
   };
   if (view === 'list') {
     return (
-      <GridListItem {...props} className={cn(pageRowClass, 'grid gap-x-3', ROW_GRID[mode])}>
+      <GridListItem
+        {...props}
+        className={cn(
+          pageRowClass,
+          'grid gap-x-3',
+          ROW_GRID[mode],
+          'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
+        )}
+      >
         <WipeRow index={index}>
-          <NameCell mark={<TintedFolderGlyph tint={tint} />}>
-            {name('text-sm text-foreground')}
-          </NameCell>
+          <NameCell mark={<AreaMark area={area} />}>{name('text-sm text-foreground')}</NameCell>
           <Cell className="shrink-0" inner="flex items-center gap-1.5">
             {lock}
           </Cell>
@@ -1363,22 +1386,26 @@ function AreaFolder({
   // As a folder's tile (`FileTile`): as tall as a file's with its name, the name in the folder.
   return (
     <GridListItem {...props} className={TILE_ITEM}>
-      <TileFrame index={index}>
-        <span aria-hidden className={TILE_PICTURE} />
-        <span aria-hidden className="h-10" />
-        <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
-          <FolderBack peek={[]} tint={tint} over={false} />
-          <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
-            <span className="flex min-w-0 items-center gap-1.5">
-              {name('text-sm font-medium text-foreground')}
-              {lock}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
-            </span>
+      {({ isDropTarget }) => (
+        <TileFrame index={index}>
+          <span aria-hidden className={TILE_PICTURE} />
+          <span aria-hidden className="h-10" />
+          <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50 group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
+            {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
+            <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
+            <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <AreaMark area={area} />
+                {name('text-sm font-medium text-foreground')}
+                {lock}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
+              </span>
+            </div>
           </div>
-        </div>
-      </TileFrame>
+        </TileFrame>
+      )}
     </GridListItem>
   );
 }
@@ -1403,11 +1430,12 @@ export function FileBrowser({
   selection,
   aside,
   areas = [],
+  areaHref = (area) => routes.cloudArea(area.workspaceId, area.id),
   heads,
   into,
   turn,
 }: BrowserProps) {
-  const list = useFileList(nodes, selection, { into, draggable: mode !== 'trash' });
+  const list = useFileList(nodes, selection, { into, areas, draggable: mode !== 'trash' });
   const tiles = view === 'tiles';
   const shownAs = tiles ? 'tiles' : 'list';
   const grid = (className: string) => (
@@ -1421,7 +1449,14 @@ export function FileBrowser({
       className={className}
     >
       {areas.map((area, index) => (
-        <AreaFolder key={area.id} area={area} index={index} view={shownAs} mode={mode} />
+        <AreaFolder
+          key={area.id}
+          area={area}
+          href={areaHref(area)}
+          index={index}
+          view={shownAs}
+          mode={mode}
+        />
       ))}
       {nodes.map((node, index) =>
         tiles ? (

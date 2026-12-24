@@ -4,7 +4,7 @@ import { routes } from '@/lib/routes';
 import type { Crumb } from './components/CloudPage';
 import { PageScreen } from './components/PageScreen';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail } from './lib/areas';
+import { areaTrail, filesTrail, withOwnArea } from './lib/areas';
 import { NEW_PAGE_PARAM, NOTES_FOLDER } from './lib/pages';
 
 /**
@@ -36,7 +36,8 @@ export function Component() {
     const out: Crumb[] = [];
     if (area) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
     else if (node) {
-      out.push({ label: ui.ownFiles.name, to: routes.cloudOwn(workspace.id), into: ui.ownFiles });
+      // One's own files lie in „Dateien“, the row lit.
+      out.push(...filesTrail(workspace, withOwnArea(ui.home) ?? [], ui.home?.ownArea ?? null));
     }
     for (const each of folders) {
       out.push({ label: each.name, to: routes.cloudFolder(workspace.id, each.id) });

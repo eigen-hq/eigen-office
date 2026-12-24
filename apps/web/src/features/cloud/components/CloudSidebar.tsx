@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { currentOf, usePlaces } from '../hooks/usePlaces';
 import { useKeepLastPage } from '../hooks/useLastPages';
+import { intoArea, isWorkspaceOwn } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
@@ -395,6 +396,8 @@ export function CloudSidebar({
   useKeepLastPage(head ? placeKept : null);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
+  const rootArea = home?.areas.find(isWorkspaceOwn);
+  const filesTop = rootArea && intoArea(rootArea);
   useSideBarMoves(folded);
   // Folding: open till the width has arrived (`useFoldLook`) – the bar glides one choice faster
   // than the movements set (`useGlide`).
@@ -510,7 +513,7 @@ export function CloudSidebar({
                   ),
                 },
                 {
-                  // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
+                  // Dropped on, it goes to its top, the workspace's own – as what comes in there.
                   id: 'files',
                   route: routes.cloudFiles(workspace.id),
                   label: 'Dateien',
@@ -520,8 +523,10 @@ export function CloudSidebar({
                     <NavRow
                       {...way(routes.cloudFiles(workspace.id))}
                       icon={FoldersIcon}
-                      onNodes={(nodes) => ui.moveInto(nodes, ui.ownFiles)}
-                      onFiles={(data) => filesInto(data, ui.ownFiles)}
+                      {...(filesTop && {
+                        onNodes: (nodes) => ui.moveInto(nodes, filesTop),
+                        onFiles: (data) => filesInto(data, filesTop),
+                      })}
                     >
                       Dateien
                     </NavRow>

@@ -7,6 +7,7 @@ import { pressedBack } from '@/lib/next-move';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { usePlaces } from '../hooks/usePlaces';
+import { SCOPE_PARAM } from '../lib/scopes';
 import type { Crumb } from './CloudPage';
 
 function BackButton({ to }: { to: string }) {
@@ -33,15 +34,18 @@ function BackButton({ to }: { to: string }) {
  */
 export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) {
   const { placeShown } = usePlaces();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const account = useSettingsPanel('account');
-  const to = crumbs?.slice(0, -1).findLast((crumb) => crumb.to)?.to ?? placeShown;
-  // A note not written yet stands on „Notizen“ itself: its path leads where one is.
-  return to && parsePath(to).pathname !== pathname ? (
-    <BackButton to={to} />
-  ) : (
-    <AccountButton row="folded" {...account.button} />
-  );
+  const above = crumbs?.slice(0, -1).findLast((crumb) => crumb.to)?.to;
+  const to = above ?? placeShown;
+  // A note not written yet stands on „Notizen“ itself: its path leads where one is. An area in
+  // „Dateien“ has the address of „Dateien“ too, at another place (`?von=`).
+  const place = (query: string | undefined) => new URLSearchParams(query).get(SCOPE_PARAM);
+  const elsewhere =
+    !!to &&
+    (parsePath(to).pathname !== pathname ||
+      (!!above && place(parsePath(above).search) !== place(search)));
+  return elsewhere ? <BackButton to={to} /> : <AccountButton row="folded" {...account.button} />;
 }
 
 /** The same over a page without a path row of its own (a mail, „Neu“): a row of it, on a phone. */

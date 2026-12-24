@@ -981,7 +981,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   workspace's). One list from the server (`CloudAgentSummary.areaId`), split in the pages.
   „Agenten“ and „Aufgaben“ (their own section atop the side bar) are overviews whose title is
   the place open, a click lists the others (`PlaceTitle`, `lib/scopes.ts`, `?von=`; none given „Alle“ – Dateien
-  too, the user's call 2026-12-15; „Mein Bereich“ links say `?von=meine`): „Alle“, „Meine“ (agents:
+  too until 2026-12-24: see „Dateien is one file system“ below; „Mein Bereich“ links say `?von=meine`): „Alle“, „Meine“ (agents:
   all one's own, in an area named by its dot – `showArea`; to-dos: those in no area),
   „Workspace“ (agents shared in no area; to-dos of the workspace's own area) and every other
   area; the root area's „Agenten“ tab opens „Workspace“. Under the title „Liste“ / „Kacheln“,
@@ -1335,12 +1335,19 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Agenten“, which read as the workspace area's agents (the user, 2026-11-23). An agent or folder
   follows the way one came (the user, 2026-11-24, after trying home-only paths – „springt hin und
   her“): opened from „Agenten“ „Agenten › <Agent>“ with „Agenten“ lit; from „Dateien“ (any tab)
-  „Dateien › … › <Ordner>“ with „Dateien“ lit; from anywhere else (its area, a link, the search)
+  „<Workspace> › <Bereich> › … › <Ordner>“ with „Dateien“ lit; from anywhere else (its area, a link, the search)
   through its home – (agents, since 2026-12-22, always „Agenten › <Agent>“) – an area's folder its area, one's own „Dateien“, a shared one
   „Geteilt“. How: `useOpenedFrom` (the page before, from `CloudLayout`'s `PageBefore`; kept in the
   history entry's state, so reload and „Zurück“ keep it; passed on to an agent's call and a
   folder's folder) and `CloudPage`'s `barRow` → `useCloud().barRow` → `NavRow`/`AreaRow` light
   that row alone (rows of the thing itself – its chat, a pin – by address).
+- „Dateien“ is one file system (the user, 2026-12-24): called as the workspace, no choice of areas
+  over it. At its top (`/dateien/meine`) lie the root area's own files and every top area as a
+  folder, one's own too (`areasUnder`); `?von=<id>` / `?von=meine` opens an area as such a folder,
+  the path (`filesTrail`) leads back up. What is added or dropped there – on the side bar's „Dateien“
+  too – goes to the root area, seen by the whole workspace. Files are dropped onto an area's folder
+  as onto any (`useFileList`'s `areas`). The query waits for the root area's id: asked without an
+  area the server lists one's own files. „Notizen“ and „Aufgaben“ keep „Alle“ and their choice.
 - Cloud's pages do not scroll the window: `CloudPage` is as high as the window leaves, header
   and tabs stay, the content scrolls in its own box (the selection box's `scroller`). `fill`
   (the start page) gives the content that height, so its list and „Aktivität“ scroll each in

@@ -3397,6 +3397,8 @@ describe('Cloud – the workspace’s files', () => {
     const annaOwn = (await homeOf(anna.cookie)).ownArea;
     const plans = await area('Pläne', { parentId: annaOwn?.id }, anna.cookie);
     const inOwnArea = await uploaded('Liste.txt', 'x', { areaId: annaOwn?.id ?? '' }, anna.cookie);
+    // Counted as its folder in „Dateien“ says it.
+    expect((await homeOf(anna.cookie)).ownArea?.fileCount).toBe((annaOwn?.fileCount ?? 0) + 1);
     const ids = async (cookie?: string) => {
       const home = await homeOf(cookie);
       return [home.ownArea?.id, ...home.areas.map((each) => each.id)].filter(

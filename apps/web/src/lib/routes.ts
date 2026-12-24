@@ -14,8 +14,11 @@ export const routes = {
    * workspace's, each area's (`?von=`).
    */
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
-  /** One's own files („Mein Bereich“): „Dateien“'s tab „Meine“. */
+  /** One's own files („Mein Bereich“): their folder in „Dateien“. */
   cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
+  /** An area opened as a folder in „Dateien“ – its own page is `cloudArea`. */
+  cloudFilesArea: (workspaceId: string, areaId: string) =>
+    `${place(workspaceId)}/meine?von=${encodeURIComponent(areaId)}`,
   /** Where an area opens: on its chat, „Team“ (the user, 2026-12-24). */
   cloudAreaStart: (workspaceId: string, areaId: string) =>
     routes.cloudAreaChat(workspaceId, areaId),

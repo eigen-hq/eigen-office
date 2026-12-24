@@ -1,9 +1,8 @@
 import { useQueries } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { cloudAccessAtLeast, searchFold, type CloudArea, type CloudNode } from '@slider/shared';
 import { cloudListQuery, useCloudList, type CloudPlace } from '@/lib/api';
-import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useViewChoice } from '@/lib/view-choice';
@@ -16,6 +15,7 @@ import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
 import {
+  AREA_KEY,
   FileBrowser,
   FileBrowserSkeleton,
   fileColumnText,
@@ -23,9 +23,16 @@ import {
 } from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
-import { PlaceTitle } from './components/PlaceTitle';
 import { useCloud, type CloudTarget } from './hooks/useCloud';
-import { areaTrail, areasUnder, isWorkspaceOwn, openToWorkspace, withOwnArea } from './lib/areas';
+import {
+  areaInFiles,
+  areaTrail,
+  areasUnder,
+  filesTrail,
+  intoArea,
+  isWorkspaceOwn,
+  withOwnArea,
+} from './lib/areas';
 import { filesInto } from './hooks/useNewActions';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
@@ -38,21 +45,20 @@ import {
   CLOUD_VIEW_KEY,
   CLOUD_VIEWS,
   filterNodes,
+  sortAreas,
   sortNodes,
   type TypeFilter,
 } from './lib/kinds';
-import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
+import { ALL_SCOPE, OWN_SCOPE, SCOPE_PARAM, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { ActionMenu } from '@/components/action-menu';
 import { SegmentedControl } from '@/components/segmented-control';
 import { HeadButton } from '@/components/head-button';
 import { Button } from '@/components/ui/button';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
   CloudIcon,
   FolderIcon,
   FolderOpenIcon,
   FunnelIcon,
-  LockSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
@@ -78,41 +84,41 @@ export function Component() {
   );
 }
 
+/** The place an address of „Dateien“ opens (`?von=`). */
+const placeIn = (address: string) => new URLSearchParams(address.split('?')[1]).get(SCOPE_PARAM);
+
 /**
- * „Dateien“, laid out as „Aufgaben“, „Notizen“ and Post (the user, 2026-12-22): the place's picture
- * over the head, the place open as the title (a click lists the others), under it the lists as
- * tabs – its folders, what was last at hand, the favourites, what is shared, the „Papierkorb“ –,
- * each of that place alone.
+ * „Dateien“: the workspace's one file system, called as the workspace is (the user, 2026-12-24) –
+ * no choice of areas over it, one clicks through the folders. At its top every area as a folder,
+ * one's own too, beside what lies on the workspace itself; `?von=` opens an area as such a folder.
+ * Under the title the lists as tabs – its folders, what was last at hand, the favourites, what is
+ * shared, the „Papierkorb“ –, at the top of all one reaches, in an area of it alone.
  */
 function Overview() {
   const ui = useCloud();
-  const areas = ui.home?.areas ?? [];
-  const { tabs, current } = scopeTabs(
-    areas,
-    useScope(),
-    {
-      own: 'Nur du siehst sie',
-      workspace: 'Alle im Workspace sehen sie',
-    },
-    ui.workspace.name,
-    ui.ownFiles.name,
-  );
-  const root = areas.find((area) => isWorkspaceOwn(area));
-  // The workspace's own not known (yet): all of it, never one's own under its name.
-  const scope = current === WORKSPACE_SCOPE && !root ? ALL_SCOPE : current;
-  const areaId =
-    scope === WORKSPACE_SCOPE
-      ? root?.id
-      : scope === ALL_SCOPE || scope === OWN_SCOPE
-        ? undefined
-        : scope;
-  const cover = useScopeCover(current);
+  const asked = useScope();
+  const areas = withOwnArea(ui.home) ?? [];
+  const area = areas.find((each) => (each.personal ? asked === OWN_SCOPE : each.id === asked));
+  // An area gone, and the workspace's own: the top. Not known yet, the address says it.
+  const top = ui.home ? !area || area.root : asked === ALL_SCOPE || asked === WORKSPACE_SCOPE;
+  const scope = top ? ALL_SCOPE : asked;
+  const cover = useScopeCover(scope);
   return (
-    // One page through every place and tab: the focus stays on what was picked.
     <Place
-      areaId={areaId}
-      all={scope === ALL_SCOPE}
-      overview={{ title: <PlaceTitle tabs={tabs} current={current} />, cover }}
+      key={scope}
+      areaId={
+        top
+          ? areas.find(isWorkspaceOwn)?.id
+          : (area?.id ?? (asked === OWN_SCOPE ? undefined : asked))
+      }
+      all={top}
+      overview={{
+        place: scope,
+        title: top
+          ? ui.workspace.name
+          : (area?.name ?? (asked === OWN_SCOPE ? ui.ownFiles.name : ' ')),
+        cover,
+      }}
     />
   );
 }
@@ -125,19 +131,21 @@ function Place({
 }: {
   areaId?: string;
   folderId?: string;
-  /** Everything one reaches, each with where it lies („Alle“ of „Dateien“). */
+  /** The top of „Dateien“: its lists across folders are of everything one reaches. */
   all?: boolean;
   /**
-   * On „Dateien“: the place as the title and its picture – an area's own things (people, menu)
-   * stay on its page.
+   * On „Dateien“: the place open there (`?von=`), its name and picture – an area's own things
+   * (people, menu) stay on its page.
    */
   overview?: {
-    title: ReactNode;
+    place: string;
+    title: string;
     cover: ReturnType<typeof useScopeCover>;
   };
 }) {
   const ui = useCloud();
   const { workspace } = ui;
+  const navigate = useNavigate();
   // The lists as tabs, each of the place open: on „Dateien“ and, the same, on an area's own page
   // (the user, 2026-12-22) – a folder is only what lies in it.
   const lists = useFileList(!!ui.home?.sharing || !!ui.home?.shared);
@@ -155,11 +163,14 @@ function Place({
       listed === 'recent' && !across
       ? { scope: listed, area: listArea ?? 'own' }
       : { scope: listed }
-    : across
-      ? { scope: 'all' }
-      : { scope: 'folder', folder: folderId, area: areaId };
-  // Whether the area is one's own is known with the areas: a list across folders waits for them.
-  const listing = useCloudList(workspace.id, place, !(listed && areaId && !ui.home));
+    : { scope: 'folder', folder: folderId, area: areaId };
+  // Whether the area is one's own is known with the areas: a list across folders waits for them –
+  // as the files of a place whose id they say (asked for by none, the server gives one's own).
+  const listing = useCloudList(
+    workspace.id,
+    place,
+    listed ? !(areaId && !ui.home) : !(overview && !areaId),
+  );
   // „Geteilt“: with one and by one, in one list.
   const byMe = useCloudList(workspace.id, { scope: 'sharedByMe' }, listed === 'shared');
   const pending = listing.isPending || (listed === 'shared' && byMe.isPending);
@@ -227,34 +238,38 @@ function Place({
   const target: CloudTarget | null = listed
     ? // What comes in lies in a folder, not in a list of what is there already.
       null
-    : across
-      ? // All of it: what comes in goes to one's own, as „Neu“ from here.
-        ui.home?.ownFiles !== false
-        ? ui.ownFiles
-        : null
-      : (data || area) && editable
-        ? folder
-          ? { parentId: folder.id, name: folder.name }
-          : area
-            ? { areaId: area.id, name: area.name }
-            : ui.ownFiles
-        : null;
+    : (data || area) && editable
+      ? folder
+        ? { parentId: folder.id, name: folder.name }
+        : area
+          ? intoArea(area)
+          : ui.ownFiles
+      : null;
 
-  const under = atAreaTop && area && !listed ? areasUnder(areas, area) : [];
-  // A folder opened from „Dateien“ (any of its tabs) stays there: „Dateien › … › <Ordner>“, that
-  // row lit – from its area it goes through the area.
+  const under = area && !folder && !listed ? areasUnder(areas, area) : [];
+  // An area among the files opens where one is: in „Dateien“ as its folder, else on its own page.
+  const areaHref = (each: CloudArea) =>
+    overview ? areaInFiles(each) : routes.cloudArea(workspace.id, each.id);
+  // A folder opened from „Dateien“ (any of its tabs) stays there: „<Workspace> › … › <Ordner>“,
+  // that row lit – from its area it goes through the area.
   const folders = routes.cloudFolder(workspace.id, '');
   const from = useOpenedFrom(folderId ? [routes.cloudFiles(workspace.id)] : [], (path) =>
     path.startsWith(folders),
   );
   const crumbs: Crumb[] = [];
   if (overview) {
-    // „Dateien“ itself, as „Agenten“: its row's name alone – not under the workspace, whose
-    // name stands for its own area.
-    crumbs.push({ label: 'Dateien' });
+    // The workspace, then the areas down to the one open.
+    crumbs.push(...filesTrail(workspace, areas, area).slice(0, -1), { label: overview.title });
   } else if (data) {
     if (from) {
-      crumbs.push({ label: 'Dateien', to: from });
+      // Back to the place it was opened from, on the tab open there.
+      crumbs.push(
+        ...filesTrail(
+          workspace,
+          areas,
+          data.sharedBy ? null : (area ?? ui.home?.ownArea ?? null),
+        ).map((each) => (placeIn(each.to) === placeIn(from) ? { ...each, to: from } : each)),
+      );
     } else if (data.sharedBy) {
       // Shared by someone: nothing above it is one's own to see – the path starts at it.
     } else if (area) {
@@ -263,11 +278,8 @@ function Place({
       const trail = areaTrail(workspace.id, areas, area, routes.cloudArea);
       crumbs.push(...(folder ? trail : trail.slice(0, -1)));
     } else if (folder) {
-      crumbs.push({
-        label: ui.ownFiles.name,
-        to: routes.cloudOwn(workspace.id),
-        into: ui.ownFiles,
-      });
+      // One's own files lie in „Dateien“.
+      crumbs.push(...filesTrail(workspace, areas, ui.home?.ownArea ?? null));
     }
     for (const each of data.path.slice(0, -1)) {
       crumbs.push({
@@ -317,7 +329,7 @@ function Place({
 
   // As columns: the folders opened one after the other, each one's content beside it. Folders
   // stay whatever the filter – they are the way on.
-  const trailKey = `${workspace.id}:${overview ? 'dateien' : (folderId ?? areaId)}`;
+  const trailKey = `${workspace.id}:${overview ? `dateien:${overview.place}` : (folderId ?? areaId)}`;
   const [trail, setTrail] = useState<readonly string[]>(() => lastTrails.get(trailKey) ?? []);
   // Back here they stand open as they were (the user, 2026-12-22) – until the app is loaded anew.
   useEffect(() => void lastTrails.set(trailKey, trail), [trailKey, trail]);
@@ -331,26 +343,43 @@ function Place({
     );
   // The areas under it stand first among its files as folders – the way on, as in the side bar;
   // filtered by kind they step aside as folders do, a search finds them by name.
+  // As columns they stay, as folders there.
   const areasFound =
-    filter === 'all'
-      ? under.filter((each) => !needle || searchFold(each.name).includes(needle))
+    filter === 'all' || asColumns
+      ? sortAreas(
+          under.filter((each) => !needle || searchFold(each.name).includes(needle)),
+          sort,
+          turn,
+        )
       : [];
   const areasShown = asRows
     ? columnSearch.within(areasFound, (each, name) => (name === 'name' ? each.name : ''))
     : areasFound;
   const opened = useQueries({
     queries: (asColumns ? trail : []).map((id) =>
-      cloudListQuery(workspace.id, { scope: 'folder', folder: id, area: areaId }),
+      cloudListQuery(
+        workspace.id,
+        id.startsWith(AREA_KEY)
+          ? { scope: 'folder', area: id.slice(AREA_KEY.length) }
+          : { scope: 'folder', folder: id, area: areaId },
+      ),
     ),
   });
-  const columns: BrowserColumn[] = [{ id: 'top', nodes: inColumns(named) }];
+  const columns: BrowserColumn[] = [
+    { id: 'top', nodes: inColumns(named), areas: areasFound, into: target },
+  ];
   for (const [depth, id] of (asColumns ? trail : []).entries()) {
     // Gone from the column before (moved, deleted, filtered away): the columns end there.
-    if (!columns[depth]?.nodes?.some((node) => node.id === id)) break;
+    const before = columns[depth];
+    const inArea = before?.areas.find((each) => `${AREA_KEY}${each.id}` === id);
+    const inFolder = before?.nodes?.find((node) => node.id === id);
+    if (!inArea && !inFolder) break;
     const list = opened[depth];
     columns.push({
       id,
       nodes: list?.data ? inColumns(list.data.nodes) : null,
+      areas: inArea ? sortAreas(areasUnder(areas, inArea), sort, turn) : [],
+      into: inArea ? intoArea(inArea) : inFolder ? { parentId: id, name: inFolder.name } : null,
       error: list?.isLoadingError ? list.error.message : undefined,
     });
   }
@@ -375,7 +404,7 @@ function Place({
       icon={FILE_LISTS.find((each) => each.value === list)?.icon ?? FolderIcon}
       {...EMPTY_LIST[list]}
     />
-  ) : all.length === 0 && (asColumns || under.length === 0) ? (
+  ) : all.length === 0 && under.length === 0 ? (
     <Empty
       icon={folder ? FolderOpenIcon : CloudIcon}
       title="Noch nichts hier"
@@ -425,7 +454,13 @@ function Place({
     <CloudPage
       // Columns take the room the window leaves and scroll in themselves, as Finder's.
       fill={asColumns}
-      docTitle={overview ? 'Dateien' : atAreaTop && area ? `${area.name} | Dateien` : name}
+      docTitle={
+        overview && across
+          ? 'Dateien'
+          : overview || (atAreaTop && area)
+            ? `${overview?.title ?? area?.name} | Dateien`
+            : name
+      }
       title={
         overview
           ? overview.title
@@ -512,7 +547,6 @@ function Place({
     >
       {(selection) => (
         <>
-          {asColumns && under.length > 0 && <AreasUnder areas={under} />}
           {asColumns ? (
             (instead ??
             noHits ?? (
@@ -520,31 +554,25 @@ function Place({
                 columns={columns}
                 trail={trail}
                 selection={selection}
-                into={target}
-                onPick={(depth, node) =>
-                  setTrail((now) => [
-                    ...now.slice(0, depth),
-                    ...(node.kind === 'folder' ? [node.id] : []),
-                  ])
+                onPick={(depth, next) =>
+                  setTrail((now) => [...now.slice(0, depth), ...(next ? [next] : [])])
                 }
+                onOpenArea={(each) => void navigate(areaHref(each))}
               />
             ))
           ) : (
             <FileBrowser
               nodes={visible}
-              // All of it: where each lies beside it, as „Geteilt“.
+              // A list across folders: where each lies beside it.
               mode={
-                listed === 'trash' || listed === 'recent'
-                  ? listed
-                  : across || listed
-                    ? 'across'
-                    : 'folder'
+                listed === 'trash' || listed === 'recent' ? listed : listed ? 'across' : 'folder'
               }
               view={view}
               selection={selection}
               aside={filing}
               heads={{ sort, turn, onSort: sortBy, search: columnSearch }}
               areas={areasShown}
+              areaHref={areaHref}
               into={target}
               turn={{
                 at: instead ? null : `${list}:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
@@ -580,43 +608,5 @@ function FileListTabs({
       // „Papierkorb“ with its name too, as in Post (the user, 2026-12-24).
       segments={lists.map(({ value, label, icon }) => ({ value, label, icon }))}
     />
-  );
-}
-
-/** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`FileBrowser`'s `areas`). */
-function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
-  const all = useCloud().home?.areas ?? areas;
-  return (
-    <nav aria-label="Unterbereiche">
-      <ul className="flex flex-wrap gap-2">
-        {areas.map((area) => (
-          <li key={area.id}>
-            <Item
-              variant="outline"
-              size="sm"
-              href={routes.cloudArea(area.workspaceId, area.id)}
-              className="max-w-72 flex-nowrap"
-            >
-              <ItemMedia>
-                <AreaMark area={area} />
-              </ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemTitle className="max-w-full">
-                  <span className="truncate">{area.name}</span>
-                  {!openToWorkspace(all, area) && (
-                    <LockSimpleIcon
-                      className="size-4 shrink-0"
-                      aria-label="Nur für seine Personen"
-                      role="img"
-                    />
-                  )}
-                </ItemTitle>
-                <ItemDescription>{pluralize(area.fileCount, 'Datei', 'Dateien')}</ItemDescription>
-              </ItemContent>
-            </Item>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }

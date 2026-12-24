@@ -1,6 +1,7 @@
 import {
   cloudExtension,
   type CloudAgentWatch,
+  type CloudArea,
   type CloudFileType,
   type CloudNode,
 } from '@slider/shared';
@@ -180,6 +181,22 @@ export function sortNodes(
   return [...nodes].sort((a, b) =>
     a.kind === b.kind ? order(a, b) : a.kind === 'folder' ? -1 : 1,
   );
+}
+
+/** Areas among the files as folders, ordered as those are (`sortNodes`) by what one knows of them. */
+export function sortAreas(
+  areas: readonly CloudArea[],
+  sort: CloudSort,
+  turn: SortTurn = 'as-is',
+): CloudArea[] {
+  const byName = (a: CloudArea, b: CloudArea) => collator.compare(a.name, b.name);
+  const ordered = (a: CloudArea, b: CloudArea) => {
+    if (sort === 'size') return b.sizeBytes - a.sizeBytes || byName(a, b);
+    if (sort === 'changed')
+      return (b.activeAt ?? '').localeCompare(a.activeAt ?? '') || byName(a, b);
+    return byName(a, b);
+  };
+  return [...areas].sort((a, b) => (turn === 'reversed' ? ordered(b, a) : ordered(a, b)));
 }
 
 export function filterNodes(nodes: readonly CloudNode[], filter: TypeFilter): CloudNode[] {

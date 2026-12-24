@@ -75,6 +75,37 @@ export function areaTrail(
   }));
 }
 
+/** Where an area opens as a folder in „Dateien“ – the workspace's own is its top. */
+export const areaInFiles = (area: CloudArea) =>
+  area.root
+    ? routes.cloudFiles(area.workspaceId)
+    : area.personal
+      ? routes.cloudOwn(area.workspaceId)
+      : routes.cloudFilesArea(area.workspaceId, area.id);
+
+/**
+ * The way to a place in „Dateien“, as crumbs: the workspace, called so (the user, 2026-12-24), then
+ * the areas as its folders down to `area` – `null` or the workspace's own: its top alone.
+ */
+export function filesTrail(
+  workspace: { id: string; name: string },
+  areas: readonly CloudArea[],
+  area: CloudArea | null,
+): { label: string; to: string; into?: { areaId?: string; name: string } }[] {
+  const root = areas.find(isWorkspaceOwn);
+  const below = area && !area.root ? [...areasAbove(areas, area), area] : [];
+  const into = (each: CloudArea | undefined) => {
+    const target = each && intoArea(each);
+    return target ? { into: target } : {};
+  };
+  return [
+    { label: workspace.name, to: routes.cloudFiles(workspace.id), ...into(root) },
+    ...below
+      .filter((each) => !each.root)
+      .map((each) => ({ label: each.name, to: areaInFiles(each), ...into(each) })),
+  ];
+}
+
 /** The areas an area lies under, outermost first. */
 function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
   const above: CloudArea[] = [];
@@ -136,9 +167,21 @@ export const withOwnArea = (
   home: { areas: CloudArea[]; ownArea: CloudArea | null } | undefined,
 ): CloudArea[] | undefined => home && (home.ownArea ? [home.ownArea, ...home.areas] : home.areas);
 
-/** The areas standing right under one. */
+/** An area as a place files go to; `null`: one may only look there. One's own by no id. */
+export const intoArea = (area: CloudArea): { areaId?: string; name: string } | null =>
+  cloudAccessAtLeast(area.access, 'edit')
+    ? { ...(area.personal ? {} : { areaId: area.id }), name: area.name }
+    : null;
+
+/**
+ * The areas standing right under one – its folders among the files. Under the workspace's own
+ * every area at the top, one's own too: its files are the workspace's file system, the areas its
+ * first level (the user, 2026-12-24).
+ */
 export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
-  return areas.filter((each) => each.parentId === area.id);
+  return areas.filter(
+    (each) => each.parentId === area.id || (area.root && !each.root && each.parentId === null),
+  );
 }
 
 /**

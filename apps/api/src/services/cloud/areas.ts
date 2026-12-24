@@ -54,7 +54,13 @@ export async function toAreaDtos(
 ): Promise<CloudArea[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [people, everyone, sizes, me, covers] = await Promise.all([
+  const fileSums = {
+    // Its files – pages and what is drawn on them are not (`cloud_nodes.app`); their bytes count.
+    files: sql<number>`count(*) filter (where ${cloudNodes.kind} = 'file' and ${cloudNodes.app} is null)::int`,
+    bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
+    activeAt: max(cloudNodes.updatedAt),
+  };
+  const [people, everyone, sizes, me, covers, mine] = await Promise.all([
     deps.db
       .select({ member: cloudAreaMembers, user: users, role: workspaceMembers.role })
       .from(cloudAreaMembers)
@@ -80,10 +86,7 @@ export async function toAreaDtos(
     deps.db
       .select({
         areaId: cloudNodes.areaId,
-        // Its files – pages and what is drawn on them are not (`cloud_nodes.app`); their bytes count.
-        files: sql<number>`count(*) filter (where ${cloudNodes.kind} = 'file' and ${cloudNodes.app} is null)::int`,
-        bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
-        activeAt: max(cloudNodes.updatedAt),
+        ...fileSums,
       })
       .from(cloudNodes)
       .where(and(inArray(cloudNodes.areaId, ids), isNull(cloudNodes.deletedAt)))
@@ -103,6 +106,20 @@ export async function toAreaDtos(
       : [],
     // Their pictures, one each for all who see it.
     listCovers(deps, ctx.workspaceId, null, AREA_HEAD),
+    // What lies in one's own area has no area: one's own files.
+    rows.some((row) => row.personal)
+      ? deps.db
+          .select(fileSums)
+          .from(cloudNodes)
+          .where(
+            and(
+              eq(cloudNodes.workspaceId, ctx.workspaceId),
+              isNull(cloudNodes.areaId),
+              eq(cloudNodes.ownerId, ctx.userId),
+              isNull(cloudNodes.deletedAt),
+            ),
+          )
+      : [],
   ]);
   const owner = me[0] && { ...ownerAuthor(me[0].user), title: null, role: me[0].role };
   const members = new Map<string, CloudAreaMember[]>();
@@ -125,7 +142,7 @@ export async function toAreaDtos(
   const size = new Map(sizes.map((row) => [row.areaId, row]));
   const all = new Map([...ctx.areas.values()].map((each) => [each.row.id, each.row]));
   return rows.map((row) => {
-    const used = size.get(row.id);
+    const used = row.personal && row.ownerId === ctx.userId ? mine[0] : size.get(row.id);
     return {
       id: row.id,
       workspaceId: row.workspaceId,

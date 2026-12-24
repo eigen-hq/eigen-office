@@ -6,7 +6,7 @@ export const SCOPE_PARAM = 'von';
 export const ALL_SCOPE = 'alle';
 export const OWN_SCOPE = 'meine';
 export const WORKSPACE_SCOPE = 'workspace';
-/** Where „Dateien“, „Agenten“ and „Aufgaben“ land: all one reaches. */
+/** Where „Notizen“ and „Aufgaben“ land: all one reaches – „Dateien“: the workspace's top. */
 export const DEFAULT_SCOPE = ALL_SCOPE;
 
 export interface ScopeTab {

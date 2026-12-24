@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
-import type { CloudNode } from '@slider/shared';
+import type { CloudArea, CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowHeightClass } from '@/lib/page-row';
 import type { CloudTarget } from '../hooks/useCloud';
-import { Marks, NodeName, RowIcon, useFileList, useItem, type CloudItems } from './FileBrowser';
+import { AreaMark } from './AreaMark';
+import {
+  AREA_KEY,
+  Marks,
+  NodeName,
+  RowIcon,
+  useFileList,
+  useItem,
+  type CloudItems,
+} from './FileBrowser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CaretRightIcon } from '@phosphor-icons/react';
 
@@ -16,6 +25,10 @@ export interface BrowserColumn {
   /** The folder it shows; the first one is the page's place. */
   id: string;
   nodes: readonly CloudNode[] | null;
+  /** The areas in it, first as folders. */
+  areas: readonly CloudArea[];
+  /** What is dropped between its rows goes there. */
+  into: CloudTarget | null;
   error?: string | undefined;
 }
 
@@ -60,33 +73,87 @@ function ColumnRow({
   );
 }
 
+/** An area among a column's rows, as a folder: a click shows what lies in it beside, a double click goes there. */
+function AreaRow({
+  area,
+  open,
+  onPick,
+  onOpen,
+}: {
+  area: CloudArea;
+  open: boolean;
+  onPick: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <GridListItem
+      id={`${AREA_KEY}${area.id}`}
+      textValue={area.name}
+      onAction={onPick}
+      onDoubleClick={onOpen}
+      className={cn(
+        pageRowClass,
+        'flex shrink-0 gap-2',
+        open && 'bg-muted!',
+        'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
+      )}
+    >
+      <AreaMark area={area} />
+      <span title={area.name} className="min-w-0 flex-1 truncate text-sm text-foreground">
+        {area.name}
+      </span>
+      <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
+    </GridListItem>
+  );
+}
+
 /** One column's files: picked, dragged and dropped onto as every list's (`useFileList`). */
 function ColumnFiles({
   nodes,
+  areas,
   depth,
   into,
   open,
   selection,
   onPick,
+  onOpenArea,
 }: {
   nodes: readonly CloudNode[];
+  areas: readonly CloudArea[];
   depth: number;
-  /** Its folder: what is dropped between its rows goes there. */
   into: CloudTarget | null;
-  /** The folder of it opened in the next column. */
+  /** The folder or area (`AREA_KEY`) of it opened in the next column. */
   open: string | undefined;
   selection: CloudItems;
-  onPick: (node: CloudNode) => void;
+  /** Picked: what opens beside, `null` for a file. */
+  onPick: (open: string | null) => void;
+  onOpenArea: (area: CloudArea) => void;
 }) {
-  const list = useFileList(nodes, selection, { into, onPicked: onPick });
-  if (nodes.length === 0)
+  const list = useFileList(nodes, selection, {
+    into,
+    areas,
+    onPicked: (node) => onPick(node.kind === 'folder' ? node.id : null),
+  });
+  if (nodes.length === 0 && areas.length === 0)
     return <p className="px-2 py-2 text-xs text-muted-foreground">Nichts hier</p>;
   return (
     <GridList
       aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
       {...list}
+      // The areas open at a click; they are never picked.
+      disabledKeys={areas.map((area) => `${AREA_KEY}${area.id}`)}
+      disabledBehavior="selection"
       className={pageRowsClass}
     >
+      {areas.map((area) => (
+        <AreaRow
+          key={area.id}
+          area={area}
+          open={open === `${AREA_KEY}${area.id}`}
+          onPick={() => onPick(`${AREA_KEY}${area.id}`)}
+          onOpen={() => onOpenArea(area)}
+        />
+      ))}
       {nodes.map((node) => (
         <ColumnRow key={node.id} node={node} open={open === node.id} selection={selection} />
       ))}
@@ -104,16 +171,16 @@ export function ColumnBrowser({
   trail,
   selection,
   onPick,
-  into,
+  onOpenArea,
 }: {
   columns: readonly BrowserColumn[];
-  /** The folders opened, one per column after the first. */
+  /** The folders and areas (`AREA_KEY`) opened, one per column after the first. */
   trail: readonly string[];
   selection: CloudItems;
-  /** A row of column `depth` was picked alone. */
-  onPick: (depth: number, node: CloudNode) => void;
-  /** The page's place: where what is dropped between the first column's rows goes. */
-  into: CloudTarget | null;
+  /** A row of column `depth` was picked alone: what opens beside, `null` for a file. */
+  onPick: (depth: number, open: string | null) => void;
+  /** An area double clicked: there. */
+  onOpenArea: (area: CloudArea) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [widths, setWidth] = useColumnWidths();
@@ -122,13 +189,6 @@ export function ColumnBrowser({
     const element = scroller.current;
     if (element) element.scrollTo({ left: element.scrollWidth });
   }, [columns.length]);
-  // A column's folder by its name, for what is dropped into it.
-  const all = columns.flatMap((column) => column.nodes ?? []);
-  const folderOf = (column: BrowserColumn, depth: number): CloudTarget | null => {
-    if (depth === 0) return into;
-    const folder = all.find((node) => node.id === column.id);
-    return folder ? { parentId: folder.id, name: folder.name } : null;
-  };
   return (
     // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
     // only the lines between the columns – each one the handle that widens the column before it.
@@ -159,11 +219,13 @@ export function ColumnBrowser({
           ) : (
             <ColumnFiles
               nodes={column.nodes}
+              areas={column.areas}
               depth={depth}
-              into={folderOf(column, depth)}
+              into={column.into}
               open={trail[depth]}
               selection={selection}
-              onPick={(picked) => onPick(depth, picked)}
+              onPick={(next) => onPick(depth, next)}
+              onOpenArea={onOpenArea}
             />
           )}
         </Column>
