@@ -2175,8 +2175,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
-  width and grow to five lines, its buttons stand in a row of their own under them („+“ holds
-  file, @, formatting; emoji, mic, camera beside „Senden“); a message's menu (`MessageBox` in `MessageList.tsx`:
+  width and grow to five lines; „Senden“ is a button of its own beside the field, and the tools („+“ with
+  file, @, formatting; emoji, mic, camera, the AI) float over it, outside it (the user, 2026-12-24): there while one is
+  in the field, gone as a finger or a wheel scrolls what it stands in, back as the field is tapped or typed in
+  (`useToolsOnFocus`). In a conversation their room stays till the focus leaves, or the list would jump under the
+  finger; at a page's top (`top`) and in a column (`inline`) they stand under the field. `leading` (whom it goes to) stays in the field.
+  `MessageList foot` has no ground of its own: what stands in it brings one (`bg-background`); a message's menu (`MessageBox` in `MessageList.tsx`:
   right click, long press, „Mehr“) – the browser's own menu stays on marked words, links and
   pictures; any emoji as a reaction (`chat_reactions.kind` is the emoji itself since 0222,
   `isEmoji`). The picker's names and search words are ours, not a CDN's:

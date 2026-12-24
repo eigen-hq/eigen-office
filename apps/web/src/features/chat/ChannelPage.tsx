@@ -662,7 +662,7 @@ export function Conversation({
                           }
                         />
                         {replying && (
-                          <div className="flex items-center gap-2 px-1">
+                          <div className="flex items-center gap-2 rounded-lg bg-background px-1">
                             <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
                             <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
                             <Button
@@ -703,7 +703,7 @@ export function Conversation({
                         />
                       </div>
                     ) : (
-                      <p className="shrink-0 text-xs text-muted-foreground">
+                      <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
                         Du liest in diesem Bereich mit.
                       </p>
                     )

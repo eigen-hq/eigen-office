@@ -991,8 +991,9 @@ export function MessageList({
           {!searching && after}
         </div>
         {foot && (
-          // Its own ground: no words of a message run through it.
-          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 rounded-lg bg-background">
+          // No ground of its own: the messages roll on under the field's floating tools (the user,
+          // 2026-12-24). What stands in it brings one, so no words of a message run through it.
+          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5">
             {toNewest}
             {foot}
           </div>

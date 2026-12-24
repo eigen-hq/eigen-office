@@ -53,7 +53,10 @@ export function ScheduledLines({
           }}
         />
       )}
-      <ul aria-label="Geplante Nachrichten" className="flex flex-col gap-0.5 px-1">
+      <ul
+        aria-label="Geplante Nachrichten"
+        className="flex flex-col gap-0.5 rounded-lg bg-background px-1"
+      >
         {planned.map((one) => {
           const what = markupPlain(one.text) || one.attachments.map((file) => file.name).join(', ');
           const failed = one.state === 'failed';

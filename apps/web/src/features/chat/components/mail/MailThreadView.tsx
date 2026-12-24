@@ -750,7 +750,7 @@ function MailAnswering({
     .body.replace(/\s+/g, ' ')
     .trim();
   return (
-    <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-2 rounded-lg bg-background text-xs text-muted-foreground">
       <ArrowUUpLeftIcon className="shrink-0" />
       <span className="shrink-0">{`Antwort auf ${name}, ${dateAndTimeOf(message.sentAt).time}`}</span>
       <span className="min-w-0 flex-1 truncate">{words}</span>

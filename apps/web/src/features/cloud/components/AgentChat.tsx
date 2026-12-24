@@ -285,7 +285,7 @@ export function AgentChat({
       )}
     >
       {replying && (
-        <div className="flex items-center gap-2 px-1">
+        <div className="flex items-center gap-2 rounded-lg bg-background px-1">
           <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
           <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
           <Button
@@ -330,7 +330,7 @@ export function AgentChat({
       />
     </div>
   ) : (
-    <p className="shrink-0 text-xs text-muted-foreground">
+    <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
       Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
     </p>
   );
