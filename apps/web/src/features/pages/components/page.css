@@ -57,8 +57,9 @@
   padding-bottom: 48px;
 }
 
-/* An empty page says what to do (only while typable: `Placeholder`). */
-.page-body > .is-editor-empty:first-child::before {
+/* An empty page says what to do (only while typable: `Placeholder`) – with „Schreiben“ in hand, not
+   with a drawing tool (the user, 2026-12-24). */
+.page-sheet:not([data-ink-tool]) .page-body > .is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
