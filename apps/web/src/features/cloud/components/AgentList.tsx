@@ -93,7 +93,11 @@ export const AGENT_COLUMNS = {
   state: 'flex w-44 min-w-0 items-center gap-1.5 text-sm text-muted-foreground @max-lg:w-auto',
   date: 'w-28 shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:hidden',
 };
-/** At a row's end: its call, its menu, its fold – each in its place, also where one is missing. */
+/**
+ * At a row's end: its call, its menu, its fold – each in its place, also where one is missing. On a
+ * phone neither call (it is in the agent's chat) nor „…“: who can use it stands there
+ * (`AgentUsersCell`; the user, 2026-12-24).
+ */
 export function RowEnd({
   call,
   menu,
@@ -104,12 +108,16 @@ export function RowEnd({
   fold?: ReactNode;
 }) {
   return (
-    <span {...itemControlProps} className="flex shrink-0 items-center">
+    <span {...itemControlProps} className="flex shrink-0 items-center bar-over:order-2">
       {[call, menu, fold].map((each, at) => (
         <span
           key={at}
-          // No „…“ on a phone (`rowDotsClass`): the others close up.
-          className={cn('flex w-8 justify-center', at === 1 && 'bar-over:w-0')}
+          className={cn(
+            'flex w-8 justify-center bar-over:empty:w-0',
+            at === 0 && 'bar-over:hidden',
+            // `rowDotsClass`: the menu itself stays, for a held row.
+            at === 1 && 'bar-over:w-0',
+          )}
         >
           {each}
         </span>
@@ -150,7 +158,11 @@ export function AgentUsersCell({ agent }: { agent: Used | null }) {
           ? `${people.map((each) => each.name).join(', ')}${more > 0 ? ` und ${more} weitere` : ''}`
           : words
       }
-      className={AGENT_COLUMNS.from}
+      // On a phone at the row's end, where a computer has its call.
+      className={cn(
+        AGENT_COLUMNS.from,
+        'bar-over:order-1 bar-over:flex bar-over:w-auto bar-over:max-w-1/3',
+      )}
     >
       {agent && forAll(agent) ? (
         <UsersIcon className="size-4 shrink-0" />
@@ -314,10 +326,13 @@ export const agentCells = (agent: CloudAgentSummary): AgentCells => ({
   at: agent.updatedAt,
 });
 
-/** The table's head, over agents and orders alike: each column searched in, two sorted by. */
+/**
+ * The table's head, over agents and orders alike: each column searched in, two sorted by. None on a
+ * phone, where a row says it all by itself, as Post's (the user, 2026-12-24).
+ */
 export function AgentTableHead({ heads }: { heads: AgentHeads }) {
   return (
-    <ListHeader className="flex gap-3">
+    <ListHeader className="flex gap-3 bar-over:hidden">
       <ColumnLabel
         label="Name"
         search={heads.column('name')}
