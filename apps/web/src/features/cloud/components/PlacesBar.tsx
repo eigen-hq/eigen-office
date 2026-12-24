@@ -120,8 +120,10 @@ export function PlacesBar({
                 count ? (
                   <IconDot
                     unread
-                    onInk={to === placeShown}
-                    className={cn('-top-0.5 left-9', to !== placeShown && 'ring-popover')}
+                    className={cn(
+                      '-top-0.5 left-9',
+                      to === placeShown ? 'ring-primary' : 'ring-popover',
+                    )}
                   />
                 ) : undefined
               }

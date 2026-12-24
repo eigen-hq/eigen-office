@@ -12,6 +12,8 @@ import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
   SideBarMark,
+  sideBarFoldedList,
+  sideBarFoldedRow,
   sideBarHide as foldedHide,
   sideBarIcon,
   sideBarNav,
@@ -123,7 +125,7 @@ const barItemClass =
     cn(
       rowClass({ isActive: state.isCurrent }),
       'gap-0 p-0',
-      folded && 'bar-beside:w-8',
+      folded && sideBarFoldedRow,
       extra?.(state),
     );
 
@@ -255,12 +257,18 @@ function NavRowBody({
       <Icon className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
       <TreeCount count={count} className={cn(folded && foldedHide)} />
-      {/* Where the open row has a number at its end. */}
+      {/* Where the open row has a number at its end; under the pointer, and where one is, that number. */}
       {folded && count > 0 && (
         <IconDot
+          count={count}
+          open={isCurrent}
           unread={unread > 0}
-          onInk={isCurrent}
-          className="top-0.5 left-5.5 bar-over:hidden"
+          className={cn(
+            'left-5.5 bar-over:hidden',
+            isCurrent
+              ? '-top-1'
+              : 'top-0.5 group-hover/menu-button:-top-1 group-focus-visible/menu-button:-top-1',
+          )}
         />
       )}
     </TreeLink>
@@ -457,7 +465,12 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
+        <div
+          className={cn(
+            'no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto',
+            look && sideBarFoldedList,
+          )}
+        >
           <div className="flex shrink-0 flex-col gap-1">
             {/* Right click on the bar › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
