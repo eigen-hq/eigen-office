@@ -399,32 +399,44 @@ const HEATS: Record<
 
 /**
  * Platform: every state is kept (the user, 2026-12-24, out of thirty ideas). The mark's bar moves
- * along and leaves each of its earlier places behind it; the white one is today. The oldest sink
- * into the ground. It ends in the middle, where a phone still shows it.
+ * along and leaves each of its earlier places behind it, the oldest sinking into the sky. The bright
+ * one is today, in the middle, where a phone still shows it; after it the way goes on, pale: the
+ * states to come. Today is the hour's own light, never white in the dark – that dazzles.
  */
 function platform(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
   const { states: heat, ...sky } = HEATS[part]!;
-  const [ground, right] = sky[mode];
+  const [left, right] = sky[mode];
   const run = dark
-    ? [mix(heat[0]!, ground, 0.7), ...heat]
-    : [mix(heat[3]!, ground, 0.5), mix(heat[2]!, ground, 0.25), ...heat.slice(1)];
+    ? [mix(heat[0]!, left, 0.7), ...heat]
+    : [mix(heat[3]!, left, 0.5), mix(heat[2]!, left, 0.25), ...heat.slice(1)];
   // The mark's bar: 18 by 8, its radius 1. It climbs to today, clear of a phone's buttons.
   const unit = 6.6;
-  const states = 104;
-  const end = 930;
-  const bars = Array.from({ length: states }, (_, i) => {
-    const t = i / (states - 1);
-    const middle = -120 + t * (end + 120);
+  const now = 930;
+  const step = 10.2;
+  const bar = (middle: number, fill: string, stroke: string, more = '') => {
     const x = middle - 9 * unit;
-    const y = 63 - 31 * Math.cos(((end - middle) / 620) * 2 * Math.PI) - 4 * unit;
-    const today = i === states - 1;
-    const color = along(run, t);
-    return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${18 * unit}" height="${8 * unit}" rx="${unit}" fill="${today ? '#fffaf3' : color}" stroke="${today ? '#fff' : mix(color, '#fff0dc', dark ? 0.45 : 0.6)}" stroke-width=".9"${today && !dark ? ' filter="url(#fall)"' : ''}/>`;
+    const y = 63 - 31 * Math.cos(((now - middle) / 620) * 2 * Math.PI) - 4 * unit;
+    return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${18 * unit}" height="${8 * unit}" rx="${unit}" fill="${fill}" stroke="${stroke}" stroke-width=".9"${more}/>`;
+  };
+  const past = Array.from({ length: 103 }, (_, i) => {
+    const color = along(run, i / 103);
+    return bar(now - (103 - i) * step, color, mix(color, '#fff0dc', dark ? 0.45 : 0.6));
   });
+  // The farthest first, so each lies under the one before it.
+  const coming = Array.from({ length: 96 }, (_, i) => {
+    const t = 1 - i / 96;
+    const middle = now + t * 96 * step;
+    const ground = mix(left, right, Math.min(1, middle / W));
+    const color = along([...heat].reverse(), t);
+    const pale = (dark ? 0.68 : 0.56) + 0.2 * t;
+    return bar(middle, mix(color, ground, pale), mix(color, ground, pale - 0.3));
+  });
+  const light = dark ? mix(heat[4]!, heat[3]!, 0.1) : mix(heat[4]!, '#ffffff', 0.7);
+  const today = bar(now, light, mix(light, '#ffffff', 0.5), ' filter="url(#fall)"');
   return `<!doctype html><meta charset="utf-8"><style>
-*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(90deg,${ground},${right})}svg{display:block}</style>
-<svg width="${W}" height="${H}"><defs><filter id="fall" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="${heat[1]}" flood-opacity=".35"/></filter></defs>${bars.join('')}</svg>`;
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(90deg,${left},${right})}svg{display:block}</style>
+<svg width="${W}" height="${H}"><defs><filter id="fall" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="${dark ? left : heat[1]}" flood-opacity="${dark ? 0.7 : 0.4}"/></filter></defs>${coming.join('')}${past.join('')}${today}</svg>`;
 }
 
 /** Each by its banner's name (`COVER_BANNERS`), as the page Chrome photographs. */
