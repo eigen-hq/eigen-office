@@ -45,9 +45,11 @@ export const chatRowClass = `flex ${twoRowsClass} shrink-0 cursor-pointer items-
  */
 export function ChatLines({
   chat,
+  open,
   children,
 }: {
   chat: ChatChannel;
+  open?: boolean;
   /** At the first row's end: its count, when it was written in, its menu. */
   children?: ReactNode;
 }): ReactNode {
@@ -86,7 +88,17 @@ export function ChatLines({
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{chatName(chat)}</span>
           {children}
         </span>
-        {under && <span className="truncate text-sm text-muted-foreground">{under}</span>}
+        {under && (
+          // On the open row's ground (`openRowClass`) its light words, as an open mail's.
+          <span
+            className={cn(
+              'truncate text-sm',
+              open ? 'text-primary-foreground' : 'text-muted-foreground',
+            )}
+          >
+            {under}
+          </span>
+        )}
       </span>
     </span>
   );

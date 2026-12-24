@@ -71,7 +71,7 @@ export function SideBarHead() {
  * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
- * (`MenuPanel`), pressed again it closes; while it is open its button keeps the ghost's lit ground, as the
+ * (`MenuPanel`), pressed again it closes; while it is open its button has the primary ground, as the
  * row of the page one is on (the user, 2026-12-22). Folding, they glide from the row to the column
  * and back with the bar (`GlideInBar`, the user, 2026-12-23) – the same buttons in both.
  */
@@ -105,7 +105,7 @@ export function SideBarFoot({
           <Button
             aria-label="Einstellungen"
             size="icon"
-            variant="ghost"
+            variant={preferences.button.open ? 'default' : 'ghost'}
             // The bar open, beside the fold button: grey as it.
             className={cn(!folded && !preferences.button.open && 'text-muted-foreground')}
             aria-expanded={preferences.button.open}

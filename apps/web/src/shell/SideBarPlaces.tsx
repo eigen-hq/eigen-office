@@ -211,10 +211,15 @@ export function SideBarPlaces({
                   appear={!shown}
                   leave={!customizing && !shown}
                   slide={false}
-                  className={cn(sideBarRow({ isActive: current }), 'gap-0 p-0')}
+                  className={cn(
+                    sideBarRow({ isActive: current }),
+                    'gap-0 p-0',
+                    // On the ink the handle takes its own colour (`theme-invert` below).
+                    current && '[&_svg]:text-current',
+                  )}
                 >
                   <div className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
-                    <place.icon className={sideBarIcon} />
+                    <place.icon className={cn(sideBarIcon, current && 'text-current')} />
                     <FieldLabel
                       htmlFor={`${switchId}-${place.id}`}
                       className={cn('min-w-0 flex-1', !current && 'font-normal')}
@@ -229,6 +234,7 @@ export function SideBarPlaces({
                       'flex items-center gap-3',
                       controls.className,
                       !customizing && 'overflow-x-clip',
+                      current && 'theme-invert',
                     )}
                   >
                     <Switch

@@ -191,6 +191,9 @@ function Desk({ agent }: { agent: CloudAgentSummary }) {
   );
 }
 
+/** The row of the chat open beside the list, as Post's: its words light on that ground. */
+export const OPEN_ROW = cn(openRowClass, '[&_span]:text-primary-foreground!');
+
 /** An agent as a row: its picture and order, how its last answer begins, where, how far. */
 function AgentRow({ agent, selection, open }: AgentItemProps) {
   const { props, contextMenu, renaming, setRenaming, selected, alone } = useAgentItem(
@@ -205,7 +208,7 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
         'flex gap-3',
         ROW_MENU_CLASS,
         selected && (alone ? highlightedRowClass : selectedRowClass),
-        open && openRowClass,
+        open && OPEN_ROW,
       )}
     >
       <span className={AGENT_COLUMNS.name}>

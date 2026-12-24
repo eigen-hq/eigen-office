@@ -54,7 +54,7 @@ export function AccountButton({
   if (!me.user) return <UserAvatar author={me.viewer.author} size="default" ring />;
   return (
     <Button
-      variant="ghost"
+      variant={row && open ? 'default' : 'ghost'}
       size="icon"
       aria-label={`Konto: ${me.user.name}`}
       aria-expanded={open}

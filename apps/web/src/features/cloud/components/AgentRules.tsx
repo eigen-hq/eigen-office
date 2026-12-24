@@ -8,7 +8,6 @@ import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header'
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowDotsClass } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
-import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
@@ -16,7 +15,7 @@ import { useOpenedAgent } from '../hooks/useOpenedAgent';
 import { agentName } from '../lib/agents';
 import { repeatWords, watchWords } from '../lib/kinds';
 import { AgentAvatar } from './AgentAvatar';
-import { AgentListSkeleton, useAgentHeads, type AgentCells } from './AgentList';
+import { AgentListSkeleton, OPEN_ROW, useAgentHeads, type AgentCells } from './AgentList';
 import { Empty, LoadFailed } from './Empty';
 import {
   ArrowCounterClockwiseIcon,
@@ -211,7 +210,7 @@ function RuleRow({ rule: { id, agent, watchId, cells }, open }: { rule: Rule; op
       id={id}
       textValue={cells.name}
       {...(actions.length > 0 && menuProps)}
-      className={cn(pageRowClass, 'flex gap-3', ROW_MENU_CLASS, open && openRowClass)}
+      className={cn(pageRowClass, 'flex gap-3', ROW_MENU_CLASS, open && OPEN_ROW)}
     >
       <span className={RULE_COLUMNS.name}>
         <span className={cn(rowMarkClass, 'text-muted-foreground')}>
