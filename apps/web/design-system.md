@@ -90,7 +90,7 @@ and „Bewegung reduzieren“ are settled there:
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
-  `useFade`; one page's banner for the next one's, once that has loaded: `FadeSwitch`.
+  `useFade`; one page's banner for the next one's, once that has loaded, or for none: `FadeSwitch`.
 - **Laden** – shadcn's `Spinner`, only for downloads and the AI.
 
 Post's rows stand in a virtualizer whose layout places them: Motion draws them, with the same props

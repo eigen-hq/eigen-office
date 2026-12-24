@@ -2067,7 +2067,8 @@ const PICTURE_WAITS_MS = 2000;
 /**
  * Überblenden of one picture for another in the same place (a page's banner, another area opened):
  * the new one fades in as the last one fades out, once it has loaded (`PICTURE_WAITS_MS`) – before,
- * it came up half faded in; after a page without one it just stands. `at`:
+ * it came up half faded in. A page without one (`at` empty) counts too: the last one fades out to
+ * nothing, the next one in from it (the user, 2026-12-25). The same one again just stands. `at`:
  * which one. Another page's head is made anew, often twice while it loads – so what stood there is
  * kept beside the components, and the one made next goes on where the fade was. Only for the one
  * place a page has it: its head. Not on a phone: there the picture comes and goes with its page

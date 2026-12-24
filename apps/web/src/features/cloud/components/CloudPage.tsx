@@ -917,23 +917,22 @@ export function CloudPage({
               <div className="relative isolate flex flex-col">
                 {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
-              own colours, in light and dark alike (the user, 2026-12-20). */}
-                {cover && (
-                  <>
-                    <div
-                      aria-hidden
-                      // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
-                      className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
-                    >
-                      <FadeSwitch at={cover.preset ?? cover.url}>
-                        <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
-                          <CoverPicture cover={cover} ground />
-                          <StatusBarGround cover={cover} />
-                        </div>
-                      </FadeSwitch>
-                    </div>
-                  </>
-                )}
+              own colours, in light and dark alike (the user, 2026-12-20). There without one too:
+              the last page's fades out in it, the next one's in (the user, 2026-12-25). */}
+                <div
+                  aria-hidden
+                  // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
+                  className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
+                >
+                  <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
+                    {cover && (
+                      <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                        <CoverPicture cover={cover} ground />
+                        <StatusBarGround cover={cover} />
+                      </div>
+                    )}
+                  </FadeSwitch>
+                </div>
                 {coverPage ? (
                   <>
                     {path}
