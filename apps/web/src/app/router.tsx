@@ -3,6 +3,7 @@ import { InstallationArrival } from '@/features/workspaces';
 import { routes } from '@/lib/routes';
 import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
+import { OldAreaFiles } from './OldAreaFiles';
 import { installPageMoves } from './page-moves';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
@@ -15,10 +16,7 @@ const cloudPages: RouteObject[] = [
   { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/FilesPage') },
   { path: 'bereich/:areaId/seite', lazy: () => import('@/features/cloud/AreaHomePage') },
   // An area's files until 2026-12-23 – still where the bar was last (`useLastPages`).
-  {
-    path: 'bereich/:areaId/dateien',
-    element: <Navigate to=".." relative="path" replace />,
-  },
+  { path: 'bereich/:areaId/dateien', element: <OldAreaFiles /> },
   { path: 'seite/:pageId', lazy: () => import('@/features/cloud/PagePage') },
   // One entry: the notes and a note open beside them stay one page (no remount).
   { path: 'notizen/:pageId?', lazy: () => import('@/features/cloud/NotesPage') },
