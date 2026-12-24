@@ -93,7 +93,7 @@ export function TeamColumn({
               textValue={chatName(chat)}
               className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
             >
-              <ChatLines chat={chat} open={chat.id === chatId}>
+              <ChatLines chat={chat}>
                 <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
               </ChatLines>
             </MovingGridListItem>

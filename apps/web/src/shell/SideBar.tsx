@@ -69,7 +69,7 @@ export function useFoldLook(folded: boolean, ms: number): boolean {
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
  * ships – 32px (`h-8`), `p-2`, its icon 16px, a mark (a person, an area, an agent, the
  * workspace) shadcn's avatar at `sm` (24px, inside the row's padding box), 4px between rows –
- * the app, each place, area and chat, the foot. Picked: primary; unread, bold. No numbers
+ * the app, each place, area and chat, the foot. Picked: shadcn's accent; unread, bold. No numbers
  * of our own over it (the user, 2026-12-18: „keine eigenen Zahlen drüber“).
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
@@ -84,10 +84,10 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     'transition-none',
     // Cut round where the gliding bar ends (`sideBarEdge`).
     sideBarEdge,
-    // Picked: primary – black ground, white icon and name in the light theme (the user,
-    // 2026-12-19), under the pointer too.
+    // Picked: shadcn's own look for it (its `data-active:`) – no strong ground (the user,
+    // 2026-12-24).
     isActive
-      ? 'bg-primary font-medium text-primary-foreground hover:bg-primary hover:text-primary-foreground [&_[data-slot=sidebar-menu-badge]]:text-primary-foreground [&_svg]:text-primary-foreground'
+      ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
       : unread
         ? 'font-semibold text-foreground'
         : 'text-muted-foreground',

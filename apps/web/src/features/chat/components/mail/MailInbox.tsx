@@ -417,9 +417,8 @@ const COLUMNS = {
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
 const FILE_RINGS = {
-  open: '[&_[data-slot=avatar]]:ring-primary [&_[data-slot=avatar-group-count]]:ring-primary',
   lit: '[&_[data-slot=avatar]]:ring-accent [&_[data-slot=avatar-group-count]]:ring-accent',
-  /** Another mail of the open conversation (`bg-muted`). */
+  /** Another mail of the open conversation (`bg-muted/50`). */
   muted: '[&_[data-slot=avatar]]:ring-muted [&_[data-slot=avatar-group-count]]:ring-muted',
   plain:
     '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
@@ -1131,7 +1130,7 @@ export function MailInbox({
     );
   }
   // Opened beside the list – stepping from one open mail to the next, back still leads to the list.
-  // At once (`flushSync`, not React Router's transition): the row is black and the mail there in
+  // At once (`flushSync`, not React Router's transition): the row is lit and the mail there in
   // the same frame as the key or click picks it – no lit step between (the user, 2026-12-19).
   const open = (key: string) => {
     const row = shown.find((each) => rowKey(each) === key);
@@ -1223,12 +1222,8 @@ export function MailInbox({
                   // Another mail of the open conversation: its ground lit lightly, so one sees which
                   // rows belong to it (the user, 2026-12-20).
                   const sibling = !isOpen && !!view.threadId && thread.id === view.threadId;
-                  // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
-                  const tone = isOpen
-                    ? 'text-primary-foreground'
-                    : unread
-                      ? 'text-foreground'
-                      : 'text-foreground/70';
+                  // Its words: open, all alike, read or not (the user, 2026-12-19).
+                  const tone = isOpen || unread ? 'text-foreground' : 'text-foreground/70';
                   // Who it is with, as the conversation knows them: a colleague's id, signed or not.
                   const on = thread.people.find((each) => each.address === thread.person.address);
                   // Unread: all its words in `fg` – read, all of it one step back, words and pictures alike, still
@@ -1503,7 +1498,7 @@ export function MailInbox({
                       onFetch={() => {
                         prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                       }}
-                      // The open one: black as the side bar's place; just closed, lit as picked;
+                      // The open one: lit as the side bar's place; just closed, lit as picked;
                       // several picked, lit as files; picked alone otherwise, lit as a file.
                       // A click opens it: the hand (the user, 2026-12-19).
                       className={cn(
@@ -1515,7 +1510,7 @@ export function MailInbox({
                             ? selectedRowClass
                             : closed?.id !== key && highlightedRowClass),
                         !isOpen && closed?.id === key && highlightedRowClass,
-                        sibling && !picked && 'bg-muted',
+                        sibling && !picked && 'bg-muted/50',
                         isOpen && openRowClass,
                       )}
                     >
@@ -1625,13 +1620,11 @@ export function MailInbox({
                               'flex items-center',
                               narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
                               !unread && !isOpen && 'opacity-70',
-                              isOpen
-                                ? FILE_RINGS.open
-                                : picked || closed?.id === key
-                                  ? FILE_RINGS.lit
-                                  : sibling
-                                    ? FILE_RINGS.muted
-                                    : FILE_RINGS.plain,
+                              isOpen || picked || closed?.id === key
+                                ? FILE_RINGS.lit
+                                : sibling
+                                  ? FILE_RINGS.muted
+                                  : FILE_RINGS.plain,
                             )}
                           >
                             {/* Its files, as many as the column holds (`useFileSlots`); room for one

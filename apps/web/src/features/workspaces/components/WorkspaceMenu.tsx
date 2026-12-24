@@ -49,7 +49,7 @@ export function WorkspaceButton({
   if (!current || desktop) return null;
   return (
     <Button
-      variant={row && open ? 'default' : 'ghost'}
+      variant="ghost"
       size={row ? 'icon' : 'lg'}
       aria-label={`Workspace: ${current.name}`}
       aria-expanded={open}

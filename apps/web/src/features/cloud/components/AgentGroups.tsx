@@ -19,6 +19,7 @@ import { formatDay, pluralize } from '@/lib/format';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { CLOUD_TODO_PARAM } from '@/lib/routes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
+import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
@@ -33,7 +34,6 @@ import {
   AgentListSkeleton,
   AgentTableHead,
   AgentUsersCell,
-  OPEN_ROW,
   RowEnd,
   useAgentHeads,
   userCells,
@@ -331,7 +331,7 @@ function KeptGroup({
             pageRowClass,
             'flex gap-3',
             ROW_MENU_CLASS,
-            agent && agent.id === chatId && OPEN_ROW,
+            agent && agent.id === chatId && openRowClass,
           )}
         >
           <span className={AGENT_COLUMNS.name}>
@@ -404,7 +404,7 @@ function KeptGroup({
               key={line.id}
               id={line.id}
               textValue={line.cells.name}
-              className={cn(pageRowClass, 'flex gap-3', line.id === chatId && OPEN_ROW)}
+              className={cn(pageRowClass, 'flex gap-3', line.id === chatId && openRowClass)}
             >
               <LineRow line={line} />
             </GridListItem>
