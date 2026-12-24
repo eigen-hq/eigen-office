@@ -1424,6 +1424,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   black in light, white in dark, whatever older guides say. Started cold, iOS counts the window a
   status bar too short (the bottom bar floats too high): `html`'s height in the installed
   app (index.css) puts it right. A page outside `CloudLayout` needs `pt-[env(safe-area-inset-top)]`.
+- Under an iPad's status bar the installed app does not lie (2026-12-24): iPadOS blurs what is near the
+  bar, on a real iPad down into the page's head. `theme-init.js` sets the style to `default` there (an iPad
+  calls itself a Mac with a touch screen) and `data-ipad` on `html`; `.ipad-bar-ground` (index.html,
+  index.css), a fixed strip 12px high that paints nothing, gives the bar the page's colour. Measured in the
+  simulator (27.3) with a page scrolled under the bar: `black-translucent` blurs with or without the strip,
+  `default` blurs without it, only both together are clean. In our own pages the simulator never showed the
+  blur, the user's iPad did. An icon added before keeps `black-translucent` and the blur: remove and add it anew.
+- A chat does not focus its field as it opens on a touch screen (`Composer` `focusOnOpen`, 2026-12-24): the
+  tap has to be what focuses it. Focused by script before, an iPad on which the Pencil was used last
+  seems to keep the Pencil's small keyboard for the finger too (the user's iPad; no Pencil in the simulator to
+  prove it). Which keyboard comes is iPadOS' choice, a web page has no switch for it.
 - A phone's pages move as in its own apps (the user, 2026-12-23): `app/page-moves.ts` wraps
   `router.navigate`, so every way there passes it, and decides by what lies in what – deeper from the right,
   back to the right, „Neu“ from below, the bar's places and an area's tabs at once. The movement is a view
@@ -1934,7 +1945,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `shape <tool> <color> <width> x y …` corners joined straight (still read and drawn; no longer
   made – hold-still-to-shape was removed, a stroke stays as drawn), `text <mark> <words>`
   what the handwriting says (last line before the fence). 1.6.18's `pen|marker color width x y …`
-  still reads. Strokes are perfect-freehand outlines (`simulatePressure` when no force), live
+  still reads. Points are kept to a tenth (whole numbers made a dense Pencil stroke wobble; older
+  strokes have them). Strokes are perfect-freehand outlines (`simulatePressure` when no force), drawn
+  with a control point of its own for every curve – never SVG's `T`, whose mirrored ones add up
+  rounding to teeth along the line (`outlinePath`, 2026-12-24) –, live
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
   One pen for every drawing (`lib/pen.ts`, a store): Ansehen (`view`, read only), Schreiben
   (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
