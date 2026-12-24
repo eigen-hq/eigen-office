@@ -80,6 +80,7 @@ import {
   deleteMilestone,
   deleteProject,
   deleteTodo,
+  deleteTodoComment,
   listMilestones,
   listProjects,
   listTodos,
@@ -96,6 +97,7 @@ import {
   updateMilestone,
   updateProject,
   updateTodo,
+  writeProjectPage,
 } from './todos';
 import {
   runTaskContractTool,
@@ -242,6 +244,7 @@ const DOCUMENT_CHARS = 100_000;
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
 const milestoneName = z.string().trim().min(1).max(MAX_MILESTONE_NAME);
 const projectName = z.string().trim().min(1).max(MAX_PROJECT_NAME);
+const projectPage = z.string().min(1).max(MAX_CLOUD_AGENT_FILE_CHARS);
 const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
   status: z.enum(TODO_STATUSES).optional(),
@@ -259,6 +262,7 @@ const todoInput = {
     .optional(),
   milestone: milestoneName.nullable().optional(),
   project: projectName.nullable().optional(),
+  files: z.array(id).max(MAX_ATTACHMENTS).optional(),
 };
 const todoProperties = {
   description: {
@@ -293,6 +297,12 @@ const todoProperties = {
     type: ['string', 'null'],
     description:
       'The project it stands in, by name – of its area, or of the person’s own to-dos (made if there is none of that name yet); null: no project (a place starts without one). Moved to another place: no project unless one is named.',
+  },
+  files: {
+    type: 'array',
+    items: { type: 'string' },
+    description:
+      'Files of the workspace put on it, by id (search_files, write_file): pointed to, not copied. On update the whole list as it should stand (read_todo lists what is on it) – one left out goes.',
   },
 } as const;
 
@@ -366,14 +376,23 @@ const INPUTS = {
     before: id.nullable().optional(),
     blocked_by: z.array(id).max(MAX_BLOCKED_BY).optional(),
     parent: id.nullable().optional(),
-    inbox: z.enum(['accept', 'decline']).optional(),
+    inbox: z.enum(['accept', 'decline', 'put_back']).optional(),
     reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
+  delete_todo_comment: z.object({ comment: id }),
   delete_todo: z.object({ todo: id }),
   list_projects: z.object({ area: id.optional() }),
-  create_project: z.object({ name: projectName, area: id.optional() }),
-  update_project: z.object({ project: id, name: projectName }),
+  create_project: z.object({
+    name: projectName,
+    area: id.optional(),
+    page: projectPage.optional(),
+  }),
+  update_project: z.object({
+    project: id,
+    name: projectName.optional(),
+    page: projectPage.optional(),
+  }),
   delete_project: z.object({ project: id }),
   list_milestones: z.object({ area: id.optional() }),
   create_milestone: z.object({
@@ -415,6 +434,12 @@ const planRef = (kind: 'project' | 'milestone') => ({
   type: 'string',
   description: `Its id (list_${kind}s), or its name if only one is called that.`,
 });
+
+const PROJECT_PAGE = {
+  type: 'string',
+  description:
+    'What the project is about, as its page („Übersicht“), in Markdown – for one without a page yet; one that is there is changed with edit_document or write_page.',
+};
 
 const MORE_TOOLS: McpTool[] = [
   tool(
@@ -703,9 +728,9 @@ const MORE_TOOLS: McpTool[] = [
       },
       inbox: {
         type: 'string',
-        enum: ['accept', 'decline'],
+        enum: ['accept', 'decline', 'put_back'],
         description:
-          'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, into the backlog; decline gives one a person wrote back to them with your reason, and cancels any other. Only when the person says so.',
+          'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, into the backlog; decline gives one a person wrote back to them with your reason, and cancels any other. put_back: any to-do into the Eingang (again). Only when the person says so.',
       },
       reason: {
         type: 'string',
@@ -721,6 +746,14 @@ const MORE_TOOLS: McpTool[] = [
     'Writes a comment under a to-do (id or number), under the person’s name – everyone who sees the to-do reads it. Only when the person asks for it; write as they would, in their language.',
     { todo: { type: 'string' }, text: { type: 'string' } },
     ['todo', 'text'],
+  ),
+  tool(
+    'delete_todo_comment',
+    'Delete a comment on a to-do',
+    'Deletes one of the person’s own comments under a to-do, for good (its id: read_todo). Only when the person asks for it.',
+    { comment: { type: 'string' } },
+    ['comment'],
+    { destructiveHint: true, openWorldHint: false },
   ),
   tool(
     'delete_todo',
@@ -745,15 +778,16 @@ const MORE_TOOLS: McpTool[] = [
     {
       name: { type: 'string' },
       area: { type: 'string', description: 'An area id; left out: the person’s own.' },
+      page: PROJECT_PAGE,
     },
     ['name'],
   ),
   tool(
     'update_project',
-    'Rename a project',
-    'Renames a project (its page with it). To move to-dos into one: update_todo’s project.',
-    { project: planRef('project'), name: { type: 'string' } },
-    ['project', 'name'],
+    'Change a project',
+    'Renames a project (its page with it), or makes its page. To move to-dos into one: update_todo’s project.',
+    { project: planRef('project'), name: { type: 'string' }, page: PROJECT_PAGE },
+    ['project'],
   ),
   tool(
     'delete_project',
@@ -1318,6 +1352,7 @@ const TODO_TOOL_NAMES = [
   'create_todo',
   'update_todo',
   'comment_todo',
+  'delete_todo_comment',
   'delete_todo',
   'list_projects',
   'create_project',
@@ -1387,6 +1422,9 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
         waiting ? `\nWaiting on it: ${waiting}` : '',
         todo.description ? `\n${todo.description}` : '',
         todo.source?.url ? `\nFrom a mail; where it is done: ${todo.source.url}` : '',
+        todo.attachments?.length
+          ? `\nFiles on it:\n${todo.attachments.map((file) => `- ${file.id}: ${file.name}`).join('\n')}`
+          : '',
         await todoThreadText(deps, userId, todo, around),
         `\n${deps.config.webOrigin}/w/${workspaceId}/dateien/${todo.areaId ? `bereich/${todo.areaId}/aufgaben` : 'aufgaben'}`,
       ].join('');
@@ -1428,6 +1466,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           parentId: input.parent
             ? (await todoByRef(deps, userId, workspaceId, input.parent)).id
             : undefined,
+          attachments: input.files,
         },
         { ai: true },
       );
@@ -1470,7 +1509,13 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
             : undefined,
           // Moved to a column out of the person's „Eingang“, it is taken in, as on the board.
           ...(input.status && !input.inbox && waitsFor(todo, userId) && { triage: false }),
-          ...(await threadChange(deps, userId, workspaceId, input)),
+          attachments: input.files,
+          ...(input.inbox === 'put_back'
+            ? {
+                triage: true,
+                ...(await threadChange(deps, userId, workspaceId, { parent: input.parent })),
+              }
+            : await threadChange(deps, userId, workspaceId, { ...input, inbox: input.inbox })),
         },
         { ai: true },
       );
@@ -1489,6 +1534,11 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
       const todo = await todoByRef(deps, userId, workspaceId, input.todo);
       await addTodoComment(deps, userId, todo.id, input.text);
       return `Commented on #${todo.number}.`;
+    }
+    case 'delete_todo_comment': {
+      const { comment } = INPUTS.delete_todo_comment.parse(raw);
+      await deleteTodoComment(deps, userId, comment);
+      return 'Deleted.';
     }
     case 'delete_todo': {
       const todo = await todoByRef(deps, userId, workspaceId, INPUTS.delete_todo.parse(raw).todo);
@@ -1512,13 +1562,21 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
         name: input.name,
         areaId: input.area ?? null,
       });
-      return `Made: ${made.id}: ${made.name} – ${placeName(made.areaId)}.`;
+      const page = input.page && (await writeProjectPage(deps, userId, made.id, input.page));
+      return `Made: ${made.id}: ${made.name} – ${placeName(made.areaId)}${page ? `, page id ${page.id}` : ''}.`;
     }
     case 'update_project': {
       const input = INPUTS.update_project.parse(raw);
       const one = planNamed('project', await projects(), input.project);
-      const changed = await updateProject(deps, userId, one.id, { name: input.name });
-      return `Changed: ${changed.name}.`;
+      if (input.page && one.pageId)
+        throw new ToolChatError(
+          `It has a page already (${one.pageId}) – edit_document or write_page.`,
+        );
+      const changed = input.name
+        ? await updateProject(deps, userId, one.id, { name: input.name })
+        : one;
+      const page = input.page && (await writeProjectPage(deps, userId, one.id, input.page));
+      return `Changed: ${changed.name}${page ? `, page id ${page.id}` : ''}.`;
     }
     case 'delete_project': {
       const input = INPUTS.delete_project.parse(raw);

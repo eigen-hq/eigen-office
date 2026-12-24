@@ -1300,7 +1300,7 @@ export async function todoThreadText(
     agent ? `agent ${agent.title} (for ${person?.name ?? 'someone'})` : (person?.name ?? 'someone');
   const lines = activity.map((each) =>
     each.kind === 'comment'
-      ? `${each.createdAt} ${who(each.author, each.agent)} wrote: ${each.body}`
+      ? `${each.createdAt} [comment ${each.id}] ${who(each.author, each.agent)} wrote: ${each.body}`
       : `${each.createdAt} ${who(each.actor, each.agent)} changed ${each.field}: ${each.from ?? '–'} → ${each.to ?? '–'}`,
   );
   const done = subtasks.filter((each) => !isOpenTodo(each.status)).length;

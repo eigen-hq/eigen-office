@@ -1038,7 +1038,27 @@ describe('To-dos', () => {
     expect((await app('update_todo', { todo: plannedRef, status: 'backlog' })).text).toContain(
       '[backlog]',
     );
-    expect((await app('create_project', { name: 'Garten' })).error).toBe(false);
+    // A file put on it and taken off, back into the „Eingang“, a comment said and deleted.
+    const listFile = /\b[0-9a-f-]{36}\b/.exec(
+      (await app('write_file', { name: 'Liste.md', content: 'Regale', own: true })).text,
+    )![0];
+    await app('update_todo', { todo: plannedRef, files: [listFile], inbox: 'put_back' });
+    await app('comment_todo', { todo: plannedRef, text: 'Erst messen' });
+    const plannedText = (await app('read_todo', { todo: plannedRef })).text;
+    expect(plannedText).toContain(`${listFile}: Liste.md`);
+    expect(plannedText).toContain('in triage');
+    const comment = /\[comment (\S+)\]/.exec(plannedText)![1];
+    expect((await app('delete_todo_comment', { comment }, anna.user.id)).error).toBe(true);
+    expect((await app('delete_todo_comment', { comment })).error).toBe(false);
+    await app('update_todo', { todo: plannedRef, files: [], inbox: 'accept' });
+    const cleared = (await app('read_todo', { todo: plannedRef })).text;
+    for (const gone of ['Liste.md', 'Erst messen', 'in triage'])
+      expect(cleared).not.toContain(gone);
+    expect((await app('create_project', { name: 'Garten', page: 'Beete anlegen.' })).text).toMatch(
+      /page id \S+\.$/,
+    );
+    expect((await app('update_project', { project: 'Garten', page: 'Neu' })).error).toBe(true);
+    expect(new Set(APP_TOOLS.map((each) => each.name)).size).toBe(APP_TOOLS.length);
     expect(
       (await app('create_milestone', { name: 'Beet', project: 'Garten', due: '2027-04-01' })).error,
     ).toBe(false);
