@@ -152,9 +152,10 @@ interface CloudPageProps {
   toolbar?: ReactNode;
   /**
    * The page's own first row (written in its content, `InHead`) stands in the head, in the
-   * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it.
+   * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it. `if-needed`: often
+   * there is none (a chat's topic) – no room is kept for it.
    */
-  headRow?: boolean;
+  headRow?: boolean | 'if-needed';
   /**
    * On a phone the search floats over the bar at the lower edge, always open (`useBarField`; the
    * user, 2026-12-24).
@@ -719,7 +720,7 @@ export function CloudPage({
   const searchSlot = (
     <div
       ref={setPathEnd}
-      className="flex min-w-0 flex-1 items-center justify-end pl-8 max-sm:gap-1 max-sm:pl-2"
+      className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-8 max-sm:gap-1 max-sm:pl-2"
     />
   );
   const header = (
@@ -838,7 +839,10 @@ export function CloudPage({
             <div
               ref={setHeadSlot}
               data-head-slot=""
-              className="flex min-h-8 sm:pointer-coarse:min-h-9 min-w-0 flex-col gap-3 max-sm:min-h-0 pointer-coarse:*:min-h-9"
+              className={cn(
+                'flex min-w-0 flex-col gap-3 pointer-coarse:*:min-h-9',
+                headRow !== 'if-needed' && 'sm:min-h-8 sm:pointer-coarse:min-h-9',
+              )}
             />
           )}
         </div>

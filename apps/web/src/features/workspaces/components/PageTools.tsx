@@ -15,20 +15,23 @@ export function PageTools({
   children,
   className,
   inHead = false,
+  besideSearch = false,
 }: {
   children: ReactNode;
   className?: string;
   /** Nothing one does, but what is shown (which mailbox's rules): never beside the folded bar. */
   inHead?: boolean;
+  /** On a computer and a tablet too right of the search, wherever that stands (a chat's). */
+  besideSearch?: boolean;
 }) {
   const pathEnd = usePathEnd();
   const phone = useMediaQuery(PHONE_QUERY);
   const bar = useBarActions();
   if (bar && !inHead)
     return createPortal(<InBarProvider value={true}>{children}</InBarProvider>, bar);
-  if (phone && pathEnd)
+  if ((phone || besideSearch) && pathEnd)
     return createPortal(
-      <div className="order-last flex shrink-0 items-center gap-1 group-has-[search[data-open]]/path:hidden">
+      <div className="order-last flex shrink-0 items-center gap-1 sm:gap-2 group-has-[search[data-open]]/path:hidden">
         {children}
       </div>,
       pathEnd,

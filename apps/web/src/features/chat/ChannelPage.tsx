@@ -501,7 +501,7 @@ export function Conversation({
           className={cn(PAGE_HEADER, compact && 'min-h-8 pointer-coarse:min-h-9 empty:hidden')}
         >
           {!compact && <ChatMark channel={channel} />}
-          {(!phone || !compact || renaming !== null || channel.topic) && (
+          {(!compact || renaming !== null || channel.topic) && (
             <div className="flex min-w-0 flex-1 flex-col">
               {compact && renaming !== 'name' ? null : renaming === 'name' ? (
                 <InlineField
@@ -543,7 +543,9 @@ export function Conversation({
               )}
             </div>
           )}
-          <PageTools className="flex-none gap-3">
+          {/* Under a title of its own right of the search, in the tabs' row (the user, 2026-12-24): a
+              row for them alone cut the messages off a row too early. */}
+          <PageTools className="flex-none gap-3" besideSearch={compact}>
             <ViewSearch
               label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
               value={search}

@@ -80,7 +80,7 @@ export function Component() {
       }
       crumbs={[{ label: 'Team' }, { label: name }]}
       nodes={[]}
-      headRow
+      headRow="if-needed"
       fill
     >
       {() =>

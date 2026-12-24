@@ -78,7 +78,7 @@ export function Component() {
         ) : undefined
       }
       nodes={[]}
-      headRow
+      headRow="if-needed"
       fill
     >
       {() =>
