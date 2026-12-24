@@ -525,7 +525,7 @@ export function AreasList({
       aria-label="Bereiche"
       renderEmptyState={() => (fold ? <NoHits /> : null)}
       onAction={(id) => {
-        if (id !== DRAFT_AREA) void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+        if (id !== DRAFT_AREA) void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));
       }}
       className={cn('w-full', pageRowsClass, className)}
     >

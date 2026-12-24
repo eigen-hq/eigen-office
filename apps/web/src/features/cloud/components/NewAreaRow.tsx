@@ -116,7 +116,7 @@ export function AreaNameInput({
       {
         onSuccess: (made) => {
           ui.endAreaDraft();
-          void navigate(routes.cloudArea(ui.workspace.id, made.id));
+          void navigate(routes.cloudAreaStart(ui.workspace.id, made.id));
         },
         onError: refused,
       },

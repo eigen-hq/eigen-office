@@ -172,8 +172,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const views = page.getByRole('tablist', { name: /^Ansichten von/ });
   await expect(views.getByRole('tab')).toHaveText([
     'Seite',
+    'Team',
     'Dateien',
-    'Chat',
     'Aufgaben',
     'Agenten',
   ]);

@@ -677,7 +677,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 „ergibt das überhaupt Sinn, Sender und Workspace zu trennen?“ – messages, mail and calls are pages
 of Workspace (`/w/:id/dateien/…`), there is no second app, no `/nachrichten`, no switcher in the
 bar, no second name. Nothing of it had users, so no address of it leads on. Where the two differed,
-Workspace's way stayed: an area opens with all its tabs (on its files since 2026-12-23), „Kontakte“ is off at
+Workspace's way stayed: an area opens with all its tabs (on its chat, „Team“, since 2026-12-24), „Kontakte“ is off at
 first in the bar. The code and the tables are called
 `chat` (`features/chat`, `services/chat.ts`, `/chat/…`, `chat_messages`; migration 0231). Two old
 names stay because stored data hangs on them: the label the tables' content is sealed with
@@ -1856,8 +1856,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`PageSteps`) ends a step where the next change is elsewhere or changes the number of lines, as
   ProseMirror's own history does. Others' changes and steps back carry `ySyncPluginKey`'s
   `isChangeOrigin` – `typedHere(tr)` is false for them.
-- An area opens on its files (`/bereich/:id`, the second tab – the user, 2026-12-23), also when picked as a
-  folder among its area's files. Its Startseite is the first tab, „Seite“ (`/bereich/:id/seite`); the name
+- An area opens on its chat (`/bereich/:id/chat`, `routes.cloudAreaStart`), the second tab, called
+  „Team“ (the user, 2026-12-24); picked as a folder among its area's files, or by the path over a file, on its
+  files (`/bereich/:id`, `routes.cloudArea`, the third tab – also what lights its row). Its Startseite is the first tab, „Seite“ (`/bereich/:id/seite`); the name
   stays in code, notes and the file. No DB pointer: it is the file `Startseite.md` at the area's top where its
   pages lie (`PlaceHome.tsx`, `AreaHome`),
   the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page

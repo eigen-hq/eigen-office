@@ -100,7 +100,7 @@ export function usePlaces() {
   const besideColumn = useMediaQuery(COMMUNITY_QUERY);
   const firstArea = besideColumn ? listedAreas(home?.areas ?? [])[0] : undefined;
   const areasHref = firstArea
-    ? routes.cloudArea(workspace.id, firstArea.id)
+    ? routes.cloudAreaStart(workspace.id, firstArea.id)
     : routes.cloudAreas(workspace.id);
   const team = useTeam();
   const firstChat = besideColumn ? team.chats[0] : undefined;

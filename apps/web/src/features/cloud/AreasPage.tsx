@@ -57,7 +57,7 @@ export function Component() {
     return last ? (
       <Navigate to={last.to} state={lastPageState(last)} replace />
     ) : (
-      <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />
+      <Navigate to={routes.cloudAreaStart(ui.workspace.id, first.id)} replace />
     );
   return (
     <CloudPage

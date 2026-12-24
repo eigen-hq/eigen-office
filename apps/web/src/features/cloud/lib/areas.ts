@@ -56,17 +56,19 @@ export function foundAreas(areas: readonly CloudArea[], fold: string): CloudArea
 /**
  * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at
  * the top stands on its own, the workspace's own too (the user, 2026-12-21). Each a link to its
- * page. Files dragged onto one go into that area, where one may put them there.
+ * page – where it opens, from a file or folder its files (`to`). Files dragged onto one go into
+ * that area, where one may put them there.
  */
 export function areaTrail(
   workspaceId: string,
   areas: readonly CloudArea[],
   area: CloudArea,
+  to: (workspaceId: string, areaId: string) => string = routes.cloudAreaStart,
 ): { label: string; to: string; into?: { areaId: string; name: string } }[] {
   const chain = [...areasAbove(areas, area), area];
   return chain.map((each) => ({
     label: each.name,
-    to: routes.cloudArea(workspaceId, each.id),
+    to: to(workspaceId, each.id),
     ...(cloudAccessAtLeast(each.access, 'edit')
       ? { into: { areaId: each.id, name: each.name } }
       : {}),

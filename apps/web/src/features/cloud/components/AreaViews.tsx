@@ -19,8 +19,8 @@ import {
 type AreaView = 'home' | 'files' | 'agents' | 'chat' | 'todos';
 
 /**
- * An area's views as Post's folders (the user, 2026-12-21): its „Seite“, files, chat, to-dos
- * and agents – shadcn's tabs under its name.
+ * An area's views as Post's folders (the user, 2026-12-21): its „Seite“, chat („Team“),
+ * files, to-dos and agents – shadcn's tabs under its name.
  */
 function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
   const navigate = useNavigate();
@@ -39,12 +39,12 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
         if (view !== current) void navigate(to[view]);
       }}
       segments={[
-        // Its Startseite, called „Seite“: first in the row, though the area opens on its files (the
-        // user, 2026-12-23).
+        // Its Startseite, called „Seite“: first in the row, though the area opens on its chat,
+        // „Team“ (the user, 2026-12-24).
         { value: 'home', label: 'Seite', icon: HouseIcon },
-        { value: 'files', label: 'Dateien', icon: FoldersIcon },
         // One's own: its chat is the one with oneself (the user, 2026-12-21); no agents of its own.
-        { value: 'chat', label: 'Chat', icon: ChatCircleIcon },
+        { value: 'chat', label: 'Team', icon: ChatCircleIcon },
+        { value: 'files', label: 'Dateien', icon: FoldersIcon },
         { value: 'todos', label: 'Aufgaben', icon: ListChecksIcon },
         ...(area.personal
           ? []

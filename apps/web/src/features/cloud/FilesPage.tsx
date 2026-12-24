@@ -261,7 +261,7 @@ function Place({
     } else if (area) {
       // The workspace first, never „Bereiche“ (one of its tabs); the area itself where a folder
       // of it is open. The workspace's own at its top: its name alone, as on every page.
-      const trail = areaTrail(workspace.id, areas, area);
+      const trail = areaTrail(workspace.id, areas, area, routes.cloudArea);
       crumbs.push(...(folder ? trail : trail.slice(0, -1)));
     } else if (folder) {
       crumbs.push({
@@ -281,7 +281,9 @@ function Place({
     crumbs.push({ label: name });
   } else if (atAreaTop && area) {
     // Its files still on their way: the path stands already, as it will.
-    crumbs.push(...areaTrail(workspace.id, areas, area).slice(0, -1), { label: name });
+    crumbs.push(...areaTrail(workspace.id, areas, area, routes.cloudArea).slice(0, -1), {
+      label: name,
+    });
   }
 
   // The side bar lights where it lies, as the path starts: an area's folder its area, one's own

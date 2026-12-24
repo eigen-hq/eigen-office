@@ -16,7 +16,10 @@ export const routes = {
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
   /** One's own files („Mein Bereich“): „Dateien“'s tab „Meine“. */
   cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
-  /** An area: it opens on its files (the user, 2026-12-23). */
+  /** Where an area opens: on its chat, „Team“ (the user, 2026-12-24). */
+  cloudAreaStart: (workspaceId: string, areaId: string) =>
+    routes.cloudAreaChat(workspaceId, areaId),
+  /** An area's files – and the address all its views lie under, by which its row is lit. */
   cloudArea: (workspaceId: string, areaId: string) => `${place(workspaceId)}/bereich/${areaId}`,
   /** An area's own page („Seite“): the view beside its files. */
   cloudAreaPage: (workspaceId: string, areaId: string) =>
@@ -37,7 +40,7 @@ export const routes = {
     `${place(workspaceId)}/bereich/${areaId}/chat${channelId ? `/${channelId}` : ''}`,
   /** A group or direct conversation, in Cloud. */
   cloudChat: (workspaceId: string, channelId: string) => `${place(workspaceId)}/chat/${channelId}`,
-  /** Where a conversation opens: an area's channels are its „Chat“, people and groups their own. */
+  /** Where a conversation opens: an area's channels are its „Team“, people and groups their own. */
   cloudChatOf: (
     workspaceId: string,
     channel: { id: string; kind: string; areaId?: string | null },

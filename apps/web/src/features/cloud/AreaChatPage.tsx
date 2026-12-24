@@ -14,10 +14,11 @@ import { areaTrail, withOwnArea } from './lib/areas';
 import { ChatCircleIcon } from '@phosphor-icons/react';
 
 /**
- * An area's chat: the view beside its files and agents, under the same title – the area is its one
- * chat, nothing to open besides. Channels made before (there are no new ones) stand as pills above
- * it. Everyone who sees the area reads along. One's own area's chat is the one with oneself (the
- * user, 2026-12-21) – made the first time it is opened.
+ * An area's chat, its tab „Team“ – where the area opens (the user, 2026-12-24): the view beside its
+ * files and agents, under the same title – the area is its one chat, nothing to open besides.
+ * Channels made before (there are no new ones) stand as pills above it. Everyone who sees the area
+ * reads along. One's own area's chat is the one with oneself (the user, 2026-12-21) – made the
+ * first time it is opened.
  */
 export function Component() {
   const { areaId = '', channelId } = useParams();
@@ -49,7 +50,7 @@ export function Component() {
   const own = channels?.[0];
   return (
     <CloudPage
-      docTitle={area ? `${area.name} | Chat` : 'Chat'}
+      docTitle={area ? `${area.name} | Team` : 'Team'}
       {...head}
       lead={area ? <AreaMark area={area} size="head" /> : null}
       // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.

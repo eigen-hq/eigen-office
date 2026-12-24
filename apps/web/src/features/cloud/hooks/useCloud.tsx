@@ -1245,7 +1245,7 @@ export function CloudProvider({
                 if (path === at || path.startsWith(`${at}/`)) {
                   void navigate(
                     dialog.area.parentId
-                      ? routes.cloudArea(workspace.id, dialog.area.parentId)
+                      ? routes.cloudAreaStart(workspace.id, dialog.area.parentId)
                       : routes.cloud(workspace.id),
                   );
                 }

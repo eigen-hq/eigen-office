@@ -51,5 +51,5 @@ export const namedHref = (workspaceId: string, named: Named) =>
     : named.kind === 'folder'
       ? routes.cloudFolder(workspaceId, named.id)
       : named.kind === 'area'
-        ? routes.cloudArea(workspaceId, named.id)
+        ? routes.cloudAreaStart(workspaceId, named.id)
         : routes.cloudFile(workspaceId, named.id);

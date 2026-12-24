@@ -63,7 +63,8 @@ function useOpenNamed(cloud: CloudUi | null) {
     if (named.kind === 'file') cloud.openFile(named.id);
     else if (named.kind === 'folder')
       void navigate(routes.cloudFolder(cloud.workspace.id, named.id));
-    else if (named.kind === 'area') void navigate(routes.cloudArea(cloud.workspace.id, named.id));
+    else if (named.kind === 'area')
+      void navigate(routes.cloudAreaStart(cloud.workspace.id, named.id));
     // A presentation (named before they left): as a file.
     else cloud.openFile(named.id);
   };

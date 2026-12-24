@@ -86,7 +86,7 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
   );
   const last = useLastArea();
   const passing =
-    list === 'areas' && !areaId && (!last || WIDE_PAGES.test(parsePath(last.to).pathname ?? ''));
+    list === 'areas' && !areaId && !!last && WIDE_PAGES.test(parsePath(last.to).pathname ?? '');
   if (!beside || !(passing || (areaId && WIDE_PAGES.test(pathname)))) return null;
   const wide = width === 'wide';
   return { wide, toggle: () => setWidth(wide ? 'beside' : 'wide') };

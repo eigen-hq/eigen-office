@@ -34,7 +34,7 @@ export function Component() {
 
   const crumbs = (title: string): Crumb[] => {
     const out: Crumb[] = [];
-    if (area) out.push(...areaTrail(workspace.id, areas, area));
+    if (area) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
     else if (node) {
       out.push({ label: ui.ownFiles.name, to: routes.cloudOwn(workspace.id), into: ui.ownFiles });
     }

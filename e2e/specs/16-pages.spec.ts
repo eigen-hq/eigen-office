@@ -9,7 +9,7 @@ const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
 // One long walk through pages, areas and notes (two browsers among it): more than the default minute.
 test.describe.configure({ timeout: 240_000 });
 
-test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their files, their Seite beside them, one’s own are Notizen', async ({
+test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their chat, their Seite and files beside it, one’s own are Notizen', async ({
   page,
   browser,
 }) => {
@@ -317,7 +317,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(page.context().pages()).toHaveLength(1);
   await shot(page, 'page-reloaded');
 
-  // An area opens on its files; its „Seite“ (the Startseite) is a tab – before there is one it is empty – nothing filled in, and
+  // An area opens on its chat, „Team“; its „Seite“ (the Startseite) is a tab – before there is one it is empty – nothing filled in, and
   // nothing made by looking at it or clicking into it.
   await page.goto(`/w/${workspace!.id}/dateien/meine`);
   await page
@@ -328,8 +328,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     .getByRole('grid', { name: 'Bereiche' })
     .getByRole('row', { name: 'Mein Workspace' })
     .click();
-  await expect(page).toHaveURL(/\/bereich\/[^/]+$/);
-  await expect(page.getByRole('tab', { name: 'Dateien', selected: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/bereich\/[^/]+\/chat$/);
+  await expect(page.getByRole('tab', { name: 'Team', selected: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Seite', exact: true }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/seite$/);
   await expect(page.getByRole('tab', { name: 'Seite', selected: true })).toBeVisible();
