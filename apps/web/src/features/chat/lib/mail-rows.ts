@@ -1,3 +1,4 @@
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { rowSizes } from '@/lib/page-row';
 
 /**
@@ -14,11 +15,12 @@ export interface MailRow {
 
 /**
  * One mail's height and the room under it, as the list lays them out (`MailRowsLayout`); `tall`: on
- * a phone it takes two rows of the grid (`twoRowsClass`).
+ * a phone and in a tablet's narrow list it takes two rows of the grid (`twoRowsClass`).
  */
 export function mailRowSize(tall?: boolean) {
-  const { rem, row, gap } = rowSizes();
-  return { height: tall ? rem * 4.25 : row, gap };
+  const { rem, row, gap, line } = rowSizes();
+  if (!tall) return { height: row, gap };
+  return { height: window.matchMedia(NARROW_QUERY).matches ? rem * 4.25 : line + row, gap };
 }
 
 let state: {

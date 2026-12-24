@@ -1362,7 +1362,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the tabs' underline reaches out a pixel, by which a finger moved the row up and down.
 - Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`h-17`) – sender,
   date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
-  not there. Its height is told to the Virtualizer too (`MAIL_ROW_TALL_PX`).
+  not there. Its height is told to the Virtualizer too (`mailRowSize`). The same on a tablet while its list is
+  narrower than 40rem – upright, or a mail open beside it (`useNarrowList`; the user, 2026-12-24) –, there under a
+  head of sender, subject and date. A computer keeps its columns however narrow. Growing in, Motion leaves a mail's
+  row at `height: auto`: what it holds must be a whole row high – measure with movements on.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search

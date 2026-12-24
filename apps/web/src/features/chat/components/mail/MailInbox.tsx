@@ -67,7 +67,15 @@ import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/component
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
+import { TABLET_QUERY } from '@/lib/narrow-query';
+import {
+  pageRowClass,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  rowSizes,
+  twoRowsClass,
+} from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -369,6 +377,24 @@ function useFileSlots(list: string) {
   return slots;
 }
 
+/** Narrower than this (rem) a tablet's columns say no names any more: a mail takes two rows. */
+const NARROW_REM = 40;
+
+/** Whether the list is too narrow for its columns – on a tablet only, whose words are larger. */
+function useNarrowList(box: HTMLElement | null) {
+  const tablet = useMediaQuery(TABLET_QUERY);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    if (!tablet || !box) return;
+    const measure = () => setNarrow(box.offsetWidth < NARROW_REM * rowSizes().rem);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [tablet, box]);
+  return tablet && narrow;
+}
+
 /**
  * The list's end: as it comes near, more of the newest kept here (`limit`), and once none are left
  * here, older ones from the server – again and again while it stays in view and there are older
@@ -471,7 +497,13 @@ export function MailInbox({
   const queryClient = useQueryClient();
   // A phone: a mail in two rows (the user, 2026-12-23) – who and when, under it its label and subject.
   const phone = useMediaQuery(PHONE_QUERY);
-  const layoutOptions = useMemo(() => rowsLayout(phone), [phone]);
+  // A tablet too while its list is narrow – upright, or a mail open beside it (the user, 2026-12-24).
+  const listEl = useRef<HTMLElement | null>(null);
+  // As state too: it comes with its mails, and anew with each folder.
+  const [listBox, setListBox] = useState<HTMLElement | null>(null);
+  const narrow = useNarrowList(listBox);
+  const tall = phone || narrow;
+  const layoutOptions = useMemo(() => rowsLayout(tall), [tall]);
   const { account, folder } = view;
   // One mailbox's, or every one's („Alle“) – what the list, its search and its end ask for.
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
@@ -605,7 +637,7 @@ export function MailInbox({
     <ListHeader className="flex gap-3">
       {threadRows > 1 || onlyOpen ? (
         <>
-          <span className={rowMarkClass}>
+          <span className={cn(rowMarkClass, tall && 'w-10')}>
             <Button
               variant="ghost"
               size="icon-xs"
@@ -628,28 +660,36 @@ export function MailInbox({
           label="Absender"
           search={typeColumn('person')}
           afterMark
-          className={cn('w-45', COLUMNS.person)}
+          // Over two rows the picture is larger (40px).
+          className={cn('w-45', tall && 'pl-13', COLUMNS.person)}
         />
       )}
-      {/* „Label“ right after the sender (the user, 2026-12-20). */}
-      <ColumnLabel label="Label" className={COLUMNS.label} />
+      {/* „Label“ right after the sender (the user, 2026-12-20). Over two rows a mail only what still
+          finds and sorts them. */}
+      {!tall && <ColumnLabel label="Label" className={COLUMNS.label} />}
       <ColumnLabel
         label="Betreff"
         search={typeColumn('subject')}
         className={cn('w-80', COLUMNS.subject)}
       />
-      <ColumnLabel
-        label="Inhalt"
-        search={typeColumn('text')}
-        className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
-      />
-      {narrowFiles ? (
+      {(!tall || typedColumns.text) && (
+        <ColumnLabel
+          label="Inhalt"
+          search={typeColumn('text')}
+          className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
+        />
+      )}
+      {tall && !typedColumns.file ? null : narrowFiles && !tall ? (
         <ColumnLabel label="Anhang" icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
       ) : (
         <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       )}
       {/* As wide as the rows' date and button (`DATE_COLUMN`): every name stands over its column. */}
-      <ColumnLabel label="Datum" sort={byDate} className={cn('ml-auto', DATE_COLUMN)} />
+      <ColumnLabel
+        label="Datum"
+        sort={byDate}
+        className={cn('ml-auto', tall ? 'shrink-0' : DATE_COLUMN)}
+      />
     </ListHeader>
   );
   const listedShown = pinnedFirst(
@@ -847,7 +887,6 @@ export function MailInbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listed]);
   // The rows' order for what steps through them (`mail-rows`): the page holds only those in sight.
-  const listEl = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     setMailRows({
       rows: rendered.map((row) => ({
@@ -858,7 +897,7 @@ export function MailInbox({
       open: openId,
       closed: !view.threadId ? closed?.id : undefined,
       list: listEl.current ?? undefined,
-      tall: phone,
+      tall,
     });
   });
   // The folder's mails there to show (fetched): from then on its slide waits for the page.
@@ -1019,7 +1058,9 @@ export function MailInbox({
                 data-mail-list
                 // Kept while the old folder's list slides away (it goes after the new one comes).
                 ref={(element: HTMLDivElement | null) => {
-                  if (element) listEl.current = element;
+                  if (!element) return;
+                  listEl.current = element;
+                  setListBox(element);
                 }}
               >
                 {rendered.map((thread) => {
@@ -1161,19 +1202,20 @@ export function MailInbox({
                   const mark = (
                     <span
                       className={cn(
-                        phone ? 'flex shrink-0' : rowMarkClass,
+                        // As high as the row: growing in, the row is as high as what it holds.
+                        tall ? 'flex shrink-0' : cn(rowMarkClass, rowHeightClass),
                         !unread && !isOpen && 'opacity-50',
                       )}
                     >
                       {group ? (
-                        phone ? (
+                        tall ? (
                           <GroupMark size="lg" />
                         ) : (
                           <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
                         )
                       ) : thread.outgoing ? (
                         // One's own: one's own picture, as in the open conversation.
-                        <UserAvatar author={ui.me} size={phone ? 'lg' : 'sm'} />
+                        <UserAvatar author={ui.me} size={tall ? 'lg' : 'sm'} />
                       ) : (
                         // Its picture as its name: a click brings the person's menu (the user,
                         // 2026-12-21).
@@ -1184,7 +1226,7 @@ export function MailInbox({
                             <MailAvatar
                               person={{ ...thread.person, userId: on?.userId }}
                               vouched={!!on?.vouched}
-                              size={phone ? 'lg' : 'sm'}
+                              size={tall ? 'lg' : 'sm'}
                             />
                           }
                         />
@@ -1275,7 +1317,7 @@ export function MailInbox({
                       className={cn(
                         pageRowClass,
                         'flex cursor-pointer gap-3',
-                        phone && twoRowsClass,
+                        tall && twoRowsClass,
                         picked &&
                           ((selection?.selected.size ?? 0) > 1
                             ? selectedRowClass
@@ -1285,8 +1327,10 @@ export function MailInbox({
                         isOpen && openRowClass,
                       )}
                     >
-                      {phone ? (
-                        <span className="flex h-17 min-w-0 flex-1 items-center gap-3">
+                      {tall ? (
+                        <span
+                          className={cn('flex min-w-0 flex-1 items-center gap-3', twoRowsClass)}
+                        >
                           {/* As a chat in „Team“ (`ChatLines`; the user, 2026-12-23): the picture as high as
                               the two lines beside it, together in the middle of the two rows. Its own height: the list measures it. */}
                           {mark}
@@ -1303,7 +1347,8 @@ export function MailInbox({
                             <span className="flex h-5 items-center gap-2">
                               <span
                                 className={cn(
-                                  'flex shrink-0 items-center empty:hidden',
+                                  // Beside an open mail its icon alone: the subject needs the room.
+                                  'flex shrink-0 items-center empty:hidden @max-2xs:@container/label @max-2xs:w-8',
                                   !unread && !isOpen && 'opacity-50',
                                 )}
                               >
