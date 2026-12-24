@@ -12,3 +12,6 @@ export const TEXTAREA_CONTROL =
  * and what stands beside it at the page's foot (the user, 2026-12-24) – it grows line by line.
  */
 export const ONE_ROW = 'min-h-0 py-[calc((var(--row-height)-2px-1lh)/2)]';
+
+/** The most of its words shown at once: as many lines as four rows of the page hold. */
+export const FOUR_ROWS = '6lh';

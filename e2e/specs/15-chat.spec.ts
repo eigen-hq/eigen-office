@@ -67,6 +67,21 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(page.getByRole('button', { name: 'Erneut' })).toBeVisible();
   expect(await answer.boundingBox()).toEqual(withTools[0]);
   await page.getByRole('button', { name: 'Sprachmemo löschen' }).click();
+  // It grows by whole rows, four at most; from two on the mic stands over „Senden“, which stays.
+  const micButton = page.getByRole('button', { name: 'Sprachnachricht aufnehmen' });
+  const grown = async (words: string) => {
+    await field.fill(words);
+    const box = await page.locator('form [data-slot=input-group]').last().boundingBox();
+    return [box!.height, box!.y + box!.height];
+  };
+  const foot = send!.y + send!.height;
+  expect(await grown('Eins\nZwei')).toEqual([2 * 36 - 4, foot]);
+  await expect
+    .poll(async () => await micButton.boundingBox())
+    .toEqual({ ...send!, y: send!.y - 36 });
+  expect(await grown('Zeile\n'.repeat(12))).toEqual([4 * 36 - 4, foot]);
+  expect(await grown('')).toEqual([32, foot]);
+  await expect.poll(async () => await micButton.boundingBox()).toEqual(mic);
 
   // A right click on a message: the emoji in a row, then what one does with it.
   await answer.getByText('Ich bringe die').click({ button: 'right' });

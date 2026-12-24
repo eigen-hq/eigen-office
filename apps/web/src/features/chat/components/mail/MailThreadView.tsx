@@ -1693,7 +1693,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           : () => void navigate(closeHref)
       }
       // A mail's reply the whole of its column, a group's under the chat with its cap.
-      maxHeight={chatLike ? 240 : Infinity}
+      maxHeight={chatLike ? undefined : Infinity}
       variant={chatLike ? 'float' : 'page'}
       // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
       // 2026-12-20).

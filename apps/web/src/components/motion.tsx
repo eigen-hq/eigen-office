@@ -65,6 +65,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   the bar that has another place folded goes there with it (`GlideInBar`).
  * - Grund gleiten: the black ground of the side bar's open place goes to the one opened next, as a
  *   tab's (`GroundSlide`, `groundColorClass`, timed by `useGroundSlide`).
+ * - Umstellen: a button goes to its other place in its group as that turns from beside to over one
+ *   another (`useMoveAside`, the mic over „Senden“).
  * - Leiste falten: a phone's bar folds to a circle as one scrolls down, the search over it coming
  *   down beside it, and back (`useBarFold`; what goes where is `components/ui/bottom-nav.tsx`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
@@ -973,6 +975,32 @@ class GlidingInBar extends Component<{ folded: boolean; ms: number; children: Re
       </span>
     );
   }
+}
+
+/**
+ * Umstellen: `part` goes from where it stood in its group to where `turn` puts it – measured from
+ * the group's end, its lower right corner, which stays where it is as the group grows. Turned round
+ * on the way it goes on from there.
+ */
+export function useMoveAside() {
+  const { ms, still } = useMotionTiming();
+  const run = useRef<Animation | null>(null);
+  return (part: HTMLElement | null, group: HTMLElement, turn: () => void) => {
+    const at = () => {
+      const own = part?.getBoundingClientRect();
+      const end = group.getBoundingClientRect();
+      return own && { x: own.left - end.right, y: own.top - end.bottom };
+    };
+    const was = at();
+    turn();
+    run.current?.cancel();
+    const now = at();
+    if (!part || !was || !now || still) return;
+    run.current = part.animate(
+      { transform: [`translate(${was.x - now.x}px, ${was.y - now.y}px)`, 'none'] },
+      { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join(', ')})` },
+    );
+  };
 }
 
 /**

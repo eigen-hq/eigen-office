@@ -57,6 +57,8 @@ and „Bewegung reduzieren“ are settled there:
 - **Grund gleiten** – the black ground of the side bar's open place goes to the one opened next, under the
   icons between, as a tab's; icon and name turn with it: `GroundSlide` in each row, `groundColorClass`,
   timed by `useGroundSlide`.
+- **Umstellen** – a button goes to its other place in its group as that turns from beside to over one
+  another: `useMoveAside` (the mic over „Senden“ from two rows on).
 - **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `useBarFold`,
   what goes where is `BottomNav`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column

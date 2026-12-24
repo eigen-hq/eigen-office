@@ -38,7 +38,14 @@ import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-import { draftHtmlOf, draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
+import {
+  draftHtmlOf,
+  draftOf,
+  setDraft,
+  useDrafts,
+  useWritingHere,
+  type DraftTarget,
+} from '@/lib/drafts';
 import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
@@ -50,8 +57,8 @@ import { rowSizes } from '@/lib/page-row';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
-import { useFade } from '@/components/motion';
-import { ONE_ROW } from '../lib/field';
+import { useFade, useMoveAside } from '@/components/motion';
+import { FOUR_ROWS, ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import {
   InputGroup,
@@ -155,7 +162,7 @@ export function Composer({
   working = false,
   onStop,
   focusOnOpen = true,
-  maxHeight = '5lh',
+  maxHeight = FOUR_ROWS,
   maxLength = MAX_MESSAGE_LENGTH,
   sendKey = 'enter',
   assist,
@@ -222,7 +229,7 @@ export function Composer({
    */
   focusOnOpen?: boolean | 'asked';
   /**
-   * How tall the words grow before they scroll: five lines (the user, 2026-12-22); a mail's reply
+   * How tall the words grow before they scroll: four rows (the user, 2026-12-24); a mail's reply
    * grows with its words (`Infinity`).
    */
   maxHeight?: number | string;
@@ -305,6 +312,7 @@ export function Composer({
   const listRef = useRef<HTMLDivElement>(null);
   // What was written and not sent – back when one returns to the conversation (`Entwürfe`).
   const draftIn = (key: string) => (keepDraft ? draftOf(key) : '');
+  useWritingHere(keepDraft ? conversationId : undefined);
   const [body, setBody] = useState(() => draftIn(conversationId) || (prefill?.text ?? ''));
   // A mail's words as written with fonts and colours (`styled`) – `null`: `body` alone.
   const htmlIn = (key: string) => (keepDraft && styled ? draftHtmlOf(key) : null);
@@ -388,22 +396,66 @@ export function Composer({
   // size its words are in – the field takes the rest to the next row (the user, 2026-12-21: „das
   // feld soll von der größe immer an zeilen ausgerichtet sein“). Measured without that first:
   // anew as the words change (they may take less room) and as it grows.
+  // Every other field, too: one to four rows. From two on the mic stands over „Senden“, as high as
+  // both (the user, 2026-12-24) – decided at the width it has with them side by side: without the
+  // mic beside it the words may fit one row again, and it would go to and fro.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const besideRef = useRef<HTMLDivElement>(null);
+  const micRef = useRef<HTMLButtonElement>(null);
+  const moveAside = useMoveAside();
+  const fitBeside = (form: HTMLElement) => {
+    const box = boxRef.current;
+    const beside = besideRef.current;
+    if (!box || !beside) return;
+    const { gap, line } = rowSizes();
+    const rows = () => {
+      box.style.minHeight = '';
+      return Math.ceil((box.getBoundingClientRect().height + gap) / line - 0.01);
+    };
+    const stack = (on: boolean) => beside.toggleAttribute('data-stacked', on);
+    const fit = (stacked: boolean) => {
+      stack(stacked);
+      box.style.minHeight = `${Math.max(rows(), stacked ? 2 : 1) * line - gap}px`;
+    };
+    const was = beside.hasAttribute('data-stacked');
+    // Held as high as it is while measured, or the conversation over it would be scrolled.
+    form.style.height = `${form.getBoundingClientRect().height}px`;
+    stack(false);
+    const stacked = rows() > 1;
+    stack(was);
+    if (stacked === was) fit(stacked);
+    else moveAside(micRef.current, beside, () => fit(stacked));
+    form.style.height = '';
+  };
   const fitRows = useEffectEvent(() => {
     const form = formRef.current;
-    if (variant !== 'page' || !form) return;
+    if (!form) return;
+    if (variant !== 'page') return fitBeside(form);
     const { line: row } = rowSizes();
     form.style.minHeight = '';
     const held = form.getBoundingClientRect().height;
     form.style.minHeight = `${Math.ceil(held / row - 0.01) * row}px`;
   });
+  // The words are watched themselves: emptied (sent), they shrink within a field held at its rows.
+  const watchRef = useRef<{ observer: ResizeObserver; words: Element | null } | null>(null);
   useLayoutEffect(() => {
     const form = formRef.current;
-    if (variant !== 'page' || !form || typeof ResizeObserver === 'undefined') return;
+    if (!form || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => fitRows());
     observer.observe(form);
+    watchRef.current = { observer, words: null };
     return () => observer.disconnect();
   }, [variant]);
-  useLayoutEffect(() => fitRows(), [body, html]);
+  useLayoutEffect(() => {
+    const watch = watchRef.current;
+    const words = elementRef.current;
+    if (watch && variant !== 'page' && watch.words !== words) {
+      if (watch.words) watch.observer.unobserve(watch.words);
+      if (words) watch.observer.observe(words);
+      watch.words = words;
+    }
+    fitRows();
+  });
   useFocusLoop(filmRef, filming);
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
   const drop = useFileDrop(attach, focusField);
@@ -933,46 +985,52 @@ export function Composer({
           <SquareIcon />
         </Button>
       )}
-      {/* Its bar takes the focus and has its own „Löschen“. */}
-      {canMemo && !recording && (
-        <Button
-          aria-label="Sprachnachricht aufnehmen"
-          title="Sprachnachricht aufnehmen"
-          size="icon"
-          onPointerDown={(event) => event.preventDefault()}
-          onPress={() => setVoice(true)}
-          variant="outline"
-        >
-          <MicrophoneIcon />
-        </Button>
-      )}
-      {/* While the memo records, its bar has its own – a video's recorder always. */}
-      {!(voice && memoRunning) && !filming && (
-        <span
-          className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
-          {...(!onSchedule
-            ? {}
-            : canSend
-              ? laterMenu.props
-              : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
-        >
-          {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
-            empty field sends nothing (`deliver`). */}
+      <div
+        ref={besideRef}
+        className="flex shrink-0 gap-2 empty:hidden data-stacked:flex-col data-stacked:gap-1"
+      >
+        {/* Its bar takes the focus and has its own „Löschen“. */}
+        {canMemo && !recording && (
           <Button
-            type="submit"
-            aria-label="Senden"
-            title={
-              (sendKey === 'mod-enter'
-                ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                : 'Senden (Enter)') +
-              (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
-            }
+            ref={micRef}
+            aria-label="Sprachnachricht aufnehmen"
+            title="Sprachnachricht aufnehmen"
             size="icon"
+            onPointerDown={(event) => event.preventDefault()}
+            onPress={() => setVoice(true)}
+            variant="outline"
           >
-            <PaperPlaneTiltIcon />
+            <MicrophoneIcon />
           </Button>
-        </span>
-      )}
+        )}
+        {/* While the memo records, its bar has its own – a video's recorder always. */}
+        {!(voice && memoRunning) && !filming && (
+          <span
+            className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
+            {...(!onSchedule
+              ? {}
+              : canSend
+                ? laterMenu.props
+                : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
+          >
+            {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
+            empty field sends nothing (`deliver`). */}
+            <Button
+              type="submit"
+              aria-label="Senden"
+              title={
+                (sendKey === 'mod-enter'
+                  ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
+                  : 'Senden (Enter)') +
+                (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+              }
+              size="icon"
+            >
+              <PaperPlaneTiltIcon />
+            </Button>
+          </span>
+        )}
+      </div>
     </>
   );
   return (
@@ -1063,6 +1121,7 @@ export function Composer({
       >
         <div className={cn('flex min-w-0 items-end gap-2', variant === 'page' && 'min-h-0 flex-1')}>
           <div
+            ref={boxRef}
             className={cn(
               'flex min-w-0 flex-1',
               // Its own ground: neither the page's dots nor a message rolling on under it run
@@ -1085,7 +1144,7 @@ export function Composer({
               )}
             >
               {filming && attach && (
-                // shadcn's popover at the field, open until its own ✕/discard: nothing beside it
+                // shadcn's popover at the field, open until its own ✕: nothing beside it
                 // closes it (a press there would lose a take), the camera button stays usable.
                 <Popover
                   triggerRef={formRef}
@@ -1096,8 +1155,10 @@ export function Composer({
                   // Over the field – under it where the field stands at a page's top; turned where the
                   // other side has the room.
                   placement={variant === 'top' ? 'bottom end' : 'top end'}
-                  // As wide as a video in a message: the camera's picture does not fill the page.
-                  className="w-[min(36rem,calc(100vw-2rem))]"
+                  // As wide as a video in a message: the camera's picture does not fill the page. Less
+                  // room than that (a phone): all of the field's row, edge on edge with it.
+                  containerPadding={0}
+                  className="w-xl max-w-(--trigger-width)"
                 >
                   <div ref={filmRef}>
                     <RecorderPanel
@@ -1113,7 +1174,10 @@ export function Composer({
                         setFilmed(true);
                         sendWhenFilmed.current = false;
                       }}
-                      onDiscard={() => setFilming(false)}
+                      onDiscard={() => {
+                        setFilming(false);
+                        focusField();
+                      }}
                       onSend={
                         videoAlone
                           ? {
@@ -1162,7 +1226,17 @@ export function Composer({
                     </div>
                   )}
                   {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
-                  <div className={voice ? 'hidden' : 'contents'}>
+                  <div
+                    className={voice ? 'hidden' : 'contents'}
+                    // The rest of the last row, under the words: a press there is one in the field.
+                    onMouseDown={(event) => {
+                      const words = elementRef.current;
+                      if (variant === 'page' || !(event.target instanceof Element)) return;
+                      if (words?.contains(event.target) || !event.target.contains(words)) return;
+                      event.preventDefault();
+                      focusField();
+                    }}
+                  >
                     <Autocomplete>
                       {/* The people and agents to name: React Aria's ListBox in the Autocomplete
                     around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
@@ -1274,6 +1348,9 @@ export function Composer({
                             <InputGroupTextarea
                               rows={1}
                               className={ONE_ROW}
+                              style={{
+                                maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
+                              }}
                               ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                               aria-label="Nachricht"
                               role="combobox"
