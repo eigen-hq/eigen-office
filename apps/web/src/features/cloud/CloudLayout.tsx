@@ -11,6 +11,7 @@ import {
 } from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/lib/narrow-query';
+import { BarFieldProvider } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useRoomOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { COMMUNITY_QUERY } from './lib/areas';
@@ -47,6 +48,8 @@ export function Component() {
   // computer keeps the bar beside the page however narrow its window (`NARROW_QUERY`).
   const narrow = useMediaQuery(NARROW_QUERY);
   useRoomOverKeyboard();
+  // Where the page's search floats over that bar.
+  const [barField, setBarField] = useState<HTMLElement | null>(null);
   // Beside the page it folds in to its icons; how it opens is one's own setting („Einstellungen“).
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
@@ -104,12 +107,17 @@ export function Component() {
               )}
               {/* A side panel (`data-cloud-panel`) lies over the page; only the buttons of its head
               give way to it (`useGiveWayToPanel`). */}
-              <div className="relative isolate min-w-0 flex-1 self-stretch px-2 pt-(--page-top)">
+              <div
+                data-cloud-page=""
+                className="relative isolate min-w-0 flex-1 self-stretch px-2 pt-(--page-top)"
+              >
                 <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
-                <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                <BarFieldProvider value={barField}>
+                  <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                </BarFieldProvider>
               </div>
             </div>
-            {narrow && <PlacesBar />}
+            {narrow && <PlacesBar fieldRef={setBarField} />}
           </CommunityFloatProvider>
         </PageBefore>
         <Preview />

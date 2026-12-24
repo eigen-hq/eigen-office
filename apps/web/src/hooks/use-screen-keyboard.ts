@@ -29,9 +29,9 @@ export function useScreenKeyboard(): boolean {
 }
 
 /**
- * While the phone's keyboard is on the screen, the page ends at it: its height is `--app-foot`, the
- * room every page leaves at the window's foot (index.css), so a field at the foot stands right over
- * the keyboard. iOS instead pushes the whole page up, head and all, and leaves a gap: taken back
+ * While the phone's keyboard is on the screen, the page ends at it: its height (`--keyboard`) is
+ * `--app-foot`, the room every page leaves at the window's foot (index.css) – with the page's search
+ * floating there (`BottomNav`) that row more –, so a field at the foot stands right over the keyboard. iOS instead pushes the whole page up, head and all, and leaves a gap: taken back
  * wherever the field typed in is seen without it.
  */
 export function useRoomOverKeyboard() {
@@ -41,11 +41,13 @@ export function useRoomOverKeyboard() {
     const root = document.documentElement;
     const clear = () => {
       root.style.removeProperty('--app-foot');
+      root.style.removeProperty('--keyboard');
       delete root.dataset.keyboard;
     };
     const fit = () => {
       if (!covered()) return clear();
-      root.style.setProperty('--app-foot', `${coveredHeight()}px`);
+      root.style.setProperty('--keyboard', `${coveredHeight()}px`);
+      root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
       root.dataset.keyboard = '';
       const field = document.activeElement;
       // Zoomed in, the view is where the fingers put it.

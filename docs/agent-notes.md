@@ -1345,7 +1345,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   stylesheet overrides `--color-primary` and `dark`. The sliding mark (`SharedElement`) stands beside the
   link, not in it: made anew with it, StrictMode's second run leaves it where it slid from, over
   another place, whose taps it takes. Playwright's WebKit draws no backdrop blur; the simulator does. It goes while the keyboard is on the screen
-  (`useScreenKeyboard`). Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
+  (`useScreenKeyboard`). The page's search floats over it (`searchRow`): `PlacesBar` holds an empty box beside the `nav`
+  (`BottomNav fieldRef`), `CloudLayout` hands it down (`useBarField`), `ViewSearch` fills it by portal; filled, its row
+  counts in `--app-foot` (`--bottom-nav-field`). Over the keyboard the box stays, the same element – made anew it would
+  lose the focus and close the keyboard – and `--app-foot` is `--keyboard` and that row; typing in another field hides it. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
   scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
@@ -1378,9 +1381,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
   is folded there too, and open the row is its alone (X closes it). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
-  `searchRow`; the user, 2026-12-24) keep it a row of its own instead, always open, under the title, a tint of
-  `foreground` without a frame (seen on the picture and on the page's ground alike) – which stands
-  where the picture's bare row was, so the head is as high as elsewhere. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
+  `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
+  look. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's

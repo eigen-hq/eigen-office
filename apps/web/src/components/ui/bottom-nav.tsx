@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
@@ -20,29 +20,55 @@ import { cn } from '@/lib/utils';
  * theme of its own. While it is there `--app-foot` is the room it takes (index.css).
  */
 
-function BottomNav({ className, children, ...props }: ComponentProps<'nav'>) {
+type BottomNavProps = ComponentProps<'nav'> & {
+  /** Where a field floats over the bar (put there from elsewhere): a box in the bar's look, none while empty. */
+  fieldRef?: Ref<HTMLDivElement>;
+  /** The keyboard is there: the field alone, over it (`--keyboard`). */
+  fieldOnly?: boolean;
+};
+
+function BottomNav({ className, children, fieldRef, fieldOnly = false, ...props }: BottomNavProps) {
   return (
     <div
       data-slot="bottom-nav"
       data-look={isApplePlatform() ? 'glass' : 'material'}
       // Under the side panels (`z-40`), which come up over it as sheets. The page fades out behind
       // it into the window's edge.
-      className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 flex h-(--app-foot) items-start bg-linear-to-t from-background to-transparent px-4"
+      // As high with a field as without: the page's change moves it as one picture (index.css).
+      className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap))] bg-linear-to-t from-background to-transparent in-data-keyboard:bg-none"
     >
-      <nav
-        className={cn(
-          'pointer-events-auto flex h-(--bottom-nav-height) min-w-0 flex-1 rounded-full p-1',
-          'group-data-[look=glass]/bottom-nav:nav-glass',
-          'group-data-[look=material]/bottom-nav:bg-secondary group-data-[look=material]/bottom-nav:shadow-lg',
-          className,
+      <div className="absolute inset-x-4 bottom-(--bottom-nav-gap) in-data-keyboard:bottom-[calc(var(--keyboard)+0.5rem)]">
+        {!fieldOnly && (
+          <nav
+            className={cn(
+              'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full rounded-full p-1',
+              groundClass,
+              className,
+            )}
+            {...props}
+          >
+            <SharedElementTransition>{children}</SharedElementTransition>
+          </nav>
         )}
-        {...props}
-      >
-        <SharedElementTransition>{children}</SharedElementTransition>
-      </nav>
+        {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
+            element all the time – made anew it lost the focus, and with it the keyboard. */}
+        <div
+          ref={fieldRef}
+          data-slot="bottom-nav-field"
+          className={cn(
+            'pointer-events-auto absolute right-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)] left-0 h-(--row-height) rounded-full empty:hidden in-data-keyboard:bottom-0',
+            groundClass,
+          )}
+        />
+      </div>
     </div>
   );
 }
+
+const groundClass = cn(
+  'group-data-[look=glass]/bottom-nav:nav-glass',
+  'group-data-[look=material]/bottom-nav:bg-secondary group-data-[look=material]/bottom-nav:shadow-lg',
+);
 
 // In glass the word is small as in an iPhone's own bar: the lozenge narrows towards its foot, and
 // „Bereiche“ or „Agenten“ larger stood out of it (the user, 2026-12-23).

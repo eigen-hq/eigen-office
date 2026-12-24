@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import {
   ChatsCircleIcon,
   ListChecksIcon,
@@ -33,9 +34,10 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * was last in it, the open one at its start, as the side bar's rows. The bar held, wherever on it,
  * brings a sheet with all the other places and „Profil“, which also stands at a place's top left
  * (`PageBack`): the account's sheet, from it the settings and the workspace's. The count is only what
- * is new: Team's unread.
+ * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
+ * `useBarField`; the user, 2026-12-24).
  */
-export function PlacesBar() {
+export function PlacesBar({ fieldRef }: { fieldRef: Ref<HTMLDivElement> }) {
   const { workspace } = useCloud();
   const chatUi = useChatOrNull();
   const { placeShown, placeKept, way, team } = usePlaces();
@@ -65,26 +67,30 @@ export function PlacesBar() {
   ];
   return (
     <>
-      {!typing && (
-        <BottomNav aria-label="Orte" className={ROW_MENU_CLASS} {...others.captureProps}>
-          {places.map(({ to, label, icon, count }) => {
-            const { href, routerOptions } = way(to);
-            return (
-              <BottomNavItem
-                key={to}
-                href={href}
-                routerOptions={routerOptions}
-                onPress={pressedTab}
-                icon={icon}
-                count={count}
-                isCurrent={to === placeShown}
-              >
-                {label}
-              </BottomNavItem>
-            );
-          })}
-        </BottomNav>
-      )}
+      <BottomNav
+        aria-label="Orte"
+        fieldRef={fieldRef}
+        fieldOnly={typing}
+        className={ROW_MENU_CLASS}
+        {...others.captureProps}
+      >
+        {places.map(({ to, label, icon, count }) => {
+          const { href, routerOptions } = way(to);
+          return (
+            <BottomNavItem
+              key={to}
+              href={href}
+              routerOptions={routerOptions}
+              onPress={pressedTab}
+              icon={icon}
+              count={count}
+              isCurrent={to === placeShown}
+            >
+              {label}
+            </BottomNavItem>
+          );
+        })}
+      </BottomNav>
       <MenuPanel open={others.at !== null} onClose={others.close} title="Weitere Orte">
         <div
           onClickCapture={pressedTab}

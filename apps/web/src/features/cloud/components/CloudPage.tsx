@@ -32,7 +32,7 @@ import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
-import { PathEndProvider, PHONE_QUERY, SearchRowProvider } from '@/lib/path-end';
+import { PathEndProvider, PHONE_QUERY, SearchRowProvider, useBarField } from '@/lib/path-end';
 import { PageBack } from './PageBack';
 import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
@@ -156,8 +156,8 @@ interface CloudPageProps {
    */
   headRow?: boolean;
   /**
-   * On a phone the search has a row of its own under the title, which stands a row higher for it
-   * (the user, 2026-12-24). A page with a picture only.
+   * On a phone the search floats over the bar at the lower edge, always open (`useBarField`; the
+   * user, 2026-12-24).
    */
   searchRow?: boolean;
   /** What can be picked on this page – in the order it is shown. */
@@ -488,7 +488,7 @@ export function CloudPage({
   children,
 }: CloudPageProps) {
   const ui = useCloud();
-  const [searchSlotRow, setSearchSlotRow] = useState<HTMLElement | null>(null);
+  const barField = useBarField();
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
@@ -715,7 +715,6 @@ export function CloudPage({
   // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone. On a phone
   // every page has it in the path row, beside its other tools (`PageTools`).
   const phone = useMediaQuery(PHONE_QUERY);
-  const ownSearch = searchRow && coverPage && phone;
   const searchInTabs = coverPage && tabsUnderTitle && !phone;
   const searchSlot = (
     <div
@@ -846,7 +845,7 @@ export function CloudPage({
 
   return (
     <PathEndProvider value={pathEnd}>
-      <SearchRowProvider value={searchSlotRow}>
+      <SearchRowProvider value={searchRow && phone ? barField : null}>
         <div
           // As high as the window leaves under the app's header (none, wide) and the column's 8px.
           className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5"
@@ -890,17 +889,11 @@ export function CloudPage({
                   {path}
                   {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
                     page's. */}
-                  {!ownSearch && (
-                    <div
-                      aria-hidden
-                      className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
-                    />
-                  )}
+                  <div
+                    aria-hidden
+                    className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+                  />
                   <div className="mt-1 flex flex-col">{header}</div>
-                  {/* In the bare row's place: the head is as high as every page's. */}
-                  {ownSearch && (
-                    <div ref={setSearchSlotRow} className="mt-1 flex h-(--row-height) shrink-0" />
-                  )}
                 </>
               ) : (
                 <>

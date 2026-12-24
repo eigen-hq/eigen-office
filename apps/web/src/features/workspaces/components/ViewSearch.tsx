@@ -48,8 +48,8 @@ interface ViewSearchProps {
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone it
- * stands in the path's row, beside its other tools (`PageTools`); where the page has a row for it
- * (`useSearchRow`), or no path row, it is always open, on a line of its own. By default it filters the names; the button in the field adds
+ * stands in the path's row, beside its other tools (`PageTools`); where the page has a
+ * place for it over the bar at the lower edge (`useSearchRow`), or no path row, it is always open. By default it filters the names; the button in the field adds
  * the contents.
  */
 export function ViewSearch({
@@ -73,7 +73,7 @@ export function ViewSearch({
   const phone = useMediaQuery(PHONE_QUERY);
   // In its page's path row, right of the breadcrumbs (`CloudPage`) – on a phone every page's.
   const pathEnd = usePathEnd();
-  // Or on a phone in the row its page keeps for it – never a side panel's.
+  // Or on a phone over the bar at the lower edge – never a side panel's.
   const pageRow = useSearchRow();
   const row = phone && !first ? pageRow : null;
   const inPath = !row && !!pathEnd && (phone || !fill);
@@ -116,6 +116,7 @@ export function ViewSearch({
             : 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]'
           : // flex: a block's line box set the button on the text's baseline, a little low.
             'flex shrink-0',
+        row && 'h-full',
         className,
       )}
     >
@@ -136,17 +137,16 @@ export function ViewSearch({
         </Button>
       ) : (
         // Out of its button: right-aligned, its icon at the right end, no frame – where the button
-        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is; under a page's
-        // title no frame but a tint of the words' colour – it holds on the picture and where that has run
-        // out into the page's ground (the user, 2026-12-24).
+        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is; over a phone's
+        // bar the ground is the bar's (`BottomNav`), round as it (the user, 2026-12-24).
         <InputGroup
           className={cn(
             !own && 'border-0',
-            row && 'border-transparent bg-foreground/8 text-sm dark:bg-foreground/10',
+            row && 'h-full rounded-full border-transparent text-sm dark:bg-transparent',
           )}
         >
           <InputGroupInput
-            // As large as the tabs under it: `text-sm` here and on the group is 16px on touch (index.css),
+            // As large as the page's tabs: `text-sm` here and on the group is 16px on touch (index.css),
             // the least iOS does not zoom in on.
             className={cn(!own && 'text-right', row && 'text-sm placeholder:text-foreground/60')}
             ref={inputRef}
@@ -169,11 +169,11 @@ export function ViewSearch({
             }}
           />
           {own && (
-            <InputGroupAddon className={cn(row && 'text-foreground/60')}>
+            <InputGroupAddon className={cn(row && 'pl-4 text-foreground/60')}>
               <MagnifyingGlassIcon />
             </InputGroupAddon>
           )}
-          <InputGroupAddon align="inline-end">
+          <InputGroupAddon align="inline-end" className={cn(row && 'pr-4')}>
             <span className="flex items-center gap-1.5">
               {searching ? (
                 <Spinner aria-label="Sucht in den Inhalten" />
