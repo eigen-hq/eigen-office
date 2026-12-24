@@ -1376,7 +1376,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
   foot stands above it. It looks the same on every phone (the user, 2026-12-24; before: imitated Liquid Glass
   on an iPhone, Material 3 elsewhere – Safari cannot bend what lies under it, the drawn light looked false):
-  the ground, line and shadow of shadcn's popover, the open place black as in the side bar. The screen's corner
+  the ground of shadcn's popover in the line of its fields, no shadow, the open place black as in the side bar. The screen's corner
   radius is not told to the web (looked up 2026-12-24: css-env-1 and Chromium have only insets, w3c/csswg-drafts#6259
   is open), so the bar is a pill with the same gap at the sides and below (`--bottom-nav-gap`). The sliding mark (`SharedElement`) stands beside the
   link, not in it: made anew with it, StrictMode's second run leaves it where it slid from, over

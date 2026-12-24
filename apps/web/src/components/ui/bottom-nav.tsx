@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 /*
  * shadcn has no bar at a phone's lower edge: React Aria's Link (a place) and Button (what opens
  * over the page) side by side, icon over word. It floats over the page, which rolls on under it, and
- * looks the same on every phone, as the app itself (the user, 2026-12-24): the ground, line and shadow
- * of shadcn's popover, the open place black as in the side bar, its mark sliding to the next one.
+ * looks the same on every phone, as the app itself (the user, 2026-12-24): the ground of shadcn's
+ * popover in the line of its fields, no shadow – both together read as a double edge –, the open place black as in the side bar, its mark sliding to the next one.
  * While it is there `--app-foot` is the room it takes (index.css).
  */
 
@@ -121,8 +121,8 @@ function BottomNav({
   );
 }
 
-/** shadcn's popover: what floats over the page elsewhere looks so too. */
-const groundClass = 'bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10';
+/** The line alone holds it off the page, as the message field over it. */
+const groundClass = 'bg-popover text-popover-foreground ring-1 ring-border';
 
 // The word is small: the mark narrows towards its foot, and „Bereiche“ or „Agenten“ larger stood out
 // of it (the user, 2026-12-23).
