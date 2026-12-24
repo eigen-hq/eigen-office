@@ -1,9 +1,9 @@
 /**
  * Eigen's own three banners (`cover-images.ts` renders them): the company, its office and its
  * platform. Not drawn as the others (`cover-art.ts`) but designed (the user, 2026-12-24: „viel
- * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in the colours of
- * the website's accents. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office the blue,
- * Platform the green.
+ * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in clear colours
+ * of their own. Eigen is the mark's blueprint, without the logo (`BLOCKS`), Office a wallpaper in
+ * blue, Platform the trail of a block's earlier states (`HEATS`).
  *
  * Each is a page Chrome photographs. The head is about ten times as wide as high and runs out from
  * the middle down: what a picture is about stands in its middle and upper half.
@@ -16,12 +16,6 @@ export const DESIGN_SIZE = { width: 1800, height: 225 };
 const { width: W, height: H } = DESIGN_SIZE;
 const CX = W / 2;
 
-/** The website's accents (eigen-website, `tokens.css`): on a light and on a dark ground. */
-const ACCENTS = {
-  hell: { green: '#0a8540', blue: '#0b77c9', yellow: '#ffb100', red: '#dc2238' },
-  dunkel: { green: '#1eaa6d', blue: '#6595e5', yellow: '#ffb100', red: '#fc6064' },
-};
-
 /** The hour's light: its colour, how much of it, and where it stands along the picture. */
 const HOURS: Record<string, { tint: string; amount: number; at: number }> = {
   morgen: { tint: '#ff9d8a', amount: 0.34, at: 0.2 },
@@ -31,10 +25,6 @@ const HOURS: Record<string, { tint: string; amount: number; at: number }> = {
   abend: { tint: '#ff7a45', amount: 0.38, at: 0.78 },
   nacht: { tint: '#2a2f8f', amount: 0.42, at: 0.6 },
 };
-
-/** The mark's three blocks in its 32 × 32 box (`LogoMark`). */
-const MARK =
-  '<rect width="18" height="8" rx="1"/><rect y="10" width="18" height="8" rx="1"/><path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z"/>';
 
 /** A Phosphor icon's path (256 × 256), as the app has it. */
 function icon(name: string, weight = 'fill'): string {
@@ -264,144 +254,58 @@ ${sheets.map(([, , , run], i) => `<linearGradient id="run${i}">${run.map((color,
   return pageOf(mode, part, dark ? '#070a16' : '#dcebfb', ground + svg(defs + waves), svg(row));
 }
 
-/** Platform: layers of glass, the mark on top, on a field of tiles – its apps stand out of it. */
+/** The states' colours through the day, from the oldest to the newest. */
+const HEATS: Record<string, string[]> = {
+  morgen: ['#8a1c5c', '#e0356f', '#ff6f7d', '#ffa08c', '#ffd9c4'],
+  vormittag: ['#a3123f', '#ea3350', '#ff6450', '#ff9c62', '#ffe0b0'],
+  mittag: ['#7d0f3a', '#dc2238', '#ff5a3c', '#ff9a4a', '#ffd9a0'],
+  nachmittag: ['#8c1f1c', '#e2452a', '#ff7a2e', '#ffae3d', '#ffe197'],
+  abend: ['#6a0d4a', '#c91f52', '#fb4a3f', '#ff8038', '#ffc982'],
+  nacht: ['#33124f', '#7c1f78', '#c92e6c', '#f2605a', '#ffb184'],
+};
+
+const mix = (a: string, b: string, t: number) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const [x, y] = [a, b].map((c) => parseInt(c.slice(at, at + 2), 16)) as [number, number];
+      return Math.round(x + (y - x) * t)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+
+/**
+ * Platform: every state is kept (the user, 2026-12-24, out of thirty ideas). The mark's bar moves
+ * along and leaves each of its earlier places behind it; the white one is today. The oldest sink
+ * into the ground. It ends in the middle, where a phone still shows it.
+ */
 function platform(mode: Mode, part: string): string {
   const dark = mode === 'dunkel';
-  const c = ACCENTS[mode];
-  const ground = patches([
-    [CX, 70, 900, 260, dark ? '#12905a' : '#3fcf8e', dark ? 0.7 : 0.85],
-    [250, 40, 900, 300, dark ? '#0a5a44' : '#7fdcc0', dark ? 0.7 : 0.9],
-    [1560, 60, 900, 300, dark ? '#0b5560' : '#79d3cf', dark ? 0.7 : 0.9],
-  ]);
-  // Isometric: the plane's axes in the picture.
-  const P = 62;
-  const at = (i: number, j: number, h = 0): [number, number] => [
-    CX + (i - j) * 0.866 * P,
-    88 + (i + j) * 0.5 * P - h,
-  ];
-  const iso = (x: number, y: number, inner: string) =>
-    `<g transform="matrix(.866 .5 -.866 .5 ${x.toFixed(2)} ${y.toFixed(2)})">${inner}</g>`;
-  const rect = (s: number, r: number, paint: string) =>
-    `<rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${r}" ${paint}/>`;
-  /** A slab: its side as one shape pulled down from its top, its top with a lit edge. */
-  const slab = (
-    [x, y]: [number, number],
-    s: number,
-    r: number,
-    thick: number,
-    top: string,
-    side: string,
-    inner = '',
-    edge = 0.7,
-  ) =>
-    Array.from({ length: thick * 2 }, (_, k) =>
-      iso(x, y + thick - k / 2, rect(s, r, `fill="${side}"`)),
-    ).join('') +
-    iso(
-      x,
-      y,
-      rect(s, r, `fill="${top}"`) +
-        rect(
-          s - 0.8,
-          r - 0.4,
-          `fill="none" stroke="#fff" stroke-opacity="${edge}" stroke-width=".8"`,
-        ) +
-        inner,
-    );
-  const glyph = (name: string, color: string, size: number) =>
-    `<g transform="scale(${size / 256}) translate(-128 -128)" fill="${color}"><path d="${icon(name)}"/></g>`;
-  const shadow = ([x, y]: [number, number], s: number, alpha: number, blur: string) =>
-    `<g filter="url(#${blur})" opacity="${alpha}">${iso(x, y, rect(s, 10, `fill="${dark ? '#000' : '#04372a'}"`))}</g>`;
-
-  // The field: a tile at every place, fading out towards the picture's ends.
-  const field: string[] = [];
-  for (let i = -20; i <= 20; i++)
-    for (let j = -20; j <= 20; j++) {
-      const [x, y] = at(i, j);
-      if (x < -80 || x > W + 80 || y < -40 || y > H + 40) continue;
-      field.push(
-        iso(
-          x,
-          y,
-          rect(P - 7, 11, 'fill="url(#tile)" stroke="#fff" stroke-opacity=".16" stroke-width=".8"'),
-        ),
-      );
-    }
-
-  // The apps on it: place, height, icon, colour.
-  const apps: [number, number, number, string, string][] = [
-    [-5, 5, 16, 'ChatCircle', 'green'],
-    [-3, 4, 22, 'Envelope', 'blue'],
-    [-3, 2, 14, 'CalendarDots', 'red'],
-    [2, -3, 14, 'Folder', 'yellow'],
-    [4, -3, 22, 'Database', 'green'],
-    [5, -5, 16, 'Robot', 'blue'],
-    [-7, 6, 14, 'Kanban', 'yellow'],
-    [7, -6, 14, 'Key', 'red'],
-    [-8, 9, 18, 'Notebook', 'blue'],
-    [9, -8, 18, 'ChartBar', 'yellow'],
-  ];
-  const standing = apps
-    .sort((a, b) => a[0] + a[1] - (b[0] + b[1]))
-    .map(([i, j, h, name, color]) => {
-      const tone = c[color as keyof typeof c];
-      return (
-        shadow(at(i, j, -4), P - 8, dark ? 0.6 : 0.3, 'soft') +
-        slab(
-          at(i, j, h),
-          P - 7,
-          12,
-          8,
-          dark ? 'url(#night)' : 'url(#white)',
-          dark ? '#0d1a18' : '#c9ddd6',
-          glyph(name, tone, 32),
-          dark ? 0.22 : 0.95,
-        )
-      );
-    })
-    .join('');
-
-  // In the middle the layers: green glass, clear glass, and on top the app icon's black with the mark.
-  const S = 110;
-  const middle = (h: number): [number, number] => at(0, 0, h);
-  const stack =
-    shadow(middle(-26), S + 6, dark ? 0.75 : 0.42, 'wide') +
-    slab(middle(-20), S, 22, 7, 'url(#deep)', dark ? '#06402c' : '#0a7a4c', '', 0.55) +
-    slab(
-      middle(-2),
-      S,
-      22,
-      6,
-      'url(#glass)',
-      dark ? 'rgb(120 230 180 / .09)' : 'rgb(255 255 255 / .16)',
-      '',
-      0.8,
-    ) +
-    shadow(middle(9), S - 10, 0.35, 'soft') +
-    slab(
-      middle(20),
-      S,
-      22,
-      9,
-      'url(#black)',
-      '#050506',
-      `<g transform="scale(1.95) translate(-16 -16)" fill="url(#mark)">${MARK}</g>`,
-      0.28,
-    );
-  const body = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"><defs>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
-<filter id="wide" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13"/></filter>
-<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.09 : 0.36}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.02 : 0.1}"/></linearGradient>
-<linearGradient id="white" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eaf4f0"/></linearGradient>
-<linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24403a"/><stop offset="1" stop-color="#132523"/></linearGradient>
-<linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${dark ? '#1eaa6d' : '#2fc583'}"/><stop offset="1" stop-color="${dark ? '#0b6a45' : '#0a8540'}"/></linearGradient>
-<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity="${dark ? 0.34 : 0.75}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.1 : 0.32}"/></linearGradient>
-<linearGradient id="black" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#343437"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
-<linearGradient id="mark" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9bcc2"/></linearGradient>
-<linearGradient id="ends"><stop stop-color="#fff" stop-opacity=".25"/><stop offset=".25" stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
-<mask id="run"><rect width="${W}" height="${H}" fill="url(#ends)"/></mask></defs>
-<g mask="url(#run)">${field.join('')}</g>${standing}${stack}</svg>`;
-  return pageOf(mode, part, dark ? '#04110d' : '#d9f3e8', ground, body);
+  const heat = HEATS[part]!;
+  const ground = dark ? mix(heat[0]!, '#080207', 0.86) : mix(heat[3]!, '#ffffff', 0.72);
+  const run = dark
+    ? [mix(heat[0]!, ground, 0.7), ...heat]
+    : [mix(heat[3]!, ground, 0.5), mix(heat[2]!, ground, 0.25), ...heat.slice(1)];
+  const colorAt = (t: number) => {
+    const at = Math.min(t, 0.9999) * (run.length - 1);
+    return mix(run[Math.floor(at)]!, run[Math.floor(at) + 1]!, at % 1);
+  };
+  // The mark's bar: 18 by 8, its radius 1. It climbs to today, clear of a phone's buttons.
+  const unit = 6.6;
+  const states = 104;
+  const end = 930;
+  const bars = Array.from({ length: states }, (_, i) => {
+    const t = i / (states - 1);
+    const middle = -120 + t * (end + 120);
+    const x = middle - 9 * unit;
+    const y = 63 - 31 * Math.cos(((end - middle) / 620) * 2 * Math.PI) - 4 * unit;
+    const today = i === states - 1;
+    const color = colorAt(t);
+    return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${18 * unit}" height="${8 * unit}" rx="${unit}" fill="${today ? '#fffaf3' : color}" stroke="${today ? '#fff' : mix(color, '#fff0dc', dark ? 0.45 : 0.6)}" stroke-width=".9"${today && !dark ? ' filter="url(#fall)"' : ''}/>`;
+  });
+  return `<!doctype html><meta charset="utf-8"><style>
+*{margin:0}body{width:${W}px;height:${H}px;overflow:hidden;background:${ground}}svg{display:block}</style>
+<svg width="${W}" height="${H}"><defs><filter id="fall" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="${heat[1]}" flood-opacity=".35"/></filter></defs>${bars.join('')}</svg>`;
 }
 
 /** Each by its banner's name (`COVER_BANNERS`), as the page Chrome photographs. */
