@@ -443,53 +443,77 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
  * `slope` px leads down to the right part, lower by `drop` (of its height) – no kink where it
  * leaves the top or meets the lower edge. Corners rounded by `radius` (a CSS length).
  */
-function flapShape(
-  radius: string,
-  slope: number,
-  drop = '14.3%',
-  tab = '42%',
-  /** Only its upper edge, as a line this many px thick. */
-  line = 0,
-  /** Its upper edge this much lower: the folder open. */
+function flapShape({
+  radius,
+  slope,
+  drop,
+  tab,
   down = '0px',
-): string {
-  const corner = (x: string, y: string, from: number, lower = 0) =>
-    Array.from({ length: 5 }, (_, step) => {
-      const angle = ((from + step * 22.5) * Math.PI) / 180;
-      return `calc(${x} + ${radius} * ${Math.cos(angle).toFixed(4)}) calc(${y} + ${radius} * ${Math.sin(angle).toFixed(4)} + ${lower}px)`;
-    });
+  line = 0,
+  rim = 0,
+}: {
+  radius: string;
+  slope: number;
+  drop: string;
+  tab: string;
+  /** Its upper edge this much lower: the folder open. */
+  down?: string;
+  /** Only its upper edge, as a line this many px thick. */
+  line?: number;
+  /** Only a line all around it, this many px thick, inside its edge. */
+  rim?: number;
+}): string {
   const near = radius;
   const far = `100% - ${radius}`;
-  const top = (lower = 0) => [
-    ...corner(near, `${near} + ${down}`, 180, lower),
+  const corner = (x: string, y: string, from: number, lower: number, inset: number) =>
+    Array.from({ length: 5 }, (_, step) => {
+      const angle = ((from + step * 22.5) * Math.PI) / 180;
+      const reach = `(${radius} - ${inset}px)`;
+      return `calc(${x} + ${reach} * ${Math.cos(angle).toFixed(4)}) calc(${y} + ${reach} * ${Math.sin(angle).toFixed(4)} + ${lower}px)`;
+    });
+  const top = (lower = 0, inset = 0) => [
+    ...corner(near, `${near} + ${down}`, 180, lower, inset),
     ...Array.from({ length: 17 }, (_, step) => {
       const t = step / 16;
       // Smoothstep: flat where it starts and where it ends.
       const fallen = t * t * (3 - 2 * t);
-      return `calc(${tab} + ${(slope * t).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${lower}px + ${down})`;
+      // Square to the slope (a row's 36px over its width), so a line is as thick there as elsewhere.
+      const steep = (36 / slope) * 6 * t * (1 - t);
+      const across = inset / Math.hypot(1, steep);
+      return `calc(${tab} + ${(slope * t - across * steep).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${(lower + across).toFixed(2)}px + ${down})`;
     }),
-    ...corner(far, `${drop} + ${radius} + ${down}`, 270, lower),
+    ...corner(far, `${drop} + ${radius} + ${down}`, 270, lower, inset),
   ];
-  const rest = line ? top(line).reverse() : [...corner(far, far, 0), ...corner(near, far, 90)];
-  return `polygon(${[...top(), ...rest].join(', ')})`;
+  const around = (inset = 0) => [
+    ...top(0, inset),
+    ...corner(far, far, 0, 0, inset),
+    ...corner(near, far, 90, 0, inset),
+  ];
+  if (line) return `polygon(${[...top(), ...top(line).reverse()].join(', ')})`;
+  if (!rim) return `polygon(${around().join(', ')})`;
+  // The outline and, within it, the hole.
+  const [outer, inner] = [around(), around(rim)];
+  return `polygon(evenodd, ${[...outer, outer[0], ...inner, inner[0]].join(', ')})`;
 }
 /**
- * A tile's flap, its steps on the row grid (the user, 2026-12-24): its left part starts with the
- * second row, its right one with the third (`FLAP_STEP` lower), the name stands in the fourth. In a
- * phone's one column – seven rows high – with the third, the fourth and the seventh.
+ * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its left part starts with
+ * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the fourth. In
+ * a phone's one column – seven rows high – with the second, the third and the seventh.
  */
 const FLAP_HEIGHT =
-  'h-[calc(var(--row-height)*3_+_--spacing(2))] max-sm:h-[calc(var(--row-height)*5_+_--spacing(4))]';
+  'h-[calc(var(--row-height)*4_+_--spacing(3))] max-sm:h-[calc(var(--row-height)*6_+_--spacing(5))]';
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
-/** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
-const flapCut = (line = 0) => ({
-  shut: flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', line),
-  open: flapShape(FLAP_RADIUS, 52, FLAP_STEP, '34%', line, FLAP_STEP),
-});
+/** Shut, and open: two rows lower, so its steps stand on the rows then too (the user, 2026-12-25). */
+const flapCut = (lines: { line?: number; rim?: number } = {}) => {
+  const shape = { radius: FLAP_RADIUS, slope: 52, drop: FLAP_STEP, tab: '34%', ...lines };
+  return { shut: flapShape(shape), open: flapShape({ ...shape, down: `(${FLAP_STEP} * 2)` }) };
+};
 const CARD_FLAP = flapCut();
-const CARD_FLAP_EDGE = flapCut(1);
+const CARD_FLAP_EDGE = flapCut({ line: 1 });
+/** Picked: a line around the flap alone, as thick as other tiles' (`selectedCardClass`). */
+const CARD_FLAP_RIM = flapCut({ rim: 2 });
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
@@ -552,7 +576,12 @@ function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
           )}
           style={{
             background: `color-mix(in srgb, ${FLAP_GROUND(!!tint)} 78%, transparent)`,
-            clipPath: flapShape(`${radius}px`, size === 32 ? 6 : 4, '22%', '36%'),
+            clipPath: flapShape({
+              radius: `${radius}px`,
+              slope: size === 32 ? 6 : 4,
+              drop: '22%',
+              tab: '36%',
+            }),
           }}
         />
       </span>
@@ -1105,23 +1134,26 @@ function Sheet({
 /**
  * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour (its
  * area's by default) – the newest files peeking out, and a frosted flap in front that blurs them –
- * one guesses what is inside. Under the pointer the flap goes down a row and the sheets rise and fan
- * (`FolderPart`); picked, or a file dragged over, it stays `open`.
+ * one guesses what is inside. Under the pointer the flap goes down two rows and the sheets rise and fan
+ * (`FolderPart`); picked, or a file dragged over, it stays open.
  */
-function FolderPicture({ node, open }: { node: CloudNode; open: boolean }) {
-  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} open={open} />;
+function FolderPicture({ node, ...state }: { node: CloudNode; picked: boolean; over: boolean }) {
+  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} {...state} />;
 }
 
-/** `FolderPicture` by what it shows: the files peeking out, its colour, whether it stays open. */
+/** `FolderPicture` by what it shows: the files peeking out, its colour, picked, a file dragged over. */
 function FolderBack({
   peek,
   tint,
-  open,
+  picked,
+  over,
 }: {
   peek: NonNullable<CloudNode['peek']>;
   tint: string | null;
-  open: boolean;
+  picked: boolean;
+  over: boolean;
 }) {
+  const open = picked || over;
   return (
     <span
       aria-hidden
@@ -1156,6 +1188,13 @@ function FolderBack({
         />
         {/* Its edge: a light line along the cut. */}
         <FolderPart open={open} cut={CARD_FLAP_EDGE} className="absolute inset-0 bg-white/20" />
+        {/* Picked: a line around the flap alone (the user, 2026-12-25) – there all the time, so it is
+            where the flap is while that still goes down. */}
+        <FolderPart
+          open={open}
+          cut={CARD_FLAP_RIM}
+          className={cn('absolute inset-0 bg-primary', !picked && 'invisible')}
+        />
       </span>
     </span>
   );
@@ -1271,7 +1310,8 @@ function FileTile({
   );
   const frame = cn(
     'rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-    selected && selectedCardClass,
+    // A folder's is around its flap (`FolderBack`).
+    selected && !folder && selectedCardClass,
     'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
   );
   // The ring stands on the picture, not around the tile with its name.
@@ -1289,7 +1329,7 @@ function FileTile({
             >
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
-              <FolderPicture node={node} open={selected || !!isDropTarget} />
+              <FolderPicture node={node} picked={selected} over={!!isDropTarget} />
               {caption(PLAIN_ROW_INSET)}
               {fetching && (
                 <span className="absolute inset-0 flex items-center justify-center">
@@ -1420,12 +1460,16 @@ function AreaFolder({
           <div
             className={cn(
               'absolute inset-0 isolate flex flex-col justify-end rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-              selected && selectedCardClass,
               'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
             )}
           >
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
-            <FolderBack peek={[]} tint={null} open={selected || !!isDropTarget} />
+            <FolderBack
+              peek={area.peek ?? []}
+              tint={null}
+              picked={selected}
+              over={!!isDropTarget}
+            />
             {/* Its mark 4px from the edge, as in a row; the lock at the other end (the user, 2026-12-24). */}
             <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2.5 pl-1')}>
               <AreaMark area={area} />

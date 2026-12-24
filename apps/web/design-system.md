@@ -24,9 +24,9 @@ sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
 three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
 (`FileBrowser`), a file's or folder's name alone, no line under it (the user, 2026-12-24); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
-A folder's steps stand on it too (the user, 2026-12-24): its flap's left part starts with the second row, the right one
-with the third, the name is the fourth (`FLAP_HEIGHT`, `FLAP_STEP`); an area's mark 4px from the edge as in a row, its lock at the right end.
-Tiles are as round as shadcn's buttons and fields (`rounded-lg`); picked, one or several, they have a black line inside their edge (`selectedCardClass`; the user, 2026-12-24).
+A folder's steps stand on it too (the user, 2026-12-24 and 25): its flap's left part starts with the first row, the right one
+with the second – open, the third and the fourth – the name is the fourth (`FLAP_HEIGHT`, `FLAP_STEP`); an area's mark 4px from the edge as in a row, its lock at the right end.
+Tiles are as round as shadcn's buttons and fields (`rounded-lg`); picked, one or several, they have a black line inside their edge (`selectedCardClass`; the user, 2026-12-24) – a folder around its flap alone (`CARD_FLAP_RIM`; 2026-12-25).
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
@@ -38,7 +38,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `ValueChoice` with `words="picked"`.
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
-- **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
+- **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down two rows, the files in it rise;
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
