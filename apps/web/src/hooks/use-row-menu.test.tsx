@@ -24,17 +24,18 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'animate');
 });
 
-it('opens the menu of a row held still, never while or as the list scrolls', () => {
+/** The browser takes the finger for scrolling: its press ends, and what scrolls now is by it. */
+function pan(row: HTMLElement) {
+  const event = new PointerEvent('pointercancel', { ...finger, bubbles: true });
+  Object.defineProperty(event, 'isTrusted', { value: true });
+  row.dispatchEvent(event);
+}
+
+it('opens the menu of a row held still, never while or as a finger scrolls the list', () => {
   const { getByRole, getByTestId } = render(<Row />);
   const row = getByRole('button');
+  const list = getByTestId('list');
   const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
-
-  // The list scrolls under the finger: the row need not hear of its `pointercancel`.
-  fireEvent.pointerDown(row, finger);
-  wait(300);
-  fireEvent.scroll(getByTestId('list'));
-  wait(1000);
-  expect(row.textContent).toBe('Zeile');
 
   // The finger moves on.
   fireEvent.pointerDown(row, finger);
@@ -42,20 +43,36 @@ it('opens the menu of a row held still, never while or as the list scrolls', () 
   wait(1000);
   expect(row.textContent).toBe('Zeile');
 
-  // It stops a list gliding on: no menu, and let go it presses nothing.
-  const clicked = vi.fn();
-  row.addEventListener('click', clicked);
-  fireEvent.scroll(getByTestId('list'));
+  // The list scrolls under it.
   fireEvent.pointerDown(row, finger);
+  wait(300);
+  pan(row);
+  wait(1000);
+  expect(row.textContent).toBe('Zeile');
+
+  // It stops the list gliding on: no menu, React Aria's press ends at once (held, it would pick the
+  // row), and let go it presses nothing.
+  const clicked = vi.fn();
+  const ended = vi.fn();
+  row.addEventListener('click', clicked);
+  row.addEventListener('pointercancel', ended);
+  fireEvent.scroll(list);
+  fireEvent.touchEnd(row);
+  fireEvent.scroll(list);
+  fireEvent.pointerDown(row, finger);
+  wait(1);
+  expect(ended).toHaveBeenCalledOnce();
   wait(1000);
   fireEvent.pointerUp(row, finger);
   fireEvent.click(row);
   expect(row.textContent).toBe('Zeile');
   expect(clicked).not.toHaveBeenCalled();
 
-  // Held still, in a list that stands.
+  // Held still, though the app scrolls the list itself (messages while an agent writes).
+  fireEvent.scroll(list);
   fireEvent.pointerDown(row, finger);
   wait(400);
+  fireEvent.scroll(list);
   expect(row.textContent).toBe('Zeile');
   wait(200);
   expect(row.textContent).toBe('Menü');

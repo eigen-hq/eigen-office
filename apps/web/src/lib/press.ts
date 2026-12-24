@@ -33,31 +33,53 @@ export function cancelPress(target: EventTarget) {
   dropClick();
 }
 
-/** The touch just begun on `target` presses nothing: let go, it opens no row. */
+/**
+ * The touch just begun on `target` presses nothing: it opens no row, let go or held (React Aria's
+ * own long press picks one). Once React Aria has heard of it, so its press is there to end.
+ */
 export function dropPress(target: EventTarget) {
-  const till = new AbortController();
-  const options = { capture: true, signal: till.signal };
-  const lifted = (event: Event) => {
-    till.abort();
-    // Before React Aria hears of it.
-    if (event.type === 'pointerup') cancelPress(target);
-  };
-  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, lifted, options);
+  window.setTimeout(() => cancelPress(target));
 }
 
-/** A list scrolled this short a time (ms) before a touch was still gliding: the touch stops it. */
+/** A list scrolled this short a time (ms) before is still gliding: a touch now stops it. */
 const GLIDING_MS = 100;
+/** A pause this long (ms) in what scrolls is no hitch any more (Safari before 26.2: no `scrollend`). */
+const HITCH_MS = 300;
 
-/** The last box that scrolled, and when. */
+/** The box a finger last scrolled, and when – its gliding on after it counts too. */
 let scrolled: { box: Node; at: number } | null = null;
-if (typeof document !== 'undefined')
-  document.addEventListener(
-    'scroll',
+/** A finger is down and scrolls: the browser has taken its press for that (`pointercancel`). */
+let panning = false;
+
+/**
+ * Whether a finger scrolls that box, or has thrown it. Not what the app scrolls itself: messages
+ * moving up while an agent writes stay there to be pressed and held.
+ */
+export const scrolledByFinger = (scroll: Event) => scrolled?.at === scroll.timeStamp;
+
+if (typeof window !== 'undefined') {
+  const options = { capture: true, passive: true };
+  window.addEventListener(
+    'pointercancel',
     (event) => {
-      if (event.target instanceof Node) scrolled = { box: event.target, at: event.timeStamp };
+      if (event.isTrusted && event.pointerType === 'touch') panning = true;
     },
-    { capture: true, passive: true },
+    options,
   );
+  for (const type of ['touchend', 'touchcancel', 'pointerdown'])
+    window.addEventListener(type, () => (panning = false), options);
+  // Before any row's own listener: this one is there first.
+  window.addEventListener(
+    'scroll',
+    ({ target: box, timeStamp: at }) => {
+      if (!(box instanceof Node)) return;
+      const glides = scrolled?.box === box && at - scrolled.at < HITCH_MS;
+      if (panning || glides) scrolled = { box, at };
+    },
+    options,
+  );
+  window.addEventListener('scrollend', () => (scrolled = null), options);
+}
 
 /**
  * Whether this touch stops a list gliding on under it: it is the list's then, no press on the row

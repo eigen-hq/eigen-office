@@ -788,6 +788,8 @@ export function MessageList({
               ))}
             <div
               title={head ? undefined : stampOf(message.createdAt)}
+              // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
+              data-hold-ground={bubbles || (own && !jumbo)}
               className={cn(
                 'relative max-w-full min-w-0',
                 editing === message.id || message.call

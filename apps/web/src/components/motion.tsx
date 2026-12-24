@@ -1686,16 +1686,22 @@ const HOLD_LEAST = 0.94;
  * at once (`letGo`). After Material's pressed state and Compose's `clickable`: nothing at first, so a
  * list scrolled does not flicker, then the thing's own ink over it – seen on a black row too.
  * On `scale` and the shadow, not `transform`: that one is the lists' own movements'.
+ *
+ * Its ground is the part's – or the one inside marked `data-hold-ground` (a message's bubble, not the
+ * box with name and time around it); `false` there: none, words without a bubble only go down.
  */
 export function holdDown(part: HTMLElement, ms: number) {
+  const inside = part.querySelector<HTMLElement>('[data-hold-ground]');
+  const under = inside?.dataset.holdGround === 'false' ? null : (inside ?? part);
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { boxShadow } = getComputedStyle(part);
+  const boxShadow = under && getComputedStyle(under).boxShadow;
   const own = boxShadow && boxShadow !== 'none' ? `, ${boxShadow}` : '';
   const ground = (ink: string) => `inset 0 0 0 100vmax ${ink}${own}`;
   const easing = `cubic-bezier(${MOTION_EASE.join()})`;
-  const come = (frames: PropertyIndexedKeyframes, duration: number) =>
-    part.animate(frames, { delay: HOLD_SHOWN_AFTER, duration, easing, fill: 'forwards' });
+  const come = (on: HTMLElement | null, frames: PropertyIndexedKeyframes, duration: number) =>
+    on?.animate(frames, { delay: HOLD_SHOWN_AFTER, duration, easing, fill: 'forwards' });
   const lit = come(
+    under,
     {
       boxShadow: [
         ground('transparent'),
@@ -1705,14 +1711,13 @@ export function holdDown(part: HTMLElement, ms: number) {
     HOLD_GROUND_MS,
   );
   const size = Math.max(part.offsetWidth, part.offsetHeight, 1);
-  const down = still
-    ? null
-    : come(
-        { scale: ['1', String(Math.max(HOLD_LEAST, 1 - HOLD_DEPTH / size))] },
-        ms - HOLD_SHOWN_AFTER,
-      );
+  const down = come(
+    still ? null : part,
+    { scale: ['1', String(Math.max(HOLD_LEAST, 1 - HOLD_DEPTH / size))] },
+    ms - HOLD_SHOWN_AFTER,
+  );
   /** The way it came back again, a step faster than the rest moves; gone where nothing was seen yet. */
-  const back = (movement: Animation | null) => {
+  const back = (movement: Animation | undefined) => {
     if (!movement || movement.playbackRate < 0) return;
     const way = Number(movement.currentTime ?? 0) - HOLD_SHOWN_AFTER;
     if (way <= 0) return movement.cancel();

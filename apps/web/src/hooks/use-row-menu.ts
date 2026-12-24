@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { holdDown } from '@/components/motion';
 import { isTextTarget } from '@/lib/dom';
-import { dropClick, dropPress, LONG_PRESS_SLOP, stopsGliding } from '@/lib/press';
+import { dropClick, dropPress, LONG_PRESS_SLOP, scrolledByFinger, stopsGliding } from '@/lib/press';
 
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
 export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
@@ -105,8 +105,8 @@ export function useRowMenu() {
     );
     window.addEventListener(
       'scroll',
-      ({ target: box }) => {
-        if (box instanceof Node && box.contains(row)) over();
+      (scroll) => {
+        if (scrolledByFinger(scroll) && (scroll.target as Node).contains(row)) over();
       },
       options,
     );

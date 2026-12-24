@@ -1153,8 +1153,12 @@ export function MailInbox({
               <GridList
                 {...listProps}
                 // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
-                // file rows drop a column).
-                className={cn('@container w-full', pageRowsClass)}
+                // file rows drop a column). The Virtualizer lets nothing be touched till 300 ms after
+                // the list stands: a row held or tapped right then did nothing.
+                className={cn(
+                  '@container w-full pointer-coarse:[&>[role=presentation]]:pointer-events-auto!',
+                  pageRowsClass,
+                )}
                 aria-label={query ? 'Treffer' : folderName}
                 data-mail-list
                 // Kept while the old folder's list slides away (it goes after the new one comes).

@@ -1405,10 +1405,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`components/motion.tsx`) – nothing for 100 ms, then a ground and the thing going down until the menu opens
   (500 ms), a tick of `navigator.vibrate` on Android. An iPhone has no vibration for web pages: the trick with
   a hidden `<input switch>` (`ios-haptics`, `web-haptics`) ends with iOS 26.5. What ends a press is heard at the
-  window (`pointercancel`, a second finger, any scroll of a box around the row): heard only at the row, a menu
+  window (`pointercancel`, a second finger, a finger's scroll of a box around the row – not the app's own, messages
+  moving up while an agent writes: `scrolledByFinger`): heard only at the row, a menu
   opened now and then in the middle of a fling, and the next touch picked „Als Spam“ in it. A touch that stops a
   list gliding (`stopsGliding`, `lib/press.ts`) is no press at all, as in Android's `ScrollView`: no menu,
-  nothing opened. Measured with Chrome's `Input.dispatchTouchEvent` and the simulator (`touch_path`). Trying
+  nothing opened – React Aria's own long press ended too (`dropPress`), else it opened the mail. React Aria's
+  Virtualizer has its rows' `pointer-events` off till 300 ms after the list stands: a mail held right then did
+  nothing, so they stay on for a finger (`MailInbox`). Measured with Chrome's `Input.dispatchTouchEvent` and the simulator (`touch_path`). Trying
   such things on the dev data: block every request but GET first.
 - „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (`page-dots.tsx`, by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
