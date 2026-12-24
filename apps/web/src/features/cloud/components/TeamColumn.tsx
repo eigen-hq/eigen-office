@@ -1,15 +1,18 @@
 import { useState, type Ref } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold } from '@slider/shared';
-import { Unread } from '@/features/chat';
+import { DEFAULT_COVER, Unread } from '@/features/chat';
 import { GridList } from '@/components/ui/grid-list';
 import { MovingGridListItem, useCameIn } from '@/components/motion';
-import { pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { usePeopleCovers } from '@/lib/api';
+import { pageRowClass, pageRowsClass, twoRowsClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { PlusIcon } from '@phosphor-icons/react';
+import { useCloud } from '../hooks/useCloud';
 import { useTeam } from '../hooks/useTeam';
 import { ChatLines, chatName, chatRowClass, useChatPath } from './ChatActions';
+import { CoverPicture } from './CloudPage';
 import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
@@ -29,6 +32,7 @@ export function TeamColumn({
   appear?: boolean;
 }) {
   const navigate = useNavigate();
+  const covers = usePeopleCovers(useCloud().workspace.id).data;
   const [query, setQuery] = useState('');
   const fold = searchFold(query.trim());
   const all = useTeam();
@@ -91,8 +95,28 @@ export function TeamColumn({
               id={chat.id}
               appear={came.has(chat.id)}
               textValue={chatName(chat)}
-              className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
+              className={cn(
+                pageRowClass,
+                chatRowClass,
+                chat.id === chatId && ['isolate overflow-hidden', openRowClass],
+              )}
             >
+              {/* The open one alone with its picture behind it, the one over its page (`ChatPage`),
+                  as an area's row (the user, 2026-12-24) – faint: its words stand on the picture,
+                  not under it. */}
+              {chat.id === chatId && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden opacity-40',
+                    twoRowsClass,
+                  )}
+                >
+                  <CoverPicture
+                    cover={(chat.person && covers?.[chat.person.id]) || DEFAULT_COVER}
+                  />
+                </span>
+              )}
               <ChatLines chat={chat} open={chat.id === chatId}>
                 <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
               </ChatLines>

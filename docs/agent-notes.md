@@ -686,9 +686,10 @@ names stay because stored data hangs on them: the label the tables' content is s
 the messages part of Workspace.
 
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
-  `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one, as
-  Slack's: a 40px picture, beside it the name and right under it the last message, up to two lines – `ChatChannel.last`, `ChatLines`; both at the
-  top, the name level with the grid's first row, the room under them (the user, 2026-12-24). No line
+  `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one:
+  the small picture beside the name, level with the grid's first row, under both over the whole width the last message,
+  up to two lines of `text-xs` – `ChatChannel.last`, `ChatLines` (the user, 2026-12-24). The open one in the column has the
+  picture of its page behind it, faint (`opacity-40`): its words stand on it. No line
   between two chats (the user, 2026-12-23: tried, taken out); their menu held or
   by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
   to-dos, agents and notes in lists are `font-medium`, never semibold; a mail's subject plain – the user, 2026-12-23). Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
