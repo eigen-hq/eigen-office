@@ -15,20 +15,31 @@ export const PAGE_ROW_INSET = 'pr-1 pl-1';
 const ROW_BUTTONS =
   '[&_[data-slot=button]]:hover:bg-foreground/8 [&_[data-slot=button]]:aria-expanded:bg-foreground/8';
 /**
- * On a phone its icon buttons take a finger's 44px, unseen: as large as before, the room around
+ * On a touch screen its icon buttons take a finger's 44px, unseen: as large as before, the room around
  * them theirs too – sideways less, two stand next to each other (the user, 2026-12-23).
  */
 const ROW_TOUCH =
-  'bar-over:[&_[data-size^=icon]]:relative bar-over:[&_[data-size^=icon]]:after:absolute bar-over:[&_[data-size^=icon]]:after:-inset-x-1.5 bar-over:[&_[data-size^=icon]]:after:-inset-y-2';
+  'pointer-coarse:[&_[data-size^=icon]]:relative pointer-coarse:[&_[data-size^=icon]]:after:absolute pointer-coarse:[&_[data-size^=icon]]:after:-inset-x-1.5 pointer-coarse:[&_[data-size^=icon]]:after:-inset-y-2';
 /**
- * How high a row is: 32px. A phone's a step higher (the user, 2026-12-23): 40.5px there, whose rem is
- * 18px, 45 with the room to the next – a finger's 44.
+ * How high a row is: 32px. A phone's and a tablet's a step higher (the user, 2026-12-23 and 24):
+ * 40.5px there, whose rem is 18px, 45 with the room to the next – a finger's 44. What stands in rows
+ * beside the lists on a tablet (a page's head, a mail's lines) says `h-8 tablet:h-9`.
  */
-export const rowHeightClass = 'h-8 bar-over:h-9';
+export const rowHeightClass = 'h-8 pointer-coarse:h-9';
 /** At least a row high: what may take more lines. */
-export const rowMinHeightClass = 'min-h-8 bar-over:min-h-9';
-/** Two of the grid's rows and the room between, a phone's no higher: after `pageRowClass`. */
-export const twoRowsClass = 'h-17 bar-over:h-17';
+export const rowMinHeightClass = 'min-h-8 pointer-coarse:min-h-9';
+/**
+ * Two of the grid's rows and the room between: after `pageRowClass`. A phone's no higher; a tablet's
+ * are, level with the side bar's.
+ */
+export const twoRowsClass = 'h-17 pointer-coarse:h-17 tablet:h-19';
+/** The same rows for what counts them in px: a row, the room after it, both together. */
+export function rowSizes() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const row = rem * (window.matchMedia('(pointer: coarse)').matches ? 2.25 : 2);
+  const gap = rem / 4;
+  return { rem, row, gap, line: row + gap };
+}
 /** A row's „…“ on a phone: gone, holding the row opens the menu (`useRowMenu`). */
 export const rowDotsClass = 'bar-over:hidden';
 /**

@@ -1,4 +1,5 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { GLIDE_CLASS } from '@/components/motion';
 import { Button } from '@/components/ui/button';
@@ -74,6 +75,8 @@ export function useFoldLook(folded: boolean, ms: number): boolean {
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(
     sidebarMenuButtonVariants(),
+    // On a touch screen as high as a page's rows beside it.
+    rowHeightClass,
     // The focus ring inside: the bar's list scrolls and would cut one drawn around it.
     'ring-inset',
     // Its width jumps with the bar's (`sideBarNav`): eased, the row was still 32px wide a moment

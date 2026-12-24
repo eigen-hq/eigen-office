@@ -155,7 +155,7 @@ export function AreaNameInput({
       className={cn(
         'min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground',
         // At its row's top, as high as that is.
-        parentId && 'bar-over:leading-9',
+        parentId && 'pointer-coarse:leading-9',
       )}
     />
   );

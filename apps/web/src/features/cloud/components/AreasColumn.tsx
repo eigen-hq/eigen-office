@@ -440,7 +440,7 @@ export function AreasList({
           // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
           <AreaNameInput area={area} />
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm leading-8 bar-over:leading-9">
+          <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
             {area.name}
           </span>
         )}
@@ -465,20 +465,25 @@ export function AreasList({
         <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
-        <span className={rowMarkClass}>
+        <span className={cn(rowMarkClass, rowHeightClass)}>
           <AreaMark area={area} />
         </span>
         {areaNaming === area.id ? (
           <AreaNameInput area={area} />
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+          <span className="min-w-0 flex-1 truncate text-sm leading-8 tablet:leading-9">
+            {area.name}
+          </span>
         )}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(areas, area) && (
           // In the first row, at its right end, over the picture (the user, 2026-12-21) – the
           // row's own inset from its edge (`PAGE_ROW_INSET`).
-          <span {...itemControlProps} className="absolute top-0 right-1 flex h-8 items-center">
+          <span
+            {...itemControlProps}
+            className="absolute top-0 right-1 flex h-8 tablet:h-9 items-center"
+          >
             <Button
               variant="ghost"
               size="icon-xs"
@@ -497,7 +502,7 @@ export function AreasList({
         {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser; a search
             shows its hits among them anyway. */}
         {!fold && hasUnder.has(area.id) && (
-          <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+          <span {...itemControlProps} className="flex h-8 tablet:h-9 shrink-0 items-center">
             <Button
               variant="ghost"
               size="icon-xs"

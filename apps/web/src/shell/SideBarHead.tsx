@@ -46,7 +46,13 @@ export function SideBarHead() {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   return (
-    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8', sideBarEdge)}>
+    <div
+      className={cn(
+        'flex h-8 tablet:h-9 shrink-0 items-center',
+        folded && 'bar-beside:w-8',
+        sideBarEdge,
+      )}
+    >
       <SidebarMenuButton
         href={workspace ? routes.cloud(workspace.id) : routes.home()}
         aria-label={`${APP_NAME} | Start`}
@@ -84,8 +90,8 @@ export function SideBarFoot({
   const account = useSettingsPanel('account');
   if (!workspace) return null;
   return (
-    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      <div className={cn('flex gap-1', folded && 'flex-col')}>
+    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8 tablet:pt-9">
+      <div className={cn('flex gap-1', folded ? 'flex-col' : 'items-center tablet:min-h-9')}>
         {onFold && (
           // `transition-none`: „Bewegung reduzieren“ (index.css) eases every property for a moment –
           // `order` too, the button stood at the row's end for a frame.

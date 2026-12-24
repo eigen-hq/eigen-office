@@ -141,7 +141,7 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
   return (
     <form
       noValidate
-      className="flex flex-wrap items-end gap-4 pt-9"
+      className="flex flex-wrap items-end gap-4 pt-9 tablet:pt-10"
       onSubmit={(event) => {
         event.preventDefault();
         if (!name) return;

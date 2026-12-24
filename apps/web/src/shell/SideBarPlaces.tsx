@@ -262,7 +262,7 @@ export function SideBarPlaces({
             }}
           </GridList>
           <Fold open={customizing} appear onClosed={() => setThere(false)}>
-            <div className="flex h-8 items-center justify-between gap-2 px-1">
+            <div className="flex h-8 tablet:h-9 items-center justify-between gap-2 px-1">
               <Button
                 variant="ghost"
                 size="xs"

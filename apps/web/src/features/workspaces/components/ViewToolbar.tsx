@@ -142,7 +142,10 @@ export function ViewToolbar({
     );
 
   return (
-    <div ref={rootRef} className="relative flex flex-wrap items-center justify-between gap-2">
+    <div
+      ref={rootRef}
+      className="relative flex flex-wrap items-center justify-between gap-2 tablet:gap-y-1 tablet:*:min-h-9"
+    >
       <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
         <div className="flex max-w-full min-w-0" data-view-part="filter">
           {filter}

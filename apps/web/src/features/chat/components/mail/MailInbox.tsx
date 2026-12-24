@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ListLayout, Size, Virtualizer, type Key, type PressEvent } from 'react-aria-components';
-import { MAIL_ROW_GAP_PX, MAIL_ROW_PX, MAIL_ROW_TALL_PX, setMailRows } from '../../lib/mail-rows';
+import { mailRowSize, setMailRows } from '../../lib/mail-rows';
 
 /**
  * The list's rows laid out by React Aria's Virtualizer – only those in sight are in the page, an
@@ -19,15 +19,21 @@ import { MAIL_ROW_GAP_PX, MAIL_ROW_PX, MAIL_ROW_TALL_PX, setMailRows } from '../
  */
 class MailRowsLayout extends ListLayout<object> {
   override updateItemSize(key: Key, size: Size): boolean {
-    const grown = Math.min(1, size.height / MAIL_ROW_PX);
+    const { height, gap } = mailRowSize();
+    // Never more than a whole row: its buttons' unseen touch room (`pageRowClass`) reaches out of it
+    // and is measured with it.
+    const whole = (this.estimatedRowSize ?? height + gap) - gap;
+    const shown = Math.min(size.height, whole);
     return super.updateItemSize(
       key,
-      new Size(size.width, Math.max(1, size.height + MAIL_ROW_GAP_PX * grown)),
+      new Size(size.width, Math.max(1, shown + (gap * shown) / whole)),
     );
   }
 }
-const ROWS_LAYOUT = { estimatedRowSize: MAIL_ROW_PX + MAIL_ROW_GAP_PX, gap: 0 };
-const TALL_ROWS_LAYOUT = { estimatedRowSize: MAIL_ROW_TALL_PX + MAIL_ROW_GAP_PX, gap: 0 };
+const rowsLayout = (tall: boolean) => {
+  const { height, gap } = mailRowSize(tall);
+  return { estimatedRowSize: height + gap, gap: 0 };
+};
 import { AnimatePresence, motion, PresenceContext } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
@@ -465,6 +471,7 @@ export function MailInbox({
   const queryClient = useQueryClient();
   // A phone: a mail in two rows (the user, 2026-12-23) – who and when, under it its label and subject.
   const phone = useMediaQuery(PHONE_QUERY);
+  const layoutOptions = useMemo(() => rowsLayout(phone), [phone]);
   const { account, folder } = view;
   // One mailbox's, or every one's („Alle“) – what the list, its search and its end ask for.
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
@@ -1000,7 +1007,7 @@ export function MailInbox({
           >
             <Virtualizer
               layout={MailRowsLayout}
-              layoutOptions={phone ? TALL_ROWS_LAYOUT : ROWS_LAYOUT}
+              layoutOptions={layoutOptions}
               shouldObserveItemSize
             >
               <GridList

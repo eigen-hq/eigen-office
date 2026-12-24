@@ -787,7 +787,7 @@ function MailboxRow({
           <AvatarFallback>{initialsOf(label)}</AvatarFallback>
         </Avatar>
       </span>
-      <span className="flex h-8 min-w-0 flex-1 items-center gap-2 text-sm">
+      <span className="flex h-8 tablet:h-9 min-w-0 flex-1 items-center gap-2 text-sm">
         {renaming ? (
           <MailboxNameInput
             account={account}
@@ -812,7 +812,7 @@ function MailboxRow({
           </span>
         )}
       </span>
-      <span className="flex h-8 shrink-0 items-center">
+      <span className="flex h-8 tablet:h-9 shrink-0 items-center">
         <ActionMenu
           label={`Aktionen für ${account.address}`}
           actions={actions}
@@ -837,7 +837,7 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
     // Narrow (its part's width, `@container`): what above its value. Each a row high, as a
     // field (`h-8`): the same in view and changing.
     <div className="grid items-start gap-0.5 text-sm @md:grid-cols-[9rem_minmax(0,1fr)] @md:gap-4">
-      <dt className="flex min-h-8 items-center text-muted-foreground">{label}</dt>
+      <dt className="flex min-h-8 tablet:min-h-9 items-center text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -854,7 +854,7 @@ function DetailValue({ muted = false, children }: { muted?: boolean; children: R
   return (
     <div
       className={cn(
-        'flex min-h-8 items-center border border-transparent px-2.5 py-1',
+        'flex min-h-8 tablet:min-h-9 items-center border border-transparent px-2.5 py-1',
         muted && 'text-muted-foreground',
       )}
     >
@@ -1619,7 +1619,7 @@ export function MailAccounts() {
                           textValue={connection.label || connection.address}
                           className={cn(
                             pageRowClass,
-                            'flex h-12 cursor-pointer gap-3 bar-over:h-12',
+                            'flex h-12 cursor-pointer gap-3 pointer-coarse:h-12',
                             isOpen && openRowClass,
                           )}
                         >

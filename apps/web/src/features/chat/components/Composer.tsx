@@ -45,7 +45,7 @@ import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
 import { EmojiPopover } from './reactions/EmojiPopover';
-import { MAIL_ROW_GAP_PX, MAIL_ROW_PX } from '../lib/mail-rows';
+import { rowSizes } from '@/lib/page-row';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -381,7 +381,7 @@ export function Composer({
   const fitRows = useEffectEvent(() => {
     const form = formRef.current;
     if (variant !== 'page' || !form) return;
-    const row = MAIL_ROW_PX + MAIL_ROW_GAP_PX;
+    const { line: row } = rowSizes();
     form.style.minHeight = '';
     const held = form.getBoundingClientRect().height;
     form.style.minHeight = `${Math.ceil(held / row - 0.01) * row}px`;

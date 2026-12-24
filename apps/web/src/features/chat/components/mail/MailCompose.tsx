@@ -532,7 +532,7 @@ export function MailCompose() {
         {/* Its head as a mail's (the user, 2026-12-20): one's own picture before „Von“, a sign
             before An, Cc, Bcc, the people as pills; the chevron opens Cc and Bcc. */}
         <div className="flex min-w-0 flex-col">
-          <div className="flex h-8 min-w-0 items-center gap-3">
+          <div className="flex h-8 tablet:h-9 min-w-0 items-center gap-3">
             <span className={rowMarkClass} title="Von">
               <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
             </span>
@@ -568,7 +568,7 @@ export function MailCompose() {
               </output>
             )}
           </div>
-          <div className="flex min-h-8 min-w-0 items-center gap-3">
+          <div className="flex min-h-8 tablet:min-h-9 min-w-0 items-center gap-3">
             <Mark label="An" icon={AtIcon} />
             <AddressField
               inputRef={toRef}
@@ -597,7 +597,7 @@ export function MailCompose() {
           </div>
           {copies && (
             <>
-              <div className="flex min-h-8 min-w-0 items-center gap-3">
+              <div className="flex min-h-8 tablet:min-h-9 min-w-0 items-center gap-3">
                 <Mark label="Cc" icon={CopyIcon} />
                 <AddressField
                   id={ids.cc}
@@ -609,7 +609,7 @@ export function MailCompose() {
                   className={BARE_ADDRESSES}
                 />
               </div>
-              <div className="flex min-h-8 min-w-0 items-center gap-3">
+              <div className="flex min-h-8 tablet:min-h-9 min-w-0 items-center gap-3">
                 <Mark label="Bcc" icon={EyeSlashIcon} />
                 <AddressField
                   id={ids.bcc}

@@ -1396,16 +1396,22 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   itself – no page behind it, `env(safe-area-inset-top)` 0 – but paints it in `theme-color`. `StatusBarGround`
   sets that to the picture's upper edge and runs it into the picture; without a picture it is the canvas
   (`setChromeColor`, lib/theme.ts). The picture has no round corners at the top there.
-- Everything is one step larger on a phone (the user, 2026-12-23): only the root font size
+- Everything is one step larger on a phone (the user, 2026-12-23) and a tablet (2026-12-24): only the root font size
   (index.css, 112.5%), so rem sizes follow; px ones don't.
-- A phone's rows are a step higher than a computer's (the user, 2026-12-23): `rowHeightClass`
-  (`h-8 bar-over:h-9`, `lib/page-row.ts`) is 40.5px there, 45 with the gap – a finger's 44. A plain
-  `h-*` after `pageRowClass` does not undo the `bar-over:` one: two rows are `twoRowsClass` (no higher
+- A phone's and a tablet's rows are a step higher than a computer's (the user, 2026-12-23 and 24): `rowHeightClass`
+  (`h-8 pointer-coarse:h-9`, `lib/page-row.ts`) is 40.5px there, 45 with the gap – a finger's 44. A plain
+  `h-*` after `pageRowClass` does not undo the `pointer-coarse:` one: two rows are `twoRowsClass` (no higher
   on a phone). Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
   agents and notes there (`rowDotsClass`): holding the row opens the menu (`useRowMenu`'s
   `captureProps`), so files are not dragged on a phone – Android started a drag instead.
   Also what stands between rows (heads, „Weitere Personen“, settings: `rowMinHeightClass`). A mail there is laid
   out as a chat in „Team“ (`ChatLines`), its content with a height of its own: the Virtualizer measures that.
+- Sizes go by the finger (`pointer-coarse:`), the layout by the width (`bar-over:` a phone, `bar-beside:` a tablet
+  and a computer); `tablet:` is both, for what stands level with the side bar (2026-12-24). An iPad with a trackpad
+  still says `pointer: coarse` (WebKit, `WebPageIOS.mm`): it keeps the high rows. Counted in px: `rowSizes()`,
+  never 32 and 4. Post's rows are cut to a whole row in `MailRowsLayout`: the buttons' unseen touch room is measured
+  with them. The app's Browser pane says `pointer: fine` from 768px up – measure a tablet with Playwright
+  (`hasTouch`, `isMobile`) or the simulator.
 - Opening a file (`ui.open`): it is handed to the computer as a download – there is no big in-page view any more. `?datei=<id>` is only the
   „Details“ panel beside the list (facts, activity, versions). An area's colour is an accent or
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.

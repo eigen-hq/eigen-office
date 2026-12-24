@@ -425,7 +425,7 @@ export function CloudSidebar({
         {head && (
           <>
             <SideBarHead />
-            <div className="h-8 shrink-0" />
+            <div className="h-8 tablet:h-9 shrink-0" />
           </>
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
@@ -617,12 +617,12 @@ export function CloudSidebar({
             />
             {home && home.pins.length > 0 && (
               <>
-                <div className={cn('shrink-0', look && foldedHide)}>
+                <div className={cn('flex shrink-0 items-center tablet:h-9', look && foldedHide)}>
                   <SidebarGroupLabel>Angepinnt</SidebarGroupLabel>
                 </div>
                 {look && (
                   <div className="hidden shrink-0 bar-beside:block">
-                    <div className="mx-2 flex h-8 items-center">
+                    <div className="mx-2 flex h-8 tablet:h-9 items-center">
                       <div className="flex-1 border-t border-border" />
                     </div>
                   </div>
@@ -639,7 +639,7 @@ export function CloudSidebar({
               chats with people are „Team“'s, the agents on „Agenten“. */}
           {chatUi && chats.length > 0 && (
             <>
-              <div className="h-8 shrink-0" />
+              <div className="h-8 tablet:h-9 shrink-0" />
               <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
                 {chats.map((chat) => (
                   <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
@@ -650,7 +650,9 @@ export function CloudSidebar({
         </div>
         {/* On a page without a column of its own the call stands here, the bar unfolded (the user,
             2026-12-22) – in the free row over the foot (its `pt-8`), level with the column's. */}
-        {head && !folded && <CallPlace name="bar" className="relative z-10 -mb-8 px-px" />}
+        {head && !folded && (
+          <CallPlace name="bar" className="relative z-10 -mb-8 px-px tablet:-mb-9" />
+        )}
         {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
         {head && <SideBarFoot folded={folded} onFold={onFold} />}

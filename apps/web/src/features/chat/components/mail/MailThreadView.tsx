@@ -41,7 +41,7 @@ import {
 } from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { rowMarkClass } from '@/lib/page-row';
+import { rowMarkClass, rowSizes } from '@/lib/page-row';
 import { useGiveWayToPanel } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
@@ -193,7 +193,7 @@ function Attachments({
     // shadcn's `sm`, room above and below for their focus rings; no scroll bar (the user, 2026-12-19).
     <ul
       aria-label="Anhänge"
-      className="flex h-8 min-w-0 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex h-8 tablet:h-9 min-w-0 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -257,9 +257,6 @@ function MailText({ text }: { text: string }) {
 
 /** Whether a mail of people from outside shows as cards or as a chat, kept in this browser. */
 
-/** A row (`h-8`) and the gap after it (`gap-1`): the grid the heads stand on. */
-const ROW_PITCH = 32 + 4;
-
 /**
  * A mail's words or sheet, as high as whole rows (the user, 2026-12-20): its height rounded up
  * so that what comes after it stands on the rows again.
@@ -272,7 +269,9 @@ function OnRows({ className, children }: { className?: string; children: ReactNo
     if (!inner) return;
     const measure = () => {
       const natural = inner.getBoundingClientRect().height;
-      setHeight(Math.ceil((natural + 4) / ROW_PITCH) * ROW_PITCH - 4);
+      // A row and the gap after it: the grid the heads stand on.
+      const { line, gap } = rowSizes();
+      setHeight(Math.ceil((natural + gap) / line) * line - gap);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -525,7 +524,7 @@ function MailCards({
                         className="absolute inset-0"
                       />
                     )}
-                    <div className="flex h-8 items-center gap-3">
+                    <div className="flex h-8 tablet:h-9 items-center gap-3">
                       {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
                       <span className={rowMarkClass}>
                         {message.outgoing ? (
@@ -556,7 +555,7 @@ function MailCards({
                         {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                        <span className="relative grid h-8 shrink-0 items-center justify-items-start">
+                        <span className="relative grid h-8 tablet:h-9 shrink-0 items-center justify-items-start">
                           {several &&
                             chipPeople.map((person) => (
                               <span
@@ -595,7 +594,7 @@ function MailCards({
                         )}
                       </span>
                       {unverifiedMail(message, thread) && (
-                        <span title={UNVERIFIED} className="flex h-8 items-center">
+                        <span title={UNVERIFIED} className="flex h-8 tablet:h-9 items-center">
                           <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
                         </span>
                       )}
@@ -603,7 +602,7 @@ function MailCards({
                       <time
                         dateTime={message.sentAt}
                         title={formatDateTime(message.sentAt)}
-                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                        className="flex h-8 tablet:h-9 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
                       >
                         {isPendingMail(message) ? (
                           'Wird gesendet …'
@@ -638,7 +637,7 @@ function MailCards({
                         />
                       )}
                       {subjectShown && (
-                        <div className="flex h-8 min-w-0 items-center gap-3">
+                        <div className="flex h-8 tablet:h-9 min-w-0 items-center gap-3">
                           <span
                             className={rowMarkClass}
                             role="img"
@@ -680,7 +679,7 @@ function MailCards({
                 {/* Between every two mails a row with the line in it, open or closed (the user,
                     2026-12-21). */}
                 {several && index > 0 && (
-                  <div className="flex h-8 items-center">
+                  <div className="flex h-8 tablet:h-9 items-center">
                     <Separator />
                   </div>
                 )}
@@ -736,7 +735,7 @@ function MailAnswering({
     .body.replace(/\s+/g, ' ')
     .trim();
   return (
-    <div className="flex h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex h-8 tablet:h-9 min-w-0 items-center gap-2 text-xs text-muted-foreground">
       <ArrowUUpLeftIcon className="shrink-0" />
       <span className="shrink-0">{`Antwort auf ${name}, ${dateAndTimeOf(message.sentAt).time}`}</span>
       <span className="min-w-0 flex-1 truncate">{words}</span>
@@ -1766,7 +1765,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onChange={(event) => keepReply({ subject: event.target.value })}
           className={cn(
             MAIL_SUBJECT,
-            'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+            'h-8 tablet:h-9 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
         {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
@@ -1779,7 +1778,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <div ref={setFormatBar} className="shrink-0" />
       {/* Parted from the first mail below by a row with the line, as the mails from each other
           (`MailCards`, the user, 2026-12-21). */}
-      <div className="flex h-8 items-center">
+      <div className="flex h-8 tablet:h-9 items-center">
         <Separator />
       </div>
     </section>

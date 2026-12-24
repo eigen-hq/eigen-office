@@ -889,11 +889,11 @@ export function TodoInbox({
       {dialog}
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
         <div className="shrink-0">{columnNames}</div>
-        {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4), every row level with a side bar
+        {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4; a tablet's `gap-11`), every row level with a side bar
             row (the user, 2026-12-21). */}
         <div
           className={cn(
-            'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
+            'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md tablet:gap-11',
             LIST_FOOT_ROOM,
           )}
         >
@@ -1107,7 +1107,7 @@ function BoardCard({ todo }: { todo: Todo }) {
         // nothing above or below them – Item's own room and its clear 1px line would shift them off the grid.
         className="h-full content-start gap-y-1 border-0 py-0 text-foreground"
       >
-        <ItemHeader className="h-8">
+        <ItemHeader className="h-8 tablet:h-9">
           <span className="flex min-w-0 items-center gap-1">
             {/* Its mark level with the title (the user, 2026-12-21): the button's own 6px room out. */}
             <span {...itemControlProps} className="-ml-1.5 flex">
@@ -1128,11 +1128,14 @@ function BoardCard({ todo }: { todo: Todo }) {
           )}
         </ItemHeader>
         <ItemTitle
-          className={cn('h-8 min-w-0', open ? 'text-foreground' : 'text-muted-foreground')}
+          className={cn(
+            'h-8 tablet:h-9 min-w-0',
+            open ? 'text-foreground' : 'text-muted-foreground',
+          )}
         >
           <span className="truncate">{todo.title}</span>
         </ItemTitle>
-        <ItemFooter className="h-8 text-xs text-muted-foreground">
+        <ItemFooter className="h-8 tablet:h-9 text-xs text-muted-foreground">
           <span className="flex min-w-0 items-center gap-1.5">
             {area ? <AreaMark area={area} /> : <MeAvatar />}
             <span className="truncate">

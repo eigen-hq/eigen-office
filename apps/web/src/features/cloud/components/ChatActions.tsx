@@ -75,7 +75,7 @@ export function ChatLines({
     // Two of the grid's rows as one (the user, 2026-12-23: as Slack's): the picture as high as its two
     // lines, close together in the middle, the room above and below them. Its own height, not the
     // row's: folding, the row only uncovers it.
-    <span className="flex h-17 min-w-0 flex-1 items-center gap-3">
+    <span className={cn('flex min-w-0 flex-1 items-center gap-3', twoRowsClass)}>
       {chat.person ? (
         <PersonFace person={chat.person} size="lg" workspaceId={ui.workspace.id} />
       ) : (

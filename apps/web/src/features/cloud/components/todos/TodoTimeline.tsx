@@ -27,15 +27,21 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
-import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
+import {
+  PLAIN_ROW_INSET,
+  pageRowClass,
+  rowMarkClass,
+  rowHeightClass,
+  rowSizes,
+} from '@/lib/page-row';
 import { highlightedRowClass } from '@/lib/selection-classes';
-import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { TABLET_QUERY } from '@/lib/narrow-query';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
@@ -80,12 +86,11 @@ import {
 const DAY = 28;
 /**
  * A line as drawn (a list row's, `rowHeightClass`), with the gap after it, and what stands between
- * groups (`gap-10`), in px: a phone's rows are higher and its rem larger (index.css).
+ * groups (`gap-10`, a tablet's `gap-11`), in px (`rowSizes`).
  */
-function lineSizes(narrow: boolean) {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const row = rem * (narrow ? 2.25 : 2);
-  return { row, line: row + rem / 4, groupGap: rem * 2.5 };
+function lineSizes() {
+  const { rem, row, line } = rowSizes();
+  return { row, line, groupGap: rem * (window.matchMedia(TABLET_QUERY).matches ? 2.75 : 2.5) };
 }
 /** The names' width as one pulls it, kept in this browser; before that, and how far it goes (px). */
 const NAMES_WIDTH_KEY = 'slider.todos.timelineNamesWidth';
@@ -212,7 +217,6 @@ export function TodoTimeline({
   const update = useUpdateTodo(ui.workspace.id);
   const moveMilestone = useUpdateMilestone(ui.workspace.id);
   const phone = useMediaQuery(PHONE_QUERY);
-  const narrow = useMediaQuery(NARROW_QUERY);
   const [namesWidth, setNamesWidth] = useKeptWidth(NAMES_WIDTH_KEY);
   // Never so wide that the days are gone (a small window, a to-do open beside).
   const names = `clamp(${NAMES_MIN}px, ${namesWidth ?? NAMES_WIDTH}px, calc(100% - ${DAYS_MIN}px))`;
@@ -526,7 +530,7 @@ export function TodoTimeline({
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
   // the order drawn: each milestone's line and its lines, an empty one between.
-  const { row: ROW, line: LINE, groupGap: GROUP_GAP } = lineSizes(narrow);
+  const { row: ROW, line: LINE, groupGap: GROUP_GAP } = lineSizes();
   const middles = new Map<string, number>();
   let top = 0;
   for (const group of groups) {
@@ -651,7 +655,7 @@ export function TodoTimeline({
           aria-hidden
           className={cn(pageRowClass, 'pointer-events-none fixed z-50 flex gap-3 bg-muted')}
           style={{
-            top: lift.y + lift.dy - lineSizes(narrow).row / 2,
+            top: lift.y + lift.dy - lineSizes().row / 2,
             left: lift.left,
             width: lift.width,
           }}
@@ -678,7 +682,7 @@ export function TodoTimeline({
               {toToday}
             </ListHeader>
             {newIn && (
-              <div className="mb-1">
+              <div className="mb-1 flex items-center tablet:h-9">
                 <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />
               </div>
             )}
@@ -689,7 +693,7 @@ export function TodoTimeline({
             under it to the top (the user, 2026-12-22). */}
         <div
           ref={daysHead}
-          className="isolate h-18 min-w-0 flex-1 overflow-hidden pb-1 select-none"
+          className="isolate h-18 tablet:h-20 min-w-0 flex-1 overflow-hidden pb-1 select-none"
         >
           <div className="relative h-full" style={{ width }}>
             <Weekends className="-bottom-1" />
@@ -768,7 +772,7 @@ export function TodoTimeline({
               className={cn('mr-4 flex shrink-0 flex-col gap-1', LIST_FOOT_ROOM)}
               style={{ width: names }}
             >
-              <div className="flex flex-col gap-10">
+              <div className="flex flex-col gap-10 tablet:gap-11">
                 {groups.map((group) => {
                   const folded = shut.has(group.key);
                   const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
@@ -916,7 +920,7 @@ export function TodoTimeline({
                   ))}
                 </svg>
               )}
-              <div className={cn('flex flex-col gap-10', LIST_FOOT_ROOM)}>
+              <div className={cn('flex flex-col gap-10 tablet:gap-11', LIST_FOOT_ROOM)}>
                 {groups.map((group) => {
                   const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
                   const slot = slotIn(group.key);
