@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
-import { cloudNameKey, type CloudAccess } from '@slider/shared';
+import { cloudFileType, cloudNameKey, type CloudAccess, type CloudPeek } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { cloudNodes, type CloudNodeRow } from '../../db/schema';
 import { ApiError, badRequest } from '../../http/errors';
@@ -62,6 +62,14 @@ export const live = isNull(cloudNodes.deletedAt);
  * still see them all.
  */
 export const asFile = isNull(cloudNodes.app);
+/** How many files a folder's or an area's tile shows peeking out, and one of them. */
+export const PEEK = 3;
+export const toPeek = (file: CloudNodeRow): CloudPeek => ({
+  id: file.id,
+  versionId: file.currentVersionId,
+  fileType: cloudFileType(file.name, file.mimeType),
+  thumbnail: file.thumbnail === 'ready',
+});
 export const isFileRow = (row: Pick<CloudNodeRow, 'app'>) => row.app === null;
 
 /** The living files and folders directly in `place`. */

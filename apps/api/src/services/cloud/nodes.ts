@@ -70,10 +70,12 @@ import {
   live,
   nameKeys,
   nameTaken,
+  PEEK,
   placeOf,
   resolveTarget,
   siblingsIn,
   targetName,
+  toPeek,
   type Place,
 } from './tree';
 
@@ -95,9 +97,6 @@ interface DtoOptions {
   /** The rows are in „Gelöscht“: folders count what was deleted with them. */
   trashed?: boolean;
 }
-
-/** How many files a folder's card shows peeking out. */
-const PEEK = 3;
 
 /** The newest files lying directly in each folder, `PEEK` at most. */
 async function peekInto(
@@ -168,12 +167,7 @@ export async function toNodeDtos(
       app: row.app,
       ...(folder && !options.trashed
         ? {
-            peek: (peeks.get(row.id) ?? []).map((file) => ({
-              id: file.id,
-              versionId: file.currentVersionId,
-              fileType: cloudFileType(file.name, file.mimeType),
-              thumbnail: file.thumbnail === 'ready',
-            })),
+            peek: (peeks.get(row.id) ?? []).map(toPeek),
           }
         : {}),
       versionId: row.currentVersionId,

@@ -222,6 +222,15 @@ export const cloudAreaColorSchema = z.union([
 ]);
 export type CloudAreaColor = z.infer<typeof cloudAreaColorSchema>;
 
+/** One of the newest files in a folder or an area, as its tile lets it peek out. */
+export const cloudPeekSchema = z.object({
+  id: z.string(),
+  versionId: z.string().nullable(),
+  fileType: cloudFileTypeSchema,
+  thumbnail: z.boolean(),
+});
+export type CloudPeek = z.infer<typeof cloudPeekSchema>;
+
 export const cloudAreaSchema = z.object({
   id: z.string(),
   workspaceId: z.string(),
@@ -260,6 +269,8 @@ export const cloudAreaSchema = z.object({
   sizeBytes: z.number().int(),
   /** The newest change in it. */
   activeAt: z.iso.datetime().nullable(),
+  /** The newest few files lying directly in it, as a folder's; none where the caller may not look. */
+  peek: z.array(cloudPeekSchema).optional(),
   createdAt: z.iso.datetime(),
   /** What the caller may do in it. */
   access: cloudAccessSchema,
@@ -352,16 +363,7 @@ export const cloudNodeSchema = z.object({
   /** The app it belongs to instead of the files (`CLOUD_APPS`); `null` (or absent): a file. */
   app: cloudAppSchema.nullable().optional(),
   /** Folders in a list: the newest few files lying directly in it – what its card lets one guess. */
-  peek: z
-    .array(
-      z.object({
-        id: z.string(),
-        versionId: z.string().nullable(),
-        fileType: cloudFileTypeSchema,
-        thumbnail: z.boolean(),
-      }),
-    )
-    .optional(),
+  peek: z.array(cloudPeekSchema).optional(),
   /** The current version (files) – part of every content link, so a new one is a new link. */
   versionId: z.string().nullable(),
   versionCount: z.number().int(),

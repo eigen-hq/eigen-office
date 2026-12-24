@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, max, or, sql } from 'drizzle-orm';
 import {
   CLOUD_AREA_MAX_DEPTH,
   type CloudArea,
   type CloudAreaMember,
   type CloudAreaVisibility,
+  type CloudPeek,
   type CoverBanner,
   type MailboxCover,
 } from '@slider/shared';
@@ -37,6 +38,7 @@ import {
   type CloudDeps,
 } from './context';
 import { recordEvent } from './events';
+import { asFile, live, PEEK, toPeek } from './tree';
 import { dropCover, drawCover, listCovers, presetCover, type CoverHead } from '../mailbox-covers';
 import { audienceShrank } from '../call-audience';
 import type { AppDeps } from '../../deps';
@@ -48,6 +50,56 @@ import type { AppDeps } from '../../deps';
 
 const sameName = (a: string, b: string) =>
   a.trim().toLocaleLowerCase('de-DE') === b.trim().toLocaleLowerCase('de-DE');
+
+/**
+ * The newest files lying directly in each area, `PEEK` at most – as a folder's (`peekInto`). Only
+ * where the caller may look: an area is described to who has one shared file of it, too.
+ */
+async function peekIntoAreas(
+  db: CloudDeps['db'],
+  ctx: CloudCtx,
+  rows: readonly CloudAreaRow[],
+): Promise<Map<string, CloudPeek[]>> {
+  const found = new Map<string, CloudPeek[]>();
+  const seen = rows.filter((row) => ctx.areas.get(row.id)?.access);
+  // What lies in one's own area has no area: one's own files.
+  const own = seen.find((row) => row.personal && row.ownerId === ctx.userId);
+  const ids = seen.filter((row) => !row.personal).map((row) => row.id);
+  if (!own && ids.length === 0) return found;
+  const newest = db
+    .select({
+      id: cloudNodes.id,
+      at: sql<number>`row_number() over (partition by ${cloudNodes.areaId} order by ${cloudNodes.updatedAt} desc)`.as(
+        'at',
+      ),
+    })
+    .from(cloudNodes)
+    .where(
+      and(
+        eq(cloudNodes.workspaceId, ctx.workspaceId),
+        or(
+          ids.length > 0 ? inArray(cloudNodes.areaId, ids) : undefined,
+          own ? and(isNull(cloudNodes.areaId), eq(cloudNodes.ownerId, ctx.userId)) : undefined,
+        ),
+        isNull(cloudNodes.parentId),
+        eq(cloudNodes.kind, 'file'),
+        live,
+        asFile,
+      ),
+    )
+    .as('newest');
+  const files = await db
+    .select({ file: cloudNodes })
+    .from(cloudNodes)
+    .innerJoin(newest, eq(newest.id, cloudNodes.id))
+    .where(lte(newest.at, PEEK))
+    .orderBy(desc(cloudNodes.updatedAt));
+  for (const { file } of files) {
+    const at = file.areaId ?? own?.id ?? '';
+    found.set(at, [...(found.get(at) ?? []), toPeek(file)]);
+  }
+  return found;
+}
 
 export async function toAreaDtos(
   deps: Pick<CloudDeps, 'db' | 'storage'>,
@@ -62,7 +114,7 @@ export async function toAreaDtos(
     bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
     activeAt: max(cloudNodes.updatedAt),
   };
-  const [people, everyone, sizes, me, covers, mine] = await Promise.all([
+  const [people, everyone, sizes, me, covers, mine, peeks] = await Promise.all([
     deps.db
       .select({ member: cloudAreaMembers, user: users, role: workspaceMembers.role })
       .from(cloudAreaMembers)
@@ -122,6 +174,7 @@ export async function toAreaDtos(
             ),
           )
       : [],
+    peekIntoAreas(deps.db, ctx, rows),
   ]);
   const owner = me[0] && { ...ownerAuthor(me[0].user), title: null, role: me[0].role };
   const members = new Map<string, CloudAreaMember[]>();
@@ -165,6 +218,7 @@ export async function toAreaDtos(
       fileCount: Number(used?.files ?? 0),
       sizeBytes: Number(used?.bytes ?? 0),
       activeAt: used?.activeAt ? new Date(used.activeAt).toISOString() : null,
+      peek: peeks.get(row.id) ?? [],
       createdAt: row.createdAt.toISOString(),
       access: ctx.areas.get(row.id)?.access ?? 'view',
     };

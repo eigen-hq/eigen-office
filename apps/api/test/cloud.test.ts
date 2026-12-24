@@ -3432,7 +3432,13 @@ describe('Cloud – the workspace’s files', () => {
     const plans = await area('Pläne', { parentId: annaOwn?.id }, anna.cookie);
     const inOwnArea = await uploaded('Liste.txt', 'x', { areaId: annaOwn?.id ?? '' }, anna.cookie);
     // Counted as its folder in „Dateien“ says it.
-    expect((await homeOf(anna.cookie)).ownArea?.fileCount).toBe((annaOwn?.fileCount ?? 0) + 1);
+    const annaNow = (await homeOf(anna.cookie)).ownArea;
+    expect(annaNow?.fileCount).toBe((annaOwn?.fileCount ?? 0) + 1);
+    // Its tile peeks at the newest files directly in it, three at most – not at one in a folder.
+    expect(annaNow?.peek?.[0]).toMatchObject({ id: inOwnArea.node.id, fileType: 'text' });
+    expect(annaNow?.peek?.length).toBeLessThanOrEqual(3);
+    expect(annaNow?.peek?.map((file) => file.id)).not.toContain(draft.node.id);
+    expect(JSON.stringify(await homeOf())).not.toContain(inOwnArea.node.id);
     const ids = async (cookie?: string) => {
       const home = await homeOf(cookie);
       return [home.ownArea?.id, ...home.areas.map((each) => each.id)].filter(
@@ -4700,6 +4706,8 @@ describe('Cloud – the workspace’s files', () => {
       });
       expect(home).toMatchObject({ canCreateAreas: true, maxFileBytes: 64 });
       expect(home.areas[1]).toMatchObject({ name: 'Vertrieb', fileCount: 2, sizeBytes: 60 });
+      expect(home.areas[1]?.peek).toHaveLength(2);
+      expect(home.areas[0]?.peek).toEqual([]);
 
       // The admins' overview: where it goes – of people's own files only a size.
       expect(
