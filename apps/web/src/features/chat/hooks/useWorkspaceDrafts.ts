@@ -1,5 +1,5 @@
 import type { ChatAgent, ChatChannel } from '@slider/shared';
-import { hasWords, useDrafts, type Draft } from '@/lib/drafts';
+import { hasWords, useDrafts, useWriting, type Draft } from '@/lib/drafts';
 import { allChannels, useChatOrNull } from './useChat';
 
 /** Where a draft of the list goes – what its row shows and opens. */
@@ -24,18 +24,19 @@ export interface DraftEntry {
 /**
  * Every draft of the workspace – conversations, agents' chats, mail answers, a new agent's order
  * (the workspace's, an area's), a new mail –, the latest first. A conversation or agent one no
- * longer sees is left out.
+ * longer sees is left out, and so is one whose field is open: it is a draft once one leaves it.
  */
 export function useWorkspaceDrafts(): DraftEntry[] {
   const ui = useChatOrNull();
   const drafts = useDrafts();
+  const writing = useWriting();
   const home = ui?.home;
   if (!ui || !home) return [];
   const channels = new Map(allChannels(home).map((channel) => [channel.id, channel]));
   const agents = new Map(home.agents.map((agent) => [agent.id, agent]));
   const entries: DraftEntry[] = [];
   for (const [key, draft] of Object.entries(drafts)) {
-    if (!hasWords(draft)) continue;
+    if (!hasWords(draft) || writing.has(key)) continue;
     const target = draft.target;
     if (target && target.workspaceId !== ui.workspace.id) continue;
     if (!target || target.kind === 'conversation') {

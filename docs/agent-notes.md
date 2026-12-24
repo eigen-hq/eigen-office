@@ -2392,7 +2392,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   area's „Agenten“ field, listed „Neuer Agent · <area>“), `mail-new:<workspace>` (to/subject in
   the target, kept even with no words; `dropDraft` clears them). „Entwürfe“
   (`useWorkspaceDrafts` → `DraftList`, both apps, the side bars' count) lists them all; an
-  agent's other chat opens by `?chat=` (`AgentChatPage`, Cloud's `AgentPage`).
+  agent's other chat opens by `?chat=` (`AgentChatPage`, Cloud's `AgentPage`). Kept with every
+  key, but listed and counted only once its field is left (`useWritingHere`, `useWriting`, per
+  tab – the user, 2026-12-24); going back in takes it off the list until one leaves again.
 - New mail (`MailCompose`): the `:threadId` `neu` (`NEW_MAIL`) of the mail route – the form
   stands in the reader pane (split/expand/close like a thread), the page on a phone. „Neue Mail“
   in the folders' row left of Posteingang (`MailToolbar`, both apps; on a phone that row scrolls

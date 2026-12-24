@@ -194,6 +194,23 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await page.keyboard.press('Enter');
   await expect(page.getByText('Messe im März', { exact: true })).toBeVisible();
 
+  // Something typed is a draft only once one leaves the chat – kept all the same, over a reload too.
+  const drafts = page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name: /^Entwürfe/ });
+  await field.fill('Noch nicht fertig');
+  await page.reload();
+  await expect(field).toHaveText('Noch nicht fertig');
+  await expect(drafts).toHaveText('Entwürfe');
+  await drafts.click();
+  await expect(drafts).toHaveText('Entwürfe1');
+  const draft = page.getByRole('grid', { name: 'Entwürfe' }).getByRole('row');
+  await expect(draft).toContainText('Noch nicht fertig');
+  await draft.dblclick();
+  await expect(field).toHaveText('Noch nicht fertig');
+  await expect(drafts).toHaveText('Entwürfe');
+  await field.fill('');
+
   // The workspace's own address leads to its bar's first place, „Agenten“ (no „Aktuell“ any more);
   // every place is on at first, in this order. An area's views are tabs under its name.
   await page.route(/\/mail\/inbox-count/, (route) =>

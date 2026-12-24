@@ -169,6 +169,45 @@ export const useDraftText = (key: string | undefined): string => {
   return key ? (drafts[key]?.text ?? '') : '';
 };
 
+// ── Being written ───────────────────────────────────────────────────────────
+
+/**
+ * The drafts whose field is open in this tab, and how many fields each. Every key is kept at once
+ * (a reload loses nothing), but it is a draft only once one leaves it: „Entwürfe“ and its count
+ * leave these out (the user, 2026-12-24).
+ */
+let writing: ReadonlyMap<string, number> = new Map();
+const writingChanged = new Set<() => void>();
+
+function countWriting(key: string, by: 1 | -1): void {
+  const next = new Map(writing);
+  const fields = (next.get(key) ?? 0) + by;
+  if (fields > 0) next.set(key, fields);
+  else next.delete(key);
+  writing = next;
+  for (const changed of writingChanged) changed();
+}
+
+const onWriting = (changed: () => void) => {
+  writingChanged.add(changed);
+  return () => {
+    writingChanged.delete(changed);
+  };
+};
+
+/** The drafts being written right now – not yet ones for „Entwürfe“. */
+export const useWriting = (): ReadonlyMap<string, number> =>
+  useSyncExternalStore(onWriting, () => writing);
+
+/** Says that a draft's field is open, as long as it is (`undefined`: it keeps none). */
+export function useWritingHere(key: string | undefined): void {
+  useEffect(() => {
+    if (key === undefined) return;
+    countWriting(key, 1);
+    return () => countWriting(key, -1);
+  }, [key]);
+}
+
 // ── To the server and back ──────────────────────────────────────────────────
 
 /** How long after the last key a draft goes up. */

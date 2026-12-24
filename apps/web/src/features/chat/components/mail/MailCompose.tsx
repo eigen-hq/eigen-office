@@ -17,6 +17,7 @@ import {
   dropDraft,
   setDraft,
   useDrafts,
+  useWritingHere,
   type DraftTarget,
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
@@ -147,6 +148,7 @@ export function MailCompose() {
   const takeBack = useTakeBackMail(workspaceId);
   const [look] = useMailListLook();
   const key = draftKeys.newMail(workspaceId);
+  useWritingHere(key);
   const kept = draftFor(key);
   const keptTarget = kept?.target?.kind === 'mail-new' ? kept.target : null;
   const [to, setToState] = useState(() => addressesIn(keptTarget?.to ?? ''));
