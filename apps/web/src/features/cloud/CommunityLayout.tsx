@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { CallPagePlace, useCallsOrNull } from '@/features/calls';
-import { PageAlignHere } from '@/features/pages';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
@@ -80,13 +79,10 @@ function Community() {
         )}
         <div className={cn('relative', shown && 'min-w-0 flex-1')}>
           <CallPagePlace />
-          {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
-          <PageAlignHere.Provider value={beside ? 'left' : null}>
-            {/* Under a large call nothing of the page takes a key or a click. */}
-            <div inert={callLarge}>
-              <CommunityPage beside={beside} />
-            </div>
-          </PageAlignHere.Provider>
+          {/* Under a large call nothing of the page takes a key or a click. */}
+          <div inert={callLarge}>
+            <CommunityPage beside={beside} />
+          </div>
         </div>
       </div>
       <AreaContextMenu area={menu.area} at={menu.at} onClose={menu.close} />

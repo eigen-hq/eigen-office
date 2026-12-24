@@ -90,7 +90,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.goto(`/w/${workspace!.id}/dateien/seite/${id}`);
   const body = page.locator('.page-body');
   await expect(body).toContainText('Willkommen im Team');
-  // It opens to be read – „Ansehen“ in hand, top right in the row under the title; no „Bearbeiten“,
+  // It opens to be read – „Ansehen“ in hand, in the row under the title; no „Bearbeiten“,
   // no „Fertig“, no caret, nothing typable.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   const inHand = (name: string) =>
@@ -121,6 +121,15 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const firstLine = (await body.locator('> *').first().boundingBox())!;
   expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(3.5);
   expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeLessThan(32);
+  // On the title's edge: the head's words stand 10px in.
+  const fromHead = async () =>
+    (await body.locator('> *').first().boundingBox())!.x -
+    (await page.locator('.page-head header').boundingBox())!.x;
+  expect(await fromHead()).toBeCloseTo(10, 0);
+  // The tools over the row's whole width, „Rückgängig“ and „Wiederholen“ at its left end.
+  const undoAt = (await tools.getByRole('button', { name: 'Rückgängig' }).boundingBox())!;
+  expect(undoAt.x - toolsAt.x).toBeLessThan(12);
+  expect(toolsAt.width).toBeCloseTo((await page.locator('.page-head').boundingBox())!.width, 0);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
   await unfold.click();
@@ -211,7 +220,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.setViewportSize({ width: 1800, height: narrow.height });
   const entries = outline.getByRole('button');
   await expect(entries).toHaveText(['Willkommen im Team', 'Regeln', 'Neuer Abschnitt']);
-  // The sheet moves to the middle as the window widens, the outline after it.
+  // The text stays on the title's edge however wide the window, the outline right of the sheet.
+  expect(await fromHead()).toBeCloseTo(10, 0);
   await expect
     .poll(async () => {
       const sheetAt = (await page.locator('.page-fit').boundingBox())!;

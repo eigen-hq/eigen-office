@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
 
@@ -44,25 +44,18 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * The fixed page shown as wide as the room is, up to its own size (MAX_FIT): the sheet stays
  * PAGE_WIDTH wide inside (same line breaks everywhere, ink stays on its words) and is drawn scaled –
  * a transform, not `zoom` (iOS Safari wraps zoomed text anew). Its left margin lies out in the
- * room's own; a narrower room shrinks it, its right edge at the scroll box's. A wider room leaves
- * the rest free – the sheet in the middle of the window: the text stays put as the side bar folds
- * (settled, no setting: the user, 2026-12-22); `PageAlignHere` puts it under the page's title. The
- * box outside takes the scaled size, so the page under it flows as before; what lies over the page
- * at its own size (the drawing tools) stands outside the sheet.
+ * room's own, so the text stands on the room's left edge, under the page's title – in every window
+ * (the user, 2026-12-24); a narrower room shrinks it, its right edge at the scroll box's, a wider
+ * one leaves the rest free at the right. The box outside takes the scaled size, so the page under
+ * it flows as before; what lies over the page at its own size (the drawing tools) stands outside
+ * the sheet.
  *
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
- * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
+ * scrolls, the Pencil still draws.
  */
-/**
- * Beside a list of places (Bereiche's column) the sheet stands on the title's edge, as the list
- * beside it (`left`, the user, 2026-12-21). `null`: in the middle of the window.
- */
-export const PageAlignHere = createContext<'left' | null>(null);
-
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
-  const here = useContext(PageAlignHere);
   const pan = useRef<HTMLDivElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -79,10 +72,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
-    /** Across only (scale, width, place): writes no size the observer watches, so it
+    /** Across only (scale, width): writes no size the observer watches, so it
      *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
      *  read before anything is written: no layout forced in between. */
-    let drawn = 0;
     const place = () => {
       const at = room.getBoundingClientRect();
       let right = at.right;
@@ -93,27 +85,14 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       const across = Math.max(right - at.left, 1);
       fitted = Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
       const scale = fitted * zoom;
-      const wide = across + PAGE_MARGIN * fitted;
       area.style.marginLeft = `${-PAGE_MARGIN * fitted}px`;
-      area.style.width = `${wide}px`;
+      area.style.width = `${across + PAGE_MARGIN * fitted}px`;
       // That room shrinks with the sheet, the pull does not: a phone's first line lay under the search.
       area.style.marginTop = `${SHEET_HEAD * (1 - fitted)}px`;
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
-      drawn = PAGE_WIDTH * scale;
-      box.style.width = `${drawn}px`;
-      // Its left edge from the room's (its margin out beside the title): the middle of the window,
-      // never past the room's edges – or none.
-      const free = Math.max(0, wide - drawn);
-      const fromLeft =
-        here === 'left'
-          ? 0
-          : Math.min(
-              free,
-              Math.max(0, window.innerWidth / 2 - drawn / 2 - (at.left - PAGE_MARGIN * fitted)),
-            );
-      box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
+      box.style.width = `${PAGE_WIDTH * scale}px`;
       return scale;
     };
 
@@ -251,6 +230,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       area.removeEventListener('gesturestart', keep);
       area.removeEventListener('gesturechange', keep);
     };
-  }, [frame, here]);
+  }, [frame]);
   return { pan, fit, sheet };
 }

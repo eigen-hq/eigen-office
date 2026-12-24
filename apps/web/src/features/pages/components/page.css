@@ -1,8 +1,8 @@
 /*
  * A page as OneNote keeps one: a sheet of its own width (960 px, 48 px margins round an 864 px
  * column), so its lines break the same on every screen and ink drawn over them stays on its
- * words; shown scaled to the room there is, never above its own size (`usePageScale`) – in a wider
- * window it stands in the middle of the window, of the room, or left (`/einstellungen`). Only what lies on the sheet scales.
+ * words; shown scaled to the room there is, never above its own size (`usePageScale`), its text on
+ * the title's left edge in every window. Only what lies on the sheet scales.
  * The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
  * „Ansehen“ and typable („Schreiben“, the drawing tools) are the same picture – only the caret, the
  * slash menu and the format bar tell them apart (and a picked block's ring, an empty block's line).
@@ -18,8 +18,7 @@
 }
 
 /* The sheet's room: from its left margin (out beside the title) to the scroll box's right edge
-   (`usePageScale` sets both, and `.page-fit`'s left margin where the sheet stands in the middle);
-   zoomed by two fingers, it pans sideways. */
+   (`usePageScale` sets both); zoomed by two fingers, it pans sideways. */
 .page-pan {
   position: relative;
   /* The page's two fingers zoom the sheet, not the browser the whole window. */

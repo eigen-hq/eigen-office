@@ -1982,9 +1982,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
   a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
-  wechselt)“) stands for who may change the page, top left in the row under the
-  title (`PageRow`'s slot, a portal from `PageEditor` – it needs the editor), before the
-  outline (pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
+  wechselt)“) stands for who may change the page, over the whole width of the row under the
+  title, Rückgängig/Wiederholen at its left end (the user, 2026-12-24; `PageRow`'s slot, a portal
+  from `PageEditor` – it needs the editor; pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
   is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
   `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title
   is a field only then). A page opens with „Ansehen“ (`useEditor({ editable: false })`), `?neu` and
@@ -2068,9 +2068,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - The sheet (`components/usePageScale.ts`): 960 px wide inside, margins 48 (column 864), drawn
   scaled to the room's width (`transform`, not `zoom` – iOS rewraps zoomed text); scale = room /
   (960 − 48), capped at 1 (`MAX_FIT`: never above its own size, the user 2026-11-29), its text on
-  the title's left edge. In a wider room the sheet stands in the middle of the window (`.page-fit`
-  margin), beside Bereiche's column on the title's edge (`PageAlignHere`) – settled, no setting
-  (the user, 2026-12-22). Two fingers zoom the sheet alone from fit to
+  the title's left edge in every window, a wider room free at the right (the user, 2026-12-24;
+  before, in the middle of the window). The title's words stand 10px in (`CloudPage`), so
+  `PageScreen` puts the text 10px in too – not beside a list (Notizen). Two fingers zoom the sheet alone from fit to
   2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
   again (not in the text of a page one may change: two taps pick a word there); no pinch while a pen is down or on
   the tools. A room-of-its-own surface has the same `touch-action: pan-x pan-y`. Pinch checked with

@@ -110,18 +110,13 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
     if (!root || !scroller || !box) return;
     let watched: Element | null = null;
     // At once and drawn in this frame (`flushSync` from the observers): a frame later the side bar
-    // has moved on and the sheet not yet (`usePageScale` places it as the room changes) – the
+    // has moved on and the sheet not yet (`usePageScale` scales it as the room changes) – the
     // outline would lie over the sheet for a frame.
     const measure = (now = true) => {
       const fit = root.querySelector<HTMLElement>('.page-fit');
       if (fit !== watched) {
         if (watched) observer.unobserve(watched);
-        moved.disconnect();
-        if (fit) {
-          observer.observe(fit);
-          // Moved without a new size: a centred sheet set in the room (`usePageScale`).
-          moved.observe(fit, { attributes: true, attributeFilter: ['style'] });
-        }
+        if (fit) observer.observe(fit);
         watched = fit;
       }
       if (!fit) {
@@ -146,7 +141,6 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
       );
     };
     const observer = new ResizeObserver(() => measure());
-    const moved = new MutationObserver(() => measure());
     observer.observe(scroller);
     observer.observe(root);
     // The sheet itself comes in once the page is read (`PageEditor`) – noticed in the next frame:
@@ -164,7 +158,6 @@ function useSideRoom(root: HTMLElement | null, column: HTMLElement | null) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      moved.disconnect();
       arrived.disconnect();
     };
   }, [root, column]);

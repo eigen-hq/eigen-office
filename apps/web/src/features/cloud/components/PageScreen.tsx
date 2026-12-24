@@ -309,9 +309,10 @@ export function PageScreen({
     opened.data || pageId === null ? (
       <PageHostProvider value={host}>
         {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
-            room right of the sheet, outside the page's text (not searched with it). */}
+            room right of the sheet, outside the page's text (not searched with it). The text on
+            the title's edge: the head's words stand 10px in (`CloudPage`), beside a list not. */}
         <div className="relative -mt-5 w-full">
-          <div ref={setBody} className="w-full">
+          <div ref={setBody} className={cn('w-full', !beside && 'pl-2.5')}>
             <PageEditor
               opened={opened.data ?? null}
               label={docTitle}
