@@ -450,9 +450,18 @@ function MailCards({
         ? listRef.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(focus)}"]`)
         : null;
     const from = (item?.previousElementSibling as HTMLElement | null) ?? item;
-    scroller.scrollTop = from
-      ? scroller.scrollTop + from.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-      : 0;
+    const place = () => {
+      scroller.scrollTop = from
+        ? scroller.scrollTop +
+          from.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top
+        : 0;
+    };
+    place();
+    // Once more after the mails took their whole rows (`OnRows` sets them a step later): Safari
+    // stopped short of it, the line of the mail before at the top edge (the user, 2026-12-24).
+    const frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
   }, [thread.id, focus, last?.id]);
   // A mail that comes or is sent opens.
   const [lastSeen, setLastSeen] = useState(last?.id);
