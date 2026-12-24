@@ -66,12 +66,16 @@ export function useCommunityOpen(): {
   };
 }
 
-/** The pages an area may fill alone: its Startseite, files (a folder too), to-dos and agents. */
-const WIDE_PAGES = /\/(bereich\/[^/]+(\/(seite|dateien|aufgaben|agenten))?|ordner\/[^/]+)\/?$/;
+/**
+ * The pages an area may fill alone: every view of it – its chat too, on which it opens (the user,
+ * 2026-12-24) – and a folder in its files.
+ */
+const WIDE_PAGES =
+  /\/(bereich\/[^/]+(\/(seite|dateien|aufgaben|agenten|chat(\/[^/]+)?))?|ordner\/[^/]+)\/?$/;
 
 /**
  * An area over the whole page, „Bereiche“'s column gone (the user, 2026-12-22) – one choice for all
- * areas, kept in this browser. `null` where there is none: its chat (the column stays beside it), a window too narrow for the column, every other
+ * areas, kept in this browser. `null` where there is none: a window too narrow for the column, every other
  * page. „Bereiche“'s own address counts where it passes on to such a page (`AreasPage`) – as if
  * beside, the column stood there a moment and glided away (the user, 2026-12-22: „flackert“).
  */
@@ -86,7 +90,7 @@ export function useAreaWide(): { wide: boolean; toggle: () => void } | null {
   );
   const last = useLastArea();
   const passing =
-    list === 'areas' && !areaId && !!last && WIDE_PAGES.test(parsePath(last.to).pathname ?? '');
+    list === 'areas' && !areaId && (!last || WIDE_PAGES.test(parsePath(last.to).pathname ?? ''));
   if (!beside || !(passing || (areaId && WIDE_PAGES.test(pathname)))) return null;
   const wide = width === 'wide';
   return { wide, toggle: () => setWidth(wide ? 'beside' : 'wide') };

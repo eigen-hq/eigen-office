@@ -181,6 +181,12 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     'Aufgaben',
     'Agenten',
   ]);
+  // Over the whole page from its chat too, on which it opens – the column goes, and comes back.
+  const areaColumn = page.getByRole('complementary', { name: 'Bereiche' });
+  await page.getByRole('button', { name: 'Vergrößern', exact: true }).click();
+  await expect(areaColumn).toHaveCount(0);
+  await page.getByRole('button', { name: 'Verkleinern', exact: true }).click();
+  await expect(areaColumn).toBeVisible();
   await views.getByRole('tab', { name: 'Seite' }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/seite$/);
   // The address is there before the page: left before it shows, there is nothing to come back to.
