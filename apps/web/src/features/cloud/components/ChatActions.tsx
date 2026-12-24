@@ -73,9 +73,9 @@ export function ChatLines({
       (chat.kind === 'group' ? chat.members.map((member) => member.name).join(', ') : '');
   return (
     // Two of the grid's rows as one (the user, 2026-12-23: as Slack's): the picture as high as its two
-    // lines, close together. At the top, the name in the middle of the grid's first row, level with
-    // the side bar's, the room left under them (the user, 2026-12-24). Its own height, not the
-    // row's: folding, the row only uncovers it.
+    // first lines, close together. At the top, the name in the middle of the grid's first row, level
+    // with the side bar's; the message takes a second line in the room under them (the user,
+    // 2026-12-24). Its own height, not the row's: folding, the row only uncovers it.
     <span className="flex min-w-0 flex-1 items-start gap-3 pt-1.5 pointer-coarse:pt-2">
       {chat.person ? (
         <PersonFace person={chat.person} size="lg" workspaceId={ui.workspace.id} />
@@ -92,7 +92,7 @@ export function ChatLines({
           // On the open row's ground (`openRowClass`) its light words, as an open mail's.
           <span
             className={cn(
-              'truncate text-sm',
+              'line-clamp-2 text-sm wrap-anywhere',
               open ? 'text-primary-foreground' : 'text-muted-foreground',
             )}
           >

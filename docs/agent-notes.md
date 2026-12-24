@@ -687,7 +687,7 @@ the messages part of Workspace.
 
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one, as
-  Slack's: a 40px picture, beside it the name and right under it the last message – `ChatChannel.last`, `ChatLines`; both at the
+  Slack's: a 40px picture, beside it the name and right under it the last message, up to two lines – `ChatChannel.last`, `ChatLines`; both at the
   top, the name level with the grid's first row, the room under them (the user, 2026-12-24). No line
   between two chats (the user, 2026-12-23: tried, taken out); their menu held or
   by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
