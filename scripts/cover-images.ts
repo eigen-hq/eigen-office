@@ -1,7 +1,7 @@
 /**
  * Draws the banners a head can wear (`MailboxCover`) and the pages' own pictures, each in the light
  * of the hour (`<motif>-tag`): all in their own art styles from `cover-art.ts`, but `strom`, drawn
- * here. Every one as a light and a dark picture of the same composition (same seed) – the head
+ * here, and Eigen's own three, laid out in `cover-design.ts`. Every one as a light and a dark picture of the same composition (same seed) – the head
  * crosses from one to the other with the theme. Wide, and run out at the bottom by the app itself:
  * to white in the light, to the dark ground in the dark.
  *
@@ -19,6 +19,7 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { ART, ART_SIZE, SKIES, drawArt, type ArtPalette, type Mode } from './cover-art';
+import { DESIGNS, DESIGN_SIZE } from './cover-design';
 
 const OUT = 'apps/web/public/covers';
 const SHEET = 'brand/covers';
@@ -314,6 +315,36 @@ for (const [motif, { seed: artSeed, colors }] of Object.entries(ART)) {
       const file = `${motif}-tag-${part}-${mode}.webp`;
       await writeFile(`${OUT}/${file}`, Buffer.from(full.split(',')[1]!, 'base64'));
       await writeFile(`${OUT}/klein/${file}`, Buffer.from(small.split(',')[1]!, 'base64'));
+    }
+  made.push(`${motif}-tag`);
+  console.log(`${motif}-tag`);
+}
+// Eigen's own: photographed at twice their size, then made WebP in the page.
+const table = await browser.newPage({ viewport: DESIGN_SIZE, deviceScaleFactor: 2 });
+for (const [motif, design] of Object.entries(DESIGNS)) {
+  if (ONLY && !ONLY.includes(motif)) continue;
+  for (const part of Object.keys(PART_LIGHT))
+    for (const mode of ['hell', 'dunkel'] as const) {
+      await table.setContent(design(mode, part));
+      const shot = (await table.screenshot()).toString('base64');
+      const [full, small] = await page.evaluate(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const webp = (width: number, quality: number) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = Math.round((width * image.height) / image.width);
+          const ctx = canvas.getContext('2d')!;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL('image/webp', quality);
+        };
+        return [webp(image.width, 0.9), webp(480, 0.85)];
+      }, shot);
+      const file = `${motif}-tag-${part}-${mode}.webp`;
+      await writeFile(`${OUT}/${file}`, Buffer.from(full!.split(',')[1]!, 'base64'));
+      await writeFile(`${OUT}/klein/${file}`, Buffer.from(small!.split(',')[1]!, 'base64'));
     }
   made.push(`${motif}-tag`);
   console.log(`${motif}-tag`);
