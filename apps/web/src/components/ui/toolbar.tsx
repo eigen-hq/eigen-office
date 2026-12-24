@@ -17,7 +17,7 @@ type ToolbarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
    * `false` for a plain pill without a role (e.g. session or revision controls).
    */
   role?: 'toolbar' | 'group' | false;
-  /** Without the pill: its groups are frames themselves (`ButtonGroup`, `ToggleGroup`). */
+  /** Without the pill: its tools stand on the page's ground (a page's, `InkPalette`). */
   bare?: boolean;
 };
 

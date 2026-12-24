@@ -41,6 +41,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one
  *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
+ * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -274,6 +275,29 @@ export function FoldMark({
     { appear },
   );
   return <span ref={mark} hidden />;
+}
+
+/**
+ * Wort aufklappen: the word beside an icon, from no width to its own and back, its gap to the icon
+ * (shadcn's `gap-1.5`) and its look with it – the picked one of a row that names only that one
+ * (`ValueChoice`, the user, 2026-12-24). It stays in the page while closed: it names the button.
+ */
+export function WordFold({ open, children }: { open: boolean; children: ReactNode }) {
+  const { ms, still } = useMotionTiming();
+  return (
+    <span
+      className={cn(
+        'grid overflow-x-clip transition-[grid-template-columns,margin,opacity]',
+        open ? 'grid-cols-[1fr]' : '-ml-1.5 grid-cols-[0fr] opacity-0',
+      )}
+      style={{
+        transitionDuration: `${still ? 0 : ms}ms`,
+        transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+      }}
+    >
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
 }
 
 /**

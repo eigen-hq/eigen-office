@@ -399,7 +399,7 @@ function PageBeside({
           <div ref={setSearchSlot} className="flex min-w-0 items-center justify-end" />
           {actions}
         </header>
-        {/* Its tools on the title's edge, 24px in: 10 of them their own (`PageRow`). */}
+        {/* Its first tool's icon on the title's edge, 24px in: 10 of them its own (`PageRow`). */}
         <div style={giveWay.style} className={cn('mt-1 shrink-0 pl-3.5', giveWay.className)}>
           {row}
         </div>

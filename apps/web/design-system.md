@@ -32,6 +32,8 @@ and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
+- **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
+  `ValueChoice` with `words="picked"`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its
@@ -94,9 +96,9 @@ take it out again.
 filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
 default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
 the page's link bar (`WebLinkBar`) and the recorder's picture source, whose
-disabled choices say why on hover (`ValueChoice` takes none). The page's tools (`InkPalette`) are neither: groups
-of joined buttons (`button-group`, `toggle-group`) without a pill round them (`Toolbar bare`), their words beside the icons where the bar has the room (the
-user, 2026-12-24).
+disabled choices say why on hover (`ValueChoice` takes none). The page's tools (`InkPalette`) are `ValueChoice` too, in a quiet line without a
+pill (`Toolbar bare`): only the picked one shows its word (`words="picked"`), sizes only their dots (`words="none"`) –
+joined buttons did not please (the user, 2026-12-24).
 
 **The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
 „Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in

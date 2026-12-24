@@ -94,13 +94,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // no „Fertig“, no caret, nothing typable.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   const inHand = (name: string) =>
-    expect(tools.getByRole('radio', { name, exact: true })).toHaveAttribute(
-      'aria-checked',
-      'true',
-      {
-        timeout: 1000,
-      },
-    );
+    expect(tools.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true', {
+      timeout: 1000,
+    });
   await inHand('Ansehen');
   await expect(body).toHaveAttribute('contenteditable', 'false');
   await expect(body).not.toBeFocused();
@@ -117,7 +113,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   // Folded, its magnifier as a button; pressed, the field in its place.
   const unfold = page.getByRole('button', { name: 'Seite durchsuchen' });
-  const toolsAt = (await tools.getByRole('radiogroup', { name: 'Werkzeug' }).boundingBox())!;
+  const toolsAt = (await tools.getByRole('tablist', { name: 'Werkzeug' }).boundingBox())!;
   const unfoldAt = (await unfold.boundingBox())!;
   expect(unfoldAt.y + unfoldAt.height).toBeLessThanOrEqual(toolsAt.y);
   // The first line right under the row, the rows' 4px apart (the 40px grid) – no room of its own
@@ -131,7 +127,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     (await page.locator('.page-head header').boundingBox())!.x;
   expect(await fromHead()).toBeCloseTo(10, 0);
   // The tools on that edge too, „Rückgängig“ first.
-  const undoAt = (await tools.getByRole('button', { name: 'Rückgängig' }).boundingBox())!;
+  const undoAt = (await tools
+    .getByRole('button', { name: 'Rückgängig' })
+    .locator('svg')
+    .boundingBox())!;
   expect(undoAt.x).toBeCloseTo((await body.locator('> *').first().boundingBox())!.x, 0);
   expect(undoAt.x).toBeLessThan(toolsAt.x);
   const findRow = page.locator('search', { has: find });
@@ -200,7 +199,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(edits).toHaveLength(0);
   expect((await opened()).content.seq).toBe(seqAtStart);
   // A block picked whole; a click into the text after it puts the caret there at once.
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
   await body.getByText('Ende', { exact: true }).click();
   await page.keyboard.press(LINE_END);
@@ -365,10 +364,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
       .evaluate((line) => getComputedStyle(line, '::before').content);
   expect(await hint()).toContain('Schreib etwas');
   for (const name of ['Stift', 'Radierer']) {
-    await tools.getByRole('radio', { name }).click();
+    await tools.getByRole('tab', { name }).click();
     await expect.poll(hint).toBe('none');
   }
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await expect.poll(hint).toContain('Schreib etwas');
   await body.click();
   // Typed into: that makes it, with what was typed – the caret stays where it was. What was typed
@@ -463,7 +462,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   );
   const at = (await milk.boundingBox())!;
   // „Schreiben“ is the mouse's text tool; it draws once „Stift“ is picked.
-  await tools.getByRole('radio', { name: 'Stift' }).click();
+  await tools.getByRole('tab', { name: 'Stift' }).click();
   // Drawing, the page is no text field: nothing for the iPad's Scribble or a keyboard to type into.
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   const drag = async (x: number, y: number, points: [number, number][]) => {
@@ -484,7 +483,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(inkAt.y).toBeLessThan(at.y + at.height);
   expect(inkAt.y + inkAt.height).toBeGreaterThan(at.y);
   // Enter at the start of its line: the words go down, their ink with them; ⌫ brings both back.
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'true');
   await milk.click({ position: { x: 2, y: at.height / 2 } });
   // The caret reaches the editor with the browser's selectionchange, a moment later.
@@ -647,7 +646,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   };
   // A second stroke, lassoed and „Löschen“: gone, the first kept – no keyboard needed.
   const endAt = (await end.boundingBox())!;
-  await tools.getByRole('radio', { name: 'Stift' }).click();
+  await tools.getByRole('tab', { name: 'Stift' }).click();
   // Someone else's step while the pen is down: read in once it is up – the stroke is kept.
   await page.mouse.move(endAt.x + 10, endAt.y + endAt.height / 2 - 2);
   await page.mouse.down();
@@ -666,7 +665,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.mouse.up();
   await expect(body.getByText('Von woanders')).toBeVisible();
   await expect(over).toHaveCount(2);
-  await tools.getByRole('radio', { name: 'Lasso' }).click();
+  await tools.getByRole('tab', { name: 'Lasso' }).click();
   await drag(endAt.x - 4, endAt.y - 1, [
     [240, 0],
     [240, endAt.height + 2],
@@ -694,7 +693,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(over).toHaveCount(1);
   await expect(page.locator('.page-ink-anchor')).toHaveCount(1);
   // A drawing with room of its own (```ink 360, older pages – none made new) keeps its own pen.
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await end.click();
   await page.waitForTimeout(100);
   await page.keyboard.press('End');
@@ -714,11 +713,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   );
   const sheet = page.locator('.page-ink-editing svg.page-ink-surface');
   const sheetBox = (await sheet.boundingBox())!;
-  await tools.getByRole('radio', { name: 'Stift' }).click();
+  await tools.getByRole('tab', { name: 'Stift' }).click();
   await drag(sheetBox.x + 40, sheetBox.y + 40, wave(16));
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // The eraser where no ink is makes nothing – no stroke, no drawing.
-  await tools.getByRole('radio', { name: 'Radierer' }).click();
+  await tools.getByRole('tab', { name: 'Radierer' }).click();
   await drag(sheetBox.x + 40, sheetBox.y + sheetBox.height + 24, wave(16));
   await expect(page.locator('svg.page-ink-surface')).toHaveCount(2);
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
@@ -736,7 +735,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(sheet.locator('.page-ink-stroke')).toHaveCount(1);
   // Someone else's step while the drawing's own pen is down: read in once it is up, the stroke kept.
-  await tools.getByRole('radio', { name: 'Stift' }).click();
+  await tools.getByRole('tab', { name: 'Stift' }).click();
   await page.mouse.move(sheetBox.x + 40, sheetBox.y + 80);
   await page.mouse.down();
   for (const [dx, dy] of wave(16).slice(0, 5))
@@ -757,7 +756,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     // Round the words and their ink – drawn with the sheet narrower, it is wider now.
     const inkNow = (await over.first().boundingBox())!;
     const wide = Math.max(240, inkNow.x + inkNow.width - milkNow.x + 12);
-    await tools.getByRole('radio', { name: 'Lasso' }).click();
+    await tools.getByRole('tab', { name: 'Lasso' }).click();
     // From just inside the line: its box begins a pixel above the page's scrolling part.
     await drag(milkNow.x - 4, milkNow.y + 2, [
       [wide, 0],
@@ -779,7 +778,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   }).toPass();
   // Narrow on a computer the side bar stays beside the page (no places' panel, no header – the
   // user, 2026-12-16), the pen in hand.
-  await tools.getByRole('radio', { name: 'Stift' }).click();
+  await tools.getByRole('tab', { name: 'Stift' }).click();
   await page.setViewportSize({ width: 900, height: viewport.height });
   await expect(page.getByRole('button', { name: 'Seitenleiste einklappen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Orte zeigen' })).toHaveCount(0);
@@ -789,7 +788,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.waitForTimeout(300);
   // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
   await lassoMilk();
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Backspace');
