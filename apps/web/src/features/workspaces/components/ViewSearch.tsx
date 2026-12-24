@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_QUERY, usePathEnd } from '@/lib/path-end';
+import { PHONE_QUERY, usePathEnd, useSearchRow } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
@@ -48,8 +48,8 @@ interface ViewSearchProps {
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone it
- * stands in the path's row on every page, beside its other tools (`PageTools`); where there is no
- * such row it is always open, on a line of its own. By default it filters the names; the button in the field adds
+ * stands in the path's row, beside its other tools (`PageTools`); where the page has a row for it
+ * (`useSearchRow`), or no path row, it is always open, on a line of its own. By default it filters the names; the button in the field adds
  * the contents.
  */
 export function ViewSearch({
@@ -73,8 +73,13 @@ export function ViewSearch({
   const phone = useMediaQuery(PHONE_QUERY);
   // In its page's path row, right of the breadcrumbs (`CloudPage`) – on a phone every page's.
   const pathEnd = usePathEnd();
-  const inPath = !!pathEnd && (phone || !fill);
-  const open = (phone && !inPath) || focused || value !== '';
+  // Or on a phone in the row its page keeps for it – never a side panel's.
+  const pageRow = useSearchRow();
+  const row = phone && !first ? pageRow : null;
+  const inPath = !row && !!pathEnd && (phone || !fill);
+  // A line of its own: always open, written from the left as any field.
+  const own = phone && !inPath;
+  const open = own || focused || value !== '';
   // The folded button gave way to the field: the focus follows it there.
   const focusOnOpen = useRef(false);
   const focusField = () => {
@@ -130,11 +135,11 @@ export function ViewSearch({
           <MagnifyingGlassIcon />
         </Button>
       ) : (
-        // Right-aligned, its icon at the right end, no frame: where the search's button stood
-        // (the user, 2026-12-19).
-        <InputGroup className="border-0">
+        // Out of its button: right-aligned, its icon at the right end, no frame – where the button
+        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is.
+        <InputGroup className={own ? undefined : 'border-0'}>
           <InputGroupInput
-            className="text-right"
+            className={own ? undefined : 'text-right'}
             ref={inputRef}
             type="search"
             aria-label={label}
@@ -154,6 +159,11 @@ export function ViewSearch({
               }
             }}
           />
+          {own && (
+            <InputGroupAddon>
+              <MagnifyingGlassIcon />
+            </InputGroupAddon>
+          )}
           <InputGroupAddon align="inline-end">
             <span className="flex items-center gap-1.5">
               {searching ? (
@@ -183,7 +193,21 @@ export function ViewSearch({
                 </Button>
               )}
             </span>
-            {phone && inPath ? (
+            {own ? (
+              value !== '' && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Suche leeren"
+                  onPress={() => {
+                    onChange('');
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <XIcon />
+                </Button>
+              )
+            ) : phone ? (
               // A phone has no Esc, and the row's other tools wait behind the open field.
               <Button
                 variant="ghost"
@@ -205,5 +229,6 @@ export function ViewSearch({
       )}
     </search>
   );
+  if (row) return createPortal(field, row);
   return inPath ? createPortal(field, pathEnd) : field;
 }

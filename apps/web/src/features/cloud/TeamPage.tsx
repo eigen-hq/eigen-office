@@ -89,6 +89,7 @@ export function Component() {
       docTitle="Team"
       title="Team"
       cover={PAGE_COVERS.team}
+      searchRow
       crumbs={[{ label: 'Team' }]}
       barRow={routes.cloudTeam(ui.workspace.id)}
       nodes={[]}

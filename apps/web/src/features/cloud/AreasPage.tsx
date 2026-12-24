@@ -64,6 +64,7 @@ export function Component() {
       docTitle="Bereiche"
       title="Bereiche"
       cover={PAGE_COVERS.areas}
+      searchRow
       crumbs={[{ label: 'Bereiche' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}

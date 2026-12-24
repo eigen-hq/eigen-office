@@ -32,6 +32,7 @@ export function Component() {
       docTitle="Post"
       title={<MailboxTabs view={view} />}
       cover={coverActions.preview ?? cover}
+      searchRow
       crumbs={[{ label: 'Post' }]}
       // One menu at the head's end: the mailboxes, the open one's picture (the user, 2026-12-20).
       actions={

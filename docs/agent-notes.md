@@ -1377,7 +1377,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
-  is folded there too, and open the row is its alone (X closes it). Never `max-sm:flex-wrap` a toolbar again. At that row's start no
+  is folded there too, and open the row is its alone (X closes it). Post, Team and Bereiche (`CloudPage` ›
+  `searchRow`; the user, 2026-12-24) keep it a row of its own instead, always open, under the title – which stands
+  where the picture's bare row was, so the head is as high as elsewhere. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
@@ -2226,7 +2228,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   page's own row (the user's call). It is folded to its magnifier until wanted (the user's call
   2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
   when they narrow it – callers give no width), a query or the focus keeps it open, Esc clears,
-  then folds; on a phone in the path's row (`PageTools`), without one always open. The input lies over the folded field (opacity 0), so e2e
+  then folds; on a phone in the path's row (`PageTools`) or its own (`useSearchRow`); on a line of its own always open, shadcn's field as it is. The input lies over the folded field (opacity 0), so e2e
   `fill()` still works. `ViewToolbar`/`ListToolbar` fit their row to it open or folded
   (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
   they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px

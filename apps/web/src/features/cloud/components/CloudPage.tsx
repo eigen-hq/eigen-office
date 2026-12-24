@@ -32,7 +32,7 @@ import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
-import { PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
+import { PathEndProvider, PHONE_QUERY, SearchRowProvider } from '@/lib/path-end';
 import { PageBack } from './PageBack';
 import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
@@ -155,6 +155,11 @@ interface CloudPageProps {
    * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it.
    */
   headRow?: boolean;
+  /**
+   * On a phone the search has a row of its own under the title, which stands a row higher for it
+   * (the user, 2026-12-24). A page with a picture only.
+   */
+  searchRow?: boolean;
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
   /** Picked here instead of files: things that are not (the agents). */
@@ -474,6 +479,7 @@ export function CloudPage({
   actions,
   toolbar,
   headRow = false,
+  searchRow = false,
   nodes,
   picks: ownPicks,
   target = null,
@@ -482,6 +488,7 @@ export function CloudPage({
   children,
 }: CloudPageProps) {
   const ui = useCloud();
+  const [searchSlotRow, setSearchSlotRow] = useState<HTMLElement | null>(null);
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
@@ -708,6 +715,7 @@ export function CloudPage({
   // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone. On a phone
   // every page has it in the path row, beside its other tools (`PageTools`).
   const phone = useMediaQuery(PHONE_QUERY);
+  const ownSearch = searchRow && coverPage && phone;
   const searchInTabs = coverPage && tabsUnderTitle && !phone;
   const searchSlot = (
     <div
@@ -838,125 +846,133 @@ export function CloudPage({
 
   return (
     <PathEndProvider value={pathEnd}>
-      <div
-        // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5"
-        // An empty list's picture stands at the same height on every page (`Empty`).
-        data-empty-frame=""
-        style={selectionStyle(user.color)}
-        onMouseDown={selection.onMouseDown}
-        onContextMenu={(event: MouseEvent) => {
-          if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
-            return;
-          event.preventDefault();
-          setPageMenuAt({ x: event.clientX, y: event.clientY });
-        }}
-        {...drop}
-      >
-        <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
-        {/* The head where it stands on every page. */}
-        <div className="page-head flex shrink-0 flex-col">
-          <div className="relative isolate flex flex-col">
-            {/* Its picture (`cover`): one row more above the head's own, running out into the
+      <SearchRowProvider value={searchSlotRow}>
+        <div
+          // As high as the window leaves under the app's header (none, wide) and the column's 8px.
+          className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5"
+          // An empty list's picture stands at the same height on every page (`Empty`).
+          data-empty-frame=""
+          style={selectionStyle(user.color)}
+          onMouseDown={selection.onMouseDown}
+          onContextMenu={(event: MouseEvent) => {
+            if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
+              return;
+            event.preventDefault();
+            setPageMenuAt({ x: event.clientX, y: event.clientY });
+          }}
+          {...drop}
+        >
+          <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
+          {/* The head where it stands on every page. */}
+          <div className="page-head flex shrink-0 flex-col">
+            <div className="relative isolate flex flex-col">
+              {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
               own colours, in light and dark alike (the user, 2026-12-20). */}
-            {cover && (
-              <>
-                <div
-                  aria-hidden
-                  // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
-                  className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
-                >
-                  <FadeSwitch at={cover.preset ?? cover.url}>
-                    <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
-                      <CoverPicture cover={cover} ground />
-                      <StatusBarGround cover={cover} />
-                    </div>
-                  </FadeSwitch>
-                </div>
-              </>
-            )}
-            {coverPage ? (
-              <>
-                {path}
-                {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
+              {cover && (
+                <>
+                  <div
+                    aria-hidden
+                    // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
+                    className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
+                  >
+                    <FadeSwitch at={cover.preset ?? cover.url}>
+                      <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                        <CoverPicture cover={cover} ground />
+                        <StatusBarGround cover={cover} />
+                      </div>
+                    </FadeSwitch>
+                  </div>
+                </>
+              )}
+              {coverPage ? (
+                <>
+                  {path}
+                  {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
                     page's. */}
-                <div
-                  aria-hidden
-                  className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
-                />
-                <div className="mt-1 flex flex-col">{header}</div>
-              </>
-            ) : (
-              <>
-                {header}
-                {path}
-              </>
-            )}
-            {!tabsUnderTitle && tools}
-          </div>
-          {/* Tabs under the title (an area's views): the picture ends under them, as under
+                  {!ownSearch && (
+                    <div
+                      aria-hidden
+                      className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+                    />
+                  )}
+                  <div className="mt-1 flex flex-col">{header}</div>
+                  {/* In the bare row's place: the head is as high as every page's. */}
+                  {ownSearch && (
+                    <div ref={setSearchSlotRow} className="mt-1 flex h-(--row-height) shrink-0" />
+                  )}
+                </>
+              ) : (
+                <>
+                  {header}
+                  {path}
+                </>
+              )}
+              {!tabsUnderTitle && tools}
+            </div>
+            {/* Tabs under the title (an area's views): the picture ends under them, as under
               Post's tabs – the page's own tools stand below it, on the page's ground. */}
-          {tabsUnderTitle && tools}
-        </div>
-        <div
-          ref={scrollRef}
-          data-page-scroll=""
-          // Room around, so a focus ring, a card that grows or a floating field's shadow (the
-          // agents' order field) is not cut: up to the title above, towards the side bar, and as
-          // far right as the layout's padding goes (`CloudLayout`: 8px) – to the
-          // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
-          // keeps its ring's room.
-          // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
-          // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
-          // bar's next (as „Agenten“ under „Aktuell“).
-          // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
-          // scrolls in it.
-          className="-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pb-[calc(1.5rem+var(--app-foot))] pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
-        >
+            {tabsUnderTitle && tools}
+          </div>
           <div
-            ref={contentRef}
-            // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
-            // would stand under its edge; its columns scroll in themselves. Over a phone's keyboard
-            // there is less, and the field stays in sight.
+            ref={scrollRef}
+            data-page-scroll=""
+            // Room around, so a focus ring, a card that grows or a floating field's shadow (the
+            // agents' order field) is not cut: up to the title above, towards the side bar, and as
+            // far right as the layout's padding goes (`CloudLayout`: 8px) – to the
+            // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
+            // keeps its ring's room.
+            // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
+            // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
+            // bar's next (as „Agenten“ under „Aktuell“).
+            // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
+            // scrolls in it.
+            className="-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pb-[calc(1.5rem+var(--app-foot))] pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
+          >
+            <div
+              ref={contentRef}
+              // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
+              // would stand under its edge; its columns scroll in themselves. Over a phone's keyboard
+              // there is less, and the field stays in sight.
+              className={cn(
+                'relative flex flex-col gap-5',
+                fill ? 'h-full min-h-80 in-data-keyboard:min-h-0' : 'min-h-full',
+              )}
+            >
+              <PagePicks value={{ register: setListPicks, selection: items }}>
+                <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                  {children(items)}
+                </HeadRowProvider>
+              </PagePicks>
+              {selection.box}
+              {/* Beside a side panel the page scrolls sideways, out from under it. */}
+              <div aria-hidden {...room} />
+            </div>
+          </div>
+
+          {picked.menu}
+          {pageMenuAt && (
+            <ActionContextMenu
+              label="Aktionen für diesen Ort"
+              actions={pageActions}
+              at={pageMenuAt}
+              onClose={() => setPageMenuAt(null)}
+            />
+          )}
+          {/* Over the page while files are dragged in from the desktop. */}
+          <div
+            aria-hidden
             className={cn(
-              'relative flex flex-col gap-5',
-              fill ? 'h-full min-h-80 in-data-keyboard:min-h-0' : 'min-h-full',
+              'pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-foreground',
+              dragOver ? 'opacity-100' : 'opacity-0',
             )}
           >
-            <PagePicks value={{ register: setListPicks, selection: items }}>
-              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                {children(items)}
-              </HeadRowProvider>
-            </PagePicks>
-            {selection.box}
-            {/* Beside a side panel the page scrolls sideways, out from under it. */}
-            <div aria-hidden {...room} />
+            <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
+              Loslassen zum Hochladen nach „{target?.name}“
+            </span>
           </div>
         </div>
-
-        {picked.menu}
-        {pageMenuAt && (
-          <ActionContextMenu
-            label="Aktionen für diesen Ort"
-            actions={pageActions}
-            at={pageMenuAt}
-            onClose={() => setPageMenuAt(null)}
-          />
-        )}
-        {/* Over the page while files are dragged in from the desktop. */}
-        <div
-          aria-hidden
-          className={cn(
-            'pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-foreground',
-            dragOver ? 'opacity-100' : 'opacity-0',
-          )}
-        >
-          <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
-            Loslassen zum Hochladen nach „{target?.name}“
-          </span>
-        </div>
-      </div>
+      </SearchRowProvider>
     </PathEndProvider>
   );
 }
