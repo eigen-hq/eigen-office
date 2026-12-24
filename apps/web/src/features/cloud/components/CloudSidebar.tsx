@@ -539,12 +539,11 @@ export function CloudSidebar({
                   ),
                 },
                 {
-                  // Everyone of the workspace – off at first, „Anpassen“.
+                  // Everyone of the workspace.
                   id: 'contacts',
                   route: routes.cloudContacts(workspace.id),
                   label: 'Kontakte',
                   icon: AddressBookTabsIcon,
-                  shown: false,
                   row: (
                     <NavRow {...way(routes.cloudContacts(workspace.id))} icon={AddressBookTabsIcon}>
                       Kontakte

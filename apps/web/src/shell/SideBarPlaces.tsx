@@ -43,8 +43,6 @@ interface SideBarPlace {
   count?: number | undefined;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
-  /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
-  shown?: boolean;
   /** Here at all (one's own files …); `false`: neither shown nor offered. */
   available?: boolean;
 }
@@ -64,7 +62,7 @@ function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
       .reverse()
       .find((each) => ordered.some((one) => one.place.id === each.id));
     const at = before ? ordered.findIndex((one) => one.place.id === before.id) + 1 : 0;
-    ordered.splice(at, 0, { place, shown: place.shown !== false });
+    ordered.splice(at, 0, { place, shown: true });
   });
   return ordered.filter((each) => each.place.available !== false);
 }
@@ -80,8 +78,7 @@ const CONTROLS_WIDTH = 68;
  * menu) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
  * them (dragged, or ↑ ↓ on the handle), gliding in from the right; those off unfold among them.
  * „Fertig“ or Esc ends it, the same way back (the user, 2026-12-22).
- * Kept with the account (`/me/kept`), nothing kept: the app's own order, every
- * place on but those it offers off („Kontakte“).
+ * Kept with the account (`/me/kept`), nothing kept: the app's own order, every place on.
  */
 export function SideBarPlaces({
   places,

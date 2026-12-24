@@ -677,8 +677,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 „ergibt das überhaupt Sinn, Sender und Workspace zu trennen?“ – messages, mail and calls are pages
 of Workspace (`/w/:id/dateien/…`), there is no second app, no `/nachrichten`, no switcher in the
 bar, no second name. Nothing of it had users, so no address of it leads on. Where the two differed,
-Workspace's way stayed: an area opens with all its tabs (on its chat, „Team“, since 2026-12-24), „Kontakte“ is off at
-first in the bar. The code and the tables are called
+Workspace's way stayed: an area opens with all its tabs (on its chat, „Team“, since 2026-12-24).
+The code and the tables are called
 `chat` (`features/chat`, `services/chat.ts`, `/chat/…`, `chat_messages`; migration 0231). Two old
 names stay because stored data hangs on them: the label the tables' content is sealed with
 (`encryptedText('sender_messages', …)`) and the browser's `slider.sender.drafts` and
@@ -719,7 +719,7 @@ the messages part of Workspace.
   It reads `GET /workspaces/:id/people/:userId`. Guests (`reviewer`, `viewer`) get the masked
   address and no phone/birthday, as `listMembers` masks. The birthday shows without its year.
 - „Kontakte“ (`usePeopleDirectory`, `features/chat/components/PeopleDirectory.tsx`;
-  `/dateien/kontakte`, off at first): everyone incl.
+  `/dateien/kontakte`): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
   same function, so list and profile never differ). Laid out as „Dateien“ (the user, 2026-12-24): `ListToolbar`
   with its own `filters` (one area, in the funnel's menu) and `sorts` (a ghost button's menu, over tiles only), rows as every
@@ -734,8 +734,8 @@ the messages part of Workspace.
   press on a place › „Anpassen“ switches each on or off and reorders them: the rows stay as they are
   (same place, icon, picked one), only a switch and, right of it, the handle glide in at their end,
   those off unfold (`useGlideOpen`, `Fold`; the user, 2026-12-22) – kept per account under
-  `side-bar-places:cloud` (`/me/kept`). A new place gets an `id` that never changes;
-  `shown: false` offers it off (Cloud's „Kontakte“). An account that once saved its order keeps
+  `side-bar-places:cloud` (`/me/kept`). A new place gets an `id` that never changes.
+  Every place is on at first (the user, 2026-12-24). An account that once saved its order keeps
   what it saved. „Geteilt“ and pins are
   not part of it.
 
