@@ -1447,7 +1447,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the native apps' `EigenOffice/`; Android over plain http too (it installs nothing there).
   Chrome's `beforeinstallprompt` is caught in `main.tsx` (it comes once). The steps on an iPhone are
   Safari's: Teilen › Mehr anzeigen › Zum Home-Bildschirm. The tap before them is left out (the user,
-  2026-12-24): iOS 26 has „Teilen“ behind „•••“ beside the address, iOS 27 behind „≡“ in it. To see the phone's pages: from the simulator's home screen, or a scratch e2e that
+  2026-12-24): iOS 26 has „Teilen“ behind „•••“ beside the address, iOS 27 behind „≡“ in it; the rest is the
+  same in both (walked in the simulators of 26.5 and 27.3). To see the phone's pages: from the simulator's home screen, or a scratch e2e that
   fakes `navigator.standalone` – the browser pane's „Mobile“ shows the gate. New windows of
   our own pages (`window.open`, `_blank`) stay in the installed app on an iPhone. Not checked yet:
   the platform's login inside the installed app, a real Android phone.
