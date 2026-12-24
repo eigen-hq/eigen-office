@@ -20,6 +20,7 @@ import {
   MAX_BLOCKED_BY,
   MAX_TODO_TITLE,
   todoCommentInputSchema,
+  todoDeclineSchema,
   searchFold,
   TODO_STATUSES,
   type TodoPriority,
@@ -72,6 +73,7 @@ import {
 import { runTool, target, TEXT_EXTENSIONS, TOOLS as CLOUD_TOOLS } from './cloud-chat';
 import {
   createTodo,
+  declineTodo,
   listTodos,
   milestoneNamed,
   projectNamed,
@@ -348,6 +350,7 @@ const INPUTS = {
     blocked_by: z.array(id).max(MAX_BLOCKED_BY).optional(),
     parent: id.nullable().optional(),
     inbox: z.enum(['accept', 'decline']).optional(),
+    reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
 };
@@ -661,7 +664,12 @@ const MORE_TOOLS: McpTool[] = [
         type: 'string',
         enum: ['accept', 'decline'],
         description:
-          'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, decline cancels it. Only when the person says so.',
+          'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, into the backlog; decline gives one a person wrote back to them with your reason, and cancels any other. Only when the person says so.',
+      },
+      reason: {
+        type: 'string',
+        description:
+          'With inbox: decline – why, politely and in the person’s language: whoever wrote it reads it. Needed when it goes back to them.',
       },
     },
     ['todo'],
@@ -1275,6 +1283,8 @@ async function runTodoTool(
           : areaId !== todo.areaId
             ? null
             : (todo.project?.id ?? null);
+      if (input.inbox === 'decline')
+        await declineTodo(deps, userId, todo.id, input.reason, { ai: true });
       const changed = await updateTodo(
         deps,
         userId,

@@ -8,6 +8,7 @@ import {
   projectPageInputSchema,
   todoChangeSchema,
   todoCommentInputSchema,
+  todoDeclineSchema,
   todoInputSchema,
   todoWriteSchema,
   type AccountAuthor,
@@ -22,6 +23,7 @@ import {
   createMilestone,
   createProject,
   createTodo,
+  declineTodo,
   deleteMilestone,
   deleteProject,
   deleteTodo,
@@ -103,6 +105,11 @@ export function todoRoutes(deps: AppDeps) {
       return c.json(
         await updateTodo(deps, me(c), c.req.param('todoId'), change, { viewer: c.var.viewer }),
       );
+    })
+    .post('/todos/:todoId/decline', viewer, async (c) => {
+      // Out of the „Eingang“: back to who wrote it, with the reason, or dropped.
+      const { reason } = await readJson(c, todoDeclineSchema);
+      return c.json(await declineTodo(deps, me(c), c.req.param('todoId'), reason));
     })
     .post('/todos/:todoId/agent', viewer, async (c) => {
       me(c);

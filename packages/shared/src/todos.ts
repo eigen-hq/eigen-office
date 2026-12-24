@@ -253,11 +253,39 @@ export const todoChangeSchema = z
     blockedBy: z.array(z.string().min(1).max(100)).max(MAX_BLOCKED_BY),
     /** Its files as they should stand (ids): new ones are taken (`attachments`), left out go. */
     attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
-    /** Taken in from the „Eingang“ (declined: with `status: 'canceled'`). */
-    triage: z.literal(false),
+    /** Taken in from the „Eingang“; `true`: back into it (a decline undone). */
+    triage: z.boolean(),
   })
   .partial();
 export type TodoChange = z.infer<typeof todoChangeSchema>;
+
+/** Taken in: planned, not begun (the user, 2026-12-24). */
+export const TAKEN_IN = { triage: false, status: 'backlog' } as const satisfies TodoChange;
+
+/** Whose „Eingang“ it waits in: the one's it is given to, else everyone's who sees it. */
+export const waitsFor = (todo: Pick<Todo, 'triage' | 'assignee'>, userId: string) =>
+  todo.triage && (!todo.assignee || todo.assignee.id === userId);
+
+/**
+ * Whom a to-do declined by `userId` goes back to: the person who wrote it, into their „Eingang“
+ * with the reason (the user, 2026-12-24). `null` – an agent wrote it, it is one's own or with its
+ * writer already –: it is dropped („Verworfen“).
+ */
+export const declinedTo = (
+  todo: Pick<Todo, 'agent' | 'createdBy' | 'assignee'>,
+  userId: string,
+): Author | null =>
+  !todo.agent &&
+  todo.createdBy &&
+  todo.createdBy.id !== userId &&
+  todo.createdBy.id !== todo.assignee?.id
+    ? todo.createdBy
+    : null;
+
+/** Declined: why – needed where it goes back to who wrote it. */
+export const todoDeclineSchema = z.object({
+  reason: z.string().trim().max(2_000).optional(),
+});
 
 /** What a to-do's history tells of („hat den Status auf Erledigt gesetzt“). */
 export const TODO_EVENT_FIELDS = [

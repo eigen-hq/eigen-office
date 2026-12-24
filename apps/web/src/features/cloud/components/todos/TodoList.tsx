@@ -1758,7 +1758,7 @@ function TodoDetail({
           aria-label="Titel"
         />
         {/* New from outside: taken in or declined first. */}
-        <TodoTriage todo={todo} onChange={onChange} />
+        <TodoTriage todo={todo} />
         {/* How it stands, right with its title. */}
         <PickerLook value="chip">
           <div className="flex flex-wrap items-center gap-1.5">

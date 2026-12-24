@@ -3235,7 +3235,7 @@ export const todos = pgTable(
     parentId: text('parent_id').references((): AnyPgColumn => todos.id, { onDelete: 'set null' }),
     /**
      * In the „Eingang“ until someone takes it in (Linear's triage): made by an agent, or by
-     * someone for another. Taken in or declined, it leaves it.
+     * someone for another. Taken in or declined, it leaves it – or goes back to who wrote it.
      */
     triage: boolean('triage').notNull().default(false),
     createdAt: createdAt(),

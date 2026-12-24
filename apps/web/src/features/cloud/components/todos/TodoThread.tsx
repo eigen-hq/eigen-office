@@ -55,6 +55,8 @@ function changed(event: Extract<TodoActivity, { kind: 'event' }>, ownName: strin
         ? `hat sie zur Unteraufgabe von ${to} gemacht`
         : `hat sie von ${from ?? 'ihrer Aufgabe'} gelöst`;
     case 'triage':
+      if (to === 'returned') return 'hat sie abgelehnt und zurückgegeben';
+      if (to === 'triage') return 'hat sie zurück in den Eingang gelegt';
       return to === 'declined' ? 'hat sie abgelehnt' : 'hat sie angenommen';
   }
 }

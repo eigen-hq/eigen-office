@@ -4,10 +4,17 @@ import {
   TODO_PRIORITY_LABELS,
   TODO_STATUS_LABELS,
   TODO_STATUSES,
+  waitsFor,
   type Todo,
   type TodoChange,
 } from '@slider/shared';
-import { useCloudPeople, useDeleteTodos, useProjects, useUpdateTodo } from '@/lib/api';
+import {
+  useCloudPeople,
+  useDeleteTodos,
+  useProjects,
+  useTodoActivity,
+  useUpdateTodo,
+} from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { useCloud } from '../../hooks/useCloud';
 import { NO_PROJECT } from '../../lib/scopes';
@@ -31,6 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { peopleFor } from './TodoList';
+import { useTodoTriage } from './useTodoTriage';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -76,7 +84,8 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
 }
 
 /**
- * A to-do's actions, as an agent's (`AgentActions`): „Löschen“ for who may change it. As the ⋯ of
+ * A to-do's actions, as an agent's (`AgentActions`): „Löschen“ for who may change it, before it,
+ * waiting in one's „Eingang“, „Annehmen“ and „Ablehnen“. As the ⋯ of
  * its open panel (`button`) and at `contextAt` for a right click on its tile or row. Nothing for
  * who may not – the browser's own menu then.
  */
@@ -91,10 +100,25 @@ export function TodoActions({
   contextAt?: { x: number; y: number } | null;
   onContextClose?: () => void;
 }) {
+  const ui = useCloud();
+  const triage = useTodoTriage();
   const [deleting, setDeleting] = useState(false);
   if (!todo.canEdit) return null;
+  const waiting = waitsFor(todo, ui.userId);
   const actions: MenuAction[] = [
-    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
+    ...(waiting
+      ? [
+          { label: 'Annehmen', icon: <CheckIcon />, onSelect: () => triage.accept([todo]) },
+          { label: 'Ablehnen', icon: <XCircleIcon />, onSelect: () => triage.decline([todo]) },
+        ]
+      : []),
+    {
+      label: 'Löschen',
+      icon: <TrashIcon />,
+      tone: 'danger',
+      divider: waiting,
+      onSelect: () => setDeleting(true),
+    },
   ];
   return (
     <>
@@ -107,6 +131,7 @@ export function TodoActions({
           onClose={onContextClose}
         />
       )}
+      {triage.dialog}
       {deleting && <DeleteTodosDialog todos={[todo]} onClose={() => setDeleting(false)} />}
     </>
   );
@@ -121,6 +146,7 @@ export function TodoActions({
 export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialog: ReactNode } {
   const ui = useCloud();
   const update = useUpdateTodo(ui.workspace.id);
+  const inbox = useTodoTriage();
   const people = useCloudPeople(ui.workspace.id).data ?? [];
   const projects = useProjects(ui.workspace.id).data ?? [];
   const [deleting, setDeleting] = useState<readonly Todo[] | null>(null);
@@ -170,29 +196,19 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           ['Kein Datum', null],
         ];
         // In the „Eingang“: taken in or declined together.
-        const waiting = editable.filter((todo) => todo.triage);
+        const waiting = editable.filter((todo) => waitsFor(todo, ui.userId));
         const triage: MenuAction[] =
           waiting.length > 0
             ? [
                 {
                   label: withCount('Annehmen', waiting.length, picked.length),
                   icon: <CheckIcon />,
-                  onSelect: () => {
-                    for (const todo of waiting)
-                      void update
-                        .mutateAsync({ id: todo.id, change: { triage: false } })
-                        .catch(fail);
-                  },
+                  onSelect: () => inbox.accept(waiting),
                 },
                 {
                   label: withCount('Ablehnen', waiting.length, picked.length),
                   icon: <XCircleIcon />,
-                  onSelect: () => {
-                    for (const todo of waiting)
-                      void update
-                        .mutateAsync({ id: todo.id, change: { triage: false, status: 'canceled' } })
-                        .catch(fail);
-                  },
+                  onSelect: () => inbox.decline(waiting),
                 },
               ]
             : [];
@@ -296,41 +312,67 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           : undefined;
       },
     },
-    dialog: deleting && <DeleteTodosDialog todos={deleting} onClose={() => setDeleting(null)} />,
+    dialog: (
+      <>
+        {inbox.dialog}
+        {deleting && <DeleteTodosDialog todos={deleting} onClose={() => setDeleting(null)} />}
+      </>
+    ),
   };
 }
 
 /**
- * At the head of a to-do's panel while it waits in the „Eingang“: who made it, and to take it in
- * or decline it (declined: „Verworfen“) – as Linear's triage.
+ * At the head of a to-do's panel while it waits in the „Eingang“: who made it – or who declined it
+ * and why –, and to take it in or decline it, as Linear's triage. In another's: only that it does.
  */
-export function TodoTriage({
-  todo,
-  onChange,
-}: {
-  todo: Todo;
-  onChange: (change: TodoChange) => void;
-}) {
-  if (!todo.triage || !todo.canEdit) return null;
+export function TodoTriage({ todo }: { todo: Todo }) {
+  const ui = useCloud();
+  const triage = useTodoTriage();
+  if (!todo.triage) return null;
+  const waiting = waitsFor(todo, ui.userId);
   const maker = todo.agent?.title ?? todo.createdBy?.name;
   return (
     <Card size="sm" role="region" aria-label="Eingang">
       <CardContent className="flex flex-col gap-(--card-spacing)">
         <p className="flex items-center gap-2 text-sm">
           <TicketIcon className="size-4 shrink-0 text-accent-violet" />
-          <span>Neu im Eingang{maker ? `, angelegt von ${maker}` : ''}.</span>
+          {waiting ? (
+            <Declined todo={todo}>Neu im Eingang{maker ? `, angelegt von ${maker}` : ''}.</Declined>
+          ) : (
+            <span>Wartet im Eingang von {todo.assignee?.name}.</span>
+          )}
         </p>
-        <div className="flex gap-2">
-          <Button onPress={() => onChange({ triage: false })}>
-            <CheckIcon data-icon="inline-start" />
-            Annehmen
-          </Button>
-          <Button variant="outline" onPress={() => onChange({ triage: false, status: 'canceled' })}>
-            <XCircleIcon data-icon="inline-start" />
-            Ablehnen
-          </Button>
-        </div>
+        {waiting && todo.canEdit && (
+          <div className="flex gap-2">
+            <Button onPress={() => triage.accept([todo])}>
+              <CheckIcon data-icon="inline-start" />
+              Annehmen
+            </Button>
+            <Button variant="outline" onPress={() => triage.decline([todo])}>
+              <XCircleIcon data-icon="inline-start" />
+              Ablehnen
+            </Button>
+          </div>
+        )}
       </CardContent>
+      {triage.dialog}
     </Card>
+  );
+}
+
+/** Given back to one: by whom and why, from its thread; else `children`. */
+function Declined({ todo, children }: { todo: Todo; children: ReactNode }) {
+  const ui = useCloud();
+  const thread = useTodoActivity(ui.workspace.id, todo.id).data ?? [];
+  const at = thread.findLastIndex((each) => each.kind === 'event' && each.field === 'triage');
+  const event = thread[at];
+  if (event?.kind !== 'event' || event.to !== 'returned' || todo.createdBy?.id !== ui.userId)
+    return <span>{children}</span>;
+  const said = thread[at + 1];
+  return (
+    <span className="min-w-0 wrap-break-word whitespace-pre-line">
+      Abgelehnt von {event.agent?.title ?? event.actor?.name ?? 'jemandem'}
+      {said?.kind === 'comment' && said.author?.id === event.actor?.id ? `: „${said.body}“` : '.'}
+    </span>
   );
 }

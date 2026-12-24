@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   isOpenTodo,
   TODO_STATUS_LABELS,
+  waitsFor,
   type CloudArea,
   type Todo,
   type TodoChange,
@@ -11,6 +12,7 @@ import {
 } from '@slider/shared';
 import {
   CaretDownIcon,
+  CheckIcon,
   ChartBarHorizontalIcon,
   FunnelIcon,
   HouseIcon,
@@ -25,6 +27,7 @@ import {
   TicketIcon,
   TrashIcon,
   UserIcon,
+  XCircleIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
 import { HeadButton } from '@/components/head-button';
@@ -47,6 +50,7 @@ import {
   itemControlProps,
 } from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
+import { SwipeRow } from '@/components/ui/swipe-row';
 import { Toggle } from '@/components/ui/toggle';
 import { Item, ItemFooter, ItemHeader, ItemTitle } from '@/components/ui/item';
 import { Empty as UiEmpty } from '@/components/ui/empty';
@@ -65,6 +69,7 @@ import { pageRowClass, rowMarkClass, rowDotsClass, rowHeightClass } from '@/lib/
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/chat';
@@ -79,6 +84,7 @@ import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions, useTodoPicks } from './TodoActions';
+import { useTodoTriage } from './useTodoTriage';
 import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { SubtaskProgress } from './TodoSubtasks';
@@ -675,7 +681,7 @@ export function TodoInbox({
   const panel = useShownTodo();
   // The „Eingang“ shown by its own choice in the filter, the others by their status.
   const shown = (todos ?? []).filter((todo) =>
-    todo.triage ? inbox.triage : inbox.statuses.includes(todo.status),
+    waitsFor(todo, ui.userId) ? inbox.triage : inbox.statuses.includes(todo.status),
   );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
   const { column: typeColumn, within } = useColumnSearch(
@@ -694,10 +700,12 @@ export function TodoInbox({
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
   // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
   // New from outside (an agent made it, someone made it for another) waits in the „Eingang“ on
-  // top until taken in or declined – Linear's triage.
-  const waiting = list.filter((todo) => todo.triage);
+  // top until taken in or declined – Linear's triage. Only one's own: what waits for another stands
+  // by its status, its mark violet (the user, 2026-12-24).
+  const waits = (todo: Todo) => waitsFor(todo, ui.userId);
+  const waiting = list.filter(waits);
   const byStatus = (status: TodoStatus) =>
-    list.filter((todo) => !todo.triage && todo.status === status);
+    list.filter((todo) => !waits(todo) && todo.status === status);
   const ordered =
     inbox.view === 'list'
       ? [
@@ -961,13 +969,15 @@ function TodoBoard({
   // Dragged out of the „Eingang“ into a column: taken in, with that status.
   const move = (id: string, status: TodoStatus) => {
     const todo = todos.find((each) => each.id === id);
-    if (!todo || (todo.status === status && !todo.triage) || !todo.canEdit) return;
+    if (!todo || !todo.canEdit) return;
+    const taken = waitsFor(todo, ui.userId);
+    if (todo.status === status && !taken) return;
     update.mutate(
-      { id, change: { status, ...(todo.triage && { triage: false as const }) } },
+      { id, change: { status, ...(taken && { triage: false }) } },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   };
-  const waiting = todos.filter((todo) => todo.triage);
+  const waiting = todos.filter((todo) => waitsFor(todo, ui.userId));
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
@@ -984,7 +994,7 @@ function TodoBoard({
         <BoardColumn
           key={status}
           column={status}
-          todos={todos.filter((todo) => !todo.triage && todo.status === status)}
+          todos={todos.filter((todo) => !waiting.includes(todo) && todo.status === status)}
           onMove={move}
           onOpen={onOpen}
           add={add && isOpenTodo(status) ? (title) => add(status, title) : undefined}
@@ -1178,19 +1188,13 @@ function TodoInboxRow({
   const open = isOpenTodo(todo.status);
   const overdue = todo.dueOn !== null && open && todo.dueOn < today();
   const tone = open ? 'text-foreground' : 'text-muted-foreground';
-  return (
-    <GridListItem
-      {...props}
-      onPress={onPress}
-      className={cn(
-        pageRowClass,
-        'flex gap-3',
-        ROW_MENU_CLASS,
-        shownBeside && highlightedRowClass,
-        selected && (alone ? highlightedRowClass : selectedRowClass),
-      )}
-    >
-      <TodoActions todo={todo} {...contextMenu} />
+  // By a finger, out of the „Eingang“ as a mail out of the Posteingang (the user, 2026-12-24):
+  // to the right taken in, to the left declined.
+  const touch = useMediaQuery('(pointer: coarse)');
+  const triage = useTodoTriage();
+  const swiped = touch && todo.canEdit && waitsFor(todo, ui.userId);
+  const cells = (
+    <>
       <span {...itemControlProps} className={rowMarkClass}>
         <StatusPicker todo={todo} onChange={change} />
       </span>
@@ -1250,6 +1254,52 @@ function TodoInboxRow({
           <TodoActions todo={todo} button />
         </span>
       </span>
+    </>
+  );
+  return (
+    <GridListItem
+      {...props}
+      onPress={onPress}
+      className={cn(
+        pageRowClass,
+        'flex gap-3',
+        ROW_MENU_CLASS,
+        shownBeside && highlightedRowClass,
+        selected && (alone ? highlightedRowClass : selectedRowClass),
+      )}
+    >
+      <TodoActions todo={todo} {...contextMenu} />
+      {triage.dialog}
+      {swiped ? (
+        <SwipeRow
+          lead={[
+            {
+              label: 'Annehmen',
+              icon: <CheckIcon />,
+              tone: 'green',
+              leaves: true,
+              onSelect: () => triage.accept([todo]),
+            },
+          ]}
+          trail={[
+            {
+              label: 'Ablehnen',
+              icon: <XCircleIcon />,
+              tone: 'red',
+              // Asked for a reason first, it stays until that is said.
+              leaves: !triage.asks(todo),
+              onSelect: () => triage.decline([todo]),
+            },
+          ]}
+          lines="one"
+          enabled={!contextMenu.contextAt}
+          className="gap-3"
+        >
+          {cells}
+        </SwipeRow>
+      ) : (
+        cells
+      )}
     </GridListItem>
   );
 }

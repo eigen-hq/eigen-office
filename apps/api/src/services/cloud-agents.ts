@@ -27,6 +27,7 @@ import {
   MAX_TODO_TITLE,
   chatReactionSchema,
   todoCommentInputSchema,
+  todoDeclineSchema,
   PRODUCT_NAME,
   TODO_STATUSES,
   type Attachment,
@@ -236,6 +237,7 @@ import {
 import { scheduleForTool } from './chat-scheduled';
 import {
   createTodo,
+  declineTodo,
   deleteMilestone,
   deleteTodo,
   listMilestones,
@@ -412,6 +414,7 @@ const TODO_INPUTS = {
     blocked_by: z.array(id).max(MAX_BLOCKED_BY).optional(),
     parent: id.nullable().optional(),
     inbox: z.enum(['accept', 'decline']).optional(),
+    reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
   delete_todo: z.object({ todo: id }),
@@ -794,7 +797,12 @@ const TODO_TOOLS: Anthropic.Beta.BetaTool[] = [
           type: 'string',
           enum: ['accept', 'decline'],
           description:
-            'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, decline cancels it. Only when your person says so – what you made yourself stays there for them.',
+            'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, into the backlog; decline gives one a person wrote back to them with your reason, and cancels any other. Only when your person says so – what you made yourself stays there for them.',
+        },
+        reason: {
+          type: 'string',
+          description:
+            'With inbox: decline – why, politely and in your person’s language: whoever wrote it reads it. Needed when it goes back to them.',
         },
       },
       required: ['todo'],
@@ -2135,6 +2143,10 @@ async function runTodoTool(
               refused,
             )
           : (todo.project?.id ?? null);
+      if (input.inbox === 'decline')
+        await declineTodo(deps, userId, todo.id, input.reason, { agentId: agent.id }).catch(
+          refused,
+        );
       const changed = await updateTodo(
         deps,
         userId,
@@ -2164,7 +2176,10 @@ async function runTodoTool(
           ...(input.parent !== undefined && {
             parentId: input.parent === null ? null : (await find(input.parent)).id,
           }),
-          ...(await threadChange(deps, userId, actor.workspaceId, { inbox: input.inbox })),
+          ...(await threadChange(deps, userId, actor.workspaceId, {
+            inbox: input.inbox,
+            status: input.status,
+          })),
         },
         { agentId: agent.id },
       );

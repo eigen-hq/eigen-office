@@ -20,6 +20,7 @@ import type {
 } from '@slider/shared';
 import {
   PROGRESS_TO_TODO,
+  TAKEN_IN,
   readTaskAnswer,
   TASK_SCHEMAS,
   taskToolsOf,
@@ -1267,11 +1268,49 @@ describe('To-dos', () => {
     await app('comment_todo', { todo: flyerRef, text: 'Bis Freitag' });
     await app('update_todo', { todo: flyerRef, inbox: 'accept' });
     const flyerText = (await app('read_todo', { todo: flyerRef })).text;
+    expect(flyerText).toContain('[backlog]');
     expect(flyerText).toContain('Sub-tasks (0 of 1 done):\n- #');
     expect(flyerText).toContain(' wrote: Bis Freitag');
     expect(flyerText).toContain('changed triage: triage → taken');
     expect(flyerText).not.toContain('in triage');
     expect(flyerText).toContain(' made it\n');
+
+    // Declined, what a person wrote goes back into their „Eingang“ with the reason (none: refused),
+    // its sub-tasks with it; declined by them, or written by an agent, it is dropped with them.
+    const back = await make({ title: 'Messestand', areaId: sales.id, assigneeId: anna.user.id });
+    const backStep = await make({ title: 'Maße', areaId: sales.id, parentId: back.id });
+    const decline = (id: string, body: object, cookie?: string) =>
+      send('POST', `/todos/${id}/decline`, body, cookie);
+    expect((await decline(back.id, {}, anna.cookie)).status).toBe(400);
+    expect((await decline(back.id, { reason: 'Nein' }, vera.cookie)).status).toBe(403);
+    const reason = 'Das schaffe ich zurzeit leider nicht.';
+    expect(await ok<Todo>(decline(back.id, { reason }, anna.cookie))).toMatchObject({
+      triage: true,
+      status: 'todo',
+      assignee: { id: back.createdBy!.id },
+    });
+    expect(await ok<Todo>(send('GET', `/todos/${backStep.id}`))).toMatchObject({
+      triage: true,
+      assignee: { id: back.createdBy!.id },
+    });
+    expect(
+      await ok<TodoActivity[]>(send('GET', `/todos/${back.id}/activity`, undefined, anna.cookie)),
+    ).toMatchObject([
+      { kind: 'event', field: 'triage', to: 'returned', actor: { name: 'Anna Lenz' } },
+      { kind: 'comment', body: reason, author: { name: 'Anna Lenz' } },
+    ]);
+    expect(await ok<Todo>(decline(back.id, {}))).toMatchObject({
+      triage: false,
+      status: 'canceled',
+    });
+    const stepNow = () => ok<Todo>(send('GET', `/todos/${backStep.id}`));
+    expect(await stepNow()).toMatchObject({ triage: false, status: 'canceled' });
+    expect((await decline(back.id, {})).status).toBe(400);
+    // Undone: both wait again; taken in, both are in the backlog.
+    await ok(send('PATCH', `/todos/${back.id}`, { triage: true, status: 'todo' }));
+    expect(await stepNow()).toMatchObject({ triage: true, status: 'todo', completedAt: null });
+    await ok(send('PATCH', `/todos/${back.id}`, TAKEN_IN));
+    expect(await stepNow()).toMatchObject({ triage: false, status: 'backlog' });
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

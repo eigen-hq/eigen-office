@@ -2,10 +2,13 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   agentsTagged,
   CONVERSATION_AGENT_TAG,
+  declinedTo,
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
   LEGACY_DEFAULT_PROJECT_NAME,
   MAX_AGENTS_CALLED,
+  TAKEN_IN,
+  TODO_STATUSES,
   type Attachment,
   type CloudNode,
   type MilestoneChange,
@@ -456,7 +459,7 @@ export async function updateTodo(
   const parentId = change.parentId !== undefined ? change.parentId : moved ? null : row.parentId;
   if (change.parentId) await checkParent(deps.db, row.id, place, change.parentId);
   const status = change.status ?? row.status;
-  const triage = change.triage === false ? false : row.triage;
+  const triage = change.triage ?? row.triage;
   const now = deps.clock.now();
   // What its history tells (`todo_events`): what changed, from what to what.
   const events: { field: TodoEventField; from: string | null; to: string | null }[] = [];
@@ -464,6 +467,7 @@ export async function updateTodo(
     if (from !== to) events.push({ field, from, to });
   };
   if (row.triage && !triage) note('triage', 'triage', status === 'canceled' ? 'declined' : 'taken');
+  if (!row.triage && triage) note('triage', null, 'triage');
   note('status', row.status, status);
   if (change.priority !== undefined)
     note('priority', String(row.priority), String(change.priority));
@@ -537,12 +541,29 @@ export async function updateTodo(
       .returning();
     // Moved, its sub-tasks stay where they stand – on their own.
     if (moved) await tx.update(todos).set({ parentId: null }).where(eq(todos.parentId, row.id));
-    // Taken in (or declined), its sub-tasks go with it: none stays behind in the „Eingang“.
-    if (row.triage && !triage)
+    // Taken in (or declined), its sub-tasks go with it: none stays behind in the „Eingang“, those
+    // open planned or dropped as it is.
+    if (row.triage && !triage) {
+      const waiting = and(eq(todos.parentId, row.id), eq(todos.triage, true));
+      if (status === 'backlog' || status === 'canceled')
+        await tx
+          .update(todos)
+          .set({ status, completedAt: isOpenTodo(status) ? null : now })
+          .where(and(waiting, inArray(todos.status, TODO_STATUSES.filter(isOpenTodo))));
+      await tx.update(todos).set({ triage: false, updatedAt: now }).where(waiting);
+    }
+    // Back into it, with those dropped along with it.
+    if (!row.triage && triage && row.completedAt)
       await tx
         .update(todos)
-        .set({ triage: false, updatedAt: now })
-        .where(and(eq(todos.parentId, row.id), eq(todos.triage, true)));
+        .set({ triage: true, status: 'todo', completedAt: null, updatedAt: now })
+        .where(
+          and(
+            eq(todos.parentId, row.id),
+            eq(todos.status, 'canceled'),
+            eq(todos.completedAt, row.completedAt),
+          ),
+        );
     if (events.length)
       await tx.insert(todoEvents).values(
         events.map((event) => ({
@@ -576,6 +597,85 @@ export async function updateTodo(
   if (moved) await tellTodos(deps, updated!);
   const [todo] = await toTodos(deps, ctx, [updated!]);
   return todo!;
+}
+
+/**
+ * Declined out of the „Eingang“ (`declinedTo`): what a person wrote for another goes back into
+ * that person's „Eingang“, the reason said in its thread; anything else is dropped („Verworfen“).
+ */
+export async function declineTodo(
+  deps: AppDeps,
+  userId: string,
+  todoId: string,
+  reason: string | undefined,
+  by: By = {},
+): Promise<Todo> {
+  const { row, ctx, access } = await loadTodo(deps, userId, todoId);
+  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (!row.triage) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
+  const [todo] = await toTodos(deps, ctx, [row]);
+  const writer = row.createdByAgent ? null : declinedTo(todo!, userId);
+  const words = reason?.trim();
+  const now = deps.clock.now();
+  const say = (db: Executor) =>
+    words &&
+    db.insert(todoComments).values({
+      id: crypto.randomUUID(),
+      todoId: row.id,
+      authorId: userId,
+      authorAgentId: by.agentId ?? null,
+      body: words,
+      // After „hat sie abgelehnt“ in the thread.
+      createdAt: new Date(deps.clock.now().getTime() + 1),
+      updatedAt: now,
+    });
+  // Gone from the workspace, or no longer let to change it there: nobody to give it back to.
+  const back =
+    writer &&
+    (await cloudContext(deps.db, row.workspaceId, writer.id).then(
+      (theirs) => accessTo(theirs, row) === 'edit',
+      () => false,
+    ));
+  if (!writer || !back) {
+    const dropped = await updateTodo(
+      deps,
+      userId,
+      todoId,
+      { triage: false, status: 'canceled' },
+      by,
+    );
+    await say(deps.db);
+    return dropped;
+  }
+  if (!words) throw badRequest(`Sag ${writer.name} bitte, warum du ablehnst.`);
+  const updated = await deps.db.transaction(async (tx) => {
+    const [one] = await tx
+      .update(todos)
+      .set({ assigneeId: writer.id, updatedAt: now })
+      .where(and(eq(todos.id, row.id), eq(todos.triage, true)))
+      .returning();
+    if (!one) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
+    // Its sub-tasks wait where it does.
+    await tx
+      .update(todos)
+      .set({ assigneeId: writer.id, updatedAt: now })
+      .where(and(eq(todos.parentId, row.id), eq(todos.triage, true)));
+    await tx.insert(todoEvents).values({
+      id: crypto.randomUUID(),
+      todoId: row.id,
+      actorId: userId,
+      actorAgentId: by.agentId ?? null,
+      field: 'triage',
+      fromValue: 'triage',
+      toValue: 'returned',
+      createdAt: now,
+    });
+    await say(tx);
+    return one;
+  });
+  await tellTodos(deps, updated);
+  const [returned] = await toTodos(deps, ctx, [updated]);
+  return returned!;
 }
 
 /**
@@ -1220,13 +1320,14 @@ export async function todoThreadText(
 
 /**
  * What an agent's or app's `parent` and `inbox` ask of a to-do, as `updateTodo` takes it: the
- * parent by id or number (null: none), „accept“ takes it in from the Eingang, „decline“ cancels it.
+ * parent by id or number (null: none), „accept“ takes it in from the Eingang – into the backlog,
+ * unless it names a status („decline“: `declineTodo`).
  */
 export async function threadChange(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  input: { parent?: string | null; inbox?: 'accept' | 'decline' },
+  input: { parent?: string | null; inbox?: 'accept' | 'decline'; status?: TodoStatus },
 ): Promise<Pick<TodoChange, 'parentId' | 'triage' | 'status'>> {
   return {
     ...(input.parent !== undefined && {
@@ -1235,8 +1336,7 @@ export async function threadChange(
           ? null
           : (await todoByRef(deps, userId, workspaceId, input.parent)).id,
     }),
-    ...(input.inbox && { triage: false as const }),
-    ...(input.inbox === 'decline' && { status: 'canceled' as const }),
+    ...(input.inbox === 'accept' && { ...TAKEN_IN, ...(input.status && { status: input.status }) }),
   };
 }
 

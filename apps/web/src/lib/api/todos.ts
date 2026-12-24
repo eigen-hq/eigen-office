@@ -1,17 +1,18 @@
 import { deleteEach } from './delete-each';
-import type {
-  Attachment,
-  CloudNode,
-  MilestoneChange,
-  MilestoneInput,
-  ProjectChange,
-  ProjectInput,
-  Todo,
-  TodoActivity,
-  TodoChange,
-  TodoInput,
-  TodoMilestone,
-  TodoProject,
+import {
+  declinedTo,
+  type Attachment,
+  type CloudNode,
+  type MilestoneChange,
+  type MilestoneInput,
+  type ProjectChange,
+  type ProjectInput,
+  type Todo,
+  type TodoActivity,
+  type TodoChange,
+  type TodoInput,
+  type TodoMilestone,
+  type TodoProject,
 } from '@slider/shared';
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -122,6 +123,30 @@ export function useUpdateTodo(workspaceId: string) {
                   }
                 : {}),
           };
+        }),
+      ),
+    onSuccess: (todo) =>
+      updateLists(queryClient, workspaceId, (list) =>
+        list.map((each) => (each.id === todo.id ? todo : each)),
+      ),
+    onSettled: settle(queryClient, workspaceId),
+  });
+}
+
+/** Declined out of the „Eingang“ (`declinedTo`): with who wrote it, or dropped, at once. */
+export function useDeclineTodo(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; userId: string; reason?: string | undefined }) =>
+      api.post<Todo>(`/todos/${id}/decline`, { reason }),
+    onMutate: ({ id, userId }) =>
+      updateLists(queryClient, workspaceId, (list) =>
+        list.map((each) => {
+          if (each.id !== id) return each;
+          const writer = declinedTo(each, userId);
+          return writer
+            ? { ...each, assignee: writer }
+            : { ...each, triage: false, status: 'canceled' as const };
         }),
       ),
     onSuccess: (todo) =>
