@@ -57,8 +57,10 @@ ENV NODE_ENV=production \
 
 # Fonts metric-compatible with the Office ones (Carlito ≙ Calibri, Caladea ≙ Cambria, Liberation ≙
 # Arial/Times/Courier) for PDF pages drawn without their own fonts, fontconfig to find them, tini as
-# PID 1.
+# PID 1. The base image's own Debian packages are brought up to date first: a Bun tag is not built
+# again when Debian fixes a hole in one.
 RUN apt-get update \
+ && apt-get full-upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends \
       fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu \
       fontconfig tini \

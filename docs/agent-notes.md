@@ -3743,6 +3743,12 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   ubuntu-24.04-arm – the tag's smoke caches are out of main's reach), pushes by digest and tags
   `ghcr.io/eigen-hq/eigen-office:<version>`, `:<major.minor>`, `:latest`. GHCR makes the package
   private on its first push – set it public once by hand.
+- Known holes in the image (the cell scans it nightly, `getVulnerabilities` for `office`; 2026-12-25):
+  nearly all sit in the Debian packages the Bun base image was built with – the Dockerfile's runtime
+  stage runs `apt-get full-upgrade` for them. A fix reaches the cell only with a release. `domutils`
+  is an override in `package.json` (4.1 fixes six holes): mailparser → html-to-text → htmlparser2 10
+  asks for 3.x and uses only `getFeed` of it; the override can go once html-to-text takes
+  htmlparser2 12.
 - Linux: system window frame with the menu bar hidden (Alt shows it, „Datei“ in place of the app
   menu). `eigen-office://` links arrive as an argument (first start or `second-instance`), not
   `open-url`; the .desktop file registers `x-scheme-handler/slider`. electron-updater updates
