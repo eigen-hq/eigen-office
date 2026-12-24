@@ -6,7 +6,7 @@ import { AgentCallButton } from '@/features/calls';
 import { dateTimeOf } from '@/features/chat';
 import { canCreateDecks } from '@/features/workspaces';
 import { Fold } from '@/components/motion';
-import { Badge } from '@/components/ui/badge';
+import { CountBadge } from '@/components/ui/count-badge';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -354,7 +354,7 @@ function KeptGroup({
           </span>
           <AgentUsersCell agent={agent} />
           <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
-            {waiting > 0 && <Badge>{waiting}</Badge>}
+            {waiting > 0 && <CountBadge count={waiting} />}
             <span className="truncate">{cells.state}</span>
           </span>
           <span className={AGENT_COLUMNS.date}>{cells.at && dateTimeOf(cells.at)}</span>
@@ -508,7 +508,7 @@ function OtherAgents({
             <span className="font-mono text-muted-foreground tabular-nums">{agents.length}</span>
           </span>
           <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
-            {waiting > 0 && <Badge>{waiting}</Badge>}
+            {waiting > 0 && <CountBadge count={waiting} />}
             <span className="truncate">
               {waiting > 0
                 ? waiting === 1
