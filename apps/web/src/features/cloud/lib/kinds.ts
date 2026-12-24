@@ -208,10 +208,6 @@ export function filterNodes(nodes: readonly CloudNode[], filter: TypeFilter): Cl
   );
 }
 
-/** „24 Dateien | 1,2 GB“ under a folder. */
-export const folderSummary = (node: CloudNode, size: string) =>
-  `${node.fileCount === 1 ? '1 Datei' : `${node.fileCount ?? 0} Dateien`}${node.sizeBytes > 0 ? ` | ${size}` : ''}`;
-
 /** The side bar's two widths: with names, or folded in to the icons alone. */
 export const SIDEBAR_STATES = ['open', 'icons'] as const;
 export const SIDEBAR_KEY = 'slider.cloud.sidebar';

@@ -47,13 +47,7 @@ import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import {
-  folderSummary,
-  shownAt,
-  type CloudSort,
-  type CloudView,
-  type SortTurn,
-} from '../lib/kinds';
+import { shownAt, type CloudSort, type CloudView, type SortTurn } from '../lib/kinds';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from '@/lib/accent';
@@ -1219,31 +1213,23 @@ export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0
 function FileTile({
   node,
   index,
-  mode,
   selection,
 }: {
   node: CloudNode;
   index: number;
-  mode: BrowserMode;
   selection: CloudItems;
 }) {
   const { ui, selected, alone, props, menu } = useItem(node, selection);
   const fetching = ui.fetching.get(node.id);
-  const when = shownAt(node);
   const folder = node.kind === 'folder';
-  const meta: ReactNode = folder
-    ? folderSummary(node, formatFileSize(node.sizeBytes))
-    : `${mode === 'trash' ? node.deleted?.by.name : node.updatedBy.name} | ${formatRelativeTime(when)}`;
-  // Its „…“ as a row's, plain beside the name (on the hover) – not over the picture.
-  const caption = (padding: string) => (
-    <div className={padding ? cn('flex min-w-0 items-center gap-1', padding) : TILE_CAPTION}>
-      <div className={TILE_WORDS}>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <NodeName node={node} className="text-sm font-medium text-foreground" />
-          <OnComputer node={node} />
-        </span>
-        <span className="truncate text-xs text-muted-foreground">{meta}</span>
-      </div>
+  // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
+  // and the details. Its „…“ as a row's, plain beside it (on the hover) – not over the picture.
+  const caption = (padding?: string) => (
+    <div className={cn(TILE_CAPTION, padding)}>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <NodeName node={node} className="text-sm font-medium text-foreground" />
+        <OnComputer node={node} />
+      </span>
       <ItemControls
         node={node}
         className="relative shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
@@ -1271,7 +1257,7 @@ function FileTile({
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
               <FolderPicture node={node} over={!!isDropTarget} />
-              {caption('pl-3.5 pr-2 pb-3')}
+              {caption('pr-2 pl-3.5')}
               {fetching && (
                 <span className="absolute inset-0 flex items-center justify-center">
                   <Fetching state={fetching} />
@@ -1309,7 +1295,7 @@ function FileTile({
           )}
           <AgentsBar node={node} />
         </div>
-        {caption('')}
+        {caption()}
         {menu}
       </TileFrame>
     </GridListItem>
@@ -1399,15 +1385,10 @@ function AreaFolder({
           <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50 group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
             <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
-            <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <AreaMark area={area} />
-                {name('text-sm font-medium text-foreground')}
-                {lock}
-              </span>
-              <span className="truncate text-xs text-muted-foreground">
-                {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
-              </span>
+            <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2 pl-3.5')}>
+              <AreaMark area={area} />
+              {name('text-sm font-medium text-foreground')}
+              {lock}
             </div>
           </div>
         </TileFrame>
@@ -1466,13 +1447,7 @@ export function FileBrowser({
       ))}
       {nodes.map((node, index) =>
         tiles ? (
-          <FileTile
-            key={node.id}
-            node={node}
-            index={areas.length + index}
-            mode={mode}
-            selection={selection}
-          />
+          <FileTile key={node.id} node={node} index={areas.length + index} selection={selection} />
         ) : (
           <FileRow
             key={node.id}
