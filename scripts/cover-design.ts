@@ -1,14 +1,12 @@
 /**
  * Eigen's own three banners (`cover-images.ts` renders them): the company, its office and its
- * platform. Not drawn as the others (`cover-art.ts`) but laid out as in Figma (the user,
- * 2026-12-24: „viel moderner, nicht gezeichnet“): clean shapes, soft gradients, glass and shadows,
- * no grain, no scenery. One family, from the brand: the mark's three blocks, the website's four
- * accents (green, blue, yellow, red, in this order), Phosphor's icons, black and white.
+ * platform. Not drawn as the others (`cover-art.ts`) but designed (the user, 2026-12-24: „viel
+ * moderner, nicht gezeichnet“): clean shapes, light, glass, no grain, no scenery, in the colours of
+ * the website's accents. Eigen wears all four and no logo – light in lanes that turn at the mark's
+ * right angle (`LANES`) –, Office the blue, Platform the green.
  *
- * Eigen wears all four accents, Office the blue, Platform the green. Each is a page of HTML and
- * SVG, photographed by Chrome. The head is about ten times as wide as high and runs out from the
- * middle down: what a picture is about stands in its middle and upper half, its corners stay calm.
- * The hour colours the light on the ground, never the brand's colours on the shapes.
+ * Each is a page Chrome photographs. The head is about ten times as wide as high and runs out from
+ * the middle down: what a picture is about stands in its middle and upper half.
  */
 import { readFileSync } from 'node:fs';
 import type { Mode } from './cover-art';
@@ -77,62 +75,129 @@ ${css}</style>
 <div class="ground">${ground}<div class="wash"></div><div class="hour"></div></div>${body}`;
 }
 
+/** Which way the lanes run: up at the right, up at the left, or up at both ends. */
+type Turn = 'right' | 'left' | 'both';
+
 /**
- * Eigen: the mark, and to both sides the mark again in glass, each further one smaller and more
- * out of focus, in the light of all four accents.
+ * Light in lanes that run along and turn up at a right angle – the mark's corner as a principle, not
+ * as a logo (the user, 2026-12-24: as Raycast's wallpapers, which work without theirs). Each lane is
+ * a pane of glass over the same light: hard at its outer edge, soft inwards, the light a little
+ * shifted from lane to lane. `inks` are the light's colours from left to right.
  */
+const LANES = `#version 300 es
+precision highp float;
+out vec4 result;
+uniform vec2 size;
+uniform float dark, seed, turn, hourAt, hourAmount;
+uniform vec3 inks[5], hour;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6. - 15.) + 10.);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 ink(float at) {
+  at = clamp(at, 0., .9999) * 4.;
+  int i = int(at);
+  return mix(lin(inks[i]), lin(inks[i + 1]), smoothstep(0., 1., fract(at)));
+}
+/** The larger of two, their meeting rounded: a right angle with a soft corner. */
+float corner(float a, float b, float round) {
+  float h = max(round - abs(a - b), 0.) / round;
+  return max(a, b) + h * h * round * .25;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) * ${W}. / size.x;
+  float x = p.x - ${CX}.;
+  // Across the lanes, and along them from the corner.
+  float side = turn > 1.5 ? sqrt(x * x + 2500.) - 330. : turn > .5 ? -x : x;
+  // The first lane stands whole at the top edge: three of them above where the head runs out.
+  vec2 q = vec2(side + 40., p.y + 46.);
+  float across = corner(q.x, q.y, 56.) / 46.;
+  float along = (q.x - q.y) / 560.;
+  float lane = floor(across), f = fract(across);
+  float rim = smoothstep(1., .975, f);
+  float bend = (f - .5) * .34 + sin(lane * 1.9 + seed) * .3;
+  float n = noise(vec2(along * 1.25 + bend + seed * 3.7, lane * .42 + f * .25 + seed));
+  float m = noise(vec2(along * 2.3 - bend * 1.4 + 9. + seed, lane * .37 + 2.));
+  float glow = exp(-pow((p.x / ${W}. - hourAt) * 3.2, 2.));
+  float light = smoothstep(.3, .78, n * .72 + m * .28 + .17 * exp(-along * along * 3.5) + .06 * glow);
+  float at = clamp(.5 + x / 1750. + (n - .5) * .22 + (f - .5) * .1, 0., 1.);
+  vec3 c;
+  if (dark > .5) {
+    float e = light * pow(f, 1.25) * rim;
+    // Where it dims, the colour deepens towards the next one instead of turning brown.
+    vec3 lit = ink(at + .09 * (1. - e));
+    lit = mix(lit, lin(hour), hourAmount * .22 * glow);
+    c = lit * pow(e, 1.45) * 1.75 + pow(e, 5.) * vec3(.62, .58, .56) * .7;
+    c += vec3(.0022, .0024, .003) + vec3(.007, .0075, .009) * pow(f, 5.) * rim;
+  } else {
+    float e = clamp(light * 1.6, 0., 1.) * mix(.22, 1., pow(f, .8));
+    vec3 paper = mix(lin(vec3(.965, .97, .98)), lin(hour), hourAmount * .22 * (.4 + glow));
+    // Its shade is the light's own colour, never grey.
+    paper = mix(paper * mix(.95, 1.06, f), mix(vec3(1.), ink(at), .5), .34 * (1. - pow(f, .6)));
+    vec3 lit = mix(ink(at), lin(hour), hourAmount * .18 * glow) * mix(.9, 1.12, f);
+    c = mix(paper, lit, pow(e, .85)) + pow(f, 9.) * .16 * rim;
+  }
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+  // Under a step of colour: no bands in the soft parts.
+  result = vec4(c + (hash(gl_FragCoord.xy) - .5) / 150., 1.);
+}`;
+
+/** In the page: draws the lanes on its canvas. */
+const drawLanes = (source: string, values: Record<string, number | number[]>) => {
+  const canvas = document.querySelector('canvas')!;
+  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true })!;
+  const program = gl.createProgram()!;
+  const whole =
+    '#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}';
+  for (const [kind, code] of [
+    [gl.VERTEX_SHADER, whole],
+    [gl.FRAGMENT_SHADER, source],
+  ] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  for (const [name, value] of Object.entries(values)) {
+    const place = gl.getUniformLocation(program, name);
+    if (typeof value === 'number') gl.uniform1f(place, value);
+    else if (value.length === 2) gl.uniform2fv(place, value);
+    else gl.uniform3fv(place, value);
+  }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+};
+
+const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+
+function lanes(mode: Mode, part: string, inks: string[], seed: number, turn: Turn): string {
+  const hour = HOURS[part]!;
+  const values = {
+    size: [W * 2, H * 2],
+    dark: mode === 'dunkel' ? 1 : 0,
+    seed,
+    turn: ['right', 'left', 'both'].indexOf(turn),
+    inks: inks.flatMap(rgb),
+    hour: rgb(hour.tint),
+    hourAt: hour.at,
+    hourAmount: hour.amount,
+  };
+  return `<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block;width:${W}px;height:${H}px}</style>
+<canvas width="${W * 2}" height="${H * 2}"></canvas><script>(${drawLanes.toString()})(${JSON.stringify(LANES)},${JSON.stringify(values)})</script>`;
+}
+
+/** Eigen: the lanes in all four accents, in the order of the spectrum – so none turns grey between. */
 function eigen(mode: Mode, part: string): string {
-  const dark = mode === 'dunkel';
-  // On the ground the accents as they stand on dark: clear light, in both modes.
-  const c = ACCENTS.dunkel;
-  const ground = dark
-    ? patches([
-        [170, 30, 760, 210, c.green, 0.75],
-        [610, 20, 560, 200, c.blue, 0.8],
-        [900, -10, 360, 120, '#8b7cf0', 0.55],
-        [1190, 10, 420, 150, c.yellow, 1],
-        [1330, 60, 300, 130, '#ff8a3c', 0.75],
-        [1660, 40, 640, 220, c.red, 0.8],
-      ])
-    : patches([
-        [130, 40, 800, 280, '#35c98a', 0.95],
-        [590, 30, 660, 260, '#4fa3f7', 0.95],
-        [930, 0, 420, 180, '#c9c4ff', 0.8],
-        [1200, 30, 480, 230, '#ffc53d', 0.95],
-        [1400, 90, 360, 220, '#ff9b6b', 0.8],
-        [1690, 40, 640, 280, '#fb6a77', 0.95],
-      ]);
-  const size = 124;
-  const at = (x: number, y: number, big: number) =>
-    `translate(${x} ${y}) scale(${(big / 32).toFixed(3)})`;
-  // Each pane's shadow falls only outside of it, as under real glass.
-  const pane = (x: number, y: number, big: number, k: number) =>
-    `<g transform="${at(x, y, big)}"${k > 1 ? ` filter="url(#far${k})"` : ''}><g mask="url(#out)"><g fill="${dark ? '#000' : '#10224a'}" opacity="${dark ? 0.55 : 0.3}" filter="url(#fall)" transform="translate(0 2)">${MARK}</g></g><g fill="url(#pane)" stroke="url(#rim)" stroke-width=".25">${MARK}</g></g>`;
-  const glass = [4, 3, 2, 1]
-    .flatMap((k) =>
-      [-1, 1].map((side) => {
-        const big = size * (1 - k * 0.09) - 6;
-        const x = CX + side * (k * 212 - k * k * 6) - big / 2;
-        return pane(Math.round(x), Math.round(20 + (size - big) / 2), Math.round(big), k);
-      }),
-    )
-    .join('');
-  const body = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"><defs>
-<filter id="fall" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>
-${[2, 3, 4].map((k) => `<filter id="far${k}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(k - 1) * 0.3}"/></filter>`).join('')}
-<mask id="out" maskUnits="userSpaceOnUse" x="-10" y="-10" width="52" height="52"><rect x="-10" y="-10" width="52" height="52" fill="#fff"/><g fill="#000">${MARK}</g></mask>
-<linearGradient id="pane" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="${dark ? 0.5 : 0.85}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.16 : 0.42}"/></linearGradient>
-<linearGradient id="rim" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="${dark ? 0.6 : 1}"/><stop offset="1" stop-color="#fff" stop-opacity="${dark ? 0.15 : 0.5}"/></linearGradient>
-<linearGradient id="mark" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">${dark ? '<stop stop-color="#fff"/><stop offset="1" stop-color="#c9ccd3"/>' : '<stop stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0b"/>'}</linearGradient></defs>
-${glass}<g class="mark"><g transform="${at(CX - size / 2, 20, size)}" fill="url(#mark)">${MARK}</g></g></svg>`;
-  return pageOf(
-    mode,
-    part,
-    dark ? '#08090b' : '#f4f7fb',
-    ground,
-    body,
-    `.mark{filter:drop-shadow(0 1px 1px rgb(0 0 0/.15)) drop-shadow(0 10px 16px rgb(0 0 0/${dark ? 0.5 : 0.25}))}`,
-  );
+  const inks =
+    mode === 'dunkel'
+      ? ['#1a59f2', '#0db36b', '#ffb30d', '#ff383d', '#db1a4d']
+      : ['#2f78ff', '#0cba74', '#ffab00', '#ff4a3d', '#ec1f5c'];
+  return lanes(mode, part, inks, 8.2, 'right');
 }
 
 /**
