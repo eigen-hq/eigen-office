@@ -230,7 +230,6 @@ export function Component() {
             turn={{
               at: instead ? null : tab.value,
               loading: listing.isPending,
-              still: false,
               instead,
               none: <NoHits label={tab.label} />,
             }}

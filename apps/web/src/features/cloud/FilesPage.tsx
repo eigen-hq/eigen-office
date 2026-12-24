@@ -435,9 +435,6 @@ function Place({
         message="Gesucht wird in den Namen von dem, was hier liegt."
       />
     ) : null;
-  // Back from the columns the rows just stand there: only the view changed (`ListSwitch`).
-  const [columned, setColumned] = useState(false);
-  if (asColumns && !columned) setColumned(true);
   // Its lists are tabs – on an area's page within the area's own –, the views the last of them.
   const viewTab = CLOUD_VIEWS.indexOf(view);
   const listTab = lists.lists.findIndex((each) => each.value === list);
@@ -577,7 +574,6 @@ function Place({
               turn={{
                 at: instead ? null : `${list}:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
                 loading: pending,
-                still: columned,
                 instead,
                 none: noHits ?? (
                   <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">

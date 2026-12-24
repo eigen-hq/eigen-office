@@ -47,7 +47,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Wischen** – in from one side, out to the other: `useWipe`; in a list only icon and text wipe, each
   inside its row – `WipeInFrames`, `useFrameWipe`.
 - **Liste wechseln** – a page's list for another place's („Dateien“): the first one, or one after an
-  empty place, unfolds, and before an empty place it folds back up; one after another wipes column by
+  empty place, just stands there – so a folder opened (the user, 2026-12-24) –, and before an empty place it folds up; one after another wipes column by
   column, the rows standing, a mark and its name (a person's picture) apart – `ListSwitch` (`at`: which
   list, `loading`: the last one stands until it is known), `WipeRow` in each row, `useFrameWipe` in
   each column.

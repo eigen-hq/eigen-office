@@ -128,8 +128,6 @@ interface ListTurn {
   /** `null`: none – they load, or nothing lies there. */
   at: string | null;
   loading: boolean;
-  /** The first list just stands there (`ListSwitch`). */
-  still: boolean;
   /** While they load, or nothing lies there. */
   instead: ReactNode;
   /** Something lies there, but nothing of what was filtered or searched for. */
@@ -1491,12 +1489,11 @@ export function FileBrowser({
   const none = nodes.length === 0 && areas.length === 0;
   const searching = heads?.search.searching;
   if (turn) {
-    const { at, loading, still, instead } = turn;
+    const { at, loading, instead } = turn;
     return (
       <ListSwitch
         at={at}
         loading={loading}
-        still={still}
         instead={instead}
         // Its columns by the room it has – narrower beside the details' panel than the window.
         className="@container"

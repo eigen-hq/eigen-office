@@ -55,8 +55,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Wischen: a part comes in from one side and goes out to the other (`useWipe`) – in a list
  *   only what is in its rows (`WipeInFrames`, `useFrameWipe`).
  * - Liste wechseln: a page's list for another place's – column by column, each in its own frame; the
- *   first one, or one after an empty place, unfolds, and before an empty place it folds back up
- *   (`ListSwitch`, `WipeRow`).
+ *   first one, or one after an empty place, just stands there, and before an empty place it folds
+ *   up (`ListSwitch`, `WipeRow`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`); a
  *   column beside the page gliding to no width and back the same way (`useGlideOpen`); a button of
  *   the bar that has another place folded goes there with it (`GlideInBar`).
@@ -690,7 +690,7 @@ function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }
   return (
     <div ref={side} inert={!present} className={cn(!present && 'absolute inset-x-0 top-0')}>
       <WipeInFrames value={state === 'fold' ? 'rest' : state}>
-        <Fold open={state !== 'fold'} appear={comes === 'unfold'} onClosed={() => remove?.()}>
+        <Fold open={state !== 'fold'} onClosed={() => remove?.()}>
           {children}
         </Fold>
       </WipeInFrames>
@@ -698,21 +698,21 @@ function ListSide({ comes, children }: { comes: ListComes; children: ReactNode }
   );
 }
 
-type ListComes = 'unfold' | 'wipe' | 'stand';
+type ListComes = 'wipe' | 'stand';
 
 /**
- * Liste wechseln: a page's list as the page opens, or after a place with nothing in it, unfolds from
- * the top (`Fold`); one place's list for another's wipes column by column – the rows stand, each part
+ * Liste wechseln: a page's list as the page opens – every folder of „Dateien“ is one –, or after a
+ * place with nothing in it, just stands there: unfolding from the top at each folder opened was in
+ * the way (the user, 2026-12-24); one place's list for another's wipes column by column – the rows stand, each part
  * in them (`useFrameWipe`) goes out and comes in inside its own frame (the user, 2026-12-22: „nicht
  * die ganze Zeile, sondern jede Spalte für sich“). Before a place with nothing in it the list folds
- * back up to the top, as it came (the user, 2026-12-22); while the next one loads it stands until
+ * up to the top (the user, 2026-12-22); while the next one loads it stands until
  * that is known – no longer than a movement takes, then it wipes out for what loads. `at` alone says
  * it is another list: sorted, filtered, searched, it changes at once.
  */
 export function ListSwitch({
   at,
   loading = false,
-  still = false,
   head,
   instead,
   className,
@@ -721,8 +721,6 @@ export function ListSwitch({
   /** Which list shows; `null`: none – it loads (`loading`), or the place is empty. */
   at: string | null;
   loading?: boolean;
-  /** Its first list just stands there: only the view changed. */
-  still?: boolean;
   /** Over the rows, standing while one list goes and the next comes. */
   head?: ReactNode;
   /** What stands there without a list, once the last one is out. */
@@ -739,27 +737,23 @@ export function ListSwitch({
     leaving: boolean;
     /** The tab it stands in. */
     tab: string;
-    /** Another tab was picked: its list comes with the page, from the side (`TabSlide`). */
-    byTab: boolean;
   }>({
     at,
     last: at,
-    comes: still && at !== null ? 'stand' : 'unfold',
+    comes: 'stand',
     leaving: false,
     tab,
-    byTab: false,
   });
   const last = at ?? (loading && was.tab === tab ? was.last : null);
-  if (was.tab !== tab)
-    setWas({ at, last: at, comes: 'stand', leaving: false, tab, byTab: at === null });
+  // Another tab was picked: its list comes with the page, from the side (`TabSlide`).
+  if (was.tab !== tab) setWas({ at, last: at, comes: 'stand', leaving: false, tab });
   else if (was.at !== at || was.last !== last)
     setWas({
       at,
       last,
-      comes: was.last !== null ? 'wipe' : was.byTab ? 'stand' : 'unfold',
+      comes: was.last !== null ? 'wipe' : 'stand',
       leaving: at === null && (was.leaving || was.at !== null),
       tab,
-      byTab: was.byTab && at === null,
     });
   const { ms } = useMotionTiming();
   const waiting = at === null && loading && was.leaving;
