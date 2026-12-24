@@ -228,7 +228,7 @@ export function Preview() {
           (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
           88), „Öffnen“ and the way to the computer on the toolbar's (90–126). No line under it. */}
         <header className="page-head flex shrink-0 flex-col px-3 pt-3">
-          <div className="flex h-17 items-start gap-3">
+          <div className="flex h-17 pointer-coarse:h-19 items-start gap-3">
             <SidePanelClose label="Details schließen (Esc)" onPress={() => close()} />
             {node ? (
               <FileIcon kind={node.kind} type={node.fileType} size={56} />

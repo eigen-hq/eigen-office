@@ -65,7 +65,7 @@ export function SettingPanel({
         className={cn(
           'group/settings relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-8',
           // One row free under the title, as over each group.
-          !tabs && query.trim() === '' && 'sm:pt-9 tablet:pt-10',
+          !tabs && query.trim() === '' && 'sm:pt-9 sm:pointer-coarse:pt-10',
         )}
       >
         {query.trim() !== '' && (

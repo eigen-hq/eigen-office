@@ -728,7 +728,7 @@ export function CloudPage({
     >
       <div className={cn('flex min-w-0 flex-col gap-1 max-sm:flex-1', searchInTabs && 'flex-1')}>
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
-        <div className="flex min-h-8 tablet:min-h-9 min-w-0 items-center gap-3">
+        <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
           {/* As high as the title's words (28px), on its line. */}
           {lead}
           {/* Words stand right of the title, on its line; under
@@ -744,12 +744,16 @@ export function CloudPage({
         </div>
         {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
         {typeof subtitle === 'string' ? null : searchInTabs ? (
-          <div className="flex min-w-0 items-center tablet:min-h-9">
+          <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
             {subtitle}
             {searchSlot}
           </div>
         ) : (
-          subtitle
+          subtitle && (
+            <div className="grid min-w-0 grid-cols-1 items-center pointer-coarse:min-h-9">
+              {subtitle}
+            </div>
+          )
         )}
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
@@ -767,7 +771,7 @@ export function CloudPage({
       style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'group/path flex h-8 tablet:h-9 min-w-0 shrink-0 items-center pl-2.5',
+        'group/path flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center pl-2.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
         'max-sm:pr-1.5 max-sm:pl-0.5',
         coverPage && 'max-sm:mt-1.5',
@@ -813,7 +817,10 @@ export function CloudPage({
       {(toolbar || headRow) && (
         <div
           style={giveWay.style}
-          className={cn('mt-1 flex shrink-0 flex-col gap-3 tablet:*:min-h-9', giveWay.className)}
+          className={cn(
+            'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:min-h-9',
+            giveWay.className,
+          )}
         >
           {headRow ? toolbar : (selectionBar ?? toolbar)}
           {/* As high as a row of controls while its page is still on its way (a chat before
@@ -821,7 +828,7 @@ export function CloudPage({
           {headRow && (
             <div
               ref={setHeadSlot}
-              className="flex min-h-8 tablet:min-h-9 min-w-0 flex-col gap-3 max-sm:min-h-0 tablet:*:min-h-9"
+              className="flex min-h-8 sm:pointer-coarse:min-h-9 min-w-0 flex-col gap-3 max-sm:min-h-0 pointer-coarse:*:min-h-9"
             />
           )}
         </div>
@@ -876,7 +883,7 @@ export function CloudPage({
                     page's. */}
                 <div
                   aria-hidden
-                  className="mt-1 h-8 tablet:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+                  className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
                 />
                 <div className="mt-1 flex flex-col">{header}</div>
               </>

@@ -497,7 +497,9 @@ export function Conversation({
     <section aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Under a title of its own (an area's chat): in that page's head. */}
       <InHead>
-        <header className={cn(PAGE_HEADER, compact && 'min-h-8 tablet:min-h-9 empty:hidden')}>
+        <header
+          className={cn(PAGE_HEADER, compact && 'min-h-8 pointer-coarse:min-h-9 empty:hidden')}
+        >
           {!compact && <ChatMark channel={channel} />}
           {(!phone || !compact || renaming !== null || channel.topic) && (
             <div className="flex min-w-0 flex-1 flex-col">

@@ -1360,7 +1360,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Android's Chrome as a tab counts what is seen 24px too high (the gesture bar); installed it is right.
 - What scrolls sideways (tabs) needs `overflow-y-hidden` too: `overflow-x-auto` alone makes the other way `auto`,
   and the tabs' underline reaches out a pixel, by which a finger moved the row up and down.
-- Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`h-17`) – sender,
+- Post's list on a phone (`PHONE_QUERY`; the user, 2026-12-23): a mail takes two rows of the grid (`twoRowsClass`) – sender,
   date and menu, under them label, subject and the tick; without a label the subject alone. „Inhalt“ and „Anhang“ are
   not there. Its height is told to the Virtualizer too (`mailRowSize`). The same on a tablet while its list is
   narrower than 40rem – upright, or a mail open beside it (`useNarrowList`; the user, 2026-12-24) –, there under a
@@ -1408,14 +1408,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (index.css, 112.5%), so rem sizes follow; px ones don't.
 - A phone's and a tablet's rows are a step higher than a computer's (the user, 2026-12-23 and 24): `rowHeightClass`
   (`h-8 pointer-coarse:h-9`, `lib/page-row.ts`) is 40.5px there, 45 with the gap – a finger's 44. A plain
-  `h-*` after `pageRowClass` does not undo the `pointer-coarse:` one: two rows are `twoRowsClass` (no higher
-  on a phone). Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
+  `h-*` after `pageRowClass` does not undo the `pointer-coarse:` one: two rows are `twoRowsClass`. Two heights in
+  all, a computer's and a finger's: nothing of a phone's or a tablet's own (the user, 2026-12-24) – what stands in
+  rows beside the lists (heads, tab rows, a mail's lines, tiles) says `h-8 pointer-coarse:h-9` too. Icon buttons in a row take about 44px unseen (`ROW_TOUCH`). No „…“ in the rows of files, to-dos,
   agents and notes there (`rowDotsClass`): holding the row opens the menu (`useRowMenu`'s
   `captureProps`), so files are not dragged on a phone – Android started a drag instead.
   Also what stands between rows (heads, „Weitere Personen“, settings: `rowMinHeightClass`). A mail there is laid
   out as a chat in „Team“ (`ChatLines`), its content with a height of its own: the Virtualizer measures that.
 - Sizes go by the finger (`pointer-coarse:`), the layout by the width (`bar-over:` a phone, `bar-beside:` a tablet
-  and a computer); `tablet:` is both, for what stands level with the side bar (2026-12-24). An iPad with a trackpad
+  and a computer). An iPad with a trackpad
   still says `pointer: coarse` (WebKit, `WebPageIOS.mm`): it keeps the high rows. Counted in px: `rowSizes()`,
   never 32 and 4. Post's rows are cut to a whole row in `MailRowsLayout`: the buttons' unseen touch room is measured
   with them. The app's Browser pane says `pointer: fine` from 768px up – measure a tablet with Playwright

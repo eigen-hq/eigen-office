@@ -5,10 +5,6 @@
    beside the page however narrow its window (the user, 2026-12-19). */
 @custom-variant bar-over (@media (max-width: 767px) and (pointer: coarse));
 @custom-variant bar-beside (@media not all and (max-width: 767px) and (pointer: coarse));
-/* A tablet: a finger's rows as on a phone, the side bar beside the page as on a computer – so the
-   page's head stands on the higher rows too, level with the bar's (`lib/page-row.ts`; the user,
-   2026-12-24). Tailwind's `pointer-coarse:` is phone and tablet. */
-@custom-variant tablet (@media (min-width: 768px) and (pointer: coarse));
 
 /* The keyboard's ring, but for a button Esc gave the focus back to (`watchEscapeFocus`) – the
    browser's, and React Aria's on its rows and tiles. */

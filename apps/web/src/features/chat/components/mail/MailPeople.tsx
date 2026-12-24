@@ -253,7 +253,7 @@ export function MailRecipientLines({
     group.people.map((person) => <MailPersonChip key={person.address} person={person} />);
   if (!parted || !many)
     return (
-      <div className="flex h-8 tablet:h-9 min-w-0 items-center gap-3">
+      <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
           {groups.map((group) => (
             // Its sign as far from its first pill as a picture from its name (`gap-3`).
@@ -270,7 +270,7 @@ export function MailRecipientLines({
     <div className="flex min-w-0 items-start gap-3">
       <div className="flex min-w-0 flex-1 flex-col">
         {groups.map((group) => (
-          <div key={group.key} className="flex h-8 tablet:h-9 min-w-0 items-center gap-3">
+          <div key={group.key} className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
             {mark(group)}
             <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
               {chips(group)}

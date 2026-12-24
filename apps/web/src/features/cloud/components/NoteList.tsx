@@ -230,7 +230,7 @@ function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems 
           selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
         )}
       >
-        <ItemHeader className="h-8 tablet:h-9 min-w-0">
+        <ItemHeader className="h-8 pointer-coarse:h-9 min-w-0">
           <ItemTitle className="min-w-0">
             <NodeName node={note} />
           </ItemTitle>
@@ -250,10 +250,10 @@ function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems 
             </span>
           </span>
         </ItemHeader>
-        <ItemContent className="h-17 tablet:h-19 basis-full overflow-hidden">
+        <ItemContent className="h-17 pointer-coarse:h-19 basis-full overflow-hidden">
           <ItemDescription className="line-clamp-3">{wordsOf(note)}</ItemDescription>
         </ItemContent>
-        <ItemFooter className="h-8 tablet:h-9 text-xs text-muted-foreground">
+        <ItemFooter className="h-8 pointer-coarse:h-9 text-xs text-muted-foreground">
           <span className="flex min-w-0 items-center gap-1.5">
             <NotePlace note={note} />
           </span>

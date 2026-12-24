@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { onSidePanelMoved } from '@/lib/page-give';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
+import { rowMinHeightClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { PageTools } from './PageTools';
 import { ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
@@ -128,9 +130,11 @@ export function ViewToolbar({
   // selects under it.
   if (phone)
     return (
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex max-w-full min-w-0">{filter}</div>
-        <div className="flex min-w-0 items-center gap-2 empty:hidden">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className={cn(rowMinHeightClass, 'flex max-w-full min-w-0 items-center')}>
+          {filter}
+        </div>
+        <div className={cn(rowMinHeightClass, 'flex min-w-0 items-center gap-2 empty:hidden')}>
           {action}
           {sort}
         </div>
@@ -144,14 +148,17 @@ export function ViewToolbar({
   return (
     <div
       ref={rootRef}
-      className="relative flex flex-wrap items-center justify-between gap-2 tablet:gap-y-1 tablet:*:min-h-9"
+      className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pointer-coarse:*:min-h-9"
     >
-      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-        <div className="flex max-w-full min-w-0" data-view-part="filter">
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <div
+          className={cn(rowMinHeightClass, 'flex max-w-full min-w-0 items-center')}
+          data-view-part="filter"
+        >
           {filter}
         </div>
         {action && (
-          <div className="flex" data-view-part="action">
+          <div className={cn(rowMinHeightClass, 'flex items-center')} data-view-part="action">
             {action}
           </div>
         )}

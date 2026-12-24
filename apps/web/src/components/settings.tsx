@@ -146,7 +146,7 @@ export function SettingRow({
       orientation="horizontal"
       className={cn(
         'gap-x-4 gap-y-1 px-2',
-        hint ? 'min-h-17 tablet:min-h-19' : rowMinHeightClass,
+        hint ? 'min-h-17 pointer-coarse:min-h-19' : rowMinHeightClass,
         wrap && 'max-sm:flex-wrap',
       )}
     >
@@ -288,7 +288,7 @@ export function SettingHero({
       // Under tabs one row free over it; without them the panel leaves it (`SettingPanel`).
       className={cn(
         'flex gap-4 px-2',
-        view && search === '' && 'pt-9 tablet:pt-10',
+        view && search === '' && 'pt-9 pointer-coarse:pt-10',
         !hit && 'hidden',
       )}
     >
@@ -303,11 +303,15 @@ export function SettingHero({
         )}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex h-8 tablet:h-9 min-w-0 items-center text-xl font-semibold">{name}</div>
-        <p className="flex h-8 tablet:h-9 min-w-0 items-center text-sm text-muted-foreground">
+        <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center text-xl font-semibold">
+          {name}
+        </div>
+        <p className="flex h-8 pointer-coarse:h-9 min-w-0 items-center text-sm text-muted-foreground">
           <span className="truncate">{line}</span>
         </p>
-        <div className="flex min-h-8 tablet:min-h-9 flex-wrap items-center gap-1">{children}</div>
+        <div className="flex min-h-8 pointer-coarse:min-h-9 flex-wrap items-center gap-1">
+          {children}
+        </div>
       </div>
     </div>
   );

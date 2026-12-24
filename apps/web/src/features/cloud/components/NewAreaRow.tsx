@@ -154,7 +154,7 @@ export function AreaNameInput({
       placeholder={parentId ? 'Neuer Unterbereich …' : 'Neuer Bereich …'}
       aria-label={area ? `Name von ${what}` : `Name ${what}`}
       // As the name itself, typed where it will stand – no field around it (the user, 2026-12-21).
-      className="min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground tablet:leading-9"
+      className="min-w-0 flex-1 truncate bg-transparent text-sm leading-8 outline-none placeholder:text-muted-foreground pointer-coarse:leading-9"
     />
   );
 }

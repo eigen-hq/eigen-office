@@ -20,6 +20,8 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { PageTools } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { dayValue } from '@/lib/date-values';
+import { cn } from '@/lib/utils';
+import { rowMinHeightClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { iso, todayNoon } from './days';
 import { CALENDAR_VIEWS, VIEW_LABELS, viewTitle, type CalendarView } from './entries';
@@ -98,12 +100,17 @@ export function CalendarToolbar({
   return (
     <div
       ref={row}
-      className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-col max-sm:items-stretch"
+      className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-1"
     >
-      <div className="flex max-w-full min-w-0">
+      <div className={cn(rowMinHeightClass, 'flex max-w-full min-w-0 items-center')}>
         <SegmentedControl label="Ansicht" value={view} onChange={onView} segments={VIEW_SEGMENTS} />
       </div>
-      <div className="flex flex-1 items-center justify-end gap-2 max-sm:min-w-0">
+      <div
+        className={cn(
+          rowMinHeightClass,
+          'flex flex-1 items-center justify-end gap-2 max-sm:min-w-0',
+        )}
+      >
         <PeriodPicker title={viewTitle(view, anchor)} anchor={anchor} busy={busy} onPick={onDay} />
         <Button
           variant="ghost"

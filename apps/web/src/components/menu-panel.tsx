@@ -198,7 +198,7 @@ export function MenuPanel({
               // A phone's sheet: its handle in the title's place (the user, 2026-12-23), the search has a
               // row of its own there (`ViewSearch`).
               !mark && !description && 'max-sm:sr-only',
-              mark || description ? 'h-17 tablet:h-19' : 'h-8 tablet:h-9',
+              mark || description ? 'h-17 pointer-coarse:h-19' : 'h-8 pointer-coarse:h-9',
             )}
           >
             <div className="flex min-w-0 items-center gap-3">

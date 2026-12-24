@@ -14,9 +14,9 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 from the top, the side bar's. A column beside the page (Bereiche's list) or a page's list: its head
 (tabs, its buttons) is one row of it, its first row 4px under it (`gap-1`), so each row is level with one
 of the side bar's. A head with more room under it than between the rows breaks the grid.
-On a touch screen a row is a step higher (`rowHeightClass`: 45px from row to row there). On a tablet the side
-bar stands beside it, so what is level with its rows takes the step too – a page's head, a mail's lines, tiles:
-`h-8 tablet:h-9`, two rows `twoRowsClass`. A phone has no side bar, its heads stay as they are.
+On a touch screen, phone and tablet alike, a row is a step higher (`rowHeightClass`: 45px from row to row), and all
+that stands in rows with it – a page's head, its tabs, a mail's lines, tiles: `h-8 pointer-coarse:h-9`, two rows
+`twoRowsClass`. One height for computers, one for touch, no third (the user, 2026-12-24).
 Tiles stand on it too, however wide they get (the user, 2026-12-23): the picture four rows high, the name
 level with a row, six rows from tile to tile – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
 (`FileBrowser`); never a height that follows the width (`aspect-*`).

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { TABLET_QUERY } from '@/lib/narrow-query';
+import { rowSizes } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 
 /** Between two dots, each way. */
@@ -14,11 +14,13 @@ const ALPHA = 0.3;
  */
 const FADE = 16;
 /**
- * Where they start below the page's top (`--page-top`), in rem: under its head and its row of tabs
- * (as Post's) – on a phone both are higher (the user, 2026-12-23), on a tablet so are its four rows.
+ * Where they start below the page's top (`--page-top`): under its head and its row of tabs (as
+ * Post's), four rows of the grid.
  */
-const HEAD = 8.5;
-const TABLET_HEAD = 9.5;
+const headHeight = () => {
+  const { line, gap } = rowSizes();
+  return 4 * line - 2 * gap;
+};
 
 /** Where the dots end before the page's right edge: an open mail beside its list (`useDotsEnd`). */
 let dotsEnd: HTMLElement | null = null;
@@ -136,9 +138,7 @@ export function PageDots({
       const top =
         field || !layer.parentElement
           ? 0
-          : parseFloat(getComputedStyle(layer.parentElement).paddingTop) +
-            (window.matchMedia(TABLET_QUERY).matches ? TABLET_HEAD : HEAD) *
-              parseFloat(getComputedStyle(document.documentElement).fontSize);
+          : parseFloat(getComputedStyle(layer.parentElement).paddingTop) + headHeight();
 
       for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
         const vertical = Math.min((y - top) / FADE, (box.height - y) / FADE);

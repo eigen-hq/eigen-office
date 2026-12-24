@@ -48,7 +48,7 @@ export function SideBarHead() {
   return (
     <div
       className={cn(
-        'flex h-8 tablet:h-9 shrink-0 items-center',
+        'flex h-8 pointer-coarse:h-9 shrink-0 items-center',
         folded && 'bar-beside:w-8',
         sideBarEdge,
       )}
@@ -90,8 +90,10 @@ export function SideBarFoot({
   const account = useSettingsPanel('account');
   if (!workspace) return null;
   return (
-    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8 tablet:pt-9">
-      <div className={cn('flex gap-1', folded ? 'flex-col' : 'items-center tablet:min-h-9')}>
+    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8 pointer-coarse:pt-9">
+      <div
+        className={cn('flex gap-1', folded ? 'flex-col' : 'items-center pointer-coarse:min-h-9')}
+      >
         {onFold && (
           // `transition-none`: „Bewegung reduzieren“ (index.css) eases every property for a moment –
           // `order` too, the button stood at the row's end for a frame.

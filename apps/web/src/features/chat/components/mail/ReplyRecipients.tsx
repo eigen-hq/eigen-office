@@ -72,7 +72,7 @@ export function ReplyRecipients({
   if (!open) {
     const shown = ROWS.filter((row) => row.key === 'to' || recipients[row.key].length > 0);
     return (
-      <div className="flex h-8 tablet:h-9 min-w-0 items-center gap-3">
+      <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
         <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
           {shown.map((row) => (
             <span key={row.key} className="flex shrink-0 items-center gap-3">
@@ -103,7 +103,7 @@ export function ReplyRecipients({
         <ButtonPrimitive
           aria-label="Empfänger bearbeiten"
           onPress={() => onOpenChange(true)}
-          className="h-8 tablet:h-9 min-w-0 flex-1 cursor-text outline-none"
+          className="h-8 pointer-coarse:h-9 min-w-0 flex-1 cursor-text outline-none"
         />
         {/* Its own width, as open: a shadcn Field is full width and took the whole line. */}
         {aside && <span className="flex shrink-0">{aside}</span>}
@@ -115,7 +115,10 @@ export function ReplyRecipients({
     <div className="flex min-w-0 flex-col">
       {/* Down from the line „An“, which stays where it stood. */}
       {ROWS.map((row) => (
-        <div key={row.key} className="flex min-h-8 tablet:min-h-9 min-w-0 items-center gap-3">
+        <div
+          key={row.key}
+          className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3"
+        >
           <Mark label={row.label} icon={row.icon} />
           <AddressField
             id={ids[row.key]}

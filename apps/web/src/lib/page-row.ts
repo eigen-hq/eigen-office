@@ -23,16 +23,16 @@ const ROW_TOUCH =
 /**
  * How high a row is: 32px. A phone's and a tablet's a step higher (the user, 2026-12-23 and 24):
  * 40.5px there, whose rem is 18px, 45 with the room to the next – a finger's 44. What stands in rows
- * beside the lists on a tablet (a page's head, a mail's lines) says `h-8 tablet:h-9`.
+ * beside the lists (a page's head, a mail's lines) says `h-8 pointer-coarse:h-9`. Two heights in all,
+ * a computer's and a finger's – none of a phone's or a tablet's own (the user, 2026-12-24).
  */
 export const rowHeightClass = 'h-8 pointer-coarse:h-9';
 /** At least a row high: what may take more lines. */
 export const rowMinHeightClass = 'min-h-8 pointer-coarse:min-h-9';
 /**
- * Two of the grid's rows and the room between: after `pageRowClass`. A phone's no higher; a tablet's
- * are, level with the side bar's.
+ * Two of the grid's rows and the room between: after `pageRowClass`.
  */
-export const twoRowsClass = 'h-17 pointer-coarse:h-17 tablet:h-19';
+export const twoRowsClass = 'h-17 pointer-coarse:h-19';
 /** The same rows for what counts them in px: a row, the room after it, both together. */
 export function rowSizes() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

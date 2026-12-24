@@ -1191,12 +1191,12 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
  * with a row. With `TILE_GRID`'s 32px between them the next tile starts on a row again.
  */
 export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
-export const TILE_PICTURE = 'h-35 max-sm:h-53 tablet:h-39';
+export const TILE_PICTURE = 'h-35 max-sm:h-53 pointer-coarse:h-39 max-sm:pointer-coarse:h-59';
 /** The name's row, and room for the small line under it – there or not, tiles are of one height. */
-export const TILE_CAPTION = 'flex h-10 min-w-0 items-start gap-1 tablet:h-11';
+export const TILE_CAPTION = 'flex h-10 min-w-0 items-start gap-1 pointer-coarse:h-11';
 /** The words in it: one line alone stands in the row's middle. */
 export const TILE_WORDS =
-  'flex min-h-8 tablet:min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5';
+  'flex min-h-8 pointer-coarse:min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5';
 export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
 
 function FileTile({
@@ -1392,7 +1392,7 @@ function AreaFolder({
 
 /** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
 export const TILE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8 tablet:gap-y-9';
+  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8 pointer-coarse:gap-y-9';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
 export const TILES_HEAD_ROOM = 'pt-9 pointer-coarse:pt-10';
 
