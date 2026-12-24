@@ -100,6 +100,13 @@ export const cloudListQuery = (workspaceId: string, place: CloudPlace) => ({
 export const useCloudList = (workspaceId: string, place: CloudPlace, enabled = true) =>
   useQuery({ ...cloudListQuery(workspaceId, place), enabled });
 
+/** A folder's or an area's files, fetched before it is opened: they stand there at once. */
+export const prefetchCloudList = (
+  queryClient: QueryClient,
+  workspaceId: string,
+  place: CloudPlace,
+) => void queryClient.prefetchQuery({ ...cloudListQuery(workspaceId, place), staleTime: 30_000 });
+
 const nodeQuery = (workspaceId: string, nodeId: string) => ({
   queryKey: cloudKeys.node(workspaceId, nodeId),
   queryFn: () => api.get<CloudNodeDetail>(`/cloud/nodes/${encodeURIComponent(nodeId)}`),

@@ -40,6 +40,9 @@ and „Bewegung reduzieren“ are settled there:
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
 - **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
+- **Aus dem Ordner** – a folder or an area opened from its tile: the files that peeked out of it go from there
+  to their own tiles, everything else in it just stands (the user, 2026-12-25): `takeOut` as it opens,
+  `useTakenOut` on a file's picture. As rows and on a phone (there the page slides) nothing flies.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its
@@ -87,7 +90,7 @@ and „Bewegung reduzieren“ are settled there:
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
 - **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
-  `useFade`; one page's banner for the next one's: `FadeSwitch`.
+  `useFade`; one page's banner for the next one's, once that has loaded: `FadeSwitch`.
 - **Laden** – shadcn's `Spinner`, only for downloads and the AI.
 
 Post's rows stand in a virtualizer whose layout places them: Motion draws them, with the same props

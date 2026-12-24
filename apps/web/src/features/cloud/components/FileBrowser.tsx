@@ -18,9 +18,16 @@ import {
   type CloudNode,
 } from '@slider/shared';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
-import { prefetchCloudNode } from '@/lib/api/cloud';
+import { prefetchCloudList, prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
-import { FolderPart, ListSwitch, useFrameWipe, WipeRow } from '@/components/motion';
+import {
+  FolderPart,
+  ListSwitch,
+  takeOut,
+  useFrameWipe,
+  useTakenOut,
+  WipeRow,
+} from '@/components/motion';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
@@ -308,11 +315,12 @@ export function useItem(node: CloudNode, selection: CloudItems) {
   const alone = selected && selection.selected.size === 1;
   const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
   const extensions = useShowExtensions();
-  // What „Info“ shows, fetched ahead: chosen, it slides in at once – not for one deleted here
-  // (the focus comes back to its row as „Löschen“ closes).
+  // What „Info“ shows, or what lies in a folder, fetched ahead: chosen, it is there at once – not
+  // for one deleted here (the focus comes back to its row as „Löschen“ closes).
   const ahead = () => {
-    if (node.kind === 'file' && !node.deleted && !ui.gone.has(node.id))
-      prefetchCloudNode(queryClient, ui.workspace.id, node.id);
+    if (node.deleted || ui.gone.has(node.id)) return;
+    if (node.kind === 'file') prefetchCloudNode(queryClient, ui.workspace.id, node.id);
+    else prefetchCloudList(queryClient, ui.workspace.id, { scope: 'folder', folder: node.id });
   };
   const props = {
     id: node.id,
@@ -1138,16 +1146,19 @@ function Sheet({
  * (`FolderPart`); picked, or a file dragged over, it stays open.
  */
 function FolderPicture({ node, ...state }: { node: CloudNode; picked: boolean; over: boolean }) {
-  return <FolderBack peek={node.peek ?? []} tint={useFolderTint(node)} {...state} />;
+  return <FolderBack of={node.id} peek={node.peek ?? []} tint={useFolderTint(node)} {...state} />;
 }
 
 /** `FolderPicture` by what it shows: the files peeking out, its colour, picked, a file dragged over. */
 function FolderBack({
+  of,
   peek,
   tint,
   picked,
   over,
 }: {
+  /** Which folder or area: opened, its files go from here to their tiles (`takeOut`). */
+  of: string;
   peek: NonNullable<CloudNode['peek']>;
   tint: string | null;
   picked: boolean;
@@ -1157,6 +1168,7 @@ function FolderBack({
   return (
     <span
       aria-hidden
+      data-peeks-of={of}
       // Behind the name (`-z-10` in the tile's `isolate`).
       className="pointer-events-none absolute inset-0 -z-10"
       style={tint ? ({ '--folder': tint } as CSSProperties) : undefined}
@@ -1294,6 +1306,7 @@ function FileTile({
   const { ui, selected, alone, props, menu } = useItem(node, selection);
   const fetching = ui.fetching.get(node.id);
   const folder = node.kind === 'folder';
+  const takenOut = useTakenOut(node.id);
   // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
   // and the details. Its „…“ as a row's, plain beside it (on the hover) – not over the picture.
   const caption = (padding?: string) => (
@@ -1323,10 +1336,7 @@ function FileTile({
           <TileFrame index={index}>
             <span aria-hidden className={TILE_PICTURE} />
             <span aria-hidden className={TILE_CAPTION} />
-            <div
-              data-flown
-              className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}
-            >
+            <div className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}>
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
               <FolderPicture node={node} picked={selected} over={!!isDropTarget} />
@@ -1347,7 +1357,7 @@ function FileTile({
     <GridListItem {...props} className={TILE_ITEM}>
       <TileFrame index={index}>
         <div
-          data-flown
+          ref={takenOut}
           className={cn(
             'relative overflow-hidden bg-muted',
             TILE_PICTURE,
@@ -1399,6 +1409,7 @@ function AreaFolder({
   selected: boolean;
 }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const ui = useCloud();
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = !openToWorkspace(ui.home?.areas ?? [], area) && (
@@ -1416,7 +1427,13 @@ function AreaFolder({
   const props = {
     id: `${AREA_KEY}${area.id}`,
     textValue: area.name,
-    onAction: () => void navigate(href),
+    // As a folder's (`useItem`).
+    onMouseEnter: () =>
+      prefetchCloudList(queryClient, area.workspaceId, { scope: 'folder', area: area.id }),
+    onAction: () => {
+      takeOut(area.id);
+      void navigate(href);
+    },
   };
   if (view === 'list') {
     return (
@@ -1465,6 +1482,7 @@ function AreaFolder({
           >
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
             <FolderBack
+              of={area.id}
               peek={area.peek ?? []}
               tint={null}
               picked={selected}

@@ -24,6 +24,7 @@ import {
   type CloudNode,
   type Workspace,
 } from '@slider/shared';
+import { takeOut } from '@/components/motion';
 import { APP_NAME } from '@/lib/app';
 import {
   useCloudHome,
@@ -466,6 +467,7 @@ export function CloudProvider({
   const open = useCallback(
     (node: CloudNode) => {
       if (node.kind === 'folder') {
+        takeOut(node.id);
         void navigate(routes.cloudFolder(workspace.id, node.id));
         return;
       }

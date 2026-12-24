@@ -3,6 +3,7 @@ import {
   createContext,
   createRef,
   use,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -45,6 +46,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
+ * - Aus dem Ordner: opened, the files that peeked out of a folder's tile go from there to their own
+ *   tiles in it (`takeOut`, `useTakenOut`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -399,6 +402,95 @@ export function FolderPart({
         } as CSSProperties
       }
     />
+  );
+}
+
+/** How a file peeking out of a folder lay in the window: the middle of its upper edge, its width, its turn. */
+interface Lay {
+  x: number;
+  y: number;
+  width: number;
+  angle: number;
+  /** The newest lies in front, on the way too. */
+  level: number;
+}
+/** What peeked out of the folder just opened. Beside the components: its page is gone as the next one comes. */
+let takenOut: { at: number; files: Map<string, Lay> } | null = null;
+/** Later than this (its list took long to load) the files just stand there. */
+const TAKEN_OUT_MS = 1000;
+/** So much of a file the flap hid, at the bottom: uncovered on the way. */
+const BEHIND_FLAP = '45%';
+
+/**
+ * Aus dem Ordner (the user, 2026-12-25): said as a folder or an area opens, before its page comes –
+ * where the files peeking out of its tile lie (`data-peeks-of`, `data-peek`). Not shown as a tile:
+ * nothing. Not on a phone: there the whole page moves („Seiten schieben“).
+ */
+export function takeOut(folder: string) {
+  takenOut = null;
+  if (window.matchMedia(NARROW_QUERY).matches) return;
+  const tile = document.querySelector(`[data-peeks-of="${CSS.escape(folder)}"]`);
+  const files = new Map<string, Lay>();
+  for (const sheet of tile?.querySelectorAll<HTMLElement>('[data-peek]') ?? []) {
+    const box = sheet.getBoundingClientRect();
+    const { transform } = getComputedStyle(sheet);
+    const { a, b } = new DOMMatrix(transform === 'none' ? undefined : transform);
+    const angle = Math.atan2(b, a);
+    const up = sheet.offsetHeight / 2;
+    files.set(sheet.dataset.peek ?? '', {
+      x: box.left + box.width / 2 + Math.sin(angle) * up,
+      y: box.top + box.height / 2 - Math.cos(angle) * up,
+      width: sheet.offsetWidth,
+      angle,
+      level: files.size + 1,
+    });
+  }
+  if (files.size > 0) takenOut = { at: performance.now(), files };
+}
+
+/**
+ * The picture of a file's tile (its `ref`): it comes from where it peeked out of the folder just
+ * opened (`takeOut`), everything else in there just stands. The tile itself moves, no copy of it: it
+ * ends in its place whatever loads meanwhile.
+ */
+export function useTakenOut(file: string) {
+  const { ms, still } = useMotionTiming();
+  return useCallback(
+    (picture: HTMLElement | null) => {
+      const from = takenOut;
+      if (!picture || still || !from?.files.has(file)) return;
+      if (performance.now() - from.at > TAKEN_OUT_MS) return;
+      let run: Animation | undefined;
+      // Before it is drawn, but once the page's head has its height.
+      const frame = requestAnimationFrame(() => {
+        const lay = from.files.get(file);
+        from.files.delete(file);
+        const to = picture.getBoundingClientRect();
+        if (!lay || to.width === 0 || to.bottom < 0 || to.top > window.innerHeight) return;
+        const way = `translate(${lay.x - to.left - to.width / 2}px, ${lay.y - to.top}px)`;
+        const both = { transformOrigin: '50% 0', zIndex: lay.level };
+        run = picture.animate(
+          [
+            {
+              ...both,
+              transform: `${way} rotate(${lay.angle}rad) scale(${lay.width / to.width})`,
+              clipPath: `inset(0 0 ${BEHIND_FLAP} 0 round var(--radius-lg))`,
+            },
+            {
+              ...both,
+              transform: 'translate(0, 0) rotate(0rad) scale(1)',
+              clipPath: 'inset(0 0 0% 0 round var(--radius-lg))',
+            },
+          ],
+          { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` },
+        );
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        run?.cancel();
+      };
+    },
+    [file, ms, still],
   );
 }
 
@@ -1965,13 +2057,17 @@ export function useFade() {
 interface ShownPicture {
   at: string;
   node: ReactNode;
-  from: { node: ReactNode; since: number } | null;
+  /** `since` not set: it stands until the new one has loaded. */
+  from: { node: ReactNode; since: number | null } | null;
 }
 let shownPicture: ShownPicture | null = null;
+/** So long at most the last one stands while the new one loads. */
+const PICTURE_WAITS_MS = 2000;
 
 /**
  * Überblenden of one picture for another in the same place (a page's banner, another area opened):
- * the new one fades in as the last one fades out; after a page without one it just stands. `at`:
+ * the new one fades in as the last one fades out, once it has loaded (`PICTURE_WAITS_MS`) – before,
+ * it came up half faded in; after a page without one it just stands. `at`:
  * which one. Another page's head is made anew, often twice while it loads – so what stood there is
  * kept beside the components, and the one made next goes on where the fade was. Only for the one
  * place a page has it: its head. Not on a phone: there the picture comes and goes with its page
@@ -1992,11 +2088,33 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
   const [{ from, delay }, setFade] = useState(() => {
     const now = performance.now();
     const last = shownPicture;
-    const from = !last ? null : last.at === at ? last.from : { node: last.node, since: now };
-    return from && !still && !phone && now - from.since < ms
-      ? { from, delay: from.since - now }
+    // Gone on before the last one had loaded: the one before it still stands there.
+    const seen = last?.from && last.from.since === null ? last.from.node : last?.node;
+    const from = !last ? null : last.at === at ? last.from : { node: seen, since: null };
+    const past = from?.since == null ? 0 : now - from.since;
+    return from && !still && !phone && past < ms
+      ? { from, delay: -past }
       : { from: null, delay: 0 };
   });
+  const waits = from !== null && from.since === null;
+  const next = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!waits) return;
+    let over = false;
+    const start = () => {
+      if (over) return;
+      over = true;
+      setFade((now) => ({ ...now, from: now.from && { ...now.from, since: performance.now() } }));
+    };
+    const timer = window.setTimeout(start, PICTURE_WAITS_MS);
+    const pictures = [...(next.current?.querySelectorAll('img') ?? [])];
+    // One that fails holds up nothing.
+    void Promise.allSettled(pictures.map((each) => each.decode())).then(start);
+    return () => {
+      over = true;
+      window.clearTimeout(timer);
+    };
+  }, [waits]);
   useLayoutEffect(() => {
     const own: ShownPicture = { at, node: children, from };
     shownPicture = own;
@@ -2010,6 +2128,7 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
         animationDelay: `${delay}ms`,
         animationTimingFunction: 'linear',
         animationFillMode: 'both',
+        animationPlayState: waits ? 'paused' : 'running',
       }
     : undefined;
   // Added up, not laid over each other: what both show stays as bright all the way.
@@ -2025,6 +2144,7 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
         </div>
       )}
       <div
+        ref={next}
         className={cn('absolute inset-0', from && 'animate-in mix-blend-plus-lighter fade-in-0')}
         style={style}
       >
