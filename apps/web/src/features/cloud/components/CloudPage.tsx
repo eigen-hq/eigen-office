@@ -617,8 +617,6 @@ export function CloudPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // „Info“ only while it is not beside already.
-  const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
   // In the toolbar's place; what does not fit beside the details
   // goes behind its „…“.
   const picked = usePickedBar({
@@ -626,7 +624,8 @@ export function CloudPage({
     count,
     actions: picks
       ? picks.actions(selection.selectedIds)
-      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Info')),
+      : // „Info“ is the right click's alone (the user, 2026-12-24).
+        ui.actionsFor(selected).filter((action) => action.label !== 'Info'),
     clear: selection.clear,
     // One picked while „Info“ stands beside: that follows (`useFileList`), what can be done with it
     // stands there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By any being beside,
