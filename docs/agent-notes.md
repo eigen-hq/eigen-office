@@ -687,7 +687,8 @@ the messages part of Workspace.
 
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one, as
-  Slack's: a 40px picture, beside it the name and right under it the last message – `ChatChannel.last`, `ChatLines`. No line
+  Slack's: a 40px picture, beside it the name and right under it the last message – `ChatChannel.last`, `ChatLines`; both at the
+  top, the name level with the grid's first row, the room under them (the user, 2026-12-24). No line
   between two chats (the user, 2026-12-23: tried, taken out); their menu held or
   by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
   to-dos, agents and notes in lists are `font-medium`, never semibold; a mail's subject plain – the user, 2026-12-23). Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
@@ -1432,7 +1433,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   simulator (27.3) with a page scrolled under the bar: `black-translucent` blurs with or without the strip,
   `default` blurs without it, only both together are clean. In our own pages the simulator never showed the
   blur, the user's iPad did. An icon added before keeps `black-translucent` and the blur: remove and add it anew.
-- A chat does not focus its field as it opens on a touch screen (`Composer` `focusOnOpen`, 2026-12-24): the
+- No chat focuses its field as it opens on a touch screen (`Composer` `focusOnOpen`, 2026-12-24; a mail's
+  „Antworten“ does, `asked`): the
   tap has to be what focuses it. Focused by script before, an iPad on which the Pencil was used last
   seems to keep the Pencil's small keyboard for the finger too (the user's iPad; no Pencil in the simulator to
   prove it). Which keyboard comes is iPadOS' choice, a web page has no switch for it.
