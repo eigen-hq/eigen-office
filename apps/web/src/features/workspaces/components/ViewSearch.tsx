@@ -136,10 +136,19 @@ export function ViewSearch({
         </Button>
       ) : (
         // Out of its button: right-aligned, its icon at the right end, no frame – where the button
-        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is.
-        <InputGroup className={own ? undefined : 'border-0'}>
+        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is; under a page's
+        // title no frame but a tint of the words' colour – it holds on the picture and where that has run
+        // out into the page's ground (the user, 2026-12-24).
+        <InputGroup
+          className={cn(
+            !own && 'border-0',
+            row && 'border-transparent bg-foreground/8 text-sm dark:bg-foreground/10',
+          )}
+        >
           <InputGroupInput
-            className={own ? undefined : 'text-right'}
+            // As large as the tabs under it: `text-sm` here and on the group is 16px on touch (index.css),
+            // the least iOS does not zoom in on.
+            className={cn(!own && 'text-right', row && 'text-sm placeholder:text-foreground/60')}
             ref={inputRef}
             type="search"
             aria-label={label}
@@ -160,7 +169,7 @@ export function ViewSearch({
             }}
           />
           {own && (
-            <InputGroupAddon>
+            <InputGroupAddon className={cn(row && 'text-foreground/60')}>
               <MagnifyingGlassIcon />
             </InputGroupAddon>
           )}

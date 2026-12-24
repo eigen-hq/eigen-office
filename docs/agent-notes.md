@@ -1378,7 +1378,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
   is folded there too, and open the row is its alone (X closes it). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
-  `searchRow`; the user, 2026-12-24) keep it a row of its own instead, always open, under the title – which stands
+  `searchRow`; the user, 2026-12-24) keep it a row of its own instead, always open, under the title, a tint of
+  `foreground` without a frame (seen on the picture and on the page's ground alike) – which stands
   where the picture's bare row was, so the head is as high as elsewhere. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
   – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
