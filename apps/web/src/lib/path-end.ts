@@ -41,6 +41,16 @@ const BarActionsContext = createContext<HTMLElement | null>(null);
 
 export const BarActionsProvider = BarActionsContext.Provider;
 
+/**
+ * On a phone, the right end of a page's tabs under its title (`TabsEnd`): the slot, `null` in it till
+ * the head stands. `null`: no such tabs, or no phone.
+ */
+const TabsEndContext = createContext<{ slot: HTMLElement | null } | null>(null);
+
+export const TabsEndProvider = TabsEndContext.Provider;
+
+export const useTabsEnd = () => useContext(TabsEndContext);
+
 /** Whether one stands in that bar: a button there is icon over word (`PageAction`). */
 const InBarContext = createContext(false);
 

@@ -27,6 +27,7 @@ import { useCloud } from './hooks/useCloud';
 import { isNaming } from './hooks/useNewAgent';
 import { useOpenedAgent } from './hooks/useOpenedAgent';
 import { useGiveWayToPanel } from './lib/panel';
+import { TabsEnd } from '@/components/tabs-end';
 import { BarActions } from '@/components/bar-actions';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
@@ -136,13 +137,15 @@ function useAgentView() {
         <Here agent={agent} />
         <BarActions>
           <AgentCallButton agent={agent} />
-          <AgentActions
-            agent={agent}
-            contextAt={null}
-            onContextClose={() => {}}
-            onRename={() => setRenaming(true)}
-            onDeleted={() => void navigate(opened.closeHref, { replace: true })}
-          />
+          <TabsEnd>
+            <AgentActions
+              agent={agent}
+              contextAt={null}
+              onContextClose={() => {}}
+              onRename={() => setRenaming(true)}
+              onDeleted={() => void navigate(opened.closeHref, { replace: true })}
+            />
+          </TabsEnd>
         </BarActions>
       </>
     ),

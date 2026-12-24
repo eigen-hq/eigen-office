@@ -1397,7 +1397,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open
   the same buttons stand in the head. A button there is a `PageAction` (or `HeadButton`, `ActionMenu`): `useInBar` tells
   them, each has a short `word` – five side by side leave about 50px each. A plain `Button` or `SegmentedControl` does
-  not belong there (`PageTools inHead` keeps one at the top); a place's settings stay in the head. The search opens in
+  not belong there (`PageTools inHead` keeps one at the top); a place's settings stay in the head. So does the
+  menu of a chat and of an agent („Mehr“), at the right end of „Chat | Dateien“ (`TabsEnd`; the user, 2026-12-24). The search opens in
   the search's box; over the keyboard the bar is only hidden, not emptied: moved, its open menus would go. A mail
   written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none.
 - Holding is felt and never mixes with scrolling (the user, 2026-12-24): `useRowMenu` starts `holdDown`

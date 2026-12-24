@@ -70,6 +70,7 @@ import { PAGE_HEADER } from './lib/title';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { TabsEnd } from '@/components/tabs-end';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
@@ -554,11 +555,13 @@ export function Conversation({
             {!own && <CallButtons channel={channel} />}
             {!phone && here}
             {actions.length > 0 && (
-              <ActionMenu
-                label={`Aktionen für ${shownName}`}
-                actions={actions}
-                triggerClassName="text-muted-foreground"
-              />
+              <TabsEnd>
+                <ActionMenu
+                  label={`Aktionen für ${shownName}`}
+                  actions={actions}
+                  triggerClassName="text-muted-foreground"
+                />
+              </TabsEnd>
             )}
           </PageTools>
           {/* On a phone no room for them at the top, beside the path. */}
