@@ -167,14 +167,18 @@ type Asking = { kind: 'message'; message: ChatMessage } | { kind: 'channel' } | 
  * writes stands at once; changes and deletions too. `compact`: under a title of its own (an
  * area's „Chat“ in Cloud) – the head keeps only the calls, the people and the menu. `callHref`:
  * where a call over opens – in Cloud beside the chat (`CallPanel`), so one stays where one is.
+ * `files`: its „Dateien“ is a tab of that title (in the address) – search, call and menu are the
+ * chat's, whichever of the two shows (the user, 2026-12-24).
  */
 export function Conversation({
   channelId,
   compact = false,
+  files = false,
   callHref,
 }: {
   channelId: string;
   compact?: boolean;
+  files?: boolean;
   callHref: (callId: string) => string;
 }) {
   const ui = useChat();
@@ -260,7 +264,8 @@ export function Conversation({
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
   // The chat or its „Dateien“, beside its name (in the address). Under an area's title none: its
   // files lie in the area's „Chat-Dateien“ in Cloud.
-  const { view: tab, href: viewHref } = useChatView(!compact);
+  const { view: tab, href: viewHref } = useChatView(!compact || files);
+  const reads = tab !== 'files';
   // Another conversation: nothing of the last one stays open.
   const [shown, setShown] = useState(channelId);
   if (shown !== channelId) {
@@ -273,7 +278,7 @@ export function Conversation({
   }
 
   // Searched, its older messages come in too: the search looks through the whole conversation.
-  const searching = search.trim() !== '';
+  const searching = reads && search.trim() !== '';
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const missing = Boolean(goingTo && !messages.some((each) => each.id === goingTo.id));
   const wanted = searching || missing;
@@ -283,21 +288,23 @@ export function Conversation({
 
   const { setOpenChannel } = ui;
   useEffect(() => {
+    if (!reads) return;
     setOpenChannel(channelId);
     return () => setOpenChannel(null);
-  }, [channelId, setOpenChannel]);
+  }, [channelId, reads, setOpenChannel]);
 
-  // What stands on screen is read – now, and whenever the tab comes back.
+  // What stands on screen is read – now, and whenever the tab comes back; not over its „Dateien“.
   // Its threads too (`lastSeq`): what is new in them is said above the messages.
   const lastSeq = page?.lastSeq ?? 0;
   useEffect(() => {
+    if (!reads) return;
     const mark = () => {
       if (document.visibilityState === 'visible' && lastSeq > 0) read(channelId, lastSeq);
     };
     mark();
     document.addEventListener('visibilitychange', mark);
     return () => document.removeEventListener('visibilitychange', mark);
-  }, [channelId, lastSeq, read]);
+  }, [channelId, lastSeq, read, reads]);
 
   // What the agent of one's call hears one has in front: the conversation and what one writes into
   // it – never the others' messages (it reads the conversation by its id, with one's rights).
@@ -317,7 +324,7 @@ export function Conversation({
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();
   // Files dropped anywhere on the conversation (not its „Dateien“): on the message being written.
-  const drop = useFileDrop(channel?.canWrite && tab !== 'files' ? attach : undefined, toField);
+  const drop = useFileDrop(channel?.canWrite && reads ? attach : undefined, toField);
 
   if (query.isError && !query.data) {
     return (
@@ -553,6 +560,8 @@ export function Conversation({
               onChange={setSearch}
             />
             {!own && <CallButtons channel={channel} />}
+            {/* On a phone none: a row for them alone stood over the messages, and „Personen …“
+                shows them (the user, 2026-12-24). */}
             {!phone && here}
             {actions.length > 0 && (
               <TabsEnd>
@@ -564,8 +573,6 @@ export function Conversation({
               </TabsEnd>
             )}
           </PageTools>
-          {/* On a phone no room for them at the top, beside the path. */}
-          {phone && here}
         </header>
       </InHead>
       {adding && channel.kind === 'group' && (

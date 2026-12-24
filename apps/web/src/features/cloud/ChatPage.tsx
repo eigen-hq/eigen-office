@@ -1,12 +1,5 @@
 import { useNavigate, useParams } from 'react-router';
-import {
-  ChatFiles,
-  ChatMark,
-  Conversation,
-  DEFAULT_COVER,
-  useChatView,
-  useChatOrNull,
-} from '@/features/chat';
+import { ChatMark, Conversation, DEFAULT_COVER, useChatView, useChatOrNull } from '@/features/chat';
 import { ActionMenu } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -84,24 +77,15 @@ export function Component() {
       headRow="if-needed"
       fill
     >
-      {() =>
-        view === 'files' ? (
-          <ChatFiles
-            channelId={channelId}
-            workspaceId={ui.workspace.id}
-            search=""
-            notify={ui.notify}
-          />
-        ) : (
-          // Its own clicks and drags: text is picked here, no selection box is drawn.
-          <div
-            className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <Conversation channelId={channelId} compact callHref={shownCall.href} />
-          </div>
-        )
-      }
+      {() => (
+        // Its own clicks and drags: text is picked here, no selection box is drawn.
+        <div
+          className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <Conversation channelId={channelId} compact files callHref={shownCall.href} />
+        </div>
+      )}
     </CloudPage>
   );
 }
