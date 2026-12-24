@@ -10,7 +10,7 @@ import { AreaWideButton } from './AreaWideButton';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
 import {
-  ChatCircleIcon,
+  ChatsCircleIcon,
   FoldersIcon,
   HouseIcon,
   ListChecksIcon,
@@ -46,7 +46,7 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
         // „Team“ (the user, 2026-12-24).
         { value: 'home', label: 'Seite', icon: HouseIcon },
         // One's own: its chat is the one with oneself (the user, 2026-12-21); no agents of its own.
-        { value: 'chat', label: 'Team', icon: ChatCircleIcon },
+        { value: 'chat', label: 'Team', icon: ChatsCircleIcon },
         { value: 'files', label: 'Dateien', icon: FoldersIcon },
         { value: 'todos', label: 'Aufgaben', icon: ListChecksIcon },
         ...(area.personal
