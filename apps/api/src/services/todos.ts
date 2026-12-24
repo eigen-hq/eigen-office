@@ -82,7 +82,10 @@ import { areaAudience, chatLive, standingAgent } from './chat';
 /** As many as one list holds – a project plan's worth, not a database. */
 const MAX_LISTED = 2000;
 
-/** Who does it beyond the person: the person themselves (`viewer` – they may send agents), an agent for them. */
+/**
+ * Who does it beyond the person: the person themselves, or an app as them (`viewer` – they may give
+ * it to agents), an agent for them (which may not: `NO_SENDING`).
+ */
 interface By {
   viewer?: Viewer;
   agentId?: string;

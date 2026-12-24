@@ -293,6 +293,7 @@ const MORE_FROM_APPS = [
   'create_todo',
   'update_todo',
   'comment_todo',
+  'send_todo',
   'list_projects',
   'create_project',
   'update_project',
@@ -931,6 +932,8 @@ export function doingLabel(name: string, input: unknown): string | null {
       return 'Ändert eine Aufgabe';
     case 'comment_todo':
       return 'Kommentiert eine Aufgabe';
+    case 'send_todo':
+      return 'Schickt einen Agenten los';
     case 'list_projects':
     case 'list_milestones':
       return 'Sieht die Projekte durch';

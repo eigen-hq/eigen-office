@@ -86,6 +86,7 @@ import {
   listTodos,
   milestoneNamed,
   projectNamed,
+  sendTodoAgent,
   positionBefore,
   blockersByRef,
   waitingOn,
@@ -250,6 +251,7 @@ const todoInput = {
   status: z.enum(TODO_STATUSES).optional(),
   priority: z.number().int().min(0).max(4).optional(),
   assignee: z.string().trim().min(1).max(200).nullable().optional(),
+  agent: z.string().trim().min(1).max(200).nullable().optional(),
   start: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -281,6 +283,11 @@ const todoProperties = {
     type: ['string', 'null'],
     description:
       'Who does it: a person of the workspace by name, e-mail address or id – on one’s own to-do only the person; null: nobody.',
+  },
+  agent: {
+    type: ['string', 'null'],
+    description:
+      'The agent that is to work on it, by id (list_agents) or name – on the person’s own to-do only their own private agent, on an area’s also one shared in that area; null: none. Giving it starts nothing: send_todo does.',
   },
   start: {
     type: ['string', 'null'],
@@ -380,6 +387,7 @@ const INPUTS = {
     reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
+  send_todo: z.object({ todo: id, agent: z.string().trim().min(1).max(200).optional() }),
   delete_todo_comment: z.object({ comment: id }),
   delete_todo: z.object({ todo: id }),
   list_projects: z.object({ area: id.optional() }),
@@ -746,6 +754,16 @@ const MORE_TOOLS: McpTool[] = [
     'Writes a comment under a to-do (id or number), under the person’s name – everyone who sees the to-do reads it. Only when the person asks for it; write as they would, in their language.',
     { todo: { type: 'string' }, text: { type: 'string' } },
     ['todo', 'text'],
+  ),
+  tool(
+    'send_todo',
+    'Send the agent on a to-do',
+    'Sends the agent given a to-do (id or number) to work on it („Losschicken“) – with agent: gives it that one first. It works on the server with the person’s rights and says in the to-do’s thread how it goes (read_todo, read_agent). Sent again, it goes on where it was. Only when the person asks for it.',
+    {
+      todo: { type: 'string' },
+      agent: { type: 'string', description: 'An agent’s id (list_agents) or name.' },
+    },
+    ['todo'],
   ),
   tool(
     'delete_todo_comment',
@@ -1352,6 +1370,7 @@ const TODO_TOOL_NAMES = [
   'create_todo',
   'update_todo',
   'comment_todo',
+  'send_todo',
   'delete_todo_comment',
   'delete_todo',
   'list_projects',
@@ -1367,9 +1386,9 @@ type TodoToolName = (typeof TODO_TOOL_NAMES)[number];
 const isTodoTool = (name: MoreName): name is TodoToolName =>
   (TODO_TOOL_NAMES as readonly string[]).includes(name);
 
-/** The project or milestone an app names, among those listed: by id, else by a name only one has. */
+/** The project, milestone or agent an app names, among those listed: by id, else by a name only one has. */
 function planNamed<T extends { id: string; name: string }>(
-  kind: 'project' | 'milestone',
+  kind: 'project' | 'milestone' | 'agent',
   all: readonly T[],
   ref: string,
 ): T {
@@ -1394,6 +1413,15 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
     todoLine(todo, (areaId) => ctx.areas.get(areaId)?.row.name, around);
   const who = async (assignee: string | null | undefined) =>
     assignee ? (await personNamed(call, workspaceId, assignee)).id : assignee;
+  const whichAgent = async (agent: string | null | undefined) => {
+    if (!agent) return agent;
+    const all = await listCloudAgents(deps, userId, workspaceId);
+    return planNamed(
+      'agent',
+      all.map((each) => ({ id: each.id, name: each.title })),
+      agent,
+    ).id;
+  };
   const placeName = (areaId: string | null) =>
     areaId ? `area „${ctx.areas.get(areaId)?.row.name}“` : 'own';
   const projects = (area?: string) => listProjects(deps, userId, workspaceId, { areaId: area });
@@ -1451,6 +1479,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           status: input.status ?? 'backlog',
           priority: input.priority as TodoPriority | undefined,
           assigneeId: await who(input.assignee),
+          assigneeAgentId: await whichAgent(input.agent),
           startOn: input.start,
           dueOn: input.due,
           milestoneId: input.milestone
@@ -1468,7 +1497,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
             : undefined,
           attachments: input.files,
         },
-        { ai: true },
+        { ai: true, viewer: call.caller.viewer },
       );
       return `Made: ${line(todo)}`;
     }
@@ -1499,6 +1528,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           status: input.status,
           priority: input.priority as TodoPriority | undefined,
           assigneeId: await who(input.assignee),
+          assigneeAgentId: await whichAgent(input.agent),
           startOn: input.start,
           dueOn: input.due,
           milestoneId: input.milestone
@@ -1517,7 +1547,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
               }
             : await threadChange(deps, userId, workspaceId, { ...input, inbox: input.inbox })),
         },
-        { ai: true },
+        { ai: true, viewer: call.caller.viewer },
       );
       // What it waits on by number: the to-dos of its place.
       const around = input.blocked_by?.length
@@ -1534,6 +1564,22 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
       const todo = await todoByRef(deps, userId, workspaceId, input.todo);
       await addTodoComment(deps, userId, todo.id, input.text);
       return `Commented on #${todo.number}.`;
+    }
+    case 'send_todo': {
+      const input = INPUTS.send_todo.parse(raw);
+      const todo = await todoByRef(deps, userId, workspaceId, input.todo);
+      const { viewer } = call.caller;
+      if (input.agent)
+        await updateTodo(
+          deps,
+          userId,
+          todo.id,
+          { assigneeAgentId: await whichAgent(input.agent) },
+          { ai: true, viewer },
+        );
+      // Its order is the to-do's words, never taken for the person's own (`orderOnTodo`).
+      const sent = await sendTodoAgent(deps, viewer, todo.id);
+      return `„${sent.assigneeAgent?.title}“ works on #${sent.number} now (read_agent ${sent.assigneeAgent?.id}).`;
     }
     case 'delete_todo_comment': {
       const { comment } = INPUTS.delete_todo_comment.parse(raw);

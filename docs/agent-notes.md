@@ -580,8 +580,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   own for its person (`author_agent_id`), an app's under the person's name. Over MCP (the user,
   2026-12-24: „alles machbar“) a new one goes into the backlog unless `status` says otherwise
   (`tasks_create` too), a `status` takes one out of the person's „Eingang“, `files` go on it, `inbox: put_back`; `delete_todo`, `delete_todo_comment` and
-  list/create/update/delete for projects and milestones are there; giving a to-do to an agent is not
-  (`NO_SENDING`) – `message_agent` is.
+  list/create/update/delete for projects and milestones are there; an app gives
+  a to-do to an agent (`agent`) and sends it (`send_todo`, the user, 2026-12-24; its order runs
+  `foreign`), an agent still does not (`NO_SENDING`).
 - Agents called in a to-do's thread (`sayOnTodo` in `services/todos.ts`, the user's call 2026-12-22):
   `@Agent` is the agent given it, else its area's standing one (`standingAgent`) or one's own;
   `@Name` one of `callableOn` – on an area's to-do only agents shared in that area, never one's

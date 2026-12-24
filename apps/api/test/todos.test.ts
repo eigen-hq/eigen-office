@@ -1051,6 +1051,20 @@ describe('To-dos', () => {
     expect((await app('delete_todo_comment', { comment }, anna.user.id)).error).toBe(true);
     expect((await app('delete_todo_comment', { comment })).error).toBe(false);
     await app('update_todo', { todo: plannedRef, files: [], inbox: 'accept' });
+    // Given to an agent by name, then sent – in that order, only one's own on one's own to-do.
+    expect((await app('send_todo', { todo: plannedRef })).error).toBe(true);
+    expect((await app('update_todo', { todo: plannedRef, agent: salesAgent })).error).toBe(true);
+    plan = [];
+    told.length = 0;
+    expect((await app('update_todo', { todo: plannedRef, agent: 'mein agent' })).text).toContain(
+      'Mein Agent',
+    );
+    expect(told).toHaveLength(0);
+    expect((await app('send_todo', { todo: plannedRef }, anna.user.id)).error).toBe(true);
+    expect((await app('send_todo', { todo: plannedRef })).text).toContain('works on #');
+    await expect
+      .poll(() => told.join('\n'))
+      .toContain(`Bearbeite die Aufgabe #${plannedRef}: Keller`);
     const cleared = (await app('read_todo', { todo: plannedRef })).text;
     for (const gone of ['Liste.md', 'Erst messen', 'in triage'])
       expect(cleared).not.toContain(gone);
