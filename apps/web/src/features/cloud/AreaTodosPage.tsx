@@ -27,6 +27,8 @@ export function Component() {
     docTitle: area ? `${area.name} | Aufgaben` : 'Aufgaben',
     ...head,
     ...(area && { title: <TodoTitle area={area} /> }),
+    // Its views are tabs within the area's.
+    tab: head.tab && { ...head.tab, at: [...head.tab.at, inbox.viewAt] },
     lead: area ? <AreaMark area={area} size="head" /> : null,
     crumbs: area
       ? [...areaTrail(workspace.id, areas ?? [], area).slice(0, -1), { label: area.name }]

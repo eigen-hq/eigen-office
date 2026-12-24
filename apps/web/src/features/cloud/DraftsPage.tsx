@@ -32,6 +32,7 @@ export function Component() {
       cover={PAGE_COVERS.drafts}
       crumbs={[{ label: 'Entwürfe' }]}
       nodes={[]}
+      tab={{ of: 'entwuerfe', at: [DRAFT_KINDS.findIndex((each) => each.value === kind)] }}
       toolbar={
         <ListToolbar
           lead={

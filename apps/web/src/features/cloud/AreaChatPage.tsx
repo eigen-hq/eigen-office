@@ -79,6 +79,13 @@ export function Component() {
         ) : undefined
       }
       nodes={[]}
+      tab={
+        head.tab && {
+          ...head.tab,
+          at: [...head.tab.at, Math.max(0, channels?.findIndex((each) => each === open) ?? 0)],
+          waits: !open,
+        }
+      }
       headRow="if-needed"
       fill
     >

@@ -80,6 +80,7 @@ export function Component() {
       }
       crumbs={[{ label: 'Team' }, { label: name }]}
       nodes={[]}
+      tab={{ of: `chat/${channelId}`, at: [view === 'files' ? 1 : 0] }}
       headRow="if-needed"
       fill
     >

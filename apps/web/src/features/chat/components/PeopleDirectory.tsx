@@ -304,5 +304,11 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     />
   );
 
-  return { toolbar, body };
+  /** Which filter's tab shows, and of its people as tiles or rows (`TabSlide`). */
+  const tab = {
+    of: 'kontakte',
+    at: [segments.findIndex((each) => each.value === filter), VIEWS.indexOf(view)],
+  };
+
+  return { toolbar, body, tab };
 }

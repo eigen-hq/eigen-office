@@ -14,6 +14,7 @@ import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { usePageChanges } from '../lib/page-watch';
 import { useGiveWayToPanel } from '../lib/panel';
+import type { TabPlace } from '@/components/motion';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
@@ -59,6 +60,8 @@ interface PageScreenProps {
   subtitle?: ReactNode;
   /** A picture over the head (an area's Startseite). */
   cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
+  /** Which of the tabs over it the page is (`CloudPage`). */
+  tab?: TabPlace | undefined;
   /**
    * In the page's own menu's place (an area's Startseite: its „Einstellungen“) – no „Herunterladen“
    * there for now (the user, 2026-12-21).
@@ -108,6 +111,7 @@ export function PageScreen({
   title,
   subtitle,
   cover,
+  tab,
   actions: placeActions,
   docTitle,
   fresh = false,
@@ -359,6 +363,7 @@ export function PageScreen({
       barRow={barRow}
       actions={actions}
       toolbar={row || undefined}
+      tab={tab && { ...tab, waits: !!pageId && !document && !opened.error }}
       nodes={[]}
     >
       {() => content}

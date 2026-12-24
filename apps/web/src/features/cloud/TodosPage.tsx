@@ -15,11 +15,13 @@ export function Component() {
   const inbox = useTodoInbox();
   const { current } = useTodoScope();
   const cover = useScopeCover(current);
+  const tab = { of: 'aufgaben', at: [inbox.viewAt] };
   const head = {
     docTitle: 'Aufgaben',
     title: <TodoTitle />,
     cover,
     crumbs: [{ label: 'Aufgaben' }],
+    tab,
   };
   if (inbox.view === 'overview') return <ProjectOverview inbox={inbox} chrome={head} />;
   return (

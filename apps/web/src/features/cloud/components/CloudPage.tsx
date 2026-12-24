@@ -16,7 +16,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { FadeSwitch, useFade } from '@/components/motion';
+import { FadeSwitch, TabSlide, useFade, type TabPlace } from '@/components/motion';
 import { useSearchParams } from 'react-router';
 import {
   Breadcrumb,
@@ -130,6 +130,11 @@ interface CloudPageProps {
    * (a page that can have one); left out: no row for one.
    */
   cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
+  /**
+   * Which of its tabs shows: another one's page comes in from the side as the last one goes out
+   * (`TabSlide`). Left out: a page without tabs over it.
+   */
+  tab?: TabPlace | undefined;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
   docTitle: string;
   title: ReactNode;
@@ -486,6 +491,7 @@ export function CloudPage({
   target = null,
   fill = false,
   cover = null,
+  tab,
   children,
 }: CloudPageProps) {
   const ui = useCloud();
@@ -945,7 +951,13 @@ export function CloudPage({
             >
               <PagePicks value={{ register: setListPicks, selection: items }}>
                 <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                  {children(items)}
+                  {tab ? (
+                    <TabSlide tab={tab} fill={fill} className="gap-5">
+                      {children(items)}
+                    </TabSlide>
+                  ) : (
+                    children(items)
+                  )}
                 </HeadRowProvider>
               </PagePicks>
               {selection.box}

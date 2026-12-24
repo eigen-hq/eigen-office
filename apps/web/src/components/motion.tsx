@@ -23,7 +23,6 @@ import {
   useReducedMotion,
   useTransform,
   type PanInfo,
-  type Variants,
 } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
@@ -48,7 +47,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
  * - Umbrechen: rows turning from one line to two or back – each goes to its new place and height,
  *   the parts in it (`data-part`) to theirs, what only one of the two has fades (`useReflow`).
- * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`).
+ * - Tab wechseln: what stands under a row of tabs goes out to one side as the next tab's comes in
+ *   from the other – one part for all of them (`TabSlide`; a page's: `CloudPage`'s `tab`).
  * - Seiten schieben: a phone's whole page comes in over the last one and goes off again, as in its
  *   own apps – which way is `app/page-moves.ts`, the movement itself index.css (the browser moves
  *   pictures of the pages, a view transition); as long as set, with this file's curve.
@@ -99,10 +99,6 @@ export function useMotionTiming() {
     ms,
     still,
     transition: still ? { duration: 0 } : ({ duration: ms / 1000, ease: MOTION_EASE } as const),
-    /** Seite wechseln (Post's list to another folder): half as long, easing out – 200 ms as it was. */
-    pageSlide: {
-      transition: still ? { duration: 0 } : ({ duration: ms / 2000, ease: 'easeOut' } as const),
-    },
   };
 }
 
@@ -143,6 +139,7 @@ function useFold(
   { appear = false, onClosed }: { appear?: boolean; onClosed?: () => void } = {},
 ) {
   const { ms, still } = useMotionTiming();
+  const tab = use(InTab);
   const first = useRef(true);
   useLayoutEffect(() => {
     const part = partOf();
@@ -153,7 +150,8 @@ function useFold(
     // measured the rows before React Aria drew them and grew from no height – Aufgaben unfolded at
     // every visit, in development only (2026-12-21).
     if (!firstShow && part.style.height === (open ? '' : '0px')) return;
-    if (still || (firstShow && !(open && appear))) {
+    // With another tab's page it comes in from the side, nothing in it unfolds (`TabSlide`).
+    if (still || (firstShow && (!(open && appear) || tabComes(tab)))) {
       if (open) setOpen(part);
       else {
         setClosed(part);
@@ -732,20 +730,36 @@ export function ListSwitch({
   className?: string;
   children: ReactNode;
 }) {
+  const tab = use(InTab)?.at.join() ?? '';
   const [was, setWas] = useState<{
     at: string | null;
     /** The list a next one wipes in for: kept while that loads, not past an empty place. */
     last: string | null;
     comes: ListComes;
     leaving: boolean;
-  }>({ at, last: at, comes: still && at !== null ? 'stand' : 'unfold', leaving: false });
-  const last = at ?? (loading ? was.last : null);
-  if (was.at !== at || was.last !== last)
+    /** The tab it stands in. */
+    tab: string;
+    /** Another tab was picked: its list comes with the page, from the side (`TabSlide`). */
+    byTab: boolean;
+  }>({
+    at,
+    last: at,
+    comes: still && at !== null ? 'stand' : 'unfold',
+    leaving: false,
+    tab,
+    byTab: false,
+  });
+  const last = at ?? (loading && was.tab === tab ? was.last : null);
+  if (was.tab !== tab)
+    setWas({ at, last: at, comes: 'stand', leaving: false, tab, byTab: at === null });
+  else if (was.at !== at || was.last !== last)
     setWas({
       at,
       last,
-      comes: was.last === null ? 'unfold' : 'wipe',
+      comes: was.last !== null ? 'wipe' : was.byTab ? 'stand' : 'unfold',
       leaving: at === null && (was.leaving || was.at !== null),
+      tab,
+      byTab: was.byTab && at === null,
     });
   const { ms } = useMotionTiming();
   const waiting = at === null && loading && was.leaving;
@@ -764,7 +778,10 @@ export function ListSwitch({
           {head}
           <div className="relative">
             <ListGoing value={goes}>
-              <AnimatePresence onExitComplete={() => setWas((now) => ({ ...now, leaving: false }))}>
+              <AnimatePresence
+                key={tab}
+                onExitComplete={() => setWas((now) => ({ ...now, leaving: false }))}
+              >
                 {at !== null && (
                   <ListSide key={at} comes={was.comes}>
                     {children}
@@ -1773,12 +1790,274 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
   );
 }
 
-/**
- * Seite wechseln: a list as it comes and goes sideways – `way` 1 its tab right of the last (it
- * comes from the right, the old one goes left), -1 left of it, 0 none.
- */
-export const PAGE_SLIDE: Variants = {
-  enter: (way: number) => ({ x: way * 64, opacity: way ? 0 : 1 }),
-  center: { x: 0, opacity: 1 },
-  exit: (way: number) => ({ x: way * -64, opacity: way ? 0 : 1 }),
+/** Which tab shows (`TabSlide`). */
+export interface TabPlace {
+  /** The row of tabs it is one of: another row's page does not slide. */
+  of: string;
+  /** Where it stands in it, from the left – and in a row within that one: its place there after it. */
+  at: readonly number[];
+  /** What it shows is still fetched: the last tab stands until it is there – no longer than a movement takes. */
+  waits?: boolean;
+}
+
+/** So far to the side a tab's page comes from and goes to, in px. */
+const TAB_WAY = 64;
+/** The last one is gone by so much of the way, the next one shows from here on: hardly two texts over each other. */
+const TAB_GONE = 0.6;
+const TAB_COMES = 0.2;
+/** What a page left stands ready for the next one no longer than this. */
+const TAB_LEFT_MS = 1000;
+/** Frames closer than this, two in a row: the page is drawn, the browser free again. */
+const QUIET_FRAME_MS = 50;
+
+const sameTab = (a: TabPlace, b: TabPlace) => a.of === b.of && a.at.join() === b.at.join();
+
+/** 1: `to` stands right of `from`, -1: left of it, 0: neither, it just stands there. */
+const tabWay = (from: TabPlace, to: TabPlace) => {
+  if (from.of !== to.of) return 0;
+  const level = to.at.findIndex((at, index) => at !== from.at[index]);
+  return level === -1 ? 0 : Math.sign((to.at[level] ?? 0) - (from.at[level] ?? 0));
 };
+
+/** The tab just left: a picture of its page (a copy of its nodes) and where that stood. */
+interface LeftTab {
+  tab: TabPlace;
+  picture: HTMLElement;
+  box: { left: number; top: number; width: number; height: number };
+  /** Left while it still came in: it goes on from there. */
+  look: { transform: string; opacity: string };
+  scrolled: { part: number; top: number; left: number }[];
+  at: number;
+}
+/** Beside the components: an area's tabs are pages of their own, the last one is gone as the next comes. */
+let leftTab: LeftTab | null = null;
+/** The tab coming in now. */
+let comingTab: TabPlace | null = null;
+
+/** The tab one stands in, for what is in it (`useFold`, `ListSwitch`). */
+const InTab = createContext<TabPlace | null>(null);
+
+/** Coming in from the side: nothing in it unfolds as well. */
+const tabComes = (tab: TabPlace | null) =>
+  !!tab &&
+  ((!!comingTab && sameTab(comingTab, tab)) ||
+    (!!leftTab && performance.now() - leftTab.at < TAB_LEFT_MS && tabWay(leftTab.tab, tab) !== 0));
+
+const SCROLLS = '[class*="overflow-"]';
+
+function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
+  const { left, top, width, height } = page.getBoundingClientRect();
+  const { transform, opacity } = getComputedStyle(page);
+  const scrolled = [...page.querySelectorAll(SCROLLS)].flatMap((each, part) =>
+    each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
+  );
+  const picture = page.cloneNode(true) as HTMLElement;
+  picture.inert = true;
+  picture.setAttribute('aria-hidden', 'true');
+  picture.dataset.tabLeft = '';
+  // A picture only: no choice of the page's own is unpicked by its twin, nothing in it loads again.
+  for (const each of picture.querySelectorAll('[name]')) each.removeAttribute('name');
+  for (const each of picture.querySelectorAll('iframe, video, audio')) {
+    each.removeAttribute('src');
+    each.removeAttribute('srcdoc');
+    each.removeAttribute('autoplay');
+  }
+  const shift = transform === 'none' ? 0 : new DOMMatrix(transform).m41;
+  return {
+    tab,
+    picture,
+    box: { left: left - shift, top, width, height },
+    look: { transform, opacity },
+    scrolled,
+    at: performance.now(),
+  };
+}
+
+interface TabSlideProps {
+  tab: TabPlace;
+  /** As high as its room, what is in it scrolls – else as high as what is in it, and no lower than that room. */
+  fill?: boolean;
+  /** How the page in it is laid out. */
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * Tab wechseln (the user, 2026-12-24: „immer so ein seitliches Wischen“): the page under a row of
+ * tabs goes out to one side and fades as the next one comes in from the other, by where the tabs
+ * stand. Both set off in the same frame, once the next one is drawn – until then the last one just
+ * stands. Before, Post's old list left at once and the new one waited for its rows: nothing was
+ * there for a quarter of a second. The browser moves both by itself (`element.animate`), so what the
+ * page still has to do holds nothing up. The one going is a picture – a copy of its nodes –, never
+ * the page kept alive: that would read the next one's address and pick among its rows. The first
+ * page, or one from elsewhere, just stands there.
+ */
+export function TabSlide({ className, fill = false, ...props }: TabSlideProps) {
+  const { ms, still } = useMotionTiming();
+  const room = cn('flex flex-col', fill ? 'min-h-0 flex-1' : 'flex-auto');
+  return (
+    <InTab value={props.tab}>
+      <div className={cn('relative', room)}>
+        <TabStage {...props} ms={ms} still={still} className={cn(room, className)} />
+      </div>
+    </InTab>
+  );
+}
+
+/** A class: only that is told while the last page still stands as it was, before it changes. */
+class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }> {
+  private page = createRef<HTMLDivElement>();
+  /** Standing over the next page until that is ready. */
+  private held: LeftTab | null = null;
+  private going: HTMLElement | null = null;
+  private coming: Animation | null = null;
+  private frame = 0;
+  private timer = 0;
+
+  override componentDidMount() {
+    this.arrive();
+  }
+
+  override getSnapshotBeforeUpdate(before: TabSlideProps) {
+    if (!sameTab(before.tab, this.props.tab)) this.leave(before.tab);
+    return null;
+  }
+
+  override componentDidUpdate(before: TabSlideProps) {
+    if (!sameTab(before.tab, this.props.tab)) this.arrive();
+    else if (before.tab.waits && !this.props.tab.waits && this.held) this.whenDrawn();
+  }
+
+  override componentWillUnmount() {
+    this.leave(this.props.tab);
+    this.stopWaiting();
+    if (comingTab && sameTab(comingTab, this.props.tab)) comingTab = null;
+  }
+
+  private stopWaiting() {
+    cancelAnimationFrame(this.frame);
+    window.clearTimeout(this.timer);
+  }
+
+  private leave(tab: TabPlace) {
+    const page = this.page.current;
+    if (!page || this.props.still) return;
+    // On to a third one before the second was seen: the first still stands there, and goes.
+    const left = this.held ? { ...this.held, at: performance.now() } : pictureOf(tab, page);
+    leftTab = left;
+    // Another page came instead: let go of.
+    window.setTimeout(() => {
+      if (leftTab === left) leftTab = null;
+    }, TAB_LEFT_MS);
+  }
+
+  private arrive() {
+    const { tab, still, ms } = this.props;
+    const page = this.page.current;
+    const left = leftTab;
+    leftTab = null;
+    this.stopWaiting();
+    this.held?.picture.remove();
+    this.held = null;
+    this.going?.remove();
+    if (!page) return;
+    page.style.opacity = '';
+    this.coming?.cancel();
+    const frame = page.parentElement;
+    if (!left || !frame || still || performance.now() - left.at > TAB_LEFT_MS) return;
+    if (tabWay(left.tab, tab) === 0) return;
+    this.hang(left, frame);
+    this.held = left;
+    comingTab = tab;
+    page.style.opacity = '0';
+    this.timer = window.setTimeout(this.slide, ms);
+    if (!tab.waits) this.whenDrawn();
+  }
+
+  /** The picture where its page stood, over the next one. */
+  private hang({ picture, box, look, scrolled }: LeftTab, frame: HTMLElement) {
+    const at = frame.getBoundingClientRect();
+    // No longer than the window: a long page would let the next one scroll as far.
+    const height = Math.min(box.height, Math.max(0, window.innerHeight - box.top));
+    Object.assign(picture.style, {
+      position: 'absolute',
+      left: `${box.left - at.left}px`,
+      top: `${box.top - at.top}px`,
+      width: `${box.width}px`,
+      height: `${height}px`,
+      overflowY: CUT,
+      pointerEvents: 'none',
+      transform: look.transform,
+      opacity: look.opacity,
+    });
+    // Nothing scrolls sideways for what is on its way.
+    frame.style.overflowX = CUT;
+    frame.append(picture);
+    for (const run of picture.getAnimations({ subtree: true })) run.cancel();
+    const parts = picture.querySelectorAll(SCROLLS);
+    for (const { part, top, left } of scrolled) parts[part]?.scrollTo({ top, left });
+  }
+
+  /** Once the browser has drawn it: a long list takes a while, and a slide begun meanwhile is over unseen. */
+  private whenDrawn() {
+    let quick = 0;
+    let last = performance.now();
+    cancelAnimationFrame(this.frame);
+    const tick = (now: number) => {
+      quick = now - last < QUIET_FRAME_MS ? quick + 1 : 0;
+      last = now;
+      if (quick >= 2) this.slide();
+      else this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private slide = () => {
+    this.stopWaiting();
+    const page = this.page.current;
+    const left = this.held;
+    if (!page || !left) return;
+    this.held = null;
+    const { picture, look, tab: from } = left;
+    const { tab, ms } = this.props;
+    const way = tabWay(from, tab) * TAB_WAY;
+    const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+    page.style.opacity = '';
+    this.coming = page.animate(
+      [
+        { transform: `translateX(${way}px)`, opacity: 0 },
+        { opacity: 0, offset: TAB_COMES },
+        { transform: 'translateX(0)', opacity: 1 },
+      ],
+      timing,
+    );
+    this.going = picture;
+    const done = () => {
+      picture.remove();
+      if (this.going === picture) {
+        this.going = null;
+        page.parentElement?.style.removeProperty('overflow-x');
+      }
+      if (comingTab && sameTab(comingTab, tab)) comingTab = null;
+    };
+    picture
+      .animate(
+        [
+          look,
+          { opacity: 0, offset: TAB_GONE },
+          { transform: `translateX(${-way}px)`, opacity: 0 },
+        ],
+        { ...timing, fill: 'forwards' },
+      )
+      .finished.then(done, done);
+  };
+
+  override render() {
+    const { className, children } = this.props;
+    return (
+      <div ref={this.page} className={className} data-tab-page="">
+        {children}
+      </div>
+    );
+  }
+}

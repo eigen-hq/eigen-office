@@ -3,6 +3,7 @@ import type { CloudArea } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DEFAULT_COVER } from '@/features/chat';
+import type { TabPlace } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAreaSettings } from './AreaSettings';
 import { AreaWideButton } from './AreaWideButton';
@@ -17,6 +18,8 @@ import {
 } from '@phosphor-icons/react';
 
 type AreaView = 'home' | 'files' | 'agents' | 'chat' | 'todos';
+/** As its tabs stand (`AreaTabs`): which way one goes from one to the next. */
+const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'todos', 'agents'];
 
 /**
  * An area's views as Post's folders (the user, 2026-12-21): its „Seite“, chat („Team“),
@@ -65,6 +68,8 @@ export function useAreaHead(
   title: ReactNode;
   subtitle?: ReactNode;
   cover?: typeof DEFAULT_COVER;
+  /** Which of its views it is (`CloudPage`). */
+  tab?: TabPlace;
   /** At the head's end: over the whole page (`AreaWideButton`), its „Einstellungen“ (`useAreaSettings`). */
   actions?: ReactNode;
 } {
@@ -75,6 +80,7 @@ export function useAreaHead(
   return {
     title: area.name,
     subtitle: <AreaTabs area={area} current={current} />,
+    tab: { of: `bereich/${area.id}`, at: [VIEW_ORDER.indexOf(current)] },
     // Its own picture, else the pencil – the one the menu's focus is on meanwhile.
     cover: settings.preview ?? areaCover(area, areas) ?? DEFAULT_COVER,
     actions: (

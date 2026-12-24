@@ -175,6 +175,12 @@ export function Component() {
       cover={PAGE_COVERS.library}
       crumbs={[{ label: 'Bibliothek' }]}
       nodes={visible}
+      tab={{
+        of: 'bibliothek',
+        // Tiles and rows are its files' own.
+        at: [TABS.indexOf(tab), files ? CLOUD_VIEWS.indexOf(view) : 0],
+        waits: files !== null && listing.isPending,
+      }}
       target={target}
       toolbar={
         <ListToolbar

@@ -134,6 +134,7 @@ export function Component() {
         </div>
       }
       nodes={[]}
+      tab={{ of: 'post-einstellungen', at: [TABS.indexOf(tab)] }}
       // The list and the open one scroll in themselves, as Post's.
       fill
     >

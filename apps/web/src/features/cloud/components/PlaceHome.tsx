@@ -10,6 +10,7 @@ import { useCloud } from '../hooks/useCloud';
 import { areaTrail, withOwnArea } from '../lib/areas';
 import { isHomePage, useCreatePage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
+import type { TabPlace } from '@/components/motion';
 import { useAreaHead } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
 import { PageRow } from './PageRow';
@@ -34,6 +35,8 @@ export interface PlaceChrome {
   subtitle?: ReactNode;
   /** A picture over the head (an area's, `useAreaHead`). */
   cover?: ReturnType<typeof useAreaHead>['cover'] | null;
+  /** Which of those tabs it is (`CloudPage`). */
+  tab?: TabPlace | undefined;
   /** At the head's end in the page's own menu's place: an area's „Einstellungen“. */
   actions?: ReactNode;
   lead?: ReactNode;
@@ -130,6 +133,7 @@ export function PlaceHome({
     <CloudPage
       {...frame}
       crumbs={crumbs}
+      tab={frame.tab && { ...frame.tab, waits: homeId === undefined }}
       nodes={[]}
       // The row a written one has, so the page stands where it will – the tools' place kept while
       // the list is read for who may write here.

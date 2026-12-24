@@ -250,6 +250,8 @@ export function useTodoInbox(area: CloudArea | null = null) {
   };
   return {
     view,
+    /** Where it stands among the views' tabs (`TabSlide`). */
+    viewAt: VIEWS.indexOf(view),
     pickView,
     viewsRef,
     project,

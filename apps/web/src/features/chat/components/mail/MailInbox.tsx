@@ -70,7 +70,7 @@ const rowsLayout = (tall: boolean) => {
   const { height, gap } = mailRowSize(tall);
   return { estimatedRowSize: height + gap, gap: 0 };
 };
-import { AnimatePresence, motion, PresenceContext } from 'motion/react';
+import { motion } from 'motion/react';
 import { createPortal, flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -147,7 +147,7 @@ import { MailPersonChip } from './MailPeople';
 import {
   Fold,
   MOVING_AT_MOST,
-  PAGE_SLIDE,
+  TabSlide,
   useMotionTiming,
   useReflow,
   useRowFoldProps,
@@ -247,27 +247,6 @@ interface MailSwipe {
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
-/**
- * The key once the page has drawn two quick frames in a row after it changed (or a second at most)
- * – the browser free again, the work of showing it done.
- */
-function useSettledAfter(key: string): string | undefined {
-  const [settled, setSettled] = useState<string>();
-  useEffect(() => {
-    let quick = 0;
-    let last = performance.now();
-    const until = last + 1000;
-    let id = requestAnimationFrame(function tick(now) {
-      quick = now - last < 50 ? quick + 1 : 0;
-      last = now;
-      if (quick >= 2 || now > until) setSettled(key);
-      else id = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [key]);
-  return settled;
-}
-
 function MailItem({
   id,
   textValue,
@@ -335,7 +314,7 @@ function MailItem({
   // nothing else moves at once. Only a row coming in starts from none; still: it just stands.
   const fold = useRowFoldProps();
   const Item = fold ? MotionGridListItem : GridListItem;
-  const row = (
+  return (
     <Item
       {...fold?.({ appear, leave })}
       id={id}
@@ -380,13 +359,6 @@ function MailItem({
       )}
       {times && <ActionContextMenu {...times} onClose={() => setTimes(null)} />}
     </Item>
-  );
-  // Out of the list's AnimatePresence (`initial={false}` for the folder's first show): that stays
-  // in its context for good and would let a row come in at once, not grow.
-  return Item === MotionGridListItem ? (
-    <PresenceContext.Provider value={null}>{row}</PresenceContext.Provider>
-  ) : (
-    row
   );
 }
 
@@ -657,15 +629,13 @@ export function MailInbox({
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
   // Scrolled down to its end: more of the newest – from the start again in another folder.
   const listKey = `${scope}|${folder}`;
-  // Another folder: the old list wipes out and the new one in at once (the user, 2026-12-19) –
-  // Motion's AnimatePresence, the way (`slide`) from the folders' order.
-  const [came, setCame] = useState({ folder, slide: 0 });
-  if (came.folder !== folder) {
-    const was = view.folders.findIndex((each) => each.key === came.folder);
-    const now = view.folders.findIndex((each) => each.key === folder);
-    setCame({ folder, slide: was === -1 || now === -1 ? 0 : Math.sign(now - was) });
-  }
-  const { ms: motionMs, still, pageSlide } = useMotionTiming();
+  // Another folder: the old list goes out to the side as the new one comes in, by the folders' order
+  // (the user, 2026-12-19).
+  const tab = {
+    of: `mail/${scope}`,
+    at: [view.folders.findIndex((each) => each.key === folder)],
+  };
+  const { ms: motionMs, still } = useMotionTiming();
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -1047,8 +1017,6 @@ export function MailInbox({
       tall,
     });
   });
-  // The folder's mails there to show (fetched): from then on its slide waits for the page.
-  const slideReady = useSettledAfter(`${folder}|${listed ? 'da' : ''}`) === `${folder}|da`;
   if (!view.accounts) return null;
   if (!scope) {
     return (
@@ -1068,12 +1036,19 @@ export function MailInbox({
       </div>
     );
   }
-  if (!listed) return null;
   const folderName = view.folders.find((each) => each.key === folder)?.name ?? 'Posteingang';
   // The column heads stay over an empty list: typed into, what they hold stays where it is.
   // None on a phone, where a row says it all by itself: `MailSortMenu` in the page's head sorts there
   // (the user, 2026-12-23).
   const header = phone ? null : headSlot ? createPortal(columnNames, headSlot) : columnNames;
+  // Another folder's mails still fetched: the last one's stand until they are there.
+  if (!listed)
+    return (
+      <>
+        {header}
+        <TabSlide tab={{ ...tab, waits: true }}>{null}</TabSlide>
+      </>
+    );
   if (shown.length === 0) {
     if (searchingServer)
       return (
@@ -1086,47 +1061,41 @@ export function MailInbox({
       <>
         {header}
         {/* An empty folder slides in as a full one does (the user, 2026-12-21). */}
-        <motion.div
-          key={folder}
-          custom={came.slide}
-          variants={PAGE_SLIDE}
-          initial={came.slide === 0 ? false : 'enter'}
-          animate="center"
-          {...pageSlide}
-          className="m-auto in-data-empty-frame:my-0"
-        >
-          <Empty
-            icon={
-              query || byColumns
-                ? MagnifyingGlassIcon
-                : folder === INBOX && view.kinds.length === 0
-                  ? ChecksIcon
-                  : EnvelopeSimpleIcon
-            }
-            title={
-              query || byColumns || view.kinds.length > 0
-                ? 'Nichts gefunden'
-                : isSpam
-                  ? 'Kein Spam'
-                  : folder === INBOX
-                    ? 'Alles erledigt'
-                    : 'Keine Mails'
-            }
-            message={
-              !query && byColumns
-                ? `In „${folderName}“ passt keine Mail zu dem, was in den Spalten steht.`
-                : view.kinds.length > 0 && !query
-                  ? `In „${folderName}“ ist keine Mail mit ${view.kinds.length > 1 ? 'einem der Labels' : 'dem Label'} ${view.kinds.map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`).join(', ')}.`
-                  : query
-                    ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
-                    : isSpam
-                      ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
-                      : folder === INBOX
-                        ? 'Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.'
-                        : `In „${folderName}“ liegt keine Mail.`
-            }
-          />
-        </motion.div>
+        <TabSlide tab={tab}>
+          <div className="m-auto in-data-empty-frame:my-0">
+            <Empty
+              icon={
+                query || byColumns
+                  ? MagnifyingGlassIcon
+                  : folder === INBOX && view.kinds.length === 0
+                    ? ChecksIcon
+                    : EnvelopeSimpleIcon
+              }
+              title={
+                query || byColumns || view.kinds.length > 0
+                  ? 'Nichts gefunden'
+                  : isSpam
+                    ? 'Kein Spam'
+                    : folder === INBOX
+                      ? 'Alles erledigt'
+                      : 'Keine Mails'
+              }
+              message={
+                !query && byColumns
+                  ? `In „${folderName}“ passt keine Mail zu dem, was in den Spalten steht.`
+                  : view.kinds.length > 0 && !query
+                    ? `In „${folderName}“ ist keine Mail mit ${view.kinds.length > 1 ? 'einem der Labels' : 'dem Label'} ${view.kinds.map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`).join(', ')}.`
+                    : query
+                      ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
+                      : isSpam
+                        ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
+                        : folder === INBOX
+                          ? 'Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.'
+                          : `In „${folderName}“ liegt keine Mail.`
+              }
+            />
+          </div>
+        </TabSlide>
       </>
     );
   }
@@ -1171,26 +1140,11 @@ export function MailInbox({
   return (
     <>
       {header}
-      {/* Not on the page's first show; after another folder was picked, also when its mails
-          come only then (fetched: the list was nothing meanwhile) – each folder slides in (the
-          user, 2026-12-21). */}
-      {/* As the page opens, its list unfolds from the top, as Aufgaben's (the user, 2026-12-21). */}
-      <Fold open appear className="w-full">
-        <AnimatePresence initial={came.slide !== 0} custom={came.slide} mode="popLayout">
-          <motion.div
-            key={folder}
-            custom={came.slide}
-            variants={PAGE_SLIDE}
-            initial="enter"
-            // Its slide once the page is free again: a long list takes the browser a while to lay
-            // out, and a slide started meanwhile would be over before it is seen (the user,
-            // 2026-12-21: Archiv came in at once).
-            animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
-            exit="exit"
-            // Seite wechseln (`pageSlide`): half the movements' time set, 200 ms as it was.
-            {...pageSlide}
-            className="w-full"
-          >
+      <TabSlide tab={tab}>
+        {/* As the page opens, its list unfolds from the top, as Aufgaben's (the user, 2026-12-21). */}
+        <Fold open appear className="w-full">
+          {/* Each folder's list is one of its own. */}
+          <div key={folder} className="w-full">
             <Virtualizer
               layout={MailRowsLayout}
               layoutOptions={layoutOptions}
@@ -1670,21 +1624,21 @@ export function MailInbox({
                 })}
               </GridList>
             </Virtualizer>
-          </motion.div>
-        </AnimatePresence>
-      </Fold>
-      {searchingLine}
-      {!query && (
-        <ListEnd
-          key={listKey}
-          accountId={scope}
-          folder={folder}
-          count={threads.data?.length ?? 0}
-          limit={limit}
-          waiting={threads.isFetching || threads.isPlaceholderData}
-          onLonger={() => setLonger({ key: listKey, limit: limit + MAIL_LISTED })}
-        />
-      )}
+          </div>
+        </Fold>
+        {searchingLine}
+        {!query && (
+          <ListEnd
+            key={listKey}
+            accountId={scope}
+            folder={folder}
+            count={threads.data?.length ?? 0}
+            limit={limit}
+            waiting={threads.isFetching || threads.isPlaceholderData}
+            onLonger={() => setLonger({ key: listKey, limit: limit + MAIL_LISTED })}
+          />
+        )}
+      </TabSlide>
       {deleting && deleting.rows.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}

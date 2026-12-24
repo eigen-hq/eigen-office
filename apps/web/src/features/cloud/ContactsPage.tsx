@@ -9,7 +9,7 @@ import { useCloud } from './hooks/useCloud';
  */
 export function Component() {
   const ui = useCloud();
-  const { toolbar, body } = usePeopleDirectory(ui.workspace.id, ui.userId);
+  const { toolbar, body, tab } = usePeopleDirectory(ui.workspace.id, ui.userId);
   return (
     <CloudPage
       docTitle="Kontakte"
@@ -17,6 +17,7 @@ export function Component() {
       cover={PAGE_COVERS.contacts}
       crumbs={[{ label: 'Kontakte' }]}
       nodes={[]}
+      tab={tab}
       target={null}
       toolbar={toolbar}
     >

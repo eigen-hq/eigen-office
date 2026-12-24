@@ -410,6 +410,17 @@ function Place({
   // Back from the columns the rows just stand there: only the view changed (`ListSwitch`).
   const [columned, setColumned] = useState(false);
   if (asColumns && !columned) setColumned(true);
+  // Its lists are tabs – on an area's page within the area's own –, the views the last of them.
+  const viewTab = CLOUD_VIEWS.indexOf(view);
+  const listTab = lists.lists.findIndex((each) => each.value === list);
+  const tab = {
+    ...(overview
+      ? { of: 'dateien', at: [listTab, viewTab] }
+      : head.tab
+        ? { ...head.tab, at: [...head.tab.at, listTab, viewTab] }
+        : { of: `ordner/${folderId}`, at: [viewTab] }),
+    waits: pending,
+  };
 
   return (
     <CloudPage
@@ -438,6 +449,7 @@ function Place({
       {...(overview && { cover: overview.cover })}
       {...(atAreaTop && head.cover && { cover: head.cover })}
       nodes={pickable}
+      tab={tab}
       target={target}
       actions={
         <>

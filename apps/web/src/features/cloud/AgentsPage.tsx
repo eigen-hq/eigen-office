@@ -15,6 +15,7 @@ import { useCloud } from './hooks/useCloud';
 import { useNewAgent } from './hooks/useNewAgent';
 import { AGENTS_TAB_PARAM, RULES_TAB, useOpenedAgent } from './hooks/useOpenedAgent';
 import { HeadButton } from '@/components/head-button';
+import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { LightningIcon, PersonSimpleTaiChiIcon, PlusIcon } from '@phosphor-icons/react';
 
@@ -123,11 +124,13 @@ function Agents() {
                     }}
                   />
                 )}
-                {tab === 'rules' ? (
-                  <AgentRules shown={rules} />
-                ) : (
-                  <AgentGroups shown={shown} opened={opened} selection={selection} />
-                )}
+                <TabSlide tab={{ of: 'agenten', at: [tab === 'rules' ? 1 : 0] }}>
+                  {tab === 'rules' ? (
+                    <AgentRules shown={rules} />
+                  ) : (
+                    <AgentGroups shown={shown} opened={opened} selection={selection} />
+                  )}
+                </TabSlide>
               </>
             }
             // Its own: the page would start a selection box where text is being selected.

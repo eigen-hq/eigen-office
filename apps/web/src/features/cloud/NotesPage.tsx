@@ -24,6 +24,7 @@ import { ListSplit, SPLIT_QUERY } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
 import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
@@ -458,7 +459,9 @@ function Overview({
                   <NotePencilIcon data-icon="inline-end" />
                 </Button>
               )}
-              {list(selection)}
+              <TabSlide tab={{ of: 'notizen', at: [view === 'tiles' ? 1 : 0] }}>
+                {list(selection)}
+              </TabSlide>
             </aside>
           }
           detail={

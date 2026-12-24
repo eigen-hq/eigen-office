@@ -30,6 +30,7 @@ import { useGiveWayToPanel } from './lib/panel';
 import { BarActions } from '@/components/bar-actions';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -120,6 +121,8 @@ function useAgentView() {
         ]}
       />
     ),
+    /** Which of them shows (`TabSlide`). */
+    tab: { of: `agent/${order?.id ?? agentId}`, at: [view === 'files' ? 1 : 0] },
     /** Its picture: a click opens its profile – what it does by itself, how it works, its desk. */
     mark: agent ? (
       <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-full">
@@ -187,7 +190,7 @@ function useAgentView() {
 function AgentPane() {
   const navigate = useNavigate();
   const giveWay = useGiveWayToPanel();
-  const { name, mark, naming, actions, tabs, search, body, closeHref } = useAgentView();
+  const { name, mark, naming, actions, tabs, tab, search, body, closeHref } = useAgentView();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -225,7 +228,9 @@ function AgentPane() {
         {tabs}
         <div className="flex min-w-0 flex-1 justify-end">{search(true)}</div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3">{body}</div>
+      <TabSlide tab={tab} fill className="gap-3">
+        {body}
+      </TabSlide>
     </section>
   );
 }
@@ -234,7 +239,7 @@ function AgentPane() {
  * An agent's chat as a page, where the window is too narrow for the list beside it. Its head as a person's chat (`ChatPage`).
  */
 function AgentFullPage() {
-  const { ui, agent, order, name, mark, naming, actions, tabs, search, body } = useAgentView();
+  const { ui, agent, order, name, mark, naming, actions, tabs, tab, search, body } = useAgentView();
   const { hrefOf } = useOpenedAgent();
   return (
     <CloudPage
@@ -252,6 +257,7 @@ function AgentFullPage() {
       ]}
       toolbar={search(false) || undefined}
       nodes={[]}
+      tab={tab}
       fill
     >
       {() => (

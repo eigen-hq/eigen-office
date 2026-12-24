@@ -36,7 +36,10 @@ and „Bewegung reduzieren“ are settled there:
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its
   parts (`data-part`) go from where they stood to their new places: `useReflow`.
-- **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
+- **Tab wechseln** – under every row of tabs (the user, 2026-12-24: „immer so ein seitliches Wischen“): the last
+  tab's page goes out to one side as the next one's comes in from the other, by where the tabs stand. A
+  page's tabs: `CloudPage`'s `tab` (`of`: which row of tabs, `at`: the place in it, a row within it after
+  that, `waits`: still fetched); a part of a page: `TabSlide` around it. Nothing unfolds or wipes besides.
 - **Seiten schieben** – phones only: the page opened comes over from the right, back it goes off to the
   right, „Neu“ comes up from below; tabs and the bar's places change at once. Nothing to do at a place:
   `app/page-moves.ts` decides for every navigation, index.css moves. A button that leads back calls

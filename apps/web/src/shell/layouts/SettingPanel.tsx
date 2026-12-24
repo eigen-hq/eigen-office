@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ViewSearch } from '@/features/workspaces';
+import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
 import { useOpenSettings } from '@/lib/settings-panel';
@@ -78,7 +79,16 @@ export function SettingPanel({
             Keine Treffer
           </p>
         )}
-        <div className={SETTING_GROUPS}>{children}</div>
+        <TabSlide
+          // Searched, all of them stand there: no tab's page.
+          tab={{
+            of: query.trim() === '' ? label : `${label}?`,
+            at: [view ? views.indexOf(view) : 0],
+          }}
+          className={SETTING_GROUPS}
+        >
+          {children}
+        </TabSlide>
       </div>
     </SettingScope>
   );

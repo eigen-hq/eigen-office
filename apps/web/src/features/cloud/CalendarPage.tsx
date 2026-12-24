@@ -234,6 +234,7 @@ export function Component() {
         />
       }
       nodes={[]}
+      tab={{ of: 'kalender', at: [CALENDAR_VIEWS.indexOf(view)] }}
       fill
     >
       {() => (
