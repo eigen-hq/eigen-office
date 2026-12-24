@@ -1,7 +1,7 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import { motion } from 'motion/react';
-import { useRowSwipe, type SwipeSide } from '@/components/motion';
+import { useRowSwipe, useSwipeWord, type SwipeSide } from '@/components/motion';
 import { itemControlProps } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 
@@ -110,12 +110,21 @@ export function SwipeRow({
                 onPress={(event) => select(side, action, event.target)}
                 className={cn(
                   'flex min-w-0 flex-1 items-center justify-center overflow-clip rounded-md text-xs font-medium whitespace-nowrap ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-5 [&_svg]:shrink-0',
-                  lines === 'two' ? 'flex-col gap-1' : 'gap-1.5',
                   toneClass[action.tone],
                 )}
               >
-                {action.icon}
-                {action.label}
+                <ActionWord
+                  swipe={swipe}
+                  index={index}
+                  count={of[side].length}
+                  className={cn(
+                    'flex items-center',
+                    lines === 'two' ? 'flex-col gap-1' : 'gap-1.5',
+                  )}
+                >
+                  {action.icon}
+                  {action.label}
+                </ActionWord>
               </ButtonPrimitive>
             </motion.div>
           ))}
@@ -123,4 +132,18 @@ export function SwipeRow({
       )}
     </motion.div>
   );
+}
+
+/** Icon and word, there only as far as their action is wide enough for them. */
+function ActionWord({
+  swipe,
+  index,
+  count,
+  ...props
+}: Omit<ComponentProps<typeof motion.span>, 'style'> & {
+  swipe: Parameters<typeof useSwipeWord>[0];
+  index: number;
+  count: number;
+}) {
+  return <motion.span style={useSwipeWord(swipe, { index, count })} {...props} />;
 }

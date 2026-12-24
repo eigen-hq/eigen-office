@@ -1483,6 +1483,7 @@ export function useRowSwipe(
   const x = useMotionValue(0);
   const width = useTransform(x, (at) => Math.abs(at));
   const others = useMotionValue(1);
+  const wide = useMotionValue(0);
   const [side, setSide] = useState<SwipeSide | null>(null);
   const [open, setOpen] = useState(false);
   const finger = useRef<{
@@ -1594,6 +1595,7 @@ export function useRowSwipe(
       window.clearTimeout(timer.current);
       spring.current?.stop();
       others.set(1);
+      wide.set(room(to));
       at.side = to;
       at.from = x.get() - offset.x;
       setSide(to);
@@ -1621,6 +1623,7 @@ export function useRowSwipe(
     x,
     width,
     others,
+    wide,
     close,
     goOut,
     pan: {
@@ -1630,6 +1633,32 @@ export function useRowSwipe(
       style: { touchAction: 'pan-y' } as CSSProperties,
     },
   };
+}
+
+/** So much of its width an action must have for its icon and word to begin to show, and to stand there. */
+const WORD_FROM = 0.6;
+const WORD_THERE = 0.95;
+/** How blurred (px) they begin. */
+const WORD_BLUR = 4;
+
+/**
+ * What is written on an action a swipe uncovers (`useRowSwipe`): nothing while it is too narrow for it,
+ * then clearer with every px the finger goes on – and gone the same way as it gets narrow again.
+ */
+export function useSwipeWord(
+  { width, others, wide }: Pick<ReturnType<typeof useRowSwipe>, 'width' | 'others' | 'wide'>,
+  { index, count }: { index: number; count: number },
+) {
+  const { still } = useMotionTiming();
+  const shown = useTransform(() => {
+    const part = (index === 0 ? 1 : others.get()) / (1 + (count - 1) * others.get());
+    const own = (width.get() * part) / (wide.get() / count || 1);
+    return Math.max(0, Math.min(1, (own - WORD_FROM) / (WORD_THERE - WORD_FROM)));
+  });
+  const filter = useTransform(() =>
+    still || shown.get() === 1 ? 'none' : `blur(${WORD_BLUR * (1 - shown.get())}px)`,
+  );
+  return { opacity: shown, filter };
 }
 
 /**
