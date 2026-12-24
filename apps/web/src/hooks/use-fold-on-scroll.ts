@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMotionMs } from '@/lib/preferences/motion-ms';
 
-/** How far a finger's way goes in one direction before it counts (px): no trembling on the spot. */
+/** How far a finger's way goes back up before it counts (px): no trembling on the spot. */
 const WAY_MIN = 24;
 
 /** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24). */
@@ -15,7 +15,8 @@ const ROOM_MIN = 80;
  * chosen (`fold`, or another page: `at`), and it stays so. The moment is five times
  * the „Animationsdauer“ set, counted anew with each page: one can go through the places
  * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
- * that lifts, so the wait stands still till then. Opened by hand (`unfold`) – or before any page was
+ * that lifts, so the wait stands still till then. Scrolling ends the wait: it folds with the first
+ * step (the user, 2026-12-24). Opened by hand (`unfold`) – or before any page was
  * chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down any
  * list of the page, open again on the way back up and at the top. Every page scrolls in boxes of its
  * own, so it listens at the document; what lies over the page (panels, menus) is not in
@@ -73,7 +74,7 @@ export function useFoldOnScroll(at: string) {
     };
   }, [waiting, wait]);
   useEffect(() => {
-    if (!byScroll) return;
+    if (!byScroll && !waiting) return;
     const tops = new WeakMap<Element, number>();
     let byHand = false;
     let way = 0;
@@ -94,10 +95,15 @@ export function useFoldOnScroll(at: string) {
       if (before === undefined || top === before || !byHand) return;
       // Over the keyboard there is no bar, and its coming and going scrolls the lists.
       if ('keyboard' in document.documentElement.dataset) return;
+      if (waiting) {
+        setFolded(true);
+        setWaiting(null);
+        return;
+      }
       const step = top - before;
       way = Math.sign(step) === Math.sign(way) ? way + step : step;
       if (top === 0 || way < -WAY_MIN) setFolded(false);
-      else if (way > WAY_MIN && room > ROOM_MIN) setFolded(true);
+      else if (way > 0 && room > ROOM_MIN) setFolded(true);
     };
     const listen = { capture: true, passive: true };
     document.addEventListener('touchstart', hand, listen);
@@ -108,7 +114,7 @@ export function useFoldOnScroll(at: string) {
       document.removeEventListener('wheel', hand, listen);
       document.removeEventListener('scroll', onScroll, listen);
     };
-  }, [byScroll]);
+  }, [byScroll, waiting]);
   return {
     folded,
     fold: foldSoon,
