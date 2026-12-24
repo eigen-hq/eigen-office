@@ -953,8 +953,7 @@ export function Composer({
       inert={!toolsShown}
       style={toolsFade.style}
       className={cn(
-        // The bar's line lies outside it: a pixel of room, or the list cuts it off.
-        'flex px-px starting:opacity-0',
+        'flex starting:opacity-0',
         toolsFade.className,
         !anyTools && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
@@ -965,11 +964,12 @@ export function Composer({
         !toolsShown && 'opacity-0',
       )}
     >
-      {/* A floating surface as a menu's, no second field to write in – a row high and as round as
-          the field's row under it (the user, 2026-12-24). */}
+      {/* No bar around them: plain ghost buttons on the page's ground, a row high (the user,
+          2026-12-24). */}
       <Toolbar
+        bare
         aria-label="Werkzeuge"
-        className="h-(--row-height) rounded-lg bg-popover px-0.5 py-0 shadow-md"
+        className="h-(--row-height)"
         // A press between the tools leaves the caret in the words.
         onMouseDown={(event) => event.preventDefault()}
       >
