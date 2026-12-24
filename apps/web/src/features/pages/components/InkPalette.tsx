@@ -39,12 +39,12 @@ import {
 } from '@phosphor-icons/react';
 
 /*
- * The tools of a page, always there for who may change it – first in the row under its title (as
- * Figma's tool bar, top left): „Ansehen“ (V, in hand as a page opens: it only reads), „Schreiben“
- * (T, the mouse types and selects), Stift, Marker, Radierer, Lasso; Rückgängig and Wiederholen
- * (while the page is typable); the tool's colour and size, the eraser's way, and for what the lasso
- * holds a colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all pages
- * (`lib/pen.ts`).
+ * The tools of a page, always there for who may change it – a bar over the page's whole width in
+ * the row under its title: Rückgängig and Wiederholen first, at its left end (while the page is
+ * typable; the user, 2026-12-24), then „Ansehen“ (V, in hand as a page opens: it only reads),
+ * „Schreiben“ (T, the mouse types and selects), Stift, Marker, Radierer, Lasso; the tool's colour
+ * and size, the eraser's way, and for what the lasso holds a colour, „Löschen“ and its words as
+ * text. Nothing needs a keyboard. One pen for all pages (`lib/pen.ts`).
  */
 
 const TOOL_LOOK: Record<PenTool, { icon: PhosphorIcon; label: string; key?: string }> = {
@@ -188,18 +188,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
   return (
     <Toolbar
       aria-label="Werkzeuge (Tab wechselt)"
-      className="page-palette max-w-full min-w-0 overflow-x-auto"
+      className="page-palette w-full min-w-0 overflow-x-auto"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <SegmentedControl
-        iconOnly
-        label="Werkzeug"
-        segments={TOOLS}
-        value={tool}
-        onChange={(next) => setPen({ tool: next })}
-      />
-      <ToolbarSeparator />
       <Button
         aria-label="Rückgängig"
         size="icon-sm"
@@ -220,6 +212,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
       >
         <ArrowUUpRightIcon />
       </Button>
+      <ToolbarSeparator />
+      <SegmentedControl
+        iconOnly
+        label="Werkzeug"
+        segments={TOOLS}
+        value={tool}
+        onChange={(next) => setPen({ tool: next })}
+      />
       {colorShown && (
         <>
           <ToolbarSeparator />

@@ -50,9 +50,9 @@ test. Made something new perfect the user cares about → add a line here.
   nudge, lasso + „Löschen“, Radierer beside a drawing, the lasso let go as another tool is
   picked), web `lib/ink.test.ts` (`moveInk`).
 - **A page opens as it is and writes nothing** (the user, 2026-11-30) – no „Bearbeiten“/„Fertig“:
-  the tools top right in the row under the title, the page's search left of them (the user,
-  2026-12-16), „Ansehen“ (V) in hand as a page opens – read
-  only, a click into the text changes nothing; „Schreiben“ (T) is the old Bearbeiten (caret,
+  the tools over the whole width of the row under the title, Rückgängig/Wiederholen at its left
+  end (the user, 2026-12-24), the page's search over them, „Ansehen“ (V) in
+  hand as a page opens – read only, a click into the text changes nothing; „Schreiben“ (T) is the old Bearbeiten (caret,
   typing, format bar, „/“, picking blocks), Esc/⌘↵ go back to „Ansehen“. A page just made
   (`?neu`) and a Startseite not written yet open with „Schreiben“. Who may only read gets
   „Ansehen“, no tools. Opening, clicking, reading, picking „Schreiben“, leaving send nothing –
