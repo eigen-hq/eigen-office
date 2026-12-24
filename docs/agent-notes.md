@@ -1982,8 +1982,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
   a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
-  wechselt)“) stands for who may change the page, over the whole width of the row under the
-  title, Rückgängig/Wiederholen at its left end (the user, 2026-12-24; `PageRow`'s slot, a portal
+  wechselt)“) stands for who may change the page, in the row under the title, on its left edge,
+  as groups of joined buttons without a frame, Rückgängig/Wiederholen first (the user, 2026-12-24; `PageRow`'s slot, a portal
   from `PageEditor` – it needs the editor; pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
   is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
   `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title

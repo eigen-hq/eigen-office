@@ -8,8 +8,8 @@ import { scrollerOf, usePageChanges } from '../lib/page-watch';
  * „Seite durchsuchen“ – as the browser's find, in the page: every place a word stands marked
  * without touching the page (CSS Custom Highlight, the text typable all the same), the first
  * shown as one types, ↵ / ⇧↵ step on and back, „3 von 12“ in the field, Esc clears it, ⌘F
- * goes into it (`ViewSearch`). Under it the drawing tools (for who may change the page), over the
- * row's whole width. The page's outline is not in the row: it stands at the page's side where
+ * goes into it (`ViewSearch`). Under it the drawing tools (for who may change the page), from
+ * the title's edge on. The page's outline is not in the row: it stands at the page's side where
  * there is room (`PageOutline`).
  */
 
@@ -80,7 +80,7 @@ function usePageFind(root: HTMLElement | null, changes: number) {
 
 /**
  * `root`: the page's text – `null` while there is none. `tools`: the place for the page's drawing
- * tools, all the row's width (the editor puts them there) – none for who may only read,
+ * tools, from the title's edge on (the editor puts them there) – none for who may only read,
  * kept while that is not known yet. `start`: on the left, the views the page stands among.
  */
 export function PageRow({
@@ -112,7 +112,7 @@ export function PageRow({
       {tools && (
         <div
           ref={tools}
-          className="flex min-h-(--row-height) min-w-0 flex-1 max-sm:order-first max-sm:basis-full"
+          className="flex min-h-(--row-height) min-w-0 flex-1 pl-2.5 max-sm:order-first max-sm:basis-full"
         />
       )}
     </div>

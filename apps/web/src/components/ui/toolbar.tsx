@@ -17,6 +17,8 @@ type ToolbarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
    * `false` for a plain pill without a role (e.g. session or revision controls).
    */
   role?: 'toolbar' | 'group' | false;
+  /** Without the pill: its groups are frames themselves (`ButtonGroup`, `ToggleGroup`). */
+  bare?: boolean;
 };
 
 /** What steps with the arrows itself – the tool bar leaves its keys to it. */
@@ -47,13 +49,18 @@ const OWN_ARROWS = [
  * the bar; the editor's „Tab wechselt“ tool bars). `group`/`false` stay a plain pill. Other props
  * (e.g. an `onMouseDown` that keeps the focus off the tools) pass through.
  */
-function Toolbar({ role = 'toolbar', className, ref, ...props }: ToolbarProps) {
+function Toolbar({ role = 'toolbar', bare = false, className, ref, ...props }: ToolbarProps) {
+  const Box = bare ? 'div' : Card;
   // shadcn's card as a box only: no padding, gap or column of its own, nothing clipped (a focus
   // ring at its edge).
-  const classes = cn('flex flex-row items-center gap-1 overflow-visible p-1', className);
+  const classes = cn(
+    'flex flex-row items-center gap-1',
+    !bare && 'overflow-visible p-1',
+    className,
+  );
   if (role !== 'toolbar') {
     return (
-      <Card
+      <Box
         ref={ref}
         data-slot="toolbar"
         role={role === false ? undefined : role}
@@ -69,7 +76,7 @@ function Toolbar({ role = 'toolbar', className, ref, ...props }: ToolbarProps) {
       orientation={/(^|\s)flex-col(\s|$)/.test(className ?? '') ? 'vertical' : 'horizontal'}
       // React Aria's focus memory (back to the last tool on Tab) goes with its Tab: dropped.
       render={({ onKeyDownCapture, onFocusCapture: _focus, onBlurCapture: _blur, ...aria }) => (
-        <Card
+        <Box
           {...aria}
           {...props}
           data-slot="toolbar"

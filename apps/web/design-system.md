@@ -93,8 +93,10 @@ take it out again.
 `ValueChoice` (`components/value-choice.tsx`: `tabs`, variant `button` of ours: the picked one
 filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
 default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
-the page's tools and link bar (`InkPalette`, `WebLinkBar`) and the recorder's picture source, whose
-disabled choices say why on hover (`ValueChoice` takes none).
+the page's link bar (`WebLinkBar`) and the recorder's picture source, whose
+disabled choices say why on hover (`ValueChoice` takes none). The page's tools (`InkPalette`) are neither: groups
+of joined buttons (`button-group`, `toggle-group`) without a pill round them (`Toolbar bare`), their words beside the icons where the bar has the room (the
+user, 2026-12-24).
 
 **The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
 „Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in

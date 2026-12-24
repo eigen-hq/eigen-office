@@ -399,7 +399,8 @@ function PageBeside({
           <div ref={setSearchSlot} className="flex min-w-0 items-center justify-end" />
           {actions}
         </header>
-        <div style={giveWay.style} className={cn('mt-1 shrink-0', giveWay.className)}>
+        {/* Its tools on the title's edge, 24px in: 10 of them their own (`PageRow`). */}
+        <div style={giveWay.style} className={cn('mt-1 shrink-0 pl-3.5', giveWay.className)}>
           {row}
         </div>
         {/* Its 24px at the left are the grips' beside the blocks (`BlockHandle`). */}
