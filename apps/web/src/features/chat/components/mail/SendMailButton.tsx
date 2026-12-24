@@ -1,4 +1,4 @@
-import { PaperPlaneRightIcon } from '@phosphor-icons/react';
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import { HeadButton } from '@/components/head-button';
 
 /**
@@ -9,7 +9,7 @@ export function SendMailButton() {
   return (
     <HeadButton
       label="Senden"
-      icon={PaperPlaneRightIcon}
+      icon={PaperPlaneTiltIcon}
       first
       onPress={() =>
         document

@@ -22,7 +22,7 @@ import { Spinner } from '@/components/ui/spinner';
 import {
   ArrowCounterClockwiseIcon,
   MicrophoneIcon,
-  PaperPlaneRightIcon,
+  PaperPlaneTiltIcon,
   PauseIcon,
   PictureInPictureIcon,
   PlayIcon,
@@ -347,7 +347,7 @@ function RecorderBody({
             {formatDuration(elapsedMs)} / {formatDuration(MAX_MEDIA_DURATION_MS)}
           </span>
           {onSend ? (
-            // As the composer's own: ✨ sends and asks the AI, the arrow only sends. With the
+            // As the composer's own: ✨ sends and asks the AI, the plane only sends. With the
             // editor, the take can end first, to be cut before it goes.
             <span className="flex shrink-0 items-center gap-1">
               {editor && (
@@ -384,7 +384,7 @@ function RecorderBody({
                   onSend.run(false);
                 }}
               >
-                <PaperPlaneRightIcon />
+                <PaperPlaneTiltIcon />
               </Button>
             </span>
           ) : (

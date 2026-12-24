@@ -9,7 +9,7 @@ import {
   CopyIcon,
   EnvelopeSimpleOpenIcon,
   LinkSimpleIcon,
-  PaperPlaneRightIcon,
+  PaperPlaneTiltIcon,
   SignOutIcon,
   TrashIcon,
   UserPlusIcon,
@@ -21,7 +21,7 @@ import {
 /** The button's icon for what it does. */
 const VERB_ICONS: Record<string, PhosphorIcon> = {
   Löschen: TrashIcon,
-  Senden: PaperPlaneRightIcon,
+  Senden: PaperPlaneTiltIcon,
   Entfernen: XIcon,
   Verlassen: SignOutIcon,
   Abbestellen: EnvelopeSimpleOpenIcon,

@@ -68,7 +68,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Spinner } from '@/components/ui/spinner';
 import {
-  ArrowUpIcon,
+  PaperPlaneTiltIcon,
   AtIcon,
   CalendarBlankIcon,
   ClockIcon,
@@ -969,7 +969,7 @@ export function Composer({
             }
             size="icon"
           >
-            <ArrowUpIcon />
+            <PaperPlaneTiltIcon />
           </Button>
         </span>
       )}

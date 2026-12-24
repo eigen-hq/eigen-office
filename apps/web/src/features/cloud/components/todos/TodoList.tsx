@@ -126,7 +126,7 @@ import {
   LinkSimpleIcon,
   ListChecksIcon,
   MagnifyingGlassIcon,
-  PaperPlaneRightIcon,
+  PaperPlaneTiltIcon,
   PlusIcon,
   RobotIcon,
   SparkleIcon,
@@ -1006,7 +1006,7 @@ export function WhoPicker({
             {agentLine && canSend && (
               <>
                 <ListBoxSeparator />
-                <PickItem id={SEND_AGENT} label="Losschicken" icon={<PaperPlaneRightIcon />} />
+                <PickItem id={SEND_AGENT} label="Losschicken" icon={<PaperPlaneTiltIcon />} />
               </>
             )}
           </PickList>
@@ -1842,7 +1842,7 @@ function TodoDetail({
                 </PickerLook>
                 {canSend && (
                   <Button onPress={send} size="lg" className="w-full">
-                    <PaperPlaneRightIcon data-icon="inline-start" />
+                    <PaperPlaneTiltIcon data-icon="inline-start" />
                     Losschicken
                   </Button>
                 )}

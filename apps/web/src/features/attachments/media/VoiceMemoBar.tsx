@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import {
-  ArrowUpIcon,
+  PaperPlaneTiltIcon,
   PauseIcon,
   PlayIcon,
   SparkleIcon,
@@ -160,7 +160,7 @@ export function VoiceMemoBar({
           </span>
           <LiveLevels levels={levels} paused={paused} />
           {onSendNow ? (
-            // As the reply field's own: ✨ sends and asks the AI, the arrow only sends.
+            // As the reply field's own: ✨ sends and asks the AI, the plane only sends.
             <span className="flex shrink-0 items-center gap-0.5">
               {onSendNow.ai && (
                 <Button
@@ -188,7 +188,7 @@ export function VoiceMemoBar({
                 }}
                 variant="ghost"
               >
-                <ArrowUpIcon />
+                <PaperPlaneTiltIcon />
               </Button>
             </span>
           ) : (
