@@ -738,10 +738,10 @@ the messages part of Workspace.
   Every place is on at first, in the order of `CloudSidebar`'s list (the user, 2026-12-24). An account that once saved its order keeps
   what it saved. „Geteilt“ and pins are
   not part of it.
-  Folded to its icons a place shows only what is new, as shadcn's `Badge` on the icon's corner
-  (`NavRow`'s `unread`; the user, 2026-12-24): „Team“'s unread messages, „Post“'s unread mails
-  (`unread` of `/mail/inbox-count`) – never what is merely open (to-dos, drafts, read mails). It reaches
-  out of the bar, so at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`).
+  Folded to its icons a place shows a dot on the icon's corner wherever its open row has a number, as
+  Slack does (`IconDot`; the user, 2026-12-24 – no numbers there): in one's own colour with something
+  unread (`NavRow`'s `unread`: „Team“, „Post“'s of `/mail/inbox-count`), else grey. A phone's bar has the same
+  dot. A number elsewhere is `CountBadge`: one digit a circle.
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 

@@ -12,8 +12,6 @@ import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
   SideBarMark,
-  sideBarFoldedList,
-  sideBarFoldedRow,
   sideBarHide as foldedHide,
   sideBarIcon,
   sideBarNav,
@@ -21,7 +19,7 @@ import {
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
 import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
-import { Badge } from '@/components/ui/badge';
+import { IconDot } from '@/components/icon-dot';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -125,7 +123,7 @@ const barItemClass =
     cn(
       rowClass({ isActive: state.isCurrent }),
       'gap-0 p-0',
-      folded && sideBarFoldedRow,
+      folded && 'bar-beside:w-8',
       extra?.(state),
     );
 
@@ -187,7 +185,7 @@ function NavRow({
   routerOptions?: NavigateOptions;
   icon: BarIcon;
   count?: number;
-  /** What is new there: all that shows of it folded, on the icon's corner. */
+  /** How much of it is new: folded, the dot on the icon's corner is then the coloured one. */
   unread?: number;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
@@ -222,7 +220,7 @@ function NavRow({
 
 function NavRowBody({
   icon: Icon,
-  count,
+  count = 0,
   unread = 0,
   isCurrent,
   onNodes,
@@ -246,19 +244,24 @@ function NavRowBody({
     <TreeLink
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
       className={cn(barLinkClass, areas && '-m-2 p-2')}
-      aria-label={folded ? (unread ? `${label}, ${unread} ungelesen` : label) : undefined}
+      aria-label={
+        folded
+          ? [label, count !== unread && count, unread > 0 && `${unread} ungelesen`]
+              .filter(Boolean)
+              .join(', ')
+          : undefined
+      }
     >
       <Icon className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
-      <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
-      {/* As on a phone's bar (`BottomNavItem`): only what is new; on the ink the light one. */}
-      {folded && unread > 0 && (
-        <Badge
-          variant={isCurrent ? 'secondary' : 'default'}
-          className="pointer-events-none absolute -top-1 left-5 bar-over:hidden"
-        >
-          {unread > 99 ? '99+' : unread}
-        </Badge>
+      <TreeCount count={count} className={cn(folded && foldedHide)} />
+      {/* Where the open row has a number at its end. */}
+      {folded && count > 0 && (
+        <IconDot
+          unread={unread > 0}
+          onInk={isCurrent}
+          className="top-0.5 left-5.5 bar-over:hidden"
+        />
       )}
     </TreeLink>
   );
@@ -454,12 +457,7 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div
-          className={cn(
-            'no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto',
-            look && sideBarFoldedList,
-          )}
-        >
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
           <div className="flex shrink-0 flex-col gap-1">
             {/* Right click on the bar › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces

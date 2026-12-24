@@ -7,7 +7,6 @@ import {
   type ButtonProps,
   type LinkProps,
 } from 'react-aria-components';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 /*
@@ -135,8 +134,8 @@ const itemClass =
 type BottomNavItemProps = {
   icon: ReactNode;
   children: string;
-  /** What is new there: on the icon's corner. */
-  count?: number | undefined;
+  /** What is new there: on the icon's corner (`IconDot`). */
+  mark?: React.ReactNode;
   /** Where one is. */
   isCurrent: boolean;
   className?: string;
@@ -148,7 +147,7 @@ type BottomNavItemProps = {
 function BottomNavItem({
   icon,
   children,
-  count = 0,
+  mark,
   isCurrent,
   className,
   ...props
@@ -163,12 +162,7 @@ function BottomNavItem({
     <>
       <span className="relative flex h-6 w-14 items-center justify-center">
         {icon}
-        {count > 0 && (
-          // On the black mark the black badge would not be seen.
-          <Badge variant={isCurrent ? 'secondary' : 'default'} className="absolute -top-1.5 left-8">
-            {count > 99 ? '99+' : count}
-          </Badge>
-        )}
+        {mark}
       </span>
       <span className="h-4 max-w-full truncate transition-[height,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:h-0 group-data-folded/bottom-nav:opacity-0">
         {children}

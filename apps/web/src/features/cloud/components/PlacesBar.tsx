@@ -10,6 +10,7 @@ import {
   UsersFourIcon,
 } from '@phosphor-icons/react';
 import { MenuPanel } from '@/components/menu-panel';
+import { IconDot } from '@/components/icon-dot';
 import { useBarFold } from '@/components/motion';
 import { BottomNav, BottomNavItem } from '@/components/ui/bottom-nav';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
@@ -114,7 +115,16 @@ export function PlacesBar({
                 fold();
               }}
               icon={icon}
-              count={count}
+              aria-label={count ? `${label}, ${count} ungelesen` : undefined}
+              mark={
+                count ? (
+                  <IconDot
+                    unread
+                    onInk={to === placeShown}
+                    className={cn('-top-0.5 left-9', to !== placeShown && 'ring-popover')}
+                  />
+                ) : undefined
+              }
               isCurrent={to === placeShown}
             >
               {label}

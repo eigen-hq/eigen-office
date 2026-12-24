@@ -177,14 +177,15 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     /^Bibliothek/,
     /^Entwürfe/,
   ]);
-  // Open, „Post“ counts every mail in the Posteingang; folded to its icons, only the unread ones,
-  // on the icon's corner and whole (nothing of the bar cuts it).
+  // „Post“ counts every mail in the Posteingang; folded to its icons a dot is on the
+  // icon's corner, whole (nothing of the bar cuts it) and coloured, as some are unread.
   await expect(bar.getByRole('link', { name: 'Post' })).toHaveText('Post6');
   await page.getByRole('button', { name: 'Seitenleiste einklappen' }).click();
-  const news = bar.getByRole('link', { name: 'Post, 2 ungelesen' }).locator('[data-slot="badge"]');
-  await expect(news).toHaveText('2');
+  const news = bar
+    .getByRole('link', { name: 'Post, 6, 2 ungelesen' })
+    .locator('[data-slot="icon-dot"]');
+  await expect(news).toHaveAttribute('data-unread', 'true');
   await expect(news).toBeInViewport({ ratio: 1 });
-  await expect(bar.locator('[data-slot="badge"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Seitenleiste ausklappen' }).click();
   // The areas: one entry „Bereiche“ in the bar, the column lists them, the one open last in it.
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();

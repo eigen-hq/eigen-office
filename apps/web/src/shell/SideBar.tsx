@@ -39,20 +39,7 @@ export const sideBarNav = (folded: boolean, look: boolean = folded) =>
     // Open, or still folding: its parts at the open width, a row's count or chevron at its end
     // from the start, not a moment over its icon (the user, 2026-12-19).
     !look && '*:min-w-64',
-    // Folded at rest nothing is cut: a number on an icon's corner reaches out of the bar.
-    look && 'bar-beside:overflow-x-visible',
   );
-
-/** A folded row at rest: its icon's square, uncut – a number on its corner reaches out of it. */
-export const sideBarFoldedRow =
-  'bar-beside:w-8 bar-beside:overflow-visible bar-beside:[clip-path:none]';
-
-/**
- * The bar's scrolling list, folded at rest: it cuts at its own edge, so that lies further out, over
- * the free strip to the page – which takes no press (its rows do).
- */
-export const sideBarFoldedList =
-  'bar-beside:pointer-events-none bar-beside:-mt-1 bar-beside:-mr-8 bar-beside:pt-1 bar-beside:pr-8 bar-beside:*:pointer-events-auto';
 
 /**
  * A row's edge while the bar glides (the user, 2026-12-21: no hard edge): laid out at the open width,
