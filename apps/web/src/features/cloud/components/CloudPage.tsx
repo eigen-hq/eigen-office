@@ -169,6 +169,8 @@ interface CloudPageProps {
   searchRow?: boolean;
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
+  /** The areas shown among them as folders, by their keys (`AREA_KEY`): picked too, one at a time. */
+  areaKeys?: readonly string[] | undefined;
   /** Picked here instead of files: things that are not (the agents). */
   picks?: CloudPicks | undefined;
   /** Where dropped files and „Neuer Ordner“ go; `null`: nothing can be put here. */
@@ -502,6 +504,7 @@ export function CloudPage({
   headRow = false,
   searchRow = false,
   nodes,
+  areaKeys,
   picks: ownPicks,
   target = null,
   fill = false,
@@ -525,14 +528,19 @@ export function CloudPage({
   // Picked on React Aria's GridLists (`useGridSelection`): files, or what a list picks instead
   // (`picks`: agents, to-dos, mails, drafts).
   const fileIds = useMemo(() => nodes.map((node) => node.id), [nodes]);
-  const selection = useGridSelection(picks ? picks.ids : fileIds, contentRef, scrollRef);
+  const selection = useGridSelection(
+    picks ? picks.ids : fileIds,
+    contentRef,
+    scrollRef,
+    picks ? undefined : areaKeys,
+  );
   const selected = nodes.filter((node) => selection.selected.has(node.id));
   // How many are picked – files, or what the page picks instead.
   const count = picks ? selection.selectedIds.length : selected.length;
   // In a call, its agent knows where one is in Cloud and what is picked („die hier“).
   useCallHere('cloud', cloudHere(docTitle, crumbs, target, nodes, selected));
-  // The file (or to-do) whose details stand beside: picked with one click, it is the selection –
-  // emptied by Esc, its details go too. A click beside the items or another page lets go of the
+  // The file whose „Info“ (or the to-do whose details) stands beside: picked, it is the selection –
+  // emptied by Esc, that goes too. A click beside the items or another page lets go of the
   // pick only: the panel closes by ✕ or Esc alone (`useKeptPanel`); a file deleted takes its own
   // (`Preview`).
   const [params, setParams] = useSearchParams();
@@ -623,7 +631,7 @@ export function CloudPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // „Details“ only while they are not beside already.
+  // „Info“ only while it is not beside already.
   const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
   // In the toolbar's place; what does not fit beside the details
   // goes behind its „…“.
@@ -632,13 +640,13 @@ export function CloudPage({
     count,
     actions: picks
       ? picks.actions(selection.selectedIds)
-      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
+      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Info')),
     clear: selection.clear,
-    // One file picked: its details open with it (`useFileList`), what can be done with it stands
-    // there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By its kind, not by the
-    // details' address: that comes a render later, and the toolbar would blink. As for a mail or
-    // a to-do shown beside (`picks.beside`).
-    beside: count === 1 && (picks ? !!picks.beside : selected[0]?.kind === 'file'),
+    // One picked while „Info“ stands beside: that follows (`useFileList`), what can be done with it
+    // stands there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By any being beside,
+    // not by whose: the address follows a render later, and the toolbar would blink. As for a mail
+    // or a to-do shown beside (`picks.beside`).
+    beside: count === 1 && (picks ? !!picks.beside : !!shownId),
   });
   const selectionBar = picked.bar;
   const items: CloudSelection = {

@@ -910,8 +910,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the top.
 - Cloud's file lists (rows, tiles, columns, the search's files, Notizen) are React Aria GridLists
   picked as in the Finder (`useFileList` in `FileBrowser.tsx` on `useGridSelection`, `hooks/use-grid-selection.tsx`): a
-  click picks (one file: its details follow), ⌘/⇧-click adds, a double click or Enter opens –
-  folders and notes too; the whole row or tile drags (`useDragAndDrop`, one drag item carrying
+  click only picks (the user, 2026-12-24), ⌘/⇧-click adds, a double click or Enter opens – folders,
+  areas among them (picked one at a time: `alone`) and notes too; the details panel opens by the menu's
+  „Info“ alone and, once beside, follows what is picked; the whole row or tile drags (`useDragAndDrop`, one drag item carrying
   `NODES_DRAG`), folders and the list's empty part take drops (React Aria stops drag events at
   the list: `onRootDrop` puts them into the page's place). The selection box starts only on
   empty space beside the items (an item is its list's to pick and drag).

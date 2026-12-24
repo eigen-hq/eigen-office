@@ -384,6 +384,8 @@ function Place({
     });
   }
   const pickable = asColumns ? columns.flatMap((column) => column.nodes ?? []) : visible;
+  // As columns an area opens beside at a click, as a folder there.
+  const areaKeys = asColumns ? undefined : areasShown.map((each) => `${AREA_KEY}${each.id}`);
 
   // Only what nothing else on the page says: who sees an area by its people beside the title (and the lock in the side bar).
   const subtitle = !data
@@ -480,6 +482,7 @@ function Place({
       {...(overview && { cover: overview.cover })}
       {...(atAreaTop && head.cover && { cover: head.cover })}
       nodes={pickable}
+      areaKeys={areaKeys}
       tab={tab}
       target={target}
       actions={

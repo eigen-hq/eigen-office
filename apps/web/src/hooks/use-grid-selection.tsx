@@ -14,6 +14,7 @@ import { SelectionBox } from '@/components/selection-marks';
  */
 
 const NONE: ReadonlySet<string> = new Set();
+const NO_IDS: readonly string[] = [];
 type AriaSet = new (
   keys: Iterable<string>,
   anchorKey: string,
@@ -46,9 +47,14 @@ export function useGridSelection(
   container?: RefObject<HTMLElement | null>,
   /** What scrolls under the items, when it isn't the window. */
   scroller?: RefObject<HTMLElement | null>,
+  /** Among them, but picked one at a time only (an area among the files): never with others. */
+  alone: readonly string[] = NO_IDS,
 ) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(NONE);
-  const selectedIds = useMemo(() => ids.filter((id) => picked.has(id)), [ids, picked]);
+  const selectedIds = useMemo(
+    () => [...alone, ...ids].filter((id) => picked.has(id)),
+    [alone, ids, picked],
+  );
   // React Aria's own set as it came (`select`), while all of it is shown: it holds where a ⇧
   // range starts – a copy would start every range at the list's top.
   const selected = useMemo(
@@ -66,7 +72,14 @@ export function useGridSelection(
   const select: GridSelection['select'] = (keys, all) => {
     if (keys === 'all') return setPicked(new Set(all));
     if (!ariaSet && keys.constructor !== Set) ariaSet = keys.constructor as AriaSet;
-    const next = keys as ReadonlySet<string>;
+    let next = keys as ReadonlySet<string>;
+    if (next.size > 1 && alone.some((id) => next.has(id))) {
+      const { anchorKey, currentKey } = next as { anchorKey?: string; currentKey?: string };
+      const rest = [...next].filter((id) => !alone.includes(id));
+      const start = anchorKey && rest.includes(anchorKey) ? anchorKey : rest[0];
+      const end = currentKey && rest.includes(currentKey) ? currentKey : rest.at(-1);
+      next = ariaSet && start && end ? new ariaSet(rest, start, end) : new Set(rest);
+    }
     setPicked((was) => {
       // ⇧ from one picked without a start (the top row on coming, before React Aria handed over
       // its kind of set): the range from it, in the list's order – not that row alone.
@@ -136,7 +149,7 @@ export function useGridSelection(
     pickOne,
     clear,
     // Nothing to pick on the page: no box drawn over nothing.
-    onMouseDown: container && ids.length > 0 ? marquee.onMouseDown : undefined,
+    onMouseDown: container && ids.length + alone.length > 0 ? marquee.onMouseDown : undefined,
     box: marquee.active ? <SelectionBox ref={boxRef} /> : null,
   };
 }

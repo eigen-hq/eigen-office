@@ -156,7 +156,7 @@ export interface CloudUi {
   cannotOpen: (node: CloudNode) => string | null;
   /** The files „Öffnen“ is fetching right now, and those that just arrived – drawn on the file. */
   fetching: ReadonlyMap<string, FetchState>;
-  /** „Details“: the panel beside the page. `replace`: in the history's place of the one before (↑/↓). */
+  /** „Info“: the panel beside the page. `replace`: in the history's place of the one before (↑/↓). */
   openFile: (nodeId: string, replace?: boolean) => void;
   /** The menu of one file or folder, or of several picked together. */
   actionsFor: (nodes: readonly CloudNode[]) => MenuAction[];
@@ -814,7 +814,7 @@ export function CloudProvider({
           ...(why && { disabled: true, title: why }),
         });
         actions.push({
-          label: 'Details',
+          label: 'Info',
           icon: <InfoIcon />,
           onSelect: () => openFile(first.id),
         });

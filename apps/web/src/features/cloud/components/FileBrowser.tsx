@@ -107,7 +107,7 @@ interface BrowserProps {
   selection: CloudItems;
   /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
   aside?: ((node: CloudNode) => ReactNode) | undefined;
-  /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
+  /** The areas under the open one, first among the files as folders (`AreaFolder`). */
   areas?: readonly CloudArea[] | undefined;
   /** Where such an area opens: in „Dateien“ as a folder of it, else on its own page. */
   areaHref?: ((area: CloudArea) => string) | undefined;
@@ -167,8 +167,8 @@ function DragPicture({ text }: { text: string }) {
 }
 
 /**
- * Everything a list of files shares, rows, tiles or columns: the Finder's picking (a click picks –
- * a file's details follow, a double click or Enter opens), dragging the picked out (onto a folder,
+ * Everything a list of files shares, rows, tiles or columns: the Finder's picking (a click picks,
+ * a double click or Enter opens; „Info“ in the menu shows the panel beside), dragging the picked out (onto a folder,
  * the side bar, a chat, the page beside) and taking drops – onto a folder, or between the items
  * into the open folder (`into`).
  */
@@ -185,7 +185,7 @@ export function useFileList(
     /** The areas among them as folders: what is dropped onto one goes there. */
     areas?: readonly CloudArea[] | undefined;
     draggable?: boolean;
-    /** Picked alone, after the details followed (the columns open a folder beside). */
+    /** Picked alone (the columns open a folder beside). */
     onPicked?: ((node: CloudNode) => void) | undefined;
   } = {},
 ) {
@@ -274,10 +274,9 @@ export function useFileList(
       if (picked.length !== 1) return;
       const node = byId(picked[0]);
       if (!node) return;
-      // One file picked: its details beside (a note's by a right click). A folder's only where
-      // they stand already: it is picked, not opened. In the trash nothing has details.
-      if (!node.deleted && node.app !== 'pages' && (node.kind === 'file' || shownId))
-        ui.openFile(node.id, !!shownId);
+      // Picked, nothing opens (the user, 2026-12-24): „Info“ is the menu's. Where it stands beside
+      // already it follows what is picked – not a note, and in the trash nothing has any.
+      if (shownId && !node.deleted && node.app !== 'pages') ui.openFile(node.id, true);
       onPicked?.(node);
     },
     onAction: (key: unknown) => {
@@ -302,7 +301,7 @@ export function useItem(node: CloudNode, selection: CloudItems) {
   const alone = selected && selection.selected.size === 1;
   const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
   const extensions = useShowExtensions();
-  // A file's details fetched ahead: picked, they slide in at once – not for one deleted here
+  // What „Info“ shows, fetched ahead: chosen, it slides in at once – not for one deleted here
   // (the focus comes back to its row as „Löschen“ closes).
   const ahead = () => {
     if (node.kind === 'file' && !node.deleted && !ui.gone.has(node.id))
@@ -1312,9 +1311,10 @@ function FileTile({
 /**
  * An area under the open one, among its files as a folder – with its avatar, not the folder icon
  * (the user, 2026-12-24), its files
- * counted, a click opens its files, not its Startseite (`areas`, the user, 2026-12-23), files
- * dropped onto it go there. Not picked, dragged or with a menu: it is no folder of Cloud, its own
- * menu stands on its page.
+ * counted; a click picks it, a double click or Enter opens its files, not its Startseite (`areas`,
+ * the user, 2026-12-23 and 24), files dropped onto it go there. Picked alone only
+ * (`useGridSelection`'s `alone`), not dragged and without a menu: it is no folder of Cloud, its
+ * own menu stands on its page.
  */
 function AreaFolder({
   area,
@@ -1322,12 +1322,14 @@ function AreaFolder({
   index,
   view,
   mode,
+  selected,
 }: {
   area: CloudArea;
   href: string;
   index: number;
   view: 'list' | 'tiles';
   mode: BrowserMode;
+  selected: boolean;
 }) {
   const navigate = useNavigate();
   const ui = useCloud();
@@ -1357,6 +1359,7 @@ function AreaFolder({
           pageRowClass,
           'grid gap-x-3',
           ROW_GRID[mode],
+          selected && highlightedRowClass,
           'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
         )}
       >
@@ -1387,7 +1390,13 @@ function AreaFolder({
         <TileFrame index={index}>
           <span aria-hidden className={TILE_PICTURE} />
           <span aria-hidden className={TILE_CAPTION} />
-          <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50 group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
+          <div
+            className={cn(
+              'absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+              selected && highlightedCardClass,
+              'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
+            )}
+          >
             {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
             <FolderBack peek={[]} tint={null} over={!!isDropTarget} />
             <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2 pl-3.5')}>
@@ -1410,7 +1419,7 @@ export const TILE_GRID =
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
- * the Finder (`useFileList`): a click picks (a file's details beside), ⌘/⇧-click and a box dragged
+ * the Finder (`useFileList`): a click picks, ⌘/⇧-click and a box dragged
  * over empty space pick more, a double click or Enter opens, a right click opens the menu,
  * dragging onto a folder moves there. Folders come first (`sortNodes`), in the same grid or list
  * as the files; the areas under the open one before them (`areas`).
@@ -1435,9 +1444,6 @@ export function FileBrowser({
       aria-label="Dateien"
       layout={tiles ? 'grid' : 'stack'}
       {...list}
-      // The areas open at a click; they are never picked.
-      disabledKeys={areas.map((area) => `${AREA_KEY}${area.id}`)}
-      disabledBehavior="selection"
       className={className}
     >
       {areas.map((area, index) => (
@@ -1448,6 +1454,7 @@ export function FileBrowser({
           index={index}
           view={shownAs}
           mode={mode}
+          selected={selection.selected.has(`${AREA_KEY}${area.id}`)}
         />
       ))}
       {nodes.map((node, index) =>

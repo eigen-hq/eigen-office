@@ -1,13 +1,16 @@
 import { expect, shot, test } from '../support';
 
-test('a click on a file shows its details, Esc and „Löschen“ end them', async ({ page }) => {
+test('a click picks a file, a double click opens, „Info“ shows its details, Esc and „Löschen“ end them', async ({
+  page,
+}) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
     id: string;
   }[];
   const workspaceId = workspace!.id;
 
-  // One click on a file picks it and shows its details – never a toast, never opening; a file
-  // the app does not open offers the download there, and Enter downloads it, as the Finder opens.
+  // One click on a file or folder picks it and nothing else, a double click opens it, its menu's
+  // „Info“ shows its details; a file the app does not open offers the download there, and Enter
+  // downloads it, as the Finder opens.
   const uploaded = await page.request.post(
     `/api/workspaces/${workspaceId}/cloud/files?name=${encodeURIComponent('Vision.key')}`,
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('keynote') },
@@ -24,7 +27,7 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await page.getByRole('link', { name: 'Entwürfe' }).click();
   await page.getByRole('treegrid').getByRole('link', { name: 'Dateien', exact: true }).click();
   // The workspace's file system, called as it is and with no choice of areas: at its top the areas
-  // as folders, one's own opened by a click, the path leading back up. A file lies on the
+  // as folders, one's own opened by a double click, the path leading back up. A file lies on the
   // workspace itself too, in no area.
   const home = (await (await page.request.get(`/api/workspaces/${workspaceId}/cloud`)).json()) as {
     areas: { id: string; root: boolean }[];
@@ -46,12 +49,19 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   // Dropped onto an area's folder, a file goes there.
   await loose.dragTo(own);
   await expect(loose).toHaveCount(0);
+  // A click picks the folder, Esc lets it go, a double click goes there.
   await own.click();
+  await expect(own).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await page.keyboard.press('Escape');
+  await expect(own).toHaveAttribute('aria-selected', 'false');
+  await own.dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(loose).toBeVisible();
   await shot(page, 'files-own');
   // A file's details stay beside, the same ones, on the way to another place – Esc closes them.
-  await loose.click();
+  await loose.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Info', exact: true }).click();
   const beside = page.getByRole('complementary', { name: 'Details zu „Oben.txt“' });
   await expect(beside).toBeVisible();
   await beside.evaluate((element) => element.setAttribute('data-same', ''));
@@ -59,7 +69,7 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await path.getByRole('link', { name: 'Mein Workspace' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
   await expect(beside).toHaveAttribute('data-same', '');
-  await own.click();
+  await own.dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(beside).toHaveAttribute('data-same', '');
   await page.keyboard.press('Escape');
@@ -86,12 +96,16 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await page.getByRole('tab', { name: 'Kacheln' }).click();
   await shot(page, 'files-tiles');
   await page.getByRole('tab', { name: 'Liste' }).click();
-  await own.click();
+  await own.dblclick();
   // Its name without the ending, as „Dateiendungen zeigen“ is off by default. A row of the list:
-  // a click picks it (its details beside), a double click or Enter opens it, as in the Finder.
+  // a click picks it, its details stay away; the menu's „Info“ shows them.
   const key = page.getByRole('row', { name: 'Vision', exact: true });
   await key.click();
   const details = page.getByRole('complementary', { name: 'Details zu „Vision.key“' });
+  await expect(page.locator('[data-selection-bar]')).toHaveCount(1);
+  await expect(details).toHaveCount(0);
+  await key.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Info', exact: true }).click();
   const open = details.getByRole('button', { name: 'Öffnen', exact: true });
   await expect(open).toBeDisabled();
   await expect(open).toHaveAttribute('title', 'Eigen Office kann .key-Dateien nicht öffnen');
@@ -107,7 +121,7 @@ test('a click on a file shows its details, Esc and „Löschen“ end them', asy
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);
   await expect(page.locator('[role="row"][data-selected]')).toHaveCount(0);
-  // Deleted right after the click, before its details came: they never ask for it (no 404).
+  // Deleted right after the click: its details never ask for it (no 404).
   // Into the „Papierkorb“ at once, nothing asked.
   await key.click();
   await page.keyboard.press('Delete');
