@@ -157,6 +157,9 @@ test('Messages: a message is formatted, answered with its quote, found from the 
 
   // The workspace's own address leads to its bar's first place, „Agenten“ (no „Aktuell“ any more);
   // every place is on at first, in this order. An area's views are tabs under its name.
+  await page.route(/\/mail\/inbox-count/, (route) =>
+    route.fulfill({ json: { count: 6, unread: 2 } }),
+  );
   await page.goto(`/w/${workspace!.id}/dateien`);
   await expect(page).toHaveURL(/\/dateien\/agenten$/);
   const bar = page.getByRole('navigation', { name: 'Workspace' });
@@ -174,6 +177,15 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     /^Bibliothek/,
     /^Entwürfe/,
   ]);
+  // Open, „Post“ counts every mail in the Posteingang; folded to its icons, only the unread ones,
+  // on the icon's corner and whole (nothing of the bar cuts it).
+  await expect(bar.getByRole('link', { name: 'Post' })).toHaveText('Post6');
+  await page.getByRole('button', { name: 'Seitenleiste einklappen' }).click();
+  const news = bar.getByRole('link', { name: 'Post, 2 ungelesen' }).locator('[data-slot="badge"]');
+  await expect(news).toHaveText('2');
+  await expect(news).toBeInViewport({ ratio: 1 });
+  await expect(bar.locator('[data-slot="badge"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Seitenleiste ausklappen' }).click();
   // The areas: one entry „Bereiche“ in the bar, the column lists them, the one open last in it.
   await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);

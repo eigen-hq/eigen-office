@@ -119,7 +119,7 @@ export const useMailThreads = (workspaceId: string) =>
 
 /**
  * How many mails lie in one mailbox's Posteingang, or every one's (`ALL_MAILBOXES`); with
- * `archive`, in its „Archiv“.
+ * `archive`, in its „Archiv“. `unread`: how many of them are.
  */
 export const useMailInboxCount = (
   workspaceId: string,
@@ -135,7 +135,7 @@ export const useMailInboxCount = (
       // Without one's own sent mails: as the list shows it (they stand in „Gesendet“).
       asked.set('own', '0');
       const search = asked.toString();
-      return api.get<{ count: number }>(
+      return api.get<{ count: number; unread: number }>(
         `/workspaces/${workspaceId}/mail/inbox-count${search ? `?${search}` : ''}`,
       );
     },

@@ -12,6 +12,8 @@ import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
   SideBarMark,
+  sideBarFoldedList,
+  sideBarFoldedRow,
   sideBarHide as foldedHide,
   sideBarIcon,
   sideBarNav,
@@ -19,6 +21,7 @@ import {
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
 import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
+import { Badge } from '@/components/ui/badge';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -122,7 +125,7 @@ const barItemClass =
     cn(
       rowClass({ isActive: state.isCurrent }),
       'gap-0 p-0',
-      folded && 'bar-beside:w-8',
+      folded && sideBarFoldedRow,
       extra?.(state),
     );
 
@@ -172,6 +175,7 @@ function NavRow({
   routerOptions,
   icon,
   count,
+  unread,
   onNodes,
   onFiles,
   areas = false,
@@ -183,6 +187,8 @@ function NavRow({
   routerOptions?: NavigateOptions;
   icon: BarIcon;
   count?: number;
+  /** What is new there: all that shows of it folded, on the icon's corner. */
+  unread?: number;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
@@ -198,10 +204,12 @@ function NavRow({
       routerOptions={routerOptions}
       textValue={children}
       className={barItemClass(folded)}
-      row={() => (
+      row={({ isCurrent }) => (
         <NavRowBody
           icon={icon}
           count={count}
+          unread={unread}
+          isCurrent={isCurrent}
           onNodes={onNodes}
           onFiles={onFiles}
           areas={areas}
@@ -215,6 +223,8 @@ function NavRow({
 function NavRowBody({
   icon: Icon,
   count,
+  unread = 0,
+  isCurrent,
   onNodes,
   onFiles,
   areas,
@@ -222,6 +232,8 @@ function NavRowBody({
 }: {
   icon: BarIcon;
   count?: number;
+  unread?: number;
+  isCurrent: boolean;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
   areas: boolean;
@@ -234,11 +246,20 @@ function NavRowBody({
     <TreeLink
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
       className={cn(barLinkClass, areas && '-m-2 p-2')}
-      aria-label={folded ? label : undefined}
+      aria-label={folded ? (unread ? `${label}, ${unread} ungelesen` : label) : undefined}
     >
       <Icon className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
       <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
+      {/* As on a phone's bar (`BottomNavItem`): only what is new; on the ink the light one. */}
+      {folded && unread > 0 && (
+        <Badge
+          variant={isCurrent ? 'secondary' : 'default'}
+          className="pointer-events-none absolute -top-1 left-5 bar-over:hidden"
+        >
+          {unread > 99 ? '99+' : unread}
+        </Badge>
+      )}
     </TreeLink>
   );
   return (
@@ -391,7 +412,8 @@ export function CloudSidebar({
   const ui = useCloud();
   const chatUi = useChatOrNull();
   const { pathname } = useLocation();
-  const { placeShown, placeKept, way, chats, drafts, myTodos, inboxCount, team } = usePlaces();
+  const { placeShown, placeKept, way, chats, drafts, myTodos, inboxCount, inboxUnread, team } =
+    usePlaces();
   // On a phone the bar at the lower edge keeps it (`PlacesBar`): it is always there.
   useKeepLastPage(head ? placeKept : null);
   const filesInto = useFilesInto();
@@ -433,7 +455,12 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
+        <div
+          className={cn(
+            'no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto',
+            look && sideBarFoldedList,
+          )}
+        >
           <div className="flex shrink-0 flex-col gap-1">
             {/* Right click on the bar › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
@@ -491,6 +518,7 @@ export function CloudSidebar({
                       {...way(routes.cloudTeam(workspace.id))}
                       icon={ChatsCircleIcon}
                       count={team.unread}
+                      unread={team.unread}
                     >
                       Team
                     </NavRow>
@@ -559,6 +587,7 @@ export function CloudSidebar({
                       {...way(routes.cloudMail(workspace.id))}
                       icon={MailboxIcon}
                       count={inboxCount}
+                      unread={inboxUnread}
                     >
                       Post
                     </NavRow>

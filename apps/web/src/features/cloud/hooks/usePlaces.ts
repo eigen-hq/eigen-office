@@ -48,7 +48,7 @@ export function usePlaces() {
   const away = isNewKind(params.get('neu'));
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
-  const inboxCount = useMailInboxCount(ui.workspace.id, chatUi ? ALL_MAILBOXES : '').data?.count;
+  const inbox = useMailInboxCount(ui.workspace.id, chatUi ? ALL_MAILBOXES : '').data;
   // People and groups are „Team“'s, listed in its column (the user, 2026-12-21), agents
   // „Agenten“'s (2026-12-22); mails a colleague is on stay here.
   const all = withoutAgents(withMailChats(chatsOf(chatUi?.home), threads));
@@ -142,7 +142,8 @@ export function usePlaces() {
     chats,
     drafts,
     myTodos,
-    inboxCount,
+    inboxCount: inbox?.count,
+    inboxUnread: inbox?.unread,
     team,
   };
 }

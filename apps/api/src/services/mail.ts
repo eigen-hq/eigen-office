@@ -2305,7 +2305,8 @@ const searchesColumns = (columns: MailColumnSearch | undefined) =>
 
 /**
  * How many mails lie in the Posteingang (one mailbox's, or all): every one, read or not – the
- * count on its tab (the user, 2026-12-20), as its list shows them, a row per mail.
+ * count on its tab (the user, 2026-12-20), as its list shows them, a row per mail. And how many of
+ * them are unread: the folded side bar's number (the user, 2026-12-24).
  */
 export async function countMailInbox(
   deps: AppDeps,
@@ -2315,10 +2316,13 @@ export async function countMailInbox(
   own = true,
   /** „Archiv“: how many lie there (the user, 2026-12-20) – what came in, as its list shows. */
   folder: 'inbox' | 'archive' = 'inbox',
-): Promise<number> {
+): Promise<{ count: number; unread: number }> {
   await cloudContext(deps.db, workspaceId, userId);
   const [row] = await deps.db
-    .select({ mails: count() })
+    .select({
+      count: count(),
+      unread: sql<number>`(count(*) filter (where not ${mailMessages.outgoing} and not ${mailMessages.seen}))::int`,
+    })
     .from(mailMessages)
     .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
     .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
@@ -2333,7 +2337,7 @@ export async function countMailInbox(
           : sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded})`})`,
       ),
     );
-  return row?.mails ?? 0;
+  return row ?? { count: 0, unread: 0 };
 }
 
 /**

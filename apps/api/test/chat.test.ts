@@ -4100,9 +4100,12 @@ describe('Chat – the workspace’s messages', () => {
     const perMail = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail&limit=5000`),
     );
-    expect(
-      await ok<{ count: number }>(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`)),
-    ).toEqual({ count: perMail.length });
+    expect(await ok(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`))).toEqual({
+      count: perMail.length,
+      // The folded side bar's number: those not read yet.
+      unread: perMail.filter((one) => one.unread > 0).length,
+    });
+    expect(perMail.some((one) => one.unread > 0)).toBe(true);
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),
