@@ -929,7 +929,7 @@ export function CloudPage({
               // one or over its keyboard, and the field stays in sight over the bar.
               className={cn(
                 'relative flex flex-col gap-5',
-                fill ? 'h-full min-h-80 bar-over:min-h-0' : 'min-h-full',
+                fill ? 'h-full min-h-80 in-data-keyboard:min-h-0 bar-over:min-h-0' : 'min-h-full',
               )}
             >
               <PagePicks value={{ register: setListPicks, selection: items }}>

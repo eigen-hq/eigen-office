@@ -301,8 +301,10 @@ html[data-page-move]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-/* The bar's places stand over both pages; where only one of them has it, it goes along with that one. */
-html[data-page-move]:not([data-page-move='none']) [data-slot='bottom-nav'] {
+/* The bar's places stand over both pages; where only one of them has it, it goes along with that one.
+   Named only while they move: Safari cuts what has a name off from the page under it, and the glass
+   (`nav-glass`) blurred nothing any more (iOS 27, 2026-12-24). */
+html[data-page-move]:not([data-page-move='none']):active-view-transition [data-slot='bottom-nav'] {
   view-transition-name: places;
 }
 html[data-page-move]::view-transition-old(places),
