@@ -13,7 +13,6 @@ import {
   LoadFailed,
   SORT_TURNS,
   TILE_GRID,
-  TILES_HEAD_ROOM,
   useStoredChoice,
 } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch } from '@/features/workspaces';
@@ -300,7 +299,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     </div>
   ) : outside ? (
     tiles ? (
-      <ul aria-label="Kontakte von außen" className={`${TILE_GRID} ${TILES_HEAD_ROOM}`}>
+      <ul aria-label="Kontakte von außen" className={TILE_GRID}>
         {contacts.map((contact) => (
           <ContactTile
             key={contact.id}
@@ -317,8 +316,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       />
     )
   ) : tiles ? (
-    // As tiles on „Dateien“, the first row left free.
-    <ul aria-label="Kontakte" className={`${TILE_GRID} ${TILES_HEAD_ROOM}`}>
+    <ul aria-label="Kontakte" className={TILE_GRID}>
       {people.map((person) => (
         <PersonTile
           key={person.userId}

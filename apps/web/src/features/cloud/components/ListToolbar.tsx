@@ -8,14 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import {
   CLOUD_SORTS,
   SORT_LABELS,
@@ -29,6 +22,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/path-end';
 import {
   ArrowsDownUpIcon,
+  CaretDownIcon,
   ColumnsIcon,
   FunnelIcon,
   ListBulletsIcon,
@@ -54,10 +48,11 @@ const ROOM_FOR_NAME = 800;
 
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
- * (`lead`) – or, without any, how the list is drawn –, on the right the search, how it is drawn,
- * what kind of files (`ListMenu`) and the page's one action. Without room – a file's details
- * beside, a phone – the tabs keep their names and scroll sideways (the user, 2026-12-23); only the
- * action is asked for `tight`. Files unless a page names its own filters and orders („Kontakte“).
+ * (`lead`), on the right the search, what kind of files (`ListMenu`), the page's one action and,
+ * always last (the user, 2026-12-24), how the list is drawn – on a phone in the menu, or without
+ * tabs in their place. Without room – a file's details beside, a phone – the tabs keep their names
+ * and scroll sideways (the user, 2026-12-23); only the action is asked for `tight`. Files unless a
+ * page names its own filters and orders („Kontakte“).
  */
 export function ListToolbar<Filter extends string = TypeFilter, Sort extends string = CloudSort>({
   lead,
@@ -118,8 +113,8 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
   const views = shownAs && onViewChange && (
     <SegmentedControl<CloudView>
       label="Ansicht"
-      // Beside tabs their signs alone; as the row's only tabs, as on „Notizen“, with their names.
-      iconOnly={!!lead}
+      // At the right end their signs alone; as a phone's only tabs, as on „Notizen“, with their names.
+      iconOnly={!phone}
       value={shownAs}
       onChange={onViewChange}
       segments={segments}
@@ -127,30 +122,22 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
   );
   return (
     <div ref={row} className="flex min-w-0 shrink-0 items-center gap-2">
-      <div className="flex max-w-full min-w-0">{lead ?? views}</div>
+      <div className="flex max-w-full min-w-0">{lead ?? (phone && views)}</div>
       <PageTools className="pl-8">
         {search}
         {!phone && sort && onSortChange && (
-          <Select
-            aria-label="Sortieren nach"
-            value={sort}
-            onChange={(key) => onSortChange(key as Sort)}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {sorts.map((each) => (
-                  <SelectItem key={each.value} id={each.value}>
-                    {each.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          // A ghost button as the row's others, no field's frame (the user, 2026-12-24).
+          <DropdownMenuTrigger>
+            <Button variant="ghost" title="Sortieren nach" className="shrink-0">
+              <span className="sr-only">Sortieren nach</span>
+              {sorts.find((each) => each.value === sort)?.label}
+              <CaretDownIcon data-icon="inline-end" />
+            </Button>
+            <DropdownMenu placement="bottom end" className="w-auto">
+              <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} />
+            </DropdownMenu>
+          </DropdownMenuTrigger>
         )}
-        {!phone && lead && views && <div className="flex shrink-0">{views}</div>}
         {((filter && onFilterChange) || (phone && sort && onSortChange) || inMenu) && (
           <ListMenu
             {...(inMenu && { views: segments, view: shownAs, onViewChange })}
@@ -159,6 +146,7 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
           />
         )}
         {action?.(tight)}
+        {!phone && views && <div className="flex shrink-0">{views}</div>}
       </PageTools>
     </div>
   );
@@ -251,26 +239,41 @@ function ListMenu<Filter extends string, Sort extends string>({
           </DropdownMenuGroup>
         )}
         {sort && onSortChange && (
-          <DropdownMenuGroup
-            aria-label="Sortieren nach"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[sort]}
-            onSelectionChange={(keys) => {
-              const key = keys === 'all' ? undefined : [...keys][0];
-              const next = sorts.find((each) => each.value === key);
-              if (next) onSortChange(next.value);
-            }}
-          >
-            <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
-            {sorts.map((each) => (
-              <DropdownMenuItem key={each.value} id={each.value}>
-                {each.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
+          <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} />
         )}
       </DropdownMenu>
     </DropdownMenuTrigger>
+  );
+}
+
+/** What the list is ordered by, one picked. */
+function SortGroup<Sort extends string>({
+  sort,
+  sorts,
+  onSortChange,
+}: {
+  sort: Sort;
+  sorts: readonly { value: Sort; label: string }[];
+  onSortChange: (sort: Sort) => void;
+}) {
+  return (
+    <DropdownMenuGroup
+      aria-label="Sortieren nach"
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[sort]}
+      onSelectionChange={(keys) => {
+        const key = keys === 'all' ? undefined : [...keys][0];
+        const next = sorts.find((each) => each.value === key);
+        if (next) onSortChange(next.value);
+      }}
+    >
+      <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
+      {sorts.map((each) => (
+        <DropdownMenuItem key={each.value} id={each.value}>
+          {each.label}
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuGroup>
   );
 }

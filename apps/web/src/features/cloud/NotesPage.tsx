@@ -43,6 +43,7 @@ import { PlaceTitle } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import { SORT_TURNS, sortNodes } from './lib/kinds';
 import { isWorkspaceOwn } from './lib/areas';
@@ -355,6 +356,19 @@ function Overview({
     view === 'list'
       ? columnSearch.within(found, (each, name) => noteColumnText(each, name, ui))
       : found;
+  const phone = useMediaQuery(PHONE_QUERY);
+  const views = (
+    <SegmentedControl
+      label="Ansicht"
+      iconOnly={!phone}
+      value={view}
+      onChange={setView}
+      segments={[
+        { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+        { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
+      ]}
+    />
+  );
   const off = !ownFiles && at.scope === OWN_SCOPE;
   // Beside the list a click opens, as Post's mails; alone it picks, a double click opens.
   const onPicked = note ? ui.open : undefined;
@@ -419,19 +433,9 @@ function Overview({
       nodes={shown}
       fill
       toolbar={
-        // The row under the title, as „Aufgaben“'s (`TodoToolbar`).
+        // The row under the title, as „Dateien“'s (`ListToolbar`): how it is drawn at its right end.
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <div className="flex max-w-full min-w-0">
-            <SegmentedControl
-              label="Ansicht"
-              value={view}
-              onChange={setView}
-              segments={[
-                { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-                { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
-              ]}
-            />
-          </div>
+          {phone && <div className="flex max-w-full min-w-0">{views}</div>}
           <PageTools className="pl-8">
             <ViewSearch
               label="Notizen durchsuchen"
@@ -441,6 +445,7 @@ function Overview({
               yields={!!note}
               fill
             />
+            {!phone && <div className="flex shrink-0">{views}</div>}
           </PageTools>
         </div>
       }

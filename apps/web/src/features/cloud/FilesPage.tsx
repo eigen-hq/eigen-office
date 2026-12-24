@@ -20,7 +20,6 @@ import {
   FileBrowserSkeleton,
   fileColumnText,
   NO_FILE_COLUMNS,
-  TILES_HEAD_ROOM,
 } from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
@@ -522,8 +521,6 @@ function Place({
                 trail={trail}
                 selection={selection}
                 into={target}
-                // The free first row goes over the areas when they stand above.
-                headRoom={under.length === 0}
                 onPick={(depth, node) =>
                   setTrail((now) => [
                     ...now.slice(0, depth),
@@ -590,7 +587,7 @@ function FileListTabs({
 function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
   const all = useCloud().home?.areas ?? areas;
   return (
-    <nav aria-label="Unterbereiche" className={TILES_HEAD_ROOM}>
+    <nav aria-label="Unterbereiche">
       <ul className="flex flex-wrap gap-2">
         {areas.map((area) => (
           <li key={area.id}>

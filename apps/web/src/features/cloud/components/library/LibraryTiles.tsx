@@ -12,7 +12,6 @@ import {
   TILE_LAYOUT,
   TILE_PICTURE,
   TILE_WORDS,
-  TILES_HEAD_ROOM,
 } from '../FileBrowser';
 
 export interface LibraryTile {
@@ -54,12 +53,7 @@ export function LibraryTiles<T extends object>({
   const count = shown.items === items ? shown.count : PAGE;
   const tiles = items.slice(0, count).map(tile);
   return (
-    <GridList
-      aria-label={label}
-      layout="grid"
-      selectionMode="none"
-      className={cn(TILE_GRID, TILES_HEAD_ROOM)}
-    >
+    <GridList aria-label={label} layout="grid" selectionMode="none" className={TILE_GRID}>
       <Collection items={tiles}>{(each) => <Tile tile={each} />}</Collection>
       {count < items.length && (
         <GridListLoadMoreItem onLoadMore={() => setShown({ items, count: count + PAGE })} />

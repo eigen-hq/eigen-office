@@ -7,15 +7,7 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowHeightClass } from '@/lib/page-row';
 import type { CloudTarget } from '../hooks/useCloud';
-import {
-  Marks,
-  NodeName,
-  RowIcon,
-  TILES_HEAD_ROOM,
-  useFileList,
-  useItem,
-  type CloudItems,
-} from './FileBrowser';
+import { Marks, NodeName, RowIcon, useFileList, useItem, type CloudItems } from './FileBrowser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CaretRightIcon } from '@phosphor-icons/react';
 
@@ -113,7 +105,6 @@ export function ColumnBrowser({
   selection,
   onPick,
   into,
-  headRoom = true,
 }: {
   columns: readonly BrowserColumn[];
   /** The folders opened, one per column after the first. */
@@ -123,8 +114,6 @@ export function ColumnBrowser({
   onPick: (depth: number, node: CloudNode) => void;
   /** The page's place: where what is dropped between the first column's rows goes. */
   into: CloudTarget | null;
-  /** The first row left free, as over tiles (`TILES_HEAD_ROOM`) – not if something stands above. */
-  headRoom?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [widths, setWidth] = useColumnWidths();
@@ -145,10 +134,7 @@ export function ColumnBrowser({
     // only the lines between the columns – each one the handle that widens the column before it.
     // `-mb-6`: down through the page's bottom room (`CloudPage`'s pb-6), so the lines reach its
     // foot, as the side bar does.
-    <div
-      ref={scroller}
-      className={cn('-mb-6 flex min-h-[360px] flex-1 overflow-x-auto', headRoom && TILES_HEAD_ROOM)}
-    >
+    <div ref={scroller} className="-mb-6 flex min-h-[360px] flex-1 overflow-x-auto">
       {columns.map((column, depth) => (
         <Column
           key={column.id}

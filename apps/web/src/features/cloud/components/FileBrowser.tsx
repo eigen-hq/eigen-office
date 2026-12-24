@@ -115,11 +115,6 @@ interface BrowserProps {
   areas?: readonly CloudArea[] | undefined;
   /** As rows, a header over the columns (`FilesHeader`): its buttons sort, its names search. */
   heads?: ListHeads | undefined;
-  /**
-   * As tiles, the first row left free – where rows have their header, the first tile stands
-   * where the first row does. Off in a column of its own (beside an open note).
-   */
-  headRoom?: boolean;
   /** Where files dropped on the list between its items go (the open folder); unset, nowhere. */
   into?: CloudTarget | null | undefined;
   /** On a page that shows one place's files after another's (`ListSwitch`). */
@@ -1393,8 +1388,6 @@ function AreaFolder({
 /** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
 export const TILE_GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-8 pointer-coarse:gap-y-9';
-/** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
-export const TILES_HEAD_ROOM = 'pt-9 pointer-coarse:pt-10';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
@@ -1411,7 +1404,6 @@ export function FileBrowser({
   aside,
   areas = [],
   heads,
-  headRoom = true,
   into,
   turn,
 }: BrowserProps) {
@@ -1471,13 +1463,7 @@ export function FileBrowser({
           ) : undefined
         }
       >
-        {!none ? (
-          grid(tiles ? cn(TILE_GRID, headRoom && TILES_HEAD_ROOM) : pageRowsClass)
-        ) : searching ? (
-          <NoColumnHits />
-        ) : (
-          turn.none
-        )}
+        {!none ? grid(tiles ? TILE_GRID : pageRowsClass) : searching ? <NoColumnHits /> : turn.none}
       </ListSwitch>
     );
   }
@@ -1485,7 +1471,7 @@ export function FileBrowser({
     <div className="flex flex-col gap-5">
       {(!none || heads?.search.searching) &&
         (tiles ? (
-          grid(cn(TILE_GRID, headRoom && TILES_HEAD_ROOM))
+          grid(TILE_GRID)
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
@@ -1497,20 +1483,11 @@ export function FileBrowser({
   );
 }
 
-/** Rows and tiles while a list loads. */
-export function FileBrowserSkeleton({
-  view,
-  rows = 6,
-  headed = true,
-}: {
-  view: CloudView;
-  rows?: number;
-  /** Room for the header the rows will have (`FilesHeader`), or the tiles' free row. */
-  headed?: boolean;
-}) {
+/** Rows, under the room their header will take (`ListHeader`), and tiles while a list loads. */
+export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?: number }) {
   if (view === 'tiles') {
     return (
-      <div aria-hidden className={cn(TILE_GRID, headed && TILES_HEAD_ROOM)}>
+      <div aria-hidden className={TILE_GRID}>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className={TILE_LAYOUT}>
             <Skeleton className={TILE_PICTURE} />
@@ -1525,7 +1502,7 @@ export function FileBrowserSkeleton({
     );
   }
   return (
-    <div aria-hidden className={cn(pageRowsClass, headed && TILES_HEAD_ROOM)}>
+    <div aria-hidden className={cn(pageRowsClass, 'pt-9 pointer-coarse:pt-10')}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className={cn(pageRowClass, 'flex gap-3')}>
           <span className={rowMarkClass}>

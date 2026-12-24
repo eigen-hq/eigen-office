@@ -8,8 +8,8 @@ import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
  * row, 4px over the first as between rows (the side bar's 36px). Laid out as its rows are (`className`: their `grid-cols-…` or `flex` and gap), each label
- * hidden where its column is. Its height is what tiles leave free over them (`TILES_HEAD_ROOM`):
- * switched between rows and tiles, the first thing stands in one place.
+ * hidden where its column is. Tiles have none and leave no
+ * room for it: they start right under the page's head (the user, 2026-12-24).
  */
 export function ListHeader({
   className,

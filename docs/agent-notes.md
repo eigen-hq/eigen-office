@@ -722,7 +722,7 @@ the messages part of Workspace.
   `/dateien/kontakte`, off at first): everyone incl.
   oneself from `GET /workspaces/:id/people` (`workspacePeople` – the one-person route is the
   same function, so list and profile never differ). Laid out as „Dateien“ (the user, 2026-12-24): `ListToolbar`
-  with its own `filters` (one area, in the funnel's menu) and `sorts` (a select over tiles only), rows as every
+  with its own `filters` (one area, in the funnel's menu) and `sorts` (a ghost button's menu, over tiles only), rows as every
   page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
   (name, role, since when – the rest only in the list); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
   their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu dabei (≤ 90
@@ -1205,7 +1205,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   count something else (dev data, 2026-12-22: `totals.bytes` 2.4 MB = `cloud_versions`, `byArea` 24 MB = the nodes' own
   `size_bytes`, `storage.usedBytes` 3.3 GB = all blobs, former presentations included): never beside each other as one.
   Tabs keep their names however narrow the row and scroll sideways (the user, 2026-12-23); only the
-  page's one action drops its name (`ListToolbar`, `CalendarToolbar`).
+  page's one action drops its name (`ListToolbar`, `CalendarToolbar`). List/tiles/columns stand at the row's right
+  end, after everything else, and tiles start right under the row, none left free (the user, 2026-12-24).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).
 - An agent is written to while it works (`work(…, 'wait')` in `services/cloud-agents.ts`): the
@@ -1874,7 +1875,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
   Post (the user, 2026-12-22): the place's picture (`useScopeCover`), the place as title
-  (`PlaceTitle`), „Liste“ / „Kacheln“ and the search; from 1000px (`SPLIT_QUERY`) one note is always
+  (`PlaceTitle`), the search and list/tiles; from 1000px (`SPLIT_QUERY`) one note is always
   open in the right half (`ListSplit`, `PageScreen` `beside`) – the address's, else the one last
   open while on the page, else the last changed; below, list and note take turns. A click opens
   (`onPicked`), the open one stays lit; a press into the note lets go of the list's pick, so ⌫

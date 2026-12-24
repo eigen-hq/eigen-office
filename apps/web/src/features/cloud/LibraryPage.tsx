@@ -243,7 +243,7 @@ export function Component() {
         ) : tab.value === 'emojis' ? (
           <>
             {emoji && (
-              <div className="pt-9 pointer-coarse:pt-10">
+              <div>
                 <NewEmoji
                   key={emoji.preview}
                   workspaceId={ui.workspace.id}

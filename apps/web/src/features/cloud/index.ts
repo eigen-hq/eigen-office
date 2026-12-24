@@ -31,7 +31,6 @@ export {
   TILE_LAYOUT,
   TILE_PICTURE,
   TILE_WORDS,
-  TILES_HEAD_ROOM,
 } from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';
