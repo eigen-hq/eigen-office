@@ -16,7 +16,7 @@ export const usePathEnd = () => useContext(PathEndContext);
 
 /**
  * On a phone, a row of its own under the page's title for its search, always open (`CloudPage` ›
- * `searchRow`: Post, Team, Bereiche; the user, 2026-12-24). `null`: none – it stands in the path's row.
+ * `searchRow`: Post, Team, Bereiche, Agenten; the user, 2026-12-24). `null`: none – it stands in the path's row.
  */
 const SearchRowContext = createContext<HTMLElement | null>(null);
 

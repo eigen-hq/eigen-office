@@ -56,6 +56,7 @@ function Agents() {
       docTitle={tab === 'rules' ? 'Agenten | Workflows' : 'Agenten'}
       title="Agenten"
       cover={PAGE_COVERS.agents}
+      searchRow
       crumbs={[{ label: 'Agenten' }]}
       nodes={[]}
       picks={picks}
