@@ -103,6 +103,9 @@ export function PageDots({
     const context = canvas?.getContext('2d');
     if (!layer || !canvas || !context) return;
     let frame = 0;
+    // The window as high as it was at this width: an iPhone counts it without its keyboard for a
+    // moment longer than anything is heard of its going, and the dots ended where that had stood.
+    let seen = { width: 0, height: 0 };
 
     const draw = () => {
       frame = 0;
@@ -120,7 +123,12 @@ export function PageDots({
         ? []
         : [...dotsStarts].map((column) => column.getBoundingClientRect().right - box.left);
       const start = Math.max(0, Math.min(end, Math.max(0, ...starts)));
-      const height = Math.min(box.height, window.innerHeight);
+      const { innerWidth, innerHeight } = window;
+      seen = {
+        width: innerWidth,
+        height: seen.width === innerWidth ? Math.max(seen.height, innerHeight) : innerHeight,
+      };
+      const height = Math.min(box.height, seen.height);
       // How far down the layer the window's top stands: the part the canvas shows.
       const offset = Math.max(0, Math.min(-box.top, box.height - height));
       const ratio = window.devicePixelRatio || 1;
