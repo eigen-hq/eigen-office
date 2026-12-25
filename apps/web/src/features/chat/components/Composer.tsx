@@ -963,7 +963,9 @@ export function Composer({
       inert={!toolsShown}
       style={toolsFade.style}
       className={cn(
-        'group/tools col-start-1 flex min-w-0 gap-1 starting:opacity-0',
+        // A row high whichever stands in it: the tools make way for the format bar, whose buttons are
+        // lower, and the messages over it stay where they are.
+        'group/tools col-start-1 flex h-(--row-height) min-w-0 shrink-0 gap-1 starting:opacity-0',
         toolsFade.className,
         !anyTools && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
@@ -974,16 +976,12 @@ export function Composer({
         !toolsShown && 'opacity-0',
       )}
     >
-      {/* No bar around them: plain ghost buttons on the page's ground, a row high (the user,
-          2026-12-24). */}
+      {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). */}
       <Toolbar
         bare
         aria-label="Werkzeuge"
         // Too narrow for both: they make way for the format bar while words are picked.
-        className={cn(
-          'h-(--row-height)',
-          !roomy && 'group-has-data-[slot=format-bar]/tools:hidden',
-        )}
+        className={cn(!roomy && 'group-has-data-[slot=format-bar]/tools:hidden')}
         // A press between the tools leaves the caret in the words.
         onMouseDown={(event) => event.preventDefault()}
       >
