@@ -899,6 +899,8 @@ export function CloudPage({
             // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
             // bar) and takes no room then.
             'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
+            // Nor its margin: what is under it stood 4px off the side bar's rows.
+            !toolbar && headRow === 'if-needed' && 'not-has-[[data-head-slot]>:not(:empty)]:mt-0',
             giveWay.className,
           )}
         >

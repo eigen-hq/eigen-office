@@ -3,7 +3,7 @@ export { ChatMark, Conversation, GroupMark } from './ChannelPage';
 export { Composer } from './components/Composer';
 export { TypingLine } from './components/TypingLine';
 export { ForwardDialog } from './components/ForwardDialog';
-export { MessageList } from './components/MessageList';
+export { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 export { PinnedLines } from './components/PinnedLines';
 export { ReplyQuote } from './components/ReplyQuote';
 export { quoteOf } from './lib/quote';

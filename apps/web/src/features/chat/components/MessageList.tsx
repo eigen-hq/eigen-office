@@ -343,6 +343,12 @@ function MessageBox({
 }
 
 /**
+ * Messages right under a row of tabs, no pins between: up to the tabs' line, over the room between two
+ * rows – they roll away under it, not a little before (the user, 2026-12-25; nor cut round any more).
+ */
+export const LOG_UNDER_TABS = 'first:-mt-1';
+
+/**
  * A conversation's messages, the oldest at the top: by day, one author's in a row under one
  * name, the „Neu“ line before what one has not read. It opens at that line (or the end), follows
  * what comes in while at the end, and brings older messages when scrolled up to them.
@@ -378,6 +384,7 @@ export function MessageList({
   writing,
   copyOf,
   inline = false,
+  className,
   bubbles = false,
   after,
   foot,
@@ -450,6 +457,8 @@ export function MessageList({
   copyOf?: (message: ChatMessage) => string;
   /** A part of a column that scrolls as one (`MailAside`): no scroll of its own. */
   inline?: boolean;
+  /** Its place in the column (`LOG_UNDER_TABS`). */
+  className?: string;
   /**
    * Everyone's in a bubble (a mail as a chat, the user, 2026-12-20): one's own in the strong
    * contrast (primary), the others' muted – pictures in them ringed in their bubble's ground.
@@ -967,15 +976,15 @@ export function MessageList({
         'relative flex flex-col',
         !inline && 'min-h-0 flex-1',
         foot && '-mb-[calc(0.5rem+var(--app-foot))]',
+        className,
       )}
     >
       <div
         ref={listRef}
         onScroll={inline ? undefined : onScroll}
-        // Scrolled, a message cut at its edge keeps the round of its bubble (the user, 2026-12-20).
         className={cn(
           'flex flex-col',
-          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl',
+          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
           foot && 'pb-[calc(0.5rem+var(--app-foot))]',
         )}
       >

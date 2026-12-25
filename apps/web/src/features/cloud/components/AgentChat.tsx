@@ -27,6 +27,7 @@ import { FileDropHint, useFileDrop } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
 import {
   ForwardDialog,
+  LOG_UNDER_TABS,
   MessageList,
   PinnedLines,
   pinnedOf,
@@ -360,6 +361,7 @@ export function AgentChat({
           editing={editing}
           older={NO_OLDER}
           inline={inline}
+          className={inline ? undefined : LOG_UNDER_TABS}
           onEditing={setEditing}
           onSave={(each, text) =>
             edit.mutate({ id: each.id, text, before: each }, { onError: fail })

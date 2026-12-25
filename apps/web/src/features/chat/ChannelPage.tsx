@@ -51,7 +51,7 @@ import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
-import { MessageList } from './components/MessageList';
+import { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 import { NewThreadLines, PinnedLines } from './components/PinnedLines';
 import { useShownThread } from './hooks/useShownThread';
 import { ReplyQuote } from './components/ReplyQuote';
@@ -605,7 +605,7 @@ export function Conversation({
                 onShow={(message) => thread.open(message.id)}
                 onSeen={(message) => seenThread(channelId, message.id)}
               />
-              <div className="flex min-h-0 flex-1 flex-col">
+              <div className={cn('flex min-h-0 flex-1 flex-col', LOG_UNDER_TABS)}>
                 <MessageList
                   show={missing ? null : goingTo}
                   conversationId={channelId}
