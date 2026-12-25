@@ -52,8 +52,9 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Aus dem Ordner: opened, the files that peeked out of a folder's tile go from there to their own
  *   tiles in it (`takeOut`, `useTakenOut`); back out of it they go into its tile again
  *   (`useLeftFiles`, `usePutBack`).
- * - Auflösen: moved elsewhere, a file gets smaller, blurs and is gone, then the others in its list move
- *   up (`dissolve`).
+ * - Auflösen: moved elsewhere or deleted, a file gets smaller, blurs and is gone, then the others in its
+ *   list move up (`dissolve`). Peeking out of the folder it now lies in, it comes there the other way
+ *   round (`usePeekCame`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -630,6 +631,8 @@ const DISSOLVES_TO = 'min(50%, 4rem) 50%';
 const DIALOG_GONE_MS = 1000;
 /** So long the list has to let go of them. */
 const LET_GO_MS = 300;
+/** The others' way up, by name: a next one deleted meanwhile sends them on from where they are. */
+const MOVES_UP = 'moves-up';
 
 /** A list's items by their key, where they stand. */
 const standingItems = (lists: Iterable<Element>) => {
@@ -641,8 +644,8 @@ const standingItems = (lists: Iterable<Element>) => {
 };
 
 /**
- * Auflösen (the user, 2026-12-25): files moved elsewhere, one stays where one is. One after the other,
- * so each is seen: the dialog they were moved in goes, the folder stands a moment as it was, the files
+ * Auflösen (the user, 2026-12-25): files moved elsewhere or deleted, one stays where one is. One after
+ * the other, so each is seen: the dialog it was said in goes, the folder stands a moment as it was, the files
  * get smaller, blur and are gone, and only then their list lets go of them (`letGo`) and the others
  * move up to their new places. `ids`: those that do leave the list shown – none of them there: `letGo`
  * at once. Timers, not frames: with the window out of sight it is done all the same.
@@ -674,6 +677,8 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
       }
       // Still there after all: seen again.
       if (listed) for (const run of runs) run.cancel();
+      for (const { element } of standingItems(lists).values())
+        for (const run of element.getAnimations()) if (run.id === MOVES_UP) run.cancel();
       const seen = ({ top, bottom }: DOMRect) => bottom > 0 && top < window.innerHeight;
       for (const [key, { element, box }] of standingItems(lists)) {
         const was = stood.get(key)?.box;
@@ -682,7 +687,7 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
         if (x || y)
           element.animate(
             { transform: [`translate(${x}px, ${y}px)`, 'none'] },
-            { duration: ms, easing },
+            { id: MOVES_UP, duration: ms, easing },
           );
       }
     };
@@ -706,11 +711,63 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
   };
 
   const wait = () => {
-    const covered = document.querySelector('[data-slot="dialog-overlay"]');
+    const covered = document.querySelector(
+      '[data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]',
+    );
     if (covered && performance.now() - asked < DIALOG_GONE_MS) setTimeout(wait, 16);
     else setTimeout(go, performance.now() - asked < 16 ? 0 : ms / 2);
   };
   wait();
+}
+
+/**
+ * Auftauchen, the way back of `dissolve` (the user, 2026-12-25): a file put into a folder that peeks out
+ * of its tile now – it comes blurred and small and grows up out of the folder; those behind it go to
+ * their new places, and the one there is no more room for is gone the same way. `files`: what peeks out, by id; the ref is for the folder's back, beside them. Those
+ * there as the tile comes just stand there.
+ */
+export function usePeekCame(files: readonly string[]) {
+  const { ms, still } = useMotionTiming();
+  const back = useRef<HTMLSpanElement>(null);
+  const stood = useRef<Map<string, { sheet: HTMLElement; x: number; y: number }> | null>(null);
+  const joined = files.join();
+  useLayoutEffect(() => {
+    const was = stood.current;
+    const now = new Map<string, { sheet: HTMLElement; x: number; y: number }>();
+    const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+    for (const sheet of back.current?.parentElement?.querySelectorAll<HTMLElement>('[data-peek]') ??
+      []) {
+      const file = sheet.dataset.peek ?? '';
+      const at = { sheet, x: sheet.offsetLeft, y: sheet.offsetTop };
+      now.set(file, at);
+      if (!was || still) continue;
+      const before = was.get(file);
+      // Beside `transform`: that one is the open folder's (`FolderPart`).
+      if (!before)
+        sheet.animate(
+          [
+            { ...DISSOLVED, transformOrigin: '50% 100%' },
+            { opacity: 1, filter: 'blur(0)', scale: '1', transformOrigin: '50% 100%' },
+          ],
+          timing,
+        );
+      else if (before.x !== at.x || before.y !== at.y)
+        sheet.animate({ translate: [`${before.x - at.x}px ${before.y - at.y}px`, '0 0'] }, timing);
+    }
+    for (const [file, { sheet }] of was ?? []) {
+      if (still || now.has(file)) continue;
+      // React has let go of it: behind the others once more, until it is gone.
+      delete sheet.dataset.peek;
+      back.current?.after(sheet);
+      const gone = () => sheet.remove();
+      sheet
+        .animate([{}, { ...DISSOLVED, transformOrigin: '50% 100%' }], timing)
+        .finished.then(gone, gone);
+    }
+    stood.current = now;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as other files peek out
+  }, [joined]);
+  return back;
 }
 
 /**

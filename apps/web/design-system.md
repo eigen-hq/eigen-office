@@ -46,9 +46,10 @@ and „Bewegung reduzieren“ are settled there:
   to their own tiles, everything else in it just stands (the user, 2026-12-25): `takeOut` as it opens,
   `useTakenOut` on a file's picture. Back out of it they go into its tile again, behind the flap:
   `useLeftFiles` in the list, `usePutBack` on the folder's picture. As rows and on a phone (there the page slides) nothing flies.
-- **Auflösen** – files moved elsewhere, one stays where one is (the user, 2026-12-25): the dialog goes, then
+- **Auflösen** – files moved elsewhere, deleted, brought back (the user, 2026-12-25): the dialog, if any, goes, then
   the files get smaller, blur and are gone, then the others in the list move up: `dissolve` with what
   takes them out of the list (`letGo`). In every view, dropped by hand too.
+  Peeking out of the folder's tile it now lies in, it comes there the other way round: `usePeekCame`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its

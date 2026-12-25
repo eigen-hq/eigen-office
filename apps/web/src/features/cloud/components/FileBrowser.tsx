@@ -25,6 +25,7 @@ import {
   PointerTilt,
   ListSwitch,
   takeOut,
+  usePeekCame,
   useFrameWipe,
   useLeftFiles,
   usePutBack,
@@ -1180,6 +1181,8 @@ export function FolderBack({
 }) {
   const open = picked || over;
   const putBack = usePutBack();
+  const shown = peek.slice(0, SHEETS.length);
+  const back = usePeekCame(shown.map((file) => file.id));
   return (
     <span
       aria-hidden
@@ -1190,18 +1193,16 @@ export function FolderBack({
       style={tint ? ({ '--folder': tint } as CSSProperties) : undefined}
     >
       <span
+        ref={back}
         data-folder-back
         className={cn(
           'absolute inset-0 rounded-lg',
           tint ? 'bg-(--folder)' : 'bg-muted inset-ring inset-ring-border',
         )}
       />
-      {peek
-        .slice(0, SHEETS.length)
-        .reverse()
-        .map((file, at) => (
-          <Sheet key={file.id} file={file} place={SHEETS[at] ?? SHEETS[0]} open={open} />
-        ))}
+      {shown.reverse().map((file, at) => (
+        <Sheet key={file.id} file={file} place={SHEETS[at] ?? SHEETS[0]} open={open} />
+      ))}
       {/* The flap, cut as a file’s front. */}
       <span className={cn('absolute inset-x-0 bottom-0', FLAP_HEIGHT)}>
         {/* Glass at the top – one guesses what is inside – denser towards the bottom. */}

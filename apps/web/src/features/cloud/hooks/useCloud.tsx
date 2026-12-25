@@ -548,46 +548,52 @@ export function CloudProvider({
     (nodes: readonly CloudNode[]) => {
       const ids = nodes.map((node) => node.id);
       setGone((now) => without(now, ids));
-      settle(nodes, restoreNodes.mutateAsync, 'wiederhergestellt');
+      dissolve(ids, () => settle(nodes, restoreNodes.mutateAsync, 'wiederhergestellt'));
     },
     [settle, restoreNodes.mutateAsync],
   );
 
   const trashNow = useCallback(
-    (nodes: readonly CloudNode[]) => {
+    (asked: readonly CloudNode[]) => {
+      // Not those already going (⌫ twice): the second time the server would refuse them.
+      const nodes = asked.filter((node) => gone.get(node.id) !== null);
+      if (nodes.length === 0) return;
       const ids = nodes.map((node) => node.id);
-      // Gone at once, as from the list: their details close and are not asked for again.
+      // Gone at once: their details close and are not asked for again.
       setGone((now) => new Map([...now, ...ids.map((id) => [id, null] as const)]));
       // Not `mutate` with its callbacks: of two deletes at once only the last one's come – the first
       // was refused without a word.
-      void mutateTrash(ids).then(
-        (result) => {
-          const [skipped] = result.skipped;
-          const at = Date.now();
-          setGone(
-            (now) =>
-              new Map(
-                [
-                  ...without(
-                    now,
-                    result.skipped.map((each) => each.id),
-                  ),
-                ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
-              ),
-          );
-          // Gone from the list, no word about it – only about what stayed.
-          if (!skipped) return;
-          if (result.nodes.length === 0) return showToast(skipped.reason, 'danger');
-          const names = result.nodes.map((node) => ({ name: askedName(node, extensions) }));
-          showToast(withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped), 'danger');
-        },
-        (error: Error) => {
-          setGone((now) => without(now, ids));
-          failed(error);
-        },
-      );
+      const remove = () =>
+        void mutateTrash(ids).then(
+          (result) => {
+            const [skipped] = result.skipped;
+            const at = Date.now();
+            setGone(
+              (now) =>
+                new Map(
+                  [
+                    ...without(
+                      now,
+                      result.skipped.map((each) => each.id),
+                    ),
+                  ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
+                ),
+            );
+            // Gone from the list, no word about it – only about what stayed.
+            if (!skipped) return;
+            if (result.nodes.length === 0) return showToast(skipped.reason, 'danger');
+            const names = result.nodes.map((node) => ({ name: askedName(node, extensions) }));
+            showToast(withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped), 'danger');
+          },
+          (error: Error) => {
+            setGone((now) => without(now, ids));
+            failed(error);
+          },
+        );
+      // Seen going, then the list lets go of them.
+      dissolve(ids, remove);
     },
-    [extensions, failed, mutateTrash],
+    [extensions, failed, gone, mutateTrash],
   );
 
   const trash = useCallback(
@@ -1152,10 +1158,13 @@ export function CloudProvider({
           confirmLabel="Endgültig löschen"
           confirmIcon={TrashIcon}
           onConfirm={() => {
-            // Gone at once, as every delete here: what the server refuses comes back with its
-            // reason beside its name (`settle`).
-            settle(dialog.nodes, purgeNodes.mutateAsync, 'endgültig gelöscht');
+            // Gone without waiting, as every delete here: what the server refuses comes back with
+            // its reason beside its name (`settle`).
             close();
+            dissolve(
+              dialog.nodes.map((node) => node.id),
+              () => settle(dialog.nodes, purgeNodes.mutateAsync, 'endgültig gelöscht'),
+            );
           }}
         />
       )}
