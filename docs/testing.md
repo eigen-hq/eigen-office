@@ -25,6 +25,9 @@ TEST_DATABASE_URL=… bun run test --project api apps/api/test/postgres.test.ts 
   hot update): an edit to the checkout by another agent mid-run hot-updated the open pages.
   A scratch config needs the same env on its `webServer`.
 
+- While `bun run dev` runs, `bun run e2e` does not start (Vite's command lock: one dev server per
+  project). `bun run e2e:bundle` needs no second Vite.
+
 ## Scratch e2e
 
 - Copy `e2e/playwright.config.ts` with own ports and data dir and a longer timeout; run a

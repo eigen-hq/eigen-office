@@ -897,12 +897,24 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.type('# Weiter unten');
   await expect(body.locator('h1')).toHaveText('Weiter unten');
   await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
-  // Nothing on it any more: „Neue Notiz“; brought back, its heading's name again.
+  // Nothing on it any more: „Neue Notiz“; brought back, its heading's name again – the file's too,
+  // not only the row's (`open-note.ts`).
+  const fileNamed = (name: string) =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        response.ok() &&
+        (response.request().postDataJSON() as { name?: string } | null)?.name === name,
+    );
+  const emptied = fileNamed('Neue Notiz.md');
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Backspace');
   await expect(notes.getByRole('row', { name: /^Neue Notiz(\.md)?$/ })).toBeVisible();
+  await emptied;
+  const back = fileNamed('Weiter unten.md');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
+  await back;
   // Written into the file with its colour, read back from it.
   await expect(body.locator('[data-text-color="red"] [data-highlight="yellow"]')).toHaveText(
     'blau',
@@ -916,6 +928,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     await route.fulfill({ response, json });
   });
   await page.reload();
+  await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
   await expect(page.locator('.page-body')).toContainText('Milch und Brot');
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   await expect(tools).toHaveCount(0);
