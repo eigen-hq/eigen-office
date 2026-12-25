@@ -254,3 +254,38 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   >
   > **Office side** (eigen-office): `S3_*` → `apps/api/src/storage/stores.ts`; the manifest lines
   > that turn it on are noted in `cell.yaml`. Nothing else is needed from Office.
+- **P17 – Calendars and contacts of people's mailboxes for apps** (2026-12-25, Entwurf, noch nicht
+  gepostet; Office [#2](https://github.com/eigen-hq/eigen-office/issues/2),
+  [#3](https://github.com/eigen-hq/eigen-office/issues/3)). Bis dahin baut Office nichts, das in
+  einer Zelle laufen könnte. Text:
+
+  > **Use case.** A company moves from Microsoft 365 or Google Workspace into its cell. People's
+  > old events and contacts land in their mailbox on the cell's mail server. They open Eigen Office
+  > and see them: the mailbox's calendars in Kalender, its address book under Kontakte and while
+  > typing an address. An event or contact made in Office is on the phone, and the other way round.
+  > No password, no setup, as with mail today (`needs.mailboxes`, E-446).
+  >
+  > **Today** (read in the code, main `18b7356ed`, Stalwart `9944df8`; not tried on a cell):
+  >
+  > 1. No address: `.mailboxes` gives `imapHost imapPort smtpHost smtpPort domain scope`
+  >    (`api/v1alpha1/values.go`), nothing for CalDAV and CardDAV.
+  > 2. No way there: the mail server's NetworkPolicy (`deploy/base/mail.yaml`) lets apps reach
+  >    2525, 465 and 993. DAV is on 8080, which only the platform's own parts reach – rightly, as
+  >    the management API is on it too.
+  > 3. No right: Stalwart takes the person's token as `Authorization: Bearer` over HTTP, but holds
+  >    it to its scopes. Tokens carry `urn:ietf:params:oauth:scope:mail` alone
+  >    (`internal/keycloak/mailboxes.go`), and that one allows no DAV request; calendars and
+  >    contacts have scopes of their own (`crates/common/src/auth/oauth/scope.rs`).
+  >
+  > **Wanted**
+  >
+  > - `.mailboxes.davUrl` (or one value each for CalDAV and CardDAV): the address inside the cell.
+  > - A port or proxy apps may reach that serves `/dav/` and `/.well-known/caldav|carddav` only,
+  >   never the management API.
+  > - `urn:ietf:params:oauth:scope:calendars` and `urn:ietf:params:oauth:scope:contacts` in the
+  >   tokens of people with a mailbox, beside the mail scope, for apps that declare the need.
+  > - Good to know for Office: whether the calendars and address books of shared mailboxes (E-573)
+  >   appear under the person's own login as their mail does.
+  >
+  > **Office side** (eigen-office): it speaks CalDAV already (`services/calendar/remote.ts`, with a
+  > password); with the address it signs in with the person's token instead. CardDAV is built then.
