@@ -17,7 +17,7 @@ export function BarActions({ children }: { children: ReactNode }) {
 /**
  * What one makes on a page whose search stands in the phone's bar: folded, left of the search's
  * circle in one dock with it (the user, 2026-12-25) – else where it is written. A `HeadButton` or
- * two (Agenten); the page's other tools stay in its head.
+ * two (Agenten), on Post its filter after it; the page's other tools stay in its head.
  */
 export function BarMake({ children }: { children: ReactNode }) {
   const place = useBarMake();

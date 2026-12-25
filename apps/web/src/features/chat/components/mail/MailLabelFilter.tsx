@@ -1,5 +1,5 @@
 import { FunnelIcon } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
+import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -20,15 +20,13 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
   const named = picked.length > 0 ? `Filter: ${picked.join(', ')}` : null;
   return (
     <DropdownMenuTrigger>
-      <Button
-        variant={named ? 'secondary' : 'ghost'}
-        size="icon"
-        aria-label={named ?? 'Nach Label filtern'}
-        title={named ?? 'Nach Label filtern'}
+      <PageAction
+        icon={<FunnelIcon />}
+        label={named ?? 'Nach Label filtern'}
+        word="Filter"
+        on={named !== null}
         className="shrink-0"
-      >
-        <FunnelIcon />
-      </Button>
+      />
       <DropdownMenu placement="bottom end" className="w-auto">
         {/* Each part under its heading (the user, 2026-12-20). */}
         <DropdownMenuGroup

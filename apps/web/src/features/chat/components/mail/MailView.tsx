@@ -359,7 +359,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
       <PageTools className="pl-8">
         <ViewSearch label="Mails durchsuchen" value={view.query} onChange={view.setQuery} fill />
         {/* Only one label's mails (the user, 2026-12-20) – its menu shows which there are. */}
-        <MailLabelFilter view={view} />
+        {!phone && <MailLabelFilter view={view} />}
         {phone && <MailSortMenu />}
         {/* A mail open: as cards or as a chat (the user, 2026-12-20). */}
         {view.threadId && view.threadId !== NEW_MAIL && <MailViewToggle />}
@@ -368,9 +368,11 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           // 2026-12-20).
           <SendMailButton />
         ) : (
-          // On a phone left of the search in the folded bar (the user, 2026-12-25).
+          // On a phone left of the search in the folded bar, the filter between the two (the user,
+          // 2026-12-25).
           <BarMake>
             <NewMailButton />
+            {phone && <MailLabelFilter view={view} />}
           </BarMake>
         )}
       </PageTools>
