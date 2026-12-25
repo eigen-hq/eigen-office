@@ -119,14 +119,18 @@ pill (`Toolbar bare`): only the picked one shows its word (`words="picked"`), si
 joined buttons did not please (the user, 2026-12-24).
 
 **Areas in a dropdown have their Unterbereiche a level deeper** (the user, 2026-12-25): `ChoiceGroup`
-(`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu, which starts with the area itself (React Aria
-does not let a row that opens one be picked); an area not offered there is only the way in (`pickable: false`). Never a flat
-list. Calendars stay side by side (`CalendarPicker`).
+(`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu with only those under it: a click on the area
+picks it, the pointer over it or → opens them, a finger on its chevron (`PickSubTrigger`); an area not offered there is only
+the way in (`pickable: false`). Never a flat list. Calendars stay side by side (`CalendarPicker`).
 
 **The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
 „Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in
 `components/settings.tsx` (open groups, values at the right edge without a frame, a select instead of `ValueChoice`
 where the choices are long) – only there, nowhere else in the app.
+
+**A dialog's buttons stand on the dialog itself** (the user, 2026-12-25: „braucht es den extra Bereich für die
+Buttons?“): `DialogFooter` and `AlertDialogFooter` (`ui/dialog`, `ui/alert-dialog`) without shadcn's line and ground.
+Re-adding one with `npx shadcn add` brings them back.
 
 **A look is picked by its picture** (the user, 2026-12-22: the settings made for who sets them): light or
 dark, the side bar, rows or tiles – `PictureGroup` (`ui/picture-group`, React Aria's radio group; shadcn has

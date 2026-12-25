@@ -186,7 +186,9 @@ export function ShareDialog({
       <DialogHeader className="min-w-0">
         <DialogTitle>Teilen</DialogTitle>
         <DialogDescription>
-          <FileName node={node} />
+          <div className="flex">
+            <FileName node={node} />
+          </div>
           {subtitle}
         </DialogDescription>
       </DialogHeader>
