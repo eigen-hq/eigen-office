@@ -34,7 +34,16 @@ export function Component() {
 
   const crumbs = (title: string): Crumb[] => {
     const out: Crumb[] = [];
-    if (area && !area.top) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
+    // An area's pages lie on its „Seite“; one in a folder, or an uploaded file, in its files.
+    if (area && !area.top)
+      out.push(
+        ...areaTrail(
+          workspace.id,
+          areas,
+          area,
+          node?.app === 'pages' && folders.length === 0 ? 'home' : 'files',
+        ),
+      );
     else if (node) {
       // One's own files and those in no area lie in „Dateien“, the row lit.
       out.push(...filesTrail(workspace.id, ui.home, area ?? ui.home?.ownArea ?? null));

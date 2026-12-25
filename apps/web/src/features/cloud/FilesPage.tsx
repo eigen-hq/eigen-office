@@ -26,6 +26,7 @@ import { ListToolbar } from './components/ListToolbar';
 import { useCloud, type CloudTarget } from './hooks/useCloud';
 import {
   areaInFiles,
+  areaTabTrail,
   areaTrail,
   areasUnder,
   FILES_NAME,
@@ -261,6 +262,7 @@ function Place({
     path.startsWith(folders),
   );
   const crumbs: Crumb[] = [];
+  const tabLast = !from && !data?.sharedBy && !!area && !area.top && !folder;
   if (overview) {
     // „Dateien“, then the areas down to the one open.
     crumbs.push(...filesTrail(workspace.id, ui.home, area).slice(0, -1), { label: overview.title });
@@ -279,10 +281,8 @@ function Place({
     } else if (area?.top) {
       crumbs.push(...filesTrail(workspace.id, ui.home, area));
     } else if (area) {
-      // The workspace first, never „Bereiche“ (one of its tabs); the area itself where a folder
-      // of it is open. The workspace's own at its top: its name alone, as on every page.
-      const trail = areaTrail(workspace.id, areas, area, routes.cloudArea);
-      crumbs.push(...(folder ? trail : trail.slice(0, -1)));
+      // The areas down to it and its tab „Dateien“ – which leads back where a folder is open.
+      crumbs.push(...(folder ? areaTrail : areaTabTrail)(workspace.id, areas, area, 'files'));
     } else if (folder) {
       // One's own files lie in „Dateien“.
       crumbs.push(...filesTrail(workspace.id, ui.home, ui.home?.ownArea ?? null));
@@ -295,12 +295,11 @@ function Place({
         into: editable ? { parentId: each.id, name: each.name } : undefined,
       });
     }
-    crumbs.push({ label: name });
+    // At an area's top its tab stands last already.
+    if (!tabLast) crumbs.push({ label: name });
   } else if (atAreaTop && area) {
     // Its files still on their way: the path stands already, as it will.
-    crumbs.push(...areaTrail(workspace.id, areas, area, routes.cloudArea).slice(0, -1), {
-      label: name,
-    });
+    crumbs.push(...areaTabTrail(workspace.id, areas, area, 'files'));
   }
 
   // The side bar lights where it lies, as the path starts: an area's folder its area, one's own

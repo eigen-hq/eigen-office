@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useNavigate } from 'react-router';
-import { routes } from '@/lib/routes';
 import { DEFAULT_COVER } from '@/features/chat';
 import type { TabPlace } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAreaSettings } from './AreaSettings';
 import { AreaWideButton } from './AreaWideButton';
 import { useCloud } from '../hooks/useCloud';
-import { areaCover, withOwnArea } from '../lib/areas';
+import { AREA_VIEWS, areaCover, withOwnArea, type AreaView } from '../lib/areas';
 import {
   ChatsCircleIcon,
   FoldersIcon,
@@ -17,7 +16,6 @@ import {
   PersonSimpleTaiChiIcon,
 } from '@phosphor-icons/react';
 
-type AreaView = 'home' | 'files' | 'agents' | 'chat' | 'todos';
 /** As its tabs stand (`AreaTabs`): which way one goes from one to the next. */
 const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'todos', 'agents'];
 
@@ -27,31 +25,30 @@ const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'todos', 'agen
  */
 function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
   const navigate = useNavigate();
-  const to: Record<AreaView, string> = {
-    files: routes.cloudArea(area.workspaceId, area.id),
-    home: routes.cloudAreaPage(area.workspaceId, area.id),
-    chat: routes.cloudAreaChat(area.workspaceId, area.id),
-    todos: routes.cloudAreaTodos(area.workspaceId, area.id),
-    agents: routes.cloudAreaAgents(area.workspaceId, area.id),
-  };
   return (
     <SegmentedControl
       label={`Ansichten von ${area.name}`}
       value={current}
       onChange={(view) => {
-        if (view !== current) void navigate(to[view]);
+        if (view !== current) void navigate(AREA_VIEWS[view].to(area.workspaceId, area.id));
       }}
       segments={[
         // Its Startseite, called „Seite“: first in the row, though the area opens on its chat,
         // „Team“ (the user, 2026-12-24).
-        { value: 'home', label: 'Seite', icon: HouseIcon },
+        { value: 'home', label: AREA_VIEWS.home.label, icon: HouseIcon },
         // One's own: its chat is the one with oneself (the user, 2026-12-21); no agents of its own.
-        { value: 'chat', label: 'Team', icon: ChatsCircleIcon },
-        { value: 'files', label: 'Dateien', icon: FoldersIcon },
-        { value: 'todos', label: 'Aufgaben', icon: ListChecksIcon },
+        { value: 'chat', label: AREA_VIEWS.chat.label, icon: ChatsCircleIcon },
+        { value: 'files', label: AREA_VIEWS.files.label, icon: FoldersIcon },
+        { value: 'todos', label: AREA_VIEWS.todos.label, icon: ListChecksIcon },
         ...(area.personal
           ? []
-          : [{ value: 'agents' as const, label: 'Agenten', icon: PersonSimpleTaiChiIcon }]),
+          : [
+              {
+                value: 'agents' as const,
+                label: AREA_VIEWS.agents.label,
+                icon: PersonSimpleTaiChiIcon,
+              },
+            ]),
       ]}
     />
   );

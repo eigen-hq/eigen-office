@@ -85,7 +85,9 @@ function cloudHere(
   nodes: readonly CloudNode[],
   selected: readonly CloudNode[],
 ): string {
-  const path = [...(crumbs ?? []).map((crumb) => crumb.label), docTitle]
+  const labels = (crumbs ?? []).map((crumb) => crumb.label);
+  // An area's tab is named by the area, which stands in its path already.
+  const path = (labels.includes(docTitle) ? labels : [...labels, docTitle])
     .filter((label, index, all) => label !== all[index - 1])
     .join(' > ');
   const link = (node: CloudNode) =>

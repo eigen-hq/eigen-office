@@ -38,15 +38,19 @@ export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) 
   const { placeShown } = usePlaces();
   const { pathname, search } = useLocation();
   const account = useSettingsPanel('account');
-  const above = crumbs?.slice(0, -1).findLast((crumb) => crumb.to)?.to;
-  const to = above ?? placeShown;
-  // A note not written yet stands on „Notizen“ itself: its path leads where one is. An area in
-  // „Dateien“ has the address of „Dateien“ too, at another place (`?von=`).
+  // A note not written yet stands on „Notizen“ itself, an area's tab is where its area leads: the
+  // path leads where one is. An area in „Dateien“ has the address of „Dateien“ too, at another
+  // place (`?von=`).
   const place = (query: string | undefined) => new URLSearchParams(query).get(SCOPE_PARAM);
-  const elsewhere =
-    !!to &&
-    (parsePath(to).pathname !== pathname ||
-      (!!above && place(parsePath(above).search) !== place(search)));
+  const above = crumbs
+    ?.slice(0, -1)
+    .findLast(
+      ({ to }) =>
+        to &&
+        (parsePath(to).pathname !== pathname || place(parsePath(to).search) !== place(search)),
+    )?.to;
+  const to = above ?? placeShown;
+  const elsewhere = !!to && (!!above || parsePath(to).pathname !== pathname);
   return elsewhere ? <BackButton to={to} /> : <AccountButton row="folded" {...account.button} />;
 }
 

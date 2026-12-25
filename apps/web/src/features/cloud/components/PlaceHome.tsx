@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api-client';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useCloud } from '../hooks/useCloud';
-import { areaTrail, withOwnArea } from '../lib/areas';
+import { areaTabTrail, withOwnArea } from '../lib/areas';
 import { isHomePage, useCreatePage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
 import type { TabPlace } from '@/components/motion';
@@ -195,10 +195,7 @@ export function AreaHome({
           actions: head.actions ?? null,
           lead: <AreaMark area={area} size="head" />,
           barRow: routes.cloudArea(workspace.id, area.id),
-          crumbs: [
-            ...areaTrail(workspace.id, areas ?? [], area).slice(0, -1),
-            { label: area.name },
-          ],
+          crumbs: areaTabTrail(workspace.id, areas ?? [], area, 'home'),
         }
       : { docTitle: 'Bereich', title: ' ', crumbs: [] };
   const nodes = list.data?.nodes;

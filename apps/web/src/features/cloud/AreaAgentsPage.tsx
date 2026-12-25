@@ -7,7 +7,7 @@ import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail, withOwnArea } from './lib/areas';
+import { areaTabTrail, withOwnArea } from './lib/areas';
 
 /**
  * „Agenten“ in an area: the view beside its files, under the same title – the agents one has, who
@@ -33,11 +33,7 @@ export function Component() {
       docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
       {...head}
       lead={area ? <AreaMark area={area} size="head" /> : null}
-      crumbs={
-        area
-          ? [...areaTrail(workspace.id, areas ?? [], area).slice(0, -1), { label: area.name }]
-          : undefined
-      }
+      crumbs={area ? areaTabTrail(workspace.id, areas ?? [], area, 'agents') : undefined}
       nodes={[]}
       picks={picks}
       headRow

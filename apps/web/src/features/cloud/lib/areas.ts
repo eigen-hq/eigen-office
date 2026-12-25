@@ -59,27 +59,52 @@ export function withAreasAbove(
 export const foundAreas = (areas: readonly CloudArea[], fold: string): CloudArea[] =>
   withAreasAbove(areas, (area) => searchFold(area.name).includes(fold));
 
+/** An area's views, the tabs under its name (`AreaTabs`): what each is called and where it is. */
+export const AREA_VIEWS = {
+  home: { label: 'Seite', to: routes.cloudAreaPage },
+  chat: {
+    label: 'Team',
+    to: (workspaceId: string, areaId: string) => routes.cloudAreaChat(workspaceId, areaId),
+  },
+  files: { label: 'Dateien', to: routes.cloudArea },
+  todos: { label: 'Aufgaben', to: routes.cloudAreaTodos },
+  agents: { label: 'Agenten', to: routes.cloudAreaAgents },
+} as const;
+export type AreaView = keyof typeof AREA_VIEWS;
+
 /**
- * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at
- * the top stands on its own, the workspace's own too (the user, 2026-12-21). Each a link to its
- * page – where it opens, from a file or folder its files (`to`). Files dragged onto one go into
- * that area, where one may put them there.
+ * The way to an area's tab, as crumbs: the areas it lies under, the area itself, then the tab –
+ * every area at the top stands on its own, the workspace's own too (the user, 2026-12-21). Each a
+ * link, the areas to the same tab of theirs: going back one lands on the tab one came from (the
+ * user, 2026-12-25). Files dragged onto one go into that area, where one may put them there.
  */
 export function areaTrail(
   workspaceId: string,
   areas: readonly CloudArea[],
   area: CloudArea,
-  to: (workspaceId: string, areaId: string) => string = routes.cloudAreaStart,
+  view: AreaView,
 ): { label: string; to: string; into?: { areaId: string; name: string } }[] {
-  const chain = [...areasAbove(areas, area), area];
-  return chain.map((each) => ({
+  const chain = [...areasAbove(areas, area), area].map((each) => ({
     label: each.name,
-    to: to(workspaceId, each.id),
+    // One's own has no agents: where it opens.
+    to:
+      each.personal && view === 'agents'
+        ? routes.cloudAreaStart(workspaceId, each.id)
+        : AREA_VIEWS[view].to(workspaceId, each.id),
     ...(cloudAccessAtLeast(each.access, 'edit')
       ? { into: { areaId: each.id, name: each.name } }
       : {}),
   }));
+  return [...chain, { ...chain.at(-1)!, label: AREA_VIEWS[view].label }];
 }
+
+/** The same on the tab itself: it stands last, no link. */
+export const areaTabTrail = (
+  ...given: Parameters<typeof areaTrail>
+): { label: string; to?: string; into?: { areaId: string; name: string } }[] => [
+  ...areaTrail(...given).slice(0, -1),
+  { label: AREA_VIEWS[given[3]].label },
+];
 
 /** Where an area opens as a folder in „Dateien“ – the files in no area lie at its top. */
 export const areaInFiles = (area: CloudArea) =>

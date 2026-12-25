@@ -10,7 +10,7 @@ import { useAreaHead } from './components/AreaViews';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail, withOwnArea } from './lib/areas';
+import { areaTabTrail, withOwnArea } from './lib/areas';
 import { ChatCircleIcon } from '@phosphor-icons/react';
 
 /**
@@ -53,12 +53,7 @@ export function Component() {
       docTitle={area ? `${area.name} | Team` : 'Team'}
       {...head}
       lead={area ? <AreaMark area={area} size="head" /> : null}
-      // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.
-      crumbs={
-        area
-          ? [...areaTrail(workspace.id, areas ?? [], area).slice(0, -1), { label: area.name }]
-          : undefined
-      }
+      crumbs={area ? areaTabTrail(workspace.id, areas ?? [], area, 'chat') : undefined}
       toolbar={
         channels && open && channels.length > 1 ? (
           <SegmentedControl

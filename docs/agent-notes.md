@@ -1348,8 +1348,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   it does not fold; an installation has one workspace, the user 2026-12-15) with the areas standing in under
   it. The page „Bereiche“ (its top tile is this area) is this area's third tab, where the others
   have „Agenten“: „<Workspace> Chat Bereiche“ (`AreaViews`; the user, 2026-11-19). Every
-  area's crumbs start at the workspace, never at „Bereiche“ (`areaTrail` in `lib/areas.ts`); the
-  workspace's own tabs carry its name alone. Every Cloud page has a path, and it starts at the
+  area's crumbs start at its topmost area, never at „Bereiche“, and end with the tab one is on
+  („Local › L-Unterbereich › Dateien“, `areaTrail`/`areaTabTrail` in `lib/areas.ts`; the user,
+  2026-12-25): the areas in it lead to the same tab of theirs, a page to its „Seite“, a folder to
+  „Dateien“. Every Cloud page has a path, and it starts at the
   side bar's row that is lit: the places of their own (Zuletzt, Dateien, Agenten, Aufgaben,
   Kalender, Post, Entwürfe, Verbindungen, Übersicht) their name alone – never „<Workspace> ›
   Agenten“, which read as the workspace area's agents (the user, 2026-11-23). An agent or folder
