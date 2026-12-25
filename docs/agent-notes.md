@@ -2352,9 +2352,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   as in previews, news, mails, the field and what the AI reads. Deleted, its reactions go. The picker
   has them as an own category (`EmojiPanel`, `resolveEmojiData`), a mail's field not. Not there yet:
   polls, GIFs (need an outside API – the user: later).
-- „Bibliothek“ (`LibraryPage`, `?liste=`): „Fonts“ and „Folien“ are Cloud's files across all folders
-  (scopes `fonts`, `presentations` of `listNodes`; what lies inside a folder shared with one is
-  not listed). „Farben“: `workspace_colors` (0230), rights as the workspace's emoji. „Icons“
+- „Bibliothek“ (`LibraryPage`, `?liste=`) holds what is used again, not every file (the user, 2026-12-25).
+  „Folien“: Cloud's slide templates alone across all folders (scope `slideTemplates` of `listNodes`, by extension:
+  `CLOUD_SLIDE_TEMPLATES`; what lies inside a folder shared with one is not listed). „Fonts“: font files the same way
+  (scope `fonts`), then those installed on the server (`GET /fonts`, `services/installed-fonts.ts`: `/usr/share/fonts`,
+  on a Mac the repo's `fonts/google`). „Farben“: the brand's (`BRAND_COLOR_VALUES`, fixed), then `workspace_colors`
+  (0230), rights as the workspace's emoji. „Icons“
   (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from
   the former icon library in the history (`97db06b29^`, with `scripts/icon-sets.ts` that built them).
   In Playwright the side bar's rows are `row`s too: look inside `getByRole('grid', { name })`.

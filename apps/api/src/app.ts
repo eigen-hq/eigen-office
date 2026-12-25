@@ -25,6 +25,7 @@ import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
 import { userPicturesRoutes } from './routes/user-pictures';
+import { installedFontRoutes } from './routes/installed-fonts';
 import { workspaceColorRoutes } from './routes/workspace-colors';
 import { workspaceEmojiRoutes } from './routes/workspace-emoji';
 import { workspacesRoutes } from './routes/workspaces';
@@ -115,6 +116,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', userPicturesRoutes(deps))
     .route('/', workspaceEmojiRoutes(deps))
     .route('/', workspaceColorRoutes(deps))
+    .route('/', installedFontRoutes(deps))
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))

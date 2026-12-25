@@ -4,6 +4,7 @@ import {
   cloudAccessAtLeast,
   cloudExtension,
   cloudExtensionsOf,
+  CLOUD_SLIDE_TEMPLATES,
   cloudFileType,
   cloudFreeName,
   cloudNameKey,
@@ -19,7 +20,6 @@ import {
   type CloudSearchQuery,
   type CloudSearchResult,
   type CloudPin,
-  type CloudFileType,
   type CloudScope,
 } from '@slider/shared';
 import { withoutInlineTags } from '@slider/shared/page';
@@ -385,9 +385,10 @@ export async function listNodes(
     return { ...across, nodes: await listRecent(deps, ctx, query.area) };
   if (query.scope === 'starred') return { ...across, nodes: await listStarred(deps, ctx) };
   if (query.scope === 'all') return { ...across, nodes: await listAll(deps, ctx) };
-  if (query.scope === 'fonts') return { ...across, nodes: await listOfType(deps, ctx, 'font') };
-  if (query.scope === 'presentations')
-    return { ...across, nodes: await listOfType(deps, ctx, 'presentation') };
+  if (query.scope === 'fonts')
+    return { ...across, nodes: await listOfExtensions(deps, ctx, cloudExtensionsOf('font')) };
+  if (query.scope === 'slideTemplates')
+    return { ...across, nodes: await listOfExtensions(deps, ctx, CLOUD_SLIDE_TEMPLATES) };
   if (query.scope === 'shared') return { ...across, nodes: await listSharedWithMe(deps, ctx) };
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
 }
@@ -651,10 +652,10 @@ async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
  * „Bibliothek“: every file of one kind the caller reaches, whatever folder it lies in – their own,
  * the open areas' and those shared with them one by one (in a shared folder: found there). By name.
  */
-async function listOfType(
+async function listOfExtensions(
   deps: CloudDeps,
   ctx: CloudCtx,
-  type: CloudFileType,
+  extensions: readonly string[],
 ): Promise<CloudNode[]> {
   const rows = await deps.db
     .select()
@@ -663,7 +664,7 @@ async function listOfType(
       and(
         reachable(ctx),
         eq(cloudNodes.kind, 'file'),
-        inArray(cloudNodes.extension, cloudExtensionsOf(type)),
+        inArray(cloudNodes.extension, [...extensions]),
       ),
     );
   const seen = await withAccess(deps, ctx, rows);
@@ -675,7 +676,8 @@ async function listOfType(
   const have = new Set(own.map((node) => node.id));
   // Looked at among everything else: still new under „Geteilt“.
   const shared = (await listSharedWithMe(deps, ctx, false)).filter(
-    (node) => node.fileType === type && !have.has(node.id),
+    (node) =>
+      node.kind === 'file' && extensions.includes(cloudExtension(node.name)) && !have.has(node.id),
   );
   return [...own, ...shared].sort((a, b) => collator.compare(a.name, b.name));
 }

@@ -54,6 +54,8 @@ import {
   type Viewer,
   emojiNameOf,
   ownEmojiPattern,
+  installedFontPath,
+  type InstalledFont,
   type WorkspaceColor,
   type WorkspaceEmoji,
 } from '@slider/shared';
@@ -5639,6 +5641,16 @@ describe('Chat – the workspace’s messages', () => {
       (await send('DELETE', `${colorsAt}/ff5500`, undefined, cookie)).status;
     expect([await colorGone(anna.cookie), await colorGone(ben.cookie)]).toEqual([403, 204]);
     expect(await colorsOf(anna.cookie)).toEqual([]);
+    // The server's fonts: by family, each with a file to draw it in.
+    const fonts = await ok<InstalledFont[]>(send('GET', '/fonts', undefined, anna.cookie));
+    expect(fonts.length).toBeGreaterThan(0);
+    const fontFile = await ctx.request(`/api${installedFontPath(fonts[0]!.file)}`, {
+      cookie: anna.cookie,
+    });
+    expect([fontFile.status, fontFile.headers.get('content-type')]).toEqual([200, 'font/ttf']);
+    expect((await send('GET', '/fonts/..%2Fpackage.json', undefined, anna.cookie)).status).toBe(
+      404,
+    );
     expect(
       (await page(pushChat.id, anna.cookie)).messages.find((each) => each.id === reactMsg.id)
         ?.reactions,

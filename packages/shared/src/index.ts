@@ -15,6 +15,7 @@ export * from './table-grid';
 export * from './table-design';
 export * from './embedded-object';
 export * from './integrations';
+export * from './installed-fonts';
 export * from './office-fonts';
 export * from './text-area';
 export * from './shape-outline';

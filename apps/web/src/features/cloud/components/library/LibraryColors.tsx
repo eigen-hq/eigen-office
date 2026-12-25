@@ -1,6 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { MAX_COLOR_NAME, searchFold, type WorkspaceColor } from '@slider/shared';
+import { useMemo, useState } from 'react';
+import {
+  BRAND_COLORS,
+  BRAND_COLOR_VALUES,
+  MAX_COLOR_NAME,
+  searchFold,
+  type WorkspaceColor,
+} from '@slider/shared';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { withCount } from '@/lib/format';
 import { useDeleteWorkspaceColor, usePutWorkspaceColor, useWorkspaceColors } from '@/lib/api';
 import { ColorMixer } from '@/components/color-mixer';
@@ -9,23 +16,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TextField } from '@/components/ui/text-field';
 import { FileBrowserSkeleton } from '../FileBrowser';
-import { Empty, LoadFailed } from '../Empty';
+import { LoadFailed } from '../Empty';
 import { useCloud } from '../../hooks/useCloud';
-import { CopyIcon, PaletteIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { CopyIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
-/** „Farben“: the workspace's brand colours – picked as files, a double click copies the value. */
-export function LibraryColors({
-  query,
-  adding,
-  action,
-}: {
-  query: string;
-  /** Its form is open above: no „Noch keine“ under it. */
-  adding: boolean;
-  action: ReactNode;
-}) {
+/** The brand's own colours: always there, nobody's to change. */
+const BRAND: readonly WorkspaceColor[] = BRAND_COLORS.map((color) => ({
+  color: BRAND_COLOR_VALUES[color],
+  name: ACCENT_COLOR_NAMES[color],
+  canEdit: false,
+}));
+
+/** The brand's colours, then those added in the workspace – one of the same value takes its place. */
+const withBrand = (added: readonly WorkspaceColor[]) => [
+  ...BRAND.filter(({ color }) => !added.some((each) => each.color === color)),
+  ...added,
+];
+
+/** „Farben“: the brand's colours and the workspace's – picked as files, a double click copies the value. */
+export function LibraryColors({ query }: { query: string }) {
   const ui = useCloud();
   const list = useWorkspaceColors(ui.workspace.id);
   const put = usePutWorkspaceColor(ui.workspace.id);
@@ -36,7 +47,7 @@ export function LibraryColors({
   const [renaming, setRenaming] = useState<string | null>(null);
   const found = useMemo(() => {
     const needle = searchFold(query.trim());
-    return (list.data ?? []).filter(({ name, color }) =>
+    return withBrand(list.data ?? []).filter(({ name, color }) =>
       searchFold(`${name} ${color}`).includes(needle),
     );
   }, [list.data, query]);
@@ -57,15 +68,6 @@ export function LibraryColors({
   if (list.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (list.isLoadingError)
     return <LoadFailed message={list.error.message} onRetry={() => void list.refetch()} />;
-  if (list.data?.length === 0)
-    return adding ? null : (
-      <Empty
-        icon={PaletteIcon}
-        title="Noch keine Farben"
-        message="Hier stehen die Farben eurer Marke, für alle im Workspace."
-        action={action}
-      />
-    );
   if (found.length === 0) return <NoHits label="Farben" />;
   return (
     <>
@@ -186,7 +188,7 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (!name) return;
-        const same = list.data?.find((each) => each.color === value);
+        const same = withBrand(list.data ?? []).find((each) => each.color === value);
         if (same) {
           ui.notify(`Diese Farbe gibt es schon: „${same.name}“.`, 'danger');
           return;

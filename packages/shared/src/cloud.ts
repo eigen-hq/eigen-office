@@ -105,7 +105,7 @@ const extensions = (type: CloudFileType, list: string) => {
   for (const extension of list.split(' ')) TYPE_BY_EXTENSION[extension] = type;
 };
 extensions('document', 'doc docx docm dot dotx odt ott rtf pages');
-extensions('presentation', 'ppt pptx pptm pps ppsx pot potx odp otp key');
+extensions('presentation', 'ppt pptx pptm pps ppsx pot potx potm odp otp key kth');
 extensions('spreadsheet', 'xls xlsx xlsm xlsb xlt xltx ods ots csv tsv numbers');
 extensions('diagram', 'diagram');
 extensions('pdf', 'pdf');
@@ -122,6 +122,9 @@ extensions(
 /** The extensions of a kind, as stored beside each file (lower case, no dot). */
 export const cloudExtensionsOf = (type: CloudFileType): string[] =>
   Object.keys(TYPE_BY_EXTENSION).filter((extension) => TYPE_BY_EXTENSION[extension] === type);
+
+/** Presentations that are templates (slide masters): PowerPoint's, Impress' and Keynote's own kinds. */
+export const CLOUD_SLIDE_TEMPLATES: readonly string[] = ['potx', 'potm', 'pot', 'otp', 'kth'];
 
 export function cloudFileType(name: string, mimeType?: string | null): CloudFileType {
   const byName = TYPE_BY_EXTENSION[cloudExtension(name)];
@@ -411,9 +414,9 @@ export const CLOUD_SCOPES = [
   'shared',
   'sharedByMe',
   'trash',
-  /** „Bibliothek“: every font, every presentation the caller reaches, whatever folder it is in. */
+  /** „Bibliothek“: every font, every slide template the caller reaches, whatever folder it is in. */
   'fonts',
-  'presentations',
+  'slideTemplates',
 ] as const;
 export const cloudScopeSchema = z.enum(CLOUD_SCOPES);
 export type CloudScope = z.infer<typeof cloudScopeSchema>;

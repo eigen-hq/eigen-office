@@ -3804,11 +3804,12 @@ describe('Cloud – the workspace’s files', () => {
     expect(names(await list({ scope: 'fonts' }, vera.cookie))).toEqual(['Firma.otf']);
     expect(names(await list({ scope: 'fonts' }, anna.cookie))).toContain('Haus.ttf');
     expect(names(await list({ scope: 'fonts' }))).toEqual(['Firma.otf', 'Vorstand.woff2']);
-    const decks = names(await list({ scope: 'presentations' }, vera.cookie));
-    expect([decks.includes('Pitch neu.odp'), decks.includes('Firma.otf')]).toEqual([true, false]);
+    // „Folien“: templates alone, no presentation.
+    const master = await uploaded('Firma.potx', 'x', { areaId: sales.id });
+    expect(names(await list({ scope: 'slideTemplates' }, vera.cookie))).toEqual(['Firma.potx']);
     await post('/cloud/nodes/trash', { ids: [annasFont.node.id] }, anna.cookie);
     await post('/cloud/nodes/purge', { ids: [annasFont.node.id] }, anna.cookie);
-    const mine = [salesFont.node.id, boardFont.node.id, deck.node.id];
+    const mine = [salesFont.node.id, boardFont.node.id, deck.node.id, master.node.id];
     await post('/cloud/nodes/trash', { ids: mine });
     await post('/cloud/nodes/purge', { ids: mine });
 

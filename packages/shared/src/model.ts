@@ -47,6 +47,15 @@ export const BRAND_COLORS = [
 ] as const satisfies readonly AccentColor[];
 export type BrandColor = (typeof BRAND_COLORS)[number];
 
+/** The brand's colours as values, to copy – as `--color-accent-*` in the web's `index.css`. */
+export const BRAND_COLOR_VALUES: Readonly<Record<BrandColor, `#${string}`>> = {
+  green: '#1eaa6d',
+  blue: '#6595e5',
+  yellow: '#ffb100',
+  red: '#fc6064',
+  violet: '#a259ff',
+};
+
 /** The brand colour fewest of these wear – the first of the brand's order on a tie. */
 export const freeBrandColor = (taken: readonly string[]): BrandColor => {
   const count = (color: BrandColor) => taken.filter((each) => each === color).length;

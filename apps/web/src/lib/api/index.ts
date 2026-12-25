@@ -5,6 +5,7 @@ export * from './cloud';
 export * from './call-records';
 export * from './cloud-agents';
 export * from './desktop';
+export * from './installed-fonts';
 export * from './keys';
 export * from './kept';
 export * from './me';
