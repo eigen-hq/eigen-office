@@ -740,6 +740,13 @@
 .page-sheet[data-ink-tool='eraser'] {
   cursor: cell;
 }
+/* Over what the lasso holds, and while it is dragged (`PenCatcher`): as the blocks' grip. */
+.page-sheet[data-ink-tool='lasso'][data-ink-grab='over'] {
+  cursor: grab;
+}
+.page-sheet[data-ink-tool='lasso'][data-ink-grab='held'] {
+  cursor: grabbing;
+}
 .page-sheet[data-ink-tool] .page-body,
 .page-sheet[data-ink-tool] .page-body * {
   cursor: inherit;
@@ -776,6 +783,12 @@
 .page-ink-editing .page-ink-select {
   cursor: default;
 }
+.page-ink-editing .page-ink-lasso[data-ink-over] {
+  cursor: grab;
+}
+.page-ink-editing .page-ink-lasso[data-ink-held] {
+  cursor: grabbing;
+}
 /* The tools (`InkPalette`): one row under the title; narrower than they are, they scroll sideways
    – never cut, never two rows. */
 .page-palette {
@@ -803,9 +816,6 @@
   stroke-dasharray: 6 5;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
-}
-.page-ink-lasso .page-ink-box {
-  cursor: move;
 }
 .page-ink-held {
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--foreground) 35%, transparent));

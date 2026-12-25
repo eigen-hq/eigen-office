@@ -331,6 +331,9 @@ export function InkBlock({ text }: { text: string }) {
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const now = action.current;
     if (!now) {
+      // Over what the lasso holds: the hand that grabs it (`page.css`), as over the text (`PenCatcher`).
+      const over = tool === 'lasso' && event.pointerType !== 'touch' ? pointOf(event) : null;
+      event.currentTarget.toggleAttribute('data-ink-over', over !== null && insideHeld(over));
       // The Pencil above the drawing: where it will draw, its colour and size (iPad's hover).
       const dot = hover.current;
       const point = event.pointerType === 'pen' && editable ? pointOf(event) : null;
@@ -509,6 +512,7 @@ export function InkBlock({ text }: { text: string }) {
       ref={surface}
       viewBox={`0 0 ${INK_WIDTH} ${Math.round(shown)}`}
       className={cn('page-ink-surface', editable && `page-ink-${tool}`)}
+      data-ink-held={moved ? '' : undefined}
       role="img"
       aria-label={ink.strokes.length > 0 ? 'Zeichnung' : 'Leere Zeichnung'}
       onPointerDown={onPointerDown}

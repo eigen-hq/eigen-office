@@ -184,7 +184,8 @@ export function InkPalette({ editor }: { editor: Editor }) {
   };
 
   const sizes = SIZES[inkTool];
-  const colorShown = tool !== 'eraser' && tool !== 'select' && tool !== 'view';
+  // The lasso's: once it holds something to colour (the user, 2026-12-25).
+  const colorShown = tool === 'pen' || tool === 'marker' || (tool === 'lasso' && holding);
   return (
     <Toolbar
       aria-label="Werkzeuge (Tab wechselt)"

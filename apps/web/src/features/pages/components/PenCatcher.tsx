@@ -229,6 +229,7 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
             : [];
         if (paths.length === 0) {
           layer.box.style.display = 'none';
+          delete sheet.dataset.inkGrab;
           return;
         }
         const rects = paths.map((path) => path.getBoundingClientRect());
@@ -275,6 +276,26 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
       const heldBox = (): DOMRect | null => {
         if (layer.box.style.display === 'none') return null;
         return layer.box.getBoundingClientRect();
+      };
+
+      /** Whether a point on the screen grabs what the lasso holds. */
+      const grabs = (x: number, y: number) => {
+        const box = heldBox();
+        if (!box) return false;
+        const grab = GRAB / columnOf(root).unit;
+        return (
+          x >= box.left - grab &&
+          x <= box.right + grab &&
+          y >= box.top - grab &&
+          y <= box.bottom + grab
+        );
+      };
+      // Over what it holds the hand that grabs it, closed while it is dragged (`page.css`).
+      const onHover = (event: PointerEvent) => {
+        if (event.pointerType === 'touch' || sheet.dataset.inkGrab === 'held') return;
+        if (penState().tool === 'lasso' && grabs(event.clientX, event.clientY))
+          sheet.dataset.inkGrab = 'over';
+        else delete sheet.dataset.inkGrab;
       };
 
       // ── A touch of the Pencil kept from scrolling and from Scribble ─────
@@ -572,15 +593,9 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
           }
           {
             const box = heldBox();
-            const grab = GRAB / unit;
             const first = points[0]!;
-            if (
-              box &&
-              first[0] >= box.left - grab &&
-              first[0] <= box.right + grab &&
-              first[1] >= box.top - grab &&
-              first[1] <= box.bottom + grab
-            ) {
+            if (box && grabs(first[0], first[1])) {
+              sheet.dataset.inkGrab = 'held';
               gesture = { kind: 'move', from: first, by: [0, 0], box };
             } else {
               setPen({ held: NOTHING_HELD });
@@ -722,6 +737,8 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
           window.removeEventListener('pointercancel', onCancel);
           held = false;
           penDown = false;
+          // Let go: still over it, the next move says so.
+          if (sheet.dataset.inkGrab === 'held') sheet.dataset.inkGrab = 'over';
         }
         function stop() {
           unlisten();
@@ -754,16 +771,19 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
       sheet.addEventListener('touchstart', onTouch, { passive: false });
       sheet.addEventListener('touchmove', onTouch, { passive: false });
       sheet.addEventListener('pointerdown', onDown);
+      sheet.addEventListener('pointermove', onHover);
       return () => {
         sheet.removeEventListener('touchstart', onTouch);
         sheet.removeEventListener('touchmove', onTouch);
         sheet.removeEventListener('pointerdown', onDown);
+        sheet.removeEventListener('pointermove', onHover);
         offPen();
         offEditable();
         offUpdate();
         cancelAnimationFrame(boxFrame);
         layer.svg.remove();
         delete sheet.dataset.inkTool;
+        delete sheet.dataset.inkGrab;
       };
     }
 
