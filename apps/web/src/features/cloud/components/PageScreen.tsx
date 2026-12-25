@@ -11,7 +11,9 @@ import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
+import { dropOpenNote, openNote, showOpenNote } from '../lib/open-note';
 import { usePageChanges } from '../lib/page-watch';
+import { firstLineOf, topWordsOf } from '../lib/page-words';
 import type { TabPlace } from '@/components/motion';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
@@ -98,25 +100,6 @@ const UNNAMED = /^(Neue Notiz|Neue Seite)( \d+)?$/;
 /** A name without the „ 2“ that keeps it apart from another of that name. */
 const withoutCount = (name: string) => name.replace(/ \d+$/, '');
 
-/**
- * The first line with words in it, as it reads – where a block says nothing, what is written on it by
- * hand (`InkReader`): that ink stands before its block.
- */
-function firstLineOf(root: HTMLElement) {
-  const saidIn = (block: Element) =>
-    block.querySelector('[data-said]')?.getAttribute('data-said')?.split(' / ')[0]?.trim() ?? '';
-  let over = '';
-  for (const block of root.querySelectorAll('.page-body > *')) {
-    if (block.matches('.page-ink-over')) {
-      over ||= saidIn(block);
-      continue;
-    }
-    const line = block.textContent?.trim() || saidIn(block) || over;
-    if (line) return line;
-  }
-  return over;
-}
-
 export function PageScreen({
   pageId,
   place,
@@ -161,17 +144,15 @@ export function PageScreen({
   // still, and also when one has left it by then.
   const queryClient = useQueryClient();
   const listTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const readListSoon = (then?: () => void) => {
+    clearTimeout(listTimer.current);
+    listTimer.current = setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: cloudKeys.lists(workspace.id) }).then(then);
+    }, LIST_AFTER_MS);
+  };
   const synced = (state: PageSyncState) => {
     setSync(state);
-    if (!beside || state !== 'saved') return;
-    clearTimeout(listTimer.current);
-    listTimer.current = setTimeout(
-      () =>
-        void queryClient.invalidateQueries({
-          queryKey: cloudKeys.lists(workspace.id),
-        }),
-      LIST_AFTER_MS,
-    );
+    if (beside && state === 'saved') readListSoon();
   };
   const [named, setNamed] = useState<string | null>(null);
   // The page's text, for the row's search; the row's place for the tools.
@@ -216,7 +197,18 @@ export function PageScreen({
     );
   };
   const documentId = document?.id;
-  const changes = usePageChanges(titleFrom ? body : null);
+  /** What its first line calls it now – null: nothing new, or it goes by a name given by hand. */
+  const nameNow = () => {
+    if (!body || !titleFrom || !canEdit || !followsLine.current || !wrote.current) return null;
+    if (byLine.current !== null && byLine.current !== name) return null;
+    const line = titleFrom(firstLineOf(body));
+    return line === name ? null : line;
+  };
+  // Beside its list its row says what is typed as it is typed (`open-note.ts`).
+  const changes = usePageChanges(titleFrom ? body : null, () => {
+    if (beside && body && pageId)
+      showOpenNote({ id: pageId, name: nameNow(), words: topWordsOf(body) });
+  });
   // As it opens, before anyone types: does it go by its first line (or by nothing yet), or by a name
   // someone gave it? Asked until its words and its place among the notes are there.
   useEffect(() => {
@@ -247,6 +239,15 @@ export function PageScreen({
     const still = setTimeout(nameByLine, NAME_AFTER_MS);
     return () => clearTimeout(still);
   }, [documentId, changes]);
+  // Another one opened: the name typed just before is given, and its row says what was typed last
+  // until the list has read it from the file.
+  const left = useEffectEvent(() => {
+    const said = pageId ? openNote(pageId) : undefined;
+    if (!said) return;
+    if (said.name) commitName(said.name, true);
+    readListSoon(() => dropOpenNote(said));
+  });
+  useEffect(() => () => left(), []);
 
   const heading =
     title ??

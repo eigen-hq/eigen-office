@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 /* What a page's row and its outline both watch: the box it scrolls in, and its changes. */
 
@@ -13,13 +13,17 @@ export function scrollerOf(node: Element): Element | null {
 
 /**
  * Counts what changes under `root` – someone's typing, a live block coming in, one's own, what a
- * drawing says once it is read (`data-said`).
+ * drawing says once it is read (`data-said`). `onChange` is told of each as it happens.
  */
-export function usePageChanges(root: HTMLElement | null) {
+export function usePageChanges(root: HTMLElement | null, onChange?: () => void) {
   const [changes, setChanges] = useState(0);
+  const changed = useEffectEvent(() => onChange?.());
   useEffect(() => {
     if (!root) return;
-    const watch = new MutationObserver(() => setChanges((count) => count + 1));
+    const watch = new MutationObserver(() => {
+      setChanges((count) => count + 1);
+      changed();
+    });
     watch.observe(root, {
       subtree: true,
       childList: true,

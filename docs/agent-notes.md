@@ -1814,7 +1814,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `services/notes.ts`, plain: the words as typed), nothing in the web app
   calls it. The notes as rows of two lines (`NoteList`), the top of their words behind them
   (`excerpt`, given on every `app=pages` list from `searchText`, kept per version – read again
-  1.2 s after typing stands still beside the list; none in the trash), the last changed first;
+  1.2 s after typing stands still beside the list; none in the trash; the open one's row reads name and
+  words from the page itself as it is typed, `lib/open-note.ts`), the last changed first;
   the details by a right click. `OpensHere` opens a note there directly, `PagePage` sends one
   opened elsewhere. (A `Composer` under three times as wide as its tools puts them in „Mehr“.)
   No Startseite of its own (a `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and

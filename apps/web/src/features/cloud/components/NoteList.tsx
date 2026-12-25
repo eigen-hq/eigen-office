@@ -11,6 +11,7 @@ import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selec
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
+import { useOpenNote } from '../lib/open-note';
 import { AreaMark } from './AreaMark';
 import { NoHits } from './ColumnFrame';
 import {
@@ -75,7 +76,7 @@ function PlaceOf({ note }: { note: CloudNode }) {
 }
 
 function NoteRow({
-  note,
+  note: listed,
   selection,
   open,
 }: {
@@ -83,6 +84,11 @@ function NoteRow({
   selection: CloudItems;
   open: boolean;
 }) {
+  // The one open beside the list says here what is typed there, as it is typed.
+  const now = useOpenNote(listed.id);
+  const note = now
+    ? { ...listed, name: now.name ? `${now.name}.md` : listed.name, excerpt: now.words }
+    : listed;
   const { selected, alone, props, menu } = useItem(note, selection);
   return (
     <GridListItem
