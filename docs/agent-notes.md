@@ -1405,7 +1405,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), five times
   „Animationsdauer“ later (`WAIT_TIMES`), so one can go through the places first – or with the first step a finger scrolls: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
-  up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
+  up opens – till the next page. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
+  place itself open. `--app-foot` stays the same folded or not: another height would scroll the lists.
   Folding moves only `transform` and `opacity` (`BarFoldMove`, 2026-12-25): as `width`, `left`, `flex-grow` it was laid out
   and painted in each frame. Measured in Chromium: the main thread held for 200 ms on the way, it goes on. Looked up, not tried
   on a device: WebKit draws pages at 60 a second at most, in an installed web app whatever its flag says (webkit.org/b/272226).

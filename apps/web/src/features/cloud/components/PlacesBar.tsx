@@ -56,7 +56,7 @@ export function PlacesBar({
 }) {
   const { workspace } = useCloud();
   const chatUi = useChatOrNull();
-  const { placeShown, placeKept, way, team } = usePlaces();
+  const { placeShown, deeper, placeKept, way, team } = usePlaces();
   useKeepLastPage(placeKept);
   // Held anywhere, the bar brings the other places – as a row held brings its menu.
   const others = useRowMenu({ lift: false });
@@ -65,7 +65,7 @@ export function PlacesBar({
   const preferences = useSettingsPanel('preferences');
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
-  const { folded: folds, fold, unfold } = useFoldOnScroll(useLocation().pathname);
+  const { folded: folds, fold, unfold } = useFoldOnScroll(useLocation().pathname, deeper);
   // Wider than a phone the page keeps search and actions in its head: nothing to make room for.
   const folded = useMediaQuery(PHONE_QUERY) && folds;
   const move = useBarFold();

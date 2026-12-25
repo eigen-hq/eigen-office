@@ -24,10 +24,13 @@ const ROOM_MIN = 80;
  *
  * Only since a finger or a wheel was on the page: a list put where it was, or a chat going to its
  * newest message, scrolls by itself.
+ *
+ * `atFirst`: loaded on a page deeper than a place (a reload in an open mail), it starts folded, as it
+ * was there before (the user, 2026-12-25).
  */
-export function useFoldOnScroll(at: string) {
-  const [folded, setFolded] = useState(false);
-  const [byScroll, setByScroll] = useState(true);
+export function useFoldOnScroll(at: string, atFirst: boolean) {
+  const [folded, setFolded] = useState(atFirst);
+  const [byScroll, setByScroll] = useState(!atFirst);
   // A page chosen, the bar about to fold: a new object each time, so the wait starts anew.
   const [waiting, setWaiting] = useState<object | null>(null);
   const wait = WAIT_TIMES * useMotionMs();

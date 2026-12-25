@@ -134,6 +134,8 @@ export function usePlaces() {
   return {
     /** The place one is in, by its route; `null`: in none. */
     placeShown,
+    /** On a page deeper than a place's own (a mail, a chat, an area) – `routes.cloud` only passes on. */
+    deeper: pathname !== routes.cloud(workspace.id) && !placeRoutes.includes(pathname),
     /** The place this page is kept for (`useKeepLastPage`) – by one alone, what is always there. */
     placeKept: passing ? null : placeShown,
     /** Where a place's row leads. */
