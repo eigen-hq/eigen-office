@@ -20,7 +20,7 @@ import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
-import { Input } from '@/components/ui/input';
+import { TitleInput } from '@/components/ui/title-input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
@@ -249,7 +249,7 @@ export function PageScreen({
   const heading =
     title ??
     (writing && canEdit && !titleFrom ? (
-      <Input
+      <TitleInput
         key={`${name} ${titleRound}`}
         defaultValue={name}
         aria-label="Titel"
@@ -272,7 +272,6 @@ export function PageScreen({
             }
           }
         }}
-        className="w-full min-w-0"
       />
     ) : (
       name || ' '
