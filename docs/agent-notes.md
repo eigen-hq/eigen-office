@@ -2668,13 +2668,13 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
     address it was talked into writing, with what it knows in it, before anyone clicks. On a page (no author per
     block) what an AI writes is stored as `[url](url)` instead: `withPlainLinks` / `textWithPlainLinks`
     (`shared/page/plain-links.ts`, found with the page's own reader), at every AI write –
-    `editDocument` `byAi`, `write_page`, `create_page`, `write_file`, an agent's desk (`bytesOf`);
+    `editDocument` `byAi`, `write_page`, `create_page`, `write_file`, what still waits on an agent's desk (`bytesOf`);
     addresses the page showed before stay. Pages from before 2026-12-23 stand as they were. A
     to-do's description and an event's notes: `plain_links` on the row (0233, `services/plain-links.ts`),
-    set at every AI write (agent, panel AI, MCP, the task contract; an event from a mail or moved out of
+    set at every AI write (MCP, the task contract; an event from a mail or moved out of
     a mailbox too), kept through a person's change until the words are emptied. A chat message
     likewise (0234, `chat_messages`/`chat_scheduled`): an agent's, the AI's, a mail's, and what an app
-    posts over MCP (`post_message`, also planned; `message_agent` into an agent's chat) – under the
+    posts over MCP (`post_message`, also planned) – under the
     person's name, but marked; passed on, it stays marked. Sent over MCP before 2026-12-23: not marked, nothing tells them apart. Sender showed a card under every
     message with an address before; now the rule above.
 - Pages: `WebChipNode`/`WebCardNode` (`pages/lib/nodes.tsx`), Markdown in/out via
