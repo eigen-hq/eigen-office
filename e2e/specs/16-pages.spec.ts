@@ -422,6 +422,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-head').getByRole('tablist', { name: 'Werkzeug' })).toBeVisible();
   await expect(body).toBeFocused();
   await expect(body).toHaveText('Meine Woche');
+  // Its first line a heading by itself, what follows text; the list says at once what is typed.
+  await expect(body.locator('h1')).toHaveText('Meine Woche');
   await page.keyboard.press('Enter');
   // The words typed next in a colour, as the pen's; „Farbe Text“ ends it.
   await tools.getByRole('option', { name: 'Farbe Blau' }).click();
@@ -455,6 +457,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
   await inHand('Schreiben');
   await expect(body).toBeFocused();
+  // A page made begins with a heading too – ⌫ makes it text.
+  await expect(body.locator('h1')).toHaveCount(1);
+  await page.keyboard.press('Backspace');
+  await expect(body.locator('h1')).toHaveCount(0);
   // Ink over the text: drawn on the words, it stays on them – the text does not move for it.
   await page.keyboard.type('Milch und Brot');
   await page.keyboard.press('Enter');

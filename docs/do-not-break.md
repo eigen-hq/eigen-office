@@ -53,7 +53,7 @@ test. Made something new perfect the user cares about → add a line here.
   the tools in the row under the title, on its left edge, Rückgängig/Wiederholen first (the user, 2026-12-24), the page's search over them (a note beside its list has no title: its tools in the last row of the place's head, no search and no ⋯ of its own – the list has both; the user, 2026-12-25), „Ansehen“ (V) in
   hand as a page opens – read only, a click into the text changes nothing; „Schreiben“ (T) is the old Bearbeiten (caret,
   typing, format bar, „/“, picking blocks), Esc/⌘↵ go back to „Ansehen“. A page just made
-  (`?neu`) and a Startseite not written yet open with „Schreiben“. Who may only read gets
+  (`?neu`) and a Startseite not written yet open with „Schreiben“. An empty page begins with an H1 (`emptyPage`, the user, 2026-12-25), nothing in the file until typed in. Who may only read gets
   „Ansehen“, no tools. Opening, clicking, reading, picking „Schreiben“, leaving send nothing –
   only what was typed or drawn is sent (~30 ms after, on Esc/⌘↵, „Ansehen“, blur, leaving). A
   place's Startseite not written yet is made by typing into it, with what was typed, the caret

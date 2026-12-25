@@ -1,7 +1,9 @@
 import type { Author, AuthorColor } from '@slider/shared';
 import {
+  emptyPage,
   fromBase64,
   PAGE_SCHEMA_VERSION,
+  setPageY,
   toBase64,
   type PageSyncAnswer,
 } from '@slider/shared/page';
@@ -135,7 +137,10 @@ export class PageCollab {
     this.documentId = documentId;
     // A page without a file is its own document from the start, adopted by the server later.
     this.lineage = documentId ? null : crypto.randomUUID();
-    if (!documentId) this.ready = true;
+    if (!documentId) {
+      setPageY(this.doc, emptyPage(), 'seed');
+      this.ready = true;
+    }
     this.bind();
   }
 

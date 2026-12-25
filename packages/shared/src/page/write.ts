@@ -32,14 +32,22 @@ function blocksOf(lines: readonly Line[]) {
   return { front, lead, units };
 }
 
-/** The page's file as its document: one node a block, an empty paragraph where it says nothing. */
+/** A page that says nothing yet: its first line a heading, to be typed into (the user, 2026-12-25). */
+export const emptyPage = (): PMNode =>
+  pageSchema.nodes.doc!.create(null, [pageSchema.nodes.heading!.create({ level: 1 })]);
+
+const isEmptyHeading = (node: PMNode | undefined) =>
+  node?.type.name === 'heading' && node.content.size === 0;
+
+/** Whether the page is one line with nothing in it. */
+export const isEmptyPage = (page: PMNode) =>
+  page.childCount === 1 && (isEmptyBlock(page.firstChild!) || isEmptyHeading(page.firstChild!));
+
+/** The page's file as its document: one node a block, `emptyPage` where it says nothing. */
 export function readPage(lines: readonly Line[]): PMNode {
   const { units } = blocksOf(lines);
   const blocks = units.map(parseUnit);
-  return pageSchema.nodes.doc!.create(
-    null,
-    blocks.length > 0 ? blocks : [pageSchema.nodes.paragraph!.create()],
-  );
+  return blocks.length > 0 ? pageSchema.nodes.doc!.create(null, blocks) : emptyPage();
 }
 
 /** What a node says, to compare with another: the same text, marks and attributes. */
@@ -105,7 +113,11 @@ function alignBlocks(units: readonly Unit[], nodes: readonly PMNode[]): number[]
 export function writePage(base: readonly Line[], doc: PMNode): Line[] {
   const { front, lead, units } = blocksOf(base);
   const nodes: PMNode[] = [];
-  doc.forEach((child) => {
+  // The heading an empty page begins with, left empty, is nothing in the file either – unless the
+  // file has one itself.
+  const own = units[0] !== undefined && isEmptyHeading(parseUnit(units[0]));
+  doc.forEach((child, _offset, index) => {
+    if (index === 0 && !own && isEmptyHeading(child)) return;
     if (!isEmptyBlock(child)) nodes.push(child);
   });
   const match = alignBlocks(units, nodes);
@@ -303,7 +315,9 @@ export function mergeFile(base: readonly Line[], next: readonly Line[], doc: PMN
     }
     out.push(...(after.get(from) ?? []));
   });
-  if (out.length === 0) out.push(pageSchema.nodes.paragraph!.create());
+  // Words came into a page that said nothing: not under its empty heading.
+  if (was.length === 0 && now.length > 0 && isEmptyHeading(out[0])) out.shift();
+  if (out.length === 0) return emptyPage();
   return pageSchema.nodes.doc!.create(null, out);
 }
 

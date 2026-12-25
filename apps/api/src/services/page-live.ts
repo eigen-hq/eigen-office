@@ -1,5 +1,7 @@
 import {
+  emptyPage,
   fromBase64,
+  isEmptyPage,
   lineSteps,
   mergeFile,
   pageOfY,
@@ -310,6 +312,8 @@ export class PageLive {
     );
     // The file changed while no one had it open: read in, the lineage kept.
     if (kept.versionId !== file.versionId) this.merge(session, file);
+    // Left empty: it begins as every empty page does.
+    if (isEmptyPage(pageOfY(doc))) setPageY(doc, emptyPage(), FROM_FILE);
     // What was typed and not yet written (the server stopped): written now.
     this.afterRead(session);
     return session;

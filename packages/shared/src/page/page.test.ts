@@ -4,7 +4,7 @@ import { serializeBlock } from './markdown';
 import { textWithPlainLinks, webAddressesOf } from './plain-links';
 import { pageSchema } from './schema';
 import type { Line } from './units';
-import { keepFrontMatter, lineSteps, mergeFile, readPage, writePage } from './write';
+import { emptyPage, keepFrontMatter, lineSteps, mergeFile, readPage, writePage } from './write';
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
@@ -590,6 +590,20 @@ describe('page file and nodes', () => {
     const covered = lines([...FILE.slice(0, 2), 'cover: {"fileId":"f1"}', ...FILE.slice(2)]);
     expect(readPage(covered).toJSON()).toEqual(page.toJSON());
     expect(writePage(covered, page)).toEqual(covered);
+    // A page that says nothing begins with a heading, which is nothing in the file until typed in –
+    // and goes when words come from elsewhere; a file's own empty heading stays.
+    expect(children(readPage([])).map(kindOf)).toEqual(['heading']);
+    expect(writePage([], emptyPage())).toEqual([]);
+    expect(texts(writePage([], doc([emptyPage().firstChild!, p('Text')])))).toEqual(['Text']);
+    expect(texts(writePage([], doc([nodes.heading!.create(null, pageSchema.text('A'))])))).toEqual([
+      '# A',
+    ]);
+    expect(children(mergeFile([], lines(['Text']), emptyPage())).map(kindOf)).toEqual([
+      'paragraph',
+    ]);
+    expect(writePage(lines(['#', '', 'Text']), readPage(lines(['#', '', 'Text'])))).toEqual(
+      lines(['#', '', 'Text']),
+    );
     // A page written anew whole keeps its front matter.
     expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe(
       '---\ncover: {"fileId":"f2"}\n---\n\n# B',
