@@ -5,16 +5,13 @@ import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { cloudKeys, useCloudNode, useDocument, usePageCard, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
-import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { usePageChanges } from '../lib/page-watch';
-import { useGiveWayToPanel } from '../lib/panel';
 import type { TabPlace } from '@/components/motion';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
@@ -83,8 +80,8 @@ interface PageScreenProps {
    */
   titleFrom?: (firstLine: string) => string | null;
   /**
-   * Beside its list („Notizen“) instead of a page of its own: where its search and its ⋯ go, in the
-   * row of the list's tabs.
+   * Beside its list („Notizen“) instead of a page of its own: where its tools go, in the
+   * head over it.
    */
   beside?: HTMLElement | null;
 }
@@ -312,9 +309,12 @@ export function PageScreen({
           : []),
       ]
     : [];
+  const syncState = canEdit && label && (
+    <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
+  );
   const actions = (
     <div className="flex items-center gap-3">
-      {canEdit && label && <span className="text-sm text-muted-foreground">{label}</span>}
+      {syncState}
       {placeActions !== undefined
         ? placeActions
         : menu.length > 0 && (
@@ -325,19 +325,16 @@ export function PageScreen({
     </div>
   );
 
-  const row = opened.error ? (
-    rowStart
-  ) : (
-    <PageRow root={body} start={rowStart} tools={canEdit || !document ? setTools : undefined} />
-  );
+  const toolsPlace = canEdit || !document ? setTools : undefined;
+  const row = opened.error ? rowStart : <PageRow root={body} start={rowStart} tools={toolsPlace} />;
   const content =
     opened.data || pageId === null ? (
       <PageHostProvider value={host}>
         {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
             room right of the sheet, outside the page's text (not searched with it). The text on
-            the title's edge: the head's words stand 10px in (`CloudPage`), beside a list not. */}
+            the title's edge: the head's words stand 10px in (`CloudPage`). */}
         <div className="relative -mt-5 w-full">
-          <div ref={setBody} className={cn('w-full', !beside && 'pl-2.5')}>
+          <div ref={setBody} className="w-full pl-2.5">
             <PageEditor
               opened={opened.data ?? null}
               label={docTitle}
@@ -374,7 +371,12 @@ export function PageScreen({
 
   if (beside)
     return (
-      <PageBeside label={name || 'Neue Notiz'} actions={actions} row={row} head={beside}>
+      <PageBeside
+        label={name || 'Neue Notiz'}
+        status={syncState}
+        tools={opened.error ? undefined : toolsPlace}
+        head={beside}
+      >
         {content}
       </PageBeside>
     );
@@ -400,37 +402,42 @@ export function PageScreen({
 
 /**
  * A note beside its list (the user, 2026-12-25: as OneNote's): no title over it – its tools in the
- * first row, level with the list's search, the sheet under them scrolling in itself; its search and its
- * ⋯ stand in the row of the list's tabs (`head`).
+ * last row of the head over it (`head`), the sheet under them scrolling in itself. No search and no ⋯ of
+ * its own: the list has both.
  */
 function PageBeside({
   label,
-  actions,
-  row,
+  status,
+  tools,
   head,
   children,
 }: {
   label: string;
-  actions: ReactNode;
-  row: ReactNode;
+  status: ReactNode;
+  tools: ((element: HTMLElement | null) => void) | undefined;
   head: HTMLElement;
   children: ReactNode;
 }) {
-  const giveWay = useGiveWayToPanel();
   return (
-    <PathEndProvider value={head}>
-      <section aria-label={label} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Last in the row, right of the search. */}
-        {createPortal(<div className="order-last flex shrink-0 items-center">{actions}</div>, head)}
-        {/* Its first tool's icon on the text's edge, 24px in: 10 of them its own (`PageRow`). */}
-        <div style={giveWay.style} className={cn('shrink-0 pl-3.5', giveWay.className)}>
-          {row}
-        </div>
-        {/* Its 24px at the left are the grips' beside the blocks (`BlockHandle`). */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-[calc(1.5rem+var(--app-foot))] pl-6">
-          {children}
-        </div>
-      </section>
-    </PathEndProvider>
+    <section aria-label={label} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {createPortal(
+        <>
+          {tools && (
+            <div
+              ref={tools}
+              data-head-tools=""
+              className="flex min-h-(--row-height) min-w-0 flex-1 pl-0.5"
+            />
+          )}
+          {status}
+        </>,
+        head,
+      )}
+      {/* Its 24px at the left, out over the head's edge as a page's, are the grips' beside the blocks
+          (`BlockHandle`). */}
+      <div className="-ml-6 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-[calc(1.5rem+var(--app-foot))] pl-6">
+        {children}
+      </div>
+    </section>
   );
 }

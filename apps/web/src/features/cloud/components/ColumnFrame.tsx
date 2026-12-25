@@ -44,6 +44,7 @@ export function ColumnFrame({
   floating = false,
   inPage = false,
   appear = false,
+  head,
   action,
   search,
   foot,
@@ -56,10 +57,15 @@ export function ColumnFrame({
   width?: number | undefined;
   /** Over the page, from the side bar (`CommunityFloat`): as high as its card. */
   floating?: boolean;
-  /** Under a page's own head (`CloudPage` with `fill`; „Notizen“): as high as the room there. */
+  /**
+   * „Notizen“'s: beside its page's head as high as the page (`CloudPage`'s `column`), without a `width`
+   * under that head, as high as the room there (`fill`).
+   */
   inPage?: boolean;
   /** Its list unfolds from the top as it comes. */
   appear?: boolean;
+  /** Its first row, over the search: its tabs („Notizen“; the user, 2026-12-25). */
+  head?: ReactNode;
   /** At the end of the search's row (the user, 2026-12-22). */
   action?: ReactNode;
   search: ReactNode;
@@ -77,13 +83,18 @@ export function ColumnFrame({
       className={cn(
         'flex flex-col gap-1',
         width === undefined ? 'min-w-0 flex-1' : 'shrink-0',
-        inPage ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM) : 'pb-2',
+        inPage
+          ? width === undefined
+            ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM)
+            : 'relative pb-[calc(0.5rem+var(--picked-foot,0px))]'
+          : 'pb-2',
         !inPage &&
           (floating
             ? 'h-full'
             : 'h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]'),
       )}
     >
+      {head}
       {search && (
         <div className="flex shrink-0 items-center">
           <div className="min-w-0 flex-1">{search}</div>

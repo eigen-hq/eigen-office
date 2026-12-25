@@ -414,7 +414,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // No title over it: its first line is its name, in the list too.
   await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveCount(0);
   await expect(column.getByRole('row', { name: /^Meine Woche(\.md)?$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Aktionen für „Meine Woche“' })).toBeVisible();
+  // Its ⋯ and the search are the list's alone; the tabs are the list's first row, its tools in the
+  // head beside it.
+  await expect(column.getByRole('button', { name: /^Aktionen für „Meine Woche/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Seite durchsuchen' })).toHaveCount(0);
+  await expect(column.getByRole('tab', { name: 'Papierkorb' })).toBeVisible();
+  await expect(page.locator('.page-head').getByRole('tablist', { name: 'Werkzeug' })).toBeVisible();
   await expect(body).toBeFocused();
   await expect(body).toHaveText('Meine Woche');
   await page.keyboard.press('Enter');
@@ -826,7 +831,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const notes = page.getByRole('grid', { name: 'Notizen' });
   await expect(notes.getByRole('row')).toHaveCount(2);
   await expect(notes.getByRole('row').first()).toContainText('Milch und Brot');
-  await expect(column.locator('[data-selected]')).toContainText('Milch und Brot');
+  await expect(column.locator('[role=row][data-selected]')).toContainText('Milch und Brot');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
   await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toBeVisible();
@@ -840,7 +845,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(notes.getByRole('row')).toHaveCount(2);
   // A click opens the next one.
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
-  await expect(column.locator('[data-selected]')).toContainText('Meine Woche');
+  await expect(column.locator('[role=row][data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Milch und Brot');
   // Renamed in the list (the menu gives the field the keys): it keeps that name, whatever is typed.
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click({ button: 'right' });

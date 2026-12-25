@@ -151,6 +151,11 @@ interface CloudPageProps {
    * themselves (the start page) – otherwise everything under the header scrolls as one.
    */
   fill?: boolean;
+  /**
+   * What is picked from stands in a column at the page's left, over its whole height, as „Bereiche“'s
+   * (Notizen, the user, 2026-12-25): the head and what is open are beside it.
+   */
+  column?: ((selection: CloudItems) => ReactNode) | undefined;
   children: (selection: CloudItems) => ReactNode;
 }
 
@@ -462,6 +467,7 @@ export function CloudPage({
   fill = false,
   cover = null,
   tab,
+  column,
   children,
 }: CloudPageProps) {
   const ui = useCloud();
@@ -480,12 +486,13 @@ export function CloudPage({
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
   // Picked on React Aria's GridLists (`useGridSelection`): files, or what a list picks instead
   // (`picks`: agents, to-dos, mails, drafts).
   const fileIds = useMemo(() => nodes.map((node) => node.id), [nodes]);
   const selection = useGridSelection(
     picks ? picks.ids : fileIds,
-    contentRef,
+    column ? columnRef : contentRef,
     scrollRef,
     picks ? undefined : areaKeys,
   );
@@ -844,7 +851,8 @@ export function CloudPage({
           <div
             // As high as the window leaves under the app's header (none, wide) and the column's 8px.
             className={cn(
-              'relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5',
+              'relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]',
+              !column && 'flex-col gap-5',
               // The room the bar of what is picked takes: what scrolls under it ends above it.
               picked.bar && '[--picked-foot:2.75rem]',
             )}
@@ -861,101 +869,114 @@ export function CloudPage({
             {...drop}
           >
             <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
-            {/* The head where it stands on every page. */}
-            <div className={cn('page-head flex shrink-0 flex-col', cover && COVER_INK)}>
-              <div className="relative isolate flex flex-col">
-                {/* Its picture (`cover`): one row more above the head's own, running out into the
+            {column && (
+              <SelectionBarPlaceProvider value={setBarPlace}>
+                {/* Over the page beside it, whose room for a block's grip reaches out under it. */}
+                <div ref={columnRef} className="relative z-10 flex shrink-0">
+                  {column(items)}
+                  {selection.box}
+                </div>
+              </SelectionBarPlaceProvider>
+            )}
+            <div className={column ? 'flex min-w-0 flex-1 flex-col gap-5' : 'contents'}>
+              {/* The head where it stands on every page. */}
+              <div className={cn('page-head flex shrink-0 flex-col', cover && COVER_INK)}>
+                <div className="relative isolate flex flex-col">
+                  {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
               own colours, in light and dark alike (the user, 2026-12-20). There without one too:
               the last page's fades out in it, the next one's in (the user, 2026-12-25). */}
-                <div
-                  aria-hidden
-                  {...{ [WITH_KEYBOARD]: 'height' }}
-                  // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
-                  className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
-                >
-                  <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
-                    {cover && (
-                      <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
-                        <CoverPicture cover={cover} ground />
-                        <StatusBarGround cover={cover} />
-                      </div>
-                    )}
-                  </FadeSwitch>
-                </div>
-                {coverPage ? (
-                  <>
-                    {path}
-                    {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
+                  <div
+                    aria-hidden
+                    {...{ [WITH_KEYBOARD]: 'height' }}
+                    // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
+                    className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
+                  >
+                    <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
+                      {cover && (
+                        <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                          <CoverPicture cover={cover} ground />
+                          <StatusBarGround cover={cover} />
+                        </div>
+                      )}
+                    </FadeSwitch>
+                  </div>
+                  {coverPage ? (
+                    <>
+                      {path}
+                      {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
                     page's. */}
-                    <div
-                      aria-hidden
-                      className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
-                    />
-                    <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+                      <div
+                        aria-hidden
+                        className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+                      />
+                      <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+                        {header}
+                      </div>
+                    </>
+                  ) : (
+                    <>
                       {header}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {header}
-                    {path}
-                  </>
-                )}
-                {!tabsUnderTitle && tools}
-              </div>
-              {/* Tabs under the title (an area's views): the picture ends under them, as under
+                      {path}
+                    </>
+                  )}
+                  {!tabsUnderTitle && tools}
+                </div>
+                {/* Tabs under the title (an area's views): the picture ends under them, as under
               Post's tabs – the page's own tools stand below it, on the page's ground. */}
-              {tabsUnderTitle && tools}
-            </div>
-            <div
-              ref={scrollRef}
-              data-page-scroll=""
-              // Room around, so a focus ring, a card that grows or a floating field's shadow (the
-              // agents' order field) is not cut: up to the title above, towards the side bar, and as
-              // far right as the layout's padding goes (`CloudLayout`: 8px) – to the
-              // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
-              // keeps its ring's room.
-              // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
-              // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
-              // bar's next (as „Agenten“ under „Aktuell“).
-              // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
-              // scrolls in it.
-              className={cn(
-                '-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
-                // A `fill` page keeps its height: its lists end above the bar themselves (`LIST_FOOT_ROOM`).
-                fill
-                  ? 'pb-[calc(1.5rem+var(--app-foot))]'
-                  : 'pb-[calc(1.5rem+var(--app-foot)+var(--picked-foot,0px))]',
-              )}
-            >
+                {tabsUnderTitle && tools}
+              </div>
               <div
-                ref={contentRef}
-                {...{ [WITH_KEYBOARD]: '' }}
-                // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
-                // would stand under its edge; its columns scroll in themselves. A phone has less, a small
-                // one or over its keyboard, and the field stays in sight over the bar.
+                ref={scrollRef}
+                data-page-scroll=""
+                // Room around, so a focus ring, a card that grows or a floating field's shadow (the
+                // agents' order field) is not cut: up to the title above, towards the side bar, and as
+                // far right as the layout's padding goes (`CloudLayout`: 8px) – to the
+                // window's edge and no further, or its scroll bar is cut off there. What Tab scrolls to
+                // keeps its ring's room.
+                // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
+                // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
+                // bar's next (as „Agenten“ under „Aktuell“).
+                // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
+                // scrolls in it.
                 className={cn(
-                  'relative flex flex-col gap-5',
-                  fill ? 'h-full min-h-80 in-data-keyboard:min-h-0 bar-over:min-h-0' : 'min-h-full',
+                  '-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
+                  // A `fill` page keeps its height: its lists end above the bar themselves (`LIST_FOOT_ROOM`).
+                  fill
+                    ? 'pb-[calc(1.5rem+var(--app-foot))]'
+                    : 'pb-[calc(1.5rem+var(--app-foot)+var(--picked-foot,0px))]',
                 )}
               >
-                <PagePicks value={{ register: setListPicks, selection: items }}>
-                  <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                    <SelectionBarPlaceProvider value={setBarPlace}>
-                      {tab ? (
-                        <TabSlide tab={tab} fill={fill} className="gap-5">
-                          {children(items)}
-                        </TabSlide>
-                      ) : (
-                        children(items)
-                      )}
-                    </SelectionBarPlaceProvider>
-                  </HeadRowProvider>
-                </PagePicks>
-                {selection.box}
-                {/* Beside a side panel the page scrolls sideways, out from under it. */}
-                <div aria-hidden {...room} />
+                <div
+                  ref={contentRef}
+                  {...{ [WITH_KEYBOARD]: '' }}
+                  // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
+                  // would stand under its edge; its columns scroll in themselves. A phone has less, a small
+                  // one or over its keyboard, and the field stays in sight over the bar.
+                  className={cn(
+                    'relative flex flex-col gap-5',
+                    fill
+                      ? 'h-full min-h-80 in-data-keyboard:min-h-0 bar-over:min-h-0'
+                      : 'min-h-full',
+                  )}
+                >
+                  <PagePicks value={{ register: setListPicks, selection: items }}>
+                    <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                      <SelectionBarPlaceProvider value={setBarPlace}>
+                        {tab ? (
+                          <TabSlide tab={tab} fill={fill} className="gap-5">
+                            {children(items)}
+                          </TabSlide>
+                        ) : (
+                          children(items)
+                        )}
+                      </SelectionBarPlaceProvider>
+                    </HeadRowProvider>
+                  </PagePicks>
+                  {!column && selection.box}
+                  {/* Beside a side panel the page scrolls sideways, out from under it. */}
+                  <div aria-hidden {...room} />
+                </div>
               </div>
             </div>
 

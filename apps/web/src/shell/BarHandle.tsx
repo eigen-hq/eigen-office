@@ -145,7 +145,9 @@ export function BarHandle({
             : // Room on both sides, more before it (avatars at a chat's edge, a row's end): the eye
               // wants more on the side with things at the edge (`even`: 16px, as between side bar and page).
               // Over what follows: a page's scroll area reaches 24px back over it (CloudPage's `-ml-6`).
-              `group relative z-10 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? 'w-4' : 'ml-3 w-8'} ${className ?? ''}`
+              // `even`: taken only up to a little past its grip – the grips beside a page's blocks
+              // (`BlockHandle`) reach into its last px.
+              `group relative z-10 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? 'w-4 [clip-path:inset(0_0.375rem_0_0)]' : 'ml-3 w-8'} ${className ?? ''}`
       }
     >
       {across ? null : line ? (

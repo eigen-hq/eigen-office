@@ -1788,16 +1788,17 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
   is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
-  „Bereiche“ (the user, 2026-12-25): the place's picture (`useScopeCover`), the place as title
-  (`PlaceTitle`), the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in the trash,
-  a click opens nothing), the list a `ColumnFrame inPage` – search and order on top, „Neue Notiz“ at
-  its foot, its width shared with Bereiche and Team, no head of columns, no tiles; from 1000px
+  „Bereiche“ (the user, 2026-12-25): the list a column over the page's whole height (`CloudPage`'s
+  `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
+  the trash, a click opens nothing) in its first row, search and order under them, „Neue Notiz“ at its foot –,
+  the head beside it: the place's picture (`useScopeCover`), the place as title (`PlaceTitle`), the
+  open note's tools. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
   (`SPLIT_QUERY`) one note is always
   open beside it (`PageScreen` `beside`) – the address's, else the one last
-  open while on the page, else the last changed; below, list and note take turns.
-  The open note has no title over it (as OneNote's); its search and ⋯ go into the tabs' row: `beside`
-  is the element there, filled by portals (`PathEndProvider`), one element for good, appended to
-  whichever row is drawn – made anew, the search would lose its caret. A click opens
+  open while on the page, else the last changed; below, list (the tabs under its head) and note take turns.
+  The open note has no title over it (as OneNote's); its tools go into the head's last row: `beside`
+  is the element there, filled by a portal, one element for good, appended to whichever row is
+  drawn. No search and no ⋯ of its own (the user, 2026-12-25): the list has both. A click opens
   (`onPicked`), the open one stays lit; a press into the note lets go of the list's pick, so ⌫
   there never deletes the note. „Neue Notiz“ (`/dateien/notizen?neu`), and a
   place without any note, show an empty page with the caret in it and no file (`NewNote`, `pageId`

@@ -217,8 +217,8 @@ export function InkPalette({ editor }: { editor: Editor }) {
       aria-label="Werkzeuge (Tab wechselt)"
       bare
       // 4px around, taken back again: a focus ring is not cut by the scroll. On the page's ground:
-      // its dots do not show between the tools. Its buttons react as those in a page's head.
-      className="page-palette page-head -m-1 min-w-0 flex-1 overflow-x-auto bg-background bg-clip-content p-1"
+      // its dots do not show between the tools – in a head with a picture on that (Notizen). Its buttons react as those in a page's head.
+      className="page-palette page-head -m-1 min-w-0 flex-1 overflow-x-auto bg-background bg-clip-content p-1 in-data-head-tools:bg-transparent"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >

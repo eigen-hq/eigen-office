@@ -22,7 +22,7 @@ import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { TabSlide } from '@/components/motion';
-import { useDotsEnd } from '@/components/page-dots';
+import { useDotsEnd, useDotsStart } from '@/components/page-dots';
 import { SegmentedControl } from '@/components/segmented-control';
 import { BarHandle } from '@/shell/BarHandle';
 import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
@@ -66,16 +66,17 @@ import {
 import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
 
 /*
- * „Notizen“: one's own pages, quickly written. The place's picture over the head, the place open as
- * the title (a click lists the others), under it „Notizen“ and „Papierkorb“ as tabs (the user,
- * 2026-12-25). At the left the notes in a column as „Bereiche“'s (the user, 2026-12-25: `ColumnFrame`,
- * its width too): the search on top, two rows each, „Neue Notiz“ at its foot. One of them is always
+ * „Notizen“: one's own pages, quickly written. At the left the notes in a column over the page's whole
+ * height as „Bereiche“'s (the user, 2026-12-25: `ColumnFrame`, its width too): „Notizen“ and
+ * „Papierkorb“ as tabs in its first row, the search, the notes in two rows each, „Neue Notiz“ at its
+ * foot. Beside it the head – the place's picture, the place open as the title (a click lists the
+ * others), the open note's tools – and under that one of them, always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
  * character makes the file, it goes by its first line (typed or written by hand; the user,
  * 2026-12-25: as OneNote's) unless renamed in the list, and it lies in the place open – from „Alle“ in
- * one's own „Notizen“. The open note's search and ⋯ stand in the tabs' row. A click on a note opens it. In a narrow
- * window the list and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
+ * one's own „Notizen“. A click on a note opens it. In a narrow
+ * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
  * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
  * the user wants notes (2026-12-15).
  */
@@ -311,11 +312,10 @@ export function Component() {
     );
     return cloudBaseName(cloudFreeName(`${title}.md`, taken));
   };
-  // Where the open note's search and its ⋯ go: at the end of the tabs' row, there also while what is
-  // picked in the list has its bar in that row's place.
+  // Where the open note's tools go: the last row of the head over it.
   const [headEnd] = useState(() => {
     const element = document.createElement('div');
-    element.className = 'flex min-w-0 flex-1 items-center justify-end gap-2';
+    element.className = 'flex min-w-0 flex-1 items-center gap-2';
     return element;
   });
 
@@ -401,7 +401,7 @@ function Overview({
   title: string;
   note: ReactNode;
   wide: boolean;
-  /** The open note's search and ⋯, at the end of the tabs' row. */
+  /** The open note's tools, in the last row of the head over it. */
   headEnd: HTMLElement;
   onNew: () => void;
 }) {
@@ -420,6 +420,7 @@ function Overview({
   }, [notes, query, sort, inTrash]);
   const [width, setWidth] = useColumnWidth();
   const columnRef = useRef<HTMLElement>(null);
+  const columnBoxRef = useRef<HTMLDivElement>(null);
   const besideRef = useRef<HTMLDivElement>(null);
   const off = !ownFiles && at.scope === OWN_SCOPE;
   // Beside the list: the open note, or what the „Papierkorb“ is – nothing opens from it.
@@ -432,6 +433,8 @@ function Overview({
         message={EMPTY_LIST.papierkorb.message}
       />
     ) : null);
+  // No dots behind the names nor under the note, as beside „Bereiche“'s column.
+  useDotsStart(columnBoxRef, !!beside);
   useDotsEnd(besideRef, !!beside);
 
   const list = (selection: CloudSelection) => {
@@ -473,6 +476,42 @@ function Overview({
     );
   };
 
+  const tabs = (
+    <SegmentedControl
+      label="Notizen zeigen"
+      value={inTrash ? TRASH.value : 'notizen'}
+      onChange={(next) => {
+        const search = new URLSearchParams(at.search);
+        if (next === TRASH.value) search.set(CLOUD_LIST_PARAM, next);
+        void navigate({ pathname: home, search: search.toString() });
+      }}
+      segments={NOTE_TABS}
+    />
+  );
+  const column = (selection: CloudSelection) => (
+    <ColumnFrame
+      ref={columnRef}
+      title="Notizen"
+      inPage
+      width={beside ? width : undefined}
+      head={beside && <div className="flex shrink-0">{tabs}</div>}
+      action={!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
+      search={
+        <ColumnSearch
+          value={query}
+          onChange={setQuery}
+          label="Notizen durchsuchen"
+          placeholder="Notizen durchsuchen …"
+        />
+      }
+      foot={
+        place && !inTrash && <NewRow label="Neue Notiz" icon={NotePencilIcon} onAction={onNew} />
+      }
+    >
+      <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0] }}>{list(selection)}</TabSlide>
+    </ColumnFrame>
+  );
+
   return (
     <CloudPage
       docTitle={inTrash ? TRASH.label : title}
@@ -486,76 +525,56 @@ function Overview({
       nodes={shown}
       fill
       toolbar={
-        <div
-          ref={(row) => {
-            // Put there once: moved again, its field would lose the caret.
-            if (row && headEnd.parentElement !== row) row.append(headEnd);
-          }}
-          className="flex max-w-full min-w-0 items-center gap-2"
-        >
-          <SegmentedControl
-            label="Notizen zeigen"
-            value={inTrash ? TRASH.value : 'notizen'}
-            onChange={(next) => {
-              const search = new URLSearchParams(at.search);
-              if (next === TRASH.value) search.set(CLOUD_LIST_PARAM, next);
-              void navigate({ pathname: home, search: search.toString() });
+        beside ? (
+          // Its height kept without tools (the „Papierkorb“, a note one may only read).
+          <div
+            ref={(row) => {
+              // Put there once: moved again, what is focused in it would lose the keys.
+              if (row && headEnd.parentElement !== row) row.append(headEnd);
             }}
-            segments={NOTE_TABS}
+            className="flex min-h-(--row-height) min-w-0"
           />
-        </div>
+        ) : (
+          tabs
+        )
+      }
+      column={
+        beside
+          ? (selection) => (
+              <div ref={columnBoxRef} className="flex">
+                {column(selection)}
+                <BarHandle
+                  axis="x"
+                  before
+                  even
+                  label="Breite der Liste"
+                  target={columnRef}
+                  min={COLUMN_MIN}
+                  max={() => COLUMN_MAX}
+                  onSize={setWidth}
+                  onReset={() => setWidth(null)}
+                />
+              </div>
+            )
+          : undefined
       }
     >
-      {(selection) => (
-        <div className="relative flex min-h-0 flex-1 overflow-x-clip">
-          <ColumnFrame
-            ref={columnRef}
-            title="Notizen"
-            inPage
-            width={beside ? width : undefined}
-            action={!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
-            search={
-              <ColumnSearch
-                value={query}
-                onChange={setQuery}
-                label="Notizen durchsuchen"
-                placeholder="Notizen durchsuchen …"
-              />
-            }
-            foot={
-              place &&
-              !inTrash && <NewRow label="Neue Notiz" icon={NotePencilIcon} onAction={onNew} />
-            }
+      {(selection) =>
+        beside ? (
+          <div
+            ref={besideRef}
+            className={cn('flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}
+            // Its own: the page would start a selection box where text is being selected. What
+            // was picked in the list is let go: ⌫ here never deletes the note.
+            onPointerDownCapture={() => selection.clear?.()}
+            onMouseDown={(event) => event.stopPropagation()}
           >
-            <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0] }}>{list(selection)}</TabSlide>
-          </ColumnFrame>
-          {beside && (
-            <>
-              <BarHandle
-                axis="x"
-                before
-                even
-                label="Breite der Liste"
-                target={columnRef}
-                min={COLUMN_MIN}
-                max={() => COLUMN_MAX}
-                onSize={setWidth}
-                onReset={() => setWidth(null)}
-              />
-              <div
-                ref={besideRef}
-                className={cn('flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}
-                // Its own: the page would start a selection box where text is being selected. What
-                // was picked in the list is let go: ⌫ here never deletes the note.
-                onPointerDownCapture={() => selection.clear?.()}
-                onMouseDown={(event) => event.stopPropagation()}
-              >
-                {beside}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+            {beside}
+          </div>
+        ) : (
+          <div className="relative flex min-h-0 flex-1 overflow-x-clip">{column(selection)}</div>
+        )
+      }
     </CloudPage>
   );
 }
