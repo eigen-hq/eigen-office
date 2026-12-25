@@ -3,11 +3,11 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
+import { PickSubTrigger } from '@/components/pick-sub-trigger';
 import { cn } from '@/lib/utils';
 import { CheckIcon } from '@phosphor-icons/react';
 
@@ -22,14 +22,14 @@ export interface ChoiceOption {
    * menu. Not among the options: it stands at the top.
    */
   within?: string | null;
-  /** `false`: only the way to those under it, not in its own sub menu. */
+  /** `false`: only the way to those under it – a click opens them. */
   pickable?: boolean;
 }
 
 /**
  * One picked of several in a dropdown menu (a title's places, a filter, a to-do's place). What
- * lies under an option (`within`) is a level deeper, in shadcn's sub menu. A row that opens one
- * cannot be picked itself (React Aria), so the sub menu starts with it, then those under it.
+ * lies under an option (`within`) is a level deeper, in shadcn's sub menu; the row that opens it is
+ * picked by a click as any other (`PickSubTrigger`).
  */
 export function ChoiceGroup({
   label,
@@ -85,33 +85,35 @@ export function ChoiceGroup({
   const row = (option: ChoiceOption): ReactNode => {
     const deeper = under(option.key);
     if (deeper.length === 0) return item(option);
-    return (
-      <DropdownMenuSub key={option.key}>
-        <DropdownMenuSubTrigger
-          id={option.key}
-          textValue={option.label}
-          className={cn(leftwards && '[&>svg:last-child]:rotate-180')}
-        >
+    const trigger = {
+      id: option.key,
+      textValue: option.label,
+      className: cn(leftwards && '[&>svg:last-child]:rotate-180'),
+      children: (
+        <>
           {words(option)}
-          {/* The picked one is in there: ticked here too, as its own row is. */}
+          {/* Picked, or the picked one is in there: ticked. */}
           {holdsCurrent(option) && (
             <span className="flex flex-1 justify-end">
               <CheckIcon />
             </span>
           )}
-        </DropdownMenuSubTrigger>
+        </>
+      ),
+    };
+    return (
+      <DropdownMenuSub key={option.key}>
+        {option.pickable === false ? (
+          <DropdownMenuSubTrigger {...trigger} />
+        ) : (
+          <PickSubTrigger {...trigger} onPick={() => onPick(option.key)} />
+        )}
         <DropdownMenuSubContent
           aria-label={option.label}
           className="w-max"
           {...(leftwards && { placement: 'start top' as const })}
         >
-          {option.pickable !== false && (
-            <>
-              {group(option.label, item(option))}
-              <DropdownMenuSeparator />
-            </>
-          )}
-          {group(`Unter „${option.label}“`, deeper.map(row))}
+          {group(option.label, deeper.map(row))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     );

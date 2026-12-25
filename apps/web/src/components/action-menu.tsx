@@ -2,6 +2,7 @@ import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Button as ButtonPrimitive, PopoverContext } from 'react-aria-components';
 import { PageAction } from '@/components/page-action';
+import { PickSubTrigger } from '@/components/pick-sub-trigger';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -49,8 +50,12 @@ export interface MenuAction {
   divider?: boolean;
   /** A caption over the group it starts (the first action, or one with `divider`). */
   heading?: string;
-  /** Opens a menu of its own beside it (shadcn's sub menu) instead of acting; `onSelect` unused. */
+  /**
+   * Opens a menu of its own beside it (shadcn's sub menu) instead of acting; `onSelect` unused –
+   * but with `pickable`, where a click acts and only the pointer over it opens the menu.
+   */
   submenu?: readonly MenuAction[];
+  pickable?: boolean;
   /**
    * A switch: on or off, shown by shadcn's check, a pick turns it (`onSelect`). Its group (from
    * its `divider`) holds switches only.
@@ -272,7 +277,7 @@ interface ContextMenuProps {
  * while open; moved back inside the viewport near the edges.
  */
 export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuProps) {
-  const items = useActionItems(actions, true);
+  const items = useActionItems(actions, true, undefined, onClose);
   // A right click has no trigger: a point of no size where it was, for the popover to hang from.
   const point = useRef<HTMLSpanElement>(null);
   return (
@@ -310,6 +315,8 @@ function useActionItems(
   actions: readonly MenuAction[],
   context: boolean,
   triggerRef?: RefObject<HTMLElement | null>,
+  /** Closes a menu without a trigger (a right click's), whose state no row can reach. */
+  onClose?: () => void,
 ) {
   const Item = context ? ContextMenuItem : DropdownMenuItem;
   const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
@@ -324,6 +331,32 @@ function useActionItems(
     if (item) askAt(item);
     triggerRef?.current?.focus();
     action.onSelect();
+  };
+
+  const subTrigger = (action: MenuAction) => {
+    const row = {
+      id: action.key ?? action.label,
+      textValue: action.label,
+      className: context ? undefined : '[&>svg:last-child]:rotate-180',
+      children: (
+        <>
+          {action.icon}
+          <span>{action.label}</span>
+        </>
+      ),
+    };
+    return action.pickable ? (
+      <PickSubTrigger
+        {...row}
+        trigger={SubTrigger}
+        onPick={() => {
+          select(action);
+          onClose?.();
+        }}
+      />
+    ) : (
+      <SubTrigger {...row} />
+    );
   };
 
   const render = (actions: readonly MenuAction[]): ReactNode => {
@@ -354,14 +387,7 @@ function useActionItems(
                 {/* The menu hangs leftwards from its trigger (`bottom end`), so its sub menus
                     open to the left too – and the trigger's chevron points there (the user,
                     2026-12-20). At the pointer (a right click) the default, rightwards. */}
-                <SubTrigger
-                  id={action.key ?? action.label}
-                  textValue={action.label}
-                  className={context ? undefined : '[&>svg:last-child]:rotate-180'}
-                >
-                  {action.icon}
-                  <span>{action.label}</span>
-                </SubTrigger>
+                {subTrigger(action)}
                 <SubContent
                   aria-label={action.label}
                   className="w-max"

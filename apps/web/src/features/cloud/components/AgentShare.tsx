@@ -67,15 +67,10 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const offers = (each: CloudArea) =>
     !isWorkspaceOwn(each) && !each.personal && cloudAccessAtLeast(each.access, 'edit');
   const listed = withAreasAbove(withOwnArea(ui.home) ?? [], offers);
-  /** With the areas under it a level deeper: itself first, where it can be picked (`ChoiceGroup`). */
-  const withUnder = (action: MenuAction, areaId: string | undefined, picks: boolean) => {
+  /** With the areas under it a level deeper; where it can be picked, a click does (`ChoiceGroup`). */
+  const withUnder = (action: MenuAction, areaId: string | undefined, pickable: boolean) => {
     const under = listed.filter((each) => each.parentId === areaId).map(toArea);
-    if (under.length === 0) return action;
-    const [first, ...others] = under;
-    return {
-      ...action,
-      submenu: picks ? [action, { ...first!, divider: true }, ...others] : under,
-    };
+    return under.length === 0 ? action : { ...action, submenu: under, pickable };
   };
   const toArea = (each: CloudArea): MenuAction =>
     withUnder(
