@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BAR_FOLD_CLASS } from '@/components/motion';
 import { expectKeyboard } from '@/hooks/use-screen-keyboard';
 import { PHONE_QUERY, useBarActions, useBarField, usePathEnd, useSearchRow } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -218,16 +219,20 @@ export function ViewSearch({
                 className={cn(
                   'pointer-events-none relative',
                   row &&
-                    !wanted &&
-                    'transition-[translate] duration-(--bottom-nav-ms) group-[:not([data-moving]):has([data-slot=bottom-nav-actions]>:nth-child(2))]/bottom-nav:group-data-folded/bottom-nav-field:-translate-2',
+                    !wanted && [
+                      BAR_FOLD_CLASS,
+                      'group-has-[[data-slot=bottom-nav-actions]>:nth-child(2)]/bottom-nav:group-data-folded/bottom-nav-field:-translate-2',
+                    ],
                 )}
               >
                 <MagnifyingGlassIcon
                   className={cn(
                     'size-4',
                     row &&
-                      !wanted &&
-                      'group-data-folded/bottom-nav-field:size-6 group-data-folded/bottom-nav-field:text-foreground',
+                      !wanted && [
+                        BAR_FOLD_CLASS,
+                        'group-data-folded/bottom-nav-field:size-6 group-data-folded/bottom-nav-field:text-foreground',
+                      ],
                   )}
                 />
                 {/* In one dock with actions that have their words (two or more), it has its own, as
@@ -235,7 +240,11 @@ export function ViewSearch({
                 {row && !wanted && (
                   <span
                     aria-hidden
-                    className="absolute top-full left-1/2 -translate-x-1/2 text-[0.625rem]/4 text-foreground opacity-0 transition-opacity duration-(--bottom-nav-ms) group-[:not([data-moving]):has([data-slot=bottom-nav-actions]>:nth-child(2))]/bottom-nav:group-data-folded/bottom-nav-field:opacity-100"
+                    data-bar-word
+                    className={cn(
+                      BAR_FOLD_CLASS,
+                      'absolute top-full left-1/2 -translate-x-1/2 text-[0.625rem]/4 text-foreground opacity-0 group-has-[[data-slot=bottom-nav-actions]>:nth-child(2)]/bottom-nav:group-data-folded/bottom-nav-field:opacity-100',
+                    )}
                   >
                     Suchen
                   </span>

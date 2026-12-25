@@ -75,7 +75,8 @@ and „Bewegung reduzieren“ are settled there:
   icons between, as a tab's; icon and name turn with it: `GroundSlide` in each row, `groundColorClass`,
   timed by `useGroundSlide`.
 - **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `BarFoldMove`
-  (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`.
+  (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`. The dock's buttons
+  come out of the search's icon, or out of the bar parting in two, and go back there.
 - **Mit der Tastatur** – a phone's page to its place over the keyboard and back, as one movement: mark what goes along
   with `WITH_KEYBOARD` (its upper edge, `bottom` or `height`); when is `useRoomOverKeyboard`'s (`glideWithKeyboard`).
   Something of the page's own in the keyboard's place (a chat's camera) makes the same room: `useInKeyboardPlace`.

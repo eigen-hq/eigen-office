@@ -1339,14 +1339,23 @@ export function useBarFold() {
   return { style: { '--bottom-nav-ms': `${still ? 0 : ms}ms` } as CSSProperties };
 }
 
+/** Leiste falten: what in the search's circle takes its place in the dock, or fades, as the bar folds. */
+export const BAR_FOLD_CLASS = 'transition-[translate,opacity,color] duration-(--bottom-nav-ms)';
+
 /** The parts of a phone's bar that `BarFoldMove` moves, by their marks in `BottomNav`. */
 const barParts = (root: HTMLElement) => {
   const slot = (name: string) =>
     root.querySelector<HTMLElement>(`[data-slot='bottom-nav-${name}']`);
   const field = slot('field');
+  // On its way out a picture of it: its buttons stand elsewhere on the page by then.
+  const dock = slot('leaving') ?? slot('actions');
   return {
     bar: slot('bar')!,
     field: field?.childElementCount ? field : null,
+    icon: field?.querySelector('svg') ?? null,
+    iconWord: field?.querySelector('[data-bar-word]') ?? null,
+    // Not drawn beside a search that is open.
+    dock: dock?.childElementCount && dock.offsetWidth ? dock : null,
     unfold: slot('unfold'),
     places: [...root.querySelectorAll<HTMLElement>("[data-slot='bottom-nav-place']")].map((box) => {
       const link = box.querySelector<HTMLElement>(":scope > [data-slot='bottom-nav-item']")!;
@@ -1363,10 +1372,25 @@ const barParts = (root: HTMLElement) => {
 
 /** Where they stand, drawn as they are at the moment. */
 const barStands = (root: HTMLElement) => {
-  const { bar, field, places } = barParts(root);
+  const { bar, field, icon, iconWord, dock, places } = barParts(root);
+  const all = { bar: bar.getBoundingClientRect(), field: field?.getBoundingClientRect() ?? null };
+  const middleOf = (part: Element) => {
+    const { left, top, width, height } = part.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, width };
+  };
   return {
-    bar: bar.getBoundingClientRect(),
-    field: field?.getBoundingClientRect() ?? null,
+    ...all,
+    /** The search's icon, and its word in a dock whose buttons have theirs. */
+    icon: icon && middleOf(icon),
+    iconWord: iconWord && middleOf(iconWord),
+    /** The left end of what stands at the right: the search, or the dock it is in with the actions. */
+    edge: (dock?.getBoundingClientRect() ?? all.field ?? all.bar).left,
+    /** Whether there is a dock. */
+    dock: dock ? 1 : 0,
+    actions: [...(dock?.children ?? [])].map((button) => ({
+      ...middleOf(button),
+      seen: Number(getComputedStyle(button).opacity),
+    })),
     places: places.map(({ box, icon, word, mark }) => {
       const { left, top, width } = icon.getBoundingClientRect();
       return {
@@ -1392,6 +1416,10 @@ type BarStands = ReturnType<typeof barStands>;
  * where the other one stands still. Turned round on the way it goes on from there. Not `seen`, under
  * the keyboard, it just folds.
  *
+ * What one does on the page goes along (the user, 2026-12-25: it had just appeared): the search gets
+ * as narrow as the dock it is in with the actions, which come out of its icon; without a search the bar
+ * parts in two, the circle and the dock, the actions moving together in it.
+ *
  * A class for `getSnapshotBeforeUpdate`, as `GlidingInBar`.
  */
 export function BarFoldMove({ folded, seen }: { folded: boolean; seen: boolean }) {
@@ -1404,21 +1432,62 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
   private runs: Animation[] = [];
   /** The grounds' way, while it moves: they are stand-ins, their boxes are not where they are drawn. */
   private way: { from: BarStands; to: BarStands } | null = null;
+  private leaving: HTMLElement[] = [];
 
   private get root() {
     return this.part.current?.closest<HTMLElement>("[data-slot='bottom-nav']") ?? null;
   }
 
   private readonly settle = () => {
-    delete this.root?.dataset.moving;
+    const root = this.root;
+    const moved = root?.dataset.moving !== undefined;
+    delete root?.dataset.moving;
+    delete root?.dataset.parting;
     for (const run of this.runs) run.cancel();
     this.runs = [];
     this.way = null;
+    for (const picture of this.leaving) picture.remove();
+    this.leaving = [];
+    // The dock has its shadow already: the circle's does not go once more (`bottom-nav-dock`).
+    if (root && moved)
+      for (const run of barParts(root).field?.getAnimations?.() ?? [])
+        if ('animationName' in run) run.finish();
   };
 
-  override getSnapshotBeforeUpdate(before: { folded: boolean }): BarStands | null {
+  /**
+   * What is gone as soon as React has folded or opened the bar – the search's words, the dock's
+   * buttons –, as it stands before: a picture, for its way out.
+   */
+  private picture(root: HTMLElement): HTMLElement | null {
+    const { field, dock } = barParts(root);
+    const part = this.props.folded ? field?.querySelector('input') : dock;
+    if (!part) return null;
+    const copy = part.cloneNode(true) as HTMLElement;
+    copy.dataset.slot = this.props.folded ? 'bottom-nav-words' : 'bottom-nav-leaving';
+    for (const name of ['id', 'name', 'role', 'aria-label']) copy.removeAttribute(name);
+    copy.ariaHidden = 'true';
+    copy.inert = true;
+    if (part instanceof HTMLInputElement) {
+      (copy as HTMLInputElement).value = part.value;
+      Object.assign(copy.style, {
+        position: 'absolute',
+        inset: 'auto',
+        left: `${part.offsetLeft}px`,
+        width: `${part.offsetWidth}px`,
+      });
+    }
+    return copy;
+  }
+
+  override getSnapshotBeforeUpdate(before: {
+    folded: boolean;
+  }): { from: BarStands; leaving: HTMLElement | null } | null {
     const root = this.root;
     if (!root || before.folded === this.props.folded) return null;
+    return { from: this.stands(root), leaving: this.picture(root) };
+  }
+
+  private stands(root: HTMLElement): BarStands {
     const now = barStands(root);
     const at = this.runs[0]?.effect?.getComputedTiming().progress;
     if (!this.way || at == null) return now;
@@ -1434,20 +1503,48 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       ...now,
       bar: between(from.bar, to.bar),
       field: from.field && to.field && between(from.field, to.field),
+      edge: from.edge + (to.edge - from.edge) * at,
+      dock: from.dock + (to.dock - from.dock) * at,
     };
   }
 
-  override componentDidUpdate(_before: unknown, _state: unknown, from: BarStands | null) {
+  override componentDidUpdate(
+    _before: unknown,
+    _state: unknown,
+    was: ReturnType<FoldingBar['getSnapshotBeforeUpdate']>,
+  ) {
     const root = this.root;
     if (!root) return;
     if (this.props.ms === 0) return this.settle();
-    if (!from) return;
-    const underWay = this.runs[0]?.playState === 'running' ? this.runs[0].currentTime : null;
+    if (!was) return;
+    const running = this.runs[0]?.playState === 'running' ? this.runs[0].currentTime : null;
     this.settle();
     if (!('animate' in root)) return;
     // Without the field's own transition, which is the keyboard's: where all of it will stand.
     root.dataset.moving = '';
+    const { folded } = this.props;
+    // The page's buttons come into the dock, or go, only as they hear of it: right after this, still
+    // before anything is drawn.
+    queueMicrotask(() => {
+      if (this.root !== root || this.props.folded !== folded || this.runs.length) return;
+      this.go(root, was, Number(running ?? this.props.ms));
+    });
+  }
+
+  private go(
+    root: HTMLElement,
+    { from, leaving }: { from: BarStands; leaving: HTMLElement | null },
+    duration: number,
+  ) {
+    const { folded } = this.props;
     const to = barStands(root);
+    const words = barParts(root).field?.querySelector('input');
+    const wordsGo = words && folded && getComputedStyle(words).opacity === '0';
+    if (leaving && (wordsGo || !folded)) {
+      const beside = folded ? words : root.querySelector("[data-slot='bottom-nav-actions']");
+      beside?.after(leaving);
+      this.leaving = [leaving];
+    }
     root.dataset.moving = 'open';
     const laid = barStands(root);
     this.way = { from, to };
@@ -1455,14 +1552,19 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       if (!part) return;
       this.runs.push(
         part.animate(frames, {
-          duration: Number(underWay ?? this.props.ms),
+          duration,
           easing: `cubic-bezier(${MOTION_EASE.join()})`,
           fill: 'both',
         }),
       );
     };
     const both = (frame: (stands: BarStands) => string) => [frame(from), frame(to)];
-    const { field, unfold, places } = barParts(root);
+    // What goes is gone before what comes is seen: they stand in the same place on the way.
+    const parting = (was: number, will: number) =>
+      was > will
+        ? { opacity: [was, will, will], offset: [0, 0.45, 1] }
+        : { opacity: [was, was, will], offset: [0, 0.45, 1] };
+    const { field, icon, iconWord, dock, unfold, places } = barParts(root);
     const ground = (name: string) => root.querySelector(`[data-ground='${name}']`);
     move(ground('bar-end'), {
       transform: both(({ bar }) => `translateX(${bar.right - laid.bar.right}px)`),
@@ -1476,13 +1578,13 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       if (!was || !will || !is) return;
       move(box, {
         transform: [`translateX(${was.x - is.x}px)`, `translateX(${will.x - is.x}px)`],
-        opacity: [was.seen, will.seen],
+        ...parting(was.seen, will.seen),
       });
       move(link, {
         transform: [`translateY(${was.y - is.y}px)`, `translateY(${will.y - is.y}px)`],
       });
       // Gone before the places lie on each other, and back only once they do not.
-      const [half, offset] = this.props.folded ? [will.word, 0.5] : [was.word, 0.4];
+      const [half, offset] = folded ? [will.word, 0.5] : [was.word, 0.4];
       move(word, { opacity: [was.word, half, will.word], offset: [0, offset, 1] });
       if (mark && is.mark)
         move(mark, {
@@ -1502,9 +1604,59 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       const end = (box: DOMRect, x: number) =>
         `translate(${x}px, ${box.bottom - laid.bar.bottom}px) scale(${box.height / laid.bar.height})`;
       move(ground('field-start'), {
-        transform: [end(was, was.left - laid.bar.left), end(will, will.left - laid.bar.left)],
+        transform: [end(was, from.edge - laid.bar.left), end(will, to.edge - laid.bar.left)],
       });
       move(ground('field-end'), { transform: [end(was, 0), end(will, 0)] });
+      // Its icon and that one's word from their size and place in the one box to those in the other.
+      const inBox = (name: 'icon' | 'iconWord') => {
+        const [at, there] = [from[name], to[name]];
+        if (!at || !there?.width) return {};
+        const x = at.x - was.left - (there.x - will.left);
+        const y = at.y - middle(was) - (there.y - middle(will));
+        return {
+          transform: [`translate(${x}px, ${y}px) scale(${at.width / there.width})`, 'none'],
+        };
+      };
+      move(icon, inBox('icon'));
+      const worded = laid.actions.length > 1;
+      move(iconWord, {
+        ...inBox('iconWord'),
+        ...(worded && parting(from.dock, to.dock)),
+      });
+      if (wordsGo) move(leaving, parting(1, 0));
+      else if (words && !folded) move(words, parting(0, 1));
+    } else if (dock) {
+      // It lies under the bar, as wide, till the two part: its shadow would be there twice.
+      root.dataset.parting = '';
+      move(ground('dock-start'), {
+        transform: both(({ edge }) => `translateX(${edge - laid.bar.left}px)`),
+      });
+      for (const name of ['dock-start', 'dock-end'])
+        move(
+          ground(name),
+          folded
+            ? { opacity: [from.dock, 1, 1], offset: [0, 0.3, 1] }
+            : { opacity: [from.dock, from.dock, 0], offset: [0, 0.7, 1] },
+        );
+    }
+    if (dock) {
+      const open = folded ? from : to;
+      const box = dock.getBoundingClientRect();
+      [...dock.children].forEach((button, index) => {
+        const is = laid.actions[index];
+        if (!is) return;
+        // Where it is with the bar open: at the search's icon, or spread as the bar is wide.
+        const before = laid.actions.filter(({ x }) => x < is.x).length;
+        const start = open.icon
+          ? { x: open.icon.x, y: is.y + open.icon.y - (box.top + box.height / 2) }
+          : { x: open.bar.left + ((before + 0.5) / laid.actions.length) * open.bar.width, y: is.y };
+        const was = from.actions[index] ?? { ...start, seen: 0 };
+        const will = folded ? is : start;
+        move(button, {
+          transform: [was, will].map(({ x, y }) => `translate(${x - is.x}px, ${y - is.y}px)`),
+        });
+        move(button, parting(was.seen, folded ? 1 : 0));
+      });
     }
     this.runs[0]!.onfinish = this.settle;
   }

@@ -64,6 +64,7 @@ function BottomNav({
     >
       <div className="absolute inset-x-4 bottom-(--bottom-nav-gap)">
         <BarFoldMove folded={folded} seen={!fieldOnly} />
+        <Ground of="dock" />
         <Ground of="bar" />
         {/* Under the keyboard it stays, not seen, and comes back as that goes (the user, 2026-12-24). */}
         <nav
@@ -124,10 +125,11 @@ function BottomNav({
             // dock's round end: as far from the last as they are from each other.
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:nth-child(2)]:pr-[calc(var(--bottom-nav-height)+0.5rem)]',
             'group-has-data-wanted/bottom-nav:hidden',
-            'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
-            // The field goes down to its circle right through there: seen once that has its place.
-            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:group-data-moving/bottom-nav:hidden',
+            // Come without the bar folding it fades in; folding, its buttons move (`BarFoldMove`), over
+            // the field's ground.
+            'transition-opacity duration-(--bottom-nav-ms) group-data-moving/bottom-nav:z-1 group-data-moving/bottom-nav:transition-none starting:opacity-0',
             groundClass,
+            groundAwayClass,
           )}
         />
         <Ground of="field" />
@@ -180,13 +182,16 @@ const groundAwayClass =
  * over (`--cut`) – at the round part of the end that stands still, on a whole pixel of the screen
  * (every eighth of the page's), else a line shows there. `12` is the shadow's room.
  */
-function Ground({ of }: { of: 'bar' | 'field' }) {
+function Ground({ of }: { of: 'bar' | 'field' | 'dock' }) {
   const pill = cn('absolute bottom-12 h-(--bottom-nav-height) w-[200%] rounded-full', groundClass);
   const cut = cn(
-    'absolute -top-32 -bottom-12 hidden overflow-clip group-data-moving/bottom-nav:block',
+    'absolute -top-32 -bottom-12 hidden overflow-clip',
     of === 'bar'
       ? '[--cut:calc(round(1rem+var(--bottom-nav-height)/2,8px)-1rem)]'
-      : '[--cut:calc(round(100vw-1rem-var(--bottom-nav-height)/2,8px)-1rem)] group-has-[[data-slot=bottom-nav-field]:empty]/bottom-nav:hidden',
+      : '[--cut:calc(round(100vw-1rem-var(--bottom-nav-height)/2,8px)-1rem)]',
+    // The dock's, under the bar's, where no field is that gets as narrow as it.
+    of === 'dock' ? 'group-data-parting/bottom-nav:block' : 'group-data-moving/bottom-nav:block',
+    of === 'field' && 'group-has-[[data-slot=bottom-nav-field]:empty]/bottom-nav:hidden',
   );
   return (
     <>

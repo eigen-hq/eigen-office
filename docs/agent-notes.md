@@ -1417,6 +1417,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and painted in each frame. Measured in Chromium: the main thread held for 200 ms on the way, it goes on. Looked up, not tried
   on a device: WebKit draws pages at 60 a second at most, in an installed web app whatever its flag says (webkit.org/b/272226).
   Keep layout properties out of it.
+  The dock's buttons go along (the user, 2026-12-25: they had just appeared): with a search its field narrows to the whole dock
+  and they come out of its icon; without one the bar parts in two. React puts them in only after the commit that folds the bar, so
+  the movement starts in a microtask after it; going, they and the search's words are pictures (`bottom-nav-leaving`, `-words`).
   To measure, build with `NODE_ENV=production`: `e2e:bundle` holds React's development build, whose render is about four times as slow.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
   the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
