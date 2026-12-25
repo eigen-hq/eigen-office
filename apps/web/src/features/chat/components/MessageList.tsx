@@ -29,6 +29,7 @@ import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { edgeOf, placeNow, useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
@@ -54,6 +55,7 @@ import { PopoverTrigger } from '@/components/ui/popover';
 import { AvatarStack, UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row';
 import {
   ArrowBendUpRightIcon,
   ArrowUUpLeftIcon,
@@ -250,25 +252,52 @@ const keepsOwnMenu = (event: MouseEvent<HTMLElement>) => {
 };
 
 /**
+ * What of its menu a finger uncovers swiping a message sideways, as a mail's row in Post (the user,
+ * 2026-12-25): to the right answers, to the left away – the first of a side by a long swipe.
+ */
+const SWIPES: Record<
+  'lead' | 'trail',
+  readonly { of: string; label: string; tone: SwipeAction['tone'] }[]
+> = {
+  lead: [
+    { of: 'Antworten', label: 'Antworten', tone: 'blue' },
+    { of: 'Im Thread antworten', label: 'Thread', tone: 'green' },
+  ],
+  trail: [
+    { of: 'Löschen', label: 'Löschen', tone: 'red' },
+    { of: 'Weiterleiten …', label: 'Weiterleiten', tone: 'yellow' },
+  ],
+};
+const swiped = (side: keyof typeof SWIPES, actions: readonly MenuAction[]): SwipeAction[] =>
+  SWIPES[side].flatMap(({ of, label, tone }) => {
+    const action = actions.find((each) => each.label === of);
+    return action ? [{ label, tone, icon: action.icon, onSelect: () => action.onSelect() }] : [];
+  });
+
+/**
  * A message, its menu on a right click or a long press – the emoji in a row on top, then what the
- * tools beside it do. `actions` empty: none.
+ * tools beside it do –, some of it by a finger's swipe too. `actions` empty: none.
  */
 function MessageBox({
   menuLabel,
   actions,
   reaction,
+  apart,
   className,
   ...props
 }: ComponentProps<'article'> & {
+  /** Its room to the one above. */
+  apart: string;
   menuLabel: string;
   actions: readonly MenuAction[];
   reaction?: ReactionState;
 }) {
   const menu = useRowMenu();
+  const touch = useMediaQuery('(pointer: coarse)');
   // „Alle Emoji“: the picker where the menu was.
   const [picking, setPicking] = useState<MenuPlace | null>(null);
   const point = useRef<HTMLSpanElement>(null);
-  if (actions.length === 0) return <article className={className} {...props} />;
+  if (actions.length === 0) return <article className={cn(apart, className)} {...props} />;
   const emoji: MenuAction[] = reaction
     ? [
         ...QUICK_REACTIONS.map((quick): MenuAction => ({
@@ -285,20 +314,38 @@ function MessageBox({
         },
       ]
     : [];
+  const article = (
+    <article
+      {...props}
+      {...menu.props}
+      onContextMenu={(event) => {
+        if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
+      }}
+      // A finger held on it opens the menu instead of marking words.
+      className={cn(
+        'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
+        !touch && apart,
+        className,
+      )}
+    />
+  );
   return (
     <>
-      <article
-        {...props}
-        {...menu.props}
-        onContextMenu={(event) => {
-          if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
-        }}
-        // A finger held on it opens the menu instead of marking words.
-        className={cn(
-          'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
-          className,
-        )}
-      />
+      {touch ? (
+        <div className={cn('flex', apart)}>
+          <SwipeRow
+            lead={swiped('lead', actions)}
+            trail={swiped('trail', actions)}
+            lines="one"
+            enabled={!menu.at}
+            className="flex-col items-stretch"
+          >
+            {article}
+          </SwipeRow>
+        </div>
+      ) : (
+        article
+      )}
       {menu.at && (
         <ActionContextMenu
           label={menuLabel}
@@ -524,7 +571,12 @@ export function MessageList({
       const focused = focusId
         ? list.querySelector<HTMLElement>(`[data-message="${CSS.escape(focusId)}"]`)
         : null;
-      if (focused) list.scrollTop = Math.max(0, focused.offsetTop - list.clientHeight / 3);
+      // Not by `offsetTop`: that counts from the row it is swiped in.
+      if (focused)
+        list.scrollTop +=
+          focused.getBoundingClientRect().top -
+          list.getBoundingClientRect().top -
+          list.clientHeight / 3;
       else if (line) list.scrollTop = Math.max(0, line.offsetTop - list.clientHeight / 3);
       else list.scrollTop = list.scrollHeight;
       pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
@@ -750,6 +802,7 @@ export function MessageList({
           menuLabel={`Nachricht von ${name}`}
           actions={menu}
           reaction={canReact}
+          apart={head ? 'mt-4' : 'mt-1'}
           aria-label={`${name}, ${timeOf(message.createdAt)}`}
           data-message={message.id}
           style={fade.style}
@@ -763,7 +816,6 @@ export function MessageList({
               : own
                 ? 'ml-12 items-end self-end sm:ml-24'
                 : 'mr-12 items-start self-start sm:mr-24',
-            head ? 'mt-4' : 'mt-1',
             isPending(message) && notSent === undefined && 'opacity-60',
             answering && message.id !== answering && 'opacity-50',
             searching && 'cursor-pointer',

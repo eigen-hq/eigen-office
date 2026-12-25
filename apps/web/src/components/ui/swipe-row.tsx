@@ -79,7 +79,7 @@ export function SwipeRow({
       ref={box}
       data-slot="swipe-row"
       {...swipe.pan}
-      className={cn('relative flex min-w-0 flex-1 self-stretch', side && 'overflow-clip')}
+      className={cn('relative flex min-w-0 flex-1 self-stretch', side && 'overflow-x-clip')}
     >
       <motion.div
         style={{ x: swipe.x }}
@@ -93,7 +93,8 @@ export function SwipeRow({
           {...itemControlProps}
           style={{ width: swipe.width }}
           className={cn(
-            'absolute inset-y-0 flex overflow-clip',
+            // A message of one line is lower than a button: over its edges then.
+            'absolute top-1/2 flex h-full min-h-8 -translate-y-1/2 overflow-clip',
             side === 'lead' ? 'left-0' : 'right-0 flex-row-reverse',
           )}
         >

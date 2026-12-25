@@ -86,7 +86,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Hinauswischen** – a side panel following a swipe sideways, out and back in, a phone's sheet the
   finger down: `usePanelSwipe`, in every `SidePanel` (its `onClose`).
 - **Zeile wischen** – a list's row following a finger sideways, what can be done with it uncovered beside
-  it (Post, the user, 2026-12-24): `SwipeRow` (`components/ui/swipe-row.tsx`) around what is in the row, on
+  it (Post, the user, 2026-12-24; a chat's messages, 2026-12-25): `SwipeRow` (`components/ui/swipe-row.tsx`) around what is in the row, on
   `useRowSwipe`. A little way: it stands open, its actions to press; past half: the first of that side.
   Icon and word come out of a blur only once their action is wide enough for them (`useSwipeWord`).
 - **Halten** – what brings a menu when held (rows, the phone's bar) goes down under the finger until the menu

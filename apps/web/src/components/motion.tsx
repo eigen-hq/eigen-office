@@ -2265,7 +2265,7 @@ export function useRowSwipe(
     if (!row || !(target instanceof Element)) return;
     const own = row.contains(target);
     if (own && target.closest('[data-swipe-actions]')) return;
-    if (!row.closest('[role=grid]')?.contains(target)) return close();
+    if (!row.closest('[role=grid], [role=log]')?.contains(target)) return close();
     // Another row: at once. Its own words: swiped on it goes from where it is, let go it closes.
     if (own) finger.current = null;
     else close();
@@ -2301,13 +2301,17 @@ export function useRowSwipe(
       dead: event.pointerType === 'mouse' || info.point.x < SYSTEM_EDGE,
     };
   };
+  /** Something in the row is moved by it itself: a voice message's line, a wide table. */
+  const taken = ({ target }: { target: EventTarget | null }, by: number) =>
+    !!box.current && takesSwipe(target, box.current, by);
   const onPan = (_: PointerEvent, { offset }: PanInfo) => {
     const at = finger.current;
     if (!at || at.dead) return;
     if (!at.side) {
       if (Math.hypot(offset.x, offset.y) < LONG_PRESS_SLOP) return;
       const to = side && Math.abs(x.get()) >= 1 ? side : offset.x > 0 ? 'lead' : 'trail';
-      if (!enabled || Math.abs(offset.x) < Math.abs(offset.y) || !room(to)) {
+      const sideways = Math.abs(offset.x) >= Math.abs(offset.y);
+      if (!enabled || !sideways || !room(to) || taken(at, -offset.x)) {
         at.dead = true;
         return;
       }
