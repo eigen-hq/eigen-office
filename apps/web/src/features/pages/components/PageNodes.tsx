@@ -13,8 +13,8 @@ import { Extension, InputRule, type AnyExtension } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Gapcursor, Placeholder } from '@tiptap/extensions';
-import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import type { Node as PMNode, NodeType, ResolvedPos } from '@tiptap/pm/model';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Awareness } from 'y-protocols/awareness';
@@ -130,6 +130,48 @@ const VIEWS: Record<string, ReturnType<typeof view>> = {
 const PAGE_LINK = /\[\[(file|folder|area|presentation):([0-9a-f-]{36})\|([^\]\n}]+)\]\]$/;
 const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]$/;
 
+/** Whether what is typed up to `to` is all there is on the page, in the heading it began with. */
+const startsEmptyPage = ($from: ResolvedPos, to: number) =>
+  $from.doc.childCount === 1 &&
+  $from.depth === 1 &&
+  $from.parent.type.name === 'heading' &&
+  $from.parentOffset === 0 &&
+  to === $from.end();
+
+/**
+ * „- “, „1. “, „[ ] “ typed first on an empty page: the list. The page begins with a heading
+ * (`emptyPage`), and no list takes one in – Tiptap's own rules, after this one, leave it a heading.
+ */
+const FirstLineLists = Extension.create({
+  name: 'firstLineLists',
+  // Before Tiptap's: one that does not fit has taken the mark out of the change already.
+  priority: 1000,
+  addInputRules() {
+    const { nodes } = this.editor.schema;
+    const list = (find: RegExp, type: NodeType, attrs: (match: RegExpMatchArray) => object) =>
+      new InputRule({
+        find,
+        handler: ({ state, range, match }) => {
+          const $from = state.doc.resolve(range.from);
+          if (!startsEmptyPage($from, range.to)) return null;
+          const item = type.contentMatch.defaultType!;
+          const { tr } = state;
+          tr.replaceWith(
+            $from.before(),
+            $from.after(),
+            type.create(null, item.create(attrs(match), nodes.paragraph!.create())),
+          );
+          tr.setSelection(TextSelection.create(tr.doc, $from.before() + 3));
+        },
+      });
+    return [
+      list(/^\s*[-+*]\s$/, nodes.bulletList!, () => ({})),
+      list(/^1\.\s$/, nodes.orderedList!, () => ({})),
+      list(/^\s*\[([ x])?\]\s$/, nodes.taskList!, (match) => ({ checked: match[1] === 'x' })),
+    ];
+  },
+});
+
 /** The blocks Markdown's way of typing makes beyond Tiptap's own (headings, lists, quotes …). */
 const PageInputRules = Extension.create({
   name: 'pageInputRules',
@@ -141,8 +183,8 @@ const PageInputRules = Extension.create({
         find,
         handler: ({ state, range, match }) => {
           const $from = state.doc.resolve(range.from);
-          if ($from.parent.type !== nodes.paragraph || blockDepth($from) !== $from.depth)
-            return null;
+          const line = $from.parent.type === nodes.paragraph || startsEmptyPage($from, range.to);
+          if (!line || blockDepth($from) !== $from.depth) return null;
           const node = make(match);
           if (!node) return null;
           state.tr.replaceWith($from.before(), $from.after(), node);
@@ -264,6 +306,7 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
     }),
     Placeholder.configure({ placeholder: setup.placeholder, showOnlyCurrent: false }),
     Gapcursor,
+    FirstLineLists,
     PageInputRules,
     InkKeeper,
     PageSteps,

@@ -37,7 +37,9 @@ function topBlockAt(doc: PMNode, pos: number) {
   return { from: $pos.before(depth), to: $pos.after(depth), node: $pos.node(depth) };
 }
 
-const emptyParagraph = (node: PMNode) => node.type.name === 'paragraph' && node.content.size === 0;
+/** A line with nothing in it – the heading a new page begins with too (`emptyPage`). */
+export const isEmptyLine = (node: PMNode) =>
+  (node.type.name === 'paragraph' || node.type.name === 'heading') && node.content.size === 0;
 
 /**
  * `node` at the page's top where the block at `pos` stands: in its place if that is an empty
@@ -50,7 +52,7 @@ export function placeBlock(tr: Transaction, pos: number, node: PMNode, pick = fa
   if (!block) {
     at = tr.doc.content.size;
     tr.insert(at, node);
-  } else if (emptyParagraph(block.node)) {
+  } else if (isEmptyLine(block.node)) {
     at = block.from;
     tr.replaceWith(block.from, block.to, node);
   } else {

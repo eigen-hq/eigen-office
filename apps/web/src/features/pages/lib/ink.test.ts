@@ -50,6 +50,10 @@ describe('page ink and pen', () => {
       '',
       '<https://x.example/a.>',
     ]);
+    // … on a new page's empty heading too.
+    expect(
+      pasted(nodes.doc!.create(null, [nodes.heading!.create()]), 1, 1, 'https://x.example'),
+    ).toEqual(['https://x.example']);
     expect(loneUrl('https://de.wikipedia.org/wiki/Foo_(Bar)')).toEqual({
       url: 'https://de.wikipedia.org/wiki/Foo_(Bar)',
       pointy: false,
@@ -87,7 +91,9 @@ describe('page ink and pen', () => {
     // stroke in the margin, not moved sideways, stays out there.
     const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
     expect(moveInk(margin, 0, 20, 100)).toBe('```ink 0\ndraw pen text 4 -56 30 0 300 60 0\n```');
-    expect(moveInk(margin, 2000, 0, 100)).toBe('```ink 0\ndraw pen text 4 697.6 10 0 1053.6 40 0\n```');
+    expect(moveInk(margin, 2000, 0, 100)).toBe(
+      '```ink 0\ndraw pen text 4 697.6 10 0 1053.6 40 0\n```',
+    );
     expect(moveInk(margin, -100, 0, 100)).toBe(margin);
     expect(moveInk(margin, 2000, 0, 5)).toBe(margin);
     expect(parseInk('```ink\n```').height).toBe(INK_HEIGHT);

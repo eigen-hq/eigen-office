@@ -480,6 +480,17 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(body).toBeFocused();
   // A page made begins with a heading too – ⌫ makes it text.
   await expect(body.locator('h1')).toHaveCount(1);
+  // „- “ typed first is a list, though no list takes a heading in; ⌫ right after it gives the
+  // heading back with what was typed.
+  await page.keyboard.type('- ');
+  await expect(body.locator('ul > li')).toHaveCount(1);
+  await expect(body.locator('h1')).toHaveCount(0);
+  await page.keyboard.press('Backspace');
+  await expect(body.locator('ul')).toHaveCount(0);
+  await expect(body.locator('h1')).toHaveText('-');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(body).toHaveText('');
   await page.keyboard.press('Backspace');
   await expect(body.locator('h1')).toHaveCount(0);
   // Ink over the text: drawn on the words, it stays on them – the text does not move for it.

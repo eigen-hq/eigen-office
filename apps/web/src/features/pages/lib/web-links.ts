@@ -2,7 +2,7 @@ import { isBareWebUrl } from '@slider/shared/page';
 import { getMarkRange } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
-import { blockDepth } from './blocks';
+import { blockDepth, isEmptyLine } from './blocks';
 
 /*
  * The three ways a web address stands on a page – Notion's „URL“, „Mention“, „Bookmark“:
@@ -150,12 +150,7 @@ export function pasteWebAddress(state: EditorState, url: string): Transaction | 
       .addMark(selection.from, selection.to, marks.link!.create({ href: url }));
   }
   const block = blockAround(state.doc, selection.from);
-  if (
-    block &&
-    block.node.type === nodes.paragraph &&
-    block.node.content.size === 0 &&
-    isBareWebUrl(url)
-  ) {
+  if (block && isEmptyLine(block.node) && isBareWebUrl(url)) {
     tr.replaceWith(block.from, block.to, nodes.webCard!.create({ url }));
     const after = block.from + 1;
     if (after >= tr.doc.content.size || !tr.doc.resolve(after).nodeAfter?.isTextblock) {
