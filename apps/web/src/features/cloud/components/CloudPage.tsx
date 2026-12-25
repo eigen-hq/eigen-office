@@ -871,8 +871,7 @@ export function CloudPage({
             <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
             {column && (
               <SelectionBarPlaceProvider value={setBarPlace}>
-                {/* Over the page beside it, whose room for a block's grip reaches out under it. */}
-                <div ref={columnRef} className="relative z-10 flex shrink-0">
+                <div ref={columnRef} className="relative flex shrink-0">
                   {column(items)}
                   {selection.box}
                 </div>

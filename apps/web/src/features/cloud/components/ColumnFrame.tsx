@@ -82,11 +82,12 @@ export function ColumnFrame({
       style={{ width }}
       className={cn(
         'flex flex-col gap-1',
-        width === undefined ? 'min-w-0 flex-1' : 'shrink-0',
+        // Over the page beside it, whose scroll area reaches 24px back under it (`CloudPage`'s `-ml-6`).
+        width === undefined ? 'min-w-0 flex-1' : 'relative z-10 shrink-0',
         inPage
           ? width === undefined
             ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM)
-            : 'relative pb-[calc(0.5rem+var(--picked-foot,0px))]'
+            : 'pb-[calc(0.5rem+var(--picked-foot,0px))]'
           : 'pb-2',
         !inPage &&
           (floating
