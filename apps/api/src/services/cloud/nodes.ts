@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import {
   CLOUD_TRASH_DAYS,
   cloudAccessAtLeast,
   cloudExtension,
+  canBeSlideTemplate,
   cloudExtensionsOf,
   CLOUD_SLIDE_TEMPLATES,
   cloudFileType,
@@ -181,6 +182,7 @@ export async function toNodeDtos(
       owner: authorIn(authors, row.ownerId),
       pinned: pinned.has(row.id),
       starred: starred.has(row.id),
+      template: row.template,
       shared: { people: shared?.people ?? 0, link: shared?.link ?? false },
       ...(agents.has(row.id) ? { agents: agents.get(row.id) } : {}),
       deleted: row.deletedAt
@@ -386,9 +388,34 @@ export async function listNodes(
   if (query.scope === 'starred') return { ...across, nodes: await listStarred(deps, ctx) };
   if (query.scope === 'all') return { ...across, nodes: await listAll(deps, ctx) };
   if (query.scope === 'fonts')
-    return { ...across, nodes: await listOfExtensions(deps, ctx, cloudExtensionsOf('font')) };
+    return {
+      ...across,
+      nodes: await listOfKind(
+        deps,
+        ctx,
+        inArray(cloudNodes.extension, cloudExtensionsOf('font')),
+        (node) => node.fileType === 'font',
+      ),
+    };
   if (query.scope === 'slideTemplates')
-    return { ...across, nodes: await listOfExtensions(deps, ctx, CLOUD_SLIDE_TEMPLATES) };
+    return {
+      ...across,
+      nodes: await listOfKind(
+        deps,
+        ctx,
+        or(
+          inArray(cloudNodes.extension, [...CLOUD_SLIDE_TEMPLATES]),
+          // Marked – and still a presentation: a name typed anew may have made it something else.
+          and(
+            cloudNodes.template,
+            inArray(cloudNodes.extension, cloudExtensionsOf('presentation')),
+          ),
+        ),
+        (node) =>
+          CLOUD_SLIDE_TEMPLATES.includes(cloudExtension(node.name)) ||
+          (!!node.template && canBeSlideTemplate(node.name)),
+      ),
+    };
   if (query.scope === 'shared') return { ...across, nodes: await listSharedWithMe(deps, ctx) };
   return { ...across, nodes: await listSharedByMe(deps, ctx) };
 }
@@ -652,21 +679,17 @@ async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
  * „Bibliothek“: every file of one kind the caller reaches, whatever folder it lies in – their own,
  * the open areas' and those shared with them one by one (in a shared folder: found there). By name.
  */
-async function listOfExtensions(
+async function listOfKind(
   deps: CloudDeps,
   ctx: CloudCtx,
-  extensions: readonly string[],
+  /** Which files, asked of the database – and of one shared by hand, already read. */
+  where: SQL | undefined,
+  isOne: (node: CloudNode) => boolean,
 ): Promise<CloudNode[]> {
   const rows = await deps.db
     .select()
     .from(cloudNodes)
-    .where(
-      and(
-        reachable(ctx),
-        eq(cloudNodes.kind, 'file'),
-        inArray(cloudNodes.extension, [...extensions]),
-      ),
-    );
+    .where(and(reachable(ctx), eq(cloudNodes.kind, 'file'), where));
   const seen = await withAccess(deps, ctx, rows);
   healThumbnails(deps, seen.rows);
   const own = await toNodeDtos(deps, ctx, seen.rows, {
@@ -676,8 +699,7 @@ async function listOfExtensions(
   const have = new Set(own.map((node) => node.id));
   // Looked at among everything else: still new under „Geteilt“.
   const shared = (await listSharedWithMe(deps, ctx, false)).filter(
-    (node) =>
-      node.kind === 'file' && extensions.includes(cloudExtension(node.name)) && !have.has(node.id),
+    (node) => node.kind === 'file' && isOne(node) && !have.has(node.id),
   );
   return [...own, ...shared].sort((a, b) => collator.compare(a.name, b.name));
 }
@@ -983,6 +1005,25 @@ export async function setNodeColor(
     .where(eq(cloudNodes.id, node.id))
     .returning();
   if (!row) throw new Error('Colour returned nothing');
+  return nodeDto(deps, ctx, row, access);
+}
+
+/** „Als Vorlage verwenden“: a presentation in „Bibliothek“ › „Folien“ for everyone who sees it. */
+export async function setNodeTemplate(
+  deps: CloudDeps,
+  userId: string,
+  nodeId: string,
+  template: boolean,
+): Promise<CloudNode> {
+  const { node, ctx, access } = await loadNode(deps, userId, nodeId, 'edit');
+  if (node.kind !== 'file' || (template && !canBeSlideTemplate(node.name)))
+    throw badRequest('Nur Präsentationen lassen sich als Vorlage verwenden.');
+  const [row] = await deps.db
+    .update(cloudNodes)
+    .set({ template })
+    .where(eq(cloudNodes.id, node.id))
+    .returning();
+  if (!row) throw new Error('Template returned nothing');
   return nodeDto(deps, ctx, row, access);
 }
 

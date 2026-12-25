@@ -1653,6 +1653,13 @@
       "when": 1805112000000,
       "tag": "0235_workspace_files",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1805198400000,
+      "tag": "0236_slide_templates",
+      "breakpoints": true
     }
   ]
 }

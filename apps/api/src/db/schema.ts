@@ -1674,6 +1674,8 @@ export const cloudNodes = pgTable(
     versionCount: integer('version_count').notNull().default(0),
     /** The small picture of the current version: not tried, there, or not possible. */
     thumbnail: text('thumbnail').$type<'none' | 'ready' | 'failed'>().notNull().default('none'),
+    /** A presentation marked „Als Vorlage verwenden“: in „Bibliothek“ › „Folien“ for all who see it. */
+    template: boolean('template').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),

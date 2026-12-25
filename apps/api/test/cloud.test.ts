@@ -3808,6 +3808,24 @@ describe('Cloud – the workspace’s files', () => {
     // „Folien“: templates alone, no presentation.
     const master = await uploaded('Firma.potx', 'x', { areaId: sales.id });
     expect(names(await list({ scope: 'slideTemplates' }, vera.cookie))).toEqual(['Firma.potx']);
+    // … or marked as one, by who may change it: for everyone who sees it, until taken out.
+    const asTemplate = async (id: string, template: boolean, cookie?: string) =>
+      (
+        await ctx.request(`/api/cloud/nodes/${id}/template`, {
+          method: 'PUT',
+          json: { template },
+          ...(cookie && { cookie }),
+        })
+      ).status;
+    expect([
+      await asTemplate(deck.node.id, true, vera.cookie),
+      await asTemplate(salesFont.node.id, true),
+      await asTemplate(deck.node.id, true),
+    ]).toEqual([403, 400, 200]);
+    const marked = await list({ scope: 'slideTemplates' }, vera.cookie);
+    expect(names(marked)).toEqual(['Firma.potx', 'Pitch neu.odp']);
+    expect(await asTemplate(deck.node.id, false)).toBe(200);
+    expect(names(await list({ scope: 'slideTemplates' }, vera.cookie))).toEqual(['Firma.potx']);
     await post('/cloud/nodes/trash', { ids: [annasFont.node.id] }, anna.cookie);
     await post('/cloud/nodes/purge', { ids: [annasFont.node.id] }, anna.cookie);
     const mine = [salesFont.node.id, boardFont.node.id, deck.node.id, master.node.id];

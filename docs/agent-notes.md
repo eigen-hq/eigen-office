@@ -2355,8 +2355,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   polls, GIFs (need an outside API – the user: later).
 - „Bibliothek“ (`LibraryPage`, `?liste=`) holds what is used again, not every file (the user, 2026-12-25).
   „Folien“: Cloud's slide templates alone across all folders (scope `slideTemplates` of `listNodes`, by extension:
-  `CLOUD_SLIDE_TEMPLATES`; what lies inside a folder shared with one is not listed). „Fonts“: font files the same way
-  (scope `fonts`), then those installed on the server (`GET /fonts`, `services/installed-fonts.ts`: `/usr/share/fonts`,
+  `CLOUD_SLIDE_TEMPLATES`, or marked „Als Vorlage verwenden“ in a presentation's menu: `cloud_nodes.template`, 0236, for
+  everyone who sees the file, set by who may edit it, not carried onto a copy; what lies inside a folder shared with
+  one is not listed). „Fonts“: font files the same way (scope `fonts`), then those installed on the server (`GET /fonts`, `services/installed-fonts.ts`: `/usr/share/fonts`,
   on a Mac the repo's `fonts/google`). „Farben“: the brand's (`BRAND_COLOR_VALUES`, fixed), then `workspace_colors`
   (0230), rights as the workspace's emoji. „Icons“
   (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from

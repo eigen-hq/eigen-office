@@ -126,6 +126,11 @@ export const cloudExtensionsOf = (type: CloudFileType): string[] =>
 /** Presentations that are templates (slide masters): PowerPoint's, Impress' and Keynote's own kinds. */
 export const CLOUD_SLIDE_TEMPLATES: readonly string[] = ['potx', 'potm', 'pot', 'otp', 'kth'];
 
+/** A presentation that can be marked as a template: any that is none by its kind already. */
+export const canBeSlideTemplate = (name: string): boolean =>
+  TYPE_BY_EXTENSION[cloudExtension(name)] === 'presentation' &&
+  !CLOUD_SLIDE_TEMPLATES.includes(cloudExtension(name));
+
 export function cloudFileType(name: string, mimeType?: string | null): CloudFileType {
   const byName = TYPE_BY_EXTENSION[cloudExtension(name)];
   if (byName) return byName;
@@ -387,6 +392,8 @@ export const cloudNodeSchema = z.object({
   pinned: z.boolean(),
   /** Among the caller's „Favoriten“. */
   starred: z.boolean().optional(),
+  /** A presentation marked „Als Vorlage verwenden“: in „Bibliothek“ › „Folien“, for everyone. */
+  template: z.boolean().optional(),
   /** Shared beyond where it lies: with how many people, and by link. */
   shared: z.object({ people: z.number().int(), link: z.boolean() }),
   /**
@@ -484,6 +491,9 @@ export const cloudPinInputSchema = z.object({ pinned: z.boolean() });
 
 /** `PUT /cloud/nodes/:id/star`: into the caller's „Favoriten“, or out of them. */
 export const cloudStarInputSchema = z.object({ starred: z.boolean() });
+
+/** `PUT /cloud/nodes/:id/template`: a presentation used as a template, or no longer. */
+export const cloudTemplateInputSchema = z.object({ template: z.boolean() });
 
 /** A pinned folder, as the side bar shows it. */
 export const cloudPinSchema = z.object({

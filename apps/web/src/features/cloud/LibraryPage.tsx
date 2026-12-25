@@ -69,11 +69,12 @@ const TABS = [
 
 /**
  * „Bibliothek“ (the user, 2026-12-22), laid out as „Dateien“: what is used again and again, not
- * every file. „Folien“: the slide templates alone (the user, 2026-12-25) a person reaches, whatever
- * folder they lie in – the same files, not copies: what is done to one here is done to it there,
- * what is added goes to one's own files, as on „Dateien“'s „Alle“. „Fonts“: font files the same
- * way, and those installed on the server. „Farben“: the brand's and those added in the workspace,
- * „Emojis“ the workspace's own, „Piktogramme“ and „Icons“ come with the app.
+ * every file. „Folien“: the slide templates alone (the user, 2026-12-25) a person reaches –
+ * template files and presentations marked „Als Vorlage verwenden“ –, whatever folder they lie in:
+ * the same files, not copies, so what is done to one here is done to it there; what is added goes
+ * to one's own files, as on „Dateien“'s „Alle“. „Fonts“: font files the same way, and those
+ * installed on the server. „Farben“: the brand's and those added in the workspace, „Emojis“ the
+ * workspace's own, „Piktogramme“ and „Icons“ come with the app.
  */
 export function Component() {
   const ui = useCloud();
@@ -174,7 +175,7 @@ export function Component() {
     <Empty
       icon={files.icon}
       title="Noch keine Vorlagen"
-      message="Hier stehen alle Folienvorlagen (.potx, .otp) aus deinen Dateien und Bereichen, egal in welchem Ordner."
+      message="Hier stehen Vorlagendateien (.potx, .otp) und jede Präsentation, bei der du im Menü „Als Vorlage verwenden“ wählst."
       action={action(false, 'lg')}
     />
   ) : null;

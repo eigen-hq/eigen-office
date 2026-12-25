@@ -15,6 +15,7 @@ import {
   API_PREFIX,
   cloudAccessAtLeast,
   cloudExtension,
+  canBeSlideTemplate,
   cloudPaths,
   PRODUCT_NAME,
   type CloudArea,
@@ -39,6 +40,7 @@ import {
   useRenameCloudNode,
   usePinCloudNode,
   useStarCloudNode,
+  useTemplateCloudNode,
   useTrashCloudNodes,
   useMailAccounts,
   useOrderCloudAgent,
@@ -93,6 +95,7 @@ import {
   InfoIcon,
   PaletteIcon,
   PencilSimpleIcon,
+  PresentationIcon,
   PushPinIcon,
   SparkleIcon,
   StarIcon,
@@ -396,6 +399,7 @@ export function CloudProvider({
   const { mutateAsync: moveNow } = moveNodes;
   const { mutate: pinNow } = pinNode;
   const { mutateAsync: starNow } = starNode;
+  const { mutateAsync: templateNow } = useTemplateCloudNode(workspace.id);
   const { mutate: renameNow } = renameNode;
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
@@ -955,6 +959,24 @@ export function CloudProvider({
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
+      // A presentation stands in „Bibliothek“ › „Folien“ too, for everyone who sees it.
+      if (
+        editable &&
+        nodes.every((node) => node.kind === 'file' && !node.app && canBeSlideTemplate(node.name))
+      ) {
+        const templates = nodes.every((node) => node.template);
+        actions.push({
+          label: templates ? 'Aus Vorlagen entfernen' : 'Als Vorlage verwenden',
+          icon: <PresentationIcon />,
+          onSelect: () => {
+            for (const node of nodes)
+              if (!!node.template === templates)
+                void templateNow({ id: node.id, template: !templates }).catch((error: Error) =>
+                  showToast(error.message, 'danger'),
+                );
+          },
+        });
+      }
       // The presentations and text documents of `PDF_ABLE`: each as a PDF of its own beside it –
       // while it is made a line in the uploads, which opens it.
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
@@ -990,6 +1012,7 @@ export function CloudProvider({
       openFile,
       pinNow,
       starNow,
+      templateNow,
       rename,
       restore,
       trash,

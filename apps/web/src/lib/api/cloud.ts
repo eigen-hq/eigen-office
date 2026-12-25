@@ -251,6 +251,30 @@ export function useColorCloudNode(workspaceId: string) {
   });
 }
 
+/**
+ * „Als Vorlage verwenden“ / „Aus Vorlagen entfernen“ – shown at once; taken out, it leaves
+ * „Bibliothek“ › „Folien“.
+ */
+export function useTemplateCloudNode(workspaceId: string) {
+  const { patch, refresh, queryClient } = useListPatch(workspaceId);
+  return useMutation({
+    mutationFn: ({ id, template }: { id: string; template: boolean }) =>
+      api.put<CloudNode>(`/cloud/nodes/${id}/template`, { template }),
+    onMutate: ({ id, template }) => {
+      patch((node) => (node.id === id ? { ...node, template } : node));
+      if (!template)
+        queryClient.setQueryData<CloudListing>(
+          cloudKeys.list(workspaceId, { scope: 'slideTemplates' }),
+          (list) => list && { ...list, nodes: list.nodes.filter((node) => node.id !== id) },
+        );
+      queryClient.setQueryData<CloudNodeDetail>(cloudKeys.node(workspaceId, id), (detail) =>
+        detail ? { ...detail, node: { ...detail.node, template } } : detail,
+      );
+    },
+    onSettled: refresh,
+  });
+}
+
 type Target = { parentId?: string | null; areaId?: string | null };
 
 /** Moved, these are gone from the page: not where a list across the places („Zuletzt“) shows them. */
