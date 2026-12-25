@@ -6,6 +6,10 @@
 /** Finger travel (px) that turns a press into a scroll. */
 export const LONG_PRESS_SLOP = 10;
 
+/** The phone's own tick (ms) as a hold counts – Android; an iPhone lets no web page have it. */
+const TICK_MS = 20;
+export const tick = () => navigator.vibrate?.(TICK_MS);
+
 /**
  * The finger that opened the menu lifts: iOS clicks what lies under it by then, the row or what has
  * just opened over it. None of that counts, till the next touch or key.

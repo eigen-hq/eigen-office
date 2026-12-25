@@ -10,15 +10,45 @@ import {
 } from 'react';
 import { holdDown } from '@/components/motion';
 import { isTextTarget } from '@/lib/dom';
-import { dropClick, dropPress, LONG_PRESS_SLOP, scrolledByFinger, stopsGliding } from '@/lib/press';
+import { holdMs } from '@/lib/preferences/motion-ms';
+import {
+  dropClick,
+  dropPress,
+  LONG_PRESS_SLOP,
+  scrolledByFinger,
+  stopsGliding,
+  tick,
+} from '@/lib/press';
 
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
 export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
 
-/** Press length (ms) that opens the menu on touch – iOS Safari fires no `contextmenu`. */
-const LONG_PRESS_MS = 500;
-/** The phone's own tick as the menu opens (ms) – Android; an iPhone lets no web page have it. */
-const TICK_MS = 20;
+/** Where a menu opens: at a point (the pointer), or under a box (what a finger holds). */
+export interface MenuPlace {
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
+/** Less room (px) under what is held: about three options, too few to hang the menu there. */
+const ROOM = 140;
+/** So far (px) under the finger it hangs then. */
+const FINGER = 28;
+
+/**
+ * Under what is held, never under the finger – which else lay on „Löschen“ now and then – and never
+ * over it: what has no room at the window's foot is scrolled to in the menu (the user, 2026-12-25). A
+ * message that reaches down there leaves none: right under the finger, over the message.
+ */
+function underHeld(box: Required<MenuPlace>, finger: number): MenuPlace {
+  const bottom = box.y + box.height;
+  if (window.innerHeight - bottom >= ROOM) return box;
+  return { ...box, height: Math.min(bottom, finger + FINGER) - box.y };
+}
+
+/** Held this long (ms), React Aria's own long press picks the row (`useLongPress`'s default). */
+const THEIR_LONG_PRESS_MS = 500;
 
 /**
  * From what the row opened over the page (a card, a menu): React passes its events on to the row
@@ -30,6 +60,7 @@ const fromElsewhere = (event: SyntheticEvent<HTMLElement>) =>
 /** A finger on a row: from the touch until its menu closes, or it turns out to be none. */
 interface Press {
   opened: boolean;
+  touch: boolean;
   /** Held long enough: the menu. */
   open: () => void;
   /** No press (any more), or its menu has closed: the row as it was. */
@@ -37,16 +68,17 @@ interface Press {
 }
 
 /**
- * A row's menu at the pointer (`ContextMenu`): a right click (Shift + right
+ * A row's menu, at the pointer (`ContextMenu`): a right click (Shift + right
  * click keeps the browser's own – open in a new tab), Shift+F10 or the menu key (under the row),
- * a long press on touch – which does not also open the row. The finger is felt meanwhile
+ * a long press on touch (`holdMs`) – which does not also open the row. The finger is felt meanwhile
  * (`holdDown`), and scrolling is never a press: neither once it moves nor where it stops a list
  * gliding on. No library has all of that (looked up 2026-12-24): React Aria's `useLongPress` and
  * `useContextMenu` and `use-long-press` only count the time, Material Web's ripple only shows a
- * press. Spread `props` on the row's link.
+ * press. Held, its menu opens under it and it comes out of the page (`lift`; not where something
+ * else opens than a menu: `lift: false`). Spread `props` on the row's link.
  */
-export function useRowMenu() {
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
+  const [at, setAt] = useState<MenuPlace | null>(null);
   const press = useRef<Press | null>(null);
   const endPress = useCallback(() => {
     press.current?.end();
@@ -74,33 +106,49 @@ export function useRowMenu() {
     if (event.pointerType === 'mouse' && !(mouse && event.button === 0)) return;
     if (stopsGliding(event)) return dropPress(event.target);
     const { target, currentTarget: row, clientX: x, clientY: y } = event;
-    const look = holdDown(row, LONG_PRESS_MS);
+    const hold = holdMs();
+    const look = holdDown(row, hold);
     // What ends it is heard at the window: a row in a list that scrolls does not hear all of it.
     const pending = new AbortController();
     const touching = new AbortController();
+    let endingTheirs = false;
+    const endTheirPress = () => {
+      endingTheirs = true;
+      target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: -1 }));
+      endingTheirs = false;
+    };
     const current: Press = {
       opened: false,
+      touch: event.pointerType === 'touch',
       open: () => {
         if (current.opened) return;
         current.opened = true;
         window.clearTimeout(timer);
+        window.clearTimeout(theirs);
         pending.abort();
-        if (endTheirs) target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        if (endTheirs) endTheirPress();
         dropClick();
+        tick();
+        if (lift && event.pointerType !== 'mouse') return setAt(underHeld(look.lift(), y));
         look.spring();
-        navigator.vibrate?.(TICK_MS);
         setAt({ x, y });
       },
       end: () => {
         window.clearTimeout(timer);
+        window.clearTimeout(theirs);
         pending.abort();
         look.letGo();
       },
     };
-    const timer = window.setTimeout(current.open, LONG_PRESS_MS);
+    const timer = window.setTimeout(current.open, hold);
+    // Ours takes longer: theirs would pick the row meanwhile.
+    const theirs =
+      endTheirs && hold > THEIR_LONG_PRESS_MS
+        ? window.setTimeout(endTheirPress, THEIR_LONG_PRESS_MS)
+        : undefined;
     press.current = current;
     const over = () => {
-      if (press.current === current) endPress();
+      if (press.current === current && !endingTheirs) endPress();
     };
     const options = { capture: true, passive: true, signal: pending.signal };
     for (const type of ['pointerdown', 'pointerup', 'pointercancel'])
@@ -124,6 +172,17 @@ export function useRowMenu() {
       if (current.opened && move.cancelable) move.preventDefault();
     };
     target.addEventListener('touchmove', stay, { passive: false, signal: touching.signal });
+    // Android's own long press after ours: it would fall on the menu that has just opened.
+    if (current.touch)
+      window.addEventListener(
+        'contextmenu',
+        (event) => {
+          if (!current.opened) return;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        { capture: true, signal: touching.signal },
+      );
     for (const type of ['touchend', 'touchcancel'])
       target.addEventListener(type, () => touching.abort(), { signal: touching.signal });
   };
@@ -132,7 +191,8 @@ export function useRowMenu() {
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (event.shiftKey || fromElsewhere(event)) return;
       event.preventDefault();
-      // Android's own long press, which may come before ours or after it: one menu, where it is.
+      // Android's own long press, at a time of its own: the menu comes at ours, and only once.
+      if (press.current?.touch) return;
       if (press.current) return press.current.open();
       setAt({ x: event.clientX, y: event.clientY });
     },

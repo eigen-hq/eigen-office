@@ -29,7 +29,7 @@ import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useRowMenu } from '@/hooks/use-row-menu';
+import { useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
@@ -266,7 +266,7 @@ function MessageBox({
 }) {
   const menu = useRowMenu();
   // „Alle Emoji“: the picker where the menu was.
-  const [picking, setPicking] = useState<{ x: number; y: number } | null>(null);
+  const [picking, setPicking] = useState<MenuPlace | null>(null);
   const point = useRef<HTMLSpanElement>(null);
   if (actions.length === 0) return <article className={className} {...props} />;
   const emoji: MenuAction[] = reaction
@@ -318,7 +318,12 @@ function MessageBox({
             ref={point}
             aria-hidden
             className="fixed"
-            style={{ left: picking.x, top: picking.y }}
+            style={{
+              left: picking.x,
+              top: picking.y,
+              width: picking.width,
+              height: picking.height,
+            }}
           />
           <EmojiPopover
             label="Reagieren"

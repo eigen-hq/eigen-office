@@ -1379,7 +1379,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
-  2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, 500 ms,
+  2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, `holdMs`,
   wherever on it) brings the sheet with all other places (`CloudSidebar without`); a press on the open one
   leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
   of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
@@ -1422,8 +1422,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none.
 - Holding is felt and never mixes with scrolling (the user, 2026-12-24): `useRowMenu` starts `holdDown`
   (`components/motion.tsx`) – nothing for 100 ms, then a ground and the thing going down until the menu opens
-  (500 ms), a tick of `navigator.vibrate` on Android. An iPhone has no vibration for web pages: the trick with
-  a hidden `<input switch>` (`ios-haptics`, `web-haptics`) ends with iOS 26.5. What ends a press is heard at the
+  (`holdMs`: one choice slower than the „Animationsdauer“, 500 ms at 300; the user, 2026-12-25), a tick of
+  `navigator.vibrate` on Android (`tick`, `lib/press.ts`; a timeline's line lifted has it too). Set longer than 500 ms,
+  React Aria's own long press would come first and pick the row: it is ended at 500; Android's `contextmenu` waits for ours.
+  An iPhone has no vibration for web pages: a script's click on a hidden `<input switch>` (`web-haptics`) ticks no
+  more since iOS 26.5. What is left (`ios-haptics` 3.4 `hapticDrag`, read in WebKit's `CheckboxSwitch.cpp`, not tried on a
+  device) needs a real switch under the finger, which takes the touch – the list would not scroll – and ticks only as
+  the finger moves. The menu hangs under what is held (`underHeld`), so no option lies under the finger (it was „Löschen“
+  now and then), never over it: at the window's foot it is cut to the room and scrolls; under a message that reaches down
+  there it hangs right under the finger. Its options
+  are as high as a row for a finger (`pointer-coarse:min-h-(--row-height)` in shadcn's menu, select and list box parts;
+  all the user, 2026-12-25). What ends a press is heard at the
   window (`pointercancel`, a second finger, a finger's scroll of a box around the row – not the app's own, messages
   moving up while an agent writes: `scrolledByFinger`): heard only at the row, a menu
   opened now and then in the middle of a fling, and the next touch picked „Als Spam“ in it. A touch that stops a

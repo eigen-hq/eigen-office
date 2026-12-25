@@ -90,6 +90,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Zeile wischen: a list's row follows a finger sideways and uncovers what can be done with it
  *   (`useRowSwipe`; how that looks is `components/ui/swipe-row.tsx`).
  * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
+ * - Abheben: then it comes up out of the page, which blurs behind it while the menu is there (`liftOut`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
@@ -2212,8 +2213,9 @@ const HOLD_LEAST = 0.94;
 /**
  * Halten: a finger on something that brings a menu when held (`useRowMenu`) is felt – a ground comes
  * under it and it goes down slowly, all the way by the time the menu opens (`ms`); then it springs
- * back up and keeps the ground while the menu is there (`spring`). Let go or scrolled away, both go
- * at once (`letGo`). After Material's pressed state and Compose's `clickable`: nothing at first, so a
+ * back up and keeps the ground while the menu is there (`spring`), out of the page if it has a menu
+ * under it (`lift`, which says where it stands). Let go or scrolled away, all of it goes at once
+ * (`letGo`). After Material's pressed state and Compose's `clickable`: nothing at first, so a
  * list scrolled does not flicker, then the thing's own ink over it – seen on a black row too.
  * On `scale` and the shadow, not `transform`: that one is the lists' own movements'.
  *
@@ -2255,12 +2257,108 @@ export function holdDown(part: HTMLElement, ms: number) {
     movement.play();
     movement.onfinish = () => movement.cancel();
   };
+  let drop: (() => void) | undefined;
   return {
     spring: () => back(down),
+    /** Out of the page, and its box there – as it stands at rest, not gone down. */
+    lift: () => {
+      back(down);
+      const thing = inside ?? part;
+      drop = liftOut(thing, still);
+      const { left, top, width, height } = thing.getBoundingClientRect();
+      return {
+        x: left + (width - thing.offsetWidth) / 2,
+        y: top + (height - thing.offsetHeight) / 2,
+        width: thing.offsetWidth,
+        height: thing.offsetHeight,
+      };
+    },
     letGo: () => {
       back(down);
       back(lit);
+      drop?.();
     },
+  };
+}
+
+/** The corners of a thing that has none of its own (px, shadcn's `rounded-lg`). */
+const LIFT_CORNER = 10;
+
+/**
+ * Abheben: the page blurs and darkens as behind shadcn's dialog, but for `thing`, which stands out of
+ * it with a menu's shadow, as on an iPhone (the user, 2026-12-25). It stays where it is in the page –
+ * no copy, so it looks as ever: the veil has a hole there, which goes along with it. The veil takes no
+ * press (the menu's own ground does) and lies under the menu, which comes into the page after it.
+ * Returns what ends it.
+ */
+function liftOut(thing: HTMLElement, still: boolean) {
+  const veil = document.createElement('div');
+  veil.className =
+    'pointer-events-none fixed inset-0 z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs';
+  const shade = document.createElement('div');
+  shade.className = 'pointer-events-none fixed z-50 shadow-lg ring-1 ring-foreground/10';
+  const parts = [veil, shade];
+  for (const each of parts) {
+    each.ariaHidden = 'true';
+    each.dataset.slot = 'lift';
+  }
+  const look = getComputedStyle(thing);
+  const own = [
+    look.borderTopLeftRadius,
+    look.borderTopRightRadius,
+    look.borderBottomRightRadius,
+    look.borderBottomLeftRadius,
+  ].map((corner) => parseFloat(corner) || 0);
+  const corners = own.some((corner) => corner > 0) ? own : own.map(() => LIFT_CORNER);
+  let frame = 0;
+  let last = '';
+  const follow = () => {
+    frame = requestAnimationFrame(follow);
+    const { left, top, right, bottom, width, height } = thing.getBoundingClientRect();
+    const now = [left, top, width, height, window.innerWidth, window.innerHeight].join();
+    if (now === last) return;
+    last = now;
+    const [a = 0, b = 0, c = 0, d = 0] = corners.map((corner) =>
+      Math.min(corner, width / 2, height / 2),
+    );
+    const hole =
+      `M${left + a} ${top}H${right - b}A${b} ${b} 0 0 1 ${right} ${top + b}V${bottom - c}` +
+      `A${c} ${c} 0 0 1 ${right - c} ${bottom}H${left + d}A${d} ${d} 0 0 1 ${left} ${bottom - d}` +
+      `V${top + a}A${a} ${a} 0 0 1 ${left + a} ${top}Z`;
+    veil.style.clipPath = `path(evenodd, 'M0 0H${window.innerWidth}V${window.innerHeight}H0Z${hole}')`;
+    Object.assign(shade.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+      borderRadius: [a, b, c, d].map((corner) => `${corner}px`).join(' '),
+    });
+  };
+  follow();
+  document.body.append(...parts);
+  // A row has no ground of its own: the menu's, or the page's dots showed through it.
+  const ground = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(look.backgroundColor)
+    ? thing.animate({ backgroundColor: ['var(--popover)', 'var(--popover)'] }, { fill: 'both' })
+    : undefined;
+  const timing = { easing: `cubic-bezier(${MOTION_EASE.join()})`, fill: 'both' } as const;
+  if (!still)
+    for (const each of parts)
+      each.animate({ opacity: [0, 1] }, { ...timing, duration: oneFaster(motionMs()) });
+  return () => {
+    const gone = () => {
+      cancelAnimationFrame(frame);
+      ground?.cancel();
+      for (const each of parts) each.remove();
+    };
+    if (still) return gone();
+    for (const each of parts) {
+      const from = getComputedStyle(each).opacity;
+      const going = each.animate(
+        { opacity: [Number(from), 0] },
+        { ...timing, duration: oneFaster(motionMs()) },
+      );
+      going.onfinish = gone;
+    }
   };
 }
 

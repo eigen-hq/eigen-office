@@ -27,6 +27,12 @@ Wechsel von Ordner, Suche oder Filter – dort gleitet die ganze Liste.
 
 Ohne Animation: Auf- und Zuklappen der Mails im Verlauf rechts.
 
+## Gedrückt halten
+
+Zeilen, Leiste und Zeitleiste reagieren nach der nächstlängeren Stufe: Kurz 300 ms, Normal 500 ms, Lang 750 ms,
+Sehr lang 1000 ms (`holdMs`, `lib/preferences/motion-ms.ts`). So lange gibt die Zeile unter dem Finger nach (`holdDown`);
+geht das Menü auf, hebt sie sich ab und die Seite dahinter wird unscharf (`liftOut`, eine Stufe schneller als eingestellt).
+
 ## Überall (shadcn, unverändert)
 
 Menüs, Popover, Dialoge und Tooltips blenden mit leichtem Zoom ein und aus (`tw-animate-css`), mit

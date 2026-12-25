@@ -26,7 +26,7 @@ import {
   useUpdateMilestone,
   useUpdateTodo,
 } from '@/lib/api';
-import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
+import { ROW_MENU_CLASS, type MenuPlace } from '@/hooks/use-row-menu';
 import {
   PLAIN_ROW_INSET,
   pageRowClass,
@@ -42,6 +42,8 @@ import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/path-end';
+import { holdMs } from '@/lib/preferences/motion-ms';
+import { tick } from '@/lib/press';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
 import { at, iso, plus, todayNoon, weekNumber } from '../calendar/days';
@@ -116,8 +118,6 @@ const LINK_TONES = {
   late: 'var(--destructive)',
 } as const;
 type LinkTone = keyof typeof LINK_TONES;
-/** Press length (ms) that lifts a line by touch – as a row's menu opens on a long press. */
-const HOLD_MS = 500;
 /** Finger travel (px) that turns the press into scrolling (before), or into a move (after). */
 const HOLD_SLOP = 10;
 
@@ -252,9 +252,7 @@ export function TodoTimeline({
   const groupBoxes = useRef(new Map<string, HTMLDivElement>());
   // A right click on a line: its menu at the pointer, as on a tile or row. The to-do stays when
   // the menu closes, so the question „löschen?“ it may ask has it still.
-  const [menu, setMenu] = useState<{ todo: Todo; at: { x: number; y: number } | null } | null>(
-    null,
-  );
+  const [menu, setMenu] = useState<{ todo: Todo; at: MenuPlace | null } | null>(null);
 
   // Opened at today, a few days before it on the left.
   const todayX = between(from, today) * DAY;
@@ -460,8 +458,9 @@ export function TodoTimeline({
         pressed.current = null;
         lifted.current = true;
         byTouch.current = true;
+        tick();
         startLift(todo, from.y, from.y);
-      }, HOLD_MS);
+      }, holdMs());
     },
     onPointerMove: (event: PointerEvent) => {
       if (lift) return moveLift(event);
@@ -489,7 +488,10 @@ export function TodoTimeline({
       if (!lift) return;
       if (touched && Math.abs(lift.dy) <= HOLD_SLOP) {
         setLift(null);
-        setMenu({ todo, at: { x: lift.left + lift.width / 2, y: lift.y } });
+        // Under its line, as every held row's.
+        const line = box.current?.querySelector(`[data-line="${CSS.escape(todo.id)}"]`);
+        const { top: y, height } = line?.getBoundingClientRect() ?? { top: lift.y, height: 0 };
+        setMenu({ todo, at: { x: lift.left, y, width: lift.width, height } });
         return;
       }
       endLift();

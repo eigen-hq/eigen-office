@@ -1,5 +1,6 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { storeMotionMs } from '@/lib/preferences/motion-ms';
 import { useRowMenu } from './use-row-menu';
 
 function Row() {
@@ -20,7 +21,10 @@ beforeEach(() => {
     ({ currentTime: 0, playbackRate: 1, cancel: () => {}, play: () => {} }) as unknown as Animation;
 });
 afterEach(() => {
+  // What is held lets go, which moves too.
+  cleanup();
   vi.useRealTimers();
+  storeMotionMs(300);
   Reflect.deleteProperty(Element.prototype, 'animate');
 });
 
@@ -76,4 +80,25 @@ it('opens the menu of a row held still, never while or as a finger scrolls the l
   expect(row.textContent).toBe('Zeile');
   wait(200);
   expect(row.textContent).toBe('Menü');
+});
+
+it('holds one choice longer than the movements set, whatever long press comes before', () => {
+  storeMotionMs(500);
+  const vibrate = vi.fn();
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { vibrate }));
+  const row = render(<Row />).getByRole('button');
+  const ended = vi.fn();
+  row.addEventListener('pointercancel', ended);
+  fireEvent.pointerDown(row, finger);
+  act(() => void vi.advanceTimersByTime(500));
+  // React Aria's press ends before it picks the row, Android's own opens nothing yet.
+  expect(ended).toHaveBeenCalledOnce();
+  fireEvent.contextMenu(row);
+  act(() => void vi.advanceTimersByTime(249));
+  expect(row.textContent).toBe('Zeile');
+  expect(vibrate).not.toHaveBeenCalled();
+  act(() => void vi.advanceTimersByTime(1));
+  expect(row.textContent).toBe('Menü');
+  expect(vibrate).toHaveBeenCalledOnce();
+  vi.unstubAllGlobals();
 });

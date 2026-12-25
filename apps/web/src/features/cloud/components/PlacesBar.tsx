@@ -59,7 +59,7 @@ export function PlacesBar({
   const { placeShown, placeKept, way, team } = usePlaces();
   useKeepLastPage(placeKept);
   // Held anywhere, the bar brings the other places – as a row held brings its menu.
-  const others = useRowMenu();
+  const others = useRowMenu({ lift: false });
   const account = useSettingsPanel('account');
   const workspaces = useSettingsPanel('workspace');
   const preferences = useSettingsPanel('preferences');

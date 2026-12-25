@@ -32,6 +32,15 @@ export function oneFaster(ms: MotionMs): MotionMs {
   return MOTION_MS[Math.max(0, MOTION_MS.indexOf(ms) - 1)]!;
 }
 
+/**
+ * How long a finger holds until that counts (a row's menu, a line lifted): one choice slower than
+ * the movements set, the slowest staying itself (the user, 2026-12-25). Also with „Bewegung
+ * reduzieren“: it is a time to wait, no movement.
+ */
+export function holdMs(): MotionMs {
+  return MOTION_MS[Math.min(MOTION_MS.length - 1, MOTION_MS.indexOf(motionMs()) + 1)]!;
+}
+
 export function storeMotionMs(ms: MotionMs): void {
   store.set(ms);
 }

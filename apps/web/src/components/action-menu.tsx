@@ -26,6 +26,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import type { MenuPlace } from '@/hooks/use-row-menu';
 import { askAt } from '@/lib/asked-at';
 import { useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
@@ -272,8 +273,8 @@ interface ContextMenuProps {
   /** Accessible name, e.g. "Aktionen für „Q4 Strategie“". */
   label: string;
   actions: readonly MenuAction[];
-  /** Viewport point of the right click. */
-  at: { x: number; y: number };
+  /** Where in the window: the point of the right click, or the box of what is held. */
+  at: MenuPlace;
   onClose: () => void;
 }
 
@@ -283,13 +284,21 @@ interface ContextMenuProps {
  */
 export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuProps) {
   const items = useActionItems(actions, true, undefined, onClose);
-  // A right click has no trigger: a point of no size where it was, for the popover to hang from.
+  // A right click has no trigger: a point of no size where it was, for the popover to hang from –
+  // held, as large as what is held, from whose right edge it hangs where that stands at the right.
   const point = useRef<HTMLSpanElement>(null);
+  const { x, y, width = 0, height = 0 } = at;
+  const atRight = width > 0 && x + width / 2 > window.innerWidth * 0.6;
   return (
     <>
       {/* In the page, not the row: in a virtualizer's row (Post) `fixed` counts from that row. */}
       {createPortal(
-        <span ref={point} aria-hidden className="fixed" style={{ left: at.x, top: at.y }} />,
+        <span
+          ref={point}
+          aria-hidden
+          className="pointer-events-none fixed"
+          style={{ left: x, top: y, width, height }}
+        />,
         document.body,
       )}
       {/* The open state and anchor, as React Aria's MenuTrigger hands them to the popover. */}
@@ -300,10 +309,18 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
             if (!next) onClose();
           },
           triggerRef: point,
+          // Under what is held, whatever room there is: the rest is scrolled to (`useRowMenu`).
+          ...(height > 0 && { shouldFlip: false }),
           trigger: 'MenuTrigger',
         }}
       >
-        <ContextMenu aria-label={label} autoFocus onClose={onClose} className="w-max">
+        <ContextMenu
+          aria-label={label}
+          autoFocus
+          onClose={onClose}
+          placement={atRight ? 'bottom end' : 'bottom start'}
+          className="w-max"
+        >
           {items}
         </ContextMenu>
       </PopoverContext>
@@ -415,7 +432,11 @@ function useActionItems(
                 variant={action.tone === 'danger' ? 'destructive' : 'default'}
                 isDisabled={action.disabled}
                 // Disabled, it still takes the pointer: its `title` tells why.
-                className="data-disabled:pointer-events-auto"
+                className={cn(
+                  'data-disabled:pointer-events-auto',
+                  action.tile &&
+                    'pointer-coarse:min-w-(--row-height) pointer-coarse:justify-center',
+                )}
                 onAction={() => select(action)}
                 onFocusChange={action.onFocusChange}
               >
