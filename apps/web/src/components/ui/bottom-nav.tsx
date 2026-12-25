@@ -152,6 +152,8 @@ function BottomNav({
             // it with its left end: cut off at the right alone.
             'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-moving/bottom-nav:transition-none',
             'group-data-moving/bottom-nav:[clip-path:inset(0_0.75rem_0_-100vw)]',
+            // On the way open it lies over the bar at first: the taps are for the places.
+            'group-[[data-moving]:not([data-folded])]/bottom-nav:pointer-events-none',
             fieldOnly
               ? 'bottom-[calc(var(--keyboard)+0.5rem-var(--bottom-nav-gap))]'
               : 'bottom-[calc(var(--bottom-nav-height)+0.5rem)] data-folded:bottom-0 data-folded:left-16 data-folded:h-(--bottom-nav-height)',
@@ -243,11 +245,12 @@ function BottomNavItem({
   );
   const content = (
     <>
-      <span className="relative flex h-6 w-14 items-center justify-center">
+      {/* No taps on what is drawn: on the bar's way open it is not where its place is (`BarFoldMove`). */}
+      <span className="pointer-events-none relative flex h-6 w-14 items-center justify-center">
         {icon}
         {mark}
       </span>
-      <span className="h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
+      <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
         {children}
       </span>
     </>

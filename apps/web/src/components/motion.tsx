@@ -1361,7 +1361,6 @@ const barParts = (root: HTMLElement) => {
       const link = box.querySelector<HTMLElement>(":scope > [data-slot='bottom-nav-item']")!;
       return {
         box,
-        link,
         icon: link.children[0]!,
         word: link.children[1]!,
         mark: box.querySelector<HTMLElement>(':scope > div'),
@@ -1567,22 +1566,23 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
     move(unfold, {
       transform: both(({ bar }) => `translateX(${(bar.width - to.bar.width) / 2}px)`),
     });
-    places.forEach(({ box, link, word, mark }, index) => {
+    places.forEach(({ box, icon, word, mark }, index) => {
       const [was, will, is] = [from.places[index], to.places[index], laid.places[index]];
       if (!was || !will || !is) return;
-      move(box, {
-        transform: [`translateX(${was.x - is.x}px)`, `translateX(${will.x - is.x}px)`],
-        ...parting(was.seen, will.seen),
-      });
-      move(link, {
-        transform: [`translateY(${was.y - is.y}px)`, `translateY(${will.y - is.y}px)`],
-      });
+      // Not the link itself: it is pressed where it will stand from the first moment on – on the way with
+      // its icon a quick tap met nothing, or another place (the user, 2026-12-25).
+      const moved = [was, will].map(({ x, y }) => `translate(${x - is.x}px, ${y - is.y}px)`);
+      move(box, parting(was.seen, will.seen));
+      move(icon, { transform: moved });
+      move(word, { transform: moved });
       // Gone before the places lie on each other, and back only once they do not.
       const [half, offset] = folded ? [will.word, 0.5] : [was.word, 0.4];
       move(word, { opacity: [was.word, half, will.word], offset: [0, offset, 1] });
       if (mark && is.mark)
         move(mark, {
-          transform: [`scaleX(${was.mark / is.mark})`, `scaleX(${will.mark / is.mark})`],
+          transform: [was, will].map(
+            (at) => `translateX(${at.x - is.x}px) scaleX(${at.mark / is.mark})`,
+          ),
         });
     });
     const [was, will] = [from.field, to.field];
