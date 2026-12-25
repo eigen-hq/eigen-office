@@ -311,7 +311,7 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     .locator('[data-slot="icon-dot"]');
   await expect(news).toHaveCSS('height', '8px');
   await news.locator('..').hover();
-  await expect(news).toHaveCSS('height', '16px');
+  await expect(news).toHaveCSS('height', '20px');
   await expect(news).toHaveText('6');
   await expect(news).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Seitenleiste ausklappen' }).click();
