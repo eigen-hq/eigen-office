@@ -55,10 +55,12 @@ import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
 import { EmojiPopover } from './reactions/EmojiPopover';
 import { rowSizes } from '@/lib/page-row';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
-import { useFade, useMoveAside } from '@/components/motion';
+import { groundClass } from '@/components/ui/bottom-nav';
+import { useFade } from '@/components/motion';
 import { FOUR_ROWS, ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import {
@@ -399,41 +401,23 @@ export function Composer({
   // size its words are in – the field takes the rest to the next row (the user, 2026-12-21: „das
   // feld soll von der größe immer an zeilen ausgerichtet sein“). Measured without that first:
   // anew as the words change (they may take less room) and as it grows.
-  // Every other field, too: one to four rows. From two on the mic stands over „Senden“, as high as
-  // both (the user, 2026-12-24) – decided at the width it has with them side by side: without the
-  // mic beside it the words may fit one row again, and it would go to and fro.
+  // Every other field, too: one to four rows.
   const boxRef = useRef<HTMLDivElement>(null);
-  const besideRef = useRef<HTMLDivElement>(null);
-  const micRef = useRef<HTMLButtonElement>(null);
-  const moveAside = useMoveAside();
-  const fitBeside = (form: HTMLElement) => {
+  const fitBox = (form: HTMLElement) => {
     const box = boxRef.current;
-    const beside = besideRef.current;
-    if (!box || !beside) return;
+    if (!box) return;
     const { gap, line } = rowSizes();
-    const rows = () => {
-      box.style.minHeight = '';
-      return Math.ceil((box.getBoundingClientRect().height + gap) / line - 0.01);
-    };
-    const stack = (on: boolean) => beside.toggleAttribute('data-stacked', on);
-    const fit = (stacked: boolean) => {
-      stack(stacked);
-      box.style.minHeight = `${Math.max(rows(), stacked ? 2 : 1) * line - gap}px`;
-    };
-    const was = beside.hasAttribute('data-stacked');
     // Held as high as it is while measured, or the conversation over it would be scrolled.
     form.style.height = `${form.getBoundingClientRect().height}px`;
-    stack(false);
-    const stacked = rows() > 1;
-    stack(was);
-    if (stacked === was) fit(stacked);
-    else moveAside(micRef.current, beside, () => fit(stacked));
+    box.style.minHeight = '';
+    const rows = Math.ceil((box.getBoundingClientRect().height + gap) / line - 0.01);
+    box.style.minHeight = `${rows * line - gap}px`;
     form.style.height = '';
   };
   const fitRows = useEffectEvent(() => {
     const form = formRef.current;
     if (!form) return;
-    if (variant !== 'page') return fitBeside(form);
+    if (variant !== 'page') return fitBox(form);
     const { line: row } = rowSizes();
     form.style.minHeight = '';
     const held = form.getBoundingClientRect().height;
@@ -690,13 +674,25 @@ export function Composer({
   };
 
   // The tools float at the field, outside it (the user, 2026-12-24): „+“ with what one puts into the
-  // words, emoji, camera and the AI – only while one is in the field (`useToolsOnFocus`); the mic
-  // and „Senden“ stand beside it, always. Too narrow for them, they go into „+“ too. Not while a memo
+  // words, emoji, camera and the AI – only while one is in the field (`useToolsOnFocus`);
+  // beside it stands the mic or „Senden“. Too narrow for them, they go into „+“ too. Not while a memo
   // or a video is taken: those keep their own buttons.
   const recording = voice || filming;
   const attachRef = useRef<HTMLInputElement>(null);
   const canMemo = !!attach?.enabled && canFilm;
   const [narrow, setNarrow] = useState(false);
+  const touch = useMediaQuery('(pointer: coarse)');
+  // One button beside the field (the user, 2026-12-25): the mic, and once one writes „Senden“ in its
+  // place. On a touch screen that is with the tap into the field; with a mouse the caret stands
+  // there from the start (`focusOnOpen`), so it is with the first letter or file.
+  const writing =
+    (touch && atField.focused) || !!markupTrim(body) || (attach?.items.length ?? 0) > 0;
+  const micShown = canMemo && !recording && !writing;
+  // Over a phone's bar it looks as the search does there (the user, 2026-12-25): the bar's ground
+  // under the field and its button, round – from two rows on with the corners it has with one.
+  const phone = useMediaQuery(NARROW_QUERY);
+  const pill = phone && variant === 'float';
+  const besideSize = pill ? 'icon-sm' : 'icon';
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
   const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
@@ -717,7 +713,6 @@ export function Composer({
     return () => watch.disconnect();
   }, [beside]);
   const crowded = narrow && !recording;
-  const touch = useMediaQuery('(pointer: coarse)');
   // With a mouse, where there is room, the format bar stands in the tools' row as they do (the user,
   // 2026-12-25); elsewhere it comes there with words picked, or under the words („Formatieren“).
   const formatStands = rich && !touch && roomy;
@@ -1005,39 +1000,42 @@ export function Composer({
   );
   // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
-    <div className="col-start-2 flex shrink-0 items-end">
+    <div
+      className={cn(
+        'col-start-2 flex shrink-0 items-end',
+        // In the pill as the open place in the bar: round, 4px from its edge – a finger's room around.
+        pill &&
+          'gap-1 p-1 [&_[data-slot=button]]:relative [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:after:absolute [&_[data-slot=button]]:after:-inset-1.5',
+      )}
+    >
       {working && onStop && (
         <Button
           aria-label="Stoppen"
-          size="icon"
+          size={besideSize}
           onPress={onStop}
           variant="outline"
           title="Stoppen"
-          className="ml-2"
+          className={pill ? undefined : 'ml-2'}
         >
           <SquareIcon />
         </Button>
       )}
-      <div
-        ref={besideRef}
-        className="ml-2 flex shrink-0 gap-2 empty:hidden data-stacked:flex-col data-stacked:gap-1"
-      >
+      <div className={cn('flex shrink-0 empty:hidden', !pill && 'ml-2')}>
         {/* Its bar takes the focus and has its own „Löschen“. */}
-        {canMemo && !recording && (
+        {micShown && (
           <Button
-            ref={micRef}
             aria-label="Sprachnachricht aufnehmen"
             title="Sprachnachricht aufnehmen"
-            size="icon"
+            size={besideSize}
             onPointerDown={(event) => event.preventDefault()}
             onPress={() => setVoice(true)}
-            variant="outline"
+            variant={pill ? 'ghost' : 'outline'}
           >
             <MicrophoneIcon />
           </Button>
         )}
         {/* While the memo records, its bar has its own – a video's recorder always. */}
-        {!(voice && memoRunning) && !filming && (
+        {!micShown && !(voice && memoRunning) && !filming && (
           <span
             className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
             {...(!onSchedule
@@ -1057,7 +1055,7 @@ export function Composer({
                   : 'Senden (Enter)') +
                 (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
               }
-              size="icon"
+              size={besideSize}
             >
               <PaperPlaneTiltIcon />
             </Button>
@@ -1143,6 +1141,8 @@ export function Composer({
         onSubmit={(event) => {
           event.preventDefault();
           send();
+          // „Senden“ was pressed and goes, the mic in its place: one writes on in the field.
+          if (atField.focused && !voice) focusField();
         }}
         {...drop.props}
         {...atField.props}
@@ -1155,14 +1155,25 @@ export function Composer({
             : 'grid shrink-0 grid-cols-[minmax(0,1fr)_auto] content-start items-end',
         )}
       >
-        <div className={variant === 'page' ? 'flex min-h-0 min-w-0 flex-1 items-end' : 'contents'}>
+        <div
+          className={cn(
+            variant === 'page'
+              ? 'flex min-h-0 min-w-0 flex-1 items-end'
+              : pill
+                ? cn(
+                    'col-span-2 flex min-w-0 items-end rounded-[calc(var(--row-height)/2)]',
+                    groundClass,
+                  )
+                : 'contents',
+          )}
+        >
           <div
             ref={boxRef}
             className={cn(
               'col-start-1 flex min-w-0 flex-1',
               // Its own ground: neither the page's dots nor a message rolling on under it run
               // through the words.
-              variant === 'page' ? 'self-stretch' : 'rounded-lg bg-background',
+              variant === 'page' ? 'self-stretch' : !pill && 'rounded-lg bg-background',
             )}
           >
             {/* shadcn's input group as it ships, one look wherever the field stands: its textarea
@@ -1172,6 +1183,8 @@ export function Composer({
               // Files held over it: where they go – its focus look (upstream's).
               className={cn(
                 variant !== 'page' && 'h-auto flex-col',
+                // No line, the caret in it neither, as the search; its pixel stays as room.
+                pill && 'border-0 p-px pl-2 dark:bg-transparent',
                 // A column's whole: no frame of its own, the words over all of it (the user,
                 // 2026-12-20).
                 variant === 'page' &&

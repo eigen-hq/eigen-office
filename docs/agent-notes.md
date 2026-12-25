@@ -2251,9 +2251,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –
   wait ~100 ms.
 - Like other messengers (2026-12-22, the user): the words have the field's whole
-  width and grow by whole rows, four at most (`fitRows`; the user, 2026-12-24) – from two on the mic stands over
-  „Senden“, decided at the width with both side by side, or it would go to and fro; the mic and „Senden“ are
-  buttons of their own beside the field – with one line all a row high
+  width and grow by whole rows, four at most (`fitRows`; the user, 2026-12-24); beside it one
+  button (the user, 2026-12-25): the mic, and „Senden“ in its place once one writes – on a touch screen with the tap
+  into the field, with a mouse (the caret stands there from the start) with the first letter or file (`micShown`) –,
+  with one line both a row high; over a phone's bar (`float`) both in one round box on the bar's ground, as the page's
+  search (`pill`; the user, 2026-12-25)
   (`ONE_ROW`), as the memo's bar in its place and the side bar's last row –, and the tools („+“ with
   file, @, formatting; emoji, camera, the AI) float over it, outside it, on a menu's ground (the user,
   2026-12-24): faded in while one is in the field, gone as a finger or a wheel scrolls what it stands in, back as the

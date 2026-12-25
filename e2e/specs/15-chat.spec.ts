@@ -72,23 +72,27 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await field.blur();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   expect(await where()).toEqual(withTools);
-  // The mic is no tool there: beside „Senden“, always.
-  const mic = await page.getByRole('button', { name: 'Sprachnachricht aufnehmen' }).boundingBox();
-  const send = await page.getByRole('button', { name: 'Senden', exact: true }).boundingBox();
-  expect([mic!.y, mic!.height]).toEqual([send!.y, send!.height]);
-  expect(send!.x - (mic!.x + mic!.width)).toBeLessThan(12);
+  // One button beside it: the mic, and „Senden“ in its very place once something is written.
+  const micButton = page.getByRole('button', { name: 'Sprachnachricht aufnehmen' });
+  const sendButton = page.getByRole('button', { name: 'Senden', exact: true });
+  await expect(sendButton).toHaveCount(0);
+  const mic = await micButton.boundingBox();
+  await field.fill('Eins');
+  await expect(micButton).toHaveCount(0);
+  const send = await sendButton.boundingBox();
+  expect(send).toEqual(mic);
+  await field.fill('');
   // All of it one row: the field, its buttons and the side bar's last one.
   const row = await page.locator('form [data-slot=input-group]').last().boundingBox();
   const fold = await page.getByRole('button', { name: 'Seitenleiste einklappen' }).boundingBox();
   expect([row!.y, row!.height]).toEqual([send!.y, send!.height]);
   expect(row!.y + row!.height / 2).toBe(fold!.y + fold!.height / 2);
   // Its bar takes the words' place and is no higher: the chat stays (here without a microphone).
-  await page.getByRole('button', { name: 'Sprachnachricht aufnehmen' }).click();
+  await micButton.click();
   await expect(page.getByRole('button', { name: 'Erneut' })).toBeVisible();
   expect(await answer.boundingBox()).toEqual(withTools[0]);
   await page.getByRole('button', { name: 'Sprachmemo löschen' }).click();
-  // It grows by whole rows, four at most; from two on the mic stands over „Senden“, which stays.
-  const micButton = page.getByRole('button', { name: 'Sprachnachricht aufnehmen' });
+  // It grows by whole rows, four at most; „Senden“ stays at its foot.
   const grown = async (words: string) => {
     await field.fill(words);
     const box = await page.locator('form [data-slot=input-group]').last().boundingBox();
@@ -96,12 +100,10 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   };
   const foot = send!.y + send!.height;
   expect(await grown('Eins\nZwei')).toEqual([2 * 36 - 4, foot]);
-  await expect
-    .poll(async () => await micButton.boundingBox())
-    .toEqual({ ...send!, y: send!.y - 36 });
+  expect(await sendButton.boundingBox()).toEqual(send);
   expect(await grown('Zeile\n'.repeat(12))).toEqual([4 * 36 - 4, foot]);
   expect(await grown('')).toEqual([32, foot]);
-  await expect.poll(async () => await micButton.boundingBox()).toEqual(mic);
+  expect(await micButton.boundingBox()).toEqual(mic);
 
   // A right click on a message: the emoji in a row, then what one does with it.
   await answer.getByText('Ich bringe die').click({ button: 'right' });

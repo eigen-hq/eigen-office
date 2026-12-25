@@ -999,7 +999,8 @@ export function MessageList({
         {foot && (
           // No ground of its own: the messages roll on under the field's floating tools (the user,
           // 2026-12-24). What stands in it brings one, so no words of a message run through it.
-          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5">
+          // On a phone as wide as the bar under it.
+          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 bar-over:px-2">
             {toNewest}
             {foot}
           </div>
