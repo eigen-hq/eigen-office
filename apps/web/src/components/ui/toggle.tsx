@@ -9,7 +9,7 @@ const toggleVariants = cva(
       variant: {
         // In a page's head as the ghost button there; on, it keeps its ground (`page-head`, index.css).
         default:
-          'bg-transparent page-head:text-foreground/60 page-head:hover:text-foreground page-head:not-data-selected:hover:bg-transparent page-head:data-selected:text-foreground',
+          'bg-transparent page-head:text-(color:--head-ink) page-head:hover:text-foreground page-head:not-data-selected:hover:bg-transparent page-head:data-selected:text-foreground',
         outline: 'border border-input bg-transparent hover:bg-muted',
       },
       size: {

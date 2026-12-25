@@ -64,6 +64,11 @@
    2026-12-22). */
 @custom-variant page-head (:where(.page-head) &);
 
+/* Its ink as a value: the row over a head's picture sets it to the full one (`CloudPage`). */
+:where(.page-head) {
+  --head-ink: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
 /* How far a panel is out of the window, 1 to 0 as it slides in (`usePanelSlide`): registered, so that
    it moves instead of jumping. */
 @property --panel-out {

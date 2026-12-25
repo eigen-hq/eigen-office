@@ -23,7 +23,7 @@ const buttonVariants = cva(
           // Its hover in dark as in light, the whole `bg-muted` – shadcn's half was hardly seen (the
           // user, 2026-12-19).
           // In a page's head no ground at all: as the tabs there (`page-head`, index.css).
-          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground page-head:text-foreground/60 page-head:hover:bg-transparent page-head:hover:text-foreground page-head:aria-expanded:bg-transparent page-head:aria-expanded:text-foreground',
+          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground page-head:text-(color:--head-ink) page-head:hover:bg-transparent page-head:hover:text-foreground page-head:aria-expanded:bg-transparent page-head:aria-expanded:text-foreground',
         destructive:
           'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
         link: 'text-primary underline-offset-4 hover:underline',

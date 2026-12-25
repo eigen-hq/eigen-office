@@ -472,6 +472,31 @@ export function CoverPicture({
   );
 }
 
+/**
+ * The picture is quiet behind what stands in its first row (the user, 2026-12-25): blurred there in
+ * its own colours, as wide as the words before it (the nearest `relative`) and running out softly –
+ * no line of the motif through them, the rest of it as sharp as ever. No ground and no shadow of
+ * another colour: that was not wanted (2026-12-24).
+ */
+function QuietPicture({ side, className }: { side: 'left' | 'right'; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute top-0 -bottom-6 -z-10 backdrop-blur-lg max-sm:-top-1.5',
+        side === 'left'
+          ? '-right-24 -left-0.5 rounded-tl-lg max-sm:-left-2.5 max-sm:rounded-none'
+          : 'right-0 rounded-tr-lg max-sm:-right-2 max-sm:rounded-none',
+        className,
+      )}
+      style={{
+        maskImage: `linear-gradient(to bottom, black 50%, transparent), linear-gradient(to ${side === 'left' ? 'right' : 'left'}, black calc(100% - 7rem), transparent)`,
+        maskComposite: 'intersect',
+      }}
+    />
+  );
+}
+
 export function CloudPage({
   docTitle,
   title,
@@ -724,7 +749,7 @@ export function CloudPage({
       className={cn(
         'flex flex-1 items-center justify-end gap-2 pl-8 max-sm:gap-1 max-sm:pl-2',
         // Beside the tabs never narrower than its buttons: too little room, and the tabs scroll.
-        !searchInTabs && 'min-w-0',
+        !searchInTabs && 'peer/slot min-w-0',
       )}
     />
   );
@@ -787,30 +812,28 @@ export function CloudPage({
       style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'group/path flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center',
+        'group/path relative flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center',
         // The first button's sign over the title's first letter (10px in).
         'pl-0.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
         'max-sm:pr-1.5',
         coverPage && 'max-sm:mt-1.5',
         !coverPage && 'mt-1',
+        // On a picture everything in the row is in the full ink, as the page's own name (the user,
+        // 2026-12-25): nothing grey there.
+        cover && '[--head-ink:var(--foreground)] [--muted-foreground:var(--foreground)]',
         giveWay.className,
       )}
     >
       {phone ? (
         // The open search takes its room.
-        <div className="flex shrink-0 group-has-[search[data-open]]/path:hidden">
+        <div className="relative flex shrink-0 group-has-[search[data-open]]/path:hidden">
+          {cover && <QuietPicture side="left" />}
           <PageBack crumbs={crumbs} />
         </div>
       ) : (
-        <div
-          className={cn(
-            'flex min-w-0 items-center gap-2',
-            // Its grey words nearer to the ink on a picture, as on glass (`panel-glass`).
-            cover &&
-              '[--muted-foreground:color-mix(in_oklab,var(--foreground)_80%,var(--background))]',
-          )}
-        >
+        <div className="relative flex min-w-0 items-center gap-2">
+          {cover && <QuietPicture side="left" />}
           <HistoryButtons />
           {crumbs?.length ? (
             <Breadcrumb aria-label="Pfad" className="min-w-0">
@@ -832,8 +855,20 @@ export function CloudPage({
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
       {searchInTabs ? <div className="flex-1" /> : searchSlot}
+      {/* The slot is as wide as the row, not as its buttons: a width for three of them, all of it
+          under the open search. */}
+      {cover && !searchInTabs && (
+        <QuietPicture
+          side="right"
+          className={cn(
+            'w-56 group-has-[search[data-open]]/path:w-full',
+            !actions && 'peer-empty/slot:hidden',
+          )}
+        />
+      )}
       {coverPage && actions && (
-        <div className="ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
+        <div className="relative ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
+          {cover && searchInTabs && <QuietPicture side="right" className="-left-24" />}
           {actions}
         </div>
       )}
