@@ -285,6 +285,11 @@ describe('To-dos', () => {
     expect((await send('POST', `/todos/${mine.id}/send`)).status).toBe(409);
     expect((await send('POST', `/todos/${mine.id}/agent`)).status).toBe(409);
     expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent?.id).toBe(own);
+    // The AI off (`OFFICE_AI`): kept, but not shown.
+    ctx.deps.config.ai = false;
+    expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent).toBeNull();
+    ctx.deps.config.ai = true;
+    expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent?.id).toBe(own);
     // Nor can one called in its thread: then nothing was said either.
     const say = (todoId: string, body: string, cookie?: string) =>
       send('POST', `/todos/${todoId}/comments`, { body }, cookie);

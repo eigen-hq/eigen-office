@@ -177,7 +177,8 @@ a scratch clone) plus Office's tests.
   speech, voice, live words, pictures –, due and watching agents are passed over as paused ones, and
   `Workspace.ai` hides every entry in the web app. A new AI feature asks `effectiveKey` on the server
   and `workspace.ai` (or `canUseAgents`) in the web app. Nothing is deleted. Tests and e2e run with it on.
-  `/api/mcp` stays: other apps call Office there, Office itself spends nothing.
+  `/api/mcp` stays for other apps' assistants (Office spends nothing there), but `list_agents` is empty.
+  In production: `OFFICE_AI` among the app's settings on the platform (`setAppSetup`) replaces `cell.yaml`'s.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
   Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,

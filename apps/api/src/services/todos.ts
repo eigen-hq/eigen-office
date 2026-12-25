@@ -155,7 +155,8 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     status: row.status,
     priority: row.priority,
     assignee: (row.assigneeId && people.get(row.assigneeId)) || null,
-    assigneeAgent: agents.find((one) => one.id === row.assigneeAgentId) ?? null,
+    // Kept, but not shown while the AI is off (`OFFICE_AI`).
+    assigneeAgent: (deps.config.ai && agents.find((one) => one.id === row.assigneeAgentId)) || null,
     startOn: row.startOn,
     dueOn: row.dueOn,
     milestone: milestones.find((one) => one.id === row.milestoneId) ?? null,
