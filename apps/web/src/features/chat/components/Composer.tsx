@@ -694,7 +694,7 @@ export function Composer({
   // beside it, not in it: a circle of its own, as high as one row.
   const phone = useMediaQuery(NARROW_QUERY);
   const pill = phone && variant === 'float';
-  const circle = pill && cn('rounded-full', groundClass);
+  const circle = pill && cn('rounded-full border-0', groundClass);
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
   const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
