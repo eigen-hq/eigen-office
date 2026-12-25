@@ -131,7 +131,8 @@ function BottomNav({
         />
         {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
             and as high as what is left of the bar, its `BottomNavAction`s as the places – a single one
-            a circle at the right, its icon alone, as the folded bar. */}
+            a circle at the right, its icon alone, as the folded bar. Beside a field's circle it stands
+            left of that (the user, 2026-12-25). */}
         <div
           ref={actionsRef}
           role="group"
@@ -139,9 +140,12 @@ function BottomNav({
           data-slot="bottom-nav-actions"
           className={cn(
             'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
-            'has-[>:only-child]:left-[calc(100%-var(--bottom-nav-height))]',
-            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:hidden',
+            'has-[>:only-child]:left-auto has-[>:only-child]:w-(--bottom-nav-height)',
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:right-[calc(var(--bottom-nav-height)+0.5rem)]',
+            'group-has-data-wanted/bottom-nav:hidden',
             'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
+            // The field goes down to its circle right through there: seen once that has its place.
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:delay-(--bottom-nav-ms)',
             groundClass,
           )}
         />

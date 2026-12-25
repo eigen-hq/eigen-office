@@ -23,6 +23,7 @@ import { useDotsEnd } from '@/components/page-dots';
 import { startViewSwitch, useViewSwitchTop, PageTools, ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectionBarPlace } from '@/components/selection-bar';
+import { BarMake } from '@/components/bar-actions';
 import { cn } from '@/lib/utils';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -353,7 +354,10 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           // 2026-12-20).
           <SendMailButton />
         ) : (
-          <NewMailButton />
+          // On a phone left of the search in the folded bar (the user, 2026-12-25).
+          <BarMake>
+            <NewMailButton />
+          </BarMake>
         )}
       </PageTools>
     </div>

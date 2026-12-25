@@ -82,3 +82,14 @@ export function useBarActions() {
   const phone = useMediaQuery(PHONE_QUERY);
   return phone && !search ? place : null;
 }
+
+/**
+ * The same place on a page whose search stands in that bar: left of the search's circle, for the one
+ * thing made there (`BarMake`; the user, 2026-12-25). `null` as above.
+ */
+export function useBarMake() {
+  const place = useContext(BarActionsContext);
+  const search = useSearchRow();
+  const phone = useMediaQuery(PHONE_QUERY);
+  return phone && search ? place : null;
+}
