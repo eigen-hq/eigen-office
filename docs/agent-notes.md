@@ -656,7 +656,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
   `mcpRoutes` – a second instance writes, but open editors hear nothing.
 
-## Voice (`services/speech.ts`, `features/calls/lib/live-transcript.ts`)
+## Voice (model access in `services/ai-providers.ts`; calls use none of it since 2026-12-25)
 
 - Keys: kind `voice` separate from `speech` (falls back to it); user wants memos on self-hosted
   Whisper, live voice on Mistral – keep separate. Kind `live`: Mistral realtime
@@ -3183,12 +3183,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
 
 ## Calls – audio, video, screen (`services/calls.ts`, `routes/calls.ts`, `features/calls/`)
 
-- Written down: with a `live` key each tab streams its mic to Mistral realtime; without one (or the
-  service away) `CallListener` cuts turns at pauses and posts each as WAV to
-  `POST /calls/:id/heard?peer=` (multipart `audio`), transcribed by the workspace's voice/speech key
-  (Whisper works) – so agents and notes hear without Mistral. No key: one toast per call.
 - Every conversation can call: the header of `ChannelPage` (Sender and Cloud's chats alike)
-  has one „Anrufen“ (`CallButtons`, the same button as an agent's; the user, 2026-12-22: no
+  has one „Anrufen“ (`CallButtons`; the user, 2026-12-22: no
   „Videoanruf“ beside it – the camera goes on in the call), „Beitreten“ with the faces while one runs there,
   „Im Anruf“ while one is in it. Direct and group conversations ring their people (45 s,
   `CALL_RING_MS`); an area's or `#channel`'s call is a meeting – it rings nobody, whoever sees the
@@ -3228,12 +3224,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   over stays): the opener sets `opener = null` (an opener makes `CallProvider` skip the
   window, meant for popups) and names it `slider-call:<id>` (`lib/call-handover.ts`)
   while this window is in a call. The new window's `CallProvider` reads the name once and, as soon
-  as its stream knows the call, `takeOver` joins it the way one got in (conversation, own agent
-  call, guest). The server hands over: `leaveOthers` keeps one's tabs in the call being joined and
-  `enter` takes them out once the new tab is in – without `leave`, so a call with one person (an
-  own agent call is `direct`) goes on with its history and orders instead of ending empty. The old
+  as its stream knows the call, `takeOver` joins it through its conversation. The server hands over: `leaveOthers` keeps one's tabs in the call being joined and
+  `enter` takes them out once the new tab is in – without `leave`, so a call with one person goes on instead of ending empty. The old
   window says „Der Anruf läuft jetzt in einem anderen Fenster.“ No click there started the sound:
-  the first pointer/key wakes `wakeVoice` and paused `audio[data-call-audio]` (sound in the new
+  the first pointer/key wakes paused `audio[data-call-audio]` (sound in the new
   window not checked by ear yet). Checked with a scratch e2e (`navigator.standalone` faked, fake
   media, app switcher; 2026-11, while presentations still existed): dock in the other app's window,
   Cloud's stepped out. The desktop app (`desktop/tabs.mjs`): the call follows into
@@ -3249,24 +3243,6 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   end a call one is alone in. A plain tab switch leaves the call where it is (a takeover re-joins:
   the others hear it). Not covered: pages handed to another desktop app, a close while the
   takeover is still joining, turning the split off. Not yet checked in the desktop app.
-- The agent knows where one is (the user's call 2026-11-25: „in welchem Ordner, welche Dateien
-  ausgewählt, welchen Kommentar geschrieben“ – no screenshot): pages set lines in
-  `lib/call-here.ts` (`useCallHere(key, lines)`, parts sorted by key – `cloud`, `slider:composer`),
-  and `call-client` sends `callHere()` with each turn – `here` in the `/transcript` body and in
-  the `/heard` WAV form. `Composer` adds the text being written. Cloud (`CloudPage`): path, items,
-  picked ones. Sender (`ChannelPage`, `Conversation`): the conversation with its id and one's own
-  draft (`useDraftText`). What goes is where one is and one's own – never others' messages or a
-  document's body: the lines reach orders, and an agent sent off may be shared; it reads the thing
-  itself by its id with one's rights. Ids go as Cloud agent links (`hereLink`). Server
-  (`calls.ts`, `hereLines`): only into the asked turn – the voice's system prompt („Was X gerade
-  vor sich hat …“), the message of a Cloud agent answering without the quick voice, and
-  `orderHere` → the text of an order sent off, only when who asked sends it. Never into
-  `call.lines`/`record` (the notes everyone reads), never into an overheard turn, and not when
-  someone asks the notes agent through its maker (`through`: that is the maker's chat). Two
-  windows: the window last focused posts its lines on the `BroadcastChannel` `slider-call-here`,
-  an unfocused one sends those; `pagehide` takes them back. Playwright emulates focus in every
-  page – the scratch check dispatched `focus`/`blur`. Not checked in the desktop app's views. No
-  client screenshot.
 - The AI's side panel stands beside the page in Cloud and in Sender (`mr-[400px]` while
   `[data-cloud-panel]` is there and no `[data-page-aside]`, in `CloudLayout` and `SenderLayout`) –
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its
@@ -3290,14 +3266,13 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   abgerissen.“); those four count too when the stream has not closed the call 4 s later
   (`SAID_WAIT_MS` – a stray send-out after a quick rejoin left a tab hearing nobody). A failed
   first connect is `start`'s rejection („…ließ sich nicht aufbauen.“), not a lost call. Who speaks: an `AnalyserNode` per voice (`lib/levels.ts`) on both, the tile rings
-  green. The agent's voice (`lib/speaker.ts`) plays only in the tab that called it – not a
-  LiveKit participant.
+  green.
 - LiveKit on the server (`services/call-sfu.ts`): `CallHub` hands a ticket with `CallJoined`
   (AccessToken, 10 min – LiveKit refreshes it while connected – room-only grant, publish
   mic/camera/screen, no data, no metadata) only where `join` let the tab in: same checks, same
   cap; a ticket that fails takes the tab out again. Per call (`Call.viaSfu`): a call that starts
   asks `sfu.ready()` (ListRooms, 2 s, an answer believed 30 s) – LiveKit away (profile off,
-  container down) and the whole call goes mesh with its cap of 8; agent calls never use it. `leave` → `removeParticipant`, the end → `deleteRoom` (404s ignored, 5 s timeout). Webhook
+  container down) and the whole call goes mesh with its cap of 8. `leave` → `removeParticipant`, the end → `deleteRoom` (404s ignored, 5 s timeout). Webhook
   `POST /api/calls/livekit` (public, signed with the key pair, `WebhookReceiver`): a
   `participant_joined` the hub does not know is sent out (leaked ticket), `participant_left` →
   after 5 s, if LiveKit says it is still not there, the hub lets it leave (backup to the 12 s
@@ -3308,7 +3283,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   http(s), else `http://livekit:7880`. CSP: `sfuOrigins` puts its wss + https origin into the
   page's `connect-src`.
 - Many people (`CallDock`): small view with more than 4 tiles = the speaker (`useSpokeAt`, last
-  spoke wins, the agent too) + a chip „{n} im Anruf“ that enlarges; large = a grid up to 4 × 4,
+  spoke wins) + a chip „{n} im Anruf“ that enlarges; large = a grid up to 4 × 4,
   first page self + those who spoke last (kept in join order), the rest paged („Vorherige /
   Nächste Seite“, „x / y“).
 - Signalling: a stream per tab (`GET /api/calls/live?peer=<id>`, the id is new per page load)
@@ -3328,9 +3303,6 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `use-auth-secret` / `static-auth-secret`) each joiner gets their own: username
   `<expiry s>:<userId>` (12 h), credential base64 HMAC-SHA1 – the list's static ones are only
   the fallback without it.
-- No recording (no audio or video is kept). Written along only where notes are on
-  (live and AI keys, below): then every turn is transcribed and the agent writes
-  notes from it – the call shows „Wird mitgeschrieben“.
 - Desktop: `tabs.mjs` answers `getDisplayMedia` with the system's picker where there is one
   (macOS 15+, `useSystemPicker`), else the first screen; the packaged mac apps carry the
   microphone/camera entitlements and `NSMicrophoneUsageDescription`/`NSCameraUsageDescription`
@@ -3341,239 +3313,51 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   answers screen sharing. Two browser contexts (the second with a seeded session cookie) call
   each other; check `video.videoWidth` > 0 on both sides. More people: with the scratch API
   stopped, a bun script inserts `users` + `workspace_members` + `sessions` (`token_hash` = sha256
-  hex of the cookie's `slider_session`) into `<DATA_DIR>/db`. A call over only becomes an entry
-  when something was said: while „Wird mitgeschrieben“ shows, `POST /api/calls/:id/transcript`
-  `{peerId, text}` per context (its `peerId` from its `calls/live?peer=` request) gives real
-  lines. A `page.goto` reloads and so hangs up – move around by clicks while in a call.
+  hex of the cookie's `slider_session`) into `<DATA_DIR>/db`. A call becomes an entry once two were in it. A `page.goto` reloads and so hangs up – move around by clicks while in a call.
 - Looking at it through LiveKit: `brew install livekit livekit-cli`, `livekit-server --dev`
   (ws://localhost:7880, devkey/secret) and the scratch API with `LIVEKIT_URL=ws://localhost:7880`
   (the webhook needs a config file with `webhook: {api_key: devkey, urls: [http://localhost:<api
 port>/api/calls/livekit]}` and `--config`). Rooms: `lk room list` / `lk room participants list
 <call id>` (`--url ws://localhost:7880 --api-key devkey --api-secret secret`). Many people
   without many Chromes: join each extra person through the API (open its `live` stream, `POST
-/calls/:id/join` – more users signed in through a fake OIDC provider as in „Accounts run by
+/chat/channels/:id/call` – more users signed in through a fake OIDC provider as in „Accounts run by
   the platform“; the dev login is one person), then `lk room join --identity <its peerId> --publish-demo <call
 id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 10 `lk`
   publishers, all 12 videos played in the large grid for 30 s+, a foreign identity was sent out by
   the webhook, hanging up closed the room. Without `LIVEKIT_URL` the same check runs the mesh.
-- Agents in calls (the user's call 2026-11-19): every tab writes down only its own person –
-  `lib/listener.ts` takes the call's mic track to 16 kHz into `LiveTranscript` (Mistral realtime,
-  token from `POST /calls/:id/live`) and posts each turn to `POST /calls/:id/transcript`. Loaded
-  only while the call has `notes` or `agent`. Turn end (2026-11-20): the call's `LiveTranscript`
-  asks for Voxtral's `turn_detection` (aggressive preset; only when an `onSignal` is given). At `turn.end` the listener flushes and cuts once the text since
-  the last turn ends in `.?!…` or at `transcription.done`, at most 1.2 s; without turn events it
-  falls back to 0.5 s quiet + flush. Traps, measured with a probe: `turn.end` comes 420–860 ms
-  after speech end, but its last words can come after it (0–60 ms in the probe, more in the
-  browser) – cutting on „no new words for 200–350 ms“ split „Hauptstadt von | Australien?“. A
-  flush ends the realtime session (`session.created` follows); `transcription.done` ~450 ms after
-  it. Without turn detection words lag 0.7–1.2 s behind speech.
-- Notes: a call always has `notes` when the workspace has a `live` and an `ai` key (`notesIn`,
-  decided at the call's start) – no setting (the user, 2026-12-23; `workspaces.call_notes` is no
-  longer read). The notes stand at the call only (`call_records`, below): its page, and
-  their start as two lines in the chat's call box (`CallEntry`, `CallBrief.summary`), sent
-  live as `changed` once written (`announceCallNotes`). No agent posts them into the
-  conversation any more (2026-11-25: the user found them twice – once in the call, once as an
-  agent's message; `services/call-notes.ts` and `afterCall` are gone).
-- Calling an agent: `POST /cloud/agents/:id/call` (who may write to it, needs `live`, else 409)
-  – a call of one's own (`place` `agent:<agent>:<user>`, `channelId` empty, nobody rings). An own
-  agent call is the one with an empty `channelId` – check that, not `call.agent`, for title,
-  link, camera and screen buttons. Where the `live` key is Mistral, each turn is answered by the
-  fast voice path (`services/call-voice.ts`, below); else it goes into the agent's chat
-  (`messageCloudAgent`) and the hub polls `getCloudAgent` for the finished reply (seconds).
-- The fast voice path (2026-11-20, `speak` in `calls.ts`): `mistral-small-latest` streamed
-  (`streamChat`, metered `live`) with a short German prompt (`voiceSystem`: per du with first
-  names, one or two sentences, digits – it said „360 Tage“ and „Herr Hofmann“ before), its last
-  16 turns, who is there, the agent chat's summary and the call's orders. Work goes through the
-  tools `auftrag_ausfuehren` (sent at once), `auftrag_vormerken` (listed) and `auftrag_verwerfen`
-  (see „Orders from a call“); no text but an order → „Ich kümmere mich drum: „X“.“ / „Hab ich
-  vorgemerkt: …“ / „Verworfen: …“ (`saidOf`). The answer is cut into parts as it streams (`speechCut`:
-  after `.!?…` + space, not after digits or abbreviations; the first part also at `, ; : –`
-  after 60 chars) and each part becomes a `say` at once. Each turn is kept in the agent's first
-  chat afterwards (`noteCallTurn`, not while the agent runs). `warm` (on call/bring-in/first
-  turn) loads the live key, the voice list and the chat summary ahead – the first answer was
-  ~0.8 s slower cold. Not a word after 700 ms (about one turn in ten): a cached „Moment.“ is said
-  meanwhile (`ACK`, made once per call, not in the history).
-- Looking up in a call (2026-11-25; the user: a call agent „hat komplett gelogen“ – the quick voice
-  has no tools, 400 tokens, and the warm prompt made it invent): the voice gets `nachschauen`
-  {frage} on turns to it (never overheard) and is told never to guess. A look-up says „Ich schau
-  nach.“ (`LOOK_ACK` when it wrote nothing) and `CallHub.lookUp` runs _not awaited_ (the call and
-  the voice go on): the call's Cloud agent where who asked may write to it, else their own
-  (`ownCloudAgent` – never one made for it), with a briefing as `prompt` (use tools now, no
-  `SOFORT`/`AUFTRAG`, three spoken sentences, say when nothing is found) and the question as the
-  chat's text; with more than one person in the call `foreign` (no mail/connections – the frage is
-  the voice's words, read out to all). The answer is read out, its `SOFORT:` lines become orders,
-  and it goes into `voiceHistory` as „(Nachgeschaut: …)“ + answer so the voice does not contradict
-  it. Timeout (`AGENT_ANSWER_MS`) → „Das Nachschauen hat zu lange gedauert.“. `ORDER_HOWTO` now
-  says questions are answered with the agent's own tools; only long work goes to an order. In an
-  own-agent call the look-up also stands in its chat beside the call's one entry (`keep`). The
-  look-ups of a call run one after the other (`call.looking`): two at once in one agent chat
-  both read its last answer (`answerOf`). Tried live 2026-11-25 (`voiceAnswer`, real
-  `mistral-small-latest`, two runs each): Q3 revenue, „was steht morgen in meinem Kalender“, „was
-  hat Tom im Kanal geschrieben“ → `nachschauen` with no text before it; „hallo, wie geht's“ → an
-  answer, no look-up; „mach sofort …“ → order. The whole path (Cloud agent with real
-  tools) was not run live.
-- The call's model (`workspaces.call_model`, `CALL_MODELS` review|create|quick, default review;
-  its picker „Der Agent im Anruf denkt mit“ is gone with the integrations, 2026-12-19 – the
-  platform picks the models; the column is only read): look-ups and every `ask` turn pass it through `messageCloudAgent(… model)` →
-  `Waiting.model` → `callModelConnection` (only `model` swapped, usage booked as usual; quick =
-  `quickModelOf`). Asked at each turn (`thinksOn` – a change applies mid-call). The first turn of a notes agent
-  made without the quick voice runs on it too (`createCloudAgent(… model)` in `wake`). Not covered,
-  on purpose: orders sent off (ordinary agents outliving the call, review model) and the quick voice itself (Mistral). A failed turn leaves the next asked
-  (`call.asking` catches). A run batches waiting messages of the same person
-  (`joins`): the first message's model wins.
-- Adding to a conversation's call: „Hinzufügen“ (`personAdd`) in the dock (`AddToCall`) – first
-  „Neuer Agent“ (marked on open, `Menu`'s `pickFirst`; ↵ brings it), then the agents one may write
-  to, a line (`MenuAction.divider`), the workspace's members not in the call (ringing ones greyed).
-  With an agent in it only people („Person dazuholen“). An agent → `POST /calls/:id/agent`
-  (same rights and `live` 409 as calling it; `invitedBy`; it works with the inviter's rights);
-  `agentId: null` makes one first (`createIdleCloudAgent`: no order, empty chat, titled „Anruf mit
-  … am …“, the area's where one may, else private; the `live` check comes before, so none is left
-  over). ✕ on its tile → `POST /calls/:id/agent/leave` (anyone in the call). A member →
+- Adding to a conversation's call: „Hinzufügen“ (`personAdd`) in the dock (`AddToCall`): the
+  workspace's members not in the call (ringing ones greyed). A member →
   `POST /calls/:id/invite`: rung 45 s as a guest of the call (`Call.guests`) – in its audience and
   `people` though they do not see the conversation (`freshen` keeps them), they join through the
   conversation's call route like the others. Only direct and group calls end „unanswered“ /
   „declined“; a meeting whose guest does not answer goes on. Every call asks anew who is let in
-  (`audienceFrom`; one with an agent: its caller and guests, while in the workspace), and a guest's
+  (`audienceFrom`), and a guest's
   join checks it once more (`guestStill`).
 - No call goes on with nobody in it: a tab that dropped its call without hanging up (an error, a
   sign-in change, a page part reloaded) but still is a peer at the hub sees itself in the next
-  `hello` / `call` and hangs up there (`leaveIfLeftBehind`, not while joining or handing over the
-  last words); `signedIn` hangs up (`goingAway`) instead of only tearing down – a stream reopened
+  `hello` / `call` and hangs up there (`leaveIfLeftBehind`, not while joining); `signedIn` hangs up (`goingAway`) instead of only tearing down – a stream reopened
   with the same `peerId` cancels the hub's 12 s leave, which kept a lone „Beitreten“ with one's
   own face. A stream event that throws is caught (the stream goes on); what breaks in the dock or
   ringing card is caught by `CallGuard`: hung up, toast „Der Anruf wurde wegen eines Fehlers
-  beendet.“, the app goes on. A brought-in agent answers turns to it (`spokenTo`):
-  `CALL_AGENT_ADDRESS` (`\bagent(in)?\b`, not „Agentur“), its short name (`calledBy`: at the start,
-  after „hey/hallo“, at the end; not a ≥4-word chat title), or who it just answered going on
-  within 30 s (`FOLLOW_UP_MS`) – unless that turn names another person in the call („Vera, …“).
-  Other turns it overhears like a colleague (the user's call 2026-11-24: „nicht nur auf agent
-  hören sondern wie ein richtiger kollege“): 1.5 s after the talk pauses (`overhear`, each new
-  turn restarts it) the quick voice gets the lines since it last spoke with `overheard` – it
-  answers `[still]` (never read out, `SILENT_MARK`) or chimes in; no „denkt“, no „Moment.“, only
-  `auftrag_vormerken`/`auftrag_verwerfen` (a now-order overheard is listed, never sent), anyone
-  speaking before its first word aborts it (`call.quiet`). Silently: no history entry, `heardFrom`
-  stays. Only on the fast path (a Cloud agent per turn would be seconds and an AI round each),
-  only where the speaker may write to the agent, counted against `aiRequests` (over it: quiet).
-  The message carries who is there plus the lines since it was last asked
-  (`heardFrom`, at most 40 lines / 8000 chars), ending „<Name> zu dir: …“. Measured with Claude:
-  „Agent, wann ist laut uns der Launch?“ after „Launch ist am dritten März“ → right answer in
-  ~2 s. The live token always carries „Agent“ as a key term.
-- Its voice: where the `live` key is Mistral, `say` has `voice: true` and a `sayId`; the hub
-  starts `speechStream` (`POST /v1/audio/speech`, `stream: true`, SSE `speech.audio.delta` with
-  base64 WAV – 16-bit, 24 kHz mono, a header per generation; German preset Heidi, metered
-  `voice`) the moment the part exists and keeps its chunks for every tab (last 12 parts). Each
-  tab fetches `GET /calls/:id/says/:sayId?peer=` as soon as `say` arrives (`fetchVoice`) and
-  `speaker.ts` schedules the PCM gaplessly through Web Audio (one `AudioContext`, woken in the
-  click that joins – `wakeVoice`); a part resolves 150 ms before its end so the next follows
-  without a gap (measured: 0 gaps over 3 parts). Audio failed before its first byte → 502 → the
-  tab reads the part with `speechSynthesis`.
-- Which voice: each person's own (`users.call_voice`, „Einstellungen“ › „Anrufe“,
-  `CallVoiceSection`, `/me/call-voice`) – the agent speaks in the voice of `call.agentBy`, who
-  called it or brought it into a group's call (user's call; reset with `call.voice`/`call.ack`
-  when another brings it). Picked from the live key's `GET /v1/audio/voices` of the first of the
-  person's workspaces whose live key is Mistral: only the German ones (of the 66 presets in 22
-  languages just Heidi) and the account's own that name no language – the other presets speak
-  German with an accent and are left out (the user, 2026-12-22; `speechVoices`); presets' slugs are
-  the same on every key. Unpicked, or picked before and left out now: the first German one. Read
-  once per call (`voiceOf`, `AiConnection.speechVoice`). Samples (non-streamed `/audio/speech`)
-  are kept in memory per key and voice. The workspace column of 0139 is dropped by 0140.
-  Picked as „Stimme“ → „Stimmung“ (`call-voice-choices.ts`): a speaker's moods („Paul - Sad“) are
-  one entry with a „Stimmung“ row only where it has several (plain first, then Neutral). Each
-  change saves and reads the sample.
-- Talking over it (barge-in): the listener stays on while the agent speaks. One's own voice louder
-  than 0.05 RMS (echo cancelling leaves the agent's below that; normal speech gate 0.02) for 160 ms
-  (a leaky counter: a dip takes off a quarter of its length) stops it: the tab hushes at once, drops
-  the answer's later parts and posts `POST /calls/:id/hush {peerId, heard}`; the server aborts the
-  stream and the speech, publishes `hush` (every tab stops) and keeps only the parts heard up to
-  `heard` + „… (unterbrochen)“ in the history. While the agent speaks and nobody talks over it, what
-  the transcription hears is dropped (echo guard); talking over keeps the words of the last 800 ms.
-  Mic blocks are 2048 samples (~43 ms). Measured (fake mic, 2 runs): talking start → silent here
-  224–267 ms, `hush` in all tabs 232–283 ms; a bare „Stopp,“ (~130 ms loud, then a pause) stops it
-  only with the next words (~1.05 s). A hush cuts the voice's last answer only where what was heard
-  is part of it or its „Moment.“ (`answer.ack`) – talked over during a look-up's answer read out
-  after it, that answer and what was found stay as they were – unless the next answer is already
-  being written (`answering`, not yet `kept`, not only overheard): that one goes whole.
-- Measured 2026-11-20 (10 German questions, real Mistral; server = transcript post → event,
-  browser = speech end in a fake-mic Chromium → first sound): before – Cloud agent polled, MP3
-  per answer – `say` 2.17 s median / 2.89 s p95, audio 3.01 / 4.63 s after the post, first sound
-  ~4.6 s after speech end. After – `say` 0.44 / 0.76 s, first audio byte 0.76 / 1.12 s; turn
-  handed over 0.75–0.99 s, first sound 1.59–1.72 s median, p95 2.0–3.1 s (3 runs). The floor is
-  Voxtral's turn end (~0.75 s) + Mistral Small's first sentence (~0.45 s) + TTS first byte
-  (~0.3 s); ≤ 1.2 s would need a speculative start on `turn.eager_end`.
-- Orders from a call (the user's call 2026-11-19, changed 2026-11-24: „klar werden was direkt
-  gemacht werden soll und er dann macht und was er sich erstmal als auftrag vorbehält und einfach
-  auflistet“ – no more „Soll ich X losschicken?“): the agent in a call (own or brought in) is told
-  (`ORDER_HOWTO`, on the first turn of an own call, in every message of a brought-in one) not to
-  do longer work in the call but to give it to an agent of its own: said to be done now →
-  `SOFORT: <Titel> | <Auftrag>` (fast path: tool `auftrag_ausfuehren`), sent at once with the
-  speaker's rights, no question back; work that only came up → `AUFTRAG: <Titel> | <Auftrag>`
-  (`auftrag_vormerken`), listed quietly as `proposed` („Vorgemerkt | ✓ schickt es los“ in the
-  dock), nobody asked; dropped → `VERWERFEN: <Titel>` (`auftrag_verwerfen`, `drop`: by title,
-  else by its words). `ordersIn` takes the lines out of the answer, `give` applies them
-  (`propose` hands back what it made or changed; a now-order under a listed title sends that
-  one). Listed work is also sent/dropped by voice without the agent (`orderReply`, the turn is not
-  passed on): „Schick … los“ / „Verwirf …“ / „Vergiss …“, ≤ 10 words, for the orders it names
-  (`namedIn`: half a title's words by 5-letter stems, or one ≥ 6 letters), „alle“, or the only one
-  listed when nothing else is said („Schick ihn los“) – never a plain „ja“ (listed work was not
-  asked about), never „Schick Ben die Mail ab“ beside an unrelated listed one; the agent says
-  „Losgeschickt: …“ / „Verworfen: …“. ✓ „Losschicken“ / ✕ „Verwerfen“ in the dock's „Aufträge“
-  (`POST /calls/:id/orders/:orderId {send}`) as before, silent. Sent = `createCloudAgent` with
-  the sending person's rights (in the call's area, else outside it); the hub polls it every 3 s
-  while the call runs (`running` + `doing` → `done`). Cloud agents rename themselves with `name_chat` – the howto
-  tells them not to, else the called agent took the order's name. Measured with Claude (old
-  confirm flow): proposal ~4 s, a memo agent done in ~21 s.
-- Correcting a waiting order (the user's call 2026-11-20: „Ja, und nenn ihn Test 2 Bereich“ gave a
-  second, identical order): a correction is the same order, changed (`propose`: same id, new
-  title + text). The model names it – tool field `ersetzt` / line `AUFTRAG: … | … | ersetzt:
-<alter Titel>` – and the voice prompt lists the waiting orders' text; the server also takes a proposal
-  under a waiting order's title (Mistral Small re-proposes the waiting one beside a new one) and,
-  with one waiting, any `ersetzt`. A yes/no with a change („Ja, nenn es …“, „Nein, lieber …“;
-  `orderReply`'s change words) is not a yes: it goes to the agent, which amends it.
-  Measured with Mistral Small (8+6 runs): amended in place every time; a different order while one
-  waits stays a second order in 7/8 (once a renamed re-proposal without `ersetzt` doubled it).
-  The prompt said „ersetzt = <Titel>“ first – titles then came out as „X = Name“.
-- The agent that writes along answers too: in a call with `notes`, a turn „Agent, …“ with no
-  agent in the call `wake`s it – a Cloud agent made then as the speaker (call area, else none),
-  titled like the notes („Notizen: Anruf in … am …“), shown as the call's agent (✕ sends it
-  away, the next „Agent, …“ brings the same one back). It writes no notes after the call (they
-  stand at the call). Measured with Claude: answer ~2 s. It is its maker's private
-  agent (in a group or direct call): the others in the call ask it through its maker (`ask`'s
-  `through`), `confined` to posting into the call's conversation – never with the maker's tools.
-  Everything said before a question goes along marked „Gesagtes, kein Auftrag an dich“ (also the
-  stored protocol); `heardFrom` moves only once a question is taken (a refused one keeps it), a no
-  is said once a minute per person (`refused`), `mayAsk` keeps only real answers.
+  beendet.“, the app goes on.
 - Who sees a conversation's call is asked anew (`freshen`) when older than 5 s at the next event
   and before every stream's `hello`: one taken out is sent `ended` and `leave`s with every tab.
   At once too when someone may have been taken out – `leaveGroup`, `setAreaMembers` (someone
   gone), `updateArea` (visibility), `removeMember` call `audienceShrank(workspaceId)`
   (`call-audience.ts`, weak registry of the hubs) → `CallHub.freshenIn` – a quiet P2P call
   keeps nobody who left.
-- A wrong Mistral key is marked broken on its first refused token (401) – after that `live` is
-  off (notes off, agent calls 409). In a scratch check with a placeholder key, route
-  `**/api/calls/*/live` to `null` in Playwright and stub `speechSynthesis` (headless Chromium
-  has no voices: `onend` fires at once or never; `speak` gives up after the reading time).
-- `leave()` waits ~0.7 s so the last turn lands before the call ends; `leaving` keeps the call
-  id so a `pagehide` in that window still leaves (else a ghost through Vite's proxy).
-- Calls that are over are kept (`call_records`, `services/call-records.ts`, migration 0143) where
-  they were written down (an agent in it or notes on – `call.record` fills only then) and
-  something was said: people's turns from `heard()`, the agent's from `say()` (an answer's parts
-  in one turn, its „Moment.“ not; `hush()` cuts it to what was heard, „… (unterbrochen)“), the
-  orders sent. `CallHub` hands it over in `end()` (`keep`, wired in `app.ts`). One's own call
-  with an agent is ONE `cloud_agent_messages` row (`call_id`, `keepCallInChat`) instead of a
-  message per turn – its text is the agent's memory of the call (later runs read it as its own
-  turn), the chats show the entry (`CloudAgentMessage.call`, `CallEntry`) and the page
-  (`…/agenten/:id/anruf/:callId`, Sender `…/agent/:id/anruf/:callId`). A conversation's call is
-  ONE `chat_messages` row too (`call_id`, migration 0144, `keepCallInConversation`), authored
-  by who started it, not editable or deletable, opening `…/kanal/:id/anruf/:callId` (Sender
-  `CallPage` serves both); an agent brought in keeps `noteCallTurn` per turn in its chat. Unread:
-  no news to who was in it – a sender entry is skipped when `call_records.person_ids` has the
-  reader, an agent-chat entry when its `user_id` is the reader (`unreadOf`, `agentUnread`,
-  `chat-news.ts`); others count it once like a message. Notes: `runToolCall` (`anruf_notizen`, feature `summary`) once in the
-  background, links = orders' agents, the call's area, names said resolved with the starter's
-  `searchNodes` – filtered per viewer in `GET /calls/:id/record` (404 for who doesn't see the
-  conversation/agent). `notesState` 'pending' left by a restart is written on the next open.
-  Export `anrufe.json` (own words + notes), deletion anonymises (`anonymiseCalls`). In a scratch
-  check `page.route` the agent's GET (add a message with `call`) and `/api/calls/*/record`.
+- Calls that are over are kept (`call_records`, `services/call-records.ts`, migration 0143) once
+  two were in them: when, how long, who. `CallHub` hands it over in `end()` (`keep`, wired in
+  `app.ts`). It is ONE `chat_messages` row (`call_id`, migration 0144, `keepCallInConversation`),
+  authored by who started it, not editable or deletable, opening `…/kanal/:id/anruf/:callId`.
+  Unread: no news to who was in it (`call_records.person_ids`, `unreadOf`, `chat-news.ts`); others
+  count it once like a message. Export `anrufe.json`, deletion anonymises (`anonymiseCalls`).
+- No agents, transcript, notes or voices in calls since 2026-12-25 (the user starts the AI anew;
+  the code is in git history before that day). Older records keep what was said, ordered and noted
+  then and show it read-only (`CallRecord`, `GET /calls/:id/record`); one of a call with an agent
+  alone has `agent_id` instead of `channel_id` and is seen by who sees the agent. New ones have no
+  lines and `notes_state` „none“. `users.call_voice`, `workspaces.call_model` and `.call_notes` are
+  read by nothing in the calls.
 
 ## Companion – „Begleiter“ (`services/companion.ts`; web side gone)
 
