@@ -14,6 +14,7 @@ import { holdDown, makeRoom, pastEnd } from '@/components/motion';
 import { isTextTarget } from '@/lib/dom';
 import { holdMs } from '@/lib/preferences/motion-ms';
 import {
+  atRest,
   dropClick,
   dropPress,
   LONG_PRESS_SLOP,
@@ -35,8 +36,6 @@ export interface MenuPlace {
   height?: number;
   /** What a finger holds, out of the page: the menu goes with it as the list scrolls (`useHeldMenu`). */
   held?: HTMLElement;
-  /** No lower (px) than this it hangs then. */
-  lowest?: number;
 }
 
 /** What a popover keeps free to the window's edges (px, React Aria's default). */
@@ -51,46 +50,21 @@ export function edgeOf({ x, width = 0 }: MenuPlace) {
   return Math.max(0, Math.min(EDGE, x, window.innerWidth - x - width));
 }
 
-/** Less room (px) under what is held: about three options, too few to hang the menu there. */
-const ROOM = 140;
-/** So far (px) under the finger it hangs then. */
-const FINGER = 28;
+/** So much (px) of what is held stays in sight as its menu is scrolled to. */
+const IN_SIGHT = 28;
 
 /**
- * Under what is held, never under the finger – which else lay on „Löschen“ now and then – and never
- * over it: what has no room at the window's foot is scrolled to in the menu (the user, 2026-12-25). A
- * message that reaches down there leaves none: right under the finger, over the message.
- */
-function underHeld(
-  box: { x: number; y: number; width: number; height: number; held: HTMLElement },
-  finger: number,
-): MenuPlace {
-  const bottom = box.y + box.height;
-  const least = window.innerHeight - ROOM;
-  if (bottom <= least) return { ...box, lowest: least };
-  const lowest = Math.min(bottom, finger + FINGER);
-  return { ...box, height: lowest - box.y, lowest };
-}
-
-/**
- * Where that is by now, the list scrolled: under what is held, but no lower than `lowest` – a row
- * scrolled down there, or a message longer than the window, goes on under the menu. `closed`: where it
- * is once the menu has, and the list is back at its end (`makeRoom`).
+ * Where that is by now, the list scrolled: right under what is held, always – however little room is
+ * left there: the list is scrolled for more (the user, 2026-12-25: no least height, no menu over it).
+ * `closed`: where it is once the menu has, and the list is back at its end (`makeRoom`).
  */
 export function placeNow(at: MenuPlace, { closed = false } = {}): MenuPlace {
-  const { held, lowest = Infinity } = at;
+  const { held } = at;
   if (!held) return at;
   const list = closed && scrollerOf(held);
   const back = list ? Math.max(0, pastEnd(list)) : 0;
-  // From its middle: it may still be springing back up (`holdDown`'s `scale`).
-  const { left, top, width, height } = held.getBoundingClientRect();
-  const y = top + (height - held.offsetHeight) / 2 + back;
-  return {
-    ...at,
-    x: left + (width - held.offsetWidth) / 2,
-    y,
-    height: Math.min(y + held.offsetHeight, lowest) - y,
-  };
+  const { x, y, height } = atRest(held);
+  return { ...at, x, y: y + back, height };
 }
 
 /** Between what is held and its menu (px, `ContextMenu`'s own). */
@@ -110,7 +84,7 @@ function roomForMenu(at: MenuPlace, held: HTMLElement) {
   const bottom = y + held.offsetHeight;
   const up = Math.min(
     bottom + MENU_GAP + high + edgeOf(at) - window.innerHeight,
-    bottom - list.getBoundingClientRect().top - FINGER,
+    bottom - list.getBoundingClientRect().top - IN_SIGHT,
   );
   const more = Math.ceil(up + pastEnd(list));
   return more > 0 ? makeRoom(list, more) : undefined;
@@ -135,10 +109,15 @@ export function useHeldMenu(at: MenuPlace, onClose: () => void) {
     const seen = seenOf(held);
     let last = at;
     let giveBack: (() => void) | undefined;
+    // A finger on the menu, or past the list's end: else the whole page springs, and the menu in it
+    // away from the row.
+    const page = document.documentElement.style;
+    const springs = page.overscrollBehaviorY;
+    page.overscrollBehaviorY = 'none';
     let measured = false;
     let frame = requestAnimationFrame(function follow() {
       const now = placeNow(at);
-      if (!held.isConnected || !seen().height || !((now.height ?? 0) > 0)) return close();
+      if (!held.isConnected || !seen().height) return close();
       frame = requestAnimationFrame(follow);
       // Its options are there by now.
       if (!measured) giveBack = roomForMenu(at, held);
@@ -194,6 +173,7 @@ export function useHeldMenu(at: MenuPlace, onClose: () => void) {
     return () => {
       cancelAnimationFrame(frame);
       gone.abort();
+      page.overscrollBehaviorY = springs;
       giveBack?.();
     };
   }, [at, held]);
@@ -282,7 +262,7 @@ export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
         if (endTheirs) endTheirPress();
         dropClick();
         tick();
-        if (lift && event.pointerType !== 'mouse') return setAt(underHeld(look.lift(), y));
+        if (lift && event.pointerType !== 'mouse') return setAt(look.lift());
         look.spring();
         setAt({ x, y });
       },

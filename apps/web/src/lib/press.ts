@@ -46,6 +46,20 @@ export function dropPress(target: EventTarget) {
 }
 
 /**
+ * Where `element` stands at rest: from its middle – held, it has gone down and is still springing back
+ * up (`holdDown`'s `scale`). On whole px, so all that goes with it stands on the same ones.
+ */
+export function atRest(element: HTMLElement) {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return {
+    x: Math.round(left + (width - element.offsetWidth) / 2),
+    y: Math.round(top + (height - element.offsetHeight) / 2),
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  };
+}
+
+/**
  * What can be seen of `element` in the boxes that scroll around it, as they stand each time it is
  * asked: a row half under its page's head only its lower half.
  */
@@ -54,7 +68,8 @@ export function seenOf(element: HTMLElement) {
   for (let box = element.parentElement; box && box !== document.body; box = box.parentElement)
     if (getComputedStyle(box).overflowY !== 'visible') boxes.push(box);
   return () => {
-    let { left, top, right, bottom } = element.getBoundingClientRect();
+    const { x, y, width, height } = atRest(element);
+    let [left, top, right, bottom] = [x, y, x + width, y + height];
     for (const box of boxes) {
       const around = box.getBoundingClientRect();
       left = Math.max(left, around.left);

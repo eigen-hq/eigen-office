@@ -34,7 +34,7 @@ import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { motionMs, oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { cancelPress, LONG_PRESS_SLOP, seenOf } from '@/lib/press';
+import { atRest, cancelPress, LONG_PRESS_SLOP, seenOf } from '@/lib/press';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
@@ -2418,15 +2418,8 @@ export function holdDown(part: HTMLElement, ms: number) {
       back(down);
       back(lit);
       const thing = inside ?? part;
-      drop = liftOut(thing, still);
-      const { left, top, width, height } = thing.getBoundingClientRect();
-      return {
-        held: thing,
-        x: left + (width - thing.offsetWidth) / 2,
-        y: top + (height - thing.offsetHeight) / 2,
-        width: thing.offsetWidth,
-        height: thing.offsetHeight,
-      };
+      drop = liftOut(thing, part, still);
+      return { held: thing, ...atRest(thing) };
     },
     letGo: () => {
       back(down);
@@ -2440,24 +2433,86 @@ export function holdDown(part: HTMLElement, ms: number) {
 const LIFT_CORNER = 10;
 
 /**
- * Abheben: the page blurs and darkens as behind shadcn's dialog, but for `thing`, which stands out of
- * it with a menu's shadow, as on an iPhone (the user, 2026-12-25). It stays where it is in the page –
- * no copy, so it looks as ever: the veil has a hole there, which goes along with it. The veil takes no
- * press (the menu's own ground does) and lies under the menu, which comes into the page after it.
- * Returns what ends it.
+ * A picture of `thing` that looks as it does in the page though it lies elsewhere: a copy in empty
+ * copies of all that is around it – what it has from them (its font, their variables, `group-…`) goes on
+ * reaching it. They take no room, but for the ones it asks how wide they are (`@container`).
  */
-function liftOut(thing: HTMLElement, still: boolean) {
+function twinOf(thing: HTMLElement) {
+  const copy = stillCopy(thing);
+  const set = (part: HTMLElement, look: Record<string, string>) => {
+    for (const [name, value] of Object.entries(look))
+      part.style.setProperty(name, value, 'important');
+  };
+  set(copy, {
+    position: 'absolute',
+    margin: '0',
+    transform: 'none',
+    // To the fraction of a px: else its words would break elsewhere.
+    width: getComputedStyle(thing).width,
+    height: getComputedStyle(thing).height,
+  });
+  let twin = copy;
+  for (let box = thing.parentElement; box && box !== document.body; box = box.parentElement) {
+    const around = box.cloneNode(false) as HTMLElement;
+    around.removeAttribute('id');
+    const look = getComputedStyle(box);
+    const asked = !!look.containerType && look.containerType !== 'normal';
+    const inner = box.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight);
+    set(
+      around,
+      asked
+        ? {
+            display: 'block',
+            position: 'static',
+            'box-sizing': 'content-box',
+            width: `${inner}px`,
+            'min-width': '0',
+            'max-width': 'none',
+            height: 'auto',
+            'min-height': '0',
+            margin: '0',
+            padding: '0',
+            border: '0',
+            background: 'none',
+            'box-shadow': 'none',
+            overflow: 'visible',
+            transform: 'none',
+            opacity: '1',
+          }
+        : { display: 'contents' },
+    );
+    around.append(twin);
+    twin = around;
+  }
+  return { twin, copy };
+}
+
+/**
+ * Abheben: the page blurs and darkens as behind shadcn's dialog, but for `thing`, which stands out of
+ * it with a menu's shadow, as on an iPhone (the user, 2026-12-25). What stands there is a picture of it
+ * (`twinOf`) over the veil, the thing itself not seen meanwhile: the browser scrolls a list by itself, a
+ * frame ahead of all that follows by script, so a hole in the veil and a shadow shook around the row in
+ * it. The picture, its shadow and its menu all follow in the same frame and stand still to each other. It takes no press (the thing under it does) and lies under the menu,
+ * which comes into the page after it. Returns what ends it.
+ */
+function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
   const veil = document.createElement('div');
   veil.className =
     'pointer-events-none fixed inset-0 z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs';
   const shade = document.createElement('div');
   shade.className = 'pointer-events-none fixed z-50 shadow-lg ring-1 ring-foreground/10';
-  const parts = [veil, shade];
+  const frame = document.createElement('div');
+  frame.className =
+    'pointer-events-none fixed z-50 overflow-hidden **:animate-none! **:transition-none!';
+  frame.inert = true;
+  const look = getComputedStyle(thing);
+  const { twin, copy } = twinOf(thing);
+  frame.append(twin);
+  const parts = [veil, shade, frame];
   for (const each of parts) {
     each.ariaHidden = 'true';
     each.dataset.slot = 'lift';
   }
-  const look = getComputedStyle(thing);
   const own = [
     look.borderTopLeftRadius,
     look.borderTopRightRadius,
@@ -2465,31 +2520,32 @@ function liftOut(thing: HTMLElement, still: boolean) {
     look.borderBottomLeftRadius,
   ].map((corner) => parseFloat(corner) || 0);
   const corners = own.some((corner) => corner > 0) ? own : own.map(() => LIFT_CORNER);
-  let frame = 0;
+  let next = 0;
   let last = '';
   const seen = seenOf(thing);
   const follow = () => {
-    frame = requestAnimationFrame(follow);
+    next = requestAnimationFrame(follow);
     const { left, top, width, height } = seen();
-    const [right, bottom] = [left + width, top + height];
-    const now = [left, top, width, height, window.innerWidth, window.innerHeight].join();
+    const { x, y } = atRest(thing);
+    const now = [left, top, width, height, x, y].join();
     if (now === last) return;
     last = now;
-    const [a = 0, b = 0, c = 0, d = 0] = corners.map((corner) =>
-      Math.min(corner, width / 2, height / 2),
-    );
-    const hole =
-      `M${left + a} ${top}H${right - b}A${b} ${b} 0 0 1 ${right} ${top + b}V${bottom - c}` +
-      `A${c} ${c} 0 0 1 ${right - c} ${bottom}H${left + d}A${d} ${d} 0 0 1 ${left} ${bottom - d}` +
-      `V${top + a}A${a} ${a} 0 0 1 ${left + a} ${top}Z`;
-    veil.style.clipPath = `path(evenodd, 'M0 0H${window.innerWidth}V${window.innerHeight}H0Z${hole}')`;
-    Object.assign(shade.style, {
+    const box = {
       left: `${left}px`,
       top: `${top}px`,
       width: `${width}px`,
       height: `${height}px`,
-      borderRadius: [a, b, c, d].map((corner) => `${corner}px`).join(' '),
-    });
+      borderRadius: corners
+        .map((corner) => `${Math.min(corner, width / 2, height / 2)}px`)
+        .join(' '),
+      // Out of its list, or taken out of the page: nothing to show.
+      visibility: width && height ? '' : 'hidden',
+    };
+    Object.assign(shade.style, box);
+    Object.assign(frame.style, box);
+    // Half under its page's head: only what is seen of it.
+    copy.style.setProperty('left', `${x - left}px`, 'important');
+    copy.style.setProperty('top', `${y - top}px`, 'important');
   };
   follow();
   document.body.append(...parts);
@@ -2498,25 +2554,31 @@ function liftOut(thing: HTMLElement, still: boolean) {
   shade.style.color = 'var(--primary-foreground)';
   const keeps = 'holdGround' in thing.dataset || look.color === getComputedStyle(shade).color;
   if (!keeps) {
-    thing.style.setProperty('background-color', 'var(--popover)', 'important');
+    copy.style.setProperty('background-color', 'var(--popover)', 'important');
     // What it draws behind its words (`-z-10`: the side bar's picked place) stays over that ground.
-    thing.style.isolation = 'isolate';
+    copy.style.isolation = 'isolate';
   }
+  const { opacity } = thing.style;
   const timing = { easing: `cubic-bezier(${MOTION_EASE.join()})`, fill: 'both' } as const;
-  if (!still)
-    for (const each of parts)
-      each.animate({ opacity: [0, 1] }, { ...timing, duration: oneFaster(motionMs()) });
+  if (!still) {
+    const soon = { ...timing, duration: oneFaster(motionMs()) };
+    for (const each of [veil, shade]) each.animate({ opacity: [0, 1] }, soon);
+    // Up from where the finger has pressed it down to, and its ink goes.
+    const { scale } = getComputedStyle(part);
+    if (scale && scale !== 'none')
+      for (const each of [shade, frame]) each.animate({ scale: [scale, '1'] }, soon);
+    const { boxShadow } = look;
+    copy.animate({ boxShadow: [boxShadow, getComputedStyle(copy).boxShadow] }, soon);
+  }
+  thing.style.opacity = '0';
   return () => {
+    thing.style.opacity = opacity;
     const gone = () => {
-      cancelAnimationFrame(frame);
-      if (!keeps) {
-        thing.style.removeProperty('background-color');
-        thing.style.removeProperty('isolation');
-      }
+      cancelAnimationFrame(next);
       for (const each of parts) each.remove();
     };
     if (still) return gone();
-    for (const each of parts) {
+    for (const each of [veil, shade]) {
       const from = getComputedStyle(each).opacity;
       const going = each.animate(
         { opacity: [Number(from), 0] },
@@ -2794,23 +2856,28 @@ const tabComes = (tab: TabPlace | null) =>
 
 const SCROLLS = '[class*="overflow-"]';
 
+/** A picture only: no choice of the page's own is unpicked by its twin, nothing in it loads again. */
+function stillCopy(part: HTMLElement) {
+  const copy = part.cloneNode(true) as HTMLElement;
+  for (const each of copy.querySelectorAll('[name]')) each.removeAttribute('name');
+  for (const each of copy.querySelectorAll('iframe, video, audio')) {
+    each.removeAttribute('src');
+    each.removeAttribute('srcdoc');
+    each.removeAttribute('autoplay');
+  }
+  return copy;
+}
+
 function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
   const { left, top, width, height } = page.getBoundingClientRect();
   const { transform, opacity } = getComputedStyle(page);
   const scrolled = [...page.querySelectorAll(SCROLLS)].flatMap((each, part) =>
     each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
   );
-  const picture = page.cloneNode(true) as HTMLElement;
+  const picture = stillCopy(page);
   picture.inert = true;
   picture.setAttribute('aria-hidden', 'true');
   picture.dataset.tabLeft = '';
-  // A picture only: no choice of the page's own is unpicked by its twin, nothing in it loads again.
-  for (const each of picture.querySelectorAll('[name]')) each.removeAttribute('name');
-  for (const each of picture.querySelectorAll('iframe, video, audio')) {
-    each.removeAttribute('src');
-    each.removeAttribute('srcdoc');
-    each.removeAttribute('autoplay');
-  }
   const shift = transform === 'none' ? 0 : new DOMMatrix(transform).m41;
   return {
     tab,

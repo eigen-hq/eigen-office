@@ -315,7 +315,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
           // Held, the page behind scrolls and takes both along: the room under it anew each time.
           ...(held && {
             isNonModal: true,
-            maxHeight: window.innerHeight - y - height - MENU_GAP - edgeOf(at),
+            maxHeight: Math.max(0, window.innerHeight - y - height - MENU_GAP - edgeOf(at)),
           }),
           trigger: 'MenuTrigger',
         }}
@@ -325,7 +325,8 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
           autoFocus
           onClose={onClose}
           placement={atRight ? 'bottom end' : 'bottom start'}
-          className="w-max"
+          // Hardly any room under what is held: it runs out of the window, not pressed flat.
+          className={cn('w-max', held && 'min-h-(--row-height)')}
         >
           {items}
         </ContextMenu>

@@ -1440,9 +1440,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   An iPhone has no vibration for web pages: a script's click on a hidden `<input switch>` (`web-haptics`) ticks no
   more since iOS 26.5. What is left (`ios-haptics` 3.4 `hapticDrag`, read in WebKit's `CheckboxSwitch.cpp`, not tried on a
   device) needs a real switch under the finger, which takes the touch – the list would not scroll – and ticks only as
-  the finger moves. The menu hangs under what is held (`underHeld`), so no option lies under the finger (it was „Löschen“
-  now and then), never over it: at the window's foot it is cut to the room and scrolls; under a message that reaches down
-  there it hangs right under the finger. The list behind it scrolls meanwhile, on what is held too, and takes both
+  the finger moves. The menu hangs right under what is held, so no option lies under the finger (it was „Löschen“
+  now and then), never over it, however little room is left at the window's foot – no least height (the user): it is cut to
+  the room, and the list scrolled for more. What stands over the veil is a picture of what is held (`twinOf`): a hole in the
+  veil shook around the row, which the browser scrolls a frame ahead of any script (seen only in a screencast of a touch
+  scroll, never in rects read by script). The list behind it scrolls meanwhile, on what is held too, and takes both
   along (`useHeldMenu`; the popover is `isNonModal`, so nothing of React Aria's locks the page – a tap beside is
   caught at the window and only closes); at its end the list gets room for that (`makeRoom`, read by `roomOf`: the chat,
   which keeps to its end, must not take the room for it). Scrolled out of its list, the menu closes.
