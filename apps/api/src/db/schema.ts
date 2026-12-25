@@ -1676,6 +1676,8 @@ export const cloudNodes = pgTable(
     thumbnail: text('thumbnail').$type<'none' | 'ready' | 'failed'>().notNull().default('none'),
     /** A presentation marked „Als Vorlage verwenden“: in „Bibliothek“ › „Folien“ for all who see it. */
     template: boolean('template').notNull().default(false),
+    /** Renamed by someone: a note then keeps its name instead of going by its first line. */
+    namedByHand: boolean('named_by_hand').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),

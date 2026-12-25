@@ -179,6 +179,7 @@ export async function toNodeDtos(
       pinned: pinned.has(row.id),
       starred: starred.has(row.id),
       template: row.template,
+      namedByHand: row.namedByHand,
       shared: { people: shared?.people ?? 0, link: shared?.link ?? false },
       deleted: row.deletedAt
         ? {
@@ -892,14 +893,16 @@ export async function insertFolder(
   return row;
 }
 
+/** `fromText`: a note called by its first heading or line – one named by hand keeps its name. */
 export async function renameNode(
   deps: CloudDeps,
   userId: string,
   nodeId: string,
   name: string,
+  fromText = false,
 ): Promise<CloudNode> {
   const { node, ctx, access } = await loadNode(deps, userId, nodeId, 'edit');
-  if (name === node.name) return nodeDto(deps, ctx, node, access);
+  if (name === node.name || (fromText && node.namedByHand)) return nodeDto(deps, ctx, node, access);
   const siblings = await siblingsIn(deps.db, placeOf(node));
   if (findByName(siblings, name, node.id)) throw nameTaken(name);
   const now = deps.clock.now();
@@ -907,6 +910,7 @@ export async function renameNode(
     .update(cloudNodes)
     .set({
       name,
+      namedByHand: !fromText,
       extension: node.kind === 'file' ? cloudExtension(name) : '',
       updatedAt: now,
       updatedBy: userId,

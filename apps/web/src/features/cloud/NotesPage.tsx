@@ -73,8 +73,9 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * others), the open note's tools – and under that one of them, always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
- * character makes the file, it always goes by its first heading 1, without one by its first line
- * (typed or written by hand; the user, 2026-12-25), empty „Neue Notiz“, and it lies in the place
+ * character makes the file, it goes by its first heading 1, without one by its first line
+ * (typed or written by hand; the user, 2026-12-25), empty „Neue Notiz“ – until it is renamed in the
+ * list: then it keeps that name (`namedByHand`) –, and it lies in the place
  * open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
  * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
  * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
@@ -332,6 +333,7 @@ export function Component() {
         key={`new-${draft.round}`}
         place={place}
         titleFrom={titleFrom}
+        namedByHand={opened?.namedByHand}
         screen={screen}
         onMaking={(making) => setDraft((now) => ({ ...now, making }))}
         onMade={(id) => {
@@ -350,6 +352,7 @@ export function Component() {
         }}
         fresh={fresh}
         titleFrom={(line) => (opened ? titleFrom(line, opened) : null)}
+        namedByHand={opened?.namedByHand}
         {...screen}
       />
     ) : null;
@@ -586,12 +589,14 @@ function Overview({
 function NewNote({
   place,
   titleFrom,
+  namedByHand,
   screen,
   onMaking,
   onMade,
 }: {
   place: NotePlace;
   titleFrom: (line: string, self: CloudNode | null) => string | null;
+  namedByHand: boolean | undefined;
   screen: Pick<ComponentProps<typeof PageScreen>, 'beside' | 'cover' | 'crumbs' | 'barRow'>;
   onMaking: (making: boolean) => void;
   onMade: (id: string) => void;
@@ -646,6 +651,7 @@ function NewNote({
       fresh
       onTyped={made ? undefined : (markdown) => void start(UNNAMED, markdown())}
       titleFrom={(line) => titleFrom(line, made)}
+      namedByHand={namedByHand}
       {...screen}
     />
   );

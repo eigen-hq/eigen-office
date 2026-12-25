@@ -874,21 +874,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
   await expect(column.locator('[role=row][data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Milch und Brot');
-  // Renamed in the list (the menu gives the field the keys): written in, it goes by its line again.
-  await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /Umbenennen/ }).click();
-  await expect(column.getByRole('textbox', { name: 'Name der Datei' })).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('Woche 52');
-  await page.keyboard.press('Enter');
-  const renamed = column.getByRole('row', { name: /^Woche 52(\.md)?$/ });
-  await expect(renamed).toBeVisible();
   await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
   await body.getByText('Meine Woche').click();
   await page.keyboard.press('End');
   await page.keyboard.type('!');
   await expect(column.getByRole('row', { name: /^Meine Woche!(\.md)?$/ })).toBeVisible();
-  await expect(renamed).toHaveCount(0);
   // Its first line no heading any more: still that line – until a heading stands further down.
   await page.keyboard.press('ControlOrMeta+Alt+0');
   await expect(body.locator('h1')).toHaveCount(0);
@@ -915,6 +905,21 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('ControlOrMeta+z');
   await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
   await back;
+  // Renamed in the list (the menu gives the field the keys): it keeps that name,
+  // whatever is written on it.
+  await column.getByRole('row', { name: /^Weiter unten(\.md)?$/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Umbenennen/ }).click();
+  await expect(column.getByRole('textbox', { name: 'Name der Datei' })).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Woche 52');
+  await page.keyboard.press('Enter');
+  const renamed = column.getByRole('row', { name: /^Woche 52(\.md)?$/ });
+  await expect(renamed).toBeVisible();
+  await body.getByText('Weiter unten').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await page.waitForTimeout(1500);
+  await expect(renamed).toBeVisible();
   // Written into the file with its colour, read back from it.
   await expect(body.locator('[data-text-color="red"] [data-highlight="yellow"]')).toHaveText(
     'blau',
@@ -928,7 +933,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     await route.fulfill({ response, json });
   });
   await page.reload();
-  await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
+  await expect(renamed).toBeVisible();
   await expect(page.locator('.page-body')).toContainText('Milch und Brot');
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   await expect(tools).toHaveCount(0);

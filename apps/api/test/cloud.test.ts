@@ -540,6 +540,18 @@ describe('Cloud – the workspace’s files', () => {
       lager.id,
       null,
     ]);
+    // Called by its first line it follows it – until someone renames it, then it keeps that name.
+    const called = async (name: string, fromText?: boolean) => {
+      const answer = await ctx.request(`/api/cloud/nodes/${areaNote.id}`, {
+        method: 'PATCH',
+        json: { name, fromText },
+      });
+      const node = (await answer.json()) as CloudNode;
+      return [answer.status, node.name, node.namedByHand];
+    };
+    expect(await called('Regale.md', true)).toEqual([200, 'Regale.md', false]);
+    expect(await called('Inventur 2026.md')).toEqual([200, 'Inventur 2026.md', true]);
+    expect(await called('Regale.md', true)).toEqual([200, 'Inventur 2026.md', true]);
     // A page's front matter (a `cover:` from its old „Hintergrundbild“ too) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,

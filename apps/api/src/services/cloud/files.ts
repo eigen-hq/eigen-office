@@ -703,6 +703,7 @@ async function copyFile(
           kind: 'file',
           // A page copied stays a page.
           app: source.app,
+          namedByHand: source.namedByHand,
           name,
           extension: cloudExtension(name),
           mimeType: version.mimeType,

@@ -1660,6 +1660,13 @@
       "when": 1805198400000,
       "tag": "0236_slide_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1805284800000,
+      "tag": "0237_named_by_hand",
+      "breakpoints": true
     }
   ]
 }

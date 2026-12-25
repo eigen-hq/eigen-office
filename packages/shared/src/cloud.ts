@@ -394,6 +394,8 @@ export const cloudNodeSchema = z.object({
   starred: z.boolean().optional(),
   /** A presentation marked „Als Vorlage verwenden“: in „Bibliothek“ › „Folien“, for everyone. */
   template: z.boolean().optional(),
+  /** Someone gave it its name („Umbenennen“): a note then no longer goes by its first line. */
+  namedByHand: z.boolean().optional(),
   /** Shared beyond where it lies: with how many people, and by link. */
   shared: z.object({ people: z.number().int(), link: z.boolean() }),
   /** In „Gelöscht“: when, by whom, and how many days it stays. */
@@ -465,7 +467,11 @@ export const cloudFolderInputSchema = z.object({
   ...targetShape,
 });
 
-export const cloudRenameInputSchema = z.object({ name: cloudNameSchema });
+export const cloudRenameInputSchema = z.object({
+  name: cloudNameSchema,
+  /** Not by hand: a note called by its first heading or line – refused nothing, but one named by hand keeps its name. */
+  fromText: z.boolean().optional(),
+});
 
 const idsSchema = z.array(z.string().min(1)).min(1).max(CLOUD_MAX_BATCH);
 

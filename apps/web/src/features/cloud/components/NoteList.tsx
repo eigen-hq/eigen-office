@@ -87,7 +87,12 @@ function NoteRow({
   // The one open beside the list says here what is typed there, as it is typed.
   const now = useOpenNote(listed.id);
   const note = now
-    ? { ...listed, name: now.name ? `${now.name}.md` : listed.name, excerpt: now.words }
+    ? {
+        ...listed,
+        // Renamed by hand meanwhile: that name.
+        name: now.name && !listed.namedByHand ? `${now.name}.md` : listed.name,
+        excerpt: now.words,
+      }
     : listed;
   const { selected, alone, props, menu } = useItem(note, selection);
   return (

@@ -187,13 +187,15 @@ export function useCreateCloudFolder(workspaceId: string) {
 export function useRenameCloudNode(workspaceId: string) {
   const { patch, refresh, queryClient } = useListPatch(workspaceId);
   return useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      api.patch<CloudNode>(`/cloud/nodes/${id}`, { name }),
-    onMutate: ({ id, name }) => {
-      patch((node) => (node.id === id ? { ...node, name } : node));
+    // `fromText`: a note called by its first heading or line, not by hand.
+    mutationFn: ({ id, name, fromText }: { id: string; name: string; fromText?: boolean }) =>
+      api.patch<CloudNode>(`/cloud/nodes/${id}`, { name, fromText }),
+    onMutate: ({ id, name, fromText }) => {
+      const named = { name, namedByHand: !fromText };
+      patch((node) => (node.id === id ? { ...node, ...named } : node));
       // The file open over the list shows its name too.
       queryClient.setQueryData<CloudNodeDetail>(cloudKeys.node(workspaceId, id), (detail) =>
-        detail ? { ...detail, node: { ...detail.node, name } } : detail,
+        detail ? { ...detail, node: { ...detail.node, ...named } } : detail,
       );
     },
     // So does the page itself (a note renamed in the list beside it): it is read only once.

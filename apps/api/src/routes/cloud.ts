@@ -467,8 +467,8 @@ export function cloudRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       .patch('/cloud/nodes/:nodeId', viewer, async (c) => {
-        const { name } = await readJson(c, cloudRenameInputSchema);
-        return c.json(await renameNode(deps, user(c), c.req.param('nodeId'), name));
+        const { name, fromText } = await readJson(c, cloudRenameInputSchema);
+        return c.json(await renameNode(deps, user(c), c.req.param('nodeId'), name, fromText));
       })
       .put('/cloud/nodes/:nodeId/color', viewer, async (c) => {
         const { color } = await readJson(c, cloudColorInputSchema);

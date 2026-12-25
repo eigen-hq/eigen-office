@@ -76,11 +76,13 @@ interface PageScreenProps {
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
   /**
-   * A note has no title of its own (the user, 2026-12-25: as OneNote's): it always goes by its first
+   * A note has no title of its own (the user, 2026-12-25: as OneNote's): it goes by its first
    * heading 1, without one by its first line, typed or written by hand (`titleLineOf`) – the title
    * for that line (empty: nothing stands on it), `null` for none.
    */
   titleFrom?: (line: string) => string | null;
+  /** The note was renamed by hand: it keeps that name, whatever is written on it. */
+  namedByHand?: boolean | undefined;
   /**
    * Beside its list („Notizen“) instead of a page of its own: where its tools go, in the
    * head over it.
@@ -111,6 +113,7 @@ export function PageScreen({
   toolKey,
   onTyped,
   titleFrom,
+  namedByHand = false,
   beside = null,
 }: PageScreenProps) {
   const ui = useCloud();
@@ -165,7 +168,8 @@ export function PageScreen({
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
-  const commitName = (next: string, quiet = false) => {
+  /** `fromText`: by its first heading or line, not by hand – refused, nothing is said. */
+  const commitName = (next: string, fromText = false) => {
     const clean = next.trim();
     if (!document || !clean || clean === pageTitle(document.fileName)) {
       setNamed(null);
@@ -174,21 +178,24 @@ export function PageScreen({
     const ending = /\.(md|markdown)$/i.exec(document.fileName)?.[0] ?? '.md';
     setNamed(clean);
     rename.mutate(
-      { id: document.id, name: `${clean}${ending}` },
+      { id: document.id, name: `${clean}${ending}`, fromText },
       {
         // The page knows its name now: renamed in the list beside it, it shows that one.
         onSuccess: () => setNamed(null),
         onError: (error) => {
           setNamed(null);
-          if (!quiet) host.notify(error.message, 'danger');
+          if (!fromText) host.notify(error.message, 'danger');
         },
       },
     );
   };
   const documentId = document?.id;
-  /** What its line calls it now – null: nothing new, or only read here (that names nothing). */
+  /**
+   * What its line calls it now – null: nothing new, named by hand, or only read here (that names
+   * nothing).
+   */
   const nameNow = () => {
-    if (!body || !titleFrom || !canEdit || !wrote.current) return null;
+    if (!body || !titleFrom || namedByHand || !canEdit || !wrote.current) return null;
     const said = titleLineOf(body);
     // Drawn on, but not read: it keeps its name.
     if (!said && !isBlank(body)) return null;
@@ -217,7 +224,7 @@ export function PageScreen({
   const left = useEffectEvent(() => {
     const said = pageId ? openNote(pageId) : undefined;
     if (!said) return;
-    if (said.name) commitName(said.name, true);
+    if (said.name && !namedByHand) commitName(said.name, true);
     readListSoon(() => dropOpenNote(said));
   });
   useEffect(() => () => left(), []);
