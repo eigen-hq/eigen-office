@@ -35,6 +35,7 @@ import { isApplePlatform } from '@/lib/platform';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
@@ -324,6 +325,8 @@ export function Composer({
   const [formatting, setFormatting] = useState(variant === 'page');
   // Where that bar stands: a row of the field's own, under the words and its buttons.
   const [barRow, setBarRow] = useState<HTMLElement | null>(null);
+  // Where it stands else: the end of the tools' row (`RichField` `pickedTarget`).
+  const [pickedRow, setPickedRow] = useState<HTMLElement | null>(null);
   // A voice message: the mic records right in the field (`VoiceMemoBar`, as a comment's reply) –
   // the memo is the message. Sent, it goes up as a file, and the message goes once it is there.
   const [voice, setVoice] = useState(false);
@@ -694,19 +697,31 @@ export function Composer({
   const attachRef = useRef<HTMLInputElement>(null);
   const canMemo = !!attach?.enabled && canFilm;
   const [narrow, setNarrow] = useState(false);
+  // The row holds the tools and the format bar side by side.
+  const [roomy, setRoomy] = useState(false);
   const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
     // 36px a button (shadcn's 28 and the group's gap), „+“ too.
     const room = (beside + 1) * 36;
-    const measure = () => setNarrow(beside > 1 && form.offsetWidth < room);
+    // The format bar: twelve buttons and three lines; „+“ and the emoji beside it.
+    const both = (beside + 1 + 12) * 36;
+    const measure = () => {
+      setNarrow(beside > 1 && form.offsetWidth < room);
+      setRoomy((boxRef.current?.offsetWidth ?? 0) >= both);
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(form);
     return () => watch.disconnect();
   }, [beside]);
   const crowded = narrow && !recording;
+  const touch = useMediaQuery('(pointer: coarse)');
+  // With a mouse, where there is room, the format bar stands in the tools' row as they do (the user,
+  // 2026-12-25); elsewhere it comes there with words picked, or under the words („Formatieren“).
+  const formatStands = rich && !touch && roomy;
+  const formatUnder = formatting && !formatStands;
   // Picked in the menu: the page under it takes the focus only once it is closed.
   const afterMenu = (run: () => void) =>
     void requestAnimationFrame(() => requestAnimationFrame(run));
@@ -751,7 +766,7 @@ export function Composer({
     ...(agents.length > 0 || people.length > 0
       ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
       : []),
-    ...(rich
+    ...(rich && !formatStands
       ? [
           {
             label: formatting ? 'Formatierung ausblenden' : 'Formatieren',
@@ -953,7 +968,7 @@ export function Composer({
       inert={!toolsShown}
       style={toolsFade.style}
       className={cn(
-        'flex starting:opacity-0',
+        'group/tools col-start-1 flex min-w-0 gap-1 starting:opacity-0',
         toolsFade.className,
         !anyTools && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
@@ -969,25 +984,43 @@ export function Composer({
       <Toolbar
         bare
         aria-label="Werkzeuge"
-        className="h-(--row-height)"
+        // Too narrow for both: they make way for the format bar while words are picked.
+        className={cn(
+          'h-(--row-height)',
+          !roomy && 'group-has-data-[slot=format-bar]/tools:hidden',
+        )}
         // A press between the tools leaves the caret in the words.
         onMouseDown={(event) => event.preventDefault()}
       >
         {plus}
         {besidePlus}
       </Toolbar>
+      {/* The format bar at the row's end, where the field ends; narrower than it, it scrolls –
+          a link's address does not, its focus ring would be cut. */}
+      <div
+        ref={setPickedRow}
+        className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
+      />
     </div>
   );
+  // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
-    <>
+    <div className="col-start-2 flex shrink-0 items-end">
       {working && onStop && (
-        <Button aria-label="Stoppen" size="icon" onPress={onStop} variant="outline" title="Stoppen">
+        <Button
+          aria-label="Stoppen"
+          size="icon"
+          onPress={onStop}
+          variant="outline"
+          title="Stoppen"
+          className="ml-2"
+        >
           <SquareIcon />
         </Button>
       )}
       <div
         ref={besideRef}
-        className="flex shrink-0 gap-2 empty:hidden data-stacked:flex-col data-stacked:gap-1"
+        className="ml-2 flex shrink-0 gap-2 empty:hidden data-stacked:flex-col data-stacked:gap-1"
       >
         {/* Its bar takes the focus and has its own „Löschen“. */}
         {canMemo && !recording && (
@@ -1031,7 +1064,7 @@ export function Composer({
           </span>
         )}
       </div>
-    </>
+    </div>
   );
   return (
     <>
@@ -1114,16 +1147,19 @@ export function Composer({
         {...drop.props}
         {...atField.props}
         className={cn(
-          // The tools' row over the field's, 4px apart as rows are.
-          'relative flex flex-col gap-1',
-          variant === 'page' ? 'min-h-0 flex-1' : 'shrink-0',
+          // The tools' row over the field's, 4px apart as rows are – as wide as the field, not as
+          // the buttons beside it too: the format bar ends where the field does (the user, 2026-12-25).
+          'relative gap-y-1',
+          variant === 'page'
+            ? 'flex min-h-0 flex-1 flex-col'
+            : 'grid shrink-0 grid-cols-[minmax(0,1fr)_auto] content-start items-end',
         )}
       >
-        <div className={cn('flex min-w-0 items-end gap-2', variant === 'page' && 'min-h-0 flex-1')}>
+        <div className={variant === 'page' ? 'flex min-h-0 min-w-0 flex-1 items-end' : 'contents'}>
           <div
             ref={boxRef}
             className={cn(
-              'flex min-w-0 flex-1',
+              'col-start-1 flex min-w-0 flex-1',
               // Its own ground: neither the page's dots nor a message rolling on under it run
               // through the words.
               variant === 'page' ? 'self-stretch' : 'rounded-lg bg-background',
@@ -1324,9 +1360,9 @@ export function Composer({
                               readOnly={assisting}
                               maxLength={maxLength}
                               maxHeight={maxHeight}
-                              // A field at a page's top: the bar under it.
-                              barSide={variant === 'top' ? 'bottom' : 'top'}
-                              barOpen={formatting}
+                              pickedTarget={pickedRow}
+                              pickedStands={formatStands && !voice}
+                              barOpen={formatUnder || variant === 'page'}
                               barTarget={formatBar ?? barRow}
                               fill={variant === 'page'}
                               // A page's field starts three rows high (3 × 36px, the page's row grid) –
@@ -1399,7 +1435,7 @@ export function Composer({
                 </InputGroupAddon>
               )}
               {/* The format bar, its line over it, as wide as the field. */}
-              {formatting && rich && !voice && !formatBar && (
+              {formatUnder && rich && !voice && !formatBar && (
                 <InputGroupAddon align="block-end" className="border-t" ref={setBarRow} />
               )}
               {!headTools && leading && (

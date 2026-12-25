@@ -23,6 +23,7 @@ import {
   type TextFormatType,
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -171,7 +172,13 @@ export function RichFormatToolbar({
         aria-pressed={on}
         // Keeps the caret in the text.
         onMouseDown={(event) => event.preventDefault()}
-        onPress={run}
+        onPress={() => {
+          const words = editor.getRootElement();
+          if (words?.contains(document.activeElement)) return run();
+          // Pressed with the caret elsewhere (one of the tools beside it): into the words first.
+          words?.focus({ preventScroll: true });
+          editor.focus(run);
+        }}
         variant={on ? 'secondary' : 'ghost'}
         title={label}
       >
@@ -181,9 +188,11 @@ export function RichFormatToolbar({
   if (linking !== null)
     return (
       <form
-        className="flex items-center gap-1 p-1"
+        className={cn('flex items-center gap-1', !bare && 'p-1')}
         onSubmit={(event) => {
           event.preventDefault();
+          // Not the message's form around it too: that would send it.
+          event.stopPropagation();
           const url = linking.trim();
           setLinking(null);
           if (!/^https?:\/\//i.test(url)) return;

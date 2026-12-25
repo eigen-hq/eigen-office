@@ -49,6 +49,26 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await field.focus();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(0);
   const withTools = await where();
+  // The format bar stands with them, its end where the field ends; a link's address set there
+  // does not send the message.
+  const formats = page.getByRole('toolbar', { name: 'Text formatieren' });
+  const ends = async (part: typeof formats) => {
+    const box = await part.boundingBox();
+    return box!.x + box!.width;
+  };
+  expect(await ends(formats)).toBeCloseTo(
+    await ends(page.locator('form [data-slot=input-group]').last()),
+    0,
+  );
+  const count = await page.locator('[data-message]').count();
+  await field.fill('Plan');
+  await field.press('ControlOrMeta+a');
+  await formats.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Adresse des Links' }).fill('https://example.com');
+  await page.keyboard.press('Enter');
+  await expect(field.locator('a')).toHaveText('Plan');
+  expect(await page.locator('[data-message]').count()).toBe(count);
+  await field.fill('');
   await field.blur();
   await expect(fieldTools.locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
   expect(await where()).toEqual(withTools);

@@ -2212,7 +2212,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   No escaping: typed `**x**` stays Markdown (and turns bold at once by `MarkdownShortcutPlugin`).
   `Composer` `rich` (default; off in `MailThreadView`): keys it takes go in `onKeyDownCapture`
   (stopped before Lexical), the page-key `stopPropagation` in bubble; Enter in a list is Lexical's
-  (new point), ⇧↵ a new paragraph. The bar over a selection is `lib/rich-format.tsx`. Previews (`markupPlain`): quote, search hits, planned, drafts, „Aktuell“, browser
+  (new point), ⇧↵ a new paragraph. The format bar is `lib/rich-format.tsx`. Previews (`markupPlain`): quote, search hits, planned, drafts, „Aktuell“, browser
   notifications – server pushes still show the marks. Italic is written `*…*` inside a word or on
   an @-name (`_` there is read as snake_case / hides the mention – `MENTION_NOT_AFTER` has `_`),
   else `_…_` – also `*…*` on a word with `_` in it; beside a piece carrying marks of its own `_`
@@ -2223,7 +2223,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   import `LazyRichField` – a static import put Lexical (~300 KB) into the first chunk through the
   AI's side panel (`AsidePart` → `AgentChat`); its handle queues a `focus()` asked before the chunk
   is there (`focusOnOpen` on first load). „Formatieren“ (Aa, `textFormat`) in the Composer's row:
-  `RichField` `barOpen` puts `RichFormatToolbar bare` (no glass pill, wraps) in the field. e2e: the field is `getByRole('combobox', { name:
+  `RichField` `barOpen` puts `RichFormatToolbar bare` (no glass pill, wraps) in the field – only where the
+  bar does not stand in the tools' row already: with a mouse and room for both it is at that row's end, level
+  with the field's end, as long as the tools are (`pickedTarget`/`pickedStands`; the user, 2026-12-25); on a
+  touch screen or in a narrow column it comes there with words picked, the tools making way. „Nachricht
+  ändern“ has no such row: a popover. Its link form stops `submit`, or the composer's form around it sends. e2e: the field is `getByRole('combobox', { name:
 'Nachricht' })` – `textbox` where there is no @ list (agents, „Nachricht ändern“) –, no
   `placeholder` attribute (`aria-placeholder`), `toHaveText` not `toHaveValue`; ⌘B/⌘I right
   after Shift+arrows can hit the old caret (Lexical takes the selection on `selectionchange`) –

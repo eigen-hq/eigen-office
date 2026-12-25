@@ -54,6 +54,7 @@ import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
 import { Popover } from '@/components/ui/popover';
 import { PageDots } from '@/components/page-dots';
+import { isTextTarget } from '@/lib/dom';
 import { cn } from '@/lib/utils';
 import { createPortal } from 'react-dom';
 import { InputGroupAddon } from '@/components/ui/input-group';
@@ -65,9 +66,10 @@ import { $getHtml, $setHtml, styledImport } from '../lib/rich-html';
 /*
  * The field a chat message is typed in, as it will show (`MessageText`): bold, italic,
  * underlined, struck through, code, lists, a quote, two sizes of heading, links – by ⌘B/⌘I/⌘U,
- * by Markdown typed (`**…**`, `- `, `1. `, `> `, `# `), or by the bar over the field while words
- * are selected (the sticker's on the board, `RichFormatToolbar`). What it holds is the message's
- * text (`markup.ts`): what comes in is shown, what is typed goes out as that text again.
+ * by Markdown typed (`**…**`, `- `, `1. `, `> `, `# `), or by the format bar (`RichFormatToolbar`)
+ * in the row of the field's tools – where there is none, over the field while words are selected.
+ * What it holds is the message's text (`markup.ts`): what comes in is shown, what is typed goes
+ * out as that text again.
  */
 
 const THEME = {
@@ -139,7 +141,8 @@ export function RichField({
   readOnly = false,
   maxLength,
   maxHeight,
-  barSide = 'top',
+  pickedTarget = null,
+  pickedStands = false,
   barOpen = false,
   barTarget = null,
   fill = false,
@@ -171,9 +174,14 @@ export function RichField({
   maxLength?: number;
   /** Pixels, or lines (`2lh`). */
   maxHeight?: number | string;
-  /** Where the bar floats: over the field, or under it (a field at a page's top). */
-  barSide?: 'top' | 'bottom';
-  /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
+  /**
+   * Where the bar for words picked stands: the end of the row of the field's tools, so it covers
+   * nothing (the user, 2026-12-25). Without one it floats over the field.
+   */
+  pickedTarget?: HTMLElement | null;
+  /** It stands there as the tools do, not only while words are picked. */
+  pickedStands?: boolean;
+  /** The format bar stands in the field, under the text („Aa“) – else it comes with words picked. */
   barOpen?: boolean;
   /**
    * Where the open bar stands instead of under the words: a place of the page's (a mail's column,
@@ -278,7 +286,7 @@ export function RichField({
             ErrorBoundary={LexicalErrorBoundary}
           />
         </div>
-        {!barOpen && <FloatingBar side={barSide} styled={styled} />}
+        {!barOpen && <PickedBar target={pickedTarget} stands={pickedStands} styled={styled} />}
       </div>
       {/* The format bar open: the input group's addon under the words, parted by its line – as
           Gmail's and Outlook's (the user, 2026-12-20). */}
@@ -494,8 +502,19 @@ function Bridge({
   return null;
 }
 
-/** The format bar over the field while words in it are selected (or a link's address typed). */
-function FloatingBar({ side, styled }: { side: 'top' | 'bottom'; styled: boolean }) {
+/**
+ * The format bar outside the field: while words are selected or a link's address is typed – or as
+ * long as the tools are there (`stands`).
+ */
+function PickedBar({
+  target,
+  stands,
+  styled,
+}: {
+  target: HTMLElement | null;
+  stands: boolean;
+  styled: boolean;
+}) {
   const [editor] = useLexicalComposerContext();
   const [selected, setSelected] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -523,13 +542,30 @@ function FloatingBar({ side, styled }: { side: 'top' | 'bottom'; styled: boolean
       ),
     [editor],
   );
+  if (target)
+    return (
+      (stands || selected || linking) &&
+      createPortal(
+        <div
+          data-slot="format-bar"
+          className="ml-auto w-max shrink-0"
+          // A press between the buttons leaves the words picked.
+          onMouseDown={(event) => {
+            if (!isTextTarget(event.target)) event.preventDefault();
+          }}
+        >
+          <RichFormatToolbar chat={!styled} mail={styled} bare onLinking={setLinking} />
+        </div>,
+        target,
+      )
+    );
   return (
-    // shadcn's popover, over or under the field; the focus stays in the text.
+    // shadcn's popover over the field; the focus stays in the text.
     <Popover
       triggerRef={{ current: editor.getRootElement() }}
       isOpen={selected || linking}
       isNonModal
-      placement={side === 'top' ? 'top start' : 'bottom start'}
+      placement="top start"
       className="w-auto"
     >
       <RichFormatToolbar chat={!styled} mail={styled} onLinking={setLinking} />
