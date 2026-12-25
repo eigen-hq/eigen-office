@@ -6,7 +6,7 @@ import { Fold } from '@/components/motion';
 import { ListBoxHeader, ListBoxSection, ListBoxSeparator } from '@/components/ui/list-box';
 import { useCloudAgents, useOrderCloudAgent, useOrderStandingAgent } from '@/lib/api';
 import { draftKeys, draftOf } from '@/lib/drafts';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { useCloud } from '../hooks/useCloud';
 import { useOpenedAgent } from '../hooks/useOpenedAgent';
 import { keptAgents, OWN_AGENT } from '../lib/agents';
@@ -32,12 +32,9 @@ const NEW_AGENT = ':neu';
 export function useAgentOrdering(area: CloudArea | null = null) {
   const ui = useCloud();
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  const list = keptAgents(
-    agents,
-    ui.home,
-    ui.workspace.name,
-    canCreateDecks(ui.workspace.role),
-  ).filter((each) => each.orders);
+  const list = keptAgents(agents, ui.home, ui.workspace.name, canUseAgents(ui.workspace)).filter(
+    (each) => each.orders,
+  );
   const home =
     list.find((each) => area && each.agent?.standing && each.agent.areaId === area.id)?.key ??
     OWN_AGENT;

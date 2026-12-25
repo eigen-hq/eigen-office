@@ -9,7 +9,7 @@ import { generatedLandscape } from '@slider/shared/avatars';
 import { coversFrame, drawCrop, loadPicture, type Crop } from '@/lib/image-crop';
 import { useRenameWorkspace, useWorkspaceLogo } from '@/lib/api';
 import { CropPanel } from '@/components/crop-panel';
-import { canRenameWorkspace, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
+import { canRenameWorkspace, roleHint, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -90,7 +90,7 @@ export function WorkspaceHero({
     words: `Logo Bild Name Deine Rolle ${workspace.name} ${ROLE_LABELS[workspace.role]}`,
     src,
     line: (
-      <span title={ROLE_HINTS[workspace.role]}>
+      <span title={roleHint(workspace.role, workspace)}>
         {[host, `Du bist ${ROLE_LABELS[workspace.role]}`].filter(Boolean).join(' | ')}
       </span>
     ),

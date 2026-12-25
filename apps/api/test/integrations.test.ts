@@ -110,6 +110,18 @@ describe('the keys', () => {
       expect(
         (await workspaceAiConnection(context.deps, context.workspaceId)).connection?.apiKey,
       ).toBe('sk-ant-api03-env-AbCdWxYz');
+      // The AI off (`OFFICE_AI`, as shipped): the keys are there, none is handed out.
+      context.deps.config.ai = false;
+      for (const kind of ['ai', 'speech', 'voice', 'live', 'images'] as const)
+        expect(await effectiveKey(context.deps, kind)).toBeNull();
+      expect(await workspaceAiConnection(context.deps, context.workspaceId)).toEqual({
+        connection: null,
+        error: 'In diesem Workspace gibt es keine KI.',
+      });
+      expect(await (await context.request('/api/me')).json()).toMatchObject({
+        workspaces: [{ id: context.workspaceId, ai: false }],
+      });
+      context.deps.config.ai = true;
       // Creating runs on the one model, each request written down as `create`.
       const creating = (await aiConnectionFor(context.deps, context.workspaceId, 'create'))
         .connection;

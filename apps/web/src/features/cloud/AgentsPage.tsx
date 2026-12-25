@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Outlet, useNavigate, useOutlet, useSearchParams } from 'react-router';
-import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
+import { Navigate, Outlet, useNavigate, useOutlet, useSearchParams } from 'react-router';
+import { canUseAgents, PageTools, ViewSearch } from '@/features/workspaces';
 import { ListSplit, SPLIT_QUERY } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PAGE_COVERS } from '@/lib/page-covers';
+import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { AgentOutlet } from './AgentPage';
 import { useAgentPicks } from './components/AgentActions';
@@ -33,8 +34,11 @@ const SPLIT: AgentOutlet = { split: true };
  * Post's mails; narrow it takes the page.
  */
 export function Component() {
+  const { workspace } = useCloud();
   const { agentId } = useOpenedAgent();
   const wide = useMediaQuery(SPLIT_QUERY);
+  // The AI off: no agents, an old link to one leads to the start.
+  if (!workspace.ai) return <Navigate to={routes.cloud(workspace.id)} replace />;
   return agentId && !wide ? <Outlet /> : <Agents />;
 }
 
@@ -92,7 +96,7 @@ function Agents() {
             />
             <BarMake>
               {/* Side by side there both would be „Neu“: each by what it makes. */}
-              {tab === 'agents' && canCreateDecks(ui.workspace.role) && (
+              {tab === 'agents' && canUseAgents(ui.workspace) && (
                 <HeadButton
                   label="Neuer Agent"
                   word="Agent"

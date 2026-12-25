@@ -28,11 +28,15 @@ import { PLATFORM_KEY_PREFIX, platformKey } from './platform-keys';
  * `integration_keys` and `instance_settings`.
  */
 
-/** The instance's active key of a kind – the one every workspace's requests of it run on. */
+/**
+ * The instance's active key of a kind – the one every workspace's requests of it run on; none
+ * while the AI is off (`OFFICE_AI`): every request to a model, speech or picture service asks here.
+ */
 export async function effectiveKey(
   deps: AppDeps,
   kind: IntegrationKind,
 ): Promise<IntegrationKeyRow | null> {
+  if (!deps.config.ai) return null;
   // The platform's key for everyone, or none: nobody else's runs.
   if (deps.config.platform) return platformKey(deps, kind);
   await importEnvKeys(deps, kind);

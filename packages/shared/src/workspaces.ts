@@ -243,6 +243,8 @@ export const workspaceSchema = z.object({
   blocked: z.boolean(),
   /** How its agents look everywhere they are drawn – its admins pick. */
   agentAvatars: agentAvatarStyleSchema,
+  /** The server runs the AI (`OFFICE_AI`) – off, nothing of it or of agents shows anywhere. */
+  ai: z.boolean(),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 

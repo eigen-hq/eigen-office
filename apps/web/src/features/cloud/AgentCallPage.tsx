@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { useCallRecord, useCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -18,6 +18,8 @@ export function Component() {
   const agent = useCloudAgent(ui.workspace.id, agentId).data;
   const stacked = useMediaQuery('(max-width: 1023px)');
   const call = record.data;
+  // As „Agenten“: none of it while the AI is off.
+  if (!ui.workspace.ai) return <Navigate to={routes.cloud(ui.workspace.id)} replace />;
   return (
     <CloudPage
       docTitle={call ? `Anruf vom ${callWhen(call.startedAt)}` : 'Anruf'}

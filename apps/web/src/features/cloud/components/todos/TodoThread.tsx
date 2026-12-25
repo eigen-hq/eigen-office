@@ -15,7 +15,7 @@ import { ActionMenu } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserAvatar } from '@/components/user-avatar';
 import { Composer } from '@/features/chat';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import {
   useAddTodoComment,
   useCloudAgents,
@@ -69,7 +69,7 @@ function changed(event: Extract<TodoActivity, { kind: 'event' }>, ownName: strin
 function useCallable(todo: Todo) {
   const ui = useCloud();
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  if (!todo.canEdit || !canCreateDecks(ui.workspace.role)) return [];
+  if (!todo.canEdit || !canUseAgents(ui.workspace)) return [];
   const callable = agents.filter(
     (agent) =>
       !agent.conversation &&

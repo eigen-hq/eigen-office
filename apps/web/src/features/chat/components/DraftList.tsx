@@ -107,7 +107,11 @@ export function DraftList({
         <Empty
           icon={PencilSimpleIcon}
           title="Keine Entwürfe"
-          message="Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier."
+          message={
+            ui.workspace.ai
+              ? 'Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier.'
+              : 'Was du in einem Chat oder als Mail schreibst und nicht abschickst, steht hier.'
+          }
         />
       </div>
     );

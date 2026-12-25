@@ -66,7 +66,7 @@ import {
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { useChatOrNull } from '@/features/chat';
 import { RichText } from '../chat/rich-text';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { Autocomplete } from 'react-aria-components';
 import { SELECT_ID } from '@/components/ui/grid-list';
@@ -888,7 +888,7 @@ export function WhoPicker({
   const { working, sendable: canSend } = useTodoAgent(todo);
   const send = useSendAgent(todo);
   const newAgent = useNewTodoAgent(ui.workspace.id);
-  const makes = canCreateDecks(ui.workspace.role);
+  const makes = canUseAgents(ui.workspace);
   const look = useContext(PickerLook);
   const label = [
     showPerson && todo.assignee ? todo.assignee.name : null,
@@ -1694,10 +1694,11 @@ function TodoDetail({
   const { sendable: canSend } = useTodoAgent(todo);
   const send = useSendAgent(todo);
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  // A line for the agent where one may give it one, or one is given it.
+  // A line for the agent where one may give it one, or one is given it – none while the AI is off.
   const agentShown =
-    !!todo.assigneeAgent ||
-    (todo.canEdit && (canCreateDecks(ui.workspace.role) || agentsFor(todo, agents).length > 0));
+    ui.workspace.ai &&
+    (!!todo.assigneeAgent ||
+      (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0)));
   const [title, setTitle] = useState(todo.title);
   const [words, setWords] = useState(todo.description);
   // Changed elsewhere (live, an agent): the fields follow.

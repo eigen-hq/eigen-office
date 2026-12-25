@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
+import { assignableRoles, roleHint, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
@@ -133,7 +133,7 @@ function MemberRow({
                     <span className="flex flex-col whitespace-normal">
                       <Text slot="label">{ROLE_LABELS[role]}</Text>
                       <Text slot="description" className="text-muted-foreground">
-                        {ROLE_HINTS[role]}
+                        {roleHint(role, workspace)}
                       </Text>
                     </span>
                   </SelectItem>

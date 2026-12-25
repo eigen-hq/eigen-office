@@ -54,7 +54,7 @@ import {
 } from '@/lib/routes';
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/chat';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { showToast, type ShowToast as Notify } from '@/lib/toast';
@@ -922,7 +922,7 @@ export function CloudProvider({
             onSelect: () => rename(first),
           });
           if (first.kind === 'folder') {
-            if (canCreateDecks(workspace.role)) {
+            if (canUseAgents(workspace)) {
               actions.push({
                 label: 'Aufräumen',
                 icon: <SparkleIcon />,
@@ -1038,7 +1038,7 @@ export function CloudProvider({
       download,
       toComputer,
       newFolder,
-      tidy: canCreateDecks(workspace.role) ? tidy : null,
+      tidy: canUseAgents(workspace) ? tidy : null,
       upload,
       pickAndUpload,
       newArea,

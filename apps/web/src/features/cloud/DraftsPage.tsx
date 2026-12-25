@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CloudPage } from './components/CloudPage';
 import { ListToolbar } from './components/ListToolbar';
+import { useCloud } from './hooks/useCloud';
 
 /**
  * Cloud's „Entwürfe“: what was written and not sent – in a conversation, to an agent, as a mail –,
@@ -21,7 +22,8 @@ export function Component() {
   const all = useWorkspaceDrafts();
   const [kind, setKind] = useState<DraftKind>('all');
   const [query, setQuery] = useState('');
-  const segments = DRAFT_KINDS.map((each) => ({
+  const { ai } = useCloud().workspace;
+  const segments = DRAFT_KINDS.filter((each) => ai || each.value !== 'agents').map((each) => ({
     ...each,
     count: draftsOf(all, each.value, '').length,
   }));

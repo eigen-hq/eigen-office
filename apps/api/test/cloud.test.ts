@@ -3184,6 +3184,16 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.deps.background?.idle();
     expect(await chatLength()).toBe(before + 2);
     expect((await agentOf(agentId, anna.cookie)).watching).toEqual([]);
+    // The AI off (`OFFICE_AI`): it starts on nothing – nor afterwards on what came meanwhile.
+    ctx.deps.config.ai = false;
+    await uploaded('Still.txt', 'still', { areaId: watched.id }, anna.cookie);
+    ctx.clock.advance(21_000);
+    await runDueCloudAgents(ctx.deps);
+    ctx.deps.config.ai = true;
+    ctx.clock.advance(60_000);
+    await runDueCloudAgents(ctx.deps);
+    await ctx.deps.background?.idle();
+    expect(await chatLength()).toBe(before + 2);
     const setAuto = (json: unknown, cookie: string) =>
       ctx.request(`/api/cloud/agents/${agentId}/auto`, { method: 'PATCH', json, cookie });
     expect((await setAuto({ paused: true }, vera.cookie)).status).toBe(403);

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { MAX_CHAT_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { useChat, type ChannelPlace } from '../hooks/useChat';
@@ -131,7 +131,7 @@ const KIND_WORDS: Record<PickedKind, { label: string; icon: PhosphorIcon }> = {
 export function NewConversation({ kind }: { kind: NewKind }) {
   const ui = useChat();
   const navigate = useNavigate();
-  const kinds = newKinds(canCreateDecks(ui.workspace.role));
+  const kinds = newKinds(canUseAgents(ui.workspace));
   const asked = kind === 'direkt' || kind === 'kanal' ? 'gruppe' : kind;
   const picked: PickedKind = kinds.includes(asked) ? asked : 'gruppe';
   const pick = (next: PickedKind) => void navigate(ui.newPath(next), { replace: true });

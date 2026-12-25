@@ -107,6 +107,12 @@ export interface Config {
    * is cut off, plus a second per page. A PDF that takes longer fails its import.
    */
   pdfTimeoutMs?: number;
+  /**
+   * `OFFICE_AI`: whether anything of the AI runs – agents, chats, mail, speech, pictures. Off
+   * unless set (the user, 2026-12-25): no key is handed out (`effectiveKey`), the web app shows
+   * nothing of it (`Workspace.ai`). What agents and chats wrote stays, unseen, until it is on again.
+   */
+  ai?: boolean;
   /** `ANTHROPIC_API_KEY`: taken over as one of the instance's AI keys (`integration-keys`). */
   anthropicApiKey?: string | null;
   /** `MISTRAL_API_KEY`: taken over for speech to text and voice (live words follow from it). */
@@ -369,6 +375,7 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
+  OFFICE_AI: booleanEnv.default(false),
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
   BFL_API_KEY: z.string().min(10).optional(),
@@ -590,6 +597,7 @@ export function loadConfig(
     anthropicApiKey: parsed.ANTHROPIC_API_KEY ?? null,
     mistralApiKey: parsed.MISTRAL_API_KEY ?? null,
     bflApiKey: parsed.BFL_API_KEY ?? null,
+    ai: parsed.OFFICE_AI,
     aiGateway: aiGatewayFrom(parsed),
     platform: parsed.EIGEN_PLATFORM ?? false,
     mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,

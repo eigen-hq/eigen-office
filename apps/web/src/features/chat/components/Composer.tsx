@@ -29,6 +29,7 @@ import {
   type Recording,
 } from '@/features/attachments';
 import { AgentAvatar } from '@/features/cloud';
+import { useActiveWorkspace } from '@/features/workspaces';
 import { suggestVideoCuts } from '@/lib/api';
 import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTypeInto } from '@/lib/useTypeInto';
@@ -496,6 +497,7 @@ export function Composer({
     caretAfter.current = mention.start + name.length + 2;
   };
   const files = attach?.ready ?? [];
+  const ai = useActiveWorkspace()?.ai;
   // Words or files – and nothing still on its way up.
   const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
   // The memo going up, sent (or planned) once it is: how many files were up before it.
@@ -1204,10 +1206,11 @@ export function Composer({
                       editor={{
                         doneLabel: videoAlone ? 'Senden' : 'Anhängen',
                         onDone: putVideo,
-                        autoCut: attach.workspaceId
-                          ? (speech, signal) =>
-                              suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
-                          : undefined,
+                        autoCut:
+                          ai && attach.workspaceId
+                            ? (speech, signal) =>
+                                suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
+                            : undefined,
                       }}
                     />
                   </div>

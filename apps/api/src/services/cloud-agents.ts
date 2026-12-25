@@ -1419,7 +1419,7 @@ async function summaries(
 
 /**
  * The caller's agents, those shared with the workspace and those of the areas and conversations
- * the caller sees, the latest first.
+ * the caller sees, the latest first – none while the AI is off (`OFFICE_AI`).
  */
 export async function listCloudAgents(
   deps: AppDeps,
@@ -1427,6 +1427,7 @@ export async function listCloudAgents(
   workspaceId: string,
 ): Promise<CloudAgentSummary[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
+  if (!deps.config.ai) return [];
   const rows = await deps.db
     .select()
     .from(cloudAgents)
@@ -4289,8 +4290,8 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
       .update(cloudAgents)
       .set({ nextRunAt: nextRun(row.repeat, now) })
       .where(eq(cloudAgents.id, row.id));
-    // Paused by its owner: this time is left out, the rhythm stays.
-    if (row.paused) continue;
+    // Paused by its owner, or the AI off: this time is left out, the rhythm stays.
+    if (row.paused || !deps.config.ai) continue;
     try {
       const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
       // Retired: left out until they are back.
@@ -4394,7 +4395,8 @@ export async function runWatchingCloudAgents(deps: AppDeps): Promise<void> {
     const watching = await deps.db.select().from(cloudAgents).where(isNotNull(cloudAgents.watches));
     for (const row of await placeAgents(deps.db, watching)) {
       try {
-        if (row.paused) {
+        // The AI off: as paused – what happened meanwhile is not made up for.
+        if (row.paused || !deps.config.ai) {
           await deps.db
             .update(cloudAgents)
             .set({ watchedAt: now })

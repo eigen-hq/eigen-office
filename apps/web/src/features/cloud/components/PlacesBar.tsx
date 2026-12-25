@@ -87,7 +87,15 @@ export function PlacesBar({
         ]
       : []),
     { to: routes.cloudTodos(workspace.id), label: 'Aufgaben', icon: <ListChecksIcon /> },
-    { to: routes.cloudAgents(workspace.id), label: 'Agenten', icon: <PersonSimpleTaiChiIcon /> },
+    ...(workspace.ai
+      ? [
+          {
+            to: routes.cloudAgents(workspace.id),
+            label: 'Agenten',
+            icon: <PersonSimpleTaiChiIcon />,
+          },
+        ]
+      : []),
     { to: routes.cloudAreas(workspace.id), label: 'Bereiche', icon: <UsersFourIcon /> },
   ];
   return (

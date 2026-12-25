@@ -45,7 +45,7 @@ import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
-import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
+import { canUseAgents, PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
@@ -696,7 +696,7 @@ export function Conversation({
                             channel,
                             callable,
                             ui.me.id,
-                            canCreateDecks(ui.workspace.role),
+                            canUseAgents(ui.workspace),
                           )}
                           onSend={(text, attachments) => send(text, attachments)}
                           onAsk={

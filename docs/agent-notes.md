@@ -172,6 +172,12 @@ a scratch clone) plus Office's tests.
   `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
   moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
+- **The AI is off as shipped** (the user, 2026-12-25): only `OFFICE_AI=true` turns it on (`Config.ai`;
+  `cell.yaml` sets `false`, dev: `.env`). Off, `effectiveKey` hands out no key of any kind – models,
+  speech, voice, live words, pictures –, due and watching agents are passed over as paused ones, and
+  `Workspace.ai` hides every entry in the web app. A new AI feature asks `effectiveKey` on the server
+  and `workspace.ai` (or `canUseAgents`) in the web app. Nothing is deleted. Tests and e2e run with it on.
+  `/api/mcp` stays: other apps call Office there, Office itself spends nothing.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
   Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,

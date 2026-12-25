@@ -101,6 +101,9 @@ spec:
               key: password
         - name: MAIL_FROM
           value: 'Eigen Office <{{ .mail.from }}>'
+        # Everything of the AI in the office; anything but true: off, no call to a model.
+        - name: OFFICE_AI
+          value: 'false'
         # Models through the cell's gateway, with the office's own key and limit.
         - name: AI_GATEWAY_OPENAI_URL
           value: '{{ .models.openaiUrl }}'

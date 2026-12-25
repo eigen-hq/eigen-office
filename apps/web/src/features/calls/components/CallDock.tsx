@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { bringsIntoCall, type CallState } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { AgentAsks } from '@/features/cloud';
-import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMembers } from '@/lib/api';
+import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMe, useMembers } from '@/lib/api';
 import { overlayOpen } from '@/lib/overlays';
 import { cn } from '@/lib/utils';
 import { useCalls } from '../CallProvider';
@@ -487,27 +487,30 @@ function AddToCall({
       if (brought && !agentId)
         void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(call.workspaceId) });
     });
-  const agentActions: MenuAction[] = call.agent
-    ? []
-    : [
-        {
-          label: 'Neuer Agent',
-          key: 'new-agent',
-          icon: <SparkleIcon />,
-          onSelect: () => bring(null),
-        },
-        ...(agents.data ?? [])
-          .filter((agent) => agent.canWrite && bringsIntoCall(agent, call.areaId))
-          .slice(0, 10)
-          .map((agent) => ({
-            label: agent.title,
-            key: agent.id,
-            icon: (
-              <img src={avatarOf(agent.id)} alt="" className="size-5 rounded-lg object-cover" />
-            ),
-            onSelect: () => bring(agent.id),
-          })),
-      ];
+  // Not the active workspace's: the dock stands outside the router (`useWorkspaceAgentAvatars`).
+  const ai = useMe().data?.workspaces?.find((each) => each.id === call.workspaceId)?.ai;
+  const agentActions: MenuAction[] =
+    call.agent || !ai
+      ? []
+      : [
+          {
+            label: 'Neuer Agent',
+            key: 'new-agent',
+            icon: <SparkleIcon />,
+            onSelect: () => bring(null),
+          },
+          ...(agents.data ?? [])
+            .filter((agent) => agent.canWrite && bringsIntoCall(agent, call.areaId))
+            .slice(0, 10)
+            .map((agent) => ({
+              label: agent.title,
+              key: agent.id,
+              icon: (
+                <img src={avatarOf(agent.id)} alt="" className="size-5 rounded-lg object-cover" />
+              ),
+              onSelect: () => bring(agent.id),
+            })),
+        ];
   const inCall = new Set(call.peers.map((peer) => peer.author.id));
   const people: MenuAction[] = (members.data ?? [])
     .filter((member) => member.userId !== me && !inCall.has(member.userId))

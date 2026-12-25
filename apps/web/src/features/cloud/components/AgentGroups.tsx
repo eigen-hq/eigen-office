@@ -4,7 +4,7 @@ import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
 import { useCloudAgents, useSendTodoAgent, useTodos } from '@/lib/api';
 import { AgentCallButton } from '@/features/calls';
 import { dateTimeOf } from '@/features/chat';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { Fold } from '@/components/motion';
 import { CountBadge } from '@/components/ui/count-badge';
 import { Button } from '@/components/ui/button';
@@ -164,7 +164,7 @@ export function useAgentGroups() {
   const [query, setQuery] = useState('');
   const heads = useAgentHeads('agents', query);
   const { searching, hits, order } = heads;
-  const kept = keptAgents(list, ui.home, ui.workspace.name, canCreateDecks(ui.workspace.role));
+  const kept = keptAgents(list, ui.home, ui.workspace.name, canUseAgents(ui.workspace));
   const others = otherAgents(list);
   const byHead = (lines: Line[]) => [...lines].sort((a, b) => order(a.cells, b.cells));
   const groups = kept

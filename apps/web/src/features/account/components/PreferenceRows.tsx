@@ -1,6 +1,7 @@
 import { useAccount } from '@/features/auth';
 import { FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/chat';
+import { useActiveWorkspace } from '@/features/workspaces';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import { ColorPicker } from './PreferenceSections';
  */
 export function PreferenceRows() {
   const { user, version } = useAccount();
+  const workspace = useActiveWorkspace();
   // The release this page runs – `/me` already names the server's, newer once one came out.
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
@@ -33,7 +35,7 @@ export function PreferenceRows() {
       <NotifyPreferences />
       <MailPreferences />
       <FilesPreferences onNotify={showToast} />
-      <CallVoiceSection onNotify={showToast} />
+      {workspace?.ai && <CallVoiceSection onNotify={showToast} />}
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

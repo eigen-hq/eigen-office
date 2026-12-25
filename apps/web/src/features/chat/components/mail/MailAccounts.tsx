@@ -40,7 +40,7 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatRelativeTime } from '@/lib/format';
-import { canCreateDecks } from '@/features/workspaces';
+import { canUseAgents } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import type { MailboxCover } from '@slider/shared';
@@ -540,9 +540,11 @@ function AccountForm({
           ))}
         </div>
       )}
-      <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-        <AiReads on={draft.aiReads} onChange={(on) => set('aiReads', on)} />
-      </div>
+      {ui.workspace.ai && (
+        <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+          <AiReads on={draft.aiReads} onChange={(on) => set('aiReads', on)} />
+        </div>
+      )}
       {error && (
         <Alert role="alert" variant="destructive">
           <WarningCircleIcon />
@@ -679,7 +681,7 @@ const mailboxHref = (mailPath: string, accountId: string) =>
 export function NewMailbox() {
   const ui = useChat();
   // Members and admins give agents work (as the server says).
-  const helps = canCreateDecks(ui.workspace.role);
+  const helps = canUseAgents(ui.workspace);
   const navigate = useNavigate();
   const accounts = useMailAccounts(ui.workspace.id);
   // What an agent got ready – not one that is a mailbox meanwhile.
@@ -1162,27 +1164,31 @@ function MailboxBody({
           </DetailValue>
         </DetailRow>
       </dl>
-      <Separator />
-      <dl className={DETAIL_ROWS}>
-        <DetailRow label="KI liest mit">
-          {/* The words where they stand in view; the switch after them. */}
-          <DetailValue>
-            <span className="flex items-center gap-3">
-              {aiReads
-                ? 'Ja – neue Mails liest die KI von selbst.'
-                : 'Nein – nur wenn du sie darum bittest.'}
-              {editing && (
-                <Switch
-                  aria-label="KI liest mit"
-                  size="sm"
-                  isSelected={draft.aiReads}
-                  onChange={(on) => set('aiReads', on)}
-                />
-              )}
-            </span>
-          </DetailValue>
-        </DetailRow>
-      </dl>
+      {ui.workspace.ai && (
+        <>
+          <Separator />
+          <dl className={DETAIL_ROWS}>
+            <DetailRow label="KI liest mit">
+              {/* The words where they stand in view; the switch after them. */}
+              <DetailValue>
+                <span className="flex items-center gap-3">
+                  {aiReads
+                    ? 'Ja – neue Mails liest die KI von selbst.'
+                    : 'Nein – nur wenn du sie darum bittest.'}
+                  {editing && (
+                    <Switch
+                      aria-label="KI liest mit"
+                      size="sm"
+                      isSelected={draft.aiReads}
+                      onChange={(on) => set('aiReads', on)}
+                    />
+                  )}
+                </span>
+              </DetailValue>
+            </DetailRow>
+          </dl>
+        </>
+      )}
     </form>
   );
 }

@@ -105,8 +105,8 @@ import { agentAvatarUrl, personAvatarUrl } from './drawn-avatars';
 import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
 
-type Deps = Pick<AppDeps, 'db' | 'clock' | 'log'>;
-type PushDeps = Deps & Pick<AppDeps, 'config' | 'storage'>;
+type Deps = Pick<AppDeps, 'db' | 'clock' | 'log' | 'config'>;
+type PushDeps = Deps & Pick<AppDeps, 'storage'>;
 
 const channelNotFound = () => notFound('Diesen Kanal gibt es nicht (mehr).');
 const messageNotFound = () => notFound('Diese Nachricht gibt es nicht (mehr).');
@@ -651,13 +651,17 @@ async function membersOf(
   return result;
 }
 
+/** {@link agentsOf} as a conversation shows them: none while the AI is off (`OFFICE_AI`). */
+const shownAgentsOf = async (deps: Deps, rows: readonly ChatChannelRow[]) =>
+  deps.config.ai ? agentsOf(deps.db, rows) : new Map<string, ChatChannelAgent[]>();
+
 /** One conversation as the side bar shows it. */
 async function oneChannel(deps: Deps, ctx: CloudCtx, userId: string, row: ChatChannelRow) {
   const [people, members, unread, agents, pins, muted] = await Promise.all([
     peopleOf(deps.db, row.workspaceId),
     membersOf(deps.db, inArea(row) ? [] : [row.id]),
     unreadOf(deps.db, userId, await joinedAt(deps.db, row.workspaceId, userId), [row.id]),
-    agentsOf(deps.db, [row]),
+    shownAgentsOf(deps, [row]),
     pinnedAtOf(deps.db, userId, 'channel', [row.id]),
     mutedOf(deps.db, userId, [row.id]),
   ]);
@@ -824,7 +828,7 @@ export async function chatHome(
       await joinedAt(deps.db, workspaceId, userId),
       all.map((row) => row.id),
     ),
-    agentsOf(deps.db, all),
+    shownAgentsOf(deps, all),
     pinnedAtOf(
       deps.db,
       userId,
@@ -1752,7 +1756,8 @@ async function callAgents(
   row: ChatChannelRow,
   message: ChatMessage,
 ): Promise<void> {
-  if (!message.text.includes('@')) return;
+  // The AI off: a name is a word like any other, no agent is made for it.
+  if (!deps.config.ai || !message.text.includes('@')) return;
   const { here, seen: callable } = await callableAgents(deps, ctx, viewer.author.id, row);
   // „@Agent“ is the conversation's own – not someone's own one of that name.
   const ownId = here.find((agent) => agent.own)?.id;

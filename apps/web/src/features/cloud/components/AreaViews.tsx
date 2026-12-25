@@ -25,6 +25,7 @@ const VIEW_ORDER: readonly AreaView[] = ['home', 'chat', 'files', 'todos', 'agen
  */
 function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
   const navigate = useNavigate();
+  const { ai } = useCloud().workspace;
   return (
     <SegmentedControl
       label={`Ansichten von ${area.name}`}
@@ -40,7 +41,7 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
         { value: 'chat', label: AREA_VIEWS.chat.label, icon: ChatsCircleIcon },
         { value: 'files', label: AREA_VIEWS.files.label, icon: FoldersIcon },
         { value: 'todos', label: AREA_VIEWS.todos.label, icon: ListChecksIcon },
-        ...(area.personal
+        ...(area.personal || !ai
           ? []
           : [
               {
