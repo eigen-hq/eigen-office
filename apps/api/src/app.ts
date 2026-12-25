@@ -44,7 +44,6 @@ import { livekitSfu } from './services/call-sfu';
 import { keepCall } from './services/call-records';
 import { runInBackground } from './background-work';
 import { cloudConnectionRoutes } from './routes/cloud-connections';
-import { cloudChatRoutes } from './routes/cloud-chat';
 import { cloudTusRoutes } from './routes/cloud-tus';
 import { DocumentLive } from './services/documents';
 import { configureFileUrls } from './storage/file-urls';
@@ -125,7 +124,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', cloudTusRoutes(deps))
     .route('/', documentsRoutes(deps, documentLive))
     .route('/', cloudRoutes(deps))
-    .route('/', cloudChatRoutes(deps))
     .route('/', cloudAgentRoutes(deps))
     .route('/', chatRoutes(deps))
     .route('/', callRoutes(deps, calls))

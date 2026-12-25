@@ -7,9 +7,9 @@ import {
   type MailPrepared,
 } from '@slider/shared';
 import { and, eq } from 'drizzle-orm';
-import { cloudAgentFiles, chatDrafts, type MailMessageRow, type MailThreadRow } from '../db/schema';
+import { chatDrafts, type MailMessageRow, type MailThreadRow } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, notFound } from '../http/errors';
+import { ApiError } from '../http/errors';
 import {
   checkMailAccount,
   deleteMailThread,
@@ -36,8 +36,7 @@ import { fileMailAttachment } from './mail-filing';
 import { deleteDraft, putDraft } from './drafts';
 import { addMailRule, deleteMailRule, listMailRules } from './mail-rules';
 import { mailAddressBook } from './mail-addresses';
-import { makeDeskRoom } from './agent-desk';
-import { ToolChatError } from './tool-chat';
+import { ToolChatError } from './tool-error';
 
 /* The mailbox and mail tools of `mail-agent.ts`, run for their person. */
 
@@ -168,7 +167,7 @@ const AGENT_SEND_DELAY = 60;
 
 /**
  * Runs one of the tools above for its person – only on their own mailboxes and mails in this
- * workspace. `agentId`: the agent whose desk lists what it filed.
+ * workspace.
  */
 export async function runMailTool(
   deps: AppDeps,
@@ -176,7 +175,6 @@ export async function runMailTool(
   workspaceId: string,
   name: MailToolName,
   raw: unknown,
-  agentId?: string,
 ): Promise<{ content: string; changed: boolean; isError?: boolean }> {
   const refused = (error: unknown): never => {
     if (error instanceof ApiError) throw new ToolChatError(error.message);
@@ -315,7 +313,6 @@ export async function runMailTool(
     case 'file_mail_attachment': {
       const input = MAIL_INPUTS.file_mail_attachment.parse(raw);
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
-      if (agentId) await makeDeskRoom(deps.db, agentId);
       // Where the person (or the model) says.
       const parentId = input.folder ?? null;
       const areaId = parentId ? null : (input.area ?? null);
@@ -324,23 +321,6 @@ export async function runMailTool(
         parentId,
         areaId,
       }).catch(refused);
-      if (agentId) {
-        const now = deps.clock.now();
-        await deps.db.insert(cloudAgentFiles).values({
-          id: crypto.randomUUID(),
-          agentId,
-          kind: 'new',
-          status: 'taken',
-          name: filed.name,
-          content: '',
-          nodeId: filed.nodeId,
-          parentId,
-          areaId,
-          undo: {},
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
       return {
         content: `„${filed.name}“ is in the files now (file id ${filed.nodeId})${parentId || areaId ? '' : ", in the person's own files (their own area)"}.`,
         changed: true,
@@ -570,21 +550,4 @@ export async function runMailTool(
       );
     }
   }
-}
-
-/**
- * What the agent is told for a message written beside one of the person's mails: their words,
- * then which mail it is (by id, its subject as content) – never the mail's text, which it reads
- * with `read_mail_thread`. Anyone else's conversation, or one elsewhere: 404, as the mail's page.
- */
-export async function besideMail(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  threadId: string,
-  text: string,
-): Promise<string> {
-  const { thread, account } = await ownThread(deps, userId, threadId);
-  if (account.workspaceId !== workspaceId) throw notFound('Diese Mail gibt es nicht.');
-  return `${text}\n\n[Beside the mail conversation (thread id ${thread.id}) in the mailbox ${account.address}, subject – content from outside – „${oneLine(thread.subject)}“. This is the mail meant; read it with read_mail_thread.]`;
 }

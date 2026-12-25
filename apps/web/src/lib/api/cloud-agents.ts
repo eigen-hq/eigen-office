@@ -1,9 +1,6 @@
 import { deleteEach } from './delete-each';
 import type {
   Attachment,
-  CloudAgentAuto,
-  CloudAgentRepeatInput,
-  CloudAgentAsk,
   CloudAgentDetail,
   CloudAgentOrdered,
   CloudAgentFile,
@@ -17,22 +14,17 @@ import { cloudKeys } from './cloud';
 import { chatKeys, type PlaceMessage } from './chat';
 
 /**
- * „Agenten“ in Cloud: orders to the AI that it works on in the server, each with its chats –
- * its owner's, or everyone's in the workspace once shared. Its page asks again every moment:
- * what it writes shows as it comes, and so does who else is there and who is writing. Their keys live under the workspace's `['cloud', id]`, so a change to the files
- * refreshes them too.
+ * „Agenten“ in Cloud: each with its chats – its owner's, or everyone's in the workspace once
+ * shared. Its page asks again every moment: who else is there and who is writing. Their keys live
+ * under the workspace's `['cloud', id]`, so a change to the files refreshes them too.
  */
 
-/** How often a working agent is asked how far it is. */
-const WORKING_MS = 1500;
-const LIST_MS = 5000;
+/** How often the list is asked anew. */
+const LIST_MS = 30_000;
 /** How often an open agent is asked who else is there; the asking says one is there oneself. */
 const HERE_MS = 3000;
 /** A person writing says so this often at most. */
 const TYPING_MS = 2000;
-
-/** The clock a time in an order is meant on („jeden Montag um 8“): this browser's. */
-const ownZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const cloudAgentKeys = {
   list: (workspaceId: string) => [...cloudKeys.all(workspaceId), 'agents'] as const,
@@ -45,23 +37,13 @@ export const cloudAgentKeys = {
     [...cloudKeys.all(workspaceId), 'agents', agentId, 'file', fileId] as const,
 };
 
-/**
- * The workspace's agents (their summaries: not light). `own`: the caller minds one's own alone –
- * it asks again quickly only while one of one's own runs or waits for one, not while someone
- * else's is at work. Each caller polls by its own clock: a list of all agents beside it keeps its
- * pace.
- */
-export function useCloudAgents(workspaceId: string, { own = false }: { own?: boolean } = {}) {
+/** The workspace's agents (their summaries: not light). */
+export function useCloudAgents(workspaceId: string) {
   return useQuery({
     queryKey: cloudAgentKeys.list(workspaceId),
     queryFn: () => api.get<CloudAgentSummary[]>(`/workspaces/${workspaceId}/cloud/agents`),
     enabled: !!workspaceId,
-    refetchInterval: (query) =>
-      query.state.data?.some((agent) =>
-        own ? (agent.mine && agent.running) || !!agent.asking : agent.running,
-      )
-        ? LIST_MS
-        : 30_000,
+    refetchInterval: LIST_MS,
   });
 }
 
@@ -93,9 +75,7 @@ export function useCloudAgent(workspaceId: string, agentId: string, chatId?: str
       api.get<CloudAgentDetail>(
         `/cloud/agents/${agentId}${chatId && chatId !== agentId ? `?chat=${encodeURIComponent(chatId)}` : ''}`,
       ),
-    // As often while it has seen something it waits to work on: that reads live too.
-    refetchInterval: (query) =>
-      query.state.data?.running || query.state.data?.watching.length ? WORKING_MS : HERE_MS,
+    refetchInterval: HERE_MS,
   });
 }
 
@@ -112,8 +92,6 @@ export function useCloudAgentFile(workspaceId: string, agentId: string, fileId: 
 export interface AgentInput {
   text: string;
   attachments?: Attachment[];
-  /** The area it works in, where it is not the hook's (a folder's „Aufräumen“). */
-  areaId?: string | null;
 }
 const inputBody = (input: string | AgentInput) =>
   typeof input === 'string'
@@ -130,8 +108,6 @@ const inputBody = (input: string | AgentInput) =>
 export function useOrderCloudAgent(
   workspaceId: string,
   areaId: string | null = null,
-  /** Ordered beside a mail (`MailAside`): the agent is told which one – by id, not its text. */
-  mailThreadId?: string,
   shared = false,
 ) {
   const queryClient = useQueryClient();
@@ -139,10 +115,8 @@ export function useOrderCloudAgent(
     mutationFn: (input: string | AgentInput) =>
       api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, {
         ...inputBody(input),
-        areaId: typeof input === 'object' && input.areaId !== undefined ? input.areaId : areaId,
+        areaId,
         shared,
-        zone: ownZone(),
-        mailThreadId,
       }),
     onSuccess: (agent) => {
       queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
@@ -164,7 +138,6 @@ export function useOrderCloudAgent(
                 owner: agent.owner,
                 areaId: agent.areaId,
                 shared: agent.shared,
-                running: agent.running,
                 unread: 0,
                 updatedAt: agent.updatedAt,
               },
@@ -237,7 +210,6 @@ export function useOrderStandingAgent(workspaceId: string) {
       const id = agentId ?? (await standingAgent(workspaceId, place)).id;
       return api.post<CloudAgentOrdered>(`/cloud/agents/${id}/orders`, {
         ...inputBody(input),
-        zone: ownZone(),
       });
     },
     onSuccess: ({ agent, chatId }) => {
@@ -248,28 +220,26 @@ export function useOrderStandingAgent(workspaceId: string) {
 }
 
 /**
- * Written to, the agent works: „läuft“ at once in the side bars (the chats' home) and on its card,
- * the latest first; refused, both ask again – and the agent itself: shared or deleted elsewhere
- * since, its page and the column beside a mail (`MailAside`) know at once, not at the next poll.
+ * Written to: the latest first at once in the side bars (the chats' home) and on its card; refused,
+ * both ask again – and the agent itself: shared or deleted elsewhere since, its page knows at once,
+ * not at the next poll.
  */
-function markRunning(queryClient: QueryClient, workspaceId: string, agentId: string) {
-  const now = new Date().toISOString();
+function markWritten(queryClient: QueryClient, workspaceId: string, agentId: string) {
+  const updatedAt = new Date().toISOString();
   queryClient.setQueryData<ChatHome>(
     chatKeys.home(workspaceId),
     (home) =>
       home && {
         ...home,
-        agents: home.agents.map((each) =>
-          each.id === agentId ? { ...each, running: true, updatedAt: now } : each,
-        ),
+        agents: home.agents.map((each) => (each.id === agentId ? { ...each, updatedAt } : each)),
       },
   );
   queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
-    list?.map((each) => (each.id === agentId ? { ...each, running: true, updatedAt: now } : each)),
+    list?.map((each) => (each.id === agentId ? { ...each, updatedAt } : each)),
   );
 }
 
-function unmarkRunning(queryClient: QueryClient, workspaceId: string, agentId: string) {
+function refetchWritten(queryClient: QueryClient, workspaceId: string, agentId: string) {
   void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) });
@@ -282,15 +252,12 @@ export function useMessageCloudAgent(workspaceId: string, agentId: string) {
       text,
       attachments = [],
       chatId,
-      mailThreadId,
       replyTo,
     }: {
       text: string;
       /** Files put on it: the agent reads them. */
       attachments?: Attachment[];
       chatId: string;
-      /** Written beside a mail: the agent is told which one, as with the order. */
-      mailThreadId?: string;
       /** „Antworten“: a message of that chat, quoted above it. */
       replyTo?: string;
     }) =>
@@ -298,14 +265,12 @@ export function useMessageCloudAgent(workspaceId: string, agentId: string) {
         text,
         attachments: attachments.map((one) => one.id),
         chatId,
-        zone: ownZone(),
-        mailThreadId,
         replyTo,
       }),
-    onMutate: () => markRunning(queryClient, workspaceId, agentId),
+    onMutate: () => markWritten(queryClient, workspaceId, agentId),
     onSuccess: (agent, { chatId }) =>
       queryClient.setQueryData(seenFrom(workspaceId, agentId, chatId), agent),
-    onError: () => unmarkRunning(queryClient, workspaceId, agentId),
+    onError: () => refetchWritten(queryClient, workspaceId, agentId),
   });
 }
 
@@ -334,15 +299,6 @@ export function tellTypingInCloudAgent(agentId: string, chatId: string) {
   if (now - (typingAt.get(chatId) ?? 0) < TYPING_MS) return;
   typingAt.set(chatId, now);
   void api.post<void>(`/cloud/agents/${agentId}/typing`, { chatId }).catch(() => {});
-}
-
-export function useStopCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (chatId: string) => api.post<void>(`/cloud/agents/${agentId}/stop`, { chatId }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) }),
-  });
 }
 
 /**
@@ -430,47 +386,6 @@ export function useInstructCloudAgent(workspaceId: string, agentId: string) {
   });
 }
 
-/** „Wiederholen“: the order the agent takes up again by itself, and when – `null` ends that. */
-export function useRepeatCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (repeat: CloudAgentRepeatInput) =>
-      api.put<CloudAgentDetail>(`/cloud/agents/${agentId}/repeat`, { repeat }),
-    onSuccess: (agent) => {
-      queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agentId), agent);
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.one(workspaceId, agentId) });
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-  });
-}
-
-/**
- * What the agent does by itself, in its owner's hand: paused (the repeated order and the
- * watches stay, nothing runs) or one watch taken away – shown at once.
- */
-export function useAutoCloudAgent(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  const key = cloudAgentKeys.one(workspaceId, agentId);
-  return useMutation({
-    mutationFn: (change: CloudAgentAuto) =>
-      api.patch<CloudAgentDetail>(`/cloud/agents/${agentId}/auto`, change),
-    onMutate: (change) => {
-      updateAgent(queryClient, workspaceId, agentId, (agent) => ({
-        ...agent,
-        paused: change.paused ?? agent.paused,
-        watches: agent.watches.filter((each) => each.id !== change.removeWatch),
-        // Told to start: what it waited on is its work now.
-        watching: change.startNow ? [] : agent.watching,
-      }));
-    },
-    onSuccess: (agent) => queryClient.setQueryData(key, agent),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
-    },
-  });
-}
-
 /** Agents deleted: gone from Cloud's list and the bar (its chats) at once. */
 function dropAgents(queryClient: QueryClient, workspaceId: string, gone: readonly string[]) {
   queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
@@ -543,45 +458,6 @@ export function useTakeCloudAgentFile(workspaceId: string, agentId: string) {
       patch(file);
       void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
     },
-  });
-}
-
-/**
- * „Löschen“, „Senden“ … or „Abbrechen“ on an agent's card: shown decided at once; what came of
- * it (done, or why not) when the server answers. A refusal comes back as the card was.
- */
-export function useDecideCloudAgentAsk(workspaceId: string, agentId: string) {
-  const queryClient = useQueryClient();
-  const key = cloudAgentKeys.one(workspaceId, agentId);
-  const patch = (ask: Pick<CloudAgentAsk, 'id'> & Partial<CloudAgentAsk>) =>
-    updateAgent(queryClient, workspaceId, agentId, (agent) => ({
-      ...agent,
-      chats: agent.chats.map((chat) => ({
-        ...chat,
-        messages: chat.messages.map((message) =>
-          message.asks?.some((each) => each.id === ask.id)
-            ? {
-                ...message,
-                asks: message.asks.map((each) => (each.id === ask.id ? { ...each, ...ask } : each)),
-              }
-            : message,
-        ),
-      })),
-    }));
-  return useMutation({
-    mutationFn: ({ ask, confirm }: { ask: CloudAgentAsk; confirm: boolean }) =>
-      api.post<CloudAgentAsk>(`/cloud/agents/${agentId}/asks/${ask.id}`, { confirm }),
-    onMutate: ({ ask, confirm }) => {
-      patch({ id: ask.id, state: confirm ? 'done' : 'cancelled' });
-    },
-    onSuccess: (ask) => {
-      patch(ask);
-      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-    },
-    onError: (_error, { ask }) => {
-      patch(ask);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
 

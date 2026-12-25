@@ -28,7 +28,6 @@ import {
   PictureInPictureIcon,
   PlayIcon,
   ScreencastIcon,
-  SparkleIcon,
   SquareIcon,
   TrashIcon,
   VideoCameraIcon,
@@ -52,10 +51,10 @@ interface RecorderPanelProps {
    */
   onDiscard?: () => void;
   /**
-   * Sends while recording: the take ends and goes at once (the composer sends it, to the AI where
-   * there is one). Without it the running take has a stop button there instead.
+   * Sends while recording: the take ends and goes at once (the composer sends it).
+   * Without it the running take has a stop button there instead.
    */
-  onSend?: { run: (askAi: boolean) => void; ai: boolean };
+  onSend?: () => void;
   /**
    * A finished video is cut before it goes (`VideoEditor`): its main button (`doneLabel`) hands
    * the file over as kept (`onDone`) – without `onDone` the cut take replaces the recorded one
@@ -364,27 +363,13 @@ function RecorderBody({
                   <SquareIcon />
                 </Button>
               )}
-              {onSend.ai && (
-                <Button
-                  size="icon"
-                  aria-label="Senden und an die KI geben"
-                  title="Senden und an die KI geben"
-                  onPress={() => {
-                    stop();
-                    onSend.run(true);
-                  }}
-                  variant="ghost"
-                >
-                  <SparkleIcon />
-                </Button>
-              )}
               <Button
                 size="icon"
                 aria-label="Senden"
                 title="Senden"
                 onPress={() => {
                   stop();
-                  onSend.run(false);
+                  onSend();
                 }}
               >
                 <PaperPlaneTiltIcon />

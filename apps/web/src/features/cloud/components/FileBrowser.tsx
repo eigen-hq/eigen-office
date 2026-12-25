@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useEffect,
   useRef,
   useState,
@@ -8,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   API_PREFIX,
   cloudAccessAtLeast,
@@ -64,7 +63,6 @@ import {
   type SortTurn,
 } from '../lib/kinds';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
-import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from '@/lib/accent';
 import { AreaMark } from './AreaMark';
 import { Fetching } from './Fetching';
@@ -75,7 +73,6 @@ import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
-import { AvatarGroup } from '@/components/ui/avatar';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import type { useColumnSearch } from '@/hooks/use-column-search';
 import { Badge } from '@/components/ui/badge';
@@ -681,78 +678,6 @@ function OnComputer({ node }: { node: CloudNode }) {
   );
 }
 
-/** Clicks on an agent's mark are its own: they neither pick nor open the file under it. */
-const AGENT_STILL = {
-  'data-no-select': true,
-  ...OWN_PRESSES,
-  onClick: (event: MouseEvent) => event.stopPropagation(),
-  onDoubleClick: (event: MouseEvent) => event.stopPropagation(),
-};
-
-/**
- * The agents at work on it – each on its own copy, the original stays as it is until their
- * A click goes to the agent, whose desk lists what it did.
- */
-function AgentsAt({ node }: { node: CloudNode }) {
-  const workspaceId = useCloud().workspace.id;
-  const link =
-    'relative z-10 flex shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
-  return (node.agents ?? []).slice(0, 3).map((agent) => {
-    const label = `Agent „${agent.title}“ arbeitet daran`;
-    return (
-      <Fragment key={agent.id}>
-        <TooltipTrigger>
-          <Link
-            to={routes.cloudAgent(workspaceId, agent.id)}
-            aria-label={`${label} | Agent öffnen`}
-            {...AGENT_STILL}
-            className={link}
-          >
-            <AgentAvatar id={agent.id} />
-          </Link>
-          <Tooltip>{label}</Tooltip>
-        </TooltipTrigger>
-      </Fragment>
-    );
-  });
-}
-
-/**
- * The same on a tile, where there is room to say it: a bar along the picture's lower edge with
- * the agents' faces and „Agent arbeitet“ – a click goes to the agent –, and for its person the
- * way to the work copy.
- */
-function AgentsBar({ node }: { node: CloudNode }) {
-  const workspaceId = useCloud().workspace.id;
-  const agents = (node.agents ?? []).slice(0, 3);
-  const [first] = agents;
-  if (!first || node.deleted) return null;
-  const words = agents.length === 1 ? 'Agent arbeitet' : `${agents.length} Agenten arbeiten`;
-  const label = agents.length === 1 ? `Agent „${first.title}“ arbeitet daran` : `${words} daran`;
-  const focus = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
-  return (
-    <span className="absolute inset-x-1.5 bottom-1.5 z-10 flex items-center gap-1 rounded-lg bg-black/60 p-1 text-white backdrop-blur-sm">
-      {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}
-      <TooltipTrigger>
-        <Link
-          to={routes.cloudAgent(workspaceId, first.id)}
-          aria-label={`${label} | Agent öffnen`}
-          {...AGENT_STILL}
-          className={cn('flex w-full min-w-0 flex-1 items-center gap-2 rounded-md', focus)}
-        >
-          <AvatarGroup className="shrink-0">
-            {agents.map((agent) => (
-              <AgentAvatar key={agent.id} id={agent.id} size="default" />
-            ))}
-          </AvatarGroup>
-          <span className="truncate text-xs font-medium">{words}</span>
-        </Link>
-        <Tooltip>{label}</Tooltip>
-      </TooltipTrigger>
-    </span>
-  );
-}
-
 /**
  * Beside a name in „Papierkorb“: why the last „Wiederherstellen“ or „Endgültig löschen“ left it
  * there (`CloudUi.refused`) – until it is acted on again.
@@ -801,7 +726,6 @@ export function Marks({ node }: { node: CloudNode }) {
           <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
         </TooltipTrigger>
       )}
-      {!node.deleted && <AgentsAt node={node} />}
     </span>
   );
 }
@@ -1455,7 +1379,6 @@ function FileTile({
               <Fetching state={fetching} />
             </span>
           )}
-          <AgentsBar node={node} />
         </>
       }
       caption={caption()}

@@ -77,7 +77,6 @@ import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Spinner } from '@/components/ui/spinner';
 import {
   PaperPlaneTiltIcon,
   AtIcon,
@@ -86,9 +85,7 @@ import {
   MicrophoneIcon,
   PaperclipIcon,
   PlusIcon,
-  SparkleIcon,
   SmileyIcon,
-  SquareIcon,
   TextTIcon,
   UsersIcon,
   VideoCameraIcon,
@@ -104,9 +101,9 @@ function mentionAt(text: string, caret: number): { start: number; query: string 
   return { start: caret - match[2]!.length - 1, query: match[2]! };
 }
 
-/** One to call with @ – an agent (`id` null: the conversation's own, made when tagged). */
+/** An agent to name with @. */
 export interface TagAgent {
-  id: string | null;
+  id: string;
   name: string;
   /** In the conversation (its own, or added): offered before the people. */
   here?: boolean;
@@ -120,8 +117,8 @@ type Named =
  * The field every conversation is written in – with people or with an agent (`AgentComposer`
  * only hands it the agent's files and draft), a mail's reply too: Enter sends, Shift+Enter breaks
  * the line (a mail's reply: ⌘↵ sends, Enter breaks the line, as a new mail's), @ offers the
- * people to name and the agents to call – those in the conversation first – ↑ in an empty field
- * changes one's last message. Files, a recorded video, the AI writing: wherever they are given.
+ * people and agents to name – those in the conversation first – ↑ in an empty field
+ * changes one's last message. Files, a recorded video: wherever they are given.
  */
 export function Composer({
   conversationId,
@@ -138,13 +135,10 @@ export function Composer({
   onEditLast,
   onEscape,
   busy = false,
-  working = false,
-  onStop,
   focusOnOpen = true,
   maxHeight = FOUR_ROWS,
   maxLength = MAX_MESSAGE_LENGTH,
   sendKey = 'enter',
-  assist,
   onFiles,
   attach,
   variant = 'float',
@@ -158,8 +152,6 @@ export function Composer({
   ownEmoji = false,
   rich = true,
   styled = false,
-  onAsk,
-  memoWithWords = false,
   leading,
 }: {
   /** Drafts are kept per conversation. */
@@ -175,7 +167,7 @@ export function Composer({
   placeholder: string;
   /** Who can be named with @. */
   people: readonly AccountAuthor[];
-  /** The agents one may call here with @. */
+  /** The agents one may name here with @. */
   agents?: readonly TagAgent[];
   /**
    * The words – and the files put on them, where `attach` is. A promise of `false`: refused – the
@@ -198,9 +190,6 @@ export function Composer({
   onEscape?: () => void;
   /** Nothing is sent right now (an order being placed). */
   busy?: boolean;
-  /** An agent works: „Stoppen“ beside „Senden“ (`onStop`) – and one writes on all the same. */
-  working?: boolean;
-  onStop?: () => void;
   /**
    * The caret in the field when the conversation opens (not beside a list stepped with ↑/↓) – never
    * on a touch screen: there the finger's tap has to be what focuses it, or an iPad keeps the
@@ -215,11 +204,6 @@ export function Composer({
   maxLength?: number;
   /** `mod-enter`: ⌘↵ sends, Enter breaks the line – a mail's reply, as a new mail. */
   sendKey?: 'enter' | 'mod-enter';
-  /**
-   * The AI writes it (a mail's reply): from the words in the field – a few notes – or from
-   * nothing; `put` types it into the field (⌘Z gives the notes back).
-   */
-  assist?: (notes: string, put: (text: string) => void) => Promise<void>;
   /** Files put on it (a mail's reply): the clip picks them, pasted ones come too. */
   onFiles?: (files: File[]) => void;
   /**
@@ -236,7 +220,7 @@ export function Composer({
    */
   variant?: 'float' | 'flat' | 'inline' | 'top' | 'page';
   /**
-   * Where its clip and its AI stand instead of the row under the words – the head of the column
+   * Where its clip stands instead of the row under the words – the head of the column
    * (a mail's draft beside it, whose „Senden“ is the page's): no row under the words then.
    */
   headTools?: HTMLElement | null;
@@ -267,16 +251,6 @@ export function Composer({
    * go to `onSend` as `html` too, and wait in the draft so.
    */
   styled?: boolean;
-  /**
-   * ⌘↵ (and the spark beside „Senden“): sent as `onSend`, and the workspace's AI answers it in the
-   * conversation – for everyone there. Enter sends alone.
-   */
-  onAsk?: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
-  /**
-   * A voice message goes with the words and files in the field, as one (a to-do: its words in the
-   * title, the memo on it) – not alone; ⌘↵ or the spark on a finished memo send it as `onAsk`.
-   */
-  memoWithWords?: boolean;
   /** In a row under the words, its tools beside it (a mail's chat: whom the answer goes to). */
   leading?: ReactNode;
 }) {
@@ -466,7 +440,7 @@ export function Composer({
       ? named.person.id
       : named.kind === 'everyone'
         ? named.kind
-        : `agent:${named.id ?? ''}`;
+        : `agent:${named.id}`;
 
   const change = (text: string, written: string | null = null) => {
     setBody(text);
@@ -498,17 +472,12 @@ export function Composer({
   // Words or files – and nothing still on its way up.
   const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
   // The memo going up, sent (or planned) once it is: how many files were up before it.
-  const memoGoing = useRef<{
-    name: string;
-    conversationId: string;
-    at?: Date;
-    ask?: boolean;
-  } | null>(null);
+  const memoGoing = useRef<{ name: string; conversationId: string; at?: Date } | null>(null);
   const canSend = voice ? !!memo && !memoRunning && !busy : sendable;
-  const sendMemo = (at?: Date, ask?: boolean) => {
+  const sendMemo = (at?: Date) => {
     if (!memo || !canSend || !attach) return;
     const file = recordingFile(memo.blob, 'audio');
-    memoGoing.current = { name: file.name, conversationId, at, ask };
+    memoGoing.current = { name: file.name, conversationId, at };
     attach.add([file]);
     closeVoice();
     focusField();
@@ -537,7 +506,7 @@ export function Composer({
   ) => {
     const text = rich ? markupTrim(body) : body.trim();
     const written = styled ? html : null;
-    if (voice) return sendMemo(undefined, go === onAsk);
+    if (voice) return sendMemo();
     if (!sendable) return;
     change('');
     setMention(null);
@@ -562,8 +531,6 @@ export function Composer({
     if (!going || !attach || attach.busy) return;
     memoGoing.current = null;
     if (going.conversationId !== conversationId) return;
-    // With the words and the other files, as one.
-    if (memoWithWords && !going.at) return deliver(going.ask && onAsk ? onAsk : onSend);
     // The newest of that name: one recorded the same minute may still wait in the field.
     const sent = attach.ready.findLast((one) => one.name === going.name);
     if (!sent) return;
@@ -625,32 +592,8 @@ export function Composer({
     caretAfter.current = caret + emoji.length;
   };
 
-  // The AI writing: the field waits (what it writes takes its place), the spark turns.
-  const [assisting, setAssisting] = useState(false);
-  const write = async () => {
-    if (!assist || assisting) return;
-    setAssisting(true);
-    try {
-      await assist(body, (text) => {
-        if (rich) return richRef.current?.replaceAll(text);
-        // Typed in as if by hand, so ⌘Z gives the notes back (no toast for it).
-        const field = fieldRef.current;
-        if (field && typeof document.execCommand === 'function') {
-          field.readOnly = false;
-          field.focus();
-          field.select();
-          if (document.execCommand('insertText', false, text)) return;
-        }
-        change(text);
-        caretAfter.current = text.length;
-      });
-    } finally {
-      setAssisting(false);
-    }
-  };
-
   // The tools float at the field, outside it (the user, 2026-12-24): „+“ with what one puts into the
-  // words, emoji, camera and the AI – only while one is in the field (`useToolsOnFocus`);
+  // words, emoji and camera – only while one is in the field (`useToolsOnFocus`);
   // beside it stands the mic or „Senden“. Too narrow for them, they go into „+“ too. Not while a memo
   // or a video is taken: those keep their own buttons.
   const recording = voice || filming;
@@ -672,7 +615,7 @@ export function Composer({
   const circle = pill && cn('rounded-full border-0', groundClass);
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
-  const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
+  const beside = 1 + (canMemo ? 1 : 0);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form) return;
@@ -725,16 +668,6 @@ export function Composer({
           },
         ]
       : []),
-    ...(assist
-      ? [
-          {
-            label: body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen',
-            icon: <SparkleIcon />,
-            disabled: assisting,
-            onSelect: () => void write(),
-          },
-        ]
-      : []),
     ...(agents.length > 0 || people.length > 0
       ? [{ label: 'Jemanden erwähnen', icon: <AtIcon />, onSelect: () => afterMenu(atSign) }]
       : []),
@@ -745,19 +678,6 @@ export function Composer({
             icon: <TextTIcon />,
             onSelect: () => {
               setFormatting((on) => !on);
-              afterMenu(focusField);
-            },
-          },
-        ]
-      : []),
-    ...(onAsk && crowded
-      ? [
-          {
-            label: 'Senden und die KI fragen',
-            icon: <SparkleIcon />,
-            disabled: !canSend,
-            onSelect: () => {
-              deliver(onAsk);
               afterMenu(focusField);
             },
           },
@@ -784,12 +704,6 @@ export function Composer({
       return;
     }
     if (event.key !== 'Enter' || event.shiftKey) return;
-    // ⌘↵ asks the AI along – from a list too. A voice memo has no words to ask with: it just goes.
-    if (onAsk && !voice && sendKey === 'enter' && isModEnter(event)) {
-      event.preventDefault();
-      deliver(onAsk);
-      return;
-    }
     if (sendKey === 'mod-enter' && !isModEnter(event)) return;
     // In a list Enter makes a new point (on an empty one: the list ends) – as on a sticker; ⌘↵
     // sends from there too.
@@ -804,7 +718,7 @@ export function Composer({
     event.preventDefault();
     onFiles(files);
   };
-  /** Its clip and its AI where they stand in a column's head (`headTools`). */
+  /** Its clip where it stands in a column's head (`headTools`). */
   const headButtons = (
     <>
       {onFiles && !voice && (
@@ -820,30 +734,10 @@ export function Composer({
           </Button>
         </FileTrigger>
       )}
-      {assist &&
-        !voice &&
-        (assisting ? (
-          <Spinner aria-label="Die KI schreibt" />
-        ) : (
-          <Button
-            aria-label={
-              body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
-            }
-            size="icon"
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => void write()}
-            variant="outline"
-            title={body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'}
-          >
-            <SparkleIcon />
-          </Button>
-        ))}
     </>
   );
   // Whether „+“ holds anything (`tools`).
-  const hasTools = Boolean(
-    attach?.enabled || onFiles || assist || rich || agents.length || people.length || onAsk,
-  );
+  const hasTools = Boolean(attach?.enabled || onFiles || rich || agents.length || people.length);
   const plus = hasTools && !voice && (
     <>
       {attach?.enabled && (
@@ -868,10 +762,8 @@ export function Composer({
         align="start"
         className="flex"
       />
-      {assisting && <Spinner aria-label="Die KI schreibt" />}
     </>
   );
-  const askable = onAsk && !filming && (!voice || (memoWithWords && !memoRunning));
   const besidePlus = (
     <>
       {/* A phone's keyboard has its own. */}
@@ -912,29 +804,14 @@ export function Composer({
           <VideoCameraIcon />
         </Button>
       )}
-      {askable && !crowded && (
-        <Button
-          aria-label="Senden und die KI fragen"
-          title={`Senden und die KI fragen (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-          size="icon-sm"
-          onPointerDown={(event) => event.preventDefault()}
-          onPress={() => {
-            deliver(onAsk);
-            focusField();
-          }}
-          variant="ghost"
-        >
-          <SparkleIcon />
-        </Button>
-      )}
     </>
   );
   // On a phone, without the emoji, there may be none.
   const anyTools = hasTools || canMemo;
-  // While a memo or a video is taken, or the AI writes, wherever the focus is.
-  const toolsKept = recording || assisting;
-  // A memo leaves none of them but the AI: no empty frame over it.
-  const toolsShown = (atField.shown || toolsKept) && (!voice || Boolean(askable));
+  // While a memo or a video is taken, wherever the focus is.
+  const toolsKept = recording;
+  // A memo leaves none of them: no empty frame over it.
+  const toolsShown = (atField.shown || toolsKept) && !voice;
   const toolbar = !headTools && (
     <div
       inert={!toolsShown}
@@ -976,18 +853,6 @@ export function Composer({
   // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
     <div className="col-start-2 flex shrink-0 items-end">
-      {working && onStop && (
-        <Button
-          aria-label="Stoppen"
-          size="icon"
-          onPress={onStop}
-          variant={pill ? 'ghost' : 'outline'}
-          title="Stoppen"
-          className={cn('ml-2', circle)}
-        >
-          <SquareIcon />
-        </Button>
-      )}
       <div className="ml-2 flex shrink-0 empty:hidden">
         {/* Its bar takes the focus and has its own „Löschen“. */}
         {micShown && (
@@ -1192,11 +1057,8 @@ export function Composer({
                       }}
                       onSend={
                         videoAlone
-                          ? {
-                              run: () => {
-                                sendWhenFilmed.current = true;
-                              },
-                              ai: false,
+                          ? () => {
+                              sendWhenFilmed.current = true;
                             }
                           : undefined
                       }
@@ -1221,14 +1083,9 @@ export function Composer({
                           closeVoice();
                           focusField();
                         }}
-                        onSend={({ askAi }) =>
-                          memoWithWords && askAi && onAsk ? deliver(onAsk) : send()
-                        }
-                        onSendNow={{
-                          run: () => {
-                            sendWhenRecorded.current = true;
-                          },
-                          ai: false,
+                        onSend={send}
+                        onSendNow={() => {
+                          sendWhenRecorded.current = true;
                         }}
                       />
                     </div>
@@ -1277,14 +1134,8 @@ export function Composer({
                                       <UsersIcon />
                                     </AvatarFallback>
                                   </Avatar>
-                                ) : named.id ? (
-                                  <AgentAvatar id={named.id} />
                                 ) : (
-                                  <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
-                                    <AvatarFallback>
-                                      <SparkleIcon />
-                                    </AvatarFallback>
-                                  </Avatar>
+                                  <AgentAvatar id={named.id} />
                                 )}
                                 <span className="truncate">{nameOf(named)}</span>
                                 {named.kind === 'everyone' && (
@@ -1330,7 +1181,6 @@ export function Composer({
                                 controls: suggest.aria['aria-controls'],
                                 activeDescendant: suggest.aria['aria-activedescendant'],
                               }}
-                              readOnly={assisting}
                               maxLength={maxLength}
                               maxHeight={maxHeight}
                               pickedTarget={pickedRow}
@@ -1366,8 +1216,6 @@ export function Composer({
                               {...suggest.aria}
                               placeholder={placeholder}
                               maxLength={maxLength}
-                              readOnly={assisting}
-                              aria-busy={assisting || undefined}
                               value={body}
                               onChange={(event) => {
                                 change(event.target.value);

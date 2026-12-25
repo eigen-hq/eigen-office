@@ -1,7 +1,6 @@
 import {
   AI_NAME,
   conversationAgentName,
-  type CloudAgentOrder,
   type CloudAgentStanding,
   type CloudAgentSummary,
   type CloudArea,
@@ -89,13 +88,6 @@ export const otherAgents = (agents: readonly CloudAgentSummary[]) =>
 export const agentSays = ({ agent }: KeptAgent): string =>
   agent?.summary ?? (!agent || (agent.mine && !agent.shared) ? 'Kennt alles, was du siehst' : '');
 
-/** How many of an agent's chats wait for the caller, and how many it works in. */
-export function agentLoad(agent: CloudAgentSummary) {
-  const count = (state: CloudAgentOrder['state']) =>
-    agent.orders.filter((order) => order.state === state).length;
-  return {
-    // Its first chat is no order: what it asks there counts once too.
-    waiting: count('waiting') || (agent.asking ? 1 : 0),
-    working: count('working') || (agent.running ? 1 : 0),
-  };
-}
+/** The orders an agent was given that nothing has answered yet. */
+export const openOrders = (agent: Pick<CloudAgentSummary, 'orders'>): number =>
+  agent.orders.filter((order) => order.state === 'open').length;

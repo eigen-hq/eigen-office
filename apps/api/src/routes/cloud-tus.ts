@@ -24,7 +24,6 @@ import {
   storeUpload,
 } from '../services/cloud';
 import { resolveTarget } from '../services/cloud/tree';
-import { uploadComes, uploadEnded } from '../services/cloud/uploading';
 
 /*
  * Cloud: large files in parts over tus 1.0.0 (creation, termination, expiration) – the same
@@ -174,16 +173,6 @@ export function cloudTusRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   const store = uploadsOf(deps);
   const maxBytes = cloudMaxFileBytes(deps.config);
-  // Told to who watches the place it goes to: on its way from its first part to its last.
-  const comes = (upload: CloudUpload) => {
-    const { name, parentId, areaId, nodeId } = upload.query;
-    if (name)
-      uploadComes(
-        upload.id,
-        { workspaceId: upload.workspaceId, name, parentId, areaId, nodeId },
-        deps.clock.now().getTime(),
-      );
-  };
   const tus = createMiddleware(async (c, next) => {
     c.header('Tus-Resumable', TUS_VERSION);
     if (c.req.method !== 'OPTIONS' && c.req.header('tus-resumable') !== TUS_VERSION) {
@@ -248,7 +237,6 @@ export function cloudTusRoutes(deps: AppDeps) {
         uploads.set(upload.id, upload);
         try {
           await store.create(upload);
-          comes(upload);
         } catch (error) {
           await store.remove(upload.id);
           throw error;
@@ -274,7 +262,6 @@ export function cloudTusRoutes(deps: AppDeps) {
           );
         }
         if (store.busy.has(upload.id)) throw conflict('Dieser Upload läuft schon.');
-        comes(upload);
         // Taken before anything is awaited: two parts sent at once must not both pass the check
         // and write past the file's end.
         store.busy.add(upload.id);
@@ -322,7 +309,6 @@ export function cloudTusRoutes(deps: AppDeps) {
       .delete(`${CLOUD_TUS_PATH}/:id`, viewer, async (c) => {
         const upload = await store.get(c.req.param('id'), c.var.viewer.author.id);
         if (!store.busy.has(upload.id)) await store.remove(upload.id);
-        uploadEnded(upload.id);
         return c.body(null, 204);
       })
       // All parts there: the file is stored as a whole upload would be. Asked again (the answer
@@ -343,8 +329,6 @@ export function cloudTusRoutes(deps: AppDeps) {
           if (!complete) store.busy.delete(upload.id);
         }
         if (!complete) throw conflict('Die Datei ist noch nicht vollständig hochgeladen.');
-        // From here `storeUpload` says it is on its way, until it is there.
-        uploadEnded(upload.id);
         try {
           const query = cloudUploadQuerySchema.parse(upload.query);
           const result = await storeUpload(

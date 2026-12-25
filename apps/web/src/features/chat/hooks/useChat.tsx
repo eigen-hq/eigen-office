@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  AI_AUTHOR,
   type AccountAuthor,
   type Author,
   type ChatChannel,
@@ -27,9 +26,6 @@ import { showToast, type ShowToast } from '@/lib/toast';
 
 /** How long „X schreibt …“ stays after the last sign. */
 const TYPING_SHOWN_MS = 4500;
-/** The AI's „schreibt …“ at most so long, should its end never come (a lost stream). */
-const THINKING_SHOWN_MS = 3 * 60_000;
-
 interface ChatUi {
   workspace: Workspace;
   me: AccountAuthor;
@@ -132,17 +128,6 @@ export function ChatProvider({
         const inChannel = new Map(next.get(channelId));
         inChannel.set(author.id, { author, until: Date.now() + TYPING_SHOWN_MS });
         next.set(channelId, inChannel);
-        return next;
-      }),
-    onThinking: (channelId, on) =>
-      setTyping((now) => {
-        const next = new Map(now);
-        const inChannel = new Map(next.get(channelId));
-        if (on)
-          inChannel.set(AI_AUTHOR.id, { author: AI_AUTHOR, until: Date.now() + THINKING_SHOWN_MS });
-        else inChannel.delete(AI_AUTHOR.id);
-        if (inChannel.size > 0) next.set(channelId, inChannel);
-        else next.delete(channelId);
         return next;
       }),
   });

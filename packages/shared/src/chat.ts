@@ -65,8 +65,8 @@ export interface ChatChannel {
   /** The caller may rename it, change its topic, delete it (who opened it; an area's admins). */
   canManage: boolean;
   /**
-   * The agents here: the conversation's own first (`own`, there once first tagged – `@Agent` makes
-   * it), then those added („Agent hinzufügen“). Who calls which with `@`: {@link callableHere}.
+   * The agents here: the conversation's own first (`own`, there once first
+   * wanted), then those added („Agent hinzufügen“). Which may be added: {@link callableHere}.
    */
   agents: ChatChannelAgent[];
   /** When something was last written; the side bar's order within a section. */
@@ -124,20 +124,17 @@ export interface ChatChannelAgent {
   /** The group or direct conversation whose own it is; `null`: none's. */
   conversationId: string | null;
   /**
-   * The conversation's own agent (`@Agent`), not one added: shared with everyone who sees the
+   * The conversation's own agent, not one added: shared with everyone who sees the
    * conversation – an area's with its people, in all its channels.
    */
   own?: boolean;
 }
 
-/** What a conversation's own agent is called – and the tag that calls the agent of any conversation. */
+/** What a conversation's own agent is called. */
 export const CONVERSATION_AGENT_TAG = 'Agent';
 
-/** Agents one message sets to work at most. */
-export const MAX_AGENTS_CALLED = 3;
-
 /**
- * Whether one may call this agent here with `@` (or add it) – of the agents one sees: in an
+ * Whether one may add this agent here – of the agents one sees: in an
  * area's channels that area's shared ones (in the workspace's own area, the workspace's), in a
  * group or a direct conversation those of every area one is in; one's own everywhere. A group's or
  * a direct conversation's own only there: it is of its people.
@@ -188,7 +185,6 @@ export interface ChatAgent {
   /** Where it belongs, as `CloudAgentSummary`'s: its area, and whether it is given to others. */
   areaId: string | null;
   shared: boolean;
-  running: boolean;
   /** Answers the caller has not read. */
   unread: number;
   updatedAt: string;
@@ -206,8 +202,6 @@ export interface ChatHome {
   agents: ChatAgent[];
   /** Everyone of the workspace, to start a conversation or a group with. */
   people: AccountAuthor[];
-  /** The workspace has an AI set up: ⌘↵ asks it in a conversation (else ⌘↵ just sends). */
-  aiReady?: boolean;
 }
 
 /** Someone's emoji on a message. */
@@ -324,8 +318,6 @@ export type ChatEvent =
   | { type: 'typing'; channelId: string; author: AccountAuthor }
   /** Someone read a conversation up to `seq`: „Gelesen“ under what one wrote. */
   | { type: 'read'; channelId: string; userId: string; seq: number }
-  /** The workspace's AI works on an answer here (`on`) or stopped (answered, failed). */
-  | { type: 'thinking'; channelId: string; on: boolean }
   | { type: 'channels' }
   /** One of the workspace's own emoji came, or went (`deleted`: its name) with its reactions. */
   | { type: 'emoji'; deleted?: string }
@@ -374,8 +366,6 @@ export const chatPostSchema = chatEditSchema.extend({
   replyTo: z.string().min(1).optional(),
   /** „Im Thread antworten“: the message of the same conversation whose thread it goes to. */
   threadId: z.string().min(1).optional(),
-  /** ⌘↵: the workspace's AI answers it in the conversation (`services/chat-ai.ts`). */
-  askAi: z.boolean().optional(),
 });
 
 /**
@@ -578,30 +568,6 @@ function namedAt(lower: string, name: string): number {
     from = lower.indexOf(at, from + 1);
   }
   return -1;
-}
-
-/**
- * The agents a message calls by `@` and their name – the longest name first, so „@Agent Recherche“
- * is that one and not „Agent“; of two with one name the first given – and whether a bare
- * `@Agent` is left over (the conversation's own: an area's, or those added).
- */
-export function agentsTagged<T extends { title: string }>(
-  text: string,
-  agents: readonly T[],
-): { tagged: T[]; bare: boolean } {
-  let lower = text.toLowerCase();
-  const tagged: T[] = [];
-  const longestFirst = [...agents].sort((a, b) => b.title.trim().length - a.title.trim().length);
-  for (const agent of longestFirst) {
-    const name = agent.title.trim().toLowerCase();
-    let at = namedAt(lower, name);
-    if (at === -1) continue;
-    tagged.push(agent);
-    // Taken: neither a shorter name in it nor a second agent of that name calls on it.
-    for (; at !== -1; at = namedAt(lower, name))
-      lower = `${lower.slice(0, at)}${' '.repeat(name.length + 1)}${lower.slice(at + name.length + 1)}`;
-  }
-  return { tagged, bare: named(lower, CONVERSATION_AGENT_TAG.toLowerCase()) };
 }
 
 // ── Drafts: what one wrote and did not send, kept for one's account on every device ─────────

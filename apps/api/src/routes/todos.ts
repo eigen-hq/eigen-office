@@ -15,8 +15,6 @@ import {
 import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { aiLimits } from '../http/ai-limits';
-import { assertWithinLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
   createMilestone,
@@ -33,8 +31,7 @@ import {
   listTodoActivity,
   listTodos,
   newTodoAgent,
-  sayOnTodo,
-  sendTodoAgent,
+  addTodoComment,
   updateMilestone,
   updateProject,
   updateTodo,
@@ -47,15 +44,12 @@ const MAX_PAGE_BYTES = 8 * 1024 * 1024;
 
 /**
  * To-dos (`services/todos.ts`): a workspace's overview (one's own and the areas' one sees), an
- * area's list, one to-do; making, changing, deleting them; a new agent for one, the agent given
- * one sent on it; the milestones they lead to; an area's projects, each with its page; the person's tasks in the
+ * area's list, one to-do; making, changing, deleting them; a new agent for
+ * one; the milestones they lead to; an area's projects, each with its page; the person's tasks in the
  * other apps of a cell (`services/app-tasks.ts`). Account members only.
  */
 export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  // „Losschicken“ starts an agent's run: counted as the agents' orders are.
-  const asks = aiLimits(deps).chatAnswers;
-  const TOO_MANY = 'Zu viele Aufträge auf einmal. Bitte warte einen Moment.';
   const me = (c: { var: ViewerEnv['Variables'] }) => {
     requireOwner(c.var.viewer);
     return (c.var.viewer.author as AccountAuthor).id;
@@ -100,10 +94,6 @@ export function todoRoutes(deps: AppDeps) {
       me(c);
       return c.json(await newTodoAgent(deps, c.var.viewer, c.req.param('todoId')), 201);
     })
-    .post('/todos/:todoId/send', viewer, async (c) => {
-      assertWithinLimit(c, asks.hit(me(c)), TOO_MANY);
-      return c.json(await sendTodoAgent(deps, c.var.viewer, c.req.param('todoId')));
-    })
     .delete('/todos/:todoId', viewer, async (c) => {
       await deleteTodo(deps, me(c), c.req.param('todoId'));
       return c.body(null, 204);
@@ -114,11 +104,7 @@ export function todoRoutes(deps: AppDeps) {
     )
     .post('/todos/:todoId/comments', viewer, async (c) => {
       const { body } = await readJson(c, todoCommentInputSchema);
-      const userId = me(c);
-      // Agents called in it (`@Agent`) set to work: they answer in the thread.
-      await sayOnTodo(deps, c.var.viewer, c.req.param('todoId'), body, () =>
-        assertWithinLimit(c, asks.hit(userId), TOO_MANY),
-      );
+      await addTodoComment(deps, me(c), c.req.param('todoId'), body);
       return c.json(await listTodoActivity(deps, me(c), c.req.param('todoId')), 201);
     })
     .delete('/todo-comments/:commentId', viewer, async (c) => {

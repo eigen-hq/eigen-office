@@ -1,6 +1,5 @@
 import { and, asc, eq, inArray, lt, lte, ne } from 'drizzle-orm';
 import { MAX_SCHEDULE_DAYS, type Attachment, type ChatScheduled } from '@slider/shared';
-import { ownerAuthor } from '../authors';
 import {
   attachments as attachmentRows,
   cloudAgents,
@@ -12,12 +11,12 @@ import {
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
 import { claimAttachments } from './attachments';
-import { checkPost, postAsAgent, postMessage, seenChannel, chatLive } from './chat';
+import { checkPost, postMessage, seenChannel, chatLive } from './chat';
 
 /*
- * „Später senden“ (a right click on „Senden“; an agent's or app's `post_message` with a time): a
+ * „Später senden“ (a right click on „Senden“; an app's `post_message` with a time): a
  * message kept apart from the conversation until it is due, seen by who planned it alone. Due, it
- * is posted as if sent that moment – `postMessage` (or `postAsAgent`) checks everything again and
+ * is posted as if sent that moment – `postMessage` checks everything again and
  * starts the agents named in it. Refused, it stays with why („Nicht gesendet: …“) until sent again
  * or deleted. Its files are taken while it waits, so the sweep of unsent ones leaves them. Posted,
  * the message takes its id: one out already (the server stopped before the plan went) is never
@@ -105,20 +104,18 @@ async function retake(deps: AppDeps, row: ChatScheduledRow) {
 }
 
 /**
- * Plans a message: checked as if sent now, its files taken. `agent`: one's agent plans it, to go
- * in its name (words only, as an agent's messages).
+ * Plans a message: checked as if sent now, its files taken.
  */
 export async function scheduleMessage(
   deps: AppDeps,
   userId: string,
   channelId: string,
   input: { text: string; attachments?: readonly string[]; replyTo?: string; sendAt: string },
-  agent?: { id: string },
   /** An AI plans it (`chat_scheduled.plain_links`). */
   plainLinks = false,
 ): Promise<ChatScheduled> {
   const text = input.text.trim();
-  const wanted = agent ? [] : (input.attachments ?? []);
+  const wanted = input.attachments ?? [];
   if (!text && wanted.length === 0) throw badRequest('Schreib etwas.');
   const { row: channel } = await checkPost(deps, userId, channelId, input.replyTo);
   const sendAt = sendTime(deps, input.sendAt);
@@ -137,7 +134,6 @@ export async function scheduleMessage(
       workspaceId: channel.workspaceId,
       channelId: channel.id,
       userId,
-      agentId: agent?.id ?? null,
       text,
       plainLinks,
       attachments: files,
@@ -157,7 +153,7 @@ const BERLIN = new Intl.DateTimeFormat('sv-SE', {
 });
 
 /**
- * An agent's or app's `post_message` with `send_at`: planned, answered with the time it goes and
+ * An app's `post_message` with `send_at`: planned, answered with the time it goes and
  * the time now (Berlin) – their prompt knows the day alone, so a wrong guess shows and is put
  * right. Refused, the time now is said with why.
  */
@@ -166,11 +162,10 @@ export async function scheduleForTool(
   userId: string,
   channelId: string,
   input: { text: string; attachments?: readonly string[]; replyTo?: string; sendAt: string },
-  agent?: { id: string },
 ): Promise<string> {
   const now = BERLIN.format(deps.clock.now());
   try {
-    const planned = await scheduleMessage(deps, userId, channelId, input, agent, true);
+    const planned = await scheduleMessage(deps, userId, channelId, input, true);
     return `Planned for ${BERLIN.format(new Date(planned.sendAt))} Berlin time (it is ${now} now) – until then only the person sees it, above their field; then it is posted.`;
   } catch (error) {
     if (error instanceof Error) error.message = `${error.message} (Berlin time now: ${now})`;
@@ -236,20 +231,8 @@ async function fire(deps: AppDeps, row: ChatScheduledRow) {
   await release(deps, row);
   try {
     if (row.agentId) {
-      const [agent] = await deps.db
-        .select({ id: cloudAgents.id, title: cloudAgents.title, userId: cloudAgents.userId })
-        .from(cloudAgents)
-        .where(eq(cloudAgents.id, row.agentId));
-      if (!agent) throw badRequest('Den Agenten gibt es nicht mehr.');
-      await checkPost(deps, row.userId, row.channelId, row.replyTo);
-      await postAsAgent(
-        deps,
-        // By who planned it, as posted at once: who first called the agent may have left since.
-        { ...agent, userId: row.userId, title: agent.title || 'Agent' },
-        row.channelId,
-        row.text,
-        row.id,
-      );
+      // Planned by an agent before: agents write nothing any more, the person sees why.
+      throw badRequest('Agenten schreiben keine Nachrichten mehr.');
     } else {
       const [user] = await deps.db.select().from(users).where(eq(users.id, row.userId));
       if (!user) throw badRequest('Diese Person gibt es nicht mehr.');
@@ -258,7 +241,6 @@ async function fire(deps: AppDeps, row: ChatScheduledRow) {
         row.userId,
         row.channelId,
         row.text,
-        { kind: 'owner', author: ownerAuthor(user) },
         row.attachments.map((one) => one.id),
         row.replyTo ?? undefined,
         row.id,

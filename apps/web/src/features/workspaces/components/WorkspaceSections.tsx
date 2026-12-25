@@ -90,7 +90,7 @@ export function WorkspaceHero({
     words: `Logo Bild Name Deine Rolle ${workspace.name} ${ROLE_LABELS[workspace.role]}`,
     src,
     line: (
-      <span title={roleHint(workspace.role, workspace)}>
+      <span title={roleHint(workspace.role)}>
         {[host, `Du bist ${ROLE_LABELS[workspace.role]}`].filter(Boolean).join(' | ')}
       </span>
     ),

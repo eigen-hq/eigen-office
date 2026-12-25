@@ -514,12 +514,11 @@ export function CloudSidebar({
                 places={[
                   {
                     // The order as it ships (the user, 2026-12-24).
-                    // What works shows on the agents' page, not as a count here.
                     id: 'agents',
                     route: routes.cloudAgents(workspace.id),
                     label: 'Agenten',
                     icon: PersonSimpleTaiChiIcon,
-                    available: workspace.ai.includes('agents'),
+                    available: true,
                     row: (
                       <NavRow
                         {...way(routes.cloudAgents(workspace.id))}

@@ -3,8 +3,7 @@ import {
   ArrowSquareOutIcon,
   ChatCircleIcon,
   CheckCircleIcon,
-  CircleHalfIcon,
-  HandPalmIcon,
+  CircleDashedIcon,
   ListChecksIcon,
   PhoneIcon,
   WarningCircleIcon,
@@ -15,9 +14,7 @@ import {
 /** How an order stands: its sign, and in words where it says nothing itself. */
 export const ORDER_STATES: Record<CloudAgentOrder['state'], { icon: PhosphorIcon; label: string }> =
   {
-    waiting: { icon: HandPalmIcon, label: 'Wartet auf dich' },
-    working: { icon: CircleHalfIcon, label: 'Arbeitet' },
-    interrupted: { icon: WarningCircleIcon, label: 'Unterbrochen' },
+    open: { icon: CircleDashedIcon, label: 'Offen' },
     failed: { icon: WarningCircleIcon, label: 'Nicht geschafft' },
     stopped: { icon: XCircleIcon, label: 'Gestoppt' },
     done: { icon: CheckCircleIcon, label: 'Fertig' },

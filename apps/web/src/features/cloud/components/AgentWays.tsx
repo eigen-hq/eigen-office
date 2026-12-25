@@ -7,7 +7,6 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { Progress } from '@/components/ui/progress';
 import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
@@ -16,12 +15,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FilesIcon, TrashIcon } from '@phosphor-icons/react';
 
-const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
-
 /**
  * „Arbeitsweise“: how its owner wants the agent to work („Anweisungen“, typed where they stand,
- * kept on leaving the field – in its prompt from its next turn on), and how full the model's
- * context was at its last turn in this chat. Others read both; an empty one they do not see.
+ * kept on leaving the field) and what it keeps in mind („Gedächtnis“). Others read both; an empty
+ * one they do not see.
  */
 export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
   const ui = useCloud();
@@ -34,8 +31,7 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
     setShown(agent.instructions);
     setText(agent.instructions);
   }
-  const context = agent.chats.find((chat) => chat.id === agent.id)?.context ?? null;
-  if (!agent.mine && !agent.instructions && !context && agent.memories.length === 0) return null;
+  if (!agent.mine && !agent.instructions && agent.memories.length === 0) return null;
   const keep = () => {
     if (text.trim() === agent.instructions.trim()) return;
     instruct.mutate(text.trim(), {
@@ -45,7 +41,6 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
       },
     });
   };
-  const share = context?.window ? context.tokens / context.window : null;
   return (
     <Card role="region" aria-label="Arbeitsweise" className="shrink-0">
       <CardHeader>
@@ -79,25 +74,6 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
           )
         )}
         <AgentMemory agent={agent} />
-        {context && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Kontext</span>
-              <span className="text-xs text-muted-foreground">
-                {share === null
-                  ? `${tokens.format(context.tokens)} Tokens`
-                  : `${Math.max(1, Math.round(share * 100))} % von ${tokens.format(context.window!)}`}
-              </span>
-            </div>
-            {share !== null && (
-              <Progress aria-label="Wie voll sein Kontext ist" value={share * 100} />
-            )}
-            <span className="text-xs text-muted-foreground">
-              {context.model ? `${context.model} | ` : ''}
-              {formatRelativeTime(context.at)}
-            </span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );
@@ -121,10 +97,7 @@ function AgentMemory({ agent }: { agent: CloudAgentDetail }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-muted-foreground">Gedächtnis</span>
       {agent.memories.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Hier merkt er sich, was ihm beim nächsten Mal hilft. Sag es ihm im Chat, etwa „Merk dir,
-          dass …“.
-        </p>
+        <p className="text-xs text-muted-foreground">Noch leer.</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {agent.memories.map((file) => (

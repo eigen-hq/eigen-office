@@ -1,6 +1,6 @@
 import {
   cloudExtension,
-  type CloudAgentWatch,
+  type CloudAgentSummary,
   type CloudArea,
   type CloudFileType,
   type CloudNode,
@@ -219,63 +219,12 @@ export function filterNodes(nodes: readonly CloudNode[], filter: TypeFilter): Cl
 export const SIDEBAR_STATES = ['open', 'icons'] as const;
 export const SIDEBAR_KEY = 'slider.cloud.sidebar';
 
-/** What an agent is up to, in a few words. */
-export function agentState(agent: { running: boolean; interrupted: boolean; openFiles: number }) {
-  if (agent.running) return 'Arbeitet';
-  if (agent.interrupted) return 'Unterbrochen';
+/** How an agent made for one thing stands, in a few words. */
+export function agentState(
+  agent: Pick<CloudAgentSummary, 'summary' | 'ended' | 'openFiles'>,
+): string {
   if (agent.openFiles > 0) return `${agent.openFiles} auf dem Schreibtisch`;
-  return 'Fertig';
-}
-
-/** The days of a weekly order, as the server counts them: `0` Sunday to `6` Saturday. */
-export const WEEKDAYS = [
-  'Sonntag',
-  'Montag',
-  'Dienstag',
-  'Mittwoch',
-  'Donnerstag',
-  'Freitag',
-  'Samstag',
-] as const;
-
-/** When a repeated order runs, in words: „Täglich um 08:00“, „Montags um 08:00“. */
-export function repeatWords(repeat: {
-  every: 'day' | 'weekdays' | 'week';
-  at: string;
-  day?: number;
-}) {
-  const when =
-    repeat.every === 'day'
-      ? 'Täglich'
-      : repeat.every === 'weekdays'
-        ? 'Werktags'
-        : `${WEEKDAYS[repeat.day ?? 1]}s`;
-  return `${when} um ${repeat.at}`;
-}
-
-/** What an agent keeps an eye on, as a sentence's start: „Wenn sich in „Vertrieb“ etwas ändert“. */
-export function watchWords(watch: Pick<CloudAgentWatch, 'on' | 'name'>) {
-  switch (watch.on) {
-    case 'area':
-    case 'folder':
-      return `Wenn sich in „${watch.name}“ etwas ändert`;
-    case 'file':
-      return `Wenn sich „${watch.name}“ ändert`;
-    case 'people':
-      return `Wenn im Bereich „${watch.name}“ jemand dazukommt oder geht`;
-  }
-}
-
-/** What an agent does by itself, in a line – `null`: it works when written to. */
-export function autoWords(agent: {
-  repeat: Parameters<typeof repeatWords>[0] | null;
-  watches: readonly Pick<CloudAgentWatch, 'on' | 'name'>[];
-  paused: boolean;
-}): string | null {
-  const parts = [
-    ...(agent.repeat ? [repeatWords(agent.repeat)] : []),
-    ...agent.watches.map(watchWords),
-  ];
-  if (parts.length === 0) return null;
-  return `${agent.paused ? 'Pausiert' : 'Arbeitet von selbst'}: ${parts.join(', ')}`;
+  if (agent.ended === 'failed') return 'Nicht geschafft';
+  if (agent.ended === 'stopped') return 'Gestoppt';
+  return agent.summary === null ? 'Offen' : 'Fertig';
 }

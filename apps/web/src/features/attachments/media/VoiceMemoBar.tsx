@@ -13,7 +13,6 @@ import {
   PaperPlaneTiltIcon,
   PauseIcon,
   PlayIcon,
-  SparkleIcon,
   SquareIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
@@ -38,10 +37,10 @@ export function VoiceMemoBar({
   onRecordingChange: (recording: boolean) => void;
   /** The bin: the memo goes, the bar closes. */
   onDiscard: () => void;
-  /** ↵ on the finished memo; `askAi` with ⌘↵. */
-  onSend?: (options: { askAi: boolean }) => void;
+  /** ↵ on the finished memo. */
+  onSend?: () => void;
   /** Send while recording: the memo ends and goes once it is there (the draft sends it). */
-  onSendNow?: { run: (askAi: boolean) => void; ai: boolean };
+  onSendNow?: () => void;
   disabled?: boolean;
 }) {
   const { state, levels, elapsedMs, start, stop, pause, resume, reset } = useRecorder('audio', {
@@ -71,7 +70,7 @@ export function VoiceMemoBar({
     if (event.target !== rootRef.current || event.nativeEvent.isComposing) return;
     if (event.key === 'Enter' && recording && onSend && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      onSend({ askAi: isModKey(event) });
+      onSend();
       return;
     }
     if (isModKey(event) || event.altKey) return;
@@ -160,37 +159,19 @@ export function VoiceMemoBar({
           </span>
           <LiveLevels levels={levels} paused={paused} />
           {onSendNow ? (
-            // As the reply field's own: ✨ sends and asks the AI, the plane only sends.
-            <span className="flex shrink-0 items-center gap-0.5">
-              {onSendNow.ai && (
-                <Button
-                  size="icon-sm"
-                  aria-label="Senden und an die KI geben"
-                  title="Senden und an die KI geben"
-                  isDisabled={disabled}
-                  onPress={() => {
-                    stop();
-                    onSendNow.run(true);
-                  }}
-                  variant="ghost"
-                >
-                  <SparkleIcon />
-                </Button>
-              )}
-              <Button
-                size="icon-sm"
-                aria-label="Antwort senden"
-                title="Senden"
-                isDisabled={disabled}
-                onPress={() => {
-                  stop();
-                  onSendNow.run(false);
-                }}
-                variant="ghost"
-              >
-                <PaperPlaneTiltIcon />
-              </Button>
-            </span>
+            <Button
+              size="icon-sm"
+              aria-label="Antwort senden"
+              title="Senden"
+              isDisabled={disabled}
+              onPress={() => {
+                stop();
+                onSendNow();
+              }}
+              variant="ghost"
+            >
+              <PaperPlaneTiltIcon />
+            </Button>
           ) : (
             <Button
               size="icon-sm"

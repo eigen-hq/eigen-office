@@ -379,8 +379,6 @@ interface FailedSend {
   text: string;
   attachments: Attachment[];
   replyTo?: ChatReplyQuote;
-  /** Sent with ⌘↵: asked again, the AI is asked again. */
-  askAi?: boolean;
   threadId?: string;
 }
 const failedSends = new Map<string, FailedSend>();
@@ -420,7 +418,6 @@ export function usePostChatMessage(workspaceId: string, channelId: string, me: A
       text,
       attachments = [],
       replyTo,
-      askAi,
       threadId,
     }: {
       text: string;
@@ -428,8 +425,6 @@ export function usePostChatMessage(workspaceId: string, channelId: string, me: A
       pendingId: string;
       /** „Antworten“: the message answered, quoted above it at once. */
       replyTo?: ChatReplyQuote;
-      /** ⌘↵: the workspace's AI answers it in the conversation. */
-      askAi?: boolean;
       /** „Im Thread antworten“: under this message. */
       threadId?: string;
     }) =>
@@ -437,7 +432,6 @@ export function usePostChatMessage(workspaceId: string, channelId: string, me: A
         text,
         attachments: attachments.map((one) => one.id),
         ...(replyTo ? { replyTo: replyTo.id } : {}),
-        ...(askAi ? { askAi: true } : {}),
         ...(threadId ? { threadId } : {}),
       }),
     onMutate: ({ text, attachments, pendingId, replyTo, threadId }) => {
@@ -463,13 +457,12 @@ export function usePostChatMessage(workspaceId: string, channelId: string, me: A
       placeMessage(queryClient, workspaceId, channelId, message, pendingId);
       bumpChannel(queryClient, workspaceId, channelId, message);
     },
-    onError: (error, { pendingId, text, attachments = [], replyTo, askAi, threadId }) =>
+    onError: (error, { pendingId, text, attachments = [], replyTo, threadId }) =>
       setFailed(pendingId, {
         reason: error.message,
         text,
         attachments,
         replyTo,
-        askAi,
         threadId,
       }),
   });
@@ -1023,7 +1016,6 @@ export function useChatLive(
     openChannel,
     me,
     onTyping,
-    onThinking,
     onMessage,
   }: {
     /** The conversation on screen: new messages there are read, not counted. */
@@ -1031,8 +1023,6 @@ export function useChatLive(
     /** One's own messages (from another tab or device) are not counted. */
     me: () => AccountAuthor | null;
     onTyping: (channelId: string, author: AccountAuthor) => void;
-    /** The workspace's AI works on an answer in a conversation (`on`), or stopped. */
-    onThinking?: (channelId: string, on: boolean) => void;
     /** A new message, once the side bar counts it; `open`: it came into the one on screen. */
     onMessage: (channelId: string, message: ChatMessage, open: boolean) => void;
   },
@@ -1102,9 +1092,6 @@ export function useChatLive(
           break;
         case 'typing':
           onTyping(event.channelId, event.author);
-          break;
-        case 'thinking':
-          onThinking?.(event.channelId, event.on);
           break;
         case 'channels':
           void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });

@@ -23,7 +23,7 @@ import {
 import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest, notFound } from '../http/errors';
+import { ApiError, notFound } from '../http/errors';
 import { aiLimits } from '../http/ai-limits';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
@@ -64,7 +64,6 @@ import {
   scheduleMessage,
   sendScheduledNow,
 } from '../services/chat-scheduled';
-import { askChatAi, chatAiReady } from '../services/chat-ai';
 import { pinChat } from '../services/chat-pins';
 import { linkPreview, linkPreviewIcon, linkPreviewImage } from '../services/link-previews';
 import { subscribePush, unsubscribePush, vapidOf } from '../services/web-push';
@@ -107,7 +106,6 @@ export function chatRoutes(deps: AppDeps) {
     );
   // Each link's card not kept yet is a request to its site: a busy day's links, not a crawler.
   const linkLookups = fixedWindow({ limit: 200, windowMs: 60 * 60 * 1000, clock: deps.clock });
-  const asks = aiLimits(deps).chatAnswers;
   return (
     new Hono<ViewerEnv>()
       .get('/workspaces/:id/chat', viewer, async (c) =>
@@ -195,34 +193,19 @@ export function chatRoutes(deps: AppDeps) {
         return c.json(await listMessages(deps, me(c).id, c.req.param('channelId'), before));
       })
       .post('/chat/channels/:channelId/messages', viewer, async (c) => {
-        const { text, attachments, replyTo, threadId, askAi } = await readJson(c, chatPostSchema);
+        const { text, attachments, replyTo, threadId } = await readJson(c, chatPostSchema);
         limitWrites(c, me(c).id);
         const channelId = c.req.param('channelId');
-        // ⌘↵: refused before it goes (no AI set up, too many asks) – the words stay in the field.
-        if (askAi) {
-          if (threadId) throw badRequest('In einem Thread antwortet die KI nicht.');
-          assertWithinLimit(
-            c,
-            asks.hit(me(c).id),
-            'Zu viele Fragen auf einmal. Bitte warte einen Moment.',
-          );
-          await chatAiReady(deps, me(c).id, channelId);
-        }
         const message = await postMessage(
           deps,
           me(c).id,
           channelId,
           text,
-          c.var.viewer,
           attachments,
           replyTo,
           undefined,
           threadId,
         );
-        if (askAi)
-          void askChatAi(deps, c.var.viewer, channelId, message).catch((error: unknown) =>
-            deps.log.warn(`Chat AI in ${channelId}: ${String(error)}`),
-          );
         return c.json(message, 201);
       })
       /** „Später senden“: the caller's planned messages here, and planning one. */

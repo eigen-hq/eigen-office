@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { CLOUD_NOTES_FOLDER, inkStrokeLines, type CloudNode } from '@slider/shared';
-import { cloudNodes, cloudVersions, todoProjects, type TodoProjectRow } from '../db/schema';
+import { CLOUD_NOTES_FOLDER, type CloudNode } from '@slider/shared';
+import { cloudNodes, todoProjects, type TodoProjectRow } from '../db/schema';
 import type { Executor } from '../db/client';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
@@ -13,12 +13,8 @@ import { bytesOf, noteName } from './notes';
  * A project's page („Übersicht“ in „Aufgaben“): what the project is about, written as an area's
  * Startseite is – a page among the place's pages (an area's top, one's own „Notizen“), found by
  * the project's `page_id`, not by its name. Made by the first words typed into it; named as the
- * project and renamed with it; deleted with it into „Papierkorb“. An agent sent on one of the
- * project's to-dos gets it as background (`projectPageText`).
+ * project and renamed with it; deleted with it into „Papierkorb“.
  */
-
-/** Of a page's text an agent sent on a to-do is given so much; the rest it reads itself. */
-const MAX_TOLD = 20_000;
 
 type ProjectRow = Pick<TodoProjectRow, 'id' | 'workspaceId' | 'areaId' | 'ownerId' | 'pageId'>;
 
@@ -126,42 +122,4 @@ export async function trashProjectPage(
 ): Promise<void> {
   const pageId = await pageOf(deps.db, row);
   if (pageId) await trashNodes(deps, userId, [pageId]);
-}
-
-/**
- * What stands on a project's page, for an agent sent on one of its to-dos: its Markdown without
- * the strokes of drawings, cut where it is long; `null` without a page, or an empty one. Read as
- * the person who sends.
- */
-export async function projectPageText(
-  deps: AppDeps,
-  userId: string,
-  projectId: string,
-): Promise<{ pageId: string; text: string; cut: boolean } | null> {
-  const [row] = await deps.db.select().from(todoProjects).where(eq(todoProjects.id, projectId));
-  const pageId = row && (await pageOf(deps.db, row));
-  if (!pageId) return null;
-  // Not theirs to read (no files of one's own any more): sent without it, not refused.
-  const loaded = await loadNode(deps, userId, pageId).catch((error: unknown) => {
-    if (error instanceof ApiError) return null;
-    throw error;
-  });
-  if (!loaded) return null;
-  const { node } = loaded;
-  const [version] = node.currentVersionId
-    ? await deps.db
-        .select({ storageKey: cloudVersions.storageKey })
-        .from(cloudVersions)
-        .where(eq(cloudVersions.id, node.currentVersionId))
-    : [];
-  const bytes = version && (await deps.storage.get(version.storageKey));
-  if (!bytes) return null;
-  const lines = new TextDecoder().decode(bytes).split('\n');
-  const strokes = inkStrokeLines(lines);
-  const text = lines
-    .filter((_, index) => !strokes.has(index))
-    .join('\n')
-    .trim();
-  if (!text) return null;
-  return { pageId, text: text.slice(0, MAX_TOLD), cut: text.length > MAX_TOLD };
 }

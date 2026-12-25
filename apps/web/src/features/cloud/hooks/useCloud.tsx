@@ -43,7 +43,6 @@ import {
   useTemplateCloudNode,
   useTrashCloudNodes,
   useMailAccounts,
-  useOrderCloudAgent,
 } from '@/lib/api';
 import {
   CLOUD_CALL_PARAM,
@@ -56,7 +55,6 @@ import {
 } from '@/lib/routes';
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/chat';
-import { canUseAgents } from '@/features/workspaces';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { showToast, type ShowToast as Notify } from '@/lib/toast';
@@ -97,7 +95,6 @@ import {
   PencilSimpleIcon,
   PresentationIcon,
   PushPinIcon,
-  SparkleIcon,
   StarIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
@@ -214,8 +211,6 @@ export interface CloudUi {
   toComputer: (nodes: readonly CloudNode[]) => MenuAction | null;
   /** Made at once as „Neuer Ordner“; where this page shows it, its name is a field right away. */
   newFolder: (target: CloudTarget) => void;
-  /** „Aufräumen“: the AI tidies that place, in its chat. `null` for who only looks. */
-  tidy: ((target: CloudTarget) => void) | null;
   upload: (files: readonly PickedFile[], target: CloudTarget) => void;
   pickAndUpload: (target: CloudTarget, folder?: boolean) => void;
   /**
@@ -743,30 +738,6 @@ export function CloudProvider({
       ),
     [createFolderNow, failed, place],
   );
-  // „Aufräumen“: an agent of one's own does it, opened at once (no
-  // AI panel beside the page any more, the user 2026-12-15).
-  const orderAgent = useOrderCloudAgent(workspace.id);
-  const orderTidy = orderAgent.mutateAsync;
-  const topId = home?.top?.id;
-  const tidy = useCallback(
-    (target: CloudTarget) => {
-      // The files in no area: no area an agent could work in – told by the place's id.
-      const inNone = !!topId && target.areaId === topId;
-      orderTidy({
-        // By its id too: two folders of one name in an area are not mistaken for each other.
-        text: target.parentId
-          ? `Räum den Ordner „${target.name}“ auf (Ordner-ID ${target.parentId})`
-          : inNone
-            ? `Räum auf, was im Workspace „${workspace.name}“ in keinem Bereich liegt (Bereichs-ID ${topId})`
-            : `Räum „${target.name}“ auf`,
-        areaId: inNone ? null : (target.areaId ?? null),
-      }).then(
-        (agent) => void navigate(routes.cloudAgent(workspace.id, agent.id)),
-        (error: Error) => showToast(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
-      );
-    },
-    [orderTidy, navigate, topId, workspace.id, workspace.name],
-  );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>
       void pickFromDisk(folder).then((files) => upload(files, target)),
@@ -926,18 +897,6 @@ export function CloudProvider({
             onSelect: () => rename(first),
           });
           if (first.kind === 'folder') {
-            if (canUseAgents(workspace)) {
-              actions.push({
-                label: 'Aufräumen',
-                icon: <SparkleIcon />,
-                onSelect: () =>
-                  tidy({
-                    name: first.name,
-                    parentId: first.id,
-                    ...(first.areaId ? { areaId: first.areaId } : {}),
-                  }),
-              });
-            }
             actions.push({
               label: 'Farbe …',
               icon: <PaletteIcon />,
@@ -997,12 +956,10 @@ export function CloudProvider({
       return actions;
     },
     [
-      tidy,
       uploads,
       toComputer,
       hasMailbox,
       navigate,
-      workspace.role,
       cannotOpen,
       computerChanged,
       home?.ownFiles,
@@ -1061,7 +1018,6 @@ export function CloudProvider({
       download,
       toComputer,
       newFolder,
-      tidy: canUseAgents(workspace) ? tidy : null,
       upload,
       pickAndUpload,
       newArea,
@@ -1092,7 +1048,6 @@ export function CloudProvider({
       fetching,
       openFile,
       actionsFor,
-      tidy,
       rename,
       renaming,
       renameNow,

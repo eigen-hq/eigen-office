@@ -18,7 +18,6 @@ export { CallEntry } from './components/CallRecord';
 export { AgentComposer } from './components/AgentComposer';
 export { AsidePart } from './components/AsidePart';
 export { AgentDesk } from './components/AgentDesk';
-export { AgentAuto } from './components/AgentAuto';
 export { AgentWays } from './components/AgentWays';
 export { useAgentAside, useKeptWidth } from './components/AgentAside';
 export { useGiveWayToPanel } from './lib/panel';
@@ -36,7 +35,6 @@ export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';
 export { NamedIcon } from './components/Named';
 export { namedHref, type Named } from './lib/named';
-export { AgentAsks } from './components/AgentAsks';
 export { AreaMark } from './components/AreaMark';
 export { useAreaChoices } from './hooks/useAreaChoices';
 export {

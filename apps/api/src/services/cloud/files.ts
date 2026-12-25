@@ -35,8 +35,7 @@ import {
   type CloudDeps,
 } from './context';
 import { isDeckKey } from './blobs';
-import { agentWorks, recordEvent } from './events';
-import { uploadComes, uploadEnded } from './uploading';
+import { recordEvent } from './events';
 import { insertFolder, nodeDto } from './nodes';
 import { scheduleThumbnail } from './pictures';
 import {
@@ -174,35 +173,6 @@ async function ensurePath(
  * its next version. The same bytes as the current version change nothing.
  */
 export async function storeUpload(
-  deps: CloudDeps,
-  userId: string,
-  workspaceId: string,
-  input: UploadInput,
-  source: UploadSource,
-): Promise<CloudUploadResult> {
-  // Known as on its way while its bytes come: who watches the place sees it before it is there.
-  const coming = crypto.randomUUID();
-  // What an agent writes is its own doing, not something that arrives – nor is a page.
-  if (agentWorks() || input.app) return storeComing(deps, userId, workspaceId, input, source);
-  uploadComes(
-    coming,
-    {
-      workspaceId,
-      name: input.name,
-      parentId: input.parentId,
-      areaId: input.areaId,
-      nodeId: input.nodeId,
-    },
-    deps.clock.now().getTime(),
-  );
-  try {
-    return await storeComing(deps, userId, workspaceId, input, source);
-  } finally {
-    uploadEnded(coming);
-  }
-}
-
-async function storeComing(
   deps: CloudDeps,
   userId: string,
   workspaceId: string,

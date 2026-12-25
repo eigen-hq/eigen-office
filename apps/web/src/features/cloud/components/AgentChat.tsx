@@ -5,8 +5,6 @@ import type {
   Attachment,
   CloudAgentChat,
   CloudAgentDetail,
-  CloudAgentMessage,
-  CloudAgentStep,
   ChatMessage,
 } from '@slider/shared';
 import {
@@ -18,10 +16,8 @@ import {
   usePinChatMessage,
   usePlaceAgentMessage,
   useReactChatMessage,
-  useStopCloudAgent,
 } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
-import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { CameraAction, FileDropHint, useFileDrop } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
@@ -38,23 +34,15 @@ import {
 } from '@/features/chat';
 import { cn } from '@/lib/utils';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
-import { choicesIn, withoutChoices } from '../lib/choices';
+import { withoutChoices } from '../lib/choices';
 import { plainNamed, type Named } from '../lib/named';
 import { useAgentAttachments } from '../hooks/useAgentAttachments';
 import { AgentComposer } from './AgentComposer';
-import { AgentAsks } from './AgentAsks';
-import { AgentChoices, AgentWatching } from './AgentWatching';
 import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import {
-  ArrowUUpLeftIcon,
-  CaretDownIcon,
-  CaretUpIcon,
-  CheckIcon,
-  XIcon,
-} from '@phosphor-icons/react';
+import { ArrowUUpLeftIcon, XIcon } from '@phosphor-icons/react';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {
@@ -120,9 +108,8 @@ const NO_OLDER = { more: false, loading: false, load: () => {} };
 /**
  * The agent's chat – `chat` null: none yet, it starts with the first message. Everyone who may
  * write writes here, and sees the others doing it. A conversation like any (`MessageList`, the
- * field every conversation has): reacted to, answered, changed – the agent's answers with how
- * they stand, what it asks to confirm, the choices it offers. Cloud's page, the chats'
- * (`AgentChatPage`), beside a mail.
+ * field every conversation has): reacted to, answered, changed. What is written here is kept;
+ * nothing answers it yet.
  */
 export function AgentChat({
   agent,
@@ -157,7 +144,6 @@ export function AgentChat({
   const ui = useChatPlace(agent.id);
   const chatId = chat?.id ?? agent.id;
   const message = useMessageCloudAgent(ui.workspaceId, agent.id);
-  const stop = useStopCloudAgent(ui.workspaceId, agent.id);
   const place = usePlaceAgentMessage(ui.workspaceId, agent.id);
   const edit = useEditChatMessage(ui.workspaceId, chatId, place);
   const remove = useDeleteChatMessage(ui.workspaceId, chatId, place);
@@ -181,12 +167,10 @@ export function AgentChat({
   const [forwarding, setForwarding] = useState<{ message: ChatMessage; text: string } | null>(null);
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
   // The „Neu“ line stands before what was unread when the chat opened – an answer of the agent's
-  // or another's words, done; not one's own, not the answer being written (that one is watched),
-  // nor what comes in while one looks (its page reads it as it asks).
+  // or another's words; not one's own, nor what comes in while one looks (its page reads it as it
+  // asks).
   const [readSeq] = useState(() => {
-    const news = chat?.messages.findLast(
-      (each) => each.state !== 'answering' && each.author?.id !== ui.me?.id,
-    );
+    const news = chat?.messages.findLast((each) => each.author?.id !== ui.me?.id);
     return chat && news && chat.readSeq < news.seq ? chat.readSeq : Number.MAX_SAFE_INTEGER;
   });
   // Inline (the field stuck at the column's foot): once as one writes, then only while the
@@ -197,20 +181,7 @@ export function AgentChat({
   const messages = chat?.messages ?? [];
   const byId = new Map(messages.map((each) => [each.id, each]));
   const last = messages.at(-1);
-  const searching = (search?.query.trim() ?? '') !== '';
-  // What it noticed where it watches stands in its first chat, where it then works on it.
-  const watching = chat?.id === agent.id ? agent.watching : [];
   const canWrite = agent.canWrite;
-  // A question of its own with answers to pick: under its last message, until answered.
-  const choices =
-    chat &&
-    canWrite &&
-    !chat.running &&
-    last?.role === 'assistant' &&
-    last.state === 'done' &&
-    !last.call
-      ? choicesIn(last.text)
-      : [];
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const send = (text: string, attachments: Attachment[] = []) => {
     pinned.current = true;
@@ -259,10 +230,7 @@ export function AgentChat({
   }, [
     inline,
     last?.text,
-    chat?.doing,
     messages.length,
-    watching.length,
-    choices.length,
     // The quote above the field takes room: the column follows as it does for a message.
     replying?.id,
   ]);
@@ -326,9 +294,7 @@ export function AgentChat({
         }
         workspaceId={ui.workspaceId}
         attach={attach}
-        working={Boolean(chat?.running)}
         onTyping={chat ? () => tellTypingInCloudAgent(agent.id, chat.id) : undefined}
-        onStop={chat ? () => stop.mutate(chat.id, { onError: fail }) : undefined}
         onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
         onSend={send}
       />
@@ -382,19 +348,15 @@ export function AgentChat({
           onPin={canWrite ? (each) => pin.mutate(each, { onError: fail }) : undefined}
           callHref={ui.callHref}
           search={search}
-          writing={(each) => byId.get(each.id)?.state === 'answering'}
           copyOf={(each) => (agentsOwn(each) ? plainNamed(withoutChoices(each.text)) : each.text)}
           body={(each) => {
             const answer = agentsOwn(each);
             if (!answer) return undefined;
-            const writing = answer.state === 'answering';
             return (
               <AnswerBody
                 entry={{
                   text: withoutChoices(answer.text),
                   state: answer.state ?? 'done',
-                  reading: writing ? (chat?.doing ?? null) : null,
-                  readingIn: writing ? (chat?.doingIn ?? null) : null,
                   error: answer.error,
                 }}
                 renderText={(run) => (
@@ -403,24 +365,7 @@ export function AgentChat({
               />
             );
           }}
-          below={(each) => (
-            <AgentExtras
-              message={byId.get(each.id)}
-              last={each.id === last?.id}
-              searching={searching}
-              workspaceId={ui.workspaceId}
-              agentId={agent.id}
-              choices={choices}
-              onPick={(text) => void send(text)}
-              onError={(text) => ui.notify(text, 'danger')}
-            />
-          )}
-          after={
-            <>
-              {chat && <TypingLine people={chat.typing} />}
-              {watching.length > 0 && <AgentWatching agent={agent} />}
-            </>
-          }
+          after={chat && <TypingLine people={chat.typing} />}
           foot={inline ? undefined : field}
         />
       )}
@@ -440,94 +385,5 @@ export function AgentChat({
         />
       )}
     </section>
-  );
-}
-
-/**
- * What the agent did with its tools for an answer, as its activity named it while it worked:
- * folded into a quiet line, opened in place. The model is told the same the next time.
- */
-function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
-  const [open, setOpen] = useState(false);
-  const failed = steps.filter((step) => step.failed).length;
-  return (
-    <div className="mt-1 flex flex-col gap-1 pl-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        aria-expanded={open}
-        onPress={() => setOpen(!open)}
-        className="w-fit"
-      >
-        {open ? (
-          <CaretUpIcon data-icon="inline-start" />
-        ) : (
-          <CaretDownIcon data-icon="inline-start" />
-        )}
-        {pluralize(steps.length, 'Schritt', 'Schritte')}
-        {failed > 0 && ` | ${failed} nicht möglich`}
-      </Button>
-      {open && (
-        <ol className="flex flex-col gap-0.5 pl-5">
-          {steps.map((step, index) => (
-            <li
-              // The same step may come twice: its place tells them apart.
-              key={index}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground"
-            >
-              {step.failed ? (
-                <XIcon
-                  className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
-                />
-              ) : (
-                <CheckIcon
-                  className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
-                />
-              )}
-              <span className={step.failed ? 'text-muted-foreground line-through' : undefined}>
-                {step.label}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
-/** Under an agent's answer: what it asks to confirm; under the last, the choices it offers. */
-function AgentExtras({
-  message,
-  last,
-  searching,
-  workspaceId,
-  agentId,
-  choices,
-  onPick,
-  onError,
-}: {
-  message: CloudAgentMessage | undefined;
-  last: boolean;
-  searching: boolean;
-  workspaceId: string;
-  agentId: string;
-  choices: string[];
-  onPick: (text: string) => void;
-  onError: (text: string) => void;
-}) {
-  if (!message || searching) return null;
-  return (
-    <>
-      {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} />}
-      {message.asks && message.asks.length > 0 && (
-        <AgentAsks
-          workspaceId={workspaceId}
-          agentId={agentId}
-          asks={message.asks}
-          onError={onError}
-        />
-      )}
-      {last && <AgentChoices choices={choices} onPick={onPick} />}
-    </>
   );
 }

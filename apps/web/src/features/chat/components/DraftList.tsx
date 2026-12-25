@@ -108,9 +108,7 @@ export function DraftList({
           icon={PencilSimpleIcon}
           title="Keine Entwürfe"
           message={
-            ui.workspace.ai.includes('agents')
-              ? 'Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier.'
-              : 'Was du in einem Chat oder als Mail schreibst und nicht abschickst, steht hier.'
+            'Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier.'
           }
         />
       </div>

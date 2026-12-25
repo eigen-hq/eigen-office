@@ -193,17 +193,6 @@ async function wayOut(deps: AppDeps, userId: string, threadId: string) {
   };
 }
 
-/** Where „Abbestellen“ would go, for the card that asks: a site's host or a mail address. */
-export async function unsubscribeGoesTo(
-  deps: AppDeps,
-  userId: string,
-  threadId: string,
-): Promise<{ click: string | null; mail: string | null; page: string | null }> {
-  const { click, leave, page } = await wayOut(deps, userId, threadId);
-  const host = (url: string | null) => (url ? new URL(url).host : null);
-  return { click: host(click), mail: leave?.to ?? null, page: host(page) };
-}
-
 /**
  * Leaves the list one mail conversation came from. `done`: one click or the mail went – read;
  * `link`: only a page does it (`url` to open) – still unread; `none`: nothing found – read.

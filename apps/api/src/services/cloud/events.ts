@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { and, desc, eq, gt, inArray, isNull, lt, notInArray, or, type SQL } from 'drizzle-orm';
 import type { CloudEvent, CloudEventKind, CloudNodeKind } from '@slider/shared';
 import type { Executor } from '../../db/client';
@@ -21,21 +20,6 @@ import {
 /** Events of one kind by one person in one place this close together fold into one. */
 const FOLD_MS = 2 * 60_000;
 
-/**
- * An agent at work: what happens inside is its own doing. Its events carry its id in their
- * `groupKey` (`agent:<id>|…`), so they fold among themselves only and the agent's watches can
- * tell them from what others did (`ownEvent`) – while it works and after the server started anew.
- */
-const agentAtWork = new AsyncLocalStorage<string>();
-export const asAgent = <T>(agentId: string, work: () => Promise<T>): Promise<T> =>
-  agentAtWork.run(agentId, work);
-/** Whether what runs right now is an agent's doing. */
-export const agentWorks = (): boolean => agentAtWork.getStore() !== undefined;
-const OWN = (agentId: string) => `agent:${agentId}|`;
-/** Whether the agent did that itself. */
-export const ownEvent = (agentId: string, event: Pick<CloudEventRow, 'groupKey'>): boolean =>
-  event.groupKey?.startsWith(OWN(agentId)) ?? false;
-
 interface NewEvent {
   kind: CloudEventKind;
   actorId: string;
@@ -56,15 +40,12 @@ export async function recordEvent(db: Executor, event: NewEvent, now: Date): Pro
   const areaId = event.areaId ?? event.node?.areaId ?? null;
   const spaceOwnerId = areaId ? null : (event.node?.ownerId ?? event.actorId);
   const nodeKind: CloudNodeKind | null = event.node?.kind ?? null;
-  const agentId = agentAtWork.getStore();
-  const said =
+  const groupKey =
     event.groupKey === undefined
       ? event.node
         ? `${event.kind}:${event.node.parentId ?? areaId ?? 'own'}`
         : null
       : event.groupKey;
-  // An agent's: marked as its own, and one that never folds stays alone.
-  const groupKey = agentId ? `${OWN(agentId)}${said ?? crypto.randomUUID()}` : said;
   if (groupKey) {
     const [last] = await db
       .select({ id: cloudEvents.id, more: cloudEvents.more })

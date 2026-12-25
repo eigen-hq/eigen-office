@@ -44,7 +44,7 @@ import { PHONE_QUERY } from '@/lib/path-end';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
-import { canUseAgents, PageTools, ViewSearch } from '@/features/workspaces';
+import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
@@ -347,13 +347,12 @@ export function Conversation({
   // Gone from the head and the AI's column: no toast.
   const dropAgent = (agent: ChatChannelAgent) => removeAgent.mutate(agent.id, { onError: fail });
   // Not sent: it stays in the list with why, „Erneut senden“ or „Löschen“ – no toast.
-  const send = (text: string, attachments: Attachment[], askAi = false) => {
+  const send = (text: string, attachments: Attachment[]) => {
     post.mutate({
       text,
       attachments,
       pendingId: newPendingId(),
       replyTo: replying ? quoteOf(replying) : undefined,
-      ...(askAi && { askAi }),
     });
     setReplyingTo(null);
   };
@@ -676,18 +675,8 @@ export function Conversation({
                           target={{ kind: 'conversation', workspaceId }}
                           placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                           people={people}
-                          agents={agentsToTag(
-                            channel,
-                            callable,
-                            ui.me.id,
-                            canUseAgents(ui.workspace),
-                          )}
+                          agents={agentsToTag(channel, callable, ui.me.id)}
                           onSend={(text, attachments) => send(text, attachments)}
-                          onAsk={
-                            ui.home?.aiReady
-                              ? (text, attachments) => send(text, attachments, true)
-                              : undefined
-                          }
                           onSchedule={sendLater}
                           prefill={refill}
                           everyone
@@ -764,8 +753,7 @@ export function Conversation({
 }
 
 /**
- * Whom one calls here with @: the conversation's agents first (its own – `@Agent`, made when first
- * tagged – and those added), then the others one may call here (in a group or a direct
+ * Whom one calls here with @: the conversation's agents first (its own and those added), then the others one may call here (in a group or a direct
  * conversation only linked by it, not called); „Agent“ is the conversation's own, no one else's of
  * that name – to oneself there is none.
  */
@@ -773,14 +761,10 @@ function agentsToTag(
   channel: ChatChannel,
   callable: readonly CloudAgentSummary[],
   me: string,
-  /** The caller may give agents work: only then a first `@Agent` makes one. */
-  makes: boolean,
 ): TagAgent[] {
   const hasOwn = channel.kind !== 'direct' || channel.person?.id !== me;
   const may = new Set(callable.map((agent) => agent.id));
-  const own = channel.agents.find((agent) => agent.own);
   const here: TagAgent[] = [
-    ...(hasOwn && makes && !own ? [{ id: null, name: CONVERSATION_AGENT_TAG, here: true }] : []),
     ...channel.agents
       .filter((agent) => agent.own || may.has(agent.id))
       .map((agent) => ({ id: agent.id, name: agent.title, here: true })),

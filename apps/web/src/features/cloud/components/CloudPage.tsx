@@ -59,12 +59,7 @@ import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
-import {
-  FolderIcon,
-  FolderSimplePlusIcon,
-  SparkleIcon,
-  UploadSimpleIcon,
-} from '@phosphor-icons/react';
+import { FolderIcon, FolderSimplePlusIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 
 export interface Crumb {
   label: string;
@@ -619,16 +614,6 @@ export function CloudPage({
           icon: <FolderSimplePlusIcon />,
           onSelect: () => ui.pickAndUpload(target, true),
         },
-        ...(ui.tidy
-          ? [
-              {
-                label: 'Aufräumen',
-                icon: <SparkleIcon />,
-                divider: true,
-                onSelect: () => ui.tidy?.(target),
-              },
-            ]
-          : []),
       ]
     : [];
 

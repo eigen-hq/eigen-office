@@ -45,8 +45,6 @@ export function useWorkspaceDrafts(): DraftEntry[] {
         entries.push({ key, draft, place: { kind: 'conversation', channel }, name: channel.name });
       continue;
     }
-    // Agents off: there is no page to go on writing to an agent on – kept, not shown.
-    if (!ui.workspace.ai.includes('agents') && target.kind.startsWith('agent')) continue;
     if (target.kind === 'mail') {
       entries.push({
         key,

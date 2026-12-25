@@ -396,11 +396,6 @@ export const cloudNodeSchema = z.object({
   template: z.boolean().optional(),
   /** Shared beyond where it lies: with how many people, and by link. */
   shared: z.object({ people: z.number().int(), link: z.boolean() }),
-  /**
-   * Agents at work on it right now (gone once they stop): each made or changed it, or the
-   * presentation whose file it is, in the work it is at. Those the caller sees.
-   */
-  agents: z.array(z.object({ id: z.string(), title: z.string() })).optional(),
   /** In „Gelöscht“: when, by whom, and how many days it stays. */
   deleted: z
     .object({ at: z.iso.datetime(), by: authorSchema, daysLeft: z.number().int() })

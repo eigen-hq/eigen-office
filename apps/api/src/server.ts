@@ -32,7 +32,6 @@ import type { AppDeps } from './deps';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/chat-scheduled';
 import { wakeSnoozedMail } from './services/mail-snooze';
-import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
 import { RetentionSweeper } from './services/retention';
 import { DocumentLive } from './services/documents';
 import { closeOpenPages } from './routes/documents';
@@ -149,26 +148,6 @@ async function main(): Promise<void> {
   // Deletion deadlines (BER-143, BER-147): unused accounts and decks, old invites, sessions.
   const sweeper = new RetentionSweeper(deps);
   sweeper.start();
-  // „Agenten“: orders that repeat are taken up when their time has come – looked at twice a minute.
-  let agentsDue = false;
-  const agentClock = setInterval(() => {
-    if (agentsDue) return;
-    agentsDue = true;
-    void runDueCloudAgents(deps)
-      .catch((error: unknown) => log.error('Running repeated cloud agent orders failed', error))
-      .finally(() => {
-        agentsDue = false;
-      });
-  }, 30_000);
-  agentClock.unref?.();
-  // What they watch is looked at every few seconds: an agent that waits 20 s for quiet starts
-  // then, not half a minute later (one look at a time: `runWatchingCloudAgents`).
-  const watchClock = setInterval(() => {
-    void runWatchingCloudAgents(deps).catch((error: unknown) =>
-      log.error('Looking where cloud agents watch failed', error),
-    );
-  }, 5_000);
-  watchClock.unref?.();
   // Mail: every mailbox is read once a minute (one round at a time: `syncAllMail`).
   let mailDue = false;
   const mailClock = setInterval(() => {
@@ -232,8 +211,6 @@ async function main(): Promise<void> {
     shuttingDown = true;
     log.info(`${signal} received, shutting down…`);
     sweeper.stop();
-    clearInterval(agentClock);
-    clearInterval(watchClock);
     clearInterval(mailClock);
     clearInterval(outboxClock);
     clearInterval(scheduledClock);

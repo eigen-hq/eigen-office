@@ -7,9 +7,7 @@ import { useAgentAttachments } from '../hooks/useAgentAttachments';
 
 /**
  * The field an agent is written to: the chats' (`Composer`) – a chat with an agent is written as one
- * with people (files, a recorded video, Enter sends) – handed the agent's files and draft. While
- * the agent works one writes on – it takes the message up as soon as it can –, and „Stoppen“
- * stands beside „Senden“.
+ * with people (files, a recorded video, Enter sends) – handed the agent's files and draft.
  */
 export function AgentComposer({
   workspaceId,
@@ -31,8 +29,6 @@ export function AgentComposer({
   placeholder: string;
   /** Nothing is sent right now: an order is being placed. */
   busy?: boolean;
-  /** The agent works: it can be stopped, and written to all the same. */
-  working?: boolean;
   autoFocus?: boolean;
   /** In a column that scrolls (`MailAside`): a field in the page, no float shadow cut at its edges. */
   inline?: boolean;
@@ -43,7 +39,6 @@ export function AgentComposer({
   top?: boolean;
   /** `false`: refused – the text and the files go back into the field. */
   onSend: (text: string, attachments: Attachment[]) => Promise<boolean>;
-  onStop?: () => void;
   /** Something is being written – as often as a key is pressed. */
   onTyping?: () => void;
   /** Esc in the field – where the page has one (back, on „Neu“); else the field keeps it. */

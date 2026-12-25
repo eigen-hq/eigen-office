@@ -157,7 +157,7 @@ export function useDeclineTodo(workspaceId: string) {
   });
 }
 
-/** „Neuer Agent“: one of one's own named as the to-do, given it – not yet sent. */
+/** „Neuer Agent“: one of one's own named as the to-do, given it. */
 export function useNewTodoAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -169,16 +169,6 @@ export function useNewTodoAgent(workspaceId: string) {
       void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
     },
     onSettled: settle(queryClient, workspaceId),
-  });
-}
-
-/** „Losschicken“: the agent given it starts on it – its face pulses once the list says so. */
-export function useSendTodoAgent(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.post<Todo>(`/todos/${id}/send`),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) }),
   });
 }
 

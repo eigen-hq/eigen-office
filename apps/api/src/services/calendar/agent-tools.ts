@@ -12,7 +12,7 @@ import {
   updateCalendar,
   updateEvent,
 } from '../calendars';
-import { ToolChatError } from '../tool-chat';
+import { ToolChatError } from '../tool-error';
 import {
   CALENDAR_INPUTS,
   DAY_MS,

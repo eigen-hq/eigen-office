@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   freeBrandColor,
-  cloudAgentInputSchema,
   MAX_MESSAGE_LENGTH,
   chatPostSchema,
   type ChatMessage,
@@ -12,7 +11,6 @@ import {
   cloudAreaColorSchema,
   cloudShareRoleSchema,
   isOpenTodo,
-  MAX_CLOUD_AGENT_FILE_CHARS,
   MAX_MILESTONE_NAME,
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
@@ -34,21 +32,14 @@ import { keepFrontMatter, textWithPlainLinks } from '@slider/shared/page';
 import { cloudVersions, chatChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, forbidden } from '../http/errors';
-import { runSettingsTool, SETTINGS_TOOLS, type SettingsToolName } from './agent-settings';
-import {
-  agentFor,
-  getCloudAgent,
-  listCloudAgents,
-  messageCloudAgent,
-  orderOwnAgent,
-} from './cloud-agents';
-import { MAIL_INPUTS, MAIL_TOOLS, UNSUBSCRIBE_ON_CARD, type MailToolName } from './mail-agent';
+import { READ_SETTINGS_TOOL, readSettings } from './agent-settings';
+import { agentFor, getCloudAgent, listCloudAgents } from './cloud-agents';
+import { MAIL_INPUTS, MAIL_TOOLS, type MailToolName } from './mail-agent';
 import { runMailTool } from './mail-agent-run';
 import { listMessages, postMessage, chatHome } from './chat';
 import { scheduleForTool } from './chat-scheduled';
 import {
   cloudContext,
-  requireArea,
   ownPlaceName,
   topPlaceOf,
   copyNodes,
@@ -72,7 +63,7 @@ import {
   storeUpload,
   updateArea,
 } from './cloud';
-import { runTool, target, TEXT_EXTENSIONS, TOOLS as CLOUD_TOOLS } from './cloud-chat';
+import { runTool, target, TEXT_EXTENSIONS, TOOLS as CLOUD_TOOLS } from './cloud-tools';
 import {
   createMilestone,
   createProject,
@@ -87,7 +78,6 @@ import {
   listTodos,
   milestoneNamed,
   projectNamed,
-  sendTodoAgent,
   positionBefore,
   blockersByRef,
   waitingOn,
@@ -129,18 +119,20 @@ import {
   type CalendarToolName,
 } from './calendar/agent-tool-defs';
 import { runCalendarTool } from './calendar/agent-tools';
-import { ToolChatError } from './tool-chat';
+import { ToolChatError } from './tool-error';
 import { atLeast } from './workspaces/roles';
 
 /*
  * Cloud in Slider's MCP server: the files of a workspace – own files and areas – for an AI app,
- * as its person. The tools are the Cloud chat's own (`cloud-chat.ts`), run the same way with the
- * same refusals, so what the AI in Cloud can do with files an app can too; a text file is
- * written besides. Named for an app that sees them among Slider's others (`move_files`, not
- * `move`). A connection held to one workspace works in that one.
+ * as its person. The tools are those of `cloud-tools.ts`; a text file is written besides. Named for
+ * an app that sees them among Slider's others (`move_files`, not `move`). A connection held to one
+ * workspace works in that one.
  */
 
-/** An app's name for each of the Cloud chat's tools. */
+/** Characters of one file an app writes. */
+const MAX_FILE_CHARS = 400_000;
+
+/** An app's name for each of the files' tools. */
 const NAMES: Record<string, string> = {
   list_folder: 'list_folder',
   list_tree: 'list_tree',
@@ -170,9 +162,9 @@ const workspaceProperty = {
 const writable = [...TEXT_EXTENSIONS].join(', ');
 const read = { readOnlyHint: true, openWorldHint: false } as const;
 
-const fromChat: McpTool[] = Object.entries(NAMES).map(([name, inChat]) => {
-  const tool = CLOUD_TOOLS.find((each) => each.name === inChat);
-  if (!tool) throw new Error(`No tool ${inChat}`);
+const fromCloud: McpTool[] = Object.entries(NAMES).map(([name, inCloud]) => {
+  const tool = CLOUD_TOOLS.find((each) => each.name === inCloud);
+  if (!tool) throw new Error(`No tool ${inCloud}`);
   const schema = tool.input_schema as { properties?: Record<string, unknown>; required?: string[] };
   return {
     name,
@@ -193,14 +185,14 @@ const fromChat: McpTool[] = Object.entries(NAMES).map(([name, inChat]) => {
 
 const writeInput = z.object({
   name: cloudNameSchema,
-  content: z.string().min(1).max(MAX_CLOUD_AGENT_FILE_CHARS),
+  content: z.string().min(1).max(MAX_FILE_CHARS),
   folder: z.string().min(1).max(100).optional(),
   area: z.string().min(1).max(100).optional(),
   own: z.boolean().optional(),
 });
 
 const CLOUD_MCP_TOOLS: McpTool[] = [
-  ...fromChat,
+  ...fromCloud,
   {
     name: 'write_file',
     title: TITLES.write_file!,
@@ -209,7 +201,7 @@ const CLOUD_MCP_TOOLS: McpTool[] = [
       type: 'object',
       properties: {
         name: { type: 'string', description: 'The file name with its extension.' },
-        content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
+        content: { type: 'string', maxLength: MAX_FILE_CHARS },
         folder: { type: 'string', description: 'A folder id.' },
         area: { type: 'string', description: 'An area id: its top level.' },
         own: { type: 'boolean', description: 'true: the top of the person’s own files.' },
@@ -245,7 +237,7 @@ const DOCUMENT_CHARS = 100_000;
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
 const milestoneName = z.string().trim().min(1).max(MAX_MILESTONE_NAME);
 const projectName = z.string().trim().min(1).max(MAX_PROJECT_NAME);
-const projectPage = z.string().min(1).max(MAX_CLOUD_AGENT_FILE_CHARS);
+const projectPage = z.string().min(1).max(MAX_FILE_CHARS);
 const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
   status: z.enum(TODO_STATUSES).optional(),
@@ -287,7 +279,7 @@ const todoProperties = {
   agent: {
     type: ['string', 'null'],
     description:
-      'The agent that is to work on it, by id (list_agents) or name – on the person’s own to-do only their own private agent, on an area’s also one shared in that area; null: none. Giving it starts nothing: send_todo does.',
+      'The agent it is given to, by id (list_agents) or name – on the person’s own to-do only their own private agent, on an area’s also one shared in that area; null: none. It starts nothing.',
   },
   start: {
     type: ['string', 'null'],
@@ -324,11 +316,11 @@ const INPUTS = {
   list_pages: z.object(placeInput),
   create_page: z.object({
     title: z.string().trim().min(1).max(PAGE_TITLE_CHARS),
-    content: z.string().max(MAX_CLOUD_AGENT_FILE_CHARS).optional(),
+    content: z.string().max(MAX_FILE_CHARS).optional(),
     under: id.optional(),
     ...placeInput,
   }),
-  write_page: z.object({ page: id, content: z.string().max(MAX_CLOUD_AGENT_FILE_CHARS) }),
+  write_page: z.object({ page: id, content: z.string().max(MAX_FILE_CHARS) }),
   update_area: z.object({
     area: id,
     name: cloudAreaNameSchema.optional(),
@@ -387,7 +379,6 @@ const INPUTS = {
     reason: todoDeclineSchema.shape.reason,
   }),
   comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
-  send_todo: z.object({ todo: id, agent: z.string().trim().min(1).max(200).optional() }),
   delete_todo_comment: z.object({ comment: id }),
   delete_todo: z.object({ todo: id }),
   list_projects: z.object({ area: id.optional() }),
@@ -484,7 +475,7 @@ const MORE_TOOLS: McpTool[] = [
     `Pages („Seiten“): makes a page with \`content\` as its text – ${PAGE_MARKDOWN}. \`under\`: a page's id – the new one is its sub-page („Unterseite“): it lies beside it and its link is added at the end of that page. Without \`under\` it goes in a place – an area (area), a folder (folder) or the person's own pages (own: true, the default) – linked from that place's Startseite, which is made if there is none. Titled „Startseite“, it is the place's Startseite itself (an area's own page, its tab „Seite“) – one each. Returns its id and link.`,
     {
       title: { type: 'string', maxLength: PAGE_TITLE_CHARS },
-      content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
+      content: { type: 'string', maxLength: MAX_FILE_CHARS },
       under: { type: 'string', description: 'A page id: the new page is its sub-page.' },
       ...placeProperties,
     },
@@ -496,7 +487,7 @@ const MORE_TOOLS: McpTool[] = [
     `Pages („Seiten“): writes a page's whole text anew – ${PAGE_MARKDOWN}. Its text before stays among its versions; who has it open sees the change. Read it first (read_document), keep its links to its sub-pages ([[file:…]]) unless they are to go. For a few paragraphs, edit_document.`,
     {
       page: { type: 'string', description: 'The page’s id.' },
-      content: { type: 'string', maxLength: MAX_CLOUD_AGENT_FILE_CHARS },
+      content: { type: 'string', maxLength: MAX_FILE_CHARS },
     },
     ['page', 'content'],
   ),
@@ -756,16 +747,6 @@ const MORE_TOOLS: McpTool[] = [
     ['todo', 'text'],
   ),
   tool(
-    'send_todo',
-    'Send the agent on a to-do',
-    'Sends the agent given a to-do (id or number) to work on it („Losschicken“) – with agent: gives it that one first. It works on the server with the person’s rights and says in the to-do’s thread how it goes (read_todo, read_agent). Sent again, it goes on where it was. Only when the person asks for it.',
-    {
-      todo: { type: 'string' },
-      agent: { type: 'string', description: 'An agent’s id (list_agents) or name.' },
-    },
-    ['todo'],
-  ),
-  tool(
     'delete_todo_comment',
     'Delete a comment on a to-do',
     'Deletes one of the person’s own comments under a to-do, for good (its id: read_todo). Only when the person asks for it.',
@@ -875,11 +856,6 @@ const PERSON_INPUTS = {
   }),
   list_agents: z.object({}),
   read_agent: z.object({ agent: id, chat: id.optional() }),
-  message_agent: z.object({
-    agent: id.optional(),
-    text: cloudAgentInputSchema.shape.text,
-    area: id.optional(),
-  }),
 };
 type PersonName = keyof typeof PERSON_INPUTS;
 
@@ -994,7 +970,7 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'list_agents',
     'List the agents',
-    'The agents the person sees: their own and those shared with them – id, name, what it is about, whether it works right now, whose it is and where it is shared.',
+    'The agents the person sees: their own and those shared with them – id, name, what it is about, whose it is and where it is shared.',
     {},
     [],
     read,
@@ -1002,28 +978,14 @@ const PERSON_TOOLS: McpTool[] = [
   personTool(
     'read_agent',
     'Read an agent’s chat',
-    "An agent's latest messages – what it was asked and what it answered, whether it still works – by its id (from list_agents): in its first chat, or in an order's (chat: the id message_agent gave).",
+    "An agent's latest messages – what it was asked and what it answered – by its id (from list_agents): in its first chat, or in an order's (chat: its id).",
     { agent: { type: 'string' }, chat: { type: 'string' } },
     ['agent'],
     read,
   ),
-  personTool(
-    'message_agent',
-    'Give an agent an order',
-    'Sends an order to one of the agents (agent: its id) – or, without agent, to the person’s own agent, as an order of its own (area: the id of the area it is about). It works on the server with the person’s rights; read_agent shows how far it is.',
-    {
-      agent: { type: 'string' },
-      text: { type: 'string', description: 'The order, as the person would write it.' },
-      area: { type: 'string' },
-    },
-    ['text'],
-  ),
   ...MAIL_TOOLS.map((each) =>
     asAppTool(
-      // No card in an app: its client asks before a destructive tool.
-      each.name === 'unsubscribe_mail'
-        ? { ...each, description: each.description!.replace(UNSUBSCRIBE_ON_CARD, '') }
-        : each,
+      each,
       MAIL_TITLES[each.name as MailToolName],
       MAIL_READING.has(each.name)
         ? read
@@ -1033,13 +995,10 @@ const PERSON_TOOLS: McpTool[] = [
     ),
   ),
   // Reading only: an app does not change the person's settings – they do, in Slider.
-  ...SETTINGS_TOOLS.filter((each) => each.name === 'read_settings').map((each) =>
-    asAppTool(each, 'Read the settings', read),
-  ),
+  asAppTool(READ_SETTINGS_TOOL, 'Read the settings', read),
 ];
 const PERSON_NAMES = new Set<string>(Object.keys(PERSON_INPUTS));
 const MAIL_NAMES = new Set<string>(Object.keys(MAIL_INPUTS));
-const SETTINGS_NAMES = new Set<string>(['read_settings']);
 const ALL_PERSON = new Set<string>(PERSON_TOOLS.map((each) => each.name));
 
 /** All an app gets: Cloud's tools for the files and pages, the chats' for messages and mail. */
@@ -1370,7 +1329,6 @@ const TODO_TOOL_NAMES = [
   'create_todo',
   'update_todo',
   'comment_todo',
-  'send_todo',
   'delete_todo_comment',
   'delete_todo',
   'list_projects',
@@ -1570,22 +1528,6 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
       const todo = await todoByRef(deps, userId, workspaceId, input.todo);
       await addTodoComment(deps, userId, todo.id, input.text);
       return `Commented on #${todo.number}.`;
-    }
-    case 'send_todo': {
-      const input = INPUTS.send_todo.parse(raw);
-      const todo = await todoByRef(deps, userId, workspaceId, input.todo);
-      const { viewer } = call.caller;
-      if (input.agent)
-        await updateTodo(
-          deps,
-          userId,
-          todo.id,
-          { assigneeAgentId: await whichAgent(input.agent) },
-          { ai: true, viewer },
-        );
-      // Its order is the to-do's words, never taken for the person's own (`orderOnTodo`).
-      const sent = await sendTodoAgent(deps, viewer, todo.id);
-      return `„${sent.assigneeAgent?.title}“ works on #${sent.number} now (read_agent ${sent.assigneeAgent?.id}).`;
     }
     case 'delete_todo_comment': {
       const { comment } = INPUTS.delete_todo_comment.parse(raw);
@@ -2021,7 +1963,7 @@ async function runPerson(
   const { viewer } = caller;
   const userId = viewer.author.id;
   if (viewer.kind !== 'owner') throw new ToolChatError('Only for a signed-in person.');
-  if (SETTINGS_NAMES.has(name)) return runSettingsTool(deps, viewer, name as SettingsToolName, raw);
+  if (name === READ_SETTINGS_TOOL.name) return readSettings(deps, viewer);
   if (MAIL_NAMES.has(name))
     return (await runMailTool(deps, userId, await workspaceOf(), name as MailToolName, raw))
       .content;
@@ -2077,7 +2019,6 @@ async function runPerson(
         userId,
         input.conversation,
         input.text,
-        viewer,
         input.files,
         input.reply_to,
         undefined,
@@ -2092,7 +2033,7 @@ async function runPerson(
         agents
           .map(
             (each) =>
-              `${each.id} „${each.title}“${each.summary ? ` – ${each.summary}` : ''}${each.running ? ' (working)' : ''}${each.mine ? '' : ` (${each.owner.name}'s)`}${each.shared ? ' (shared)' : ''}`,
+              `${each.id} „${each.title}“${each.summary ? ` – ${each.summary}` : ''}${each.mine ? '' : ` (${each.owner.name}'s)`}${each.shared ? ' (shared)' : ''}`,
           )
           .join('\n') || 'No agents.'
       );
@@ -2112,46 +2053,10 @@ async function runPerson(
             `${each.role === 'user' ? (each.author?.name ?? 'someone') : agent.title}: ${each.text}`,
         );
       return [
-        `„${input.chat ? chat.title : agent.title}“${chat.running ? ' – working now' : ''}`,
+        `„${input.chat ? chat.title : agent.title}“`,
         ...said,
         `${deps.config.webOrigin}/w/${row.workspaceId}/dateien/agenten/${row.id}${input.chat ? `?auftrag=${chat.id}` : ''}`,
       ].join('\n');
-    }
-    case 'message_agent': {
-      const input = PERSON_INPUTS.message_agent.parse(raw);
-      if (input.agent) {
-        const row = await agentFor(deps, userId, input.agent);
-        if (held && held !== row.workspaceId)
-          throw new ToolChatError(`Nothing with id ${input.agent}.`);
-        // An app's words, not the person's own: no mail, connections or what only they open.
-        await messageCloudAgent(
-          deps,
-          viewer,
-          row.id,
-          input.text,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          true,
-        );
-        return `Sent to „${row.title}“ – it works on it now (read_agent ${row.id}).`;
-      }
-      const workspaceId = await workspaceOf();
-      // The person's own agent, never the area's: an app's order was theirs alone until now.
-      const area = input.area
-        ? requireArea(await cloudContext(deps.db, workspaceId, userId), input.area, 'edit')
-        : null;
-      const { agent, chatId } = await orderOwnAgent(deps, viewer, workspaceId, {
-        text: area
-          ? `${input.text}\n\n(Es geht um den Bereich „${area.row.name}“, Bereichs-ID ${area.row.id}.)`
-          : input.text,
-        from: { kind: 'app' },
-        foreign: true,
-      });
-      return `„${agent.title}“ works on it now (read_agent agent ${agent.id}, chat ${chatId}).`;
     }
   }
 }
@@ -2164,7 +2069,7 @@ export async function runAppTool(
   args: Record<string, unknown> = {},
   /**
    * Who has a page open hears a change through this (`routes/documents.ts`) –
-   * the app's own one, the Cloud chat's and the agents' the app-wide one.
+   * the app's own one, else the app-wide one.
    */
   live: DocumentLive = deps.documentLive ?? new DocumentLive(),
 ): Promise<McpToolResult> {
@@ -2219,7 +2124,7 @@ export async function runAppTool(
           : (
               await runTool(
                 deps,
-                { userId: caller.viewer.author.id, workspaceId, viewer: caller.viewer },
+                { userId: caller.viewer.author.id, workspaceId },
                 NAMES[name]!,
                 input,
               )

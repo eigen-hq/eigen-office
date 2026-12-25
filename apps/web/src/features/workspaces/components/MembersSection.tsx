@@ -133,7 +133,7 @@ function MemberRow({
                     <span className="flex flex-col whitespace-normal">
                       <Text slot="label">{ROLE_LABELS[role]}</Text>
                       <Text slot="description" className="text-muted-foreground">
-                        {roleHint(role, workspace)}
+                        {roleHint(role)}
                       </Text>
                     </span>
                   </SelectItem>

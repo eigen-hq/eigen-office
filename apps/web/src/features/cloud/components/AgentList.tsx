@@ -18,35 +18,21 @@ import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selec
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { useOpenedAgent } from '../hooks/useOpenedAgent';
 import { useStoredChoice } from '../hooks/useStoredChoice';
-import { agentState, autoWords, SORT_TURNS } from '../lib/kinds';
+import { agentState, SORT_TURNS } from '../lib/kinds';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { DeskSheet } from './DeskPicture';
 import type { CloudItems } from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
 import { AvatarStack } from '@/components/user-avatar';
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowCounterClockwiseIcon, EyeIcon, PauseIcon, UsersIcon } from '@phosphor-icons/react';
+import { UsersIcon } from '@phosphor-icons/react';
 
 /*
  * The table of agents and their orders (`AgentGroups`) – its columns, its head, and the rows of the
  * agents made for one thing: as every page's list (the user, 2026-12-22).
  */
-
-/** It works by itself – at a time, or when something it watches changes: what, at a glance. */
-function Repeats({ agent }: { agent: CloudAgentSummary }) {
-  const label = autoWords(agent);
-  if (!label) return null;
-  const Glyph = agent.paused ? PauseIcon : agent.repeat ? ArrowCounterClockwiseIcon : EyeIcon;
-  return (
-    <TooltipTrigger>
-      <Glyph role="img" aria-label={label} className="size-3.5 shrink-0" />
-      <Tooltip>{label}</Tooltip>
-    </TooltipTrigger>
-  );
-}
 
 interface AgentItemProps {
   agent: CloudAgentSummary;
@@ -233,8 +219,6 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
       </span>
       <AgentUsersCell agent={agent} />
       <span className={AGENT_COLUMNS.state}>
-        <Repeats agent={agent} />
-        {agent.running && <Working />}
         <span className="truncate">{agentState(agent)}</span>
       </span>
       <span className={AGENT_COLUMNS.date}>{dateTimeOf(agent.updatedAt)}</span>
@@ -250,11 +234,6 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
       />
     </GridListItem>
   );
-}
-
-/** At work: a dot before the word. */
-function Working() {
-  return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />;
 }
 
 const AGENT_SORTS = ['changed', 'name'] as const;
@@ -275,13 +254,12 @@ const NO_COLUMNS = { name: '', text: '', from: '', state: '' };
 
 /**
  * What the table's head and the page's search field (`query`) say: which rows are left, and in
- * what order – the last at work first unless changed, `rules` by when they are next due.
+ * what order – the last changed first unless picked otherwise.
  */
-export function useAgentHeads(table: 'agents' | 'rules', query: string) {
-  const search = useColumnSearch(NO_COLUMNS, table);
-  const [sort, setSort] = useStoredChoice(`slider.cloud.sort:${table}`, AGENT_SORTS, 'changed');
-  const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn:${table}`, SORT_TURNS, 'as-is');
-  const next = table === 'rules' ? -1 : 1;
+export function useAgentHeads(query: string) {
+  const search = useColumnSearch(NO_COLUMNS, 'agents');
+  const [sort, setSort] = useStoredChoice('slider.cloud.sort:agents', AGENT_SORTS, 'changed');
+  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:agents', SORT_TURNS, 'as-is');
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   const way = turn === 'reversed' ? -1 : 1;
   return {
@@ -310,7 +288,7 @@ export function useAgentHeads(table: 'agents' | 'rules', query: string) {
       sort === 'name'
         ? way * a.name.localeCompare(b.name, 'de', { numeric: true })
         : a.at && b.at
-          ? way * next * b.at.localeCompare(a.at)
+          ? way * b.at.localeCompare(a.at)
           : Number(!a.at) - Number(!b.at),
   };
 }

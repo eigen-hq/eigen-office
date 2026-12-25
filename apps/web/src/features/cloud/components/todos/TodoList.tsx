@@ -49,7 +49,6 @@ import {
   useProjects,
   useNewTodoAgent,
   useOpenChatDirect,
-  useSendTodoAgent,
   useTodos,
   useUpdateTodo,
 } from '@/lib/api';
@@ -70,7 +69,7 @@ import { canUseAgents } from '@/features/workspaces';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { Autocomplete } from 'react-aria-components';
 import { SELECT_ID } from '@/components/ui/grid-list';
-import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 import { useCloud } from '../../hooks/useCloud';
@@ -131,7 +130,6 @@ import {
   LinkSimpleIcon,
   ListChecksIcon,
   MagnifyingGlassIcon,
-  PaperPlaneTiltIcon,
   PlusIcon,
   RobotIcon,
   SparkleIcon,
@@ -819,7 +817,7 @@ export function peopleFor(
 }
 
 /**
- * Which agent may be sent: on one's own, one's own private agent (others would read along in a
+ * Which agent may be given it: on one's own, one's own private agent (others would read along in a
  * shared one's chat); on an area's, also one shared in that very area.
  */
 const agentsFor = (todo: Todo, agents: readonly CloudAgentSummary[]) =>
@@ -827,46 +825,13 @@ const agentsFor = (todo: Todo, agents: readonly CloudAgentSummary[]) =>
     agent.shared ? todo.areaId !== null && agent.areaId === todo.areaId : agent.mine,
   );
 
-/**
- * Sends the agent given it on it (`useSendTodoAgent`) – given and sent are two steps, so who
- * does what can be planned first; refused (no AI, busy), a toast says why.
- */
-function useSendAgent(todo: Todo) {
-  const ui = useCloud();
-  const send = useSendTodoAgent(ui.workspace.id);
-  return () => send.mutate(todo.id, { onError: (error) => ui.notify(error.message, 'danger') });
-}
-
-/**
- * The agent given it, as the agents' list knows it: whether it works now, and whether one may
- * send it (`agentsFor`) and it is free to start.
- */
-function useTodoAgent(todo: Todo) {
-  const ui = useCloud();
-  const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  const agent = todo.assigneeAgent
-    ? agentsFor(todo, agents).find((each) => each.id === todo.assigneeAgent?.id)
-    : undefined;
-  // At this to-do, not at another of its orders.
-  const working =
-    agents
-      .find((each) => each.id === todo.assigneeAgent?.id)
-      ?.orders.some(
-        (order) =>
-          order.from?.kind === 'todo' && order.from.todoId === todo.id && order.state === 'working',
-      ) ?? false;
-  return { working, sendable: todo.canEdit && !!agent && !working };
-}
-
 /** „Niemand“ among the people; the agent picker's actions – no agent's id. */
 const NOBODY = ':niemand';
 const NEW_AGENT = ':neuer-agent';
 const NO_AGENT = ':kein-agent';
-const SEND_AGENT = ':losschicken';
 
 /**
- * The one doing it – a person, an agent given it, or both; the agent's face pulses while it
- * works. Picking an agent only gives it the to-do; „Losschicken“ starts it. `part`: only the
+ * The one doing it – a person, an agent given it, or both. `part`: only the
  * person or only the agent – a mark of its own in a row or tile, named in the to-do's panel
  * (a line for each).
  */
@@ -885,16 +850,12 @@ export function WhoPicker({
   const people = useCloudPeople(ui.workspace.id).data ?? [];
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
-  const { working, sendable: canSend } = useTodoAgent(todo);
-  const send = useSendAgent(todo);
   const newAgent = useNewTodoAgent(ui.workspace.id);
   const makes = canUseAgents(ui.workspace);
   const look = useContext(PickerLook);
   const label = [
     showPerson && todo.assignee ? todo.assignee.name : null,
-    showAgent && todo.assigneeAgent
-      ? `${todo.assigneeAgent.title}${working ? ' arbeitet daran' : ''}`
-      : null,
+    showAgent && todo.assigneeAgent ? todo.assigneeAgent.title : null,
   ]
     .filter(Boolean)
     .join(' | ');
@@ -907,13 +868,7 @@ export function WhoPicker({
   const named = look !== 'plain';
   // Docked as a card: the agent's face larger, how it stands under its name.
   const card = look === 'card' && part === 'agent';
-  const state = working
-    ? 'Arbeitet daran'
-    : todo.assigneeAgent
-      ? canSend
-        ? 'Wartet aufs Losschicken'
-        : 'Zugeteilt'
-      : 'Einen Agenten zuteilen';
+  const state = todo.assigneeAgent ? 'Zugeteilt' : 'Einen Agenten zuteilen';
   return (
     <Picker
       wide
@@ -1001,10 +956,6 @@ export function WhoPicker({
                 close();
                 onChange({ assigneeAgentId: null });
               },
-              [SEND_AGENT]: () => {
-                close();
-                send();
-              },
             }}
             onPick={pickOne(close, todo.assigneeAgent?.id ?? '', (id) =>
               onChange({ assigneeAgentId: id }),
@@ -1023,12 +974,6 @@ export function WhoPicker({
                   icon={<AgentAvatar id={agent.id} />}
                 />
               ))}
-            {agentLine && canSend && (
-              <>
-                <ListBoxSeparator />
-                <PickItem id={SEND_AGENT} label="Losschicken" icon={<PaperPlaneTiltIcon />} />
-              </>
-            )}
           </PickList>
         )
       }
@@ -1678,8 +1623,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
 
 /**
  * In the side panel: its title with how it stands (status, priority) and its words; who does it,
- * when and where as lines under them; the agent docked at its foot with „Losschicken“, who made
- * it last.
+ * when and where as lines under them; the agent docked at its foot, who made it last.
  */
 function TodoDetail({
   todo,
@@ -1691,14 +1635,11 @@ function TodoDetail({
   onClose: () => void;
 }) {
   const ui = useCloud();
-  const { sendable: canSend } = useTodoAgent(todo);
-  const send = useSendAgent(todo);
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  // A line for the agent where one may give it one, or one is given it – none while agents are off.
+  // A line for the agent where one may give it one, or one is given it.
   const agentShown =
-    ui.workspace.ai.includes('agents') &&
-    (!!todo.assigneeAgent ||
-      (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0)));
+    !!todo.assigneeAgent ||
+    (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0));
   const [title, setTitle] = useState(todo.title);
   const [words, setWords] = useState(todo.description);
   // Changed elsewhere (live, an agent): the fields follow.
@@ -1842,7 +1783,7 @@ function TodoDetail({
         </PickerLook>
         {/* What changed and what was said, the field to say something under it. */}
         <TodoThread todo={todo} onClose={onClose} />
-        {/* At its foot, whatever the words' length: the agent that works on it, who made it. */}
+        {/* At its foot, whatever the words' length: the agent given it, who made it. */}
         <div className="mt-auto flex flex-col gap-3 pt-6">
           {agentShown && (
             <Card size="sm" role="region" aria-label="Agent">
@@ -1850,12 +1791,6 @@ function TodoDetail({
                 <PickerLook value="card">
                   <WhoPicker todo={todo} onChange={onChange} part="agent" />
                 </PickerLook>
-                {canSend && (
-                  <Button onPress={send} size="lg" className="w-full">
-                    <PaperPlaneTiltIcon data-icon="inline-start" />
-                    Losschicken
-                  </Button>
-                )}
               </CardContent>
             </Card>
           )}

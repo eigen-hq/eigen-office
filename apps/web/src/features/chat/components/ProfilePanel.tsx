@@ -11,7 +11,7 @@ import {
   CLOUD_THREAD_PARAM,
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
-import { AgentAuto, AgentAvatar, AgentDesk, AgentWays, useAgentPicture } from '@/features/cloud';
+import { AgentAvatar, AgentDesk, AgentWays, useAgentPicture } from '@/features/cloud';
 import { useOwnPictures } from '@/lib/people-pictures';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
@@ -208,7 +208,6 @@ function AgentBody({
                 </Button>
               )}
             </div>
-            <AgentAuto agent={agent} />
             <AgentWays agent={agent} />
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
           </>

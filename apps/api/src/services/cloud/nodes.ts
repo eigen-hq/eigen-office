@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
   CLOUD_TRASH_DAYS,
   cloudAccessAtLeast,
@@ -28,8 +28,6 @@ import type { Executor } from '../../db/client';
 import { deleteAttachments } from '../attachments';
 import { attachmentsOn } from '../purge-attachments';
 import {
-  cloudAgentFiles,
-  cloudAgents,
   cloudNodes,
   cloudRecents,
   cloudShares,
@@ -42,7 +40,6 @@ import {
 import { blobKeys } from '../../storage/blob-storage';
 import { ApiError, badRequest, forbidden } from '../../http/errors';
 import { deckBlobs, deleteBlobs } from '../blob-deletions';
-import { runs, runsOf } from '../cloud-agent-runs';
 import { DAY_MS } from '../retention-rules';
 import { deckPermissions } from '../workspaces/roles';
 import { toAreaDtos } from './areas';
@@ -139,7 +136,7 @@ export async function toNodeDtos(
   const now = deps.clock.now();
   const ids = rows.map((row) => row.id);
   const folderIds = rows.filter((row) => row.kind === 'folder').map((row) => row.id);
-  const [authors, pinned, starred, shares, stats, agents] = await Promise.all([
+  const [authors, pinned, starred, shares, stats] = await Promise.all([
     authorsOf(
       db,
       rows.flatMap((row) => [row.ownerId, row.updatedBy, row.deletedBy]),
@@ -148,7 +145,6 @@ export async function toNodeDtos(
     starredOf(db, ctx.userId, ids),
     sharesOf(db, ids, now),
     folderStats(db, folderIds, { deleted: options.trashed }),
-    agentsAt(db, ctx.userId, ids),
   ]);
   const locations = options.location ? await locationsOf(db, ctx, rows) : null;
   const peeks = options.trashed ? new Map<string, CloudNodeRow[]>() : await peekInto(db, folderIds);
@@ -184,7 +180,6 @@ export async function toNodeDtos(
       starred: starred.has(row.id),
       template: row.template,
       shared: { people: shared?.people ?? 0, link: shared?.link ?? false },
-      ...(agents.has(row.id) ? { agents: agents.get(row.id) } : {}),
       deleted: row.deletedAt
         ? {
             at: row.deletedAt.toISOString(),
@@ -215,61 +210,6 @@ async function starredOf(db: Executor, userId: string, ids: string[]): Promise<S
     .from(cloudStars)
     .where(and(eq(cloudStars.userId, userId), inArray(cloudStars.nodeId, ids)));
   return new Set(rows.map((row) => row.nodeId));
-}
-
-/** An agent at work on a file. */
-type AgentAt = { id: string; title: string };
-
-/**
- * The agents at work right now on these files and folders: each runs and has made, changed,
- * moved, renamed or deleted it – or changed the presentation whose file it is – since that work
- * began. The caller's own and those shared. Shown only while the agent works, as a person is
- * only while they are there; what it did is listed on its desk.
- */
-async function agentsAt(
-  db: Executor,
-  userId: string,
-  ids: string[],
-): Promise<Map<string, AgentAt[]>> {
-  if (runs.size === 0) return new Map();
-  const working = [...new Set([...runs.values()].map((run) => run.agentId))];
-  const seen = and(
-    inArray(cloudAgents.id, working),
-    ne(cloudAgentFiles.status, 'discarded'),
-    or(eq(cloudAgents.shared, true), eq(cloudAgents.userId, userId)),
-  );
-  const columns = { id: cloudAgents.id, title: cloudAgents.title, at: cloudAgentFiles.updatedAt };
-  const [files, presentations] = await Promise.all([
-    db
-      .select({ nodeId: cloudAgentFiles.nodeId, ...columns })
-      .from(cloudAgentFiles)
-      .innerJoin(cloudAgents, eq(cloudAgents.id, cloudAgentFiles.agentId))
-      .where(and(inArray(cloudAgentFiles.nodeId, ids), seen)),
-    db
-      .select({ nodeId: decks.cloudNodeId, ...columns })
-      .from(cloudAgentFiles)
-      .innerJoin(cloudAgents, eq(cloudAgents.id, cloudAgentFiles.agentId))
-      // The presentation itself – or, from before, the one a work copy was made of.
-      .innerJoin(
-        decks,
-        or(
-          eq(decks.id, cloudAgentFiles.originalDeckId),
-          and(isNull(cloudAgentFiles.originalDeckId), eq(decks.id, cloudAgentFiles.deckId)),
-        ),
-      )
-      .where(and(inArray(decks.cloudNodeId, ids), seen)),
-  ]);
-  const found = new Map<string, AgentAt[]>();
-  for (const row of [...files, ...presentations]) {
-    if (!row.nodeId) continue;
-    // Since its work began: what it touched in an earlier piece of work it is not at now.
-    const since = Math.min(...runsOf(row.id).map((run) => run.since.getTime()));
-    if (row.at.getTime() < since) continue;
-    const list = found.get(row.nodeId) ?? [];
-    if (!list.some((each) => each.id === row.id)) list.push({ id: row.id, title: row.title });
-    found.set(row.nodeId, list);
-  }
-  return found;
 }
 
 /** The folders a person pinned to the side bar, in the order pinned – those they still see. */

@@ -2,7 +2,7 @@ import type { MePicture, PeoplePictures } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api-client';
 
-/** One's own picture (Konto › Profil) and the pictures of the people one sees. */
+/** One's own picture (Konto › Profil) and the pictures of the people and agents one sees. */
 const pictureKeys = {
   own: ['account', 'picture'] as const,
   people: ['people', 'pictures'] as const,
@@ -11,7 +11,7 @@ const pictureKeys = {
 /** The links run out after hours (`/files/…`): asked again well before. */
 const PEOPLE_REFRESH_MS = 60 * 60_000;
 
-/** The own pictures of the people one sees, by id – for avatars (`PeoplePicturesSync`). */
+/** The own pictures of the people and agents one sees, by id – for avatars (`PeoplePicturesSync`). */
 export const usePeoplePictures = (enabled: boolean) =>
   useQuery({
     queryKey: pictureKeys.people,
@@ -61,3 +61,25 @@ export function useDeletePicture() {
   });
 }
 
+/** An agent's own picture – `null`: back to the one drawn by its id; every avatar follows at once. */
+export function useAgentPictureChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ agentId, picture }: { agentId: string; picture: Blob | null }) => {
+      const path = `/cloud/agents/${agentId}/picture`;
+      if (picture)
+        return (await apiRequest<{ url: string }>(path, { method: 'PUT', body: form(picture) }))
+          .url;
+      await apiRequest<void>(path, { method: 'DELETE' });
+      return null;
+    },
+    onSuccess: async (url, { agentId }) => {
+      // One asked for before the change does not put the old one back.
+      await queryClient.cancelQueries({ queryKey: pictureKeys.people });
+      queryClient.setQueryData<PeoplePictures>(pictureKeys.people, (before = {}) => {
+        const { [agentId]: _old, ...others } = before;
+        return url ? { ...others, [agentId]: url } : others;
+      });
+    },
+  });
+}

@@ -1,18 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
-import { useCloudAgents, useSendTodoAgent, useTodos } from '@/lib/api';
+import { useCloudAgents, useTodos } from '@/lib/api';
 import { dateTimeOf } from '@/features/chat';
 import { canUseAgents } from '@/features/workspaces';
 import { Fold } from '@/components/motion';
-import { CountBadge } from '@/components/ui/count-badge';
 import { Button } from '@/components/ui/button';
-import {
-  GridList,
-  GridListItem,
-  itemControlProps,
-  itemFieldProps,
-} from '@/components/ui/grid-list';
+import { GridList, GridListItem, itemFieldProps } from '@/components/ui/grid-list';
 import { NoColumnHits } from '@/components/list-header';
 import { formatDay, pluralize } from '@/lib/format';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
@@ -22,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import { useOpenedAgent, useOpenKept } from '../hooks/useOpenedAgent';
-import { agentLoad, agentSays, keptAgents, otherAgents, type KeptAgent } from '../lib/agents';
+import { agentSays, keptAgents, openOrders, otherAgents, type KeptAgent } from '../lib/agents';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { AgentAvatar } from './AgentAvatar';
 import {
@@ -55,23 +49,21 @@ import {
 /** Finished orders shown under an agent until „ältere Aufträge“ is pressed. */
 const DONE_SHOWN = 3;
 
-/** A line under an agent: an order, or a to-do given to it and not sent. */
+/** A line under an agent: an order, or a to-do given to it. */
 interface Line {
   id: string;
   cells: AgentCells;
   mark: ReactNode;
   /** Where it came from, before its words (`cells.from`). */
   from: PhosphorIcon;
-  /** It waits for the caller: in the page's own ink. */
-  strong?: boolean;
   /** Its date in words, where it is none that has been (`cells.at`). */
   when?: string;
-  /** Where it opens; a to-do not sent: beside the page. */
+  /** Where it opens; a to-do: beside the page. */
   to?: string;
   todo?: Todo;
 }
 
-/** What waits, runs and is to come, then what is done – each the latest first. */
+/** What is to be done, then what is done – each the latest first. */
 interface Lines {
   open: Line[];
   done: Line[];
@@ -90,11 +82,10 @@ function keptCells(kept: KeptAgent): AgentCells {
 }
 
 const IDLE = 'Nichts zu tun';
-/** What an agent is at, over all of its chats. */
+/** What an agent has to do, over all of its orders. */
 function loadWords(agent: CloudAgentSummary): string {
-  const { waiting, working } = agentLoad(agent);
-  if (waiting > 0) return waiting === 1 ? 'Wartet auf dich' : 'Warten auf dich';
-  if (working > 0) return working === 1 ? 'Arbeitet' : `Arbeitet an ${working} Aufträgen`;
+  const open = openOrders(agent);
+  if (open > 0) return pluralize(open, 'Auftrag offen', 'Aufträge offen');
   if (agent.openFiles > 0) return `${agent.openFiles} auf dem Schreibtisch`;
   return IDLE;
 }
@@ -108,32 +99,25 @@ function linesOf(
   const done: Line[] = [];
   for (const order of agent.orders) {
     const from = orderFrom(order.from);
-    const going = ['waiting', 'working', 'interrupted'].includes(order.state);
-    (going ? open : done).push({
+    (order.state === 'open' ? open : done).push({
       id: order.id,
       cells: {
         name: order.title,
-        text:
-          (order.state === 'waiting'
-            ? order.ask
-            : order.state === 'working'
-              ? order.doing
-              : order.said) ?? '',
+        text: order.said ?? '',
         from: from.label,
         state: ORDER_STATES[order.state].label,
         at: order.updatedAt,
       },
       mark: <OrderMark state={order.state} />,
       from: from.icon,
-      strong: order.state === 'waiting',
       to: hrefOf(agent.id, order.id),
     });
   }
-  const sent = new Set(
+  const ordered = new Set(
     agent.orders.flatMap((order) => (order.from?.kind === 'todo' ? [order.from.todoId] : [])),
   );
   for (const todo of todos) {
-    if (todo.assigneeAgent?.id !== agent.id || !isOpenTodo(todo.status) || sent.has(todo.id))
+    if (todo.assigneeAgent?.id !== agent.id || !isOpenTodo(todo.status) || ordered.has(todo.id))
       continue;
     open.push({
       id: `todo:${todo.id}`,
@@ -141,7 +125,7 @@ function linesOf(
         name: todo.title,
         text: todo.description,
         from: `Aufgabe #${todo.number}`,
-        state: 'Nicht losgeschickt',
+        state: 'Zugeteilt',
         at: null,
       },
       mark: <CircleDashedIcon className="size-4 shrink-0" />,
@@ -161,7 +145,7 @@ export function useAgentGroups() {
   const todos = useTodos(ui.workspace.id).data ?? [];
   const list = agents.data ?? [];
   const [query, setQuery] = useState('');
-  const heads = useAgentHeads('agents', query);
+  const heads = useAgentHeads(query);
   const { searching, hits, order } = heads;
   const kept = keptAgents(list, ui.home, ui.workspace.name, canUseAgents(ui.workspace));
   const others = otherAgents(list);
@@ -318,7 +302,6 @@ function KeptGroup({
   const lines = [...now, ...byHead(all || searching ? done : done.slice(0, DONE_SHOWN))];
   const more = now.length + done.length - lines.length;
   const open = lines.length > 0 && (turned ?? true);
-  const waiting = agent ? agentLoad(agent).waiting : 0;
   return (
     <section aria-label={kept.name} className={pageRowsClass}>
       <GridList aria-label={kept.name} onAction={() => openKept(kept)}>
@@ -352,8 +335,7 @@ function KeptGroup({
             <span className="truncate">{cells.text}</span>
           </span>
           <AgentUsersCell agent={agent} />
-          <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
-            {waiting > 0 && <CountBadge count={waiting} />}
+          <span className={AGENT_COLUMNS.state}>
             <span className="truncate">{cells.state}</span>
           </span>
           <span className={AGENT_COLUMNS.date}>{cells.at && dateTimeOf(cells.at)}</span>
@@ -430,19 +412,14 @@ function KeptGroup({
 
 /** Its columns are the agents'; its name under theirs, past the picture. */
 function LineRow({ line }: { line: Line }) {
-  const ui = useCloud();
-  const send = useSendTodoAgent(ui.workspace.id);
-  const { cells, todo, strong, from: From } = line;
-  const ink = strong ? 'text-foreground' : 'text-muted-foreground';
+  const { cells, from: From } = line;
   return (
     <>
       <span className={cn(AGENT_COLUMNS.name, 'pl-9')}>
-        <span className={cn(rowMarkClass, ink)}>{line.mark}</span>
-        <span className={cn('truncate text-sm text-foreground', strong && 'font-medium')}>
-          {cells.name}
-        </span>
+        <span className={cn(rowMarkClass, 'text-muted-foreground')}>{line.mark}</span>
+        <span className="truncate text-sm text-foreground">{cells.name}</span>
       </span>
-      <span title={cells.text} className={cn(AGENT_COLUMNS.text, ink)}>
+      <span title={cells.text} className={cn(AGENT_COLUMNS.text, 'text-muted-foreground')}>
         <span className="truncate">{cells.text}</span>
       </span>
       <span title={cells.from} className={AGENT_COLUMNS.from}>
@@ -451,23 +428,8 @@ function LineRow({ line }: { line: Line }) {
         </span>
         <span className="truncate">{cells.from}</span>
       </span>
-      <span className={cn(AGENT_COLUMNS.state, strong && 'text-foreground')}>
-        {todo?.canEdit ? (
-          <span {...itemControlProps} className="flex">
-            <Button
-              variant="outline"
-              size="xs"
-              isDisabled={send.isPending}
-              onPress={() =>
-                send.mutate(todo.id, { onError: (error) => ui.notify(error.message, 'danger') })
-              }
-            >
-              Losschicken
-            </Button>
-          </span>
-        ) : (
-          <span className="truncate">{cells.state}</span>
-        )}
+      <span className={AGENT_COLUMNS.state}>
+        <span className="truncate">{cells.state}</span>
       </span>
       <span className={AGENT_COLUMNS.date}>{line.when ?? (cells.at && dateTimeOf(cells.at))}</span>
       <RowEnd />
@@ -475,7 +437,7 @@ function LineRow({ line }: { line: Line }) {
   );
 }
 
-/** The agents made for one thing: folded under one row, which says if one of them waits or runs. */
+/** The agents made for one thing: folded under one row. */
 function OtherAgents({
   agents,
   searching,
@@ -487,8 +449,6 @@ function OtherAgents({
 }) {
   const [turned, setTurned] = useState(false);
   const open = turned || searching;
-  const waiting = agents.filter((agent) => agent.asking).length;
-  const working = agents.filter((agent) => agent.running).length;
   const turn = () => setTurned(!turned);
   return (
     <section aria-label="Weitere Agenten" className={pageRowsClass}>
@@ -505,18 +465,7 @@ function OtherAgents({
             <span className="truncate font-medium">Weitere Agenten</span>
             <span className="font-mono text-muted-foreground tabular-nums">{agents.length}</span>
           </span>
-          <span className={cn(AGENT_COLUMNS.state, waiting > 0 && 'text-foreground')}>
-            {waiting > 0 && <CountBadge count={waiting} />}
-            <span className="truncate">
-              {waiting > 0
-                ? waiting === 1
-                  ? 'Wartet auf dich'
-                  : 'Warten auf dich'
-                : working === 1
-                  ? 'Einer arbeitet'
-                  : working > 1 && `${working} arbeiten`}
-            </span>
-          </span>
+          <span className={AGENT_COLUMNS.state} />
           <span className={AGENT_COLUMNS.date} />
           <RowEnd fold={<FoldButton open={open} label="Weitere Agenten" onPress={turn} />} />
         </GridListItem>
