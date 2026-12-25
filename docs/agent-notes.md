@@ -2074,8 +2074,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `<style>` and inline styles, which the CSP `style-src 'self'` refuses. Every other Mermaid
   (sequence, gantt …) stays a code block. The block is a `rawBlock` node (`raw: 'diagram'`) with the
   whole fence as text, written back byte for byte – only drawn, picked by a click.
-  `DIAGRAM_NOTE` (`services/diagram-prompt.ts`) is said to the document AI. Check new Mermaid
-  syntax with `parseDiagram` before naming it in `DIAGRAM_NOTE`.
 - A paragraph that is only `[[file:<uuid>|<Name>.diagram]]` (a diagram file from before) becomes a
   `diagramEmbed` node and is written as the same line, so the file stays byte-equal and
   elsewhere it is a plain link – right under a text line or as the file's last line too (shared
@@ -2184,13 +2182,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   updates back (`PageCollab.penHeld`), applied once the pen is up – after the stroke went in, so
   both stay. The lasso lets go when another tool is picked and when the page is left. Esc outside the text waits a tick: a panel's window listener (side bar,
   preview, event) that `preventDefault`s takes it first. The caret is restored by its index
-  among the blocks without ink 0. The AI writes such pages raw: `MARKDOWN_NOTE` tells it ink 0
-  belongs to the paragraph after it, and `keepInkWithItsText` (`document-ai.ts`, raw only) keeps
-  its plan so – fence lines not replaced (sent back unchanged: dropped; `text …` lines are no
-  fence), the drawing deleted whole with its paragraph or a fence line, inserts in between moved
-  above it – or, the drawing going, kept where asked / after the nearest line that stays; a page
-  that would be emptied keeps its line, empty. ```ink 0 inside another code block is text (as
-  `inkStrokeLines`). MCP `edit_document` (`planChanges` without raw) does not get it.
+  among the blocks without ink 0. MCP `edit_document` (`planChanges`,
+  `document-changes.ts`) does not keep an ink block with its paragraph.
 - One router for pen, mouse and eraser (`components/PenCatcher.tsx`, on `.page-sheet`): the
   Pencil ALWAYS draws (Auswählen counts as Stift for it), the mouse only with a drawing tool, a
   finger never (it scrolls, selects, pinches) – so a phone without a pen does not draw. Ink is in
@@ -3056,8 +3049,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   browser (`slider.calendar.cover`) –, on a mailbox's calendars „Postfach verwalten“, on the
   workspace's none; no way to the calendars' settings there (the user: „den Link soll es gar nicht geben“). Gone since
   2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right
-  (`CalendarAside`, `AsideAgent`); its `POST /workspaces/:id/calendar-overview`
-  (`services/calendar/overview.ts`) still stands, no page asks it. An event opens in the side panel (`?termin=<id>`, `neu` with
+  (`CalendarAside`, `AsideAgent`), since 2026-12-25 its server part too. An event opens in the side panel (`?termin=<id>`, `neu` with
   `neu-tag`/`neu-um`, `tag` with `am`: a day's entries) – one panel with `?aufgabe=`/`?datei=`.
   Month and time grid as Apple's: a click shows the day beside, a double click makes a new event
   where the _first_ click was (`useDayClicks`) – the panel coming in shifts the days (`mr-14`)

@@ -4,15 +4,12 @@ import {
   calendarEventChangeSchema,
   calendarEventInputSchema,
   calendarInputSchema,
-  calendarOverviewInputSchema,
   eventScopeSchema,
   type AccountAuthor,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { aiLimits } from '../http/ai-limits';
-import { assertWithinLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
   createCalendar,
@@ -27,7 +24,6 @@ import {
   updateEvent,
 } from '../services/calendars';
 import { calendarFeed, calendarFeedLink } from '../services/calendar/feed';
-import { calendarOverview } from '../services/calendar/overview';
 
 /**
  * Calendars (`services/calendars.ts`): the ones one sees, their events in a range, sub-calendars
@@ -69,20 +65,6 @@ export function calendarRoutes(deps: AppDeps) {
         }),
       ),
     )
-    .post('/workspaces/:workspaceId/calendar-overview', viewer, async (c) => {
-      const userId = me(c);
-      const input = await readJson(c, calendarOverviewInputSchema);
-      // The model is asked only when what it reads has changed: then within the AI budget.
-      return c.json(
-        await calendarOverview(deps, userId, c.req.param('workspaceId'), input, () =>
-          assertWithinLimit(
-            c,
-            aiLimits(deps).aiRequests.hit(userId),
-            'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-          ),
-        ),
-      );
-    })
     .post('/calendars', viewer, async (c) => {
       const input = await readJson(c, calendarInputSchema);
       return c.json(await createCalendar(deps, me(c), input), 201);

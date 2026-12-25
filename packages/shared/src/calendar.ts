@@ -240,20 +240,3 @@ export const calendarEventChangeSchema = z
   })
   .partial();
 export type CalendarEventChange = z.infer<typeof calendarEventChangeSchema>;
-
-/** What the AI's overview beside the calendar is asked about: the calendars hidden in view. */
-export const calendarOverviewInputSchema = z.object({
-  /** Calendar ids hidden in this browser, and `aufgaben` for the to-dos. */
-  hidden: z.array(z.string().min(1).max(100)).max(500).default([]),
-});
-export type CalendarOverviewInput = z.infer<typeof calendarOverviewInputSchema>;
-
-/** How many days ahead the overview looks, today the first. */
-export const CALENDAR_OVERVIEW_DAYS = 7;
-
-/**
- * The AI's word on the days ahead beside the calendar: a few bullets and what it proposes (each a
- * request the person can hand to an agent as it stands). `off`: the workspace has no AI.
- */
-export type CalendarOverview =
-  { state: 'off' } | { state: 'ready'; bullets: string[]; suggestions: string[] };
