@@ -112,7 +112,7 @@ function NoteRow({
       {/* In the first row, at its right end, as an area's „+“: under the pointer, with the keys. */}
       <ItemControls
         node={note}
-        row
+        menu
         className={cn(
           'absolute top-0 right-1 opacity-0 group-hover:opacity-100 group-data-focus-visible:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100',
           rowHeightClass,

@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -22,6 +23,7 @@ import {
   useMotionValue,
   usePresence,
   useReducedMotion,
+  useSpring,
   useTransform,
   type PanInfo,
 } from 'motion/react';
@@ -46,6 +48,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
+ * - Neigen: a file's picture turns towards the pointer over it, and back (`PointerTilt`).
  * - Aus dem Ordner: opened, the files that peeked out of a folder's tile go from there to their own
  *   tiles in it (`takeOut`, `useTakenOut`); back out of it they go into its tile again
  *   (`useLeftFiles`, `usePutBack`).
@@ -405,6 +408,45 @@ export function FolderPart({
         } as CSSProperties
       }
     />
+  );
+}
+
+/** How far a picture turns with the pointer at its edge, in degrees, and how far away one looks from, in px. */
+const TILT = { most: 7, from: 800 };
+
+/**
+ * Neigen (the user, 2026-12-25): what is in it turns under the pointer, the side it is over coming
+ * nearer – flat with the pointer in the middle and once it is gone. The frame it is felt on stands
+ * still, so the edge does not run away from the pointer. Not for a finger: that has no hover.
+ */
+export function PointerTilt({ children }: { children: ReactNode }) {
+  const { ms, still } = useMotionTiming();
+  const spring = { visualDuration: ms / 1000, bounce: 0 };
+  const rotateX = useSpring(0, spring);
+  const rotateY = useSpring(0, spring);
+  // Flat it has no transform at all: with one, a file coming out of its folder (`useTakenOut`) would
+  // go behind the tiles after it.
+  const transform = useTransform([rotateX, rotateY], ([x = 0, y = 0]: number[]) =>
+    x === 0 && y === 0 ? 'none' : `perspective(${TILT.from}px) rotateX(${x}deg) rotateY(${y}deg)`,
+  );
+  const flat = () => {
+    rotateX.set(0);
+    rotateY.set(0);
+  };
+  const follow = (event: ReactPointerEvent<HTMLElement>) => {
+    if (still || event.pointerType === 'touch') return;
+    const box = event.currentTarget.getBoundingClientRect();
+    // From the middle to an edge: 0 to 1, to the left and up -1.
+    const x = ((event.clientX - box.left) / box.width) * 2 - 1;
+    const y = ((event.clientY - box.top) / box.height) * 2 - 1;
+    rotateX.set(y * TILT.most);
+    rotateY.set(-x * TILT.most);
+  };
+  return (
+    // Dragged, the pointer is the browser's: no more moves, it lies flat again.
+    <div onPointerMove={follow} onPointerLeave={flat} onPointerCancel={flat}>
+      <motion.div style={{ transform }}>{children}</motion.div>
+    </div>
   );
 }
 

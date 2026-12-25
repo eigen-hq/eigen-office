@@ -22,6 +22,7 @@ import { prefetchCloudList, prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
 import {
   FolderPart,
+  PointerTilt,
   ListSwitch,
   takeOut,
   useFrameWipe,
@@ -779,18 +780,22 @@ export function Marks({ node }: { node: CloudNode }) {
   );
 }
 
-/** The menu (in „Papierkorb“ the way back too) at the end of a row or in a tile's corner – its presses its own. */
+/**
+ * At the end of a row or of a tile's name: in „Papierkorb“ the way back – its presses its own. A file
+ * or folder shows no „…“, not under the pointer either (the user, 2026-12-25): its menu is the right
+ * click's, a held finger's and Shift+F10's (`useItem`). A note has one (`menu`).
+ */
 export function ItemControls({
   node,
   className,
-  row = false,
+  menu = false,
 }: {
   node: CloudNode;
   className?: string;
-  /** At a row's end: its menu `compact`, as every row's (`pageRowClass`). */
-  row?: boolean;
+  menu?: boolean;
 }) {
   const ui = useCloud();
+  if (!menu && !node.deleted) return null;
   return (
     // `cn` does not merge: a tile's `absolute` would lose to `relative`, and the menu sat under
     // the picture, cut off.
@@ -810,13 +815,14 @@ export function ItemControls({
           <ClockCounterClockwiseIcon />
         </Button>
       )}
-      <ActionMenu
-        label={`Aktionen für „${node.name}“`}
-        actions={ui.actionsFor([node])}
-        className={rowDotsClass}
-        // A tile's menu opens to the right, from the button's left edge; a row's stays inside the row.
-        {...(row ? { triggerSize: 'icon-sm' as const } : { align: 'start' as const })}
-      />
+      {menu && (
+        <ActionMenu
+          label={`Aktionen für „${node.name}“`}
+          actions={ui.actionsFor([node])}
+          className={rowDotsClass}
+          triggerSize="icon-sm"
+        />
+      )}
     </span>
   );
 }
@@ -1041,7 +1047,7 @@ function FileRow({
               : formatFileSize(node.sizeBytes)}
         </Cell>
         <Cell>
-          <ItemControls node={node} row />
+          <ItemControls node={node} />
         </Cell>
       </WipeRow>
       {menu}
@@ -1320,17 +1326,14 @@ function FileTile({
   const folder = node.kind === 'folder';
   const takenOut = useTakenOut(node.id);
   // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
-  // and the details. Its „…“ as a row's, plain beside it (on the hover) – not over the picture.
+  // and the details.
   const caption = (padding?: string) => (
     <div className={cn(TILE_CAPTION, padding)}>
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <NodeName node={node} className="text-sm font-medium text-foreground" onNamed={pick} />
         <OnComputer node={node} />
       </span>
-      <ItemControls
-        node={node}
-        className="relative shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
-      />
+      <ItemControls node={node} className="relative shrink-0" />
     </div>
   );
   const frame = cn(
@@ -1369,27 +1372,29 @@ function FileTile({
   return (
     <GridListItem {...props} className={TILE_ITEM}>
       <TileFrame index={index}>
-        <div
-          ref={takenOut}
-          data-file-picture={node.id}
-          className={cn(
-            'relative overflow-hidden bg-muted',
-            TILE_PICTURE,
-            // Its edge on the picture, as a folder's: the tile is no wider for it.
-            !selected &&
-              'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
-            frame,
-          )}
-        >
-          {selected && !alone && <SelectedMark />}
-          <FilePicture node={node} className={cn(fetching === 'loading' && 'brightness-50')} />
-          {fetching && (
-            <span className="absolute inset-0 flex items-center justify-center">
-              <Fetching state={fetching} />
-            </span>
-          )}
-          <AgentsBar node={node} />
-        </div>
+        <PointerTilt>
+          <div
+            ref={takenOut}
+            data-file-picture={node.id}
+            className={cn(
+              'relative overflow-hidden bg-muted',
+              TILE_PICTURE,
+              // Its edge on the picture, as a folder's: the tile is no wider for it.
+              !selected &&
+                'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
+              frame,
+            )}
+          >
+            {selected && !alone && <SelectedMark />}
+            <FilePicture node={node} className={cn(fetching === 'loading' && 'brightness-50')} />
+            {fetching && (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <Fetching state={fetching} />
+              </span>
+            )}
+            <AgentsBar node={node} />
+          </div>
+        </PointerTilt>
         {caption()}
         {menu}
       </TileFrame>
