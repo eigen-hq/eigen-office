@@ -24,7 +24,10 @@ export function NodeNameInput({
   const ui = useCloud();
   // A folder just made: the name it got is only the hint, typed over from the first key.
   const fresh = ui.renaming?.id === node.id && ui.renaming.fresh === true;
-  const [name, setName] = useState(fresh ? '' : node.name);
+  // A page or note is named without its „.md“, as it reads everywhere: it cannot be typed away.
+  const ending = node.app === 'pages' ? node.name.slice(cloudBaseName(node.name).length) : '';
+  const shown = ending ? cloudBaseName(node.name) : node.name;
+  const [name, setName] = useState(fresh ? '' : shown);
   const ref = useRef<HTMLInputElement>(null);
   // Enter and the blur that follows must not save twice.
   const settled = useRef(false);
@@ -32,11 +35,20 @@ export function NodeNameInput({
   useEffect(() => {
     const input = ref.current;
     if (!input) return;
-    input.focus();
-    input.setSelectionRange(
-      0,
-      node.kind === 'file' ? cloudBaseName(node.name).length : node.name.length,
-    );
+    const take = () => {
+      input.focus();
+      if (document.activeElement !== input) return;
+      document.removeEventListener('focusin', take);
+      input.setSelectionRange(
+        0,
+        node.kind === 'file' ? cloudBaseName(node.name).length : shown.length,
+      );
+    };
+    // Picked in a menu: until that is gone the page takes no focus, then the row gets it back – the
+    // field takes it from there.
+    document.addEventListener('focusin', take);
+    take();
+    return () => document.removeEventListener('focusin', take);
     // Only when the field appears: the name it starts with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -49,8 +61,8 @@ export function NodeNameInput({
 
   const save = () => {
     if (settled.current) return;
-    if (name.trim() === '' || name.trim() === node.name) return finish();
-    const parsed = cloudNameSchema.safeParse(name);
+    if (name.trim() === '' || name.trim() === shown) return finish();
+    const parsed = cloudNameSchema.safeParse(`${name.trim()}${ending}`);
     if (!parsed.success) {
       ui.notify(parsed.error.issues[0]?.message ?? 'Dieser Name geht nicht.', 'danger');
       // Left the field with a name that cannot be: the old one stays.
