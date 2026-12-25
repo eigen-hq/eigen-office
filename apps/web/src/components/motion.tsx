@@ -2373,7 +2373,9 @@ const HOLD_LEAST = 0.94;
  * On `scale` and the shadow, not `transform`: that one is the lists' own movements'.
  *
  * Its ground is the part's – or the one inside marked `data-hold-ground` (a message's bubble, not the
- * box with name and time around it); `false` there: none, words without a bubble only go down.
+ * box with name and time around it); `false` there: none, words without a bubble only go down. What
+ * comes out of the page is that part too – or the one marked `data-lift-room` (the message with its
+ * face, name and time; the user, 2026-12-25), on a card so many px larger (`atRest`).
  */
 export function holdDown(part: HTMLElement, ms: number) {
   const inside = part.querySelector<HTMLElement>('[data-hold-ground]');
@@ -2417,7 +2419,7 @@ export function holdDown(part: HTMLElement, ms: number) {
     lift: () => {
       back(down);
       back(lit);
-      const thing = inside ?? part;
+      const thing = part.querySelector<HTMLElement>('[data-lift-room]') ?? inside ?? part;
       drop = liftOut(thing, part, still);
       return { held: thing, ...atRest(thing) };
     },
@@ -2526,7 +2528,7 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
   const follow = () => {
     next = requestAnimationFrame(follow);
     const { left, top, width, height } = seen();
-    const { x, y } = atRest(thing);
+    const { x, y, ...full } = atRest(thing);
     const now = [left, top, width, height, x, y].join();
     if (now === last) return;
     last = now;
@@ -2544,21 +2546,27 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     Object.assign(shade.style, box);
     Object.assign(frame.style, box);
     // Half under its page's head: only what is seen of it.
-    copy.style.setProperty('left', `${x - left}px`, 'important');
-    copy.style.setProperty('top', `${y - top}px`, 'important');
+    const beside = (full.width - thing.offsetWidth) / 2;
+    const over = (full.height - thing.offsetHeight) / 2;
+    copy.style.setProperty('left', `${x - left + beside}px`, 'important');
+    copy.style.setProperty('top', `${y - top + over}px`, 'important');
   };
   follow();
   document.body.append(...parts);
   // A row gets the menu's own ground, picked too (the user, 2026-12-25: white, no grey) – but a
-  // message's bubble keeps its colour, and what is open its black one with light words.
+  // message's bubble keeps its colour, and what is open its black one with light words. A card larger
+  // than the thing (`data-lift-room`) is the ground itself: it comes and goes with its shadow.
+  const card = 'liftRoom' in thing.dataset;
+  if (card) shade.style.backgroundColor = 'var(--popover)';
   shade.style.color = 'var(--primary-foreground)';
   const keeps = 'holdGround' in thing.dataset || look.color === getComputedStyle(shade).color;
-  if (!keeps) {
+  if (!keeps && !card) {
     copy.style.setProperty('background-color', 'var(--popover)', 'important');
     // What it draws behind its words (`-z-10`: the side bar's picked place) stays over that ground.
     copy.style.isolation = 'isolate';
   }
   const { opacity } = thing.style;
+  const { aside } = atRest(thing);
   const timing = { easing: `cubic-bezier(${MOTION_EASE.join()})`, fill: 'both' } as const;
   if (!still) {
     const soon = { ...timing, duration: oneFaster(motionMs()) };
@@ -2567,17 +2575,25 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
     const { scale } = getComputedStyle(part);
     if (scale && scale !== 'none')
       for (const each of [shade, frame]) each.animate({ scale: [scale, '1'] }, soon);
+    if (aside) frame.animate({ translate: [`${-aside}px`, '0px'] }, soon);
     const { boxShadow } = look;
     copy.animate({ boxShadow: [boxShadow, getComputedStyle(copy).boxShadow] }, soon);
   }
   thing.style.opacity = '0';
   return () => {
-    thing.style.opacity = opacity;
+    // From a card it goes back to its place first: seen there already, it would stand double.
+    if (!card || still) thing.style.opacity = opacity;
     const gone = () => {
+      thing.style.opacity = opacity;
       cancelAnimationFrame(next);
       for (const each of parts) each.remove();
     };
     if (still) return gone();
+    if (aside)
+      frame.animate(
+        { translate: ['0px', `${-aside}px`] },
+        { ...timing, duration: oneFaster(motionMs()) },
+      );
     for (const each of [veil, shade]) {
       const from = getComputedStyle(each).opacity;
       const going = each.animate(

@@ -95,7 +95,8 @@ and „Bewegung reduzieren“ are settled there:
   (a message's bubble): `data-hold-ground` there.
 - **Abheben** – as the menu opens, what is held comes out of the page, which blurs and darkens behind it as behind
   shadcn's dialog (`liftOut`, by `holdDown`'s `lift`; the user, 2026-12-25). A picture of it (`twinOf`) lies
-  over the veil, so it, its shadow and its menu stand still to each other as the list scrolls. It stands on the menu's ground (white, no grey); a message's bubble and an open row keep theirs.
+  over the veil, so it, its shadow and its menu stand still to each other as the list scrolls. It stands on the menu's ground (white, no grey); an open row keeps its own.
+  A message comes out whole, with face, name and time, on a card of that ground 8px larger (`data-lift-room`).
   The page behind scrolls on and takes it and its menu along (`useHeldMenu`); a tap there only closes.
 - **Platz machen** – a list at its end gets room to scroll on while such a menu is open, and glides back after
   (`makeRoom`). In every `useRowMenu` too; `lift: false` where no menu but a sheet opens (the phone's bar).

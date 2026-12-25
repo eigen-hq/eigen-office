@@ -770,6 +770,8 @@ export function MessageList({
           )}
         >
           <div
+            // Held it comes out of the page with its face, name and time, on a card 8px larger.
+            data-lift-room={8}
             className={cn(
               'group/message relative flex max-w-full min-w-0 flex-col gap-1',
               own ? 'items-end' : 'items-start',

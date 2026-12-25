@@ -48,34 +48,56 @@ export function dropPress(target: EventTarget) {
 /**
  * Where `element` stands at rest: from its middle – held, it has gone down and is still springing back
  * up (`holdDown`'s `scale`). On whole px, so all that goes with it stands on the same ones.
+ *
+ * With `data-lift-room` (px; a message, that has no ground of its own) as the card it is lifted on:
+ * so much larger all around, and moved inwards where it would stick out of its list. `aside`: how far
+ * it moves for that.
  */
 export function atRest(element: HTMLElement) {
   const { left, top, width, height } = element.getBoundingClientRect();
-  return {
+  const own = {
     x: Math.round(left + (width - element.offsetWidth) / 2),
     y: Math.round(top + (height - element.offsetHeight) / 2),
     width: element.offsetWidth,
     height: element.offsetHeight,
+    aside: 0,
+  };
+  const room = Number(element.dataset.liftRoom ?? 0);
+  if (!room) return own;
+  const list = scrollerOf(element)?.getBoundingClientRect();
+  const from = list?.left ?? 0;
+  const to = list?.right ?? window.innerWidth;
+  const beside = Math.max(0, Math.min(room, (to - from - own.width) / 2));
+  const wide = own.width + 2 * beside;
+  const x = Math.max(from, Math.min(to - wide, own.x - beside));
+  return {
+    x,
+    y: own.y - room,
+    width: wide,
+    height: own.height + 2 * room,
+    aside: x + beside - own.x,
   };
 }
 
 /**
  * What can be seen of `element` in the boxes that scroll around it, as they stand each time it is
- * asked: a row half under its page's head only its lower half.
+ * asked: a row half under its page's head only its lower half. A card's room (`atRest`) counts over
+ * the box's edge too, else the first message in it would have none above.
  */
 export function seenOf(element: HTMLElement) {
   const boxes: Element[] = [];
   for (let box = element.parentElement; box && box !== document.body; box = box.parentElement)
     if (getComputedStyle(box).overflowY !== 'visible') boxes.push(box);
+  const room = Number(element.dataset.liftRoom ?? 0);
   return () => {
     const { x, y, width, height } = atRest(element);
     let [left, top, right, bottom] = [x, y, x + width, y + height];
     for (const box of boxes) {
       const around = box.getBoundingClientRect();
       left = Math.max(left, around.left);
-      top = Math.max(top, around.top);
+      top = Math.max(top, around.top - room);
       right = Math.min(right, around.right);
-      bottom = Math.min(bottom, around.bottom);
+      bottom = Math.min(bottom, around.bottom + room);
     }
     return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
   };

@@ -79,9 +79,9 @@ function roomForMenu(at: MenuPlace, held: HTMLElement) {
   const menu = document.querySelector('[data-trigger=MenuTrigger] [role=menu]');
   const around = menu?.parentElement;
   if (!list || !menu || !around) return;
-  const { y } = placeNow(at);
+  const { y, height = 0 } = placeNow(at);
   const high = menu.scrollHeight + around.offsetHeight - menu.clientHeight;
-  const bottom = y + held.offsetHeight;
+  const bottom = y + height;
   const up = Math.min(
     bottom + MENU_GAP + high + edgeOf(at) - window.innerHeight,
     bottom - list.getBoundingClientRect().top - IN_SIGHT,
