@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createMiddleware } from 'hono/factory';
+import { parseAccept } from 'hono/utils/accept';
 import { getMimeType } from 'hono/utils/mime';
 import type { Logger } from '../logger';
 import { cspHeaders } from './csp';
@@ -40,6 +41,17 @@ export function serveWebApp(
 
     const file = await existingFile(root, pathname);
     if (file) {
+      // Made with the build (`vite.config.ts`): smaller than gzip, and nothing to pack per request.
+      if (pathname.startsWith(HASHED_ASSETS) && takesBrotli(c.req.header('Accept-Encoding'))) {
+        const packed = await existingFile(root, `${pathname}.br`);
+        if (packed) {
+          return sendFile(method, packed, IMMUTABLE, {
+            'Content-Type': getMimeType(file) ?? 'application/octet-stream',
+            'Content-Encoding': 'br',
+            Vary: 'Accept-Encoding',
+          });
+        }
+      }
       const cache = pathname.startsWith(HASHED_ASSETS) ? IMMUTABLE : NO_CACHE;
       return sendFile(
         method,
@@ -61,6 +73,10 @@ export function serveWebApp(
 function looksLikeFile(pathname: string): boolean {
   if (path.extname(pathname) === '') return false;
   return pathname.startsWith(HASHED_ASSETS) || getMimeType(pathname) !== undefined;
+}
+
+function takesBrotli(accepted: string | undefined): boolean {
+  return parseAccept(accepted ?? '').some(({ type, q }) => type.toLowerCase() === 'br' && q > 0);
 }
 
 function isExcluded(pathname: string, prefixes: readonly string[]): boolean {
@@ -85,7 +101,7 @@ async function existingFile(root: string, pathname: string): Promise<string | nu
   }
 }
 
-/** `extraHeaders`: the Content Security Policy for HTML documents. */
+/** `extraHeaders`: the Content Security Policy for HTML documents, a packed file's own. */
 async function sendFile(
   method: string,
   file: string,

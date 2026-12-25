@@ -1,7 +1,9 @@
 import http from 'node:http';
+import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type ProxyOptions } from 'vite';
+import { compression } from 'vite-plugin-compression2';
 
 const apiTarget = process.env.OFFICE_API_URL ?? 'http://localhost:8787';
 
@@ -31,7 +33,33 @@ const apiProxy: ProxyOptions = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // React Aria's own words in the app's one language (`I18nProvider`) and its fallback, not in 34.
+    { ...optimizeLocales.vite({ locales: ['de-DE', 'en-US'] }), apply: 'build' },
+    // The assets once more as Brotli: the API sends them as they are (`http/static.ts`).
+    compression({ algorithms: ['brotliCompress'], include: /assets\/.*\.(js|css|json|svg)$/ }),
+  ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // What nearly every page needs in three files instead of some forty. The libraries apart
+          // from our code: a release changes ours, theirs stay in the browser's cache.
+          groups: [
+            {
+              name: 'framework',
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack[\\/][^\\/]+)[\\/]/,
+              priority: 3,
+            },
+            { name: 'libraries', test: /node_modules/, minShareCount: 12, priority: 2 },
+            { name: 'common', minShareCount: 12, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: { '@': new URL('./src', import.meta.url).pathname },
     // Pages live (Tiptap on Yjs): one copy each, or plugin keys and Yjs types stop matching.

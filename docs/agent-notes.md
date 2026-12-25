@@ -289,6 +289,20 @@ a scratch clone) plus Office's tests.
   - Still on the volume: uploads in progress (`/data/tmp/cloud-uploads`, tus) – a file larger than
     the volume's free room cannot be uploaded.
 
+## The web app's build – what a page loads (2026-12-25)
+
+- `sideEffects` in `apps/web`, `packages/shared` and `packages/mail-parts` (`package.json`) lets the build leave out what a
+  page does not use of a feature's `index.ts`; without it whoever took one name from `@/features/chat` got all of it. A module
+  that only does something as it is imported (`import './x'`, a registration at its top) must be listed there, else it is
+  gone in the built app only – neither the dev server nor vitest shows it, `bun run e2e:bundle` does.
+- The start file's size says little: smaller, the pages fetched the same code in 70 pieces and came no sooner. Measure
+  what a page loads and when it stands, in the built app, with the network and the CPU held back.
+- `codeSplitting` (`vite.config.ts`): what 12 pages or more share lies in `framework`, `libraries`, `common`.
+- Code fetched ahead waits for the page (`lib/when-idle.ts`): a page waiting for its own code counts as idle.
+- `/assets` go out as the build's `.br` (`http/static.ts`), else gzip per request.
+- Measured at 9 Mbit/s, 60 ms, CPU ÷ 4, largest paint before → after: Aufgaben 2.74 → 2.11 s, Team 2.43 → 2.10 s, Post 2.74 → 2.5 s.
+- Left alone: Phosphor's weights we do not use (45 kB gzip) – cut out, one used later would be missing in the built app only.
+
 ## Naming of the environment
 
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`

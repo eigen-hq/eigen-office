@@ -10,6 +10,7 @@
   "homepage": "https://github.com/eigen-hq/mail-parts#readme",
   "bugs": "https://github.com/eigen-hq/eigen-office/issues",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

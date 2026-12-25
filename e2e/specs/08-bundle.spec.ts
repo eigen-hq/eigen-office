@@ -21,5 +21,16 @@ test('the API serves the built app with its document headers', async ({ page }) 
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('src') ?? ''));
   expect(scripts.length).toBeGreaterThan(0);
   for (const src of scripts) expect(src).toMatch(/^\/assets\/[\w-]+\.js$/);
+  // Sent as the build packed them (`http/static.ts`), else packed per request as gzip.
+  for (const [accepted, sent] of [
+    ['gzip, br', 'br'],
+    ['gzip', 'gzip'],
+  ]) {
+    const script = await page.request.get(scripts[0]!, {
+      headers: { 'Accept-Encoding': accepted! },
+    });
+    expect(script.headers()['content-encoding']).toBe(sent);
+    expect(script.headers()['content-type']).toContain('javascript');
+  }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
