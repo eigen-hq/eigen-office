@@ -1,7 +1,7 @@
 import { useMemo, useRef, type ComponentPropsWithRef } from 'react';
 import { CaretRightIcon } from '@phosphor-icons/react';
 import { mergeRefs } from 'react-aria/mergeRefs';
-import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
+import { usePanelSlide, usePanelStay, usePanelSwipe, WITH_KEYBOARD } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { DrawerHandle } from '@/components/ui/drawer-handle';
 import { useSidePanelMoves } from '@/lib/page-give';
@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
  * focus it from an effect. It stands in a `PanelPresence` (components/motion.tsx) and slides in and out.
  * Swiped out it closes (`usePanelSwipe`): sideways, the phone's sheet down – which has a handle at its
  * top for it instead of the caret, as Apple's (the user, 2026-12-23).
+ * The phone's sheet is not glass (`panel-sheet`, index.css). The keyboard comes over its foot, which
+ * leaves it the room, as the page's: so much higher it gets, no higher than the window.
  * At the right the page's head gives way to it (`data-cloud-panel`), and comes back as it goes.
  */
 export function SidePanel({
@@ -48,19 +50,21 @@ export function SidePanel({
       data-cloud-panel={side === 'right' && there ? '' : undefined}
       data-exiting={there ? undefined : ''}
       inert={!there}
+      {...(side !== 'left' && { [WITH_KEYBOARD]: '' })}
       tabIndex={-1}
       {...props}
       ref={refs}
       style={{ ...slide.style, ...style }}
       className={cn(
         'panel-glass fixed z-40 flex flex-col overflow-hidden text-foreground outline-none',
+        side !== 'left' && 'max-md:panel-sheet',
         side === 'left'
           ? 'top-[max(0.5rem,var(--page-top))] bottom-2 left-2 w-3/4 rounded-3xl sm:max-w-sm'
           : side === 'bottom'
-            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-3xl'
+            ? 'inset-x-0 bottom-0 mx-auto max-h-[min(calc(50dvh+var(--keyboard)),calc(100dvh-var(--page-top)))] w-full pb-(--keyboard) max-w-[720px] rounded-t-3xl'
             : cn(
                 // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:pb-0',
+                'inset-x-0 bottom-0 max-h-[min(calc(85dvh+var(--keyboard)),calc(100dvh-var(--page-top)))] rounded-t-3xl pb-[max(var(--keyboard),env(safe-area-inset-bottom))] md:pb-0',
                 // Tablet and up: flush with the window's right edge and its whole height, round only
                 // at the left (the user, 2026-12-22); as wide as the page's head gives way
                 // (`mr-panel`). Its first row level with the page's (`--page-top`).

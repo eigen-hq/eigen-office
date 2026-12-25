@@ -15,6 +15,7 @@ import {
   useChatThread,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
+import { pluralize } from '@/lib/format';
 import { overlayOpen } from '@/lib/overlays';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelPresence } from '@/components/motion';
@@ -76,7 +77,8 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
   return (
     <div
       {...drop.props}
-      className="relative flex min-h-0 flex-1 flex-col gap-3 px-4 pb-2 [--app-foot:0px]"
+      // A phone's sheet as the chat under it: its messages as wide, its field as far from the edge.
+      className="relative flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[calc(0.5rem+var(--app-foot))] [--app-foot:0px] max-md:px-2 max-md:[--app-foot:max(var(--bottom-nav-gap),var(--keyboard))]"
     >
       {drop.over && <FileDropHint />}
       <MessageList
@@ -165,12 +167,21 @@ export function ThreadPanel() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
   if (!id) return <PanelPresence />;
+  const answers = thread.data?.root.thread?.count ?? 0;
   return (
     <PanelPresence>
-      <SidePanel aria-label="Thread" onClose={close}>
-        <header className="page-head flex shrink-0 items-center border-b border-border py-4 pr-4 pl-2">
+      {/* Its messages go on to the sheet's edge, under the field. */}
+      <SidePanel aria-label="Thread" onClose={close} className="pb-0">
+        <header className="page-head flex shrink-0 items-center py-4 pr-4 pl-2 max-md:pt-0 max-md:pl-4">
           <SidePanelClose label="Thread schließen (Esc)" onPress={close} />
-          <h2 className="ml-auto min-w-0 truncate text-sm font-semibold text-foreground">Thread</h2>
+          <div className="flex min-w-0 items-baseline gap-2 text-sm md:ml-auto">
+            <h2 className="font-semibold text-foreground">Thread</h2>
+            {answers > 0 && (
+              <p className="truncate text-muted-foreground">
+                {pluralize(answers, 'Antwort', 'Antworten')}
+              </p>
+            )}
+          </div>
         </header>
         {thread.data ? (
           <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />

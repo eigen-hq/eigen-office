@@ -658,6 +658,7 @@ export function MessageList({
   const rows: ReactNode[] = [];
   let previous: ChatMessage | undefined;
   let before: string | undefined;
+  let underRoot = false;
   for (const message of messages) {
     // Deleted: gone, nothing left in its place (the user, 2026-12-21) – but where a thread hangs
     // on it: there it says so, the answers stay within reach.
@@ -788,6 +789,12 @@ export function MessageList({
             <Separator className="flex-1" />
             <Badge variant="secondary">{dayOf(message.createdAt)}</Badge>
             <Separator className="flex-1" />
+          </div>
+        )}
+        {/* A thread's answers under its message: a line, or their day's own. */}
+        {underRoot && !newDay && (
+          <div className="py-3">
+            <Separator />
           </div>
         )}
         {isFirstNew && (
@@ -970,7 +977,6 @@ export function MessageList({
           {message.thread && onThread && (
             <Button
               variant="outline"
-              size="sm"
               title={`Letzte Antwort: ${stampOf(message.thread.lastAt)}`}
               onPress={() => onThread(message)}
             >
@@ -998,18 +1004,11 @@ export function MessageList({
             </p>
           )}
         </MessageBox>
-        {threadOf === message.id && message.thread && (
-          <div className="flex items-center gap-3 pt-3">
-            <Badge variant="secondary">
-              {pluralize(message.thread.count, 'Antwort', 'Antworten')}
-            </Badge>
-            <Separator className="flex-1" />
-          </div>
-        )}
       </Fragment>,
     );
     // Under the line of a thread one starts anew: who wrote it, when.
-    previous = threadOf === message.id ? undefined : message;
+    underRoot = threadOf === message.id;
+    previous = underRoot ? undefined : message;
   }
 
   const toNewest = away && !inline && (
@@ -1044,6 +1043,8 @@ export function MessageList({
         className={cn(
           'flex flex-col',
           !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+          // To the window's edge, or the field's shadow was cut off in a line beside it.
+          !inline && 'max-md:-mx-2 max-md:px-2',
           foot && 'pb-[calc(0.5rem+var(--app-foot))]',
         )}
       >

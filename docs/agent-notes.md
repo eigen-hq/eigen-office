@@ -1304,6 +1304,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   from anywhere once what is under the finger is scrolled to its top. The button the swipe began on moves along
   under the finger, so React Aria would press it: the swipe sends it a `pointercancel`. Not shadcn's
   Drawer (Vaul): a modal dialog of its own beside `SidePanel`. Tried in the simulator with `touch_path`.
+- The phone's sheet is opaque (`panel-sheet`, index.css), not glass (2026-12-25). The keyboard lies over its foot
+  (`pb` = `--keyboard`) and it is marked `WITH_KEYBOARD`: its head stays in the window, and it glides along. Going down
+  its lower edge would be seen, so it goes on below the window as shadows of its own colour. A panel's head
+  on the phone: title left, no room above it but the handle's.
 - Let go, sideways or down, a panel moves as Apple's sheets: where the kick would run on to decides out or in, a critically damped
   spring (Motion's) takes over at the swipe's speed. A trackpad does not say when the fingers lift: `runsOn`
   tells it by the smoothed speed fading – by single steps it fails, Chrome bundles them unevenly. Waiting for
@@ -1467,7 +1471,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   with it `#root` keeps the sides clear of the camera when turned.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
   scroller, the messages rolling on under it down to the window's foot; who writes stands under the last
-  message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0.
+  message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0; in the phone's sheet the room under its field.
 - A phone's keyboard lies over the page (`useRoomOverKeyboard`, called in `CloudLayout`): `--app-foot` becomes its
   height, `data-keyboard` stands on `html`, and iOS' push of the whole page is taken back where the field is seen without
   it. Counted by `html`'s `offsetHeight`: in an iPhone's installed app `clientHeight` is a status bar short.

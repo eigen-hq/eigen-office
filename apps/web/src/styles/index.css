@@ -111,6 +111,19 @@
   }
 }
 
+/* A phone's sheet: not glass but the panel's own colour – what lay under it stood between its words as
+   grey clouds (the user, 2026-12-25). It goes on below the window, as shadows of the same colour: as
+   the keyboard goes, the sheet comes down from over it, and its lower edge was seen on the way. Its own shadow is the
+   dock's (`groundClass`): white on white, its top was hardly seen. */
+@utility panel-sheet {
+  background-color: var(--popover);
+  backdrop-filter: none;
+  box-shadow:
+    0 25dvh 0 var(--popover),
+    0 50dvh 0 var(--popover),
+    0 4px 24px rgb(0 0 0 / 0.14);
+}
+
 /* A line in the brand's four colours, moving through them – the website's and its mails' second line
    (`--gradient-accent-loop`, eigen-website; darker on a light ground, where they have to be read).
    Only on the page that looks like them (`InstallPage`). */
