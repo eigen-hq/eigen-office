@@ -3774,6 +3774,8 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   this: on a machine with any certificate electron-builder signs with that one.) A deb builds on
   the Mac too (`npx electron-builder --linux deb --x64`, binaries inside are the Mac's – only for
   checking the package); AppImage only on Linux.
+- On hold (the user, 2026-12-25): the native apps wait until there is a GmbH. Till then leave `mobile/` alone and
+  propose nothing for it; everything has to work on the web, also as the installed web app on a phone.
 - Planned (the user, 2026-11-27): releases are also to build an iPhone/iPad and an Android app –
   native shells around the web app, `mobile/ios` (SwiftUI) and `mobile/android` (Kotlin), not yet
   in any release workflow (no Capacitor/React Native/Expo project). The Mac stays Apple
