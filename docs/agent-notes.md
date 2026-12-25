@@ -1474,6 +1474,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   keyboard is WebKit's, for every field of a web page; only a native app can take it away. The codes and
   passwords iOS offers over the keyboard are its own too: nothing can be set for a `contenteditable`.
   Android's Chrome as a tab counts what is seen 24px too high (the gesture bar); installed it is right.
+- The page goes over the keyboard and back as one movement (`glideWithKeyboard`; the user, 2026-12-25): laid out at
+  once at its goal, then what is marked `data-with-keyboard` glides there by `transform`. A tap into a chat's field makes the room itself
+  (`tapOverKeyboard`), by the last keyboard's height (kept in the browser; the very first on a device comes with iOS' push). iOS asks
+  where the caret is all the while the keyboard comes, a `transform` on its way counted in, and pushes the whole page where
+  that is under it: so the real field stands at its goal, not seen, and a copy goes the way (`fieldAhead`). Seen only in
+  a recording of the simulator (`simctl io … recordVideo`), not in a screenshot; the first tap after a load of the dev server jumps (cold).
 - What scrolls sideways (tabs) needs `overflow-y-hidden` too: `overflow-x-auto` alone makes the other way `auto`,
   and the tabs' underline reaches out a pixel, by which a finger moved the row up and down.
 - iOS' bar over the keyboard (arrows and a tick) cannot be turned off from a web page, installed or not – no CSS, no

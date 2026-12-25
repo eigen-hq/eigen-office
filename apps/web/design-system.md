@@ -76,6 +76,8 @@ and „Bewegung reduzieren“ are settled there:
   timed by `useGroundSlide`.
 - **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `BarFoldMove`
   (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`.
+- **Mit der Tastatur** – a phone's page to its place over the keyboard and back, as one movement: mark what goes along
+  with `WITH_KEYBOARD` (its upper edge, `bottom` or `height`); when is `useRoomOverKeyboard`'s (`glideWithKeyboard`).
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
   the folded bar going there with it (the foot's icons): `GlideInBar`.

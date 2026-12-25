@@ -89,6 +89,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   (`useRowSwipe`; how that looks is `components/ui/swipe-row.tsx`).
  * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
  * - Abheben: then it comes up out of the page, which blurs behind it while the menu is there (`liftOut`).
+ * - Mit der Tastatur: a phone's page goes to its place over the keyboard as one movement, as that
+ *   comes up, and back (`glideWithKeyboard`, `WITH_KEYBOARD`).
  * - Platz machen: a list at its end gets room to scroll on, for the menu under its last rows, and glides
  *   back as that closes (`makeRoom`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
@@ -2644,6 +2646,114 @@ export const roomOf = (list: HTMLElement) => Number(list.dataset.room ?? 0);
 /** So far (px) the list stands past its own end, in that room; negative before it. */
 export const pastEnd = (list: HTMLElement) =>
   list.scrollTop + list.clientHeight - (list.scrollHeight - roomOf(list));
+
+/**
+ * What goes along as the keyboard comes and goes (`glideWithKeyboard`): by which of its edges it is
+ * followed – `bottom` for what stands on its lower one while its height changes – or `height`: it
+ * stays, its height goes along (a head's picture, which would be drawn smaller at once).
+ */
+export const WITH_KEYBOARD = 'data-with-keyboard';
+const KEYBOARD_GLIDE = 'with-keyboard';
+
+/** The field typed in shows again itself (`fieldAhead`). */
+let fieldBack = () => {};
+
+/**
+ * iOS looks where the caret is as the keyboard comes and pushes the whole page up where that is
+ * still under it. So the field typed in stands at its goal from the start, not seen, and a copy of
+ * it goes the way (`px`) with the box around it.
+ */
+function fieldAhead(field: HTMLElement, px: number, timing: KeyframeAnimationOptions) {
+  const copy = field.cloneNode(true) as HTMLElement;
+  for (const name of ['id', 'contenteditable', 'role', 'aria-label']) copy.removeAttribute(name);
+  copy.inert = true;
+  Object.assign(copy.style, {
+    position: 'absolute',
+    margin: '0',
+    left: `${field.offsetLeft}px`,
+    top: `${field.offsetTop}px`,
+    width: `${field.offsetWidth}px`,
+    height: `${field.offsetHeight}px`,
+  });
+  field.after(copy);
+  const ahead = field.animate(
+    { transform: [`translateY(${-px}px)`, 'none'], opacity: [0, 0] },
+    timing,
+  );
+  fieldBack = () => {
+    fieldBack = () => {};
+    ahead.cancel();
+    copy.remove();
+  };
+  ahead.onfinish = fieldBack;
+}
+
+/**
+ * Mit der Tastatur (the user, 2026-12-25): a phone's keyboard comes or goes and `change` gives the
+ * page its other height at once; what is marked (`WITH_KEYBOARD`) glides from where it stood to its
+ * new place, in one movement – by `transform`, nothing but a `height` is laid out on the way. Marked parts may
+ * stand in each other: each goes only what the one around it does not.
+ */
+export function glideWithKeyboard(change: () => void) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  const edgeOf = (part: HTMLElement) => {
+    const { top, bottom, height } = part.getBoundingClientRect();
+    return { '': top, bottom, height }[part.getAttribute(WITH_KEYBOARD) ?? ''] ?? top;
+  };
+  // Also from the middle of the last way: seen where it is just now.
+  const stood = new Map(
+    [...document.querySelectorAll<HTMLElement>(`[${WITH_KEYBOARD}]`)].map((part) => [
+      part,
+      edgeOf(part),
+    ]),
+  );
+  change();
+  // A list goes back to its end only once it hears of its new height (`MessageList`): after that,
+  // still before anything is drawn.
+  const heard = new ResizeObserver(() => {
+    heard.disconnect();
+    fieldBack();
+    for (const part of stood.keys())
+      for (const run of part.getAnimations()) if (run.id === KEYBOARD_GLIDE) run.cancel();
+    const ways = new Map([...stood].map(([part, was]) => [part, was - edgeOf(part)]));
+    const timing = {
+      id: KEYBOARD_GLIDE,
+      duration: motionMs(),
+      easing: `cubic-bezier(${MOTION_EASE.join()})`,
+    };
+    for (const [part, way] of ways) {
+      const around = part.parentElement?.closest<HTMLElement>(`[${WITH_KEYBOARD}]`);
+      const own = way - ((around && ways.get(around)) ?? 0);
+      if (Math.abs(own) < 1) continue;
+      part.animate(
+        part.getAttribute(WITH_KEYBOARD) === 'height'
+          ? { height: [`${stood.get(part)}px`, `${edgeOf(part)}px`] }
+          : { transform: [`translateY(${own}px)`, 'none'] },
+        timing,
+      );
+    }
+    const field = document.activeElement;
+    const box = field?.closest<HTMLElement>(`[${WITH_KEYBOARD}]`);
+    const up = (box && ways.get(box)) ?? 0;
+    if (field instanceof HTMLElement && up >= 1) fieldAhead(field, up, timing);
+  });
+  heard.observe(document.documentElement);
+}
+
+/** How far (px) `element` still is below the place it glides to with the keyboard. */
+export function glideLeft(element: Element): number {
+  let left = 0;
+  // Its own too: the field typed in is there already (`fieldAhead`).
+  for (
+    let part: Element | null = element;
+    part;
+    part = part.parentElement?.closest(`[${WITH_KEYBOARD}]`) ?? null
+  ) {
+    const { transform } = getComputedStyle(part);
+    if (transform !== 'none') left += new DOMMatrixReadOnly(transform).m42;
+  }
+  return left;
+}
 
 /** So much of its width an action must have for its icon and word to begin to show, and to stand there. */
 const WORD_FROM = 0.6;

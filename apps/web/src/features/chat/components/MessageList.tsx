@@ -1,5 +1,5 @@
 import { SentAttachments } from '@/features/attachments';
-import { pastEnd, roomOf, useFade } from '@/components/motion';
+import { pastEnd, roomOf, useFade, WITH_KEYBOARD } from '@/components/motion';
 import {
   Fragment,
   useEffect,
@@ -1044,6 +1044,8 @@ export function MessageList({
       >
         <div
           ref={logRef}
+          // Few messages stand at its lower edge.
+          {...{ [WITH_KEYBOARD]: 'bottom' }}
           role="log"
           aria-label="Nachrichten"
           className="flex flex-1 shrink-0 flex-col pb-3"
@@ -1064,7 +1066,10 @@ export function MessageList({
           // No ground of its own: the messages roll on under the field's floating tools (the user,
           // 2026-12-24). What stands in it brings one, so no words of a message run through it.
           // On a phone as wide as the bar under it.
-          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 bar-over:px-2">
+          <div
+            {...{ [WITH_KEYBOARD]: '' }}
+            className="sticky bottom-0 z-10 flex shrink-0 flex-col gap-1.5 bar-over:px-2"
+          >
             {toNewest}
             {foot}
           </div>

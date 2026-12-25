@@ -61,6 +61,7 @@ import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
 import { groundClass } from '@/components/ui/bottom-nav';
 import { useFade } from '@/components/motion';
+import { tapOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { FOUR_ROWS, ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import {
@@ -1267,6 +1268,7 @@ export function Composer({
                     // The rest of the last row, under the words: a press there is one in the field.
                     onMouseDown={(event) => {
                       const words = elementRef.current;
+                      if (pill && touch && words && tapOverKeyboard(event, words)) return;
                       if (variant === 'page' || !(event.target instanceof Element)) return;
                       if (words?.contains(event.target) || !event.target.contains(words)) return;
                       event.preventDefault();

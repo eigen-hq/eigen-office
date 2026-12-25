@@ -16,7 +16,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { FadeSwitch, TabSlide, useFade, type TabPlace } from '@/components/motion';
+import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import {
@@ -894,6 +894,7 @@ export function CloudPage({
           choice, a list) stands there (the scroll's room above, below). */}
       {(toolbar || headRow) && (
         <div
+          {...{ [WITH_KEYBOARD]: '' }}
           style={giveWay.style}
           className={cn(
             // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
@@ -955,6 +956,7 @@ export function CloudPage({
               the last page's fades out in it, the next one's in (the user, 2026-12-25). */}
                 <div
                   aria-hidden
+                  {...{ [WITH_KEYBOARD]: 'height' }}
                   // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
                   className="pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
                 >
@@ -976,7 +978,9 @@ export function CloudPage({
                       aria-hidden
                       className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
                     />
-                    <div className="mt-1 flex flex-col">{header}</div>
+                    <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+                      {header}
+                    </div>
                   </>
                 ) : (
                   <>
@@ -1013,6 +1017,7 @@ export function CloudPage({
             >
               <div
                 ref={contentRef}
+                {...{ [WITH_KEYBOARD]: '' }}
                 // A `fill` page is as high as the window leaves it – a low one too, or a chat's field
                 // would stand under its edge; its columns scroll in themselves. A phone has less, a small
                 // one or over its keyboard, and the field stays in sight over the bar.

@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore, type MouseEvent } from 'react';
+import { glideLeft, glideWithKeyboard } from '@/components/motion';
+import { readJson, writeJson } from '@/lib/storage';
 
 /** Less than any keyboard on the screen, more than a browser's bars take as they come and go (px). */
 const KEYBOARD_MIN = 150;
@@ -19,8 +21,19 @@ function coveredHeight() {
   return real > KEYBOARD_MIN ? real : Math.max(real, expected);
 }
 
-/** The last keyboard's height, in a window this wide; and that height while one is on its way. */
-let last = { height: 0, width: 0 };
+/**
+ * The last keyboard's height, in a window this wide – kept, so the first one after a load is known
+ * too; and that height while one is on its way.
+ */
+const LAST_KEY = 'slider.keyboard';
+let last = readJson(
+  LAST_KEY,
+  (value) => {
+    const { height, width } = value as { height: unknown; width: unknown };
+    return { height: Number(height) || 0, width: Number(width) || 0 };
+  },
+  { height: 0, width: 0 },
+);
 let expected = 0;
 
 /** Longer than a keyboard takes to be told of (ms). */
@@ -41,6 +54,30 @@ export function expectKeyboard() {
     expected = 0;
     changed();
   }, EXPECTED_MS);
+}
+
+/**
+ * A tap into `field`, which stands at the page's foot (a chat's): focused here, the caret where the
+ * finger is, and the page makes its room. Left to iOS, it pushes the whole page up, head and all,
+ * and taken back the page drops and slides up again. `false`: not a tap that brings the keyboard.
+ */
+export function tapOverKeyboard(event: MouseEvent, field: HTMLElement): boolean {
+  if (event.button !== 0 || field.contains(document.activeElement)) return false;
+  if (!(event.target instanceof Element)) return false;
+  const inWords = field.contains(event.target);
+  if (!inWords && !event.target.contains(field)) return false;
+  event.preventDefault();
+  // Before anything moves away under the finger.
+  const caret = inWords ? document.caretRangeFromPoint(event.clientX, event.clientY) : null;
+  // The room first: iOS asks where the field stands as it takes the focus.
+  expectKeyboard();
+  field.focus({ preventScroll: true });
+  if (caret && field.contains(caret.startContainer)) {
+    const picked = window.getSelection();
+    picked?.removeAllRanges();
+    picked?.addRange(caret);
+  }
+  return true;
 }
 
 const covered = () => coveredHeight() > KEYBOARD_MIN;
@@ -64,24 +101,39 @@ export function useRoomOverKeyboard() {
     const view = window.visualViewport;
     if (!view) return;
     const root = document.documentElement;
+    // The height the page has made room for: 0 without a keyboard.
+    let room = 0;
     const clear = () => {
+      room = 0;
       root.style.removeProperty('--app-foot');
       root.style.removeProperty('--keyboard');
       delete root.dataset.keyboard;
     };
     const fit = () => {
-      if (!covered()) return clear();
-      last = { height: coveredHeight(), width: window.innerWidth };
-      root.style.setProperty('--keyboard', `${coveredHeight()}px`);
-      root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
-      root.dataset.keyboard = '';
+      if (!covered()) {
+        if (room > 0) glideWithKeyboard(clear);
+        return;
+      }
+      const height = coveredHeight();
+      if (height !== room) {
+        glideWithKeyboard(() => {
+          room = height;
+          root.style.setProperty('--keyboard', `${height}px`);
+          root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
+          root.dataset.keyboard = '';
+        });
+        if (last.height !== height || last.width !== window.innerWidth) {
+          last = { height, width: window.innerWidth };
+          writeJson(LAST_KEY, last);
+        }
+      }
       const field = document.activeElement;
       // Zoomed in, the view is where the fingers put it.
       if (!field || view.scale > 1.01 || (window.scrollY === 0 && view.offsetTop === 0)) return;
       // The page's search is on its way there (`BottomNav`).
       if (
         field.closest('[data-slot="bottom-nav-field"]') ||
-        field.getBoundingClientRect().bottom + window.scrollY <= view.height
+        field.getBoundingClientRect().bottom - glideLeft(field) + window.scrollY <= view.height
       )
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
