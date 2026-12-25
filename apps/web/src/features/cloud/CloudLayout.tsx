@@ -50,7 +50,7 @@ export function Component() {
   useRoomOverKeyboard();
   // Where the page's search floats over that bar.
   const [barField, setBarField] = useState<HTMLElement | null>(null);
-  // Where the page's actions stand beside that bar folded.
+  // Where the page's actions stand: beside that bar folded, not seen while it is open.
   const [barActions, setBarActions] = useState<HTMLElement | null>(null);
   // Where that bar folded leads back to, on a page deeper than a place.
   const [barBack, setBarBack] = useState<string | null>(null);

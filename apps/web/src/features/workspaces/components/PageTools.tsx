@@ -6,10 +6,10 @@ import { InBarProvider, PHONE_QUERY, useBarActions, usePathEnd } from '@/lib/pat
 
 /**
  * The right end of a page's toolbar: its search, its filter and what is made here. On a phone they
- * stand at the end of the path's row at the top, as in an iPhone app's bar, and the tabs have
- * their own row to themselves (the user, 2026-12-23: wrapped under the tabs they looked broken) –
- * the search left of them (`ViewSearch` goes there by itself); open, it has the row to itself. With
- * the bar at the lower edge folded they stand beside it instead (`useBarActions`).
+ * stand beside the bar at the lower edge once that is folded, and nowhere before (`useBarActions`;
+ * the user, 2026-12-25). What has no place there (`inHead`, or the page's search stands there) is at
+ * the end of the path's row at the top, and the tabs have their own row to themselves (the user,
+ * 2026-12-23: wrapped under the tabs they looked broken).
  */
 export function PageTools({
   children,
@@ -31,7 +31,7 @@ export function PageTools({
     return createPortal(<InBarProvider value={true}>{children}</InBarProvider>, bar);
   if ((phone || besideSearch) && pathEnd)
     return createPortal(
-      <div className="order-last flex shrink-0 items-center gap-1 sm:gap-2 group-has-[search[data-open]]/path:hidden">
+      <div className="order-last flex shrink-0 items-center gap-1 empty:hidden sm:gap-2 group-has-[search[data-open]]/path:hidden">
         {children}
       </div>,
       pathEnd,

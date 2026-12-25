@@ -1425,7 +1425,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), five times
   „Animationsdauer“ later (`WAIT_TIMES`), so one can go through the places first – or with the first step a finger scrolls: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
-  up opens – till the next page. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
+  up opens – till the next page. Loaded, or opened by hand, it waits the same and folds. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
   place itself open. `--app-foot` stays the same folded or not: another height would scroll the lists.
   On a page deeper than a place the circle is a button back instead, to where the one at the top leads (`useBarBack`, said by
   `PageBack`'s button; `BottomNav foldedLink`; the user, 2026-12-25): the places open again from the place itself.
@@ -1434,23 +1434,23 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   on a device: WebKit draws pages at 60 a second at most, in an installed web app whatever its flag says (webkit.org/b/272226).
   Keep layout properties out of it.
   The dock's buttons go along (the user, 2026-12-25: they had just appeared): with a search its field narrows to the whole dock
-  and they come out of its icon; without one the bar parts in two. React puts them in only after the commit that folds the bar, so
-  the movement starts in a microtask after it; going, they and the search's words are pictures (`bottom-nav-leaving`, `-words`).
+  and they come out of its icon; without one the bar parts in two. Going, they and the search's words are pictures (`bottom-nav-leaving`, `-words`).
   To measure, build with `NODE_ENV=production`: `e2e:bundle` holds React's development build, whose render is about four times as slow.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
   the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
   keyboard), and a single action, its icon alone (Notizen has only „Suchen“).
   What is made on Post, Team, Bereiche and Agenten stands left of the search's circle, both one dock (`BarMake`,
   `useBarMake`; the user, 2026-12-25): the actions' box reaches under that circle, which gives up its shadow. Gone while
-  one searches and faded in once the search has its place; with the bar open it stands in the head as everywhere.
+  one searches and faded in once the search has its place; with the bar open it is not seen.
   „Suchen“ is the last at the right in every dock (the user, 2026-12-25): `order-last` in `ViewSearch`, nothing else has it there.
   Agenten makes two things there, „Agent“ and „Auftrag“ under their icons – then the magnifier has „Suchen“ under it too
   (`ViewSearch`; the user, 2026-12-25). What is drawn in that circle takes no taps: they are the unseen field's.
 - Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): at the
   right, as wide as its buttons, from four on (five with the circle) all that is left (the user, 2026-12-25), looking
-  like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
-  while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open
-  the same buttons stand in the head. A button there is a `PageAction` (or `HeadButton`, `ActionMenu`): `useInBar` tells
+  like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box;
+  `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal. With the bar open the box is hidden, and
+  its buttons are not in the head either (the user, 2026-12-25; before they stood there meanwhile) – so the bar must
+  always fold by itself, on a short page too: loaded or opened by hand it waits as with a page chosen. A button there is a `PageAction` (or `HeadButton`, `ActionMenu`): `useInBar` tells
   them, each has a short `word` – five side by side leave about 50px each. A plain `Button` or `SegmentedControl` does
   not belong there (`PageTools inHead` keeps one at the top); a place's settings stay in the head. So does the
   menu of a chat and of an agent („Mehr“), at the right end of „Chat | Dateien“ (`TabsEnd`; the user, 2026-12-24), and that
@@ -1535,8 +1535,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search
-  is folded there too, and open the row is its alone (X closes it) – with the bar at the lower edge folded all of it stands
-  beside that instead. Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
+  is folded there too, and open the row is its alone (X closes it) – but what has its place beside the bar at the lower
+  edge stands only there (the user, 2026-12-25). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
   `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
   look. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place

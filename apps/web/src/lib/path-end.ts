@@ -35,7 +35,8 @@ export const useBarField = () => useContext(BarFieldContext);
 
 /**
  * Beside the phone's folded bar (`PlacesBar`), at the right: the open page's actions in a bar of their
- * own (`BarActions`, `PageTools`; the user, 2026-12-24).
+ * own (`BarActions`, `PageTools`; the user, 2026-12-24). While that bar is open they are not seen,
+ * and not in the head either (the user, 2026-12-25).
  */
 const BarActionsContext = createContext<HTMLElement | null>(null);
 
@@ -75,7 +76,7 @@ export const InBarProvider = InBarContext.Provider;
 
 export const useInBar = () => useContext(InBarContext);
 
-/** `null`: no such place – no phone, the bar open, or the page's search stands there (`useSearchRow`). */
+/** `null`: no such place – no phone's bar, or the page's search stands there (`useSearchRow`). */
 export function useBarActions() {
   const place = useContext(BarActionsContext);
   const search = useSearchRow();

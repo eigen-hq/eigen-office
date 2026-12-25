@@ -57,10 +57,10 @@ interface ViewSearchProps {
  * A page's own search (Dateien, Agenten, Post, Papierkorb, a chat …), in the toolbar left
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
- * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone it
- * stands in the path's row, beside its other tools (`PageTools`); where the page has a
+ * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone, where the page has a
  * place for it over the bar at the lower edge (`useSearchRow`), or no path row, it is always open –
- * elsewhere its magnifier opens it there, and closed it stands beside that bar folded. By default it filters the names; the button in the field adds
+ * elsewhere its magnifier opens it there, and closed it stands beside that bar folded, unseen while
+ * that is open. By default it filters the names; the button in the field adds
  * the contents.
  */
 export function ViewSearch({

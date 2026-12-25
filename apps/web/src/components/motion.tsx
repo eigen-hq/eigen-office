@@ -1347,7 +1347,7 @@ const barParts = (root: HTMLElement) => {
   const slot = (name: string) =>
     root.querySelector<HTMLElement>(`[data-slot='bottom-nav-${name}']`);
   const field = slot('field');
-  // On its way out a picture of it: its buttons stand elsewhere on the page by then.
+  // On its way out a picture of it: with the bar open the dock itself is not drawn.
   const dock = slot('leaving') ?? slot('actions');
   return {
     bar: slot('bar')!,
@@ -1522,13 +1522,7 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
     if (!('animate' in root)) return;
     // Without the field's own transition, which is the keyboard's: where all of it will stand.
     root.dataset.moving = '';
-    const { folded } = this.props;
-    // The page's buttons come into the dock, or go, only as they hear of it: right after this, still
-    // before anything is drawn.
-    queueMicrotask(() => {
-      if (this.root !== root || this.props.folded !== folded || this.runs.length) return;
-      this.go(root, was, Number(running ?? this.props.ms));
-    });
+    this.go(root, was, Number(running ?? this.props.ms));
   }
 
   private go(

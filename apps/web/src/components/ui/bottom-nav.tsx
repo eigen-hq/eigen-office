@@ -21,8 +21,8 @@ import { cn } from '@/lib/utils';
 type BottomNavProps = ComponentProps<'nav'> & {
   /** Where a field floats over the bar (put there from elsewhere): a box in the bar's look, none while empty. */
   fieldRef?: Ref<HTMLDivElement>;
-  /** Beside the folded bar, at the right: the open page's actions (put there from elsewhere), none while empty. */
-  actionsRef?: Ref<HTMLDivElement> | undefined;
+  /** Beside the folded bar, at the right: the open page's actions (put there from elsewhere), not seen while it is open. */
+  actionsRef?: Ref<HTMLDivElement>;
   /** The keyboard is there: the field alone, over it (`--keyboard`). */
   fieldOnly?: boolean;
   /** Down to a circle with the open place's icon, the field beside it; a press on it opens it again. */
@@ -117,6 +117,8 @@ function BottomNav({
           aria-label="Aktionen"
           data-slot="bottom-nav-actions"
           className={cn(
+            // By its slot: on the way up a picture of it is still seen (`BarFoldMove`).
+            'group-[:not([data-folded])]/bottom-nav:data-[slot=bottom-nav-actions]:hidden',
             'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 grid h-(--bottom-nav-height) w-max max-w-[calc(100%-4rem)] auto-cols-[minmax(0,1fr)] grid-flow-col rounded-full p-1 empty:hidden in-data-keyboard:hidden has-[>:nth-child(2)]:px-2',
             'has-[>:only-child]:w-(--bottom-nav-height) has-[>:nth-child(4)]:w-full',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:pr-[calc(var(--bottom-nav-height)+0.25rem)]',

@@ -7,7 +7,7 @@ const WAY_MIN = 24;
 /** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24). */
 const WAIT_TIMES = 5;
 
-/** Down a list by less than this there is nothing to win by folding. */
+/** A list that scrolls by less than this neither folds nor opens it. */
 const ROOM_MIN = 80;
 
 /**
@@ -16,9 +16,11 @@ const ROOM_MIN = 80;
  * the „Animationsdauer“ set, counted anew with each page: one can go through the places
  * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
  * that lifts, so the wait stands still till then. Scrolling ends the wait: it folds with the first
- * step (the user, 2026-12-24). Opened by hand (`unfold`) – or before any page was
- * chosen – it goes by the scrolling, as an iPhone's own bar since iOS 26: folded on the way down any
- * list of the page, open again on the way back up and at the top. Every page scrolls in boxes of its
+ * step (the user, 2026-12-24). Loaded, a page counts as chosen, and opened by hand (`unfold`) it
+ * waits as long: what one does on the page is seen only with the bar folded (the user, 2026-12-25),
+ * and a short page has nothing to scroll. Opened by hand it goes by the scrolling from then on, as an
+ * iPhone's own bar since iOS 26: folded on the way down any list of the page, open again on the way
+ * back up and at the top. Every page scrolls in boxes of its
  * own, so it listens at the document; what lies over the page (panels, menus) is not in
  * `[data-cloud-page]`.
  *
@@ -30,9 +32,9 @@ const ROOM_MIN = 80;
  */
 export function useFoldOnScroll(at: string, atFirst: boolean) {
   const [folded, setFolded] = useState(atFirst);
-  const [byScroll, setByScroll] = useState(!atFirst);
-  // A page chosen, the bar about to fold: a new object each time, so the wait starts anew.
-  const [waiting, setWaiting] = useState<object | null>(null);
+  const [byScroll, setByScroll] = useState(false);
+  // Open, about to fold: a new object each time, so the wait starts anew.
+  const [waiting, setWaiting] = useState<object | null>(atFirst ? null : {});
   const wait = WAIT_TIMES * useMotionMs();
   const [was, setWas] = useState(at);
   const foldSoon = () => {
@@ -105,8 +107,9 @@ export function useFoldOnScroll(at: string, atFirst: boolean) {
       }
       const step = top - before;
       way = Math.sign(step) === Math.sign(way) ? way + step : step;
+      if (room <= ROOM_MIN) return;
       if (top === 0 || way < -WAY_MIN) setFolded(false);
-      else if (way > 0 && room > ROOM_MIN) setFolded(true);
+      else if (way > 0) setFolded(true);
     };
     const listen = { capture: true, passive: true };
     document.addEventListener('touchstart', hand, listen);
@@ -122,7 +125,7 @@ export function useFoldOnScroll(at: string, atFirst: boolean) {
     folded,
     fold: foldSoon,
     unfold: () => {
-      setWaiting(null);
+      setWaiting({});
       setFolded(false);
       setByScroll(true);
     },

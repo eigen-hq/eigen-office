@@ -54,7 +54,7 @@ export function PlacesBar({
   back,
 }: {
   fieldRef: Ref<HTMLDivElement>;
-  /** Where the page's actions stand while the bar is folded (`useBarActions`). */
+  /** Where the page's actions stand, seen while the bar is folded (`useBarActions`). */
   actionsRef: Ref<HTMLDivElement>;
   /** Where the page leads back to (`useBarBack`); `null`: it is a place itself. */
   back: string | null;
@@ -95,8 +95,7 @@ export function PlacesBar({
       <BottomNav
         aria-label="Orte"
         fieldRef={fieldRef}
-        // Kept over the keyboard, only not seen: put elsewhere, open menus and fields would go.
-        actionsRef={folded ? actionsRef : undefined}
+        actionsRef={actionsRef}
         fieldOnly={typing}
         folded={folded}
         onUnfold={unfold}

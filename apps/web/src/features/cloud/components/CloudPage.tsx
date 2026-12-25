@@ -887,7 +887,8 @@ export function CloudPage({
           side="right"
           className={cn(
             'w-56 group-has-[search[data-open]]/path:w-full',
-            !actions && 'peer-empty/slot:hidden',
+            // Nor where all that is in it stands beside the phone's bar.
+            !actions && 'peer-[:not(:has(>:not(:empty)))]/slot:hidden',
           )}
         />
       )}
