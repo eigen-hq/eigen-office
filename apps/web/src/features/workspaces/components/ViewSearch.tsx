@@ -211,13 +211,34 @@ export function ViewSearch({
           />
           {own && (
             <InputGroupAddon className={cn(row && 'pl-4 text-foreground/60')}>
-              <MagnifyingGlassIcon
+              {/* The tap goes through to the unseen field. */}
+              <span
                 className={cn(
+                  'pointer-events-none relative',
                   row &&
                     !wanted &&
-                    'group-data-folded/bottom-nav-field:size-6 group-data-folded/bottom-nav-field:text-foreground',
+                    'transition-[translate] duration-(--bottom-nav-ms) group-[:not([data-moving]):has([data-slot=bottom-nav-actions]>:nth-child(2))]/bottom-nav:group-data-folded/bottom-nav-field:-translate-2',
                 )}
-              />
+              >
+                <MagnifyingGlassIcon
+                  className={cn(
+                    'size-4',
+                    row &&
+                      !wanted &&
+                      'group-data-folded/bottom-nav-field:size-6 group-data-folded/bottom-nav-field:text-foreground',
+                  )}
+                />
+                {/* In one dock with actions that have their words (two or more), it has its own, as
+                    `BottomNavAction` (the user, 2026-12-25). */}
+                {row && !wanted && (
+                  <span
+                    aria-hidden
+                    className="absolute top-full left-1/2 -translate-x-1/2 text-[0.625rem]/4 text-foreground opacity-0 transition-opacity duration-(--bottom-nav-ms) group-[:not([data-moving]):has([data-slot=bottom-nav-actions]>:nth-child(2))]/bottom-nav:group-data-folded/bottom-nav-field:opacity-100"
+                  >
+                    Suchen
+                  </span>
+                )}
+              </span>
             </InputGroupAddon>
           )}
           <InputGroupAddon

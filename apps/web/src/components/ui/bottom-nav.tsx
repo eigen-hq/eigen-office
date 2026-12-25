@@ -120,6 +120,9 @@ function BottomNav({
             'has-[>:only-child]:left-auto has-[>:only-child]:w-(--bottom-nav-height)',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:pr-[calc(var(--bottom-nav-height)+0.25rem)]',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:only-child]:w-[calc(var(--bottom-nav-height)*2)]',
+            // Two or more have their words, and so does the search then (`ViewSearch`), a little off the
+            // dock's round end: about as far from the last as they are from each other.
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:nth-child(2)]:pr-[calc(var(--bottom-nav-height)+1.25rem)]',
             'group-has-data-wanted/bottom-nav:hidden',
             'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
             // The field goes down to its circle right through there: seen once that has its place.
