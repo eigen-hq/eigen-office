@@ -2,12 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { streamSSE } from 'hono/streaming';
-import {
-  createWriterAiProposalInputSchema,
-  type WriterAiAsk,
-  type WriterAiProposal,
-  type WriterOpened,
-} from '@slider/shared';
+import type { WriterOpened } from '@slider/shared';
 import {
   MAX_PAGE_UPDATE_CHARS,
   pageAdoptInputSchema,
@@ -20,17 +15,9 @@ import {
 import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { aiLimits } from '../http/ai-limits';
 import { ApiError } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
-import {
-  listDocumentAi,
-  listOwnDocumentAi,
-  moveDocumentAi,
-  startDocumentAi,
-  stopDocumentAi,
-} from '../services/document-ai';
 import { PageLive } from '../services/page-live';
 import { documentOf, documentPicture, DocumentLive, openDocument } from '../services/documents';
 
@@ -90,41 +77,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
         c.header('Cache-Control', 'private, max-age=31536000, immutable');
         return c.body(picture.bytes as Uint8Array<ArrayBuffer>);
       })
-      .get('/workspaces/:workspaceId/document-ai-proposals', viewer, async (c) =>
-        c.json<WriterAiAsk[]>(await listOwnDocumentAi(deps, user(c), c.req.param('workspaceId'))),
-      )
-      .get('/documents/:documentId/ai-proposals', viewer, async (c) =>
-        c.json<WriterAiProposal[]>(await listDocumentAi(deps, user(c), c.req.param('documentId'))),
-      )
-      .post('/documents/:documentId/ai-proposals', viewer, async (c) => {
-        const userId = user(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).aiRequests.hit(userId),
-          'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-        );
-        const input = await readJson(c, createWriterAiProposalInputSchema);
-        return c.json<WriterAiProposal>(
-          await startDocumentAi(deps, live, userId, c.req.param('documentId'), input),
-          202,
-        );
-      })
-      .post('/document-ai-proposals/:proposalId/stop', viewer, async (c) =>
-        c.json<WriterAiProposal>(
-          await stopDocumentAi(deps, live, user(c), c.req.param('proposalId')),
-        ),
-      )
-      .post('/document-ai-proposals/:proposalId/:action{revert|reapply}', viewer, async (c) =>
-        c.json<WriterAiProposal>(
-          await moveDocumentAi(
-            deps,
-            live,
-            user(c),
-            c.req.param('proposalId'),
-            c.req.param('action') === 'revert' ? 'revert' : 'reapply',
-          ),
-        ),
-      )
       /** What happens in the document while it is open: steps, comments, who else is there. */
       .get('/documents/:documentId/live', viewer, async (c) => {
         const userId = user(c);

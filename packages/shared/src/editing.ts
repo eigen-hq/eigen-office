@@ -2135,9 +2135,6 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
 
 // ── AI proposals ─────────────────────────────────────────────────────────
 
-/** How long the AI may work on a request, waiting included: then it stops, and its change goes back. */
-export const AI_RUNNING_LIMIT_MS = 10 * 60_000;
-
 /**
  * `running` → `applied` (the AI applies its proposal right away) ⇄ `reverted`; `ready` when it
  * changed nothing, `failed`, `cancelled` when someone stopped it. `discarded`: from before

@@ -112,7 +112,7 @@ import {
   MAX_CHANGES,
   planChanges,
   PlanError,
-} from './document-ai';
+} from './document-changes';
 import { DocumentLive, documentOf, editDocument, openDocument } from './documents';
 import {
   findWorkspace,
@@ -1345,23 +1345,23 @@ async function writeChanges(
   changes: z.infer<typeof changeSchema>[],
 ): Promise<number> {
   const opened = await openDocument(call.deps, call.userId, documentId);
-  let plan: ReturnType<typeof planChanges>;
+  let operations: ReturnType<typeof planChanges>;
   try {
-    plan = planChanges(opened.content.blocks, changes);
+    operations = planChanges(opened.content.blocks, changes);
   } catch (error) {
     if (error instanceof PlanError) throw new ToolChatError(error.message);
     throw error;
   }
-  if (plan.operations.length === 0) return 0;
+  if (operations.length === 0) return 0;
   await editDocument(
     call.deps,
     call.live,
     call.userId,
     documentId,
-    { operations: plan.operations, clientEditId: crypto.randomUUID() },
+    { operations, clientEditId: crypto.randomUUID() },
     { apart: true, byAi: true },
   );
-  return plan.operations.length;
+  return operations.length;
 }
 
 const TODO_TOOL_NAMES = [
@@ -1939,7 +1939,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const { workspaceId } = await documentOf(deps, userId, document);
       within(call, workspaceId, document);
       const opened = await openDocument(deps, userId, document);
-      // A Markdown page as the document AI reads it: its drawings' strokes left out.
+      // A Markdown page without its drawings' strokes left out.
       const whole = documentForPrompt(
         opened.content.blocks,
         isWriterMarkdown(opened.document.fileName),

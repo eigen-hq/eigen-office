@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { writerOpenedSchema, type CloudUploadResult } from '@slider/shared';
@@ -18,55 +17,9 @@ import { DocumentLive, editDocument } from '../src/services/documents';
 import { PageLive } from '../src/services/page-live';
 import { createTestContext, type TestContext } from './helpers';
 
-/** The AI as far as a document uses it: scripted answers, the requests recorded. */
-const ai = {
-  steps: [] as Anthropic.Beta.BetaContentBlock[][],
-  requests: [] as Anthropic.Beta.MessageCreateParams[],
-  client: (apiKey: string): Anthropic =>
-    ({
-      models: {
-        retrieve: async (model: string) => ({ id: model, apiKey, max_tokens: 128_000 }),
-        list: () =>
-          (async function* () {
-            await Promise.resolve();
-            yield { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', apiKey };
-          })(),
-      },
-      beta: {
-        messages: {
-          stream: (body: Anthropic.Beta.MessageCreateParams) => {
-            ai.requests.push(structuredClone(body));
-            const content = ai.steps.shift();
-            return {
-              finalMessage: async () => {
-                if (!content) throw new Error('no scripted answer left');
-                return {
-                  id: `msg_${Math.random()}`,
-                  type: 'message',
-                  role: 'assistant',
-                  model: 'claude-sonnet-5-5',
-                  content,
-                  stop_reason: content.some((block) => block.type === 'tool_use')
-                    ? 'tool_use'
-                    : 'end_turn',
-                  stop_sequence: null,
-                  usage: { input_tokens: 10, output_tokens: 10 },
-                };
-              },
-              currentMessage: undefined,
-              abort: () => {},
-            };
-          },
-        },
-      },
-    }) as unknown as Anthropic,
-};
-
 let ctx: TestContext;
 beforeEach(async () => {
-  ai.steps = [];
-  ai.requests = [];
-  ctx = await createTestContext({ anthropic: ai.client });
+  ctx = await createTestContext();
 });
 afterEach(() => ctx.cleanup());
 

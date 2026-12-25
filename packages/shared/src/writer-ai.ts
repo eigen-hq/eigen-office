@@ -1,10 +1,8 @@
 import { z } from 'zod';
-import { authorSchema } from './model';
 
 /*
- * The AI in a document: a comment handed to it („An die KI geben“, ⌘↵). It reads the document
- * and the comment's thread and changes the text – written at once, a version of its own, taken
- * back and applied again from its card under the comment – or answers there without changing.
+ * A comment of a document or PDF was once handed to an AI: what is kept of those requests (the
+ * account's export) says how they ended.
  */
 
 /**
@@ -21,36 +19,3 @@ export const WRITER_AI_STATES = [
 ] as const;
 export const writerAiStateSchema = z.enum(WRITER_AI_STATES);
 export type WriterAiState = z.infer<typeof writerAiStateSchema>;
-
-export const writerAiProposalSchema = z.object({
-  id: z.string(),
-  documentId: z.string(),
-  /** The comment handed to it: its card stands under that one. */
-  commentId: z.string(),
-  /** The AI under the name its workspace gave it. */
-  author: authorSchema,
-  status: writerAiStateSchema,
-  /** What it did, or its answer. */
-  summary: z.string(),
-  error: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
-export type WriterAiProposal = z.infer<typeof writerAiProposalSchema>;
-
-/**
- * One's own ask of a document's AI as the side bar lists it under „Agenten“ – at work, or done
- * lately: with the document it is in (a `.md` opens as a page).
- */
-export const writerAiAskSchema = writerAiProposalSchema.extend({
-  title: z.string(),
-  fileName: z.string(),
-});
-export type WriterAiAsk = z.infer<typeof writerAiAskSchema>;
-
-export const createWriterAiProposalInputSchema = z.object({
-  /** Made in the browser: asked twice is asked once. */
-  id: z.string().uuid(),
-  commentId: z.string().min(1).max(100),
-});
-export type CreateWriterAiProposalInput = z.infer<typeof createWriterAiProposalInputSchema>;
