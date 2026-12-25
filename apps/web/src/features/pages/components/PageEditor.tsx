@@ -29,7 +29,7 @@ import { usePageHost } from './PageHost';
 import { PAGE_DONE, pageEditorExtensions, typedHere } from './PageNodes';
 import { PenCatcher } from './PenCatcher';
 import { SlashMenu } from './SlashMenu';
-import { PageEditingContext } from './useBlockPick';
+import { PageEditingContext, PageMayEditContext } from './useBlockPick';
 import { usePageScale } from './usePageScale';
 import { WebLinkBar } from './WebLinkBar';
 import './page.css';
@@ -354,9 +354,11 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
           <div ref={sheet} className="page-sheet">
             <PageEditingContext.Provider value={editing}>
               {/* „/“ at a line's start: the blocks to put there, the keys to them first. */}
-              <SlashMenu editor={editor} enabled={editing}>
-                <EditorContent editor={editor} className="contents" />
-              </SlashMenu>
+              <PageMayEditContext.Provider value={canEdit}>
+                <SlashMenu editor={editor} enabled={editing}>
+                  <EditorContent editor={editor} className="contents" />
+                </SlashMenu>
+              </PageMayEditContext.Provider>
             </PageEditingContext.Provider>
             {/* The grips beside the blocks while one writes (not with a drawing tool in hand). */}
             {editing && tool === 'select' && <BlockHandle editor={editor} sheet={sheetElement} />}

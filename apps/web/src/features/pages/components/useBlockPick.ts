@@ -5,6 +5,9 @@ import { createContext, useContext } from 'react';
 
 /** The page typable now („Schreiben“ or a drawing tool) – what its blocks may offer goes by it. */
 export const PageEditingContext = createContext(false);
+/** One may change the page, whatever tool is in hand – what its menus offer goes by it. */
+export const PageMayEditContext = createContext(false);
+export const usePageMayEdit = () => useContext(PageMayEditContext);
 const usePageEditing = () => useContext(PageEditingContext);
 
 /** The drawing's key a block's view holds (`registerInk`); null for anything else. */

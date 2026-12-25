@@ -5,6 +5,7 @@ import {
   PAGE_FIELD,
   WEB_URL,
   type LiveKind,
+  type PageCardSize,
   type PageLinkKind,
   type RawKind,
 } from '@slider/shared/page';
@@ -30,6 +31,7 @@ import { DiagramEmbed } from './DiagramEmbed';
 import { InkBlock } from './InkBlock';
 import { InkOver } from './InkOver';
 import { LiveBlock } from './LiveBlock';
+import { PageCard } from './PageCard';
 import { PageLinkChip } from './PageLinkChip';
 import { RawBlock } from './RawBlock';
 import { InkKeyContext, PageNodeContext } from './useBlockPick';
@@ -108,6 +110,13 @@ const VIEWS: Record<string, ReturnType<typeof view>> = {
   liveBlock: view(({ node }) => <LiveBlock live={node.attrs.live as LiveKind} />),
   diagramEmbed: view(({ node }) => (
     <DiagramEmbed id={String(node.attrs.target)} name={String(node.attrs.name)} />
+  )),
+  pageCard: view(({ node }) => (
+    <PageCard
+      id={String(node.attrs.target)}
+      name={String(node.attrs.name)}
+      size={node.attrs.size as PageCardSize}
+    />
   )),
   rawBlock: view(({ node }) => {
     const text = String(node.attrs.text);

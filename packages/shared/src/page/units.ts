@@ -1,4 +1,5 @@
 import { isBareWebUrl, isFlowchart, isInkFence, TEXT_COLOR_OPEN } from './fences';
+import { PAGE_CARD_SIZES } from './schema';
 
 /*
  * A page's Markdown file cut into its blocks, as written: a heading, a paragraph, a list, a quote,
@@ -56,6 +57,11 @@ export const LIVE_LINE = /^\{\{\s*([a-zäöü]+)\s*\}\}\s*$/;
 /** A diagram's link alone on its line: the diagram, drawn – a block of its own even right under text. */
 export const DIAGRAM_LINE = /^\[\[file:([0-9a-f-]{36})\|([^\]\n}]+\.diagram)\]\]\s?$/;
 
+/** A page's link alone on its line with a widget's size behind it: the page as a widget. */
+export const PAGE_CARD_LINE = new RegExp(
+  `^\\[\\[file:([0-9a-f-]{36})\\|([^\\]\\n}]+)\\]\\]\\s*<!--\\s*widget:\\s*(${PAGE_CARD_SIZES.join('|')})\\s*-->\\s*$`,
+);
+
 /** Blocks side by side: the row's first line, a line between two columns, its last line. */
 export const COLUMNS_OPEN = /^\s{0,3}<!--\s*columns\s*-->\s*$/i;
 export const COLUMN_SPLIT = /^\s{0,3}<!--\s*column\s*-->\s*$/i;
@@ -107,6 +113,7 @@ function interrupts(lines: readonly Line[], at: number): boolean {
     isHtml(text) ||
     LIVE_LINE.test(text) ||
     DIAGRAM_LINE.test(text) ||
+    PAGE_CARD_LINE.test(text) ||
     isBareWebUrl(text) ||
     /^\s{0,3}([-*+]|1[.)])\s+\S/.test(text) ||
     isTableStart(lines, at)
@@ -196,8 +203,8 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       push('rule', at + 1);
       continue;
     }
-    // A diagram's link or a web address alone on its line: drawn, a card – a block of its own.
-    if (DIAGRAM_LINE.test(text) || isBareWebUrl(text)) {
+    // A diagram's link, a page's widget or a web address alone on its line: drawn – a block of its own.
+    if (DIAGRAM_LINE.test(text) || PAGE_CARD_LINE.test(text) || isBareWebUrl(text)) {
       push('paragraph', at + 1);
       continue;
     }

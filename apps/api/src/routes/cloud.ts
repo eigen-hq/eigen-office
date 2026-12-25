@@ -57,10 +57,12 @@ import {
   copyNodes,
   createArea,
   setAreaCover,
+  setPageCover,
   createFolder,
   createShare,
   deleteArea,
   deleteAreaCover,
+  deletePageCover,
   deleteVersion,
   emptyTrash,
   labelVersion,
@@ -71,6 +73,7 @@ import {
   makeThumbnail,
   moveNodes,
   nodeDetail,
+  pageCard,
   pageCount,
   pagePicture,
   publicFile,
@@ -442,6 +445,32 @@ export function cloudRoutes(deps: AppDeps) {
       .get('/cloud/nodes/:nodeId', viewer, async (c) =>
         c.json<CloudNodeDetail>(await nodeDetail(deps, user(c), c.req.param('nodeId'))),
       )
+      // A page's own picture, over its head and in its widget on other pages.
+      .get('/cloud/nodes/:nodeId/card', viewer, async (c) =>
+        c.json(await pageCard(deps, user(c), c.req.param('nodeId'))),
+      )
+      .put('/cloud/nodes/:nodeId/cover', viewer, coverSized, async (c) => {
+        const userId = user(c);
+        assertWithinLimit(
+          c,
+          aiLimits(deps).pictureUploads.hit(userId),
+          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        );
+        const body = await c.req.parseBody().catch(() => {
+          throw badRequest('Das Bild konnte nicht gelesen werden.');
+        });
+        const nodeId = c.req.param('nodeId');
+        if (typeof body['preset'] === 'string')
+          return c.json(await setPageCover(deps, userId, nodeId, { preset: body['preset'] }));
+        const file = body['file'];
+        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        return c.json(await setPageCover(deps, userId, nodeId, { bytes }));
+      })
+      .delete('/cloud/nodes/:nodeId/cover', viewer, async (c) => {
+        await deletePageCover(deps, user(c), c.req.param('nodeId'));
+        return c.body(null, 204);
+      })
       .patch('/cloud/nodes/:nodeId', viewer, async (c) => {
         const { name } = await readJson(c, cloudRenameInputSchema);
         return c.json(await renameNode(deps, user(c), c.req.param('nodeId'), name));

@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { PageLinkKind } from '@slider/shared/page';
+import { useRowMenu } from '@/hooks/use-row-menu';
 import { usePageHost } from './PageHost';
+import { usePageLooks } from './usePageLooks';
 import {
   FileTextIcon,
   FilesIcon,
@@ -37,9 +40,11 @@ export function PageLinkChip({
   const page = kind === 'file' && PAGE.test(name);
   const shown = (kind === 'file' && nameOf?.(target)) || name;
   const Glyph = page ? FileTextIcon : ICONS[kind];
-  return (
+  const href = linkTo(kind, target, name);
+  const link = (menu?: ReturnType<typeof useRowMenu>['props']) => (
     <Link
-      to={linkTo(kind, target, name)}
+      {...menu}
+      to={href}
       className="page-link-chip"
       data-kind={kind}
       // The editor's selection is not moved into it: a click opens it.
@@ -49,5 +54,37 @@ export function PageLinkChip({
       <Glyph className="size-4" />
       <span>{page ? shown.replace(PAGE, '') : shown}</span>
     </Link>
+  );
+  return page ? (
+    <WithPageMenu id={target} name={name} href={href}>
+      {link}
+    </WithPageMenu>
+  ) : (
+    link()
+  );
+}
+
+/** A page's link: a right click offers to show it as a widget (the user, 2026-12-25). */
+function WithPageMenu({
+  id,
+  name,
+  href,
+  children,
+}: {
+  id: string;
+  name: string;
+  href: string;
+  children: (menu: ReturnType<typeof useRowMenu>['props']) => ReactNode;
+}) {
+  const { LinkedPage } = usePageHost();
+  const { at, close, props } = useRowMenu();
+  const actions = usePageLooks('link', href);
+  return (
+    <>
+      {children(props)}
+      {LinkedPage && (
+        <LinkedPage id={id} name={name} size={null} actions={actions} at={at} onClose={close} />
+      )}
+    </>
   );
 }

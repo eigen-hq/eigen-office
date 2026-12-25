@@ -7,7 +7,15 @@ import {
 } from 'prosemirror-markdown';
 import { isCalloutTone, isLiveKind, pageSchema, type RawKind } from './schema';
 import { isBareWebUrl, TEXT_COLOR_OPEN, WEB_URL } from './fences';
-import { columnParts, DIAGRAM_LINE, splitUnits, unitText, type Line, type Unit } from './units';
+import {
+  columnParts,
+  DIAGRAM_LINE,
+  PAGE_CARD_LINE,
+  splitUnits,
+  unitText,
+  type Line,
+  type Unit,
+} from './units';
 
 export { isBareWebUrl, WEB_URL };
 
@@ -273,6 +281,9 @@ function readUnit(unit: Unit, text: string): PMNode {
         const line = unit.lines[0]!.text.trim();
         const diagram = DIAGRAM_EMBED.exec(line);
         if (diagram) return nodes.diagramEmbed!.create({ target: diagram[1], name: diagram[2] });
+        const card = PAGE_CARD_LINE.exec(line);
+        if (card)
+          return nodes.pageCard!.create({ target: card[1], name: card[2]!.trim(), size: card[3] });
         if (isBareWebUrl(line)) return nodes.webCard!.create({ url: line });
       }
       break;
@@ -388,6 +399,13 @@ const serializer = new MarkdownSerializer(
     },
     diagramEmbed: (state, node) => {
       state.write(`[[file:${String(node.attrs.target)}|${linkName(String(node.attrs.name))}]]`);
+      state.closeBlock(node);
+    },
+    pageCard: (state, node) => {
+      const { target, name, size } = node.attrs;
+      state.write(
+        `[[file:${String(target)}|${linkName(String(name))}]] <!-- widget: ${String(size)} -->`,
+      );
       state.closeBlock(node);
     },
     rawBlock: (state, node) => {

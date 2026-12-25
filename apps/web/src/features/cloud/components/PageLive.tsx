@@ -9,6 +9,7 @@ import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
 import { isHomePage, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
 import { FileIcon } from './FileIcon';
+import { LinkedPage } from './LinkedPage';
 import { UserAvatar } from '@/components/user-avatar';
 import { CalendarBlankIcon, CircleIcon, FileTextIcon } from '@phosphor-icons/react';
 
@@ -246,6 +247,7 @@ export function useCloudPageHost(place: PagePlace): PageHost {
           return null;
         }
       },
+      LinkedPage,
       nameOf: (id) => beside?.find((node) => node.id === id)?.name ?? null,
     }),
     [workspaceId, areaId, parentId, selfId, notify, createPage, beside],

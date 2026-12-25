@@ -868,6 +868,17 @@
   text-decoration: none;
 }
 
+/* Another page as a widget (`PageCard`): a block's room around it, no wider than itself. */
+.page-card {
+  width: fit-content;
+  max-width: 100%;
+  margin: 6px 0;
+  border-radius: var(--radius-md);
+}
+.page-card:has(> .w-full) {
+  width: 100%;
+}
+
 /* ── The others on the page ────────────────────────────────────────────── */
 
 /* Where someone else types: a thin line in their colour, their name over it. */

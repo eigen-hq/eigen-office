@@ -67,11 +67,10 @@ function blockAround(doc: PMNode, pos: number) {
   };
 }
 
-/** The address in a sentence (`from`–`to`) taken out, its card put under its block, picked. */
-function cardInstead(tr: Transaction, from: number, to: number, url: string) {
+/** What stands in a sentence (`from`–`to`) taken out, its card put under its block, picked. */
+export function cardInstead(tr: Transaction, from: number, to: number, card: PMNode) {
   const block = blockAround(tr.doc, from);
   const { nodes } = tr.doc.type.schema;
-  const card = nodes.webCard!.create({ url });
   if (!block) return tr;
   const alone =
     block.node.type === nodes.paragraph &&
@@ -102,7 +101,7 @@ export function setWebLook(
   const tr = state.tr;
   const { nodes } = state.schema;
   if (target.look === 'chip') {
-    if (look === 'card') return cardInstead(tr, from, to, url);
+    if (look === 'card') return cardInstead(tr, from, to, nodes.webCard!.create({ url }));
     const link = linkOf(state.schema, url, title);
     tr.replaceWith(from, to, link);
     return tr.setSelection(TextSelection.create(tr.doc, from + link.nodeSize));
@@ -120,7 +119,7 @@ export function setWebLook(
     tr.replaceWith(from, to, nodes.paragraph!.create(null, link));
     return tr.setSelection(TextSelection.create(tr.doc, from + 1 + link.nodeSize));
   }
-  if (look === 'card') return cardInstead(tr, from, to, url);
+  if (look === 'card') return cardInstead(tr, from, to, nodes.webCard!.create({ url }));
   tr.replaceWith(from, to, nodes.webChip!.create({ url, pointy: false }));
   return tr.setSelection(NodeSelection.create(tr.doc, from));
 }

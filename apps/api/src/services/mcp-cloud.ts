@@ -240,7 +240,7 @@ const peopleProperty = {
 /** A page's title: its file's name without „.md“. */
 const PAGE_TITLE_CHARS = 120;
 /** How a page is written: Markdown, as Cloud shows it (`@slider/shared/page`). */
-const PAGE_MARKDOWN = `Markdown as the pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
+const PAGE_MARKDOWN = `Markdown as the pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a page as a widget with its picture (its link alone on a line, then a size: [[file:<id>|<name>]] <!-- widget: small -->, wide or large), a web address alone on its line as a card, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
 /** As much of a document as one answer carries. */
 const DOCUMENT_CHARS = 100_000;
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);

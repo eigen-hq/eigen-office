@@ -60,6 +60,7 @@ import {
   looksOnly,
 } from './context';
 import { recordEvent } from './events';
+import { dropPageCovers } from './page-covers';
 import { healThumbnails, searchText } from './pictures';
 import {
   asFile,
@@ -459,6 +460,8 @@ const plainExcerpt = (text: string) =>
       (block, kind: string) =>
         ` ${(kind === 'ink' && /\stext \S+ (.*?)\s*`+$/.exec(block)?.[1]?.replaceAll(' / ', ' ')) || ''} `,
     )
+    // What only says how something is shown (a widget's size, columns).
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     // A page linked is named as it reads – without its `.md`.
     .replace(/\[\[[^\]|]*\|([^\]]*?)(?:\.md)?\]\]/g, '$1')
     .replace(/!?\[([^\]]*?)(?:\.md)?\]\([^)]*\)/g, '$1')
@@ -1316,6 +1319,11 @@ export async function purgeRow(
   await deleteBlobs(deps, blobs);
   for (const id of gone) await deleteBlobs(deps, deckBlobs(blobKeys.deckPrefix(id)));
   await deleteAttachments(deps, attached);
+  await dropPageCovers(
+    deps,
+    node.workspaceId,
+    files.map((file) => file.id),
+  );
 }
 
 /** „Papierkorb leeren“: everything the caller may delete for good. */

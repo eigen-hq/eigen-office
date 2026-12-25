@@ -30,6 +30,8 @@ import { accentColorSchema } from '../model';
  * - `webCard` – a web address alone on its line: its card (Notion's bookmark).
  * - `liveBlock` – what lives elsewhere, shown as it is now (`{{dateien}}`, …).
  * - `diagramEmbed` – a diagram from Cloud, drawn: its link alone on a line (`[[file:id|X.diagram]]`).
+ * - `pageCard` – a page shown as a widget, its picture and name: its link alone on a line with its size
+ *   behind it (`[[file:id|X.md]] <!-- widget: small -->`) – read anywhere else a link as any.
  * - `rawBlock` – what the page draws but does not type in: a table, a ```mermaid flowchart, a
  *   drawing (```ink), HTML or a reference; its Markdown kept as it stands (`text`).
  * - `callout` – a box with a tone (`> [!NOTE]`, as GitHub writes it).
@@ -41,7 +43,7 @@ import { accentColorSchema } from '../model';
  */
 
 /** Raised whenever a node or an attribute changes: an editor of another schema is refused. */
-export const PAGE_SCHEMA_VERSION = 3;
+export const PAGE_SCHEMA_VERSION = 4;
 
 export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as const;
 export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
@@ -51,6 +53,13 @@ export const LIVE_KINDS = ['unterseiten', 'dateien', 'aufgaben', 'personen', 'te
 export type LiveKind = (typeof LIVE_KINDS)[number];
 export const isLiveKind = (value: string): value is LiveKind =>
   (LIVE_KINDS as readonly string[]).includes(value);
+
+/**
+ * How large a page's widget is: `small` as wide as a list, `wide` as the page – both two rows high –,
+ * `large` as wide and four rows high.
+ */
+export const PAGE_CARD_SIZES = ['small', 'wide', 'large'] as const;
+export type PageCardSize = (typeof PAGE_CARD_SIZES)[number];
 
 /**
  * `table`: drawn as a table; `diagram`: a ```mermaid flowchart, drawn; `ink`: a drawing by hand
@@ -117,6 +126,12 @@ export const WebChipNode = atom('webChip', true, { url: '', pointy: false }, 'pa
 export const WebCardNode = atom('webCard', false, { url: '' }, 'page-block');
 export const LiveBlockNode = atom('liveBlock', false, { live: 'dateien' }, 'page-block');
 export const DiagramEmbedNode = atom('diagramEmbed', false, { target: '', name: '' }, 'page-block');
+export const PageCardNode = atom(
+  'pageCard',
+  false,
+  { target: '', name: '', size: 'small' },
+  'page-block',
+);
 export const RawBlockNode = atom('rawBlock', false, { text: '', raw: 'raw' }, 'page-block');
 
 export const CalloutNode = Node.create({
@@ -227,6 +242,7 @@ export const PAGE_EXTENSIONS: AnyExtension[] = [
   WebCardNode,
   LiveBlockNode,
   DiagramEmbedNode,
+  PageCardNode,
   RawBlockNode,
   // Before the others: written outermost, so `**` never stands between a letter and its tag.
   TextColor,

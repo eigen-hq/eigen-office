@@ -39,6 +39,7 @@ import {
 } from './context';
 import { recordEvent } from './events';
 import { asFile, live, PEEK, toPeek } from './tree';
+import { dropPageCovers } from './page-covers';
 import { dropCover, drawCover, listCovers, presetCover, type CoverHead } from '../mailbox-covers';
 import { audienceShrank } from '../call-audience';
 import type { AppDeps } from '../../deps';
@@ -502,6 +503,11 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
     })),
   ];
   await dropCover(deps, areaHead(row));
+  await dropPageCovers(
+    deps,
+    row.workspaceId,
+    files.map((file) => file.id),
+  );
   await deps.db.delete(cloudAreas).where(eq(cloudAreas.id, areaId));
   await deleteBlobs(deps, blobs);
   await deleteAttachments(deps, attached);

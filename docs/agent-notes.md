@@ -109,8 +109,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   `workspaces.join_domain` (nothing writes it; `mail-insights.ts`, `mail-logos.ts`,
   `instance-admin.ts` still read it) and `audience_pending` (`workspaces.ts`);
   `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use);
-  `head_covers` (only `schema.ts`) – with the „Hintergrundbild“ (page covers, Unsplash/Pexels, gone
-  2026-12-18) also left: `cover:` lines in pages' front matter (read as front matter, shown
+  with the „Hintergrundbild“ (the old page covers, Unsplash/Pexels, gone 2026-12-18; a page's „Bild“
+  now is something else, below) also left: `cover:` lines in pages' front matter (read as front matter, shown
   nowhere, `write_page` keeps them), the own pictures uploaded for it (`app: 'pages'`, `of` a
   page or `head:<key>`, never among the files) and `integration_keys` rows of kind `photos`
   (nothing reads them; `platform-photos` goes at the next `syncPlatformKeys`).
@@ -2126,6 +2126,16 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   HTML). Excerpts and the search drop the tags (`withoutInlineTags`).
   The lasso shows colours only while it holds something; over that the cursor is the open hand,
   closed while dragging (`data-ink-grab`).
+- **A page's own picture, and pages as widgets** (`PAGE_SCHEMA_VERSION` 4; the user, 2026-12-25):
+  „Bild“ in a page's ⋯ menu (who may write it; not a note beside its list, not a Startseite) – the
+  areas' pictures (`useCoverActions`), kept in `head_covers` as `page:<id>` without `userId`
+  (`services/cloud/page-covers.ts`), shown over its head. A right click on a page's link offers
+  „Zeigen als“: Link, Kleines (256px, a list's row), Breites (the page's width, both two rows high)
+  or Großes Widget (four rows), drawn as an area's row with that picture; also with „Ansehen“ in
+  hand, for who may write. Out of a sentence it goes under its block. File: the link alone on its
+  line and `<!-- widget: small|wide|large -->` after it (node `pageCard`; other readers see the
+  link). `features/pages` knows nothing of Cloud: `PageHost.LinkedPage` draws widget and menu, from
+  `GET /cloud/nodes/:id/card` (never the node's detail, which marks it „Zuletzt“).
 - **Columns** (since `PAGE_SCHEMA_VERSION` 2): nodes `columns` > `column+` > `block+`. File syntax:
   `<!-- columns -->`, `<!-- column -->` between, `<!-- /columns -->`, blank lines around each
   column's blocks (other Markdown readers show them stacked). `splitUnits` makes the row one unit

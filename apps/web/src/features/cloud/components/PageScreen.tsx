@@ -3,13 +3,14 @@ import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from
 import { useLocation, useNavigate } from 'react-router';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { cloudKeys, useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
+import { cloudKeys, useCloudNode, useDocument, usePageCard, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
+import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { usePageChanges } from '../lib/page-watch';
@@ -149,6 +150,10 @@ export function PageScreen({
   // (`foldForPage` changes with it) – unless unfolded by hand this session (`page-fold.ts`).
   const foldForPage = use(FoldForPage);
   const { pathname } = useLocation();
+  // Its own picture over its head – not a note beside its list, nor under an area's.
+  const ownHead = cover === undefined && title === undefined && !beside;
+  const card = usePageCard(workspace.id, ownHead ? pageId : null).data;
+  const picture = usePageCover(pageId, card);
   useEffect(() => {
     foldForPage?.(pathname);
     // Per page opened and per turn – not again as the path's search changes.
@@ -286,6 +291,7 @@ export function PageScreen({
           icon: <DownloadSimpleIcon />,
           onSelect: () => ui.download([node]),
         },
+        ...(ownHead ? picture.actions : []),
         // An area's Startseite belongs to the area – emptied, never deleted; one of that name
         // among one's notes is a note.
         ...(cloudAccessAtLeast(node.access, 'edit') &&
@@ -315,6 +321,7 @@ export function PageScreen({
             // On a phone too at the right of the first row, not beside the bar (the user, 2026-12-25).
             <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />
           )}
+      {picture.picker}
     </div>
   );
 
@@ -377,6 +384,7 @@ export function PageScreen({
       title={heading}
       subtitle={subtitle}
       {...(cover !== undefined && { cover })}
+      {...(ownHead && { cover: picture.preview ?? card?.cover ?? null })}
       lead={lead}
       crumbs={crumbs?.(name)}
       barRow={barRow}

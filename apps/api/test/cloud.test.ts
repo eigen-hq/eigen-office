@@ -3552,15 +3552,17 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.request(`/api/cloud/areas/${poster.id}`, { method: 'DELETE' });
     // An area's picture: one for all who see it, picked by who manages it – one's own area
     // too; an admin does not even find someone's own.
-    const coverOf = (areaId: string | undefined, cookie?: string, preset = 'wal-tag') => {
+    const putCover = (of: string, cookie?: string, preset = 'wal-tag') => {
       const form = new FormData();
       form.append('preset', preset);
-      return ctx.request(`/api/cloud/areas/${areaId}/cover`, {
+      return ctx.request(`/api/cloud/${of}/cover`, {
         method: 'PUT',
         body: form,
         ...(cookie ? { cookie } : {}),
       });
     };
+    const coverOf = (areaId: string | undefined, cookie?: string, preset?: string) =>
+      putCover(`areas/${areaId}`, cookie, preset);
     expect([
       (await coverOf(annaOwn?.id, anna.cookie)).status,
       (await homeOf(anna.cookie)).ownArea?.cover?.preset,
@@ -3606,6 +3608,36 @@ describe('Cloud – the workspace’s files', () => {
     expect(
       (await post(`/cloud/nodes/${drafts.id}/shares`, { userId: 'nobody' }, anna.cookie)).status,
     ).toBe(400);
+    // A page's own picture: set by who may write it, only on a page, not found by who may not see it.
+    const cardOf = (id: string, cookie?: string) =>
+      ctx.request(`/api/cloud/nodes/${id}/card`, cookie ? { cookie } : {});
+    expect([
+      (await putCover(`nodes/${diary.node.id}`, anna.cookie)).status,
+      await (await cardOf(diary.node.id, anna.cookie)).json(),
+      (await putCover(`nodes/${diary.node.id}`)).status,
+      (await cardOf(diary.node.id)).status,
+      (await putCover(`nodes/${draft.node.id}`, anna.cookie)).status,
+      (await putCover(`nodes/${draft.node.id}`, vera.cookie)).status,
+      // Looked at by its widget only: the share stays new (below).
+      await (await cardOf(draft.node.id, vera.cookie)).json(),
+      (
+        await ctx.request(`/api/cloud/nodes/${diary.node.id}/cover`, {
+          method: 'DELETE',
+          cookie: anna.cookie,
+        })
+      ).status,
+      ((await (await cardOf(diary.node.id, anna.cookie)).json()) as { cover: unknown }).cover,
+    ]).toMatchObject([
+      200,
+      { name: 'Notizen.md', cover: { preset: 'wal-tag' }, canEdit: true },
+      404,
+      404,
+      400,
+      403,
+      { name: 'Entwurf.txt', cover: null, canEdit: false },
+      204,
+      null,
+    ]);
     const unseen = cloudHomeSchema.parse(
       await (
         await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: vera.cookie })

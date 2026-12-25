@@ -148,6 +148,13 @@ describe('page file and nodes', () => {
       'diagramEmbed',
     ]);
     expect(writePage(lines(CLOSE), readPage(lines(CLOSE)))).toEqual(lines(CLOSE));
+    // A page as a widget: its link alone on its line with a size behind it, also right under text.
+    const CARDS = ['Text', `[[file:${ID}|Plan.md]] <!-- widget: small -->`, 'Mehr'];
+    const cards = readPage(lines(CARDS));
+    expect(children(cards).map(kindOf)).toEqual(['paragraph', 'pageCard', 'paragraph']);
+    expect(writePage(lines(CARDS), cards)).toEqual(lines(CARDS));
+    const large = nodes.pageCard!.create({ target: ID, name: 'Plan.md', size: 'large' });
+    expect(serializeBlock(large)).toBe(`[[file:${ID}|Plan.md]] <!-- widget: large -->`);
     // Web addresses: in a sentence a chip (the full stop is the sentence's), alone on a line a
     // card, `<…>` alone a chip, `[Text](…)` a link – each written back as it stood.
     const WEB = [

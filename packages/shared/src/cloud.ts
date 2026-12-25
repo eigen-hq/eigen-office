@@ -738,6 +738,15 @@ export const cloudNodeDetailSchema = z.object({
 });
 export type CloudNodeDetail = z.infer<typeof cloudNodeDetailSchema>;
 
+/** `GET /cloud/nodes/:id/card`: a page as its widget on another page shows it. */
+export interface CloudPageCard {
+  name: string;
+  /** Its own picture, as an area's (`CloudArea.cover`); `null`: none. */
+  cover: CloudArea['cover'];
+  /** Whether the caller may change its picture. */
+  canEdit: boolean;
+}
+
 // ── Search ──────────────────────────────────────────────────────────────────
 
 export const cloudSearchQuerySchema = z.object({

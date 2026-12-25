@@ -6,6 +6,7 @@ export * from './events';
 export * from './files';
 export * from './nodes';
 export * from './overview';
+export * from './page-covers';
 export * from './pictures';
 export * from './shares';
 export * from './sweep';

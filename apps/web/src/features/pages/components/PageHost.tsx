@@ -1,5 +1,13 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import type { LiveKind, PageLinkKind } from '@slider/shared/page';
+import {
+  createContext,
+  useContext,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import type { LiveKind, PageCardSize, PageLinkKind } from '@slider/shared/page';
+import type { MenuAction } from '@/components/action-menu';
+import type { MenuPlace } from '@/hooks/use-row-menu';
 import type { ShowToast } from '@/lib/toast';
 
 /**
@@ -17,7 +25,22 @@ export interface PageHost {
   createPage?: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
   /** A file's name as it is now, when it lies beside the page – a page renamed since it was linked. */
   nameOf?: (id: string) => string | null;
+  /** Another page named on this one: its widget (`size`; none for a link) and the menu of both. */
+  LinkedPage?: ComponentType<LinkedPageProps>;
   notify: ShowToast;
+}
+
+export interface LinkedPageProps {
+  id: string;
+  name: string;
+  size: PageCardSize | null;
+  /** The box around the widget: its clicks and its menu's. */
+  frame?: ComponentProps<'div'>;
+  /** The menu's own items, before what the place adds (its picture). */
+  actions: MenuAction[];
+  /** Where the menu is open. */
+  at: MenuPlace | null;
+  onClose: () => void;
 }
 
 const PageHostContext = createContext<PageHost>({

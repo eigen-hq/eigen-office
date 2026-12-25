@@ -8,6 +8,7 @@ import {
   type CloudListing,
   type CloudNode,
   type CloudNodeDetail,
+  type CloudPageCard,
   type CloudOverview,
   type CloudPerson,
   type CloudPublic,
@@ -53,6 +54,7 @@ export const cloudKeys = {
       : (['cloud', workspaceId, 'nodes', place.scope, place.folder ?? place.area ?? ''] as const),
   node: (workspaceId: string, nodeId: string) => ['cloud', workspaceId, 'node', nodeId] as const,
   nodes: (workspaceId: string) => ['cloud', workspaceId, 'node'] as const,
+  card: (workspaceId: string, nodeId: string) => ['cloud', workspaceId, 'card', nodeId] as const,
   people: (workspaceId: string) => ['cloud', workspaceId, 'people'] as const,
   overview: (workspaceId: string) => ['cloud', workspaceId, 'overview'] as const,
   public: (token: string, nodeId: string | null) => ['cloud-public', token, nodeId ?? ''] as const,
@@ -382,6 +384,25 @@ export function useDeleteCloudArea(workspaceId: string) {
   });
 }
 
+interface CoverInput {
+  id: string;
+  file: File | null;
+  preset?: string | undefined;
+}
+
+/** A picture kept at `path`: one of the app's banners, an upload, or none. */
+function sendCover(path: string, { file, preset }: Omit<CoverInput, 'id'>) {
+  if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
+  const form = new FormData();
+  if (preset) form.append('preset', preset);
+  else if (file) form.append('file', file);
+  return apiRequest<NonNullable<CloudArea['cover']>>(path, { method: 'PUT', body: form });
+}
+
+/** A banner of ours or none, as shown before the server answers. */
+const shownAtOnce = (preset: string | undefined): CloudArea['cover'] =>
+  preset ? { url: `/covers/${preset}-hell.webp`, dark: null, preset } : null;
+
 /**
  * An area's picture (`CloudArea.cover`): one of the app's banners, an upload, or none (`file`
  * null) – shown at once in the area's head, as a mailbox's (`useSetMailboxCover`).
@@ -395,33 +416,51 @@ export function useSetCloudAreaCover(workspaceId: string) {
     ownArea: home.ownArea?.id === id ? { ...home.ownArea, cover } : home.ownArea,
   });
   return useMutation({
-    mutationFn: ({ id, file, preset }: { id: string; file: File | null; preset?: string }) => {
-      const path = `/cloud/areas/${id}/cover`;
-      if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
-      const form = new FormData();
-      if (preset) form.append('preset', preset);
-      else if (file) form.append('file', file);
-      return apiRequest<NonNullable<CloudArea['cover']>>(path, { method: 'PUT', body: form });
-    },
+    mutationFn: ({ id, file, preset }: CoverInput) =>
+      sendCover(`/cloud/areas/${id}/cover`, { file, preset }),
     onMutate: async ({ id, file, preset }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<CloudHome>(key);
       // A banner of ours or none: shown at once; an upload once it is drawn.
       if (preset || !file)
         queryClient.setQueryData<CloudHome>(key, (home) =>
-          home
-            ? put(
-                home,
-                id,
-                preset ? { url: `/covers/${preset}-hell.webp`, dark: null, preset } : null,
-              )
-            : home,
+          home ? put(home, id, shownAtOnce(preset)) : home,
         );
       return { before };
     },
     onSuccess: (cover, { id }) =>
       queryClient.setQueryData<CloudHome>(key, (home) => (home ? put(home, id, cover) : home)),
     onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
+  });
+}
+
+/** A page as its widget shows it: its name now and its own picture. Not looked up while unasked. */
+export const usePageCard = (workspaceId: string, nodeId: string | null) =>
+  useQuery({
+    queryKey: cloudKeys.card(workspaceId, nodeId ?? ''),
+    queryFn: () => api.get<CloudPageCard>(`/cloud/nodes/${encodeURIComponent(nodeId ?? '')}/card`),
+    enabled: Boolean(nodeId),
+    // Deleted or not one's to see: it stays so.
+    retry: false,
+  });
+
+/** A page's own picture, set as an area's (`useSetCloudAreaCover`). */
+export function useSetPageCover(workspaceId: string) {
+  const queryClient = useQueryClient();
+  const keyOf = (id: string) => cloudKeys.card(workspaceId, id);
+  const put = (id: string, cover: CloudPageCard['cover']) =>
+    queryClient.setQueryData<CloudPageCard>(keyOf(id), (card) => card && { ...card, cover });
+  return useMutation({
+    mutationFn: ({ id, file, preset }: CoverInput) =>
+      sendCover(`/cloud/nodes/${id}/cover`, { file, preset }),
+    onMutate: async ({ id, file, preset }) => {
+      await queryClient.cancelQueries({ queryKey: keyOf(id) });
+      const before = queryClient.getQueryData<CloudPageCard>(keyOf(id));
+      if (preset || !file) put(id, shownAtOnce(preset));
+      return { before };
+    },
+    onSuccess: (cover, { id }) => put(id, cover),
+    onError: (_error, { id }, context) => queryClient.setQueryData(keyOf(id), context?.before),
   });
 }
 
