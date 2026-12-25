@@ -87,6 +87,7 @@ import type { CloudItems } from '../FileBrowser';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
+import { loadOverviewPage, overviewPage } from './overview-page';
 import { TodoActions, useTodoPicks } from './TodoActions';
 import { useTodoTriage } from './useTodoTriage';
 import { StatusMark } from './TodoMarks';
@@ -188,9 +189,18 @@ export function useTodoInbox(area: CloudArea | null = null) {
   // To or from „Übersicht“ the row of views is a new one: picked by the keys, it keeps the focus.
   const viewsRef = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
+  const picked = useRef<TodoView | null>(null);
   const pickView = (next: TodoView) => {
-    refocus.current = next !== view && !!viewsRef.current?.contains(document.activeElement);
-    setView(next);
+    picked.current = next;
+    const show = () => {
+      // Another one picked while „Übersicht“ was still fetched.
+      if (picked.current !== next) return;
+      refocus.current = next !== view && !!viewsRef.current?.contains(document.activeElement);
+      setView(next);
+    };
+    // Not fetched (no connection): shown all the same, the page says so.
+    if (next === 'overview' && !overviewPage.current) void loadOverviewPage().then(show, show);
+    else show();
   };
   useEffect(() => {
     if (!refocus.current) return;

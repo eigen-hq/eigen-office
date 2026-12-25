@@ -1,17 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { useEffect, useState } from 'react';
 import { useCloudNode, useMakeProjectPage } from '@/lib/api';
-import { whenIdle } from '@/lib/when-idle';
 import { useCloud } from '../../hooks/useCloud';
+import { CloudPage } from '../CloudPage';
+import { PageRow } from '../PageRow';
 import type { PlaceChrome } from '../PlaceHome';
+import { loadOverviewPage, overviewPage } from './overview-page';
 import { TodoViews, type TodoInboxState } from './TodoInbox';
-
-/**
- * The page with its whole editor, on its own: „Aufgaben“ comes without it. Fetched ahead once the
- * list stands.
- */
-const loadHome = () => import('../PlaceHome').then((module) => ({ default: module.PlaceHome }));
-const PlaceHome = lazy(loadHome);
-whenIdle(() => void loadHome());
 
 /**
  * A project's „Übersicht“: what the project is about, a page as an area's Startseite (`PlaceHome`)
@@ -31,25 +25,50 @@ export function ProjectOverview({
   const makePage = useMakeProjectPage(workspace.id);
   // One's own lies in „Notizen“: pages made from it („/Seite“) go beside it.
   const node = useCloudNode(workspace.id, project?.pageId ?? null).data?.node;
+  const [PlaceHome, setPlaceHome] = useState(() => overviewPage.current);
+  useEffect(() => {
+    if (PlaceHome) return;
+    loadOverviewPage().then(
+      () => setPlaceHome(() => overviewPage.current),
+      (error: unknown) =>
+        // The page's error, as of any chunk.
+        setPlaceHome(() => {
+          throw error;
+        }),
+    );
+  }, [PlaceHome]);
+  // Opened straight on it, before its code is there: the head and the views stand already.
+  if (!PlaceHome) {
+    return (
+      <CloudPage
+        {...chrome}
+        nodes={[]}
+        toolbar={<PageRow root={null} start={<TodoViews inbox={inbox} />} tools={keepPlace} />}
+      >
+        {() => null}
+      </CloudPage>
+    );
+  }
   return (
-    <Suspense>
-      <PlaceHome
-        // Another project is another page.
-        key={project?.id ?? ''}
-        homeId={project ? project.pageId : undefined}
-        place={
-          project?.areaId
-            ? { areaId: project.areaId, parentId: node?.parentId ?? null }
-            : node
-              ? { areaId: null, parentId: node.parentId }
-              : null
-        }
-        make={(markdown) => makePage(project!.id, markdown)}
-        toolKey={`project:${project?.id ?? ''}`}
-        // One's own lies among one's own files, which not everyone has.
-        canWrite={!!project?.canEdit && (!!project.areaId || ui.home?.ownFiles !== false)}
-        chrome={{ actions: null, ...chrome, rowStart: <TodoViews inbox={inbox} /> }}
-      />
-    </Suspense>
+    <PlaceHome
+      // Another project is another page.
+      key={project?.id ?? ''}
+      homeId={project ? project.pageId : undefined}
+      place={
+        project?.areaId
+          ? { areaId: project.areaId, parentId: node?.parentId ?? null }
+          : node
+            ? { areaId: null, parentId: node.parentId }
+            : null
+      }
+      make={(markdown) => makePage(project!.id, markdown)}
+      toolKey={`project:${project?.id ?? ''}`}
+      // One's own lies among one's own files, which not everyone has.
+      canWrite={!!project?.canEdit && (!!project.areaId || ui.home?.ownFiles !== false)}
+      chrome={{ actions: null, ...chrome, rowStart: <TodoViews inbox={inbox} /> }}
+    />
   );
 }
+
+/** The tools' place in the row, nothing put in it yet. */
+const keepPlace = () => {};
