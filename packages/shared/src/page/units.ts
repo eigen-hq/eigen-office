@@ -1,4 +1,4 @@
-import { isBareWebUrl, isFlowchart, isInkFence, TEXT_COLOR_OPEN } from './fences';
+import { HIGHLIGHT_OPEN, isBareWebUrl, isFlowchart, isInkFence, TEXT_COLOR_OPEN } from './fences';
 import { PAGE_CARD_SIZES } from './schema';
 
 /*
@@ -45,8 +45,11 @@ const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(\s|$)/;
 const QUOTE = /^\s{0,3}>/;
 // A tag's name ends at a space, `/`, `>` or the line's end (CommonMark): `<https://…>` is a link.
-/** Words underlined or in a colour (`markdown.ts`): text, also at a line's start. */
-const INLINE_TAG = new RegExp(`^\\s{0,3}(?:<u>|${TEXT_COLOR_OPEN.source})\\s*\\S`, 'i');
+/** Words underlined, in a colour or on one (`markdown.ts`): text, also at a line's start. */
+const INLINE_TAG = new RegExp(
+  `^\\s{0,3}(?:<u>|${TEXT_COLOR_OPEN.source}|${HIGHLIGHT_OPEN.source})\\s*\\S`,
+  'i',
+);
 const HTML_START = /^\s{0,3}<(?:[a-zA-Z][\w-]*(?=[\s/>]|$)|!--|\/[a-zA-Z])/;
 const isHtml = (text: string) => HTML_START.test(text) && !INLINE_TAG.test(text);
 const REFERENCE = /^\s{0,3}\[[^\]]+\]:\s/;

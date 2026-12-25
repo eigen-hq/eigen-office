@@ -40,10 +40,11 @@ import { accentColorSchema } from '../model';
  *   read anywhere else shows the columns one under the other.
  * - the mark `textColor` – words in one of the accent colours: `<span style="color:red">…</span>`,
  *   a colour everywhere; here it follows the theme (`page.css`).
+ * - the mark `highlight` – words on one of them: `<mark style="background:yellow">…</mark>`.
  */
 
 /** Raised whenever a node or an attribute changes: an editor of another schema is refused. */
-export const PAGE_SCHEMA_VERSION = 4;
+export const PAGE_SCHEMA_VERSION = 5;
 
 export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as const;
 export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
@@ -187,33 +188,40 @@ export const ColumnNode = Node.create({
 });
 
 /**
- * The colour of words – an accent, as the pen's. Not Tiptap's `Color`: that one keeps a CSS colour
- * that knows no theme, and takes over every colour pasted.
+ * A colour words carry – an accent, as the pen's: `data-…` in the page, coloured by `page.css`. Not
+ * Tiptap's `Color` and `Highlight`: they keep a CSS colour that knows no theme, and take over every
+ * colour pasted.
  */
-const TextColor = Mark.create({
-  name: 'textColor',
-  addAttributes() {
-    return {
-      color: {
-        default: 'red',
-        parseHTML: (element) => element.getAttribute('data-text-color'),
-        renderHTML: ({ color }) => ({ 'data-text-color': String(color) }),
-      },
-    };
-  },
-  parseHTML() {
-    return [
-      {
-        tag: 'span[data-text-color]',
-        getAttrs: (element) =>
-          accentColorSchema.safeParse(element.getAttribute('data-text-color')).success && null,
-      },
-    ];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ['span', HTMLAttributes, 0];
-  },
-});
+const colorMark = (name: string, tag: string, attribute: string) =>
+  Mark.create({
+    name,
+    addAttributes() {
+      return {
+        color: {
+          default: 'red',
+          parseHTML: (element) => element.getAttribute(attribute),
+          renderHTML: ({ color }) => ({ [attribute]: String(color) }),
+        },
+      };
+    },
+    parseHTML() {
+      return [
+        {
+          tag: `${tag}[${attribute}]`,
+          getAttrs: (element) =>
+            accentColorSchema.safeParse(element.getAttribute(attribute)).success && null,
+        },
+      ];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [tag, HTMLAttributes, 0];
+    },
+  });
+
+/** The colour of words. */
+const TextColor = colorMark('textColor', 'span', 'data-text-color');
+/** The colour words stand on. */
+const Highlight = colorMark('highlight', 'mark', 'data-highlight');
 
 /** Every node and mark of a page, as the browser and the server both know them. */
 export const PAGE_EXTENSIONS: AnyExtension[] = [
@@ -246,6 +254,7 @@ export const PAGE_EXTENSIONS: AnyExtension[] = [
   RawBlockNode,
   // Before the others: written outermost, so `**` never stands between a letter and its tag.
   TextColor,
+  Highlight,
   Bold.configure({ HTMLAttributes: { class: 'page-bold' } }),
   Italic.configure({ HTMLAttributes: { class: 'page-italic' } }),
   Underline.configure({ HTMLAttributes: { class: 'page-underline' } }),

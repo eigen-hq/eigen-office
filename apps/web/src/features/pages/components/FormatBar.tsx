@@ -1,11 +1,14 @@
 import type { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Toggle } from '@/components/ui/toggle';
+import { ColorSwatches } from '@/components/color-swatches';
+import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { Popover } from 'react-aria-components';
 import {
   CheckIcon,
@@ -13,6 +16,8 @@ import {
   LinkSimpleIcon,
   ListBulletsIcon,
   ListNumbersIcon,
+  PaletteIcon,
+  ProhibitIcon,
   QuotesIcon,
   TextBIcon,
   TextHOneIcon,
@@ -23,13 +28,15 @@ import {
   TextUnderlineIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import type { InkColor } from '../lib/ink';
+import { PAGE_COLORS, setWordColor, wordColorOf, type WordColorMark } from '../lib/word-colors';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
 /**
  * The format bar over the words selected – Figma's and Notion's floating bar, in the look of a chat
  * message's has (`RichFormatToolbar`): bold, italic, underlined, struck through, code, lists, a
- * quote, headings, a link.
+ * quote, headings, a colour, a link.
  */
 export function FormatBar({ editor }: { editor: Editor }) {
   // The words' box on the screen: what the popover hangs from.
@@ -38,8 +45,13 @@ export function FormatBar({ editor }: { editor: Editor }) {
   );
   // While a link's address is typed the text loses its selection: the bar stays where it was.
   const linking = useRef(false);
+  const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // A swatch takes the focus as it is picked: the bar stays while it lies in the bar.
+    const inBar = (event: FocusEvent | undefined) =>
+      bar.current?.contains((event?.relatedTarget as Node | null) ?? document.activeElement) ??
+      false;
     const place = () => {
       const { from, to } = editor.state.selection;
       const start = editor.view.coordsAtPos(from);
@@ -53,18 +65,18 @@ export function FormatBar({ editor }: { editor: Editor }) {
         height: end.bottom - start.top,
       };
     };
-    const follow = () => {
+    const follow = ({ transaction }: { transaction?: Transaction }) => {
       const { selection } = editor.state;
       const words =
         editor.isEditable &&
         selection instanceof TextSelection &&
         !selection.empty &&
-        editor.view.hasFocus();
+        (editor.view.hasFocus() || inBar(transaction?.getMeta('blur')?.event));
       if (!words && linking.current) return;
       setAt(words ? place() : null);
     };
-    const onBlur = () => {
-      if (!linking.current) setAt(null);
+    const onBlur = ({ event }: { event: FocusEvent }) => {
+      if (!linking.current && !inBar(event)) setAt(null);
     };
     // Gone while the page scrolls, as a popover goes; the next pick brings it back.
     const onScroll = () => {
@@ -93,12 +105,14 @@ export function FormatBar({ editor }: { editor: Editor }) {
       {/* React Aria's popover places the tool bar over the words – the bar is the only box (no
           popover box around it); the focus stays in the text. */}
       <Popover triggerRef={anchor} isOpen isNonModal placement="top">
-        <PageFormatToolbar
-          editor={editor}
-          onLinking={(on) => {
-            linking.current = on;
-          }}
-        />
+        <div ref={bar}>
+          <PageFormatToolbar
+            editor={editor}
+            onLinking={(on) => {
+              linking.current = on;
+            }}
+          />
+        </div>
       </Popover>
     </>
   );
@@ -120,6 +134,8 @@ function PageFormatToolbar({
       strike: now.isActive('strike'),
       code: now.isActive('code'),
       link: now.isActive('link'),
+      textColor: wordColorOf(now.state, 'textColor'),
+      highlight: wordColorOf(now.state, 'highlight'),
       block: (now.isActive('bulletList') || now.isActive('taskList')
         ? 'ul'
         : now.isActive('orderedList')
@@ -140,6 +156,8 @@ function PageFormatToolbar({
     setLinkingState(next);
     onLinking(next !== null);
   };
+  // The colours in the bar's place, until one is picked.
+  const [coloring, setColoring] = useState(false);
   const chain = () => editor.chain().focus();
   const button = (Icon: PhosphorIcon, label: string, on: boolean, run: () => void) => (
     <Button
@@ -205,6 +223,45 @@ function PageFormatToolbar({
         </Button>
       </form>
     );
+  if (coloring) {
+    const pick = (mark: WordColorMark, color: InkColor) => {
+      setWordColor(editor, mark, color);
+      setColoring(false);
+      // The swatch took the focus; back to the words once its press is over.
+      requestAnimationFrame(() => editor.isDestroyed || editor.view.focus());
+    };
+    return (
+      <Toolbar
+        role="group"
+        aria-label="Farbe"
+        className="flex-col items-stretch"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          setColoring(false);
+          editor.commands.focus();
+        }}
+      >
+        <WordColors
+          label="Text"
+          none="Farbe Text"
+          noneIcon={
+            <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
+          }
+          value={state.textColor}
+          onPick={(color) => pick('textColor', color)}
+        />
+        <WordColors
+          label="Hintergrund"
+          none="Kein Hintergrund"
+          noneIcon={<ProhibitIcon />}
+          value={state.highlight}
+          onPick={(color) => pick('highlight', color)}
+        />
+      </Toolbar>
+    );
+  }
   const list = (kind: 'ul' | 'ol') =>
     kind === 'ul' ? chain().toggleBulletList().run() : chain().toggleOrderedList().run();
   const block = (next: 'paragraph' | 'h1' | 'h2') =>
@@ -239,9 +296,50 @@ function PageFormatToolbar({
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />
+      {button(PaletteIcon, 'Farbe', state.textColor !== 'text' || state.highlight !== 'text', () =>
+        setColoring(true),
+      )}
       {button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}
     </Toolbar>
+  );
+}
+
+/** A row of colours for the words selected: none first, then the pen's. */
+function WordColors({
+  label,
+  none,
+  noneIcon,
+  value,
+  onPick,
+}: {
+  label: string;
+  none: string;
+  noneIcon: ReactNode;
+  value: InkColor | null;
+  onPick: (color: InkColor) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <span className="mr-auto px-2 text-sm text-muted-foreground">{label}</span>
+      <Toggle
+        size="sm"
+        aria-label={none}
+        isSelected={value === 'text'}
+        onChange={() => onPick('text')}
+      >
+        {noneIcon}
+      </Toggle>
+      <ColorSwatches
+        variant="dot"
+        label={label}
+        colors={PAGE_COLORS}
+        value={value === 'text' ? null : value}
+        swatchLabel={(color) => `${label} ${ACCENT_COLOR_NAMES[color]}`}
+        onChange={onPick}
+        className="shrink-0 gap-1"
+      />
+    </div>
   );
 }

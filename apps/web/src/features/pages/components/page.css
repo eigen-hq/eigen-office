@@ -129,6 +129,28 @@
 [data-text-color='violet'] {
   color: var(--color-accent-violet);
 }
+/* Words on a colour: see-through, so they read in both themes – and `mark`'s own black goes. */
+[data-highlight] {
+  color: inherit;
+}
+[data-highlight='red'] {
+  background: color-mix(in oklab, var(--color-accent-red) 35%, transparent);
+}
+[data-highlight='yellow'] {
+  background: color-mix(in oklab, var(--color-accent-yellow) 35%, transparent);
+}
+[data-highlight='green'] {
+  background: color-mix(in oklab, var(--color-accent-green) 35%, transparent);
+}
+[data-highlight='cyan'] {
+  background: color-mix(in oklab, var(--color-accent-cyan) 35%, transparent);
+}
+[data-highlight='blue'] {
+  background: color-mix(in oklab, var(--color-accent-blue) 35%, transparent);
+}
+[data-highlight='violet'] {
+  background: color-mix(in oklab, var(--color-accent-violet) 35%, transparent);
+}
 .page-underline {
   text-decoration: underline;
 }

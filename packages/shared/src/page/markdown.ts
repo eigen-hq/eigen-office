@@ -6,7 +6,7 @@ import {
   type MarkdownSerializerState,
 } from 'prosemirror-markdown';
 import { isCalloutTone, isLiveKind, pageSchema, type RawKind } from './schema';
-import { isBareWebUrl, TEXT_COLOR_OPEN, WEB_URL } from './fences';
+import { HIGHLIGHT_OPEN, isBareWebUrl, TEXT_COLOR_OPEN, WEB_URL } from './fences';
 import {
   columnParts,
   DIAGRAM_LINE,
@@ -56,14 +56,21 @@ const md = markdownIt('default', { html: true, linkify: false, typographer: fals
   'autolink',
 ]);
 
-const COLOR_TAG = new RegExp(`^${TEXT_COLOR_OPEN.source}$`, 'i');
+/** The tags that carry a colour, by name: the token they become, and how one with an accent reads. */
+const COLOR_TAGS = {
+  span: { type: 'color', accent: new RegExp(`^${TEXT_COLOR_OPEN.source}$`, 'i') },
+  mark: { type: 'highlight', accent: new RegExp(`^${HIGHLIGHT_OPEN.source}$`, 'i') },
+} as const;
 
 /**
- * markdown-it's tokens as the parser below takes them: `<u>` underlines, a `<span>` with an accent
- * colour that is closed again colours, other HTML is text.
+ * markdown-it's tokens as the parser below takes them: `<u>` underlines, a `<span>` or `<mark>`
+ * with an accent colour that is closed again colours the words or their ground, other HTML is text.
  */
 function inlineTokens(tokens: Token[]): Token[] {
-  const spans: { token: Token; color: string | undefined }[] = [];
+  const opened = {
+    span: [] as { token: Token; color: string | undefined }[],
+    mark: [] as { token: Token; color: string | undefined }[],
+  };
   for (const token of tokens) {
     if (token.children) inlineTokens(token.children);
     if (token.type !== 'html_inline') continue;
@@ -71,16 +78,20 @@ function inlineTokens(tokens: Token[]): Token[] {
     else if (/^<\/u>$/i.test(token.content)) token.type = 'u_close';
     else {
       token.type = 'text';
-      if (/^<span[\s>]/i.test(token.content))
-        spans.push({ token, color: COLOR_TAG.exec(token.content)?.[1]?.toLowerCase() });
-      else if (/^<\/span>$/i.test(token.content)) {
-        const open = spans.pop();
-        // One colour in another: the inner one stays as written.
-        if (!open?.color || spans.some((outer) => outer.color)) continue;
-        open.token.type = 'color_open';
-        open.token.attrSet('color', open.color);
-        token.type = 'color_close';
+      const tag = /^<(\/?)(span|mark)(?=[\s>])/i.exec(token.content);
+      if (!tag) continue;
+      const name = tag[2]!.toLowerCase() as keyof typeof COLOR_TAGS;
+      const { type, accent } = COLOR_TAGS[name];
+      if (!tag[1]) {
+        opened[name].push({ token, color: accent.exec(token.content)?.[1]?.toLowerCase() });
+        continue;
       }
+      const open = opened[name].pop();
+      // One colour in another: the inner one stays as written.
+      if (!open?.color || opened[name].some((outer) => outer.color)) continue;
+      open.token.type = `${type}_open`;
+      open.token.attrSet('color', open.color);
+      token.type = `${type}_close`;
     }
   }
   return tokens;
@@ -115,6 +126,7 @@ const parser = new MarkdownParser(
     s: { mark: 'strike' },
     u: { mark: 'underline' },
     color: { mark: 'textColor', getAttrs: (token) => ({ color: token.attrGet('color') }) },
+    highlight: { mark: 'highlight', getAttrs: (token) => ({ color: token.attrGet('color') }) },
     code_inline: { mark: 'code', noCloseToken: true },
     link: {
       mark: 'link',
@@ -417,6 +429,11 @@ const serializer = new MarkdownSerializer(
     textColor: {
       open: (_state, mark) => `<span style="color:${String(mark.attrs.color)}">`,
       close: '</span>',
+      expelEnclosingWhitespace: true,
+    },
+    highlight: {
+      open: (_state, mark) => `<mark style="background:${String(mark.attrs.color)}">`,
+      close: '</mark>',
       expelEnclosingWhitespace: true,
     },
     italic: { open: '*', close: '*', mixable: true, expelEnclosingWhitespace: true },

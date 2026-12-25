@@ -1,7 +1,5 @@
-import type { AccentColor } from '@slider/shared';
 import type { Editor } from '@tiptap/core';
-import type { Mark } from '@tiptap/pm/model';
-import { TextSelection, type EditorState } from '@tiptap/pm/state';
+import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { useFocusVisible } from 'react-aria/useFocusVisible';
@@ -22,6 +20,7 @@ import {
   type EraserMode,
   type PenTool,
 } from '../lib/pen';
+import { PAGE_COLORS, setWordColor, wordColorOf } from '../lib/word-colors';
 import { usePageHost } from './PageHost';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
@@ -66,24 +65,11 @@ const TOOLS = PEN_TOOLS.map((tool) => {
   const { icon, label, key } = TOOL_LOOK[tool];
   return { value: tool, icon, label, title: key ? `${label} (${key})` : label, shortcut: key };
 });
-const COLORS: AccentColor[] = ['red', 'blue', 'green', 'violet', 'yellow'];
 const ERASER_MODES = [
   { value: 'stroke', label: 'Ganze Striche', icon: ScribbleIcon },
   { value: 'point', label: 'Genau', icon: CrosshairSimpleIcon },
 ] as const satisfies readonly { value: EraserMode; label: string; icon: PhosphorIcon }[];
 const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
-
-/** The colour of what is selected, or of what is typed next; `null`: more than one. */
-function textColorOf({ selection, storedMarks, doc }: EditorState): InkColor | null {
-  const colorIn = (marks: readonly Mark[]): InkColor =>
-    marks.find((mark) => mark.type.name === 'textColor')?.attrs.color ?? 'text';
-  if (selection.empty) return colorIn(storedMarks ?? selection.$from.marks());
-  const colors = new Set<InkColor>();
-  doc.nodesBetween(selection.from, selection.to, (node) => {
-    if (node.isText) colors.add(colorIn(node.marks));
-  });
-  return colors.size > 1 ? null : ([...colors][0] ?? 'text');
-}
 
 export function InkPalette({ editor }: { editor: Editor }) {
   const pen = usePen();
@@ -98,7 +84,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       editable: now.isEditable,
       canUndo: now.can().undo(),
       canRedo: now.can().redo(),
-      textColor: textColorOf(now.state),
+      textColor: wordColorOf(now.state, 'textColor'),
     }),
   });
 
@@ -134,8 +120,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
     }
     // Writing: the words selected, else what is typed from here on.
     if (tool === 'select') {
-      if (next === 'text') editor.commands.unsetMark('textColor');
-      else editor.commands.setMark('textColor', { color: next });
+      setWordColor(editor, 'textColor', next);
       // Clicked: one goes on typing – a swatch takes the focus as it is picked. By key it keeps it.
       if (!isFocusVisible) requestAnimationFrame(() => editor.isDestroyed || editor.view.focus());
       return;
@@ -267,7 +252,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
           <ColorSwatches
             variant="dot"
             label="Farben"
-            colors={COLORS}
+            colors={PAGE_COLORS}
             value={color === 'text' ? null : color}
             swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
             onChange={pickColor}

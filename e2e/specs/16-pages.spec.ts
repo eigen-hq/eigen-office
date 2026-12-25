@@ -432,6 +432,27 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await tools.getByRole('button', { name: 'Farbe Text' }).click();
   await page.keyboard.type(' schwarz');
   await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
+  // Words picked: their bar gives them a ground too, and keeps them picked for the next.
+  await body.locator('[data-text-color="blue"]').dblclick();
+  const format = page.getByRole('toolbar', { name: 'Text formatieren' });
+  await format.getByRole('button', { name: 'Farbe' }).click();
+  await shot(page, 'format-colors');
+  await page.getByRole('option', { name: 'Hintergrund Grün' }).click();
+  await expect(body.locator('[data-highlight="green"]')).toHaveText('blau');
+  await expect(body).toBeFocused();
+  await format.getByRole('button', { name: 'Farbe' }).click();
+  await page.getByRole('option', { name: 'Text Rot' }).click();
+  await expect(body.locator('[data-text-color="red"]')).toHaveText('blau');
+  await format.getByRole('button', { name: 'Farbe' }).click();
+  await page.getByRole('button', { name: 'Kein Hintergrund' }).click();
+  await expect(body.locator('[data-highlight]')).toHaveCount(0);
+  await format.getByRole('button', { name: 'Farbe' }).click();
+  await page.getByRole('option', { name: 'Hintergrund Gelb' }).click();
+  await expect(body.locator('[data-highlight="yellow"]')).toHaveText('blau');
+  await expect(body).toBeFocused();
+  // Back to the line's end.
+  for (let at = 0; at <= ' schwarz'.length; at += 1) await page.keyboard.press('ArrowRight');
+  await shot(page, 'format-highlight');
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
@@ -883,7 +904,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.keyboard.press('ControlOrMeta+z');
   await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
   // Written into the file with its colour, read back from it.
-  await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
+  await expect(body.locator('[data-text-color="red"] [data-highlight="yellow"]')).toHaveText(
+    'blau',
+  );
   await shot(page, 'notes-color');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {

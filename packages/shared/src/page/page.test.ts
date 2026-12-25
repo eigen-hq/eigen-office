@@ -1,5 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
+import { withoutInlineTags } from './fences';
 import { serializeBlock } from './markdown';
 import { textWithPlainLinks, webAddressesOf } from './plain-links';
 import { pageSchema } from './schema';
@@ -283,7 +284,19 @@ describe('page file and nodes', () => {
       });
       return out;
     };
-    for (const block of [midWord, first]) {
+    // Words on a colour: alone, in a colour too, at the block's start, one ground through two colours.
+    const ground = pageSchema.marks.highlight!.create({ color: 'yellow' });
+    const marked = nodes.paragraph!.create(null, [
+      pageSchema.text('Gelb', [ground]),
+      pageSchema.text('rot', [red, ground]),
+      pageSchema.text('fett', [ground, bold]),
+      pageSchema.text(' ohne'),
+    ]);
+    expect(serializeBlock(marked)).toBe(
+      '<mark style="background:yellow">Gelb</mark><span style="color:red"><mark style="background:yellow">rot</mark></span><mark style="background:yellow">**fett**</mark> ohne',
+    );
+    expect(withoutInlineTags(serializeBlock(marked))).toBe('Gelbrot**fett** ohne');
+    for (const block of [midWord, first, marked]) {
       const again = readPage(lines([serializeBlock(block)])).firstChild!;
       expect(marksOf(again)).toEqual(marksOf(block));
     }
@@ -292,15 +305,23 @@ describe('page file and nodes', () => {
       'Ein <span style="color:#123">x</span> <span style="color:red">y',
       '',
       '<b>z</b>',
+      '',
+      'Auch <mark>ohne Farbe</mark> <mark style="background:#ff0">x</mark>',
     ];
-    expect(children(readPage(lines(FOREIGN))).map(kindOf)).toEqual(['paragraph', 'raw:raw']);
-    expect(marksOf(readPage(lines(FOREIGN)))).toHaveLength(1);
+    expect(children(readPage(lines(FOREIGN))).map(kindOf)).toEqual([
+      'paragraph',
+      'raw:raw',
+      'paragraph',
+    ]);
+    expect(marksOf(readPage(lines(FOREIGN)))).toHaveLength(2);
     for (const block of [
       broken,
       sentence,
       colored,
       midWord,
       first,
+      marked,
+      p('<mark style="background:red">x</mark>'),
       p('- *nicht* [fett]'),
       p('<div>'),
       p('<span style="color:red">x</span>'),

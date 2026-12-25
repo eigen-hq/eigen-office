@@ -50,6 +50,14 @@ export const TEXT_COLOR_OPEN = new RegExp(
   `<span style="color:\\s?(${ACCENT_COLORS.join('|')});?">`,
 );
 
-/** A page's words without the tags of what is underlined or in a colour. */
+/** The tag before words on a colour (`highlight`, `schema.ts`). */
+export const HIGHLIGHT_OPEN = new RegExp(
+  `<mark style="background:\\s?(${ACCENT_COLORS.join('|')});?">`,
+);
+
+/** A page's words without the tags of what is underlined, in a colour or on one. */
 export const withoutInlineTags = (text: string) =>
-  text.replace(/<\/?u>|<span style="color:[^"<>]*">|<\/span>/gi, '');
+  text.replace(
+    /<\/?u>|<span style="color:[^"<>]*">|<\/span>|<mark style="background:[^"<>]*">|<\/mark>/gi,
+    '',
+  );

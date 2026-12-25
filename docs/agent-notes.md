@@ -1927,12 +1927,18 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   never into columns. At most 4 columns, all as wide. `writePage` keeps a moved block's lines
   (ids, comments) – `lineSteps` gives `moveBlock`, not delete + insert.
 - **Words in a colour** (`PAGE_SCHEMA_VERSION` 3; the user, 2026-12-25): with „Schreiben“ in hand the
-  palette shows the pen's colours – for what is selected, else what is typed next (`textColorOf`).
+  palette shows the pen's colours – for what is selected, else what is typed next (`wordColorOf`,
+  `lib/word-colors.ts`).
   The mark `textColor` (ours, not Tiptap's `Color`: accents follow the theme, pasted colours stay
   out) is `<span style="color:red">…</span>` in the file. It stands first among the marks and is not
   `mixable`: `**` between a letter and a tag would not read as bold. `units.ts` takes a line that
   begins with `<u>` or such a span as text (before, a line underlined at its start came back as raw
   HTML). Excerpts and the search drop the tags (`withoutInlineTags`).
+  Words on a colour (`PAGE_SCHEMA_VERSION` 5; the user, 2026-12-25): the mark `highlight`, second after
+  `textColor`, `<mark style="background:yellow">…</mark>` in the file; a `<mark>` without one of our
+  colours stays as written. Both stand behind „Farbe“ in the bar over the words picked (`FormatBar`),
+  in the bar's place until one is picked, as a link's address. A swatch takes the focus as it is
+  picked: the bar stays while the focus lies in it (`inBar`).
   The lasso shows colours only while it holds something; over that the cursor is the open hand,
   closed while dragging (`data-ink-grab`).
 - **A page's own picture, and pages as widgets** (`PAGE_SCHEMA_VERSION` 4; the user, 2026-12-25):
