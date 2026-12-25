@@ -1407,6 +1407,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
   place itself open. `--app-foot` stays the same folded or not: another height would scroll the lists.
+  On a page deeper than a place the circle is a button back instead, to where the one at the top leads (`useBarBack`, said by
+  `PageBack`'s button; `BottomNav foldedLink`; the user, 2026-12-25): the places open again from the place itself.
   Folding moves only `transform` and `opacity` (`BarFoldMove`, 2026-12-25): as `width`, `left`, `flex-grow` it was laid out
   and painted in each frame. Measured in Chromium: the main thread held for 200 ms on the way, it goes on. Looked up, not tried
   on a device: WebKit draws pages at 60 a second at most, in an installed web app whatever its flag says (webkit.org/b/272226).

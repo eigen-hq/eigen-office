@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { useLocation } from 'react-router';
 import {
+  CaretLeftIcon,
   ChatsCircleIcon,
   ListChecksIcon,
   ListIcon,
@@ -20,7 +21,7 @@ import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
-import { pressedTab } from '@/lib/next-move';
+import { pressedBack, pressedTab } from '@/lib/next-move';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { useSettingsPanel } from '@/lib/settings-panel';
@@ -43,16 +44,20 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * (`PageBack`): the account's sheet, from it the settings and the workspace's. The count is only what
  * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
  * `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
- * bar a circle with the open place's icon, which brings it back, the search beside it – or, on a page
+ * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a
+ * button back (`back`; the user, 2026-12-25) –, the search beside it – or, on a page
  * without it there, what one does on that page (`actionsRef`).
  */
 export function PlacesBar({
   fieldRef,
   actionsRef,
+  back,
 }: {
   fieldRef: Ref<HTMLDivElement>;
   /** Where the page's actions stand while the bar is folded (`useBarActions`). */
   actionsRef: Ref<HTMLDivElement>;
+  /** Where the page leads back to (`useBarBack`); `null`: it is a place itself. */
+  back: string | null;
 }) {
   const { workspace } = useCloud();
   const chatUi = useChatOrNull();
@@ -98,6 +103,11 @@ export function PlacesBar({
         unfoldLabel="Orte zeigen"
         // On a page that is none of its places the circle has no icon of its own.
         foldedIcon={places.some(({ to }) => to === placeShown) ? null : <ListIcon />}
+        foldedLink={
+          back === null
+            ? undefined
+            : { href: back, onPress: pressedBack, label: 'Zurück', icon: <CaretLeftIcon /> }
+        }
         moveStyle={move.style}
         className={ROW_MENU_CLASS}
         {...others.captureProps}

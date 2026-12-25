@@ -5,13 +5,14 @@ import { LinkButton } from '@/components/ui/button';
 import { AccountButton } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { pressedBack } from '@/lib/next-move';
-import { PHONE_QUERY } from '@/lib/path-end';
+import { PHONE_QUERY, useBarBack } from '@/lib/path-end';
 import { useSettingsPanel } from '@/lib/settings-panel';
 import { usePlaces } from '../hooks/usePlaces';
 import { SCOPE_PARAM } from '../lib/scopes';
 import type { Crumb } from './CloudPage';
 
 function BackButton({ to }: { to: string }) {
+  useBarBack(to);
   return (
     <LinkButton
       href={to}

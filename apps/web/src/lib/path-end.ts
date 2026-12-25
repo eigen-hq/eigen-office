@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /**
@@ -50,6 +50,23 @@ const TabsEndContext = createContext<{ slot: HTMLElement | null } | null>(null);
 export const TabsEndProvider = TabsEndContext.Provider;
 
 export const useTabsEnd = () => useContext(TabsEndContext);
+
+/**
+ * Where a page deeper than a place leads back to: the phone's folded bar is a button back there, as
+ * the one at the top (`PageBack`; the user, 2026-12-25).
+ */
+const BarBackContext = createContext<(to: string | null) => void>(() => {});
+
+export const BarBackProvider = BarBackContext.Provider;
+
+/** The button back at the top says where it leads, while it stands. */
+export function useBarBack(to: string) {
+  const setBack = useContext(BarBackContext);
+  useLayoutEffect(() => {
+    setBack(to);
+    return () => setBack(null);
+  }, [setBack, to]);
+}
 
 /** Whether one stands in that bar: a button there is icon over word (`PageAction`). */
 const InBarContext = createContext(false);

@@ -31,6 +31,8 @@ type BottomNavProps = ComponentProps<'nav'> & {
   unfoldLabel?: string;
   /** What the circle shows where no place is open. */
   foldedIcon?: ReactNode;
+  /** The circle leads there, with this icon in place of the open place's, and opens nothing. */
+  foldedLink?: { href: string; onPress?: () => void; label: string; icon: ReactNode } | undefined;
   /** How long what fades and the way to the keyboard take: `--bottom-nav-ms`. */
   moveStyle?: CSSProperties;
 };
@@ -45,6 +47,7 @@ function BottomNav({
   onUnfold,
   unfoldLabel,
   foldedIcon,
+  foldedLink,
   moveStyle,
   ...props
 }: BottomNavProps) {
@@ -52,6 +55,7 @@ function BottomNav({
     <div
       data-slot="bottom-nav"
       data-folded={folded || undefined}
+      data-leads={(folded && foldedLink !== undefined) || undefined}
       style={moveStyle}
       // Under the side panels (`z-40`), which come up over it as sheets. The page fades out behind
       // it into the window's edge.
@@ -79,16 +83,27 @@ function BottomNav({
           <div inert={folded} className="flex min-w-0 flex-1">
             <SharedElementTransition>{children}</SharedElementTransition>
           </div>
-          {folded && (
-            <ButtonPrimitive
-              data-slot="bottom-nav-unfold"
-              aria-label={unfoldLabel}
-              onPress={onUnfold}
-              className="absolute inset-y-0 left-0 flex w-(--bottom-nav-height) items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
-            >
-              {foldedIcon}
-            </ButtonPrimitive>
-          )}
+          {folded &&
+            (foldedLink ? (
+              <LinkPrimitive
+                data-slot="bottom-nav-unfold"
+                href={foldedLink.href}
+                aria-label={foldedLink.label}
+                {...(foldedLink.onPress && { onPress: foldedLink.onPress })}
+                className={circleClass}
+              >
+                {foldedLink.icon}
+              </LinkPrimitive>
+            ) : (
+              <ButtonPrimitive
+                data-slot="bottom-nav-unfold"
+                aria-label={unfoldLabel}
+                onPress={onUnfold}
+                className={circleClass}
+              >
+                {foldedIcon}
+              </ButtonPrimitive>
+            ))}
         </nav>
         <Ground of="field" />
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
@@ -140,6 +155,10 @@ function BottomNav({
  * downwards only, and on a white page the upper edge was gone.
  */
 export const groundClass = 'bg-popover text-popover-foreground shadow-[0_4px_24px_rgb(0_0_0/0.14)]';
+
+/** What the folded bar is pressed by: all of its circle. */
+const circleClass =
+  'absolute inset-y-0 left-0 flex w-(--bottom-nav-height) items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6';
 
 /** While the bar folds or opens its ground and the field's are drawn by `Ground`. */
 const groundAwayClass =
@@ -218,8 +237,9 @@ function BottomNavItem({
     <div
       data-slot="bottom-nav-place"
       data-here={isCurrent || undefined}
-      // Folded, the others give their room to the open one, gone before they lie on each other.
-      className="relative isolate flex min-w-0 flex-1 not-data-here:group-data-folded/bottom-nav:opacity-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
+      // Folded, the others give their room to the open one, gone before they lie on each other – and
+      // that one too where the circle leads elsewhere (`foldedLink`).
+      className="group-data-leads/bottom-nav:opacity-0 relative isolate flex min-w-0 flex-1 not-data-here:group-data-folded/bottom-nav:opacity-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
     >
       <SharedElement
         name="here"
