@@ -1,12 +1,11 @@
 # Eigen Office
 
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
-account and one AI, on [eigen-platform](https://github.com/eigen-hq/eigen-platform).
+account, on [eigen-platform](https://github.com/eigen-hq/eigen-platform).
 
 - **Workspace** – a team's areas with their files, chat, to-dos and agents: files and folders shared
   inside the team, tasks as list, board or timeline, notes and pages with drawings and handwriting,
-  a library of fonts, slides, colours and icons, conversations, calls, calendar and mail, and
-  agents that work in all of it.
+  a library of fonts, slides, colours and icons, conversations, calls, calendar and mail.
 
 Connect Claude or ChatGPT over MCP.
 

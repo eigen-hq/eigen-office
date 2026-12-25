@@ -39,11 +39,11 @@ test. Made something new perfect the user cares about → add a line here.
 ## Pages (Markdown files in Cloud)
 
 - **Tinte bleibt auf ihren Wörtern** (the user, 2026-11-28) – ink drawn over the text
-  (```` ```ink 0 ````) stays on the words it was drawn on: the text never moves for it, Enter at
+  (` ```ink 0 `) stays on the words it was drawn on: the text never moves for it, Enter at
   the start of its block puts the new line above the ink and both move down, ⌫ brings them back,
   and no typing (⌫, Entf, a selection deleted or typed over) deletes ink – only the Radierer, the
   lasso's „Löschen“ or ⌫ on lassoed ink do. Radierer and Lasso never make a stroke; a
-  box of its own (```` ```ink 360 ````, older pages) keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
+  box of its own (` ```ink 360 `, older pages) keeps its room and look. Where: `lib/ink-keep.ts`, `components/InkOver.tsx`,
   `components/PenCatcher.tsx`, `RawBlock.tsx`. Check: e2e `16-pages` (the
   ink part: stroke over „Milch und Brot“, Enter/⌫, words joined from above and ⌘Z, cut and
   paste, a join to a full line, a selection typed over, someone's step during a stroke, a lasso
@@ -67,7 +67,7 @@ test. Made something new perfect the user cares about → add a line here.
   tool) – while a page is open its truth is one Yjs document on the server, shared by every
   browser that has it: what one types shows at the others' at once, without a reload, with their
   caret and name; the file is written from it (only the changed lines, byte for byte around
-  them); the file changed elsewhere meanwhile (the AI, an agent, a version brought back) is
+  them); the file changed elsewhere meanwhile (an app, a version brought back) is
   merged in and what is typed and not written yet stays; a restart goes on with the same
   document. Where: `apps/api/src/services/page-live.ts`, `packages/shared/src/page/`,
   `features/pages/lib/collab.ts`. Check: e2e `16-pages` (two browsers on one page: typing both
@@ -77,7 +77,7 @@ test. Made something new perfect the user cares about → add a line here.
 ## Messages
 
 - **Only who may read a conversation sees its messages, anywhere** – side bar, search hits,
-  quotes, reactions, pushes and agents keep to `visibleChannels` / `seen`; an area viewer reads
+  quotes, reactions, pushes and connected apps keep to `visibleChannels` / `seen`; an area viewer reads
   but neither writes nor reacts. „Weiterleiten“ takes only a message one sees to where one may
   write, its files as copies. Where: `services/chat.ts`, `routes/chat.ts`. Check: api
   `chat.test.ts`.
@@ -95,10 +95,6 @@ test. Made something new perfect the user cares about → add a line here.
   field (its column beside the mail), sent with an HTML part made of its marks and a plain part
   without them (`markupHtml`/`markupMailText`, `packages/shared/src/markup.ts`). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
   `markup.test.ts`, e2e `15-chat.spec.ts`.
-- **The chat's AI tells nothing private** – ⌘↵ asks the workspace's AI in the conversation; it
-  sees that conversation and only files of areas everyone there sees (reading tools only), never
-  the asker's own files, mail, memory or other conversations; Enter sends alone. Where:
-  `services/chat-ai.ts`, `routes/chat.ts`, `Composer.tsx` `onAsk`. Check: api `chat.test.ts`.
 
 ## Calls
 

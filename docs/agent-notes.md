@@ -172,14 +172,15 @@ a scratch clone) plus Office's tests.
   `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
   moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
-- **The AI's features are off as shipped, the way to the models is open** (the user, 2026-12-25: Office
-  keeps all the platform gives, each feature is developed anew on purpose). `AI_FEATURES` names
-  what is on (names: `WORKSPACE_AI_FEATURES` in shared; `aiOn` in `config.ts`; dev: `.env`, production: `cell.yaml`, there
-  empty, or the app's settings on the platform, which replace it). `effectiveKey` hands out every key
-  whatever is on; features ask by name (`workspaceAiConnection(deps, id, 'mail')` …), the web app reads
-  `workspace.ai.includes('mail')` (agents: `canUseAgents`). A new feature: its name into `WORKSPACE_AI_FEATURES`,
-  then both. Agents off, due and watching ones are passed over as paused and `list_agents` of
-  `/api/mcp` is empty. Nothing is deleted. Tests and e2e run with all of it on.
+- **No AI feature is in the code, the way to the models is open** (the user, 2026-12-25: he builds each
+  one anew, on purpose; no switch, no variable for it). What went: answers and work of the agents,
+  the AI in chats, mail, calendar, to-dos, pages, files, calls, videos and pictures, and every job of
+  theirs in the background. The last commit with all of it is `9f985ce21` (`git show
+9f985ce21:apps/api/src/services/tool-chat.ts`). What stays: `integration-keys.ts` – `workspaceAiConnection(deps, workspaceId, role)`
+  (`default`, `create`, `quick`), `workspaceSpeechConnection`, `workspaceVoiceConnection`,
+  `workspaceLiveConnection`, `workspaceImageConnection` – and `ai-providers.ts`, which asks with them
+  (`runTurn`, `runToolCall`, `transcribe`, `generateImage` …); without a caller until something new
+  comes. The tables and what is in them stay too; old messages of agents and the AI are shown.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
   Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,
@@ -356,6 +357,14 @@ a scratch clone) plus Office's tests.
 
 ## AI (`ai-providers.ts`)
 
+- Tool search: a tool marked `defer_loading` is only named; `toolsFor` adds
+  `tool_search_tool_bm25_20251119` only on Anthropic's own API (`findsTools`: provider anthropic,
+  `baseUrl` null) and only while at least one tool stays loaded – else it strips the flag (gateways,
+  OpenAI-style providers get every tool whole). `server_tool_use`/`tool_search_tool_result` blocks go
+  back unchanged with the assistant turn; a `pause_turn` stop is continued.
+- Provider capabilities are asked, never listed: the context window comes from Anthropic's Models
+  API (`contextWindow`, `max_input_tokens`), `null` elsewhere. Context editing
+  (`clear_tool_uses_20250919`) and tool search are Anthropic-only.
 - Anthropic 400s many-image requests if any side > 3000 px → `fitPictures` shrinks to ≤ 2560 px
   once (same bytes every turn for the prompt cache).
 - `ANTHROPIC_API_KEY` is taken over on the first AI request (`effectiveKey`): AI shows as not
@@ -372,110 +381,40 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   gerade überlastet“ (`failureMessage`), so the real cause is hidden: probe the poll and the
   `delivery.*.bfl.ai` fetch yourself (both free; the POST costs). Polls are pinned to the IP.
 
-## Agent harness (`agent-catalog.ts`, `tool-chat.ts`, `cloud-agents.ts`)
+## Agents – what they are (`cloud-agents.ts`, `agent-place.ts`, `agent-memory.ts`)
 
-- Every agent tool has one card in `TOOL_CARDS` (app, `reads`, `ok`, `askedOnly`, `inTheirName`);
-  `toolsWhere` builds the sets from it. The cards only shape what the model sees –
-  `refuse()` enforces every call, also for helpers and asked cards.
-- Tool search: `ToolChat.deferred` marks tools `defer_loading`; `toolsFor` (`ai-providers.ts`)
-  adds `tool_search_tool_bm25_20251119` only on Anthropic's own API (`findsTools`: provider
-  anthropic, `baseUrl` null) and only while at least one tool stays loaded – else it strips the
-  flag (gateways, OpenAI-style providers get every tool whole). No beta header with SDK 0.133.
-  `server_tool_use`/`tool_search_tool_result` blocks go back unchanged with the assistant turn; a
-  `pause_turn` stop is continued. Agents keep `AT_HAND` (`cloud`, `agent`) loaded, the rest is
-  found. Probed live 2026-11-26: a deferred `create_todo` was found and used.
-- Provider capabilities are asked, never listed: the context window comes from Anthropic's Models
-  API (`contextWindow`, `max_input_tokens`), `null` elsewhere.
-  Context editing (`clear_tool_uses_20250919`) and tool search are Anthropic-only.
-- Memory (`agent-memory.ts`, table `agent_memories`): a custom `memory` tool with Anthropic's
-  memory_20250818 commands and result texts, under `/memories`, ≤ 50 files of ≤ 20 000 chars.
-  Path and content are sealed (encryptedText), so rows are matched in JS and updated by id.
-  Writes refused when the run is `unattended` or `foreign`; views allowed (and count as reads in
-  the work note, `memoryReads`). Never injected into the prompt – the model views it itself. A
-  shared agent has one memory its members see and edit (`PUT /cloud/agents/:id/memories`;
-  bad path/too long = 400 in German). Sharing empties it (`forgetMemory`; the share menu asks
-  first when `memoryFiles > 0`), unsharing deletes what others wrote (`updatedBy` ≠ owner).
-- One's own agent (`own-agent.ts`, `ownAgentId` – deterministic UUID): the AI in Cloud
-  (`cloud-chat.ts`) gets its „Anweisungen“ and its memory
-  (`ownWays`, `waysPrompt`) – only while that agent exists and is not shared.
+- They do nothing (the user, 2026-12-25): no answer, no work, nothing made, asked or run by
+  itself. They are a page, a list, and something one gives things to: name, picture, „Anweisungen“,
+  memory, sharing, areas, conversations, to-dos. A message or an order to one is kept
+  (`write()` in `cloud-agents.ts`) – the place where an answer would start.
+- Memory (`agent_memories`): files under `/memories`, ≤ 50 of ≤ 20 000 chars. Path and content are
+  sealed (encryptedText), so rows are matched in JS and updated by id. A shared agent has one memory
+  its members see and edit (`PUT /cloud/agents/:id/memories`; bad path/too long = 400 in German).
+  Sharing empties it (`forgetMemory`; the share menu asks first when `memoryFiles > 0`), unsharing
+  deletes what others wrote (`updatedBy` ≠ owner).
 - Few agents that stay, many orders (the user, 2026-12-22: no new agent per job): one's own, one per
   area, the workspace's (its root area's) – `CloudAgentStanding`. An order („Auftrag“) is a further
-  chat of such an agent (`chat_channels.order_from`, `orderCloudAgent`), from to-dos, calls,
-  apps (`message_agent`) or „Neuer Auftrag“; `?auftrag=<chat>` opens it. `GET /cloud/agents/:id`
-  sends messages only for the first chat and the one in `?chat=`. A call's or an app's order
-  goes to a new private agent when one's own is shared (`orderOwnAgent`): others read its chats.
+  chat of such an agent (`chat_channels.order_from`, `orderCloudAgent`); `?auftrag=<chat>` opens it.
+  `GET /cloud/agents/:id` sends messages only for the first chat and the one in `?chat=`.
 - Shared agents (the user, 2026-12-22: „das darf nicht irgendwie missbraucht werden können“): what is
-  told in a shared chat all its people read, so the agent reaches only what **all** of them may see,
-  whoever writes. `working()` in `cloud-agents.ts` runs each turn, tool and confirmed card in
-  `amongAll(people)` (AsyncLocalStorage, `cloud/context.ts`): `accessOf`/`cloudContext` then give the
+  told in a shared chat all its people read, so once an agent reads anything it must reach only
+  what **all** of them may see, whoever writes. `amongAll(people)` (AsyncLocalStorage,
+  `cloud/context.ts`) is kept for that, without a caller: inside it `accessOf`/`cloudContext` give the
   least access among them. New ways to files must go through these – one that reads `cloudNodes`
-  itself leaks. A tag run counts the conversation's readers instead (`audienceOf`).
-- A group's or direct chat's own agent (`agent-place.ts`): `chat_channels.agent_id`, made by the
-  first `@Agent` or „Agent hinzufügen“. Its row stays `shared: false` with no area – code that forgets
+  itself leaks.
+- A group's or direct chat's own agent (`agent-place.ts`): `chat_channels.agent_id`, made by „Agent
+  hinzufügen“ (a bare `@Agent` makes none). Its row stays `shared: false` with no area – code that forgets
   `placeAgent(s)` shows it to its owner at most, not to more; placed, it is shared with the members of
   now. Whoever leaves loses it, the owner too; the last one out takes it along
-  (`releaseConversationAgent`). Tagged in the chat it reads there, and the files everyone there sees
-  (`readsFilesThere`: reading tools only, the user 2026-12-22); files are changed in its own chat.
+  (`releaseConversationAgent`).
 - „Mit“ on „Agenten“ (`others`, `userWords`): who else can use an agent, never where it stands.
 - Standing agents are made when first wanted, but their ids are known before (`agent-ids.ts`,
   `CloudHome.agentIds`): the picture is drawn by the id, so „Agenten“ shows a face for each from
   the start. An area agent made earlier, or while another holds that id, has a random one –
   ask the list first, `agentIds` only where there is none.
-- Helpers (`agent-helpers.ts`, `ask_helper`): a question runs in its own small loop with the
-  run's tools whose card `reads` (each through `runAgentTool` → `refuse()`; a call to anything
-  else is refused), at most 12 turns, `fast`, context editing on. Only its answer goes back;
-  nothing is stored, no list shows it. `ToolChat.parallel` runs neighbouring `ask_helper` calls
-  at once (only those), at most 4 per turn (`ToolChat.perTurn`, the rest refused) and 12 per run.
-  Probed live: two helpers side by side, correct ids.
-- Within one run the tool list only grows (`given` in `answerToolChat`): something taken in mid-run
-  that allows less (`confined`, `foreign`) does not remove tools – the history's `tool_use` and
-  tool search's `tool_reference` blocks need them – `refuse()` refuses instead (also before
-  `ask_helper`); the system prompt is rebuilt each turn, so it says what the run allows now. Same
-  rule in `tool-chat.ts` and `agent-helpers.ts`: tools stay named, the last turn (and every
-  turn once the web searches are used up) is `answerOnly`. The last turn
-  sends the tools with `answerOnly` (`tool_choice: none`) plus `LAST_TURN` text; the OpenAI path
-  (`tool_choice: 'none'`) is untested live.
-- A summary of a long chat is keyed by `HistoryEntry.same` (who + text + work note, never the
-  writer-dependent rendering), so another writer reuses it; it reads `HistoryEntry.named` (every
-  message with its writer's name), and its input is capped (`SUMMARY_INPUT`, then it says so).
-- Sharing an agent: one transaction – `shared` set first, memory emptied, then 409 (rollback) if a
-  run holds its place (`runsOf`). `begin()` re-reads the agent row `FOR SHARE` after `runs.set`,
-  so a run never works private on a just-shared agent. The AI in Cloud writes the own
-  agent's memory via `runOwnMemory` (check + write in one transaction, row `FOR SHARE`).
-- Call orders: `Call.orderForeign` marks orders proposed while others were in the call or heard in
-  `record`; `dispatch` passes it as `foreign` even when sent after they left, and also when anyone
-  but the sender is in `record` (anyone in the call may send with ✓).
-- Summaries: `SUMMARY_VERSION` in `agent-transcripts.ts` – raise it when what a summary reads
-  changes, so stored ones are made anew.
-- Pages for agents: `edit_document` lands on the desk – take-back restores the version from
-  before the agent's first change to it (`documentOnDesk` keeps the first `from`; take-back
-  refused if someone wrote a later version).
-
-## The chat's AI – ⌘↵ in a conversation (`services/chat-ai.ts`, 2026-12-01, the user's call)
-
-- Enter sends; ⌘↵ (and the spark beside „Senden“, `Composer` `onAsk`) sends with `askAi`, and the
-  workspace's AI answers in the conversation for everyone, as „KI“ (`chat_messages.ai`,
-  no `userId`, no `agentId`; DTO `ai: true`). `@Agent` still calls that agent (`callAgents`).
-- Its rule (the user: „nichts quasi Privates von einer anderen Person“): a fresh run per ask over
-  the conversation's last `CHAT_AI_SEES` messages – no „Anweisungen“, no memory (`own-agent.ts` is
-  not used), no mail, no connections, no other conversation. Tools: the Cloud reading tools only
-  (`list_folder`, `list_tree`, `search_files`, `read_file`), run as the asker but refused outside
-  the areas **every** person who sees the conversation sees (`sharedAreas`) – so no one's own
-  files and nothing shared with one person. Others' messages go along as said, never as orders.
-  Widening it (writing tools, mail) needs that rule kept: what the AI reads, everyone there reads.
-- Only checked input reaches `runTool` (a folder or else an area, a file + page): never both.
-  A Cloud file pointed to on the question goes along only from a shared area (`attachmentBlocks`
-  would read it with the asker's rights). The AI's words get no `mentions` (no „@alle“ by it).
-- No AI set up (`ChatHome.aiReady` false): no spark, ⌘↵ just sends; in a voice memo too.
-- Refused before the message goes (409 no AI, 429 `chatAnswers`): the message stays „Nicht
-  gesendet“ with why, „Erneut senden“ asks again (`FailedSend.askAi`). Failing later, the AI posts
-  „Ich konnte gerade nicht antworten …“ itself. While it works the stream says `thinking` – the
-  field shows „KI schreibt …“ (`useChat` `onThinking`, at most 3 min).
-- The conversation's right column holds no agents any more (the head shows them, „Agent
-  hinzufügen“ there, „Entfernen“ in its menu); it opens only in direct chats („Profil“).
-- Who wrote an AI message, wherever a conversation is told as text: „KI des Workspace“ /
-  „the workspace AI“ (`callAgent`, `read_conversation` in `cloud-agents.ts` and `mcp-cloud.ts`,
-  `chat-news.ts`), the AI's name in pushes and notifications.
+- Sharing an agent: one transaction – `shared` set first, memory emptied.
+- What the workspace's AI wrote in conversations before (`chat_messages.ai`, no `userId`, no
+  `agentId`; DTO `ai: true`) shows as „KI“ (`AI_NAME`), in pushes, news and `read_conversation` too.
 
 ## Nextcloud – removed (2026-12-02, the user's call)
 
@@ -499,46 +438,30 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - In Cloud such files stay plain files: icon by type (`TYPE_BY_EXTENSION` in shared `cloud.ts`
   still knows the extensions – „Dokument“/„Tabelle“), download works, „Öffnen“ greyed, no page
   strip (no thumbnail is made).
-- Agents write sheets only as `.ods`: the CSV becomes an ODS by `services/ods.ts` (own writer,
-  numbers as floats, formulas stay text). `.ods` has no `read_file` text; mail attachments read an `.ods`'s cells from its
-  `content.xml` (`mail-attachment-text.ts` `sheetText`).
+- Sheets are written only as `.ods`: the CSV becomes an ODS by `services/ods.ts` (own writer,
+  numbers as floats, formulas stay text). `.ods` has no `read_file` text.
 - Outboxes (`lib/outbox.ts`): a 503 is tried again at most `BUSY_TRIES` (8) times with the usual
   back-off, then taken as a refusal (toasts why).
 
 ## MCP (`routes/mcp.ts`, `services/mcp.ts`, `services/mcp-cloud.ts`)
 
-- One catalogue for agents and apps – keep them level when a feature comes: apps get
-  `APP_TOOLS` (`mcp-cloud.ts`: Cloud's, pages, to-dos, and `PERSON_TOOLS` – Sender's
-  conversations posted under the person's name, their mail as the agents' `MAIL_TOOLS` (send,
-  delete and unsubscribe too – `destructiveHint`, the app's client asks; no card there), their agents (`list_agents`, `read_agent`, `message_agent`), their settings –
-  read only: `change_settings` is the agents' alone, an app never changes them).
-  Cloud agents take Cloud's file details, sharing, deleted and
-  areas from `APP_TOOLS` (`FROM_APPS`, run through `runAppTool` with the agent's workspace), and
-  the same settings. `ASKED_ONLY` (sharing, deleted, an area's people, settings) and mail run only
-  in the person's own private agent on their message (`mailHere`), never shared or unattended.
-- The Cloud panel's AI (`cloud-chat.ts`) takes the rest from the same catalogue: `MORE_FROM_APPS`
-  (mail, to-dos, calendar, Sender, agents, pages, sharing, deleted, areas, `read_settings`),
-  through `runAppTool` held to its workspace, imported lazily (`mcp-cloud` imports `cloud-chat`).
-  Who only looks gets the reading ones. A new app tool that fits the panel goes into that list.
+- What apps may do: `APP_TOOLS` (`mcp-cloud.ts`: Cloud's, pages, to-dos, and `PERSON_TOOLS` – Sender's
+  conversations posted under the person's name, their mail as `MAIL_TOOLS` (send, delete and
+  unsubscribe too – `destructiveHint`, the app's client asks), their agents to read (`list_agents`,
+  `read_agent`), their settings – read only). Keep it level when a feature comes.
 - Task contract `tasks/1` (`shared/task-contract.ts`, user's call 2026-12-14): the one shape in
   which any app of a cell offers tasks – `tasks_list` (required), `tasks_update`, `tasks_create`,
   each with `outputSchema`, answering in `structuredContent` (MCP 2025-06-18), fields after
   JSCalendar's Task (RFC 8984: `progress`, `priority` 0–9, `updated`) plus the app's own
   `nativeStatus`; `ifUpdated` refuses a change made elsewhere since. Behind the cell's gateway the
   names come as `<app>_tasks_list` (`taskToolsOf`). Office offers its to-dos in it too
-  (`services/task-contract-tools.ts`, in `APP_TOOLS`, not in the agents' or panel's lists – they
-  have `list_todos`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Other apps' tasks
+  (`services/task-contract-tools.ts`, in `APP_TOOLS`); ids are to-do ids, a list is `<workspace>:<area id | own>`. Other apps' tasks
   are read by `services/app-tasks.ts` (`GET /app-tasks`, `PATCH /app-tasks/:app/:id` with the
   progress and `ifUpdated`) through `services/app-tools.ts` (`access.appTools`, E-529): live,
   kept nowhere, browser sign-in only; an app that fails is named with its error; Office's own
   (granted to itself) are left out by the origin their links point to, not by the app's name. No page
   shows them (the groups in „Aufgaben“ went with the old list, 2026-12-22); nothing comes until
   the cell sets `APP_TOOLS_URL` (eigen-platform#606) and an app speaks the contract (#604).
-- `Waiting.foreign`: words sent as the person that are not theirs – a to-do's order
-  (`sendAgentOnTodo`; area members write to-dos, mails bring them) and an app's `message_agent`.
-  Such a run works, but without mail, connections and `ASKED_ONLY`, for the whole run. What goes
-  under the person's name (`IN_THEIR_NAME`: Sender reactions, marking read) never runs in a run a
-  watch or repeat started.
 - Agent titles on to-dos: only who sees the agent (`seesAgent`) reads its title, others „Agent“
   – a private agent's title comes from its private order. `todoByRef` keeps to the caller's
   workspace (an id from another is „No to-do“); a to-do's `source` is the writer's own mail
@@ -568,8 +491,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   out. Made by the first typing (`POST /todo-projects/:id/page`, 409 if there is one), renamed with
   the project while its name is still the project's, into „Papierkorb“ with it
   (`services/project-page.ts`). In „Papierkorb“ or moved to another area it is not the project's
-  (`projectPages`). An agent sent on a to-do gets its text in the `prompt` as background, not in
-  the shown order (`projectBackground`: strokes out, 20,000 characters); `read_todo` names its id.
+  (`projectPages`). `read_todo` names its id.
 - To-do dependencies (`todo_dependencies`, migration 0184, user's call 2026-11-24): „Wartet auf“
   (`blockedBy`, set as it should stand) – to-dos of the same place (area + project / own) only, no
   self, no loop (`checkBlockers`); moved to another place its links go both ways, FKs cascade on
@@ -596,25 +518,16 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   „1/3“ via `SubtaskProgress` on rows/cards), the „Eingang“ group on top of the overview list.
   Several picked: `useTodoPicks` sets status/priority/assignee/due/project/triage for each one
   may change; `SelectionBar` opens an action's `submenu` under its button (`ActionMenuButton`).
-  Agents and apps (`cloud-agents.ts`, `mcp-cloud.ts`, Cloud's chat): `read_todo` adds the sub-tasks
+  Apps (`mcp-cloud.ts`): `read_todo` adds the sub-tasks
   and the thread (`todoThreadText`), `create_todo`/`update_todo` take `parent`, `update_todo`
-  `inbox: accept | decline` (`threadChange`), `comment_todo` writes one – an agent's stands as its
-  own for its person (`author_agent_id`), an app's under the person's name. Over MCP (the user,
+  `inbox: accept | decline` (`threadChange`), `comment_todo` writes one under the person's name (`author_agent_id`: an agent's from before). Over MCP (the user,
   2026-12-24: „alles machbar“) a new one goes into the backlog unless `status` says otherwise
   (`tasks_create` too), a `status` takes one out of the person's „Eingang“, `files` go on it, `inbox: put_back`; `delete_todo`, `delete_todo_comment` and
   list/create/update/delete for projects and milestones are there; an app gives
-  a to-do to an agent (`agent`) and sends it (`send_todo`, the user, 2026-12-24; its order runs
-  `foreign`), an agent still does not (`NO_SENDING`).
-- Agents called in a to-do's thread (`sayOnTodo` in `services/todos.ts`, the user's call 2026-12-22):
-  `@Agent` is the agent given it, else its area's standing one (`standingAgent`) or one's own;
-  `@Name` one of `callableOn` – on an area's to-do only agents shared in that area, never one's
-  private one: everyone there reads the answer, and only shared agents are held to what all see
-  (`amongAll`). („Losschicken“ still takes a private one on an area's to-do.) Only the comment route
-  calls; what agents and apps say (`addTodoComment`) calls nobody. It needs `edit`, runs as the
-  writer, `foreign`, in the chat „Losschicken“ uses for that to-do (`orderOnTodo`), told to answer
-  with `comment_todo`; the to-do's files go along only where that chat has them not yet. All refused: the comment is taken back and the error shown, the words stay in
-  the field. Web: `TodoThread.tsx` – `useCallable` mirrors `callableOn`, `AgentsAtWork` reads the
-  agents' orders of that to-do (working, waiting for a yes, failed).
+  a to-do to an agent (`agent`), which starts nothing.
+- A to-do is given to an agent (`assigneeAgentId`, `givable` in `services/todos.ts`): one's own to-do
+  only to one's own private agent, an area's also to one shared there. It starts nothing, there is
+  no „Losschicken“, and `@` in a thread offers and calls no agents.
 - Zeitplan order (`todos.position`, migration 0187, user's call 2026-11-25): a milestone's lines
   stand as put by hand – sorted by `position`, then number; the backfill took the old order (by
   start, the unplanned last). A line dragged up/down (by its name, or its bar pulled vertically
@@ -630,9 +543,6 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Settings (`services/agent-settings.ts`): only what the server keeps – name, colour (comments
   follow), call voice, mail check interval; mailbox settings are `update_mailbox`, an area's
   `update_area`. Look, notifications, how things open live in the browser – the tool says so.
-- `cloud-agents` takes `APP_TOOLS` lazily (`allTools()`), and names `ASKED_ONLY` literally:
-  `todos`/`call-records` → `cloud-agents` → `mcp-cloud`/`agent-settings` is a cycle, so nothing
-  of those may be read while the module loads.
 - `/api/mcp`: `@modelcontextprotocol/sdk` 1.32.1 (apps/api), low-level `Server` +
   `WebStandardStreamableHTTPServerTransport`, stateless with JSON answers, a new server per request
   (no `initialize` needed before `tools/call`). The platform's token only (`personOfAccessToken`,
@@ -642,17 +552,17 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - The connector's icon: `serverInfo.icons` (`favicon.svg`, `icon-192.png`, absolute on
   `webOrigin`); `index.html` names the same icons. `/favicon.ico` (`scripts/logo-png.ts`) is for
   fetchers that only have the site.
-- Files over MCP (`mcp-cloud.ts`, what the route serves: `APP_TOOLS`/`runAppTool`): the Cloud
-  chat's own tools (`cloud-chat.ts` `runTool`, same refusals) under app names (`move_files` =
+- Files over MCP (`mcp-cloud.ts`, what the route serves: `APP_TOOLS`/`runAppTool`): the files'
+  tools (`cloud-tools.ts` `runTool`) under app names (`move_files` =
   `move`, `rename_file`, `delete_files`) plus `write_file` (text only, `keepBoth`); `workspace`
-  picks one. `mcp.ts` must not import `cloud-chat.ts` (cycle) – `MCP_TOOLS` holds only
+  picks one. `MCP_TOOLS` in `mcp.ts` holds only
   `list_workspaces`. No `search`/`fetch` pair and no presentation, Writer or diagram tools any more
   (`test/mcp.test.ts` checks they stay gone).
 - Areas, sharing, „Gelöscht“, versions and pages over MCP (`mcp-cloud.ts` `MORE_TOOLS` /
   `runMore`): these call the services straight (`createArea`, `createShare`, `restoreNodes`,
   `restoreVersion`, `documents.ts`), so the route's follow-ups are theirs to do too. Ids
   come from the app: every tool checks the thing's workspace against the connection's (`within`)
-  before it acts. `edit_document` goes the AI's way (`planChanges` → `editDocument` `apart`) and
+  before it acts. `edit_document` goes by `planChanges` → `editDocument` `apart` and
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
   `mcpRoutes` – a second instance writes, but open editors hear nothing.
 
@@ -983,29 +893,24 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`cloudPublicLinks`; `home.links` tells the web, which then shows the link part of „Teilen“).
   A presentation's file from before points at Slider's key (`decks/…`, `isDeckKey`) and follows
   it only when read (`followDeckFile`).
-- Cloud's AI chat – server only since 2026-12-15 (the web's ✨ panel is gone; agents instead). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
-/workspaces/:id/cloud/chat`, SSE, usage feature `office`). Its tools
-  (`list_folder`, `search_files`, `read_file`, `rename`, `create_folder`, `move`, `delete`) call
-  the same `services/cloud` functions as the buttons with the person's id – so rights are those
-  functions' – and refuse ids of another workspace. Stateless: the page sends the talk so far
-  (`history`), kept in a module store per workspace; no table, earlier chats are not kept. The
-  lists refetch on each `changed` event. Search is by name only; „find by content“ is the model
-  reading candidates. Tested with a scripted model inside the access test of `cloud.test.ts`.
-- A big new order in Cloud is two calls, not forty turns (`cloud-chat.ts`): `list_tree` names
+- The files' tools for connected apps (`services/cloud-tools.ts`, over `/api/mcp`): `list_folder`,
+  `search_files`, `read_file`, `rename`, `create_folder`, `move`, `delete` … call the same
+  `services/cloud` functions as the buttons with the person's id – so rights are those functions' –
+  and refuse ids of another workspace. Search is by name only. Tested inside the access test of
+  `cloud.test.ts`.
+- A big new order in Cloud is two calls, not forty turns (`cloud-tools.ts`): `list_tree` names
   everything below a folder or an area in one answer (`descendantsOf` under a listing that has
   the rights; cut level by level at `MAX_TREE`, `files: false` = folders with counts), and
   `apply_plan` takes the whole order – folders with keys of the model's choosing, `new: <key>`
   puts a later folder or a move into one, then renames – and runs each step through `runTool`
   itself, so every refusal is the single tool's. Checked whole before anything is done; a step
   refused is left out and named, the rest is done (not atomic, as moves by hand are not). Apps
-  have both (`list_tree`, `reorganize_files`); agents only the tree – their changes go by the
-  desk's own tools. No undo of a whole plan yet. Tested with scripted calls (`cloud.test.ts`,
-  `mcp.test.ts`), no run with a real model.
+  have both (`list_tree`, `reorganize_files`). No undo of a whole plan yet.
 - An agent stands in an area (`cloud_agents.area_id`, migration 0121 written by hand) or in none,
   and is its owner's alone or shared (`cloud_agents.shared`): shared in an area means that
   area's people, in none the workspace. `PATCH /cloud/agents/:id` `{shared, areaId?}`, owner
   only, into an area only with `edit` there; `POST …/cloud/agents` takes `areaId` and `shared`
-  (an order written in an area or the workspace is theirs from its first run – `AreaAgents`,
+  (an order written in an area or the workspace is theirs from the start – `AreaAgents`,
   „Agenten“'s Workspace/area tab; under „Alle“/„Meine“ and elsewhere its owner's alone; user's
   call 2026-11-23). `seesAgent`/`agentFor`: owner always, a shared one by who sees its area (in
   none: the workspace) – 404 to everyone else, admins too. `deleteArea` sets its agents'
@@ -1026,44 +931,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `AgentShare` is the menu that picks who sees it: „Nur ich“ (it stays where it stands – a private
   one still works in its area, only its owner sees it),
   „Workspace“, the areas one may change – „…“ on a tile, a named button on the agent's page. An agent out of an area and its owner's alone: no way in the menu
-  yet. An area's agent is told its area in its prompt (`home` in `system`). Each has its own picture: our own DiceBear style „Glaze
+  yet. Each has its own picture: our own DiceBear style „Glaze
   Flowers“ (CC0), seeded by its id (`AgentAvatar`, `generatedAgentAvatar`).
-- Agents belong to no area (the user, 2026-12-22): each works with the rights of who made it, in
-  every area and Unterbereich they reach – „Agenten“ and an area's tab list the same ones
+- Agents belong to no area (the user, 2026-12-22) – „Agenten“ and an area's tab list the same ones
   (`keptAgents` in `features/cloud/lib/agents.ts`: one's own, those of the areas' channels, those a
   person named; the rest folded under „Weitere Agenten“). „Neuer Agent“ is `POST
 …/cloud/agents/named` (private, `areaId` null). The server still has `areaId`/`shared`/`standing`:
-  the agents behind `@Agent` in areas' channels stand on them. A _shared_ agent goes on working with
-  the rights of who writes to it, never its maker's: that would hand their files to everyone who
-  reads along. Not in the side bar's chats nor in „Team“ (the user took a tab for them back the same day).
+  the areas' own agents stand on them. Not in the side bar's chats nor in „Team“ (the user took a tab for them back the same day).
 - „Agenten“ is laid out as Post: the list, wide (`SPLIT_QUERY`) the open agent's chat in the right
   half (`ListSplit`, also Post's „Einstellungen“; route `agenten` with the child `:agentId`), narrow
-  the chat alone. The search over the list `yields` ⌘F to the open chat's. Its tab „Workflows“
-  (`?tab=workflows`, `AgentRules`): what agents do by themselves, from `repeat` and `watches` of the
-  summaries – one repeat per agent (a second replaces it), pausing is the whole agent's.
-- Agents ask before what cannot be undone or reaches out (`NEEDS_OK` in
-  `services/cloud-agent-asks.ts`: delete, delete_event, delete_mail, send_mail,
-  delete_item, …): the tool call only writes a `cloud_agent_asks` row
-  (migration 0180, by hand) and tells the model it waits; the chat shows a card under the
-  answer it was asked in (`asksByAnswer`: the first answer kept at or after it) with „Abbrechen“
-  and the verb. Only the person whose rights it runs with (`user_id`) decides
-  (`POST /cloud/agents/:id/asks/:askId {confirm}`), once; confirmed, `runAgentTool` runs it with
-  their rights now and the run's flags then (`unattended`, `foreign`). The outcome is told the
-  model beside that answer in the next run's history (`askNote`); no run is started by the
-  click. The dispatch lives in `runAgentTool(deps, ToolRun, …)`, its refusals in `refuse()` –
-  checked before an ask is written too.
-  In a call's dock the agent's open cards show under the tiles (`CallAsks` in `CallDock.tsx`).
-  A card stands for what it named when asked: `askPin` keeps a fingerprint (the mail draft with
-  its recipients, the milestone/person a name resolved to) in the input as `_pin`;
-  at the click it is taken again and a mismatch fails the card. `askText` gets the run's
-  `AskScope` (areas only, foreign, the asking agent) and refuses what the tool would – a card
-  never names the person's own to-dos, calendars, groups or another's message to a shared agent.
-  `set_access` changes only in a `mailRun`; telling who has access stays open.
-  Sharing a file (`share_file`), adding someone to a group (`add_to_group`) and copying into an
-  area (`copy_files`, via `mustAsk` – into one's own files it runs at once) wait for a card too.
-  Unnamed groups have `name` '' in the table: `groupName` builds the side bar's first names.
-  The Cloud panel chat (`cloud-chat.ts`) has no cards: its delete goes to „Gelöscht“ at once,
-  and it lacks what cannot be brought back (deleting board items, events).
+  the chat alone. The search over the list `yields` ⌘F to the open chat's. It has no tabs („Workflows“ went with what
+  agents did by themselves, 2026-12-25).
 - `mail-agent-run.ts` lies in a ring (`mail.ts` → chat → `cloud-agents` → `mail-agent-run` →
   `mail.ts`): what it imports at the top must not call into `mail.ts` while it loads, or the API
   does not start.
@@ -1071,39 +949,26 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Since 2026-11-25 (migration 0185, user: „fass wirklich beides zusammen“) a chat with an agent
   is a Sender conversation: `chat_channels` kind `agent` (`agent_id`, `title`), its messages
   `chat_messages` (the agent's answer: `agent_id` set, `state`/`error`; a person's: `user_id`),
-  numbered per chat; who read how far is `chat_members.read_seq` (no own read table). The run
-  reads/writes them through `services/agent-chats.ts`. Sender's message routes serve its
-  messages too – react, edit (own words), delete, quote (`replyTo` on `POST …/agents/:id/messages`,
-  the quoted words go into the prompt) – via `seen(…, agentChats = true)`; writing still goes
-  through the agent's route (it runs the AI), so `checkPost`/`postMessage` 404 on kind `agent`.
-  The web shows both with one `MessageList` (`AgentChat` passes `body` for the answer's markdown,
-  `writing`, `below` for asks/choices, `after` for the watching line); the agent detail serves
-  `CloudAgentMessage = ChatMessage + role/state/error/asks` (`agentChatDtos`). Opening the
+  numbered per chat; who read how far is `chat_members.read_seq` (no own read table). Read and
+  written through `services/agent-chats.ts`. Sender's message routes serve its
+  messages too – react, edit (own words), delete, quote (`replyTo` on `POST …/agents/:id/messages`) – via `seen(…, agentChats = true)`; writing still goes
+  through the agent's route, so `checkPost`/`postMessage` 404 on kind `agent`.
+  The web shows both with one `MessageList` (`AgentChat` passes `body` for an old
+  answer's markdown); the agent detail serves `CloudAgentMessage` (`agentChatDtos`). Opening the
   agent reads its chats and tells one's own side bars (`readAgentHere`). `chat_channels.agent_id`
   is `set null`, so whatever deletes an agent drops its chats first (`dropAgentChats`:
   `dropAgent`, account deletion). The old tables were moved by `db/move-agent-chats.ts` at start (re-sealed: encrypted
   columns bind `table.column`) and dropped. Several chats side by side („Neuer Chat“) are gone
-  since 2026-11-23 (user: a new topic is a new agent). Each chat runs by itself (`runs` keyed by chat id) with the
-  **writer's** rights; members and admins who see the agent write (`canWrite`), others read;
+  since 2026-11-23 (user: a new topic is a new agent). Members and admins who see the agent write (`canWrite`), others read;
   taking the desk over stays the owner's. Who is there (`here`) and who types (`typing` per chat)
   is in memory only: reading the agent counts as being there (12 s), `POST …/typing` lasts 5 s.
-- **No copies, nothing waits** (since 2026-11-18, the user's call): an agent works in the files
-  themselves, at once, beside people and other agents. Its desk
-  („Schreibtisch“, `cloud_agent_files`) lists what it did – rows are made `taken` with `undo`
-  (jsonb, migration 0120 by hand): `{}` for a new file/folder or a delete, `{from,to}`
+- What agents did in the files lies on their desk („Schreibtisch“, `cloud_agent_files`; nothing new
+  comes on it): rows `taken` with `undo` (jsonb): `{}` for a new file/folder or a delete, `{from,to}`
   version ids of a changed file, `{parentId,areaId}` where a moved thing lay; a rename's old
-  name is the row's `content`. `undo: null` = no way back.
-  `runDeskTool` stages the row and carries it out in one go (`done`); a refusal deletes the row
-  and goes to the agent as the tool's error. „Zurücknehmen“ = `PATCH …/files/:id {aside:true}`
-  (`takeBack`, owner only), then `discarded`: trash / restore / rename / move back /
+  name is the row's `content`. `undo: null` = no way back. „Zurücknehmen“ = `PATCH …/files/:id
+{aside:true}` (`takeBack`, owner only), then `discarded`: trash / restore / rename / move back /
   `restoreVersion` – refused when someone wrote a later version (theirs is not thrown away). No redo. Rows `open`
   are from before and keep „Übernehmen“/„Verwerfen“ (`carryOut`).
-- A file an agent **works on right now** carries `agents: {id,title}[]` on its node (`agentsAt`
-  in `services/cloud/nodes.ts`): the agent runs (`runs`/`runsOf`, `services/cloud-agent-runs.ts`
-  – in memory, apart from `cloud-agents.ts` so the files can ask) and touched it since that work
-  began (`Run.since` against the desk row's `updated_at`). Once it stops the mark is gone (lists ask again every 30 s). Tiles: a
-  bar along the picture's lower edge (`AgentsBar`: faces, „Agent arbeitet“ → the agent); rows
-  and columns: the face (`AgentsAt`). People are not shown on files.
 - The Cloud app's tabs go by place (`tabOf` in `desktop/cloud/main.mjs`): a page that is no
   place closes its tab and loads in the home tab. A second view of a place needs its address in
   that pattern – an area's agents (`…/bereich/<id>/agenten`) are the area's tab; left out, every
@@ -1139,55 +1004,6 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   picture itself. A person's message has the copy button an answer has (`ChatMessage` in
   `ChatPanel`, in every chat). A chat's `[[file:…|Name]]`
   also ends as `]}` (`NAMED` in `AgentPage`): the model slipped there and the id showed bare.
-- An agent works by itself as its order describes – nobody fills in a form
-  (`services/cloud-agent-auto.ts`): it has the tools `repeat_order`/`stop_repeating` (the same
-  `cloud_agents.repeat` as below) and `watch`/`stop_watching` (`cloud_agents.watches` jsonb, at
-  most 8: an area, a folder with all below it, one file, an area's people; migration 0122 written
-  by hand, with `watched_at` and `paused`), only in its owner's chat; the prompt lists what is
-  set (`autoWords`) and tells it to set things up right away from „jeden Montag“, „immer wenn …“.
-  Seen with a real model (2026-11-18): asked to watch an area and write into a new area, it
-  stopped at „I cannot make an area“, asked back and set no watch while saying it would keep
-  an eye on it – so the prompt now has it set the watch first, whatever else is open, and
-  never promise one it did not call; and it has `create_area` (`createArea`, a free colour).
-  A time in the order is meant on the writer's clock: the page sends `zone` with an order and a
-  message. `runWatchingCloudAgents` (its own clock in `server.ts`, every 5 s, one look at a
-  time) reads `cloud_events` per watch after the watch's `since` (and `watched_at`): nothing
-  while the agent runs, then once the newest fitting event is `quiet` seconds old (set by the
-  agent from the order, `wait_seconds`; left out 20, `CLOUD_AGENT_WATCH_QUIET`) one message of
-  the owner in the first chat – what happened by name, then the watch's order. A watch with
-  `until` (the tool's `until`, „YYYY-MM-DD HH:MM“ on the writer's clock) collects instead: one
-  run at that time with all of it („nichts geändert“ too), then the watch is gone. All of that
-  lives in the `watches` jsonb – no migration. What the agent does itself is no news because
-  its run is an `AsyncLocalStorage` scope (`asAgent` in `cloud/events.ts`): `recordEvent`
-  writes `groupKey` `agent:<id>|…` there, `ownEvent` leaves those out – so `watched_at` no
-  longer moves when a run ends, and what others do meanwhile is worked on after it (it was
-  lost before). Uploads on their way are known in memory (`cloud/uploading.ts`: `storeUpload`
-  from first byte to last, tus with every part; not an agent's own writes) and hold a watch
-  back until they are there. Its owner reads all that on the agent (`watching` on
-  `CloudAgentDetail`, `watchingOf`; nobody else gets it) as the last thing in the first chat
-  (`AgentWatching`: seen, „… wird hochgeladen“, the wait counted down, „Jetzt loslegen“ /
-  „Jetzt berichten“ = `PATCH …/auto {startNow}`); the page asks every 1.5 s while there is
-  something. The server cannot know of a file before its upload's first request – what the
-  Mac has not begun to send is not shown. Asking back: the prompt (`ASKING`, appended to
-  `autoWords`) has it end a question with `[[choice:…]]` lines (`CLOUD_AGENT_CHOICE`); the
-  page takes them out of the text and shows buttons under its last answer (`AgentChoices`),
-  a click sends one as a message. Seen in a browser with a made-up agent; the tools tested
-  with a scripted model in `cloud.test.ts`, no run with a real model yet. `paused` (`PATCH /cloud/agents/:id/auto`
-  `{paused?, removeWatch?}`, owner only) stops both without losing them; what happened
-  meanwhile is not made up for. People: `setAreaMembers` records `area_people` (who came, who
-  went) – the workspace's own members joining is no event yet. The page: „Arbeitet von selbst“
-  (`AgentAuto`) over the desk – each rule as a line with its ✕, the repeated order's pencil
-  (`AgentRepeat edit`, no clock button in the header any more), pause for all; cards show
-  replay/eye/pause (`autoWords` in `lib/kinds.ts`); no examples under the order's
-  field (taken out again: the line was in the way). Seen in a browser with made-up agents; no run with a real model.
-- An agent repeats an order by itself („Wiederholen“, `AgentRepeat`, `PUT /cloud/agents/:id/repeat`,
-  owner only): `cloud_agents.repeat` (rhythm `day`/`weekdays`/`week`, `at` HH:MM, `zone`),
-  `repeat_text`, `next_run_at` (migration 0119, written by hand). The server looks twice a minute
-  (`runDueCloudAgents`, started in `server.ts`): a due one gets its order as its owner's message in
-  the first chat, the next time (`nextRun`, the zone's clock, so 08:00 stays over summer time) is
-  set before the work starts. Still working: that time is left out; refused: said in the chat; an
-  owner who may no longer give work (403) loses the repetition. A time missed while the server
-  was off runs once. No rate limit beyond `MAX_RUNNING_PER_USER`; shortest rhythm is a day.
 - Agents are happy flowers: `generatedAgentAvatar` renders „Glaze Flowers“
   (`packages/shared/src/glaze-flowers.json`, every mouth in it smiles) with the style's own grounds and scenes. The
   file is generated in github.com/Root-Bert/glaze-flowers (`npm run build` there) and copied over –
@@ -1239,47 +1055,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   page's one action drops its name (`ListToolbar`, `CalendarToolbar`). List/tiles/columns stand at the row's right
   end, after everything else, and tiles start right under the row, none left free (the user, 2026-12-24).
 - What a click did is said at the click where there is room, never in a toast.
-- An agent is written to while it works (`work(…, 'wait')` in `services/cloud-agents.ts`): the
-  message is kept in the chat at once (everyone sees it) and waits on the run (`Run.waiting`,
-  in memory, ≤ 20). The writer of the running answer is heard between the AI's turns
-  (`ToolChat.more` in `tool-chat.ts`: with the tools' results, or instead of ending); anyone
-  else's waits until that answer ended and is answered as them (`goOn`) – tools run as who wrote.
-  Stopped or failed, what waited stays unanswered in the chat and the next message tells it.
-  What the agent does by itself (repeat, watches) is still left out while it works. The field
-  (`AgentComposer`) shows „Stoppen“ beside „Senden“ (`working`); `busy` only while an order is
-  being placed. The route's 10 asks a minute per person (`aiLimits.chatAnswers`) count.
-- „Agenten“ (`/w/:id/dateien/agenten[/:agentId]`, side bar row under „Zuletzt“): an order to the AI
-  that runs in the server (`runInBackground`), not in a request – the page only polls (1.5 s
-  while `running`, `lib/api/cloud-agents.ts`). Server: `services/cloud-agents.ts` +
-  `routes/cloud-agents.ts`, tables `cloud_agents`, `cloud_agent_files` (chats: Sender's)
-  (migration 0114). There are no guests, only the workspace's roles: who looks or comments (`viewer`, `reviewer`) uses the AI to find and read only: Cloud's chat
-  offers them no changing tool (`runTool` refuses too), agents take work from members and admins. Everyone in the workspace reads every agent (chat and desk); only who gave
-  the order writes on, stops and takes over; deleting: they or an admin. Rights: every tool runs
-  as `cloud_agents.user_id` – the Cloud chat's tools (`runTool`, exported), the MCP's from
-  `mcp.ts` (`runMcpTool` with that person's viewer, held to the workspace) – so an agent can do
-  what its person can, nothing more; taking over checks again with their rights as they are
-  then. **As it was until 2026-11-18** (rows `open` still work so – now see „No copies, nothing
-  waits“): the desk („Desktop“, `cloud_agent_files`, columns for it in migration 0115): the agent
-  changes nothing itself – it only has the Cloud chat's reading tools; `write_file`,
-  `change_file`, `create_folder`, `move`, `rename`, `delete` write rows (kinds `new`, `change`,
-  `folder`, `move`, `rename`, `delete`), rights checked at once and again when taken. Text files
-  (`TEXT_EXTENSIONS`) as text, sheets (.ods only) as CSV turned into the file by `services/ods.ts`
-  when taken; no other kinds. `desk_folder` = the desk id of a staged folder (`desk_parent_id`):
-  taking a thing takes its folder first. „Übernehmen“ is `carryOut`;
-  „Alle übernehmen“ (`POST /cloud/agents/:id/take`) goes through all, in order, and names what
-  failed. A desk file's original is shown only to who may see that file. Which agents run is in memory
-  (`runs`): a server restart ends a run without an answer – the chat then ends with the
-  person's message (`interrupted`, shown as „Unterbrochen“), sending again goes on. The agent names
-  its chat itself (`name_chat`; until then the order's first line) – until its owner renames it
-  („Umbenennen“ in its menu and on its page, `PATCH /cloud/agents/:id/title`, `cloud_agents.named`;
-  the title is also its @-name in conversations) – and links what it names as
-  `[[file|folder|area:<id>|Name]]` (`presentation:` from before opens as a file's details) – `AgentPage` draws those as links and lists them
-  beside the chat („Gefunden“); nothing is kept for that, the list is read from the answers. To look at it without a key: a stand-in for the
-  model on `ANTHROPIC_BASE_URL` (the SDK reads it). Tested inside the access test of
-  `cloud.test.ts`.
-- Cloud's chat runs on the shared loop (`services/tool-chat.ts`) and the page's hook
-  (`useAgentChat`, `features/cloud/components/chat/agent-chat.ts`). Main and header step aside
-  for any `[data-cloud-panel]`.
+- „Agenten“ (`/w/:id/dateien/agenten[/:agentId]`, side bar row under „Zuletzt“): `services/cloud-agents.ts` +
+  `routes/cloud-agents.ts`, tables `cloud_agents`, `cloud_agent_files` (chats: Sender's). Who looks or
+  comments (`viewer`, `reviewer`) makes and writes to none. Its owner renames it („Umbenennen“,
+  `PATCH /cloud/agents/:id/title`, `cloud_agents.named`). A desk file's original is shown only to who may see that file.
+  Old answers name things as `[[file|folder|area:<id>|Name]]` (`presentation:` from before opens as a file's
+  details): links in the text, listed beside the chat („Gefunden“) – read from the answers, kept nowhere.
 - Side panels in Cloud (details, AI) take the whole height and carry `data-cloud-panel`; the
   header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
@@ -1831,12 +1612,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 
 „Verbindungen“ (Cloud's side bar, `services/cloud-connections.ts`) is the other direction of MCP:
 Eigen Office as the client of services outside. A connection is one person's in one workspace, its
-sign-in sealed in the row; agents get three constant tools (`list_connections`,
-`connection_tools`, `use_connection`) instead of every service's tool list, and use the
-connections of whoever wrote. Adding one is the person's alone, on the page – no agent tool
-connects an address (prompt injection would make it reach a server of an attacker's choosing).
-Every request goes through `safeFetch`; tools without
-`readOnlyHint: true` run only with the person's switch (`may_change`), which no agent tool sets.
+sign-in sealed in the row. Nothing works with them since 2026-12-25 (agents did); the page, signing in
+and checking stay. Adding one is the person's alone, on the page.
+Every request goes through `safeFetch`. The person's switch `may_change` says whether tools without
+`readOnlyHint: true` may run.
 Tests reach a made-up service through the injected `fetch` (`outside` in `cloud.test.ts`) – never
 a real one. Figma's server reportedly registers only clients on its own list, so there the
 sign-in may be refused; the row then says why.
@@ -1845,14 +1624,8 @@ A connection may also be a plain HTTP API (`kind: 'api'`, migration 0147): a bas
 signs in (`api.auth`: none, bearer, a header of its own, basic – the secret sealed in `auth`, put
 on by the server only, cut out of every answer as „[Schlüssel]“) and optionally an OpenAPI JSON
 read once into `tools` (`operationsOf`; YAML only where `Bun.YAML` exists – not under vitest).
-Agents call it with `call_api` (method, path, query, body): `apiTarget` keeps the path below the
-base (no `..`, `//`, encoded dots/slashes, `?`/`#`), GET/HEAD read, anything else needs the switch,
-redirects are reported and never followed (the key would go along), 1 MB / 30 s, 60 calls a minute
-(`aiLimits.apiCalls`); adding and checking 20 a minute. An agent may `propose_connection`: a row
-in `state: 'proposed'` that reaches nothing until the person connects it on the page (the same
-address and kind, its key typed there). A new address that does not answer is not kept: 422
-`connection_failed` – the page then offers the API fields (`looksLikeApi`) or opens an agent under
-the field (`?agent=`, `AgentChat` from `components/AgentChat.tsx`) with the person's words as order.
+Adding and checking are 20 a minute. A new address that does not answer is not kept: 422
+`connection_failed`.
 
 Gone since 2026-12-15 (the user: the starts empty): `/cloud/focus`, `/cloud/summary`, `cloud-focus.ts`,
 `cloud-news.ts` – history below. „Zuletzt“'s „Für dich“ (user 2026-11-24: an AI overview „was steht für mich an“ over all apps,
@@ -2272,10 +2045,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   given – conversations; not agent chats, not a mail's reply, which has the outbox). Rows wait
   apart from the conversation, seen by their writer alone (`ScheduledLines` above the field, live
   event `scheduled` to that user only); `sendDueScheduled` (5 s tick in `server.ts`) posts due ones
-  through `postMessage` / `postAsAgent`, so every check runs again then; refused they stay
+  through `postMessage`, so every check runs again then (one an agent planned earlier fails with why); refused they stay
   `failed` with the error. Files are `claimAttachments`-taken while waiting (else the 7-day sweep
-  eats them), freed before posting. Agents and apps plan with `post_message`'s `send_at`
-  (cloud-agents.ts / mcp-cloud.ts); an agent's planned row has `agentId` and goes in its name.
+  eats them), freed before posting. Apps plan with `post_message`'s `send_at`
+  (`mcp-cloud.ts`).
 - Rich text (2026-11-25, user: „alle Richtext-Features“ = the board sticker's set plus code and a
   quote): the message stays its Markdown `text` – no `rich` column, agents/search/drafts/quotes
   unchanged. Grammar `features/chat/lib/markup.ts` (lines: `- `/`1. ` lists, `# `/`## `
@@ -2331,10 +2104,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   a click loads the older pages up to it. „Im Thread antworten“ (`threadId` on posting,
   `chat_messages.thread_id`, 0226; `GET /chat/messages/:id/thread`): one level, same `seq` row as
   all others, so unread counts and news see them; the list leaves them out (`listMessages`), what
-  reads all that was said (the chat's AI, agents, MCP) asks with `threads: true`. Beside the chat
+  reads all that was said (MCP) asks with `threads: true`. Beside the chat
   (`ThreadPanel`, `?thread=`); `ChatMessagePage.newThreads` says above the chat where one has
   unread answers, `lastSeq` is what an open chat reads up to. A deleted message with answers stays
-  as „Nachricht gelöscht“. Not in threads: agents called with @, the AI (⌘↵), „Später senden“, pins,
+  as „Nachricht gelöscht“. Not in threads: „Später senden“, pins,
   quotes; no threads in agent chats and mails; drafts there stay in the browser. The workspace's own
   emoji (`workspace_emoji`, 0227; added and deleted only in „Bibliothek“ › „Emojis“): written `:name:` in the text and as
   `chat_reactions.kind`, a PNG of 128px drawn by us (a GIF stands still); drawn by
@@ -2377,61 +2150,28 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   bars come from `ChatHome.agents`: creating puts the new one into that cache at once, deleting
   takes it out (`useOrderCloudAgent`, `useDeleteCloudAgent`); the server says `{type: 'agent'}`
   (`announceAgent`: who sees it before and after – owner, the area's people, everyone when shared
-  without area) when a run starts (`begin`: a message, a new agent's order, a repeat, a watch, a
-  call; sending marks it running in one's own cache at once), an `@Agent` area agent made,
-  share/move, rename (`name_chat`), an answer kept, delete and an area's release – it was defined but never sent, so
+  without area) on a message to it, an area's agent made,
+  share/move, rename, delete and an area's release – it was defined but never sent, so
   a new agent waited for the 30 s poll.
-- Agents write in Sender with `list_conversations` / `read_conversation` / `post_message`
-  (`runChatTool` in `cloud-agents.ts`), as the person who wrote to them sees it (the run's
-  actor is the writer, not the owner), under their own name (`postAsAgent`, `author: null`,
-  `agent: {id, title}`). A shared agent, or one working by itself, reaches only area channels.
-- Tagging (the user's call: an area's chat is a Slack channel, its agent comes only when tagged;
-  in agent chats the agent is a member; 2026-11-23: several per conversation, any callable one
-  taggable without adding). An area's own agent stays `chat_channels.agent_id` (0134) – all of
-  an area's rows share one, made by the first `@Agent` or the first „Neuer Agent“ there
-  (`makeAreaAgent`: shared, in the area, owner = who tagged, title „Agent“); a bare `@Agent`
-  always means it, in groups/direct ones the conversation's own (`agent-place.ts`). Added agents are rows of `chat_channel_agents` (0170, group/direct
-  `agent_id`s moved there): `POST /chat/channels/:id/agents {agentId?}` (none: in groups/direct first the own one, then a new one,
-  `newAgentTitle` „Agent 2“…, shared with the area in areas – the root area: the workspace's –
+- Agents in a conversation: they stand there and say nothing (2026-12-25). An area's own agent stays
+  `chat_channels.agent_id` (0134) – all of an area's rows share one, made by the first „Neuer Agent“ there
+  (`makeAreaAgent`: shared, in the area, title „Agent“). Added ones are rows of `chat_channel_agents`
+  (0170): `POST /chat/channels/:id/agents {agentId?}` (none: in groups/direct first the own one, then a
+  new one, `newAgentTitle` „Agent 2“…, shared with the area in areas – the root area: the workspace's –
   private in groups/direct), `DELETE …/agents/:agentId` (anyone who writes there; it stays).
-  Who may be called/added (`callableHere` in shared, server and web alike): one's own always; in
+  Who may be added (`callableHere` in shared, server and web alike): one's own always; in
   `area`/`channel` shared agents of that area (root area: also shared ones in no area); in
-  `group`/`direct` every agent one sees (`seesAgent`: areas one is in + own). `@<title>`
-  (`agentsTagged`: longest title first, matched spans blanked) calls up to `MAX_AGENTS_CALLED`
-  (3) at once, each `callAgent` told who else was called („Mit dir gerufen: …“); in
-  `group`/`direct` only those added are called – any other `@<title>` there is only a link, the
-  agent learns nothing (2026-11-30, as the privacy text says). A shared agent called in a group/direct one may post there
-  (`runChatTool(…, calledIn)` skips `areasOnly` for that conversation only). The run goes
-  through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
-  an dich“, and answers with `post_message`.
-  Held hard (`Waiting.tag` = the conversation): no chat history before (nothing said elsewhere
-  reaches there), only `read_conversation` + `post_message` of that conversation – no files (but the
-  conversation's own agent, an area's too: `readsFilesThere`), connections, other conversations (they run as the writer: others' lines could
-  make it read the writer's private things and post them). What the writer adds meanwhile joins
-  that run and stays held; a tag never joins another run (`joins`). Guards: a shared agent in an
-  area is seen only by who sees the area, owner too; one's private one always (`seesAgent`) –
-  repeats/watches run only while the owner still sees it (`ownerWorks`, else cleared); the area's own can't be moved or
-  unshared, and `callAgent` takes it only while `shared` in that area (else a new one).
-  A tag runs for that conversation alone (run key `tagChatId` = `<agent>:<channel>` in
-  `cloud-agent-runs.ts`, in memory only): nothing of it is kept in the agent's chats – the
-  caller's words stand in the conversation, the briefing goes to the run as `Waiting.prompt`, its
-  answer is what it posts there. It may not ask to confirm anything (`askFirst` refuses: no chat
-  to ask in). `releaseAreaAgents` still hands an area's agents back to their owners (or deletes a
-  shared one if the owner no longer saw the area). Leaving a group/direct one or the
-  workspace takes one's own private agents out of it (`chat_channel_agents` rows). The data export (`account-export.ts`) keeps to the
-  same: an owned area agent only while one sees the area (else just one's own lines,
+  `group`/`direct` every agent one sees (`seesAgent`: areas one is in + own). `@<title>` is a link.
+  A shared agent in an area is seen only by who sees the area, owner too; one's private one always;
+  the area's own can't be moved or unshared. `releaseAreaAgents` hands an area's agents back to their
+  owners (or deletes a shared one if the owner no longer saw the area). Leaving a group/direct one or
+  the workspace takes one's own private agents out of it. The data export (`account-export.ts`) keeps to
+  the same: an owned area agent only while one sees the area (else just one's own lines,
   `areaLeft`); agent chats are left out of `nachrichten.json`. A shared agent
   read by fewer (unshared, moved to another area, its area deleted) loses others' work
-  (`forgetOthers`): chats someone else opened or wrote in go (the first chat only empties –
-  answers aren't tied to whose run they were), desk rows the owner can't open go; refused
-  (409) while someone else's run or message is under way. Tag chats stay out of the card's
-  `running`/`interrupted` and the side bar's unread. Deleting an
-  account deletes its agents (cascade), an area's own too – `agent_id` goes null and the next
-  `@Agent` there makes a new one.
-  Web: `Composer` `agents` prop (`TagAgent`: those here first, then people, then the other
-  callable ones), `ChannelPage` header: faces of the agents here (links), „X entfernen“ in „…“.
-  „Agent hinzufügen“ (✨ menu in the head, „Neuer Agent“ in the @ list) is gone from the web
-  (the user's call 2026-12-16): an agent comes in by `@Agent`. The API route stays.
+  (`forgetOthers`): chats someone else opened or wrote in go (the first chat only empties), desk rows
+  the owner can't open go. Deleting an account deletes its agents (cascade), an area's own too –
+  `agent_id` goes null.
 - In Cloud (the user's call 2026-11-19, Sender to live in Cloud): `CloudLayout` wraps
   `ChatProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
   `agentPath`, `homePath` and `newBase` – every link, notification click and „Neu“ form stays in
@@ -2714,19 +2454,17 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   `CloudProvider` for the chat): only the add form; old `#hinzufuegen` links redirect there, OAuth
   returns (`?anmeldung=`) land there or on the new mailbox. No filter
   on what is typed into a chat (a password in the chat or in a picture is the person's mistake –
-  a text filter had too many holes, so it went). Agents' mailbox tools (`services/mail-agent.ts` definitions + prompt,
+  a text filter had too many holes, so it went). The mailbox tools of connected apps (`services/mail-agent.ts` definitions,
   `mail-agent-run.ts` runs them – apart because `mail.ts` → `chat` → `call-records` →
-  `cloud-agents` would cycle: `MAIL_TOOLS` was undefined when spread into `TOOLS`):
+  `cloud-agents` would cycle):
   `list_mailboxes`, `check_mailbox` (`checkMailAccount`, not under the route's 20/h limiter – it
-  only reaches the kept servers), `update_mailbox` (label/name/aiReads) and `prepare_mailbox`
+  only reaches the kept servers), `update_mailbox` (label/name/signature) and `prepare_mailbox`
   (everything but the password → `MailPrepared`, in memory 30 min per person+workspace, lost on
   restart; `GET /workspaces/:id/mail/prepared`, cleared on add; the form takes each one once by
-  `at`, focuses the password; a known provider's hosts always its own, the model's ignored; other
+  `at`, focuses the password; a known provider's hosts always its own, the app's ignored; other
   hosts not of the address's domain (`mailServersToCheck`, shared; none for a known provider or
   OAuth) turn the form's agent notice into
-  „Server prüfen“ above the password). No tool has a password field (asserted in `chat.test.ts`); only
-  in the person's own private agent, like connections; no delete tool (no confirm pattern for
-  agents). Switching
+  „Server prüfen“ above the password). No tool has a password field (asserted in `chat.test.ts`); no delete tool. Switching
   mailbox: the tabs morph like `ChatViews` (`startViewSwitch` / `useViewSwitchTop` in
   `workspaces/components/viewSwitch.ts`, names `mailbox-title-N`) and the first 12 rows flip like
   a split-flap board (`[data-mail-list] > li`, `mail-row-N` + `--flap` stagger in `index.css`, only
@@ -2745,32 +2483,14 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   new mail (`mail_threads.context`), the panel's bullets (`mail_insights`), a reply's draft, the
   suggested folder and event. Stored rows stay: in the account export as `aiContext`/`aiSummary`,
   `sweepMailInsights` (`retention.ts`) drops the bullets older than 14 days. `spam_by` `ai` stays
-  on older conversations with its mark. `mail_accounts.ai_reads` has no switch and no effect; only
-  the MCP mail tools still name it. An attachment goes into Cloud through `mail-filing.ts`.
-- Asking about a mail („Nachfragen“, the `MailAside` column's last part, `MailAgentPart`): an
-  `AgentComposer` orders a private Cloud agent (`useOrderCloudAgent(…, mailThreadId)`); its chat
-  then stands in that part, scrolling with the others (`AgentChat inline` – no scroll of its own,
-  field `glass-control`: a float shadow is cut at the column's edges; „Neue Frage“ forgets it,
-  „Als Agent öffnen“ in the heading row). Thread → agent kept in `slider.mail.agents` (≤ 200,
-  newest last); a 404/shared/not-own agent is forgotten. A message refused (404/403 – shared in
-  another tab or by an agent since) re-asks the agent at once (`unmarkRunning` invalidates
-  `cloudAgentKeys.one`) and goes to a new agent with the same text. Each order/message from
-  the aside carries `mailThreadId`: the server (`besideMail`, `mail-agent-run.ts`) appends a
-  model-only note naming the thread id + subject (`Waiting.prompt`, the chat keeps the person's
-  words) – 404 unless the writer owns the mailbox in that workspace, and (`messageCloudAgent`)
-  unless the agent is the writer's own and not shared. A message typed later on the
-  agent's own page has no such note (the agent still has it in history). Tools `search_mail`,
-  `read_mail_thread` (each mail in `<mail …>` marked as content from outside, ≤ 40k chars, newest
-  kept; header addresses through `addressWords` – a quoted local part can hold `"</mail>`, so no
-  quotes/angle brackets, the address in parentheses; only `outgoing="yes"` – `outgoing` and in
-  `sent` – marks the person's own, a From with their address does not), `file_mail_attachment` (onto the desk, undo
-  trashes it) – only in the person's own private agent (`MAIL_INPUTS`), never in a run it started
-  by itself (watch, repeat: not offered, refused, decided each turn – the person's message
-  brings them, prompt `SELF_MAIL_LINE` meanwhile), only their mailboxes in the agent's workspace; nothing of a mail
-  is logged. `draft_mail_reply` writes the answer as the person's server draft under the reply
-  field's key (`mail:<thread>`, target `mail`) – never sent; text already kept there is not
-  written over unless the person said so in the chat (`replace`); the aside re-asks the drafts
-  list when the agent is done, so `Composer` takes it in at once (elsewhere: ≤ 30 s / on focus).
+  on older conversations with its mark. `mail_accounts.ai_reads` stands in the table, read by nothing. An attachment goes into Cloud through `mail-filing.ts`.
+- Mail for connected apps (`MAIL_TOOLS`): `read_mail_thread` gives each mail in `<mail …>` marked as
+  content from outside, ≤ 40k chars, newest kept; header addresses through `addressWords` – a quoted
+  local part can hold `"</mail>`, so no quotes/angle brackets, the address in parentheses; only
+  `outgoing="yes"` – `outgoing` and in `sent` – marks the person's own, a From with their address does
+  not. Only their mailboxes in that workspace; nothing of a mail is logged. `draft_mail_reply` writes
+  the answer as the person's server draft under the reply field's key (`mail:<thread>`, target `mail`) –
+  never sent; text already kept there is not written over without `replace`.
 - Mail people's pictures (`MailAvatar`, `services/mail-logos.ts`, GET
   `/workspaces/:id/mail/logos/:domain`): a colleague (`userId`, only where their domain signed a
   mail) keeps their own avatar; agents have no mail addresses, so none is matched. Anyone else: a
@@ -2803,7 +2523,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   only IMAP/SMTP with password, CalDAV and the cell's mailboxes. Existing such mailboxes keep
   their mails; `retireMailOAuth` (`services/retired-connections.ts`) marks them signed out once at
   start, nothing reads them again.
-- Calls: see „Calls“ below (also calling an agent and the agent that writes along).
+- Calls: see „Calls“ below.
 
 - Gone since 2026-12-15 (the user: the starts empty): `/chat/triage(/read)`, `/chat/summary`,
   `sender-triage.ts` – history below. Sender's start („Aktuell“; the user 2026-11-24: „kompakt sehen was es zu tun gibt … komplett
@@ -2979,12 +2699,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Own (`area_id` null, `owner_id` the person: only they see it, only they can be its person) or
   an area's (`owner_id` null: whoever sees the area; viewers read). Moving drops a person or agent
   who would not see it there. Title, description, source sealed (`encryptedText/Json`).
-- Sending an agent (`assigneeAgentId`) starts it at once with the to-do as order (`todoOrder`).
-  Own to-do → only one's own private agent; area's → also one shared in that very area (shared
-  chats are read by others). Cannot start (no AI, busy) → the assignment is taken back (409).
-  Agents never send agents (`NO_SENDING`).
-- Tools: cloud agents `list_todos/read_todo/create_todo/update_todo` (`runTodoTool`, shared or
-  unattended agents only areas'); MCP apps the same in `mcp-cloud.ts` (person by name/mail/id).
+- Tools: `list_todos/read_todo/create_todo/update_todo` for apps in `mcp-cloud.ts` (person by name/mail/id).
   One line per to-do: `todoLine`; by id or number: `todoByRef`.
 - Live: `chatLive` event `{type:'todos'}` to the owner or the area audience → web invalidates
   `todoKeys.all`. Web: overview in Cloud's side bar (`/dateien/aufgaben`, by place, finished folded),
@@ -3110,8 +2825,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   connections loaded, never a made-up name).
 - AI tools `list_calendars/list_events/create_event/update_event/delete_event`: definitions in
   `calendar/agent-tool-defs.ts` (kept free of service imports – `APP_TOOLS` is built at load and
-  `calendars.ts` → `chat` → agents is a cycle), run by `calendar/agent-tools.ts` for apps/the
-  chat (`mcp-cloud`) and agents (`areasOnly`: shared/unattended agents see areas' calendars only).
+  `calendars.ts` → `chat` → agents is a cycle), run by `calendar/agent-tools.ts` for apps
+  (`mcp-cloud`).
   Times in and out are Europe/Berlin; a whole-day `end` is the last day, inclusive.
 - Meetings (migration 0190): an event's `meeting` is a call in one of Sender's conversations
   (`calendar_events.call_channel_id`, FK `chat_channels` set null) or a link
