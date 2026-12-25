@@ -211,13 +211,13 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   await expect(drafts).toHaveText('Entwürfe');
   await field.fill('');
 
-  // The workspace's own address leads to its bar's first place, „Agenten“ (no „Aktuell“ any more);
+  // The workspace's own address leads to „Bereiche“ (the user, 2026-12-25), wide on to an area;
   // every place is on at first, in this order. An area's views are tabs under its name.
   await page.route(/\/mail\/inbox-count/, (route) =>
     route.fulfill({ json: { count: 6, unread: 2 } }),
   );
   await page.goto(`/w/${workspace!.id}/dateien`);
-  await expect(page).toHaveURL(/\/dateien\/agenten$/);
+  await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);
   const bar = page.getByRole('navigation', { name: 'Workspace' });
   await expect(bar.getByLabel('Orte', { exact: true }).getByRole('link')).toHaveText([
     /^Agenten/,
