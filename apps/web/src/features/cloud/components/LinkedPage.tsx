@@ -3,7 +3,7 @@ import { FileTextIcon } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { ActionContextMenu } from '@/components/action-menu';
 import { usePageCard } from '@/lib/api';
-import { PAGE_ROW_INSET, rowHeightClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
+import { pageRowClass, rowHeightClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import type { LinkedPageProps } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
@@ -39,10 +39,10 @@ export function LinkedPage({ id, name, size, frame, actions, at, onClose }: Link
             to={namedHref(workspace.id, { kind: 'file', id, name: card?.name ?? name })}
             draggable={false}
             className={cn(
-              'relative isolate flex max-w-full items-end gap-3 overflow-hidden rounded-md bg-background text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              PAGE_ROW_INSET,
+              pageRowClass,
+              'isolate flex max-w-full items-end gap-3 overflow-hidden bg-background text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
               SIZES[size],
-              !cover && 'border hover:bg-muted',
+              !cover && 'border',
             )}
           >
             {cover && (
