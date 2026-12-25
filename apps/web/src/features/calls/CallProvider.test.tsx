@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AccountAuthor, CallState, MeResponse } from '@slider/shared';
+import type { AccountAuthor, CallState, MeResponse, Workspace } from '@slider/shared';
 import { api } from '@/lib/api-client';
 import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
@@ -106,6 +106,9 @@ describe('CallProvider', () => {
       ),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // What of the AI is on there (`OFFICE_AI_FEATURES`): agents, at first.
+    const workspacesWith = (ai: Workspace['ai']) =>
+      [{ id: 'w1', agentAvatars: 'flowers', ai }] as unknown as MeResponse['workspaces'];
     queryClient.setQueryData<Partial<MeResponse>>(queryKeys.me, {
       user: {
         ...me,
@@ -116,7 +119,7 @@ describe('CallProvider', () => {
         phone: null,
         birthday: null,
       },
-      workspaces: [],
+      workspaces: workspacesWith(['agents']),
     } as Partial<MeResponse>);
     fake.snap = snapshot(call);
     // Opened by another window of one's own to take its call over (`windowForApp`).
@@ -158,6 +161,23 @@ describe('CallProvider', () => {
     );
     // The first item takes the focus in a browser (React Aria's autoFocus); jsdom keeps it on the menu.
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    // Agents off: people alone.
+    const agentsOn = (ai: Workspace['ai']) =>
+      act(() =>
+        queryClient.setQueryData<Partial<MeResponse>>(queryKeys.me, (before) => ({
+          ...before,
+          workspaces: workspacesWith(ai),
+        })),
+      );
+    agentsOn([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hinzufügen' }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('menuitem')).toEqual([
+        screen.getByRole('menuitem', { name: 'Ben Wolf' }),
+      ]),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    agentsOn(['agents']);
 
     // An agent brought in: its tile, drawn as the workspace has its agents look.
     fake.snap = snapshot({

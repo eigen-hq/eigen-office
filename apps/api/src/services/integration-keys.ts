@@ -60,6 +60,9 @@ export async function effectiveKey(
   return row ?? null;
 }
 
+/** What asks for a connection, one name at least: it is on while any of them is. */
+type Features = readonly [OfficeAiFeature, ...OfficeAiFeature[]];
+
 /** Why a workspace has nothing of a kind to run on (German) – a statement, nothing to set up here. */
 const MISSING = {
   ai: 'In diesem Workspace gibt es keine KI.',
@@ -196,7 +199,7 @@ export const workspaceAiConnection = (
 export const workspaceSpeechConnection = (
   deps: AppDeps,
   workspaceId: string,
-  ...features: readonly OfficeAiFeature[]
+  ...features: Features
 ) => workspaceConnection(deps, workspaceId, 'speech', features);
 
 /**
@@ -207,7 +210,7 @@ export const workspaceSpeechConnection = (
 export async function workspaceVoiceConnection(
   deps: AppDeps,
   workspaceId: string,
-  ...features: readonly OfficeAiFeature[]
+  ...features: Features
 ): Promise<WorkspaceConnection> {
   const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'voice') : null;
   if (!row) return workspaceSpeechConnection(deps, workspaceId, ...features);
@@ -221,7 +224,7 @@ export async function workspaceVoiceConnection(
 export async function workspaceLiveConnection(
   deps: AppDeps,
   workspaceId: string,
-  ...features: readonly OfficeAiFeature[]
+  ...features: Features
 ): Promise<{ connection: AiConnection; keyId: string } | null> {
   const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'live') : null;
   if (!row) return null;
@@ -233,7 +236,7 @@ export async function workspaceLiveConnection(
 export const workspaceImageConnection = (
   deps: AppDeps,
   workspaceId: string,
-  ...features: readonly OfficeAiFeature[]
+  ...features: Features
 ) => workspaceConnection(deps, workspaceId, 'images', features);
 
 /** Remembers that the service refused the key: its requests answer with why, not quietly another. */

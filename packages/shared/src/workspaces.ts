@@ -219,7 +219,8 @@ export type UpdateAgentAvatarsInput = z.infer<typeof updateAgentAvatarsInputSche
  * pages, tags, orders, calls), `chat` (asking the AI in a conversation), `mail` (reading along, drafts,
  * summaries), `calendar` (the overview), `todos` (writing one), `documents` (changes to a page),
  * `files` (where a sent file belongs), `calls` (written along, notes), `video` (cuts, what is said in
- * one), `pictures` (generated ones). A new one gets its name here.
+ * videos and voice messages – `todos`, `chat` and `agents` read it where it is on), `pictures`
+ * (generated ones). A new one gets its name here.
  */
 export const OFFICE_AI_FEATURES = [
   'agents',
