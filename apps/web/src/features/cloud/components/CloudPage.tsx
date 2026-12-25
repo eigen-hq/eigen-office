@@ -484,10 +484,10 @@ function QuietPicture({ side, className }: { side: 'left' | 'right'; className?:
     <span
       aria-hidden
       className={cn(
-        'pointer-events-none absolute top-0 -bottom-6 -z-10 backdrop-blur-lg max-sm:-top-1.5',
+        'pointer-events-none absolute top-0 -bottom-6 -z-10 backdrop-blur-lg bar-over:-top-1.5',
         side === 'left'
-          ? '-right-24 -left-0.5 rounded-tl-lg max-sm:-left-2.5 max-sm:rounded-none'
-          : 'right-0 rounded-tr-lg max-sm:-right-2 max-sm:rounded-none',
+          ? '-right-24 -left-0.5 rounded-tl-lg bar-over:-left-2.5 bar-over:rounded-none'
+          : 'right-0 rounded-tr-lg bar-over:-right-2 bar-over:rounded-none',
         className,
       )}
       style={{
@@ -826,7 +826,8 @@ export function CloudPage({
         'pl-0.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
         'max-sm:pr-1.5',
-        coverPage && 'max-sm:mt-1.5',
+        // No side bar beside it to stand level with, but a picture to the screen's edges.
+        coverPage && 'bar-over:mt-1.5',
         !coverPage && 'mt-1',
         giveWay.className,
       )}

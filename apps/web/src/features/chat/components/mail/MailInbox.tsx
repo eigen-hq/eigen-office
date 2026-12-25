@@ -429,6 +429,11 @@ function useFileSlots(list: string) {
   return slots;
 }
 
+/**
+ * A line of a mail over two rows: each level with a side bar's row where that stands beside it (the
+ * user, 2026-12-25) – on a phone, with none, closer together.
+ */
+const TALL_LINE = 'h-6 bar-beside:h-(--row-height)';
 /** Narrower than this (rem) a tablet's columns say no names any more: a mail takes two rows. */
 const NARROW_REM = 40;
 
@@ -1303,7 +1308,7 @@ export function MailInbox({
                         // As high as the row: growing in, the row is as high as what it holds.
                         // Over two rows it stands in the first line, beside the name.
                         rowMarkClass,
-                        tall ? 'h-6' : rowHeightClass,
+                        tall ? TALL_LINE : rowHeightClass,
                         !unread && !isOpen && 'opacity-70',
                       )}
                     >
@@ -1477,7 +1482,11 @@ export function MailInbox({
                           )}
                         >
                           <span
-                            className={cn('flex h-6 items-center gap-3 text-sm font-medium', tone)}
+                            className={cn(
+                              TALL_LINE,
+                              'flex items-center gap-3 text-sm font-medium',
+                              tone,
+                            )}
                           >
                             {mark}
                             <span
@@ -1498,7 +1507,7 @@ export function MailInbox({
                               </span>
                             )}
                           </span>
-                          <span className="flex h-6 items-center gap-2">
+                          <span className={cn(TALL_LINE, 'flex items-center gap-2')}>
                             {/* Colleagues' has no subject of its own: its words. */}
                             <span
                               data-part="subject"
