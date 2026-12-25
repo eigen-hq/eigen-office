@@ -314,7 +314,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
 /**
  * The items of `actions` – groups by `divider`, a `heading`, danger tone, disabled with its reason.
  * A pick hands the focus back to the trigger before the action runs, so a dialog it opens gives the
- * focus back there; a question it asks opens where the item was (`askAt`).
+ * focus back there; a question it asks takes the menu's place (`askAt`).
  */
 function useActionItems(
   actions: readonly MenuAction[],

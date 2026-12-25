@@ -2320,6 +2320,13 @@ export function MotionSample({ color }: { color: AccentColor }) {
   );
 }
 
+/**
+ * An seine Stelle: a popover that takes the place of a menu just picked in (`ConfirmDialog`) stands
+ * there at once. The menu goes in the same moment; faded in, there was nothing for a while between the
+ * two (the user, 2026-12-25).
+ */
+export const IN_ITS_PLACE = 'data-entering:animate-none';
+
 /** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */
 export function useFade() {
   const { ms, still } = useMotionTiming();

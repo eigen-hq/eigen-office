@@ -34,13 +34,12 @@ export function SideBarMenu({
   const { profiles, current, pick, canAdd, add, remove } = useSideBarProfiles();
   const [deleting, setDeleting] = useState<SideBarProfile | null>(null);
   const actions: MenuAction[] = [
-    ...profiles.map((each, index) => ({
+    ...profiles.map((each) => ({
       key: each.id,
       label: each.name,
       icon: <SidebarSimpleIcon />,
       picked: each.id === current.id,
       onSelect: () => pick(each.id),
-      ...(index === 0 && { heading: 'Schnellwechsel' }),
     })),
     ...(canAdd
       ? [

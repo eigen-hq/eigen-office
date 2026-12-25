@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog } from 'react-aria-components';
+import { IN_ITS_PLACE } from '@/components/motion';
 import { askedAt } from '@/lib/asked-at';
+import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -43,7 +45,7 @@ interface ConfirmDialogProps {
   className?: string;
   /**
    * Where it opens. Defaults to `here` – shadcn's popover right where it was asked for (`askedAt`:
-   * the menu's item, the button, the picked row) – for a question confirmed by a danger action
+   * in the menu's place, at the button, the picked row) – for a question confirmed by a danger action
    * („X löschen?“, „verlassen?“, „abmelden?“), else `center`: shadcn's alert dialog (forms and
    * `primary` questions: rename, colour, save) – also where nothing says where it was asked.
    */
@@ -134,7 +136,9 @@ export function ConfirmDialog({
           onOpenChange={modal.onOpenChange}
           triggerRef={spot}
           placement="bottom start"
-          className={className}
+          // In a menu's place: from its very corner, and there at once.
+          {...(place.height === 0 && { offset: 0 })}
+          className={cn(place.height === 0 && IN_ITS_PLACE, className)}
         >
           <Dialog role="alertdialog" className="flex min-h-0 flex-col gap-2.5 outline-hidden">
             <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto">

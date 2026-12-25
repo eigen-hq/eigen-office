@@ -1197,7 +1197,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
   one – goes at once, unasked (`ui.trash`), and comes back from there; no toast (the user, 2026-12-25). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
-  asked for – the menu's item, the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
+  asked for – in the menu's own place (not under its item, the user, 2026-12-25), the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
   Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“): the general
   ones (`shell/PreferencesPanel.tsx`, lazily `PreferenceRows`), one's account (`AccountPanel`), the workspace's

@@ -52,6 +52,8 @@ and „Bewegung reduzieren“ are settled there:
   Peeking out of the folder's tile it now lies in, it comes there the other way round: `usePeekCame`.
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
+- **An seine Stelle** – a question asked from a menu („Löschen“) stands in the menu's place at once, not faded in
+  (the user, 2026-12-25): `IN_ITS_PLACE`, in `ConfirmDialog` alone.
 - **Umbrechen** – rows turning from one line to two or back (Post on a tablet): each row, its height and its
   parts (`data-part`) go from where they stood to their new places: `useReflow`.
 - **Tab wechseln** – under every row of tabs (the user, 2026-12-24: „immer so ein seitliches Wischen“): the last
