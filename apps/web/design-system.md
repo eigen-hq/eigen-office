@@ -121,7 +121,7 @@ joined buttons did not please (the user, 2026-12-24).
 **Areas in a dropdown have their Unterbereiche a level deeper** (the user, 2026-12-25): `ChoiceGroup`
 (`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu, which starts with the area itself (React Aria
 does not let a row that opens one be picked); an area not offered there is only the way in (`pickable: false`). Never a flat
-list, never indented. Calendars stay side by side (`CalendarPicker`).
+list. Calendars stay side by side (`CalendarPicker`).
 
 **The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):
 „Einstellungen“, „Konto“ and „Workspace“ are exempt from shadcn-as-it-ships, except the row grid. Their parts are in
