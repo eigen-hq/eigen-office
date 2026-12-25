@@ -15,6 +15,11 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('keynote') },
   );
   expect(uploaded.status()).toBe(201);
+  const second = await page.request.post(
+    `/api/workspaces/${workspaceId}/cloud/files?name=Zweite.txt`,
+    { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('zwei') },
+  );
+  expect(second.status()).toBe(201);
   // The bare domain is the start; an address that is none leads there, the starts before too –
   // and the start goes on to the bar's first place.
   for (const address of ['/', '/workspace', '/cloud', `/w/${workspaceId}/dateien/gibt/es/nicht`]) {
@@ -145,8 +150,17 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   const key = page.getByRole('row', { name: 'Vision', exact: true });
   await key.click();
   const details = page.getByRole('complementary', { name: 'Details zu „Vision.key“' });
-  await expect(page.locator('[data-selection-bar]')).toHaveCount(1);
+  await expect(page.locator('[role="row"][data-selected]')).toHaveCount(1);
   await expect(details).toHaveCount(0);
+  // The bar of what is picked comes with the second one, at the page's foot – none for one.
+  const bar = page.getByRole('toolbar', { name: 'Ausgewählte Dateien' });
+  await expect(bar).toHaveCount(0);
+  await page.getByRole('row', { name: 'Zweite', exact: true }).click({ modifiers: ['Shift'] });
+  await expect(bar).toContainText('2 ausgewählt');
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await shot(page, 'files-picked');
+  await key.click();
+  await expect(bar).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect(details).toBeVisible();
   await page.keyboard.press('Escape');

@@ -127,7 +127,7 @@ function BottomNav({
  * A soft shadow alone holds it off the page (the user, 2026-12-24) – all round: Tailwind's own fall
  * downwards only, and on a white page the upper edge was gone.
  */
-const groundClass = 'bg-popover text-popover-foreground shadow-[0_4px_24px_rgb(0_0_0/0.14)]';
+export const groundClass = 'bg-popover text-popover-foreground shadow-[0_4px_24px_rgb(0_0_0/0.14)]';
 
 // The word is small: the mark narrows towards its foot, and „Bereiche“ or „Agenten“ larger stood out
 // of it (the user, 2026-12-23).

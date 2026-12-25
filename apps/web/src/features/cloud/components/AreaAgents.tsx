@@ -1,8 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
-import { cn } from '@/lib/utils';
 import { AgentGroups, type useAgentGroups } from './AgentGroups';
 import { AgentOrder, NewOrderButton, useAgentOrdering } from './AgentOrder';
 import type { CloudItems } from './FileBrowser';
@@ -16,13 +15,10 @@ export function AreaAgents({
   area,
   shown,
   selection,
-  bar,
 }: {
   area: CloudArea;
   shown: ReturnType<typeof useAgentGroups>;
   selection: CloudItems;
-  /** What is picked and what to do with it, in the row's place – as on „Agenten“. */
-  bar: ReactNode;
 }) {
   const ordering = useAgentOrdering(area);
   const [opened, setOpened] = useState<string | null>(null);
@@ -30,11 +26,7 @@ export function AreaAgents({
     <>
       {/* In the page's head, on its picture (`CloudPage` › `headRow`). */}
       <InHead>
-        {bar}
-        {/* Hidden under the bar, not gone. */}
-        <div
-          className={cn('flex min-w-0 shrink-0 items-center gap-2 empty:hidden', bar && 'hidden')}
-        >
+        <div className="flex min-w-0 shrink-0 items-center gap-2 empty:hidden">
           <PageTools>
             <ViewSearch
               label="Agenten durchsuchen"

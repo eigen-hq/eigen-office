@@ -900,8 +900,6 @@ export function MailInbox({
   const selection = usePagePicks({
     ids: shown.map(rowKey),
     label: 'Ausgewählte Mails',
-    // One picked is the one open beside: what can be done with it stands there.
-    beside: true,
     actions: (ids) => {
       const picked = pickedOf(ids);
       const unreadOnes = picked.filter((each) => each.unread > 0);

@@ -922,10 +922,12 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `SELECT_ID`, controls inside wrapped in `itemControlProps`, a field in `itemFieldProps`): agents,
   to-dos (each status group its own GridList, one pick over all), Entwürfe, Post. A click picks,
   a double click or Enter opens (`onAction`); where one picked is shown beside (a mail, a to-do –
-  as a file's details) a single pick opens it there and no bar shows (`CloudPicks.beside`); one
+  as a file's details) a single pick opens it there. The bar (`SelectionBar`) floats at the page's
+  foot and only from two picked on (the user, 2026-12-25), one has its right click's menu; lists end
+  above it (`--picked-foot`, in `LIST_FOOT_ROOM`). One
   Esc ends pick and the to-do's panel together (`CloudPage`). Without a page that picks
   (`usePagePicks` null: Sender's „Neuer Agent“), a click opens. The list registers its picks with
-  the page: `usePagePicks({ ids, label, actions, remove, beside })` (`CloudPage.tsx`) – box,
+  the page: `usePagePicks({ ids, label, actions, remove })` (`CloudPage.tsx`) – box,
   ⌘/⇧-click, ⌘A, Esc, ⌫, the bar, a right click on the picked. A page picking files (`nodes`)
   keeps its files. Seen in: Aufgaben, Entwürfe, Post (Agenten pass `picks` to the page instead).
 - Views of a place (`CLOUD_VIEWS`, one choice kept for all lists): list – folders are rows too;

@@ -45,7 +45,7 @@ export function Component() {
       {(selection) =>
         area ? (
           <>
-            <AreaAgents area={area} shown={shown} selection={selection} bar={selection.bar} />
+            <AreaAgents area={area} shown={shown} selection={selection} />
             {dialog}
           </>
         ) : null

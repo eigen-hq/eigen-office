@@ -162,11 +162,9 @@ interface CloudPageProps {
   actions?: ReactNode;
   /** The row of tabs, filters and view switches under the header. */
   toolbar?: ReactNode;
-  /** One picked is open beside the list („Notizen“): no bar of what is picked for it alone. */
-  opensPicked?: boolean;
   /**
    * The page's own first row (written in its content, `InHead`) stands in the head, in the
-   * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it. `if-needed`: often
+   * toolbar's place, as Dateien's toolbar. `if-needed`: often
    * there is none (a chat's topic) – no room is kept for it.
    */
   headRow?: boolean | 'if-needed';
@@ -188,12 +186,12 @@ interface CloudPageProps {
    * themselves (the start page) – otherwise everything under the header scrolls as one.
    */
   fill?: boolean;
-  children: (selection: CloudSelection) => ReactNode;
+  children: (selection: CloudItems) => ReactNode;
 }
 
 /**
  * Things other than files picked on a page as files are – box, ⌘/Shift-click, ⌘A, Esc – with
- * their bar in the toolbar's place: their ids in the order shown (what a search leaves), what the
+ * their bar at the page's foot: their ids in the order shown (what a search leaves), what the
  * bar calls them, what can be done with those picked, and ⌫.
  */
 export interface CloudPicks {
@@ -203,26 +201,11 @@ export interface CloudPicks {
   actions: (ids: readonly string[]) => MenuAction[];
   /** „Löschen“ for ⌫: there only when every one picked is the caller's to delete – it asks. */
   remove: (ids: readonly string[]) => (() => void) | undefined;
-  /**
-   * One picked is shown beside the list (a mail, a to-do – as a file's details): no bar for it,
-   * what can be done with it stands there.
-   */
-  beside?: boolean;
-}
-
-/**
- * What a page's lists need to pick as the Finder does (React Aria's GridLists, `useGridSelection`)
- * – files, or what a list picks instead (`picks`: agents, to-dos, mails, drafts) – and, on a page
- * without a toolbar, the `bar` of the picked ones to put where its first row stands (the start
- * page's search).
- */
-interface CloudSelection extends CloudItems {
-  bar: ReactNode;
 }
 
 const PagePicks = createContext<{
   register: Dispatch<SetStateAction<CloudPicks | null>>;
-  selection: CloudSelection;
+  selection: CloudItems;
 } | null>(null);
 
 /**
@@ -230,10 +213,10 @@ const PagePicks = createContext<{
  * stands in a `CloudPage` – the page needn't know them: box over empty space, ⌘/Shift-click, ⌘A,
  * Esc, ⌫, the bar and a right click on the picked. Give it what is shown (in its order) and what
  * can be done with it; make the list a GridList with `gridSelectionProps(selection, ids)` (its
- * items carry `SELECT_ID`) and put `selection.bar` where the list's first row stands. Null
- * outside a `CloudPage` – the list shows as it is, unpicked (a click opens).
+ * items carry `SELECT_ID`). Null outside a `CloudPage` – the list shows as it is, unpicked (a click
+ * opens).
  */
-export function usePagePicks(picks: CloudPicks): CloudSelection | null {
+export function usePagePicks(picks: CloudPicks): CloudItems | null {
   const page = use(PagePicks);
   const register = page?.register;
   // Its actions see the list as it is now; only what is shown changes what the page picks from.
@@ -241,14 +224,13 @@ export function usePagePicks(picks: CloudPicks): CloudSelection | null {
   useLayoutEffect(() => {
     latest.current = picks;
   });
-  const shown = `${picks.label}\n${picks.beside ? 1 : 0}\n${picks.ids.join('\n')}`;
+  const shown = `${picks.label}\n${picks.ids.join('\n')}`;
   useLayoutEffect(() => {
     if (!register) return;
-    const { ids, label, beside } = latest.current;
+    const { ids, label } = latest.current;
     const mine: CloudPicks = {
       ids,
       label,
-      ...(beside !== undefined && { beside }),
       actions: (picked) => latest.current.actions(picked),
       remove: (picked) => latest.current.remove(picked),
     };
@@ -282,7 +264,8 @@ function deletePicked(
 
 /**
  * The bar of what is picked and the menu of a right click on it – the same over files and over
- * what a list picks. Each action lets go of the picks once done: what it
+ * what a list picks. The bar only from two on (the user, 2026-12-25): what can be done with one is
+ * in its right click's menu. Each action lets go of the picks once done: what it
  * was about is done – but a delete only asks: the picks stay on „Abbrechen“ and leave the list
  * with what goes.
  */
@@ -291,14 +274,11 @@ function usePickedBar({
   count,
   actions,
   clear,
-  beside = false,
 }: {
   label: string;
   count: number;
   actions: readonly MenuAction[];
   clear: () => void;
-  /** The one picked stands in the details beside, with its actions there: no bar. */
-  beside?: boolean;
 }) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const done = actions.map((action) => ({
@@ -310,8 +290,14 @@ function usePickedBar({
   }));
   return {
     bar:
-      count > 0 && !beside ? (
-        <SelectionBar label={label} count={count} actions={done} onClear={clear} />
+      count > 1 ? (
+        <SelectionBar
+          label={label}
+          count={count}
+          actions={done}
+          onClear={clear}
+          className="pointer-events-auto"
+        />
       ) : null,
     menu:
       menuAt && count > 0 ? (
@@ -328,9 +314,8 @@ function usePickedBar({
 
 /**
  * One page of Cloud: its header, and around its list everything lists share – picking several
- * (⌘/Shift-click, ⌘A, a dragged box) with their actions in the toolbar's place (nothing lies
- * over the list), ⌫ to delete,
- * a right click on empty space, and files dragged in from the desktop.
+ * (⌘/Shift-click, ⌘A, a dragged box) with their actions in a bar floating at the foot (the user,
+ * 2026-12-25), ⌫ to delete, a right click on empty space, and files dragged in from the desktop.
  */
 /**
  * A chat's or a mail's column on a `fill` page: down over the page's bottom room (24px) to 8px
@@ -347,9 +332,10 @@ export const LIST_AT_FOOT = '-mb-[calc(1.5rem+var(--app-foot))]';
 
 /**
  * Its scroller's end: room below the last row – scrolled down, it ends where the side bar's
- * lowest button does, 8px over the window's foot (the user, 2026-12-19).
+ * lowest button does, 8px over the window's foot (the user, 2026-12-19) – over the bar of what is
+ * picked while that floats there (`--picked-foot`).
  */
-export const LIST_FOOT_ROOM = 'pb-[calc(0.5rem+var(--app-foot))]';
+export const LIST_FOOT_ROOM = 'pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))]';
 
 /** Eased stops from fully there (`from`%) to gone (`to`%), as a mask: smooth-step, no hard edge. */
 const easedFade = (from: number, to: number) =>
@@ -495,7 +481,6 @@ export function CloudPage({
   subtitle,
   actions,
   toolbar,
-  opensPicked = false,
   headRow = false,
   searchRow = false,
   nodes,
@@ -627,8 +612,7 @@ export function CloudPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // In the toolbar's place; what does not fit beside the details
-  // goes behind its „…“.
+  // Floating at the page's foot; what does not fit beside the details goes behind its „…“.
   const picked = usePickedBar({
     label: picks?.label ?? 'Ausgewählte Dateien',
     count,
@@ -637,20 +621,13 @@ export function CloudPage({
       : // „Info“ is the right click's alone (the user, 2026-12-24).
         ui.actionsFor(selected).filter((action) => action.label !== 'Info'),
     clear: selection.clear,
-    // One picked while „Info“ stands beside: that follows (`useFileList`), what can be done with it
-    // stands there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By any being beside,
-    // not by whose: the address follows a render later, and the toolbar would blink. As for a mail
-    // or a to-do shown beside (`picks.beside`).
-    beside: count === 1 && (picks ? !!picks.beside : !!shownId || opensPicked),
   });
-  const selectionBar = picked.bar;
-  const items: CloudSelection = {
+  const items: CloudItems = {
     selected: selection.selected,
     select: selection.select,
     pickOne: selection.pickOne,
     clear: selection.clear,
     onSelectionMenu: picked.onSelectionMenu,
-    bar: toolbar && !headRow ? null : selectionBar,
   };
   const pageActions: MenuAction[] = target
     ? [
@@ -877,7 +854,7 @@ export function CloudPage({
             giveWay.className,
           )}
         >
-          {headRow ? toolbar : (selectionBar ?? toolbar)}
+          {toolbar}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}
           {headRow && (
@@ -901,7 +878,11 @@ export function CloudPage({
         <TabsEndProvider value={phone && tabsUnderTitle ? { slot: tabsEnd } : null}>
           <div
             // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-            className="relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5"
+            className={cn(
+              'relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-5',
+              // The room the bar of what is picked takes: what scrolls under it ends above it.
+              picked.bar && '[--picked-foot:2.75rem]',
+            )}
             // An empty list's picture stands at the same height on every page (`Empty`).
             data-empty-frame=""
             style={selectionStyle(user.color)}
@@ -972,7 +953,13 @@ export function CloudPage({
               // bar's next (as „Agenten“ under „Aktuell“).
               // Beside a side panel it goes sideways too (`useRoomBesidePanel`), also from over what
               // scrolls in it.
-              className="-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pb-[calc(1.5rem+var(--app-foot))] pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto"
+              className={cn(
+                '-mt-5 -mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
+                // A `fill` page keeps its height: its lists end above the bar themselves (`LIST_FOOT_ROOM`).
+                fill
+                  ? 'pb-[calc(1.5rem+var(--app-foot))]'
+                  : 'pb-[calc(1.5rem+var(--app-foot)+var(--picked-foot,0px))]',
+              )}
             >
               <div
                 ref={contentRef}
@@ -1009,6 +996,18 @@ export function CloudPage({
                 at={pageMenuAt}
                 onClose={() => setPageMenuAt(null)}
               />
+            {/* Its buttons level with the side bar's lowest one; clear of a side panel, as the head. */}
+            {picked.bar && (
+              <div
+                style={giveWay.style}
+                className={cn(
+                  'pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center',
+                  giveWay.className,
+                )}
+              >
+                {picked.bar}
+              </div>
+            )}
             )}
             {/* Over the page while files are dragged in from the desktop. */}
             <div

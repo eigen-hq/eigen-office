@@ -483,7 +483,6 @@ function Overview({
       crumbs={[{ label: 'Notizen' }]}
       barRow={home}
       nodes={shown}
-      opensPicked={!!note}
       fill
       toolbar={
         <div

@@ -156,8 +156,6 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
     picks: {
       ids: todos.map((todo) => todo.id),
       label: 'Ausgewählte Aufgaben',
-      // One picked is open beside the page: what can be done with it stands there.
-      beside: true,
       actions: (ids) => {
         const picked = pickedOf(ids);
         const editable = picked.filter((todo) => todo.canEdit);

@@ -1,7 +1,9 @@
 import { cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, useState } from 'react';
 import { ActionMenu, ActionMenuButton, type MenuAction } from '@/components/action-menu';
-import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';
+import { groundClass } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
+import { Toolbar, ToolbarSeparator, type ToolbarProps } from '@/components/ui/toolbar';
+import { cn } from '@/lib/utils';
 import { DotsThreeVerticalIcon, XIcon } from '@phosphor-icons/react';
 
 interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | 'children'> {
@@ -16,14 +18,13 @@ interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | '
 const GAP = 4;
 
 /**
- * What is selected and what can be done with it – the files in Cloud (in the toolbar's place).
- * Several items, one bar: close (Esc), the count, the actions as buttons whose labels give way to
- * their icons on phones.
+ * What is selected and what can be done with it – floating at a page's foot, once several are
+ * picked (`CloudPage`; the user, 2026-12-25). Close (Esc), the count, the actions as buttons whose
+ * labels give way to their icons on phones. Its ground is the phone's bar's (`groundClass`): the
+ * popover's on a soft shadow, no line.
  *
- * As tall as the row of filters it stands in for (36px: `p-1` round 28px controls, as the
- * `SegmentedControl`'s segments), so nothing below moves by a pixel when a pick comes or goes.
- *
- * One row: what does not fit beside the count (a panel beside the page, a narrow window) goes,
+ * As wide as what it holds, in a box as wide as it may get (its parent). One row: what does not
+ * fit beside the count (a panel beside the page, a narrow window) goes,
  * from the end, behind a „…“ menu – measured on invisible copies of the buttons,
  * so the choice never flips back and forth.
  */
@@ -36,8 +37,6 @@ export function SelectionBar({
   ...props
 }: SelectionBarProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const countRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(actions.length);
   const keys = actions.map((action) => action.key ?? action.label).join('\n');
@@ -45,10 +44,10 @@ export function SelectionBar({
   useLayoutEffect(() => {
     const root = rootRef.current;
     const box = root?.parentElement;
-    const closer = closeRef.current;
-    const counted = countRef.current;
     const measure = measureRef.current;
-    if (!root || !box || !closer || !counted || !measure) return;
+    if (!root || !box || !measure) return;
+    // What stands before the actions: close, the count, the line.
+    const before = [...root.children].slice(0, -1);
     const px = (element: Element, ...sides: ('paddingLeft' | 'paddingRight')[]) => {
       const style = getComputedStyle(element);
       return sides.reduce((sum, side) => sum + parseFloat(style[side]), 0);
@@ -71,9 +70,7 @@ export function SelectionBar({
         box.clientWidth -
         px(box, 'paddingLeft', 'paddingRight') -
         frame -
-        width(closer) -
-        width(counted) -
-        2 * GAP;
+        before.reduce((sum, each) => sum + width(each) + GAP, 0);
       const all = measure.querySelectorAll('[data-measure^="action-"]').length;
       const widths = Array.from({ length: all }, (_, index) => part(`action-${index}`));
       const total = widths.reduce((sum, each) => sum + each, 0) + GAP * Math.max(all - 1, 0);
@@ -91,7 +88,7 @@ export function SelectionBar({
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(box);
-    observer.observe(counted);
+    for (const each of before) observer.observe(each);
     for (const each of measure.children) observer.observe(each);
     return () => observer.disconnect();
   }, [keys]);
@@ -99,7 +96,6 @@ export function SelectionBar({
   const look = (action: MenuAction) => (
     <Button
       variant={action.tone === 'danger' ? 'destructive' : 'ghost'}
-      size="xs"
       isDisabled={action.disabled}
       title={action.title ?? action.label}
       aria-label={action.label}
@@ -123,11 +119,16 @@ export function SelectionBar({
   const rest = actions.slice(shown);
 
   return (
-    <Toolbar ref={rootRef} data-selection-bar aria-label={label} className={className} {...props}>
+    <Toolbar
+      ref={rootRef}
+      data-selection-bar
+      aria-label={label}
+      className={cn('ring-0', groundClass, className)}
+      {...props}
+    >
       <Button
-        ref={closeRef}
         aria-label="Auswahl aufheben (Esc)"
-        size="icon-xs"
+        size="icon"
         onPress={onClear}
         variant="ghost"
         title="Auswahl aufheben (Esc)"
@@ -135,20 +136,18 @@ export function SelectionBar({
         <XIcon />
       </Button>
       <span
-        ref={countRef}
         className="px-2 text-sm font-medium whitespace-nowrap text-foreground tabular-nums"
         aria-live="polite"
       >
         {count}
         <span> ausgewählt</span>
       </span>
-      <div className="relative ml-auto flex items-center gap-1">
+      <ToolbarSeparator />
+      <div className="relative flex items-center gap-1">
         {actions.slice(0, shown).map((action) => (
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
-        {rest.length > 0 && (
-          <ActionMenu label="Weitere Aktionen" actions={rest} triggerSize="icon-xs" />
-        )}
+        {rest.length > 0 && <ActionMenu label="Weitere Aktionen" actions={rest} />}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
           ref={measureRef}
@@ -168,7 +167,7 @@ export function SelectionBar({
           <div className="flex shrink-0" data-measure="more">
             <Button
               aria-label="Weitere Aktionen"
-              size="icon-xs"
+              size="icon"
               variant="ghost"
               title="Weitere Aktionen"
             >
