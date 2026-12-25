@@ -66,7 +66,7 @@ import {
 import {
   ListBulletsIcon,
   MagnifyingGlassIcon,
-  NewspaperClippingIcon,
+  NotepadIcon,
   NotePencilIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
@@ -381,7 +381,7 @@ function Overview({
         : selection;
     return off ? (
       <Empty
-        icon={NewspaperClippingIcon}
+        icon={NotepadIcon}
         title="Keine Notizen"
         message="Eigene Dateien sind in diesem Workspace aus."
       />
@@ -395,7 +395,7 @@ function Overview({
       <LoadFailed message={listing.failed} onRetry={listing.refetch} />
     ) : notes.length === 0 ? (
       <Empty
-        icon={NewspaperClippingIcon}
+        icon={NotepadIcon}
         title="Noch keine Notiz"
         message={place ? 'Schreib auf, was du festhalten willst.' : 'Hier steht noch keine Notiz.'}
       />

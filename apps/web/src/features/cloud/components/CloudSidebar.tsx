@@ -49,7 +49,7 @@ import {
   FoldersIcon,
   ListChecksIcon,
   MailboxIcon,
-  ScrollIcon,
+  NotepadIcon,
   PencilSimpleIcon,
   PushPinIcon,
   UsersFourIcon,
@@ -588,10 +588,10 @@ export function CloudSidebar({
                     id: 'pages',
                     route: routes.cloudNotes(workspace.id),
                     label: 'Notizen',
-                    icon: ScrollIcon,
+                    icon: NotepadIcon,
                     available: home?.ownFiles !== false,
                     row: (
-                      <NavRow {...way(routes.cloudNotes(workspace.id))} icon={ScrollIcon}>
+                      <NavRow {...way(routes.cloudNotes(workspace.id))} icon={NotepadIcon}>
                         Notizen
                       </NavRow>
                     ),
