@@ -924,7 +924,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   a double click or Enter opens (`onAction`); where one picked is shown beside (a mail, a to-do –
   as a file's details) a single pick opens it there. The bar (`SelectionBar`) floats at the page's
   foot and only from two picked on (the user, 2026-12-25), one has its right click's menu; lists end
-  above it (`--picked-foot`, in `LIST_FOOT_ROOM`). One
+  above it (`--picked-foot`, in `LIST_FOOT_ROOM`). With something open beside the list (Notizen,
+  Agenten, Post) it stands under the list's column alone (`SelectionBarPlace` in it). One
   Esc ends pick and the to-do's panel together (`CloudPage`). Without a page that picks
   (`usePagePicks` null: Sender's „Neuer Agent“), a click opens. The list registers its picks with
   the page: `usePagePicks({ ids, label, actions, remove })` (`CloudPage.tsx`) – box,

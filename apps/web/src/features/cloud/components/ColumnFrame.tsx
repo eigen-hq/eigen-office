@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Fold } from '@/components/motion';
+import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -76,7 +77,7 @@ export function ColumnFrame({
       className={cn(
         'flex flex-col gap-1',
         width === undefined ? 'min-w-0 flex-1' : 'shrink-0',
-        inPage ? cn('min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM) : 'pb-2',
+        inPage ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM) : 'pb-2',
         !inPage &&
           (floating
             ? 'h-full'
@@ -99,6 +100,7 @@ export function ColumnFrame({
       {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
       {!floating && !inPage && <CallPlace name="column" />}
       {foot}
+      {inPage && width !== undefined && <SelectionBarPlace />}
     </aside>
   );
 }

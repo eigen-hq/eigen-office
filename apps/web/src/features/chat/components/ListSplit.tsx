@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useDotsEnd } from '@/components/page-dots';
+import { SelectionBarPlace } from '@/components/selection-bar';
 import { useKeptWidth } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { BarHandle } from '@/shell/BarHandle';
@@ -20,6 +21,7 @@ export function ListSplit({
   widthKey,
   list,
   detail,
+  columnClassName,
   listClassName,
   detailClassName,
   onListKeyDown,
@@ -29,6 +31,8 @@ export function ListSplit({
   list: ReactNode;
   /** The one open beside the list; `null`: none, the list whole. */
   detail: ReactNode;
+  /** The list's column – what scrolls in it is the list (`listClassName`). */
+  columnClassName?: string;
   listClassName?: string;
   detailClassName?: string;
   onListKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
@@ -49,13 +53,18 @@ export function ListSplit({
             : undefined
         }
         className={cn(
-          'flex min-h-0 min-w-0 flex-col overflow-y-auto',
+          'relative flex min-h-0 min-w-0 flex-col',
           open ? 'shrink-0' : 'flex-1',
-          listClassName,
+          columnClassName,
         )}
-        onKeyDown={onListKeyDown}
       >
-        {list}
+        <div
+          className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', listClassName)}
+          onKeyDown={onListKeyDown}
+        >
+          {list}
+        </div>
+        {open && <SelectionBarPlace />}
       </div>
       {open && (
         <BarHandle

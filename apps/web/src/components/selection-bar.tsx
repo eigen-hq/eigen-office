@@ -1,4 +1,13 @@
-import { cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, useState } from 'react';
+import {
+  cloneElement,
+  createContext,
+  Fragment,
+  isValidElement,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ActionMenu, ActionMenuButton, type MenuAction } from '@/components/action-menu';
 import { groundClass } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
@@ -12,6 +21,26 @@ interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | '
   onClear: () => void;
   /** What is selected, e.g. "Ausgewählte Dateien". */
   label: string;
+}
+
+/** Tells the page where its bar stands (`SelectionBarPlace`); null: at the page's own foot. */
+const PlaceContext = createContext<((place: HTMLElement | null) => void) | null>(null);
+
+export const SelectionBarPlaceProvider = PlaceContext.Provider;
+
+/**
+ * The bar's place in a list's column with something open beside it (a note, an agent, a mail): under
+ * the list alone, not over what is open (the user, 2026-12-25). Last in the column, which is
+ * `relative` and goes down to the window's foot (`LIST_AT_FOOT`).
+ */
+export function SelectionBarPlace() {
+  const setPlace = use(PlaceContext);
+  return (
+    <div
+      ref={setPlace}
+      className="pointer-events-none absolute inset-x-0 bottom-[calc(0.25rem+var(--app-foot))] z-20 flex justify-center"
+    />
+  );
 }
 
 /** `gap-1` between the actions (px). */

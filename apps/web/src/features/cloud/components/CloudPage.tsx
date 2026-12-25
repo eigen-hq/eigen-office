@@ -17,6 +17,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { FadeSwitch, TabSlide, useFade, type TabPlace } from '@/components/motion';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import {
   Breadcrumb,
@@ -46,7 +47,7 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { SelectionBar } from '@/components/selection-bar';
+import { SelectionBar, SelectionBarPlaceProvider } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
 import { useDayPart } from '@/hooks/use-day-part';
 import { bannerUrl } from '@/lib/cover-banner';
@@ -523,6 +524,8 @@ export function CloudPage({
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
+  // A list's column with something open beside it: the bar of what is picked stands under it.
+  const [barPlace, setBarPlace] = useState<HTMLElement | null>(null);
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
   // picks no files of its own.
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
@@ -1008,13 +1011,15 @@ export function CloudPage({
               >
                 <PagePicks value={{ register: setListPicks, selection: items }}>
                   <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                    {tab ? (
-                      <TabSlide tab={tab} fill={fill} className="gap-5">
-                        {children(items)}
-                      </TabSlide>
-                    ) : (
-                      children(items)
-                    )}
+                    <SelectionBarPlaceProvider value={setBarPlace}>
+                      {tab ? (
+                        <TabSlide tab={tab} fill={fill} className="gap-5">
+                          {children(items)}
+                        </TabSlide>
+                      ) : (
+                        children(items)
+                      )}
+                    </SelectionBarPlaceProvider>
                   </HeadRowProvider>
                 </PagePicks>
                 {selection.box}
@@ -1023,16 +1028,9 @@ export function CloudPage({
               </div>
             </div>
 
-            {picked.menu}
-            {pageMenuAt && (
-              <ActionContextMenu
-                label="Aktionen für diesen Ort"
-                actions={pageActions}
-                at={pageMenuAt}
-                onClose={() => setPageMenuAt(null)}
-              />
             {/* Its buttons level with the side bar's lowest one; clear of a side panel, as the head. */}
-            {picked.bar && (
+            {picked.bar && barPlace && createPortal(picked.bar, barPlace)}
+            {picked.bar && !barPlace && (
               <div
                 style={giveWay.style}
                 className={cn(
@@ -1043,6 +1041,14 @@ export function CloudPage({
                 {picked.bar}
               </div>
             )}
+            {picked.menu}
+            {pageMenuAt && (
+              <ActionContextMenu
+                label="Aktionen für diesen Ort"
+                actions={pageActions}
+                at={pageMenuAt}
+                onClose={() => setPageMenuAt(null)}
+              />
             )}
             {/* Over the page while files are dragged in from the desktop. */}
             <div

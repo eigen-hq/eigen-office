@@ -22,6 +22,7 @@ import { BarHandle } from '@/shell/BarHandle';
 import { useDotsEnd } from '@/components/page-dots';
 import { startViewSwitch, useViewSwitchTop, PageTools, ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
+import { SelectionBarPlace } from '@/components/selection-bar';
 import { cn } from '@/lib/utils';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -553,7 +554,7 @@ export function MailBody({ view }: { view: MailViewState }) {
           }
           className={cn(
             // `@container`: its head and rows drop columns by its width (`MailInbox`).
-            '@container flex min-h-0 flex-col',
+            '@container relative flex min-h-0 flex-col',
             LIST_AT_FOOT,
             open ? 'shrink-0' : 'min-w-0 flex-1',
           )}
@@ -576,6 +577,7 @@ export function MailBody({ view }: { view: MailViewState }) {
             {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
             <MailInbox view={view} headSlot={headSlot} />
           </div>
+          {open && <SelectionBarPlace />}
         </div>
         {open && (
           // Between list and mail as beside every card (`even`), the grip in its middle.
