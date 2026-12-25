@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { MailCompose, MailThreadView, NEW_MAIL, useMailSplit } from '@/features/chat';
+import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { PageBackRow } from './components/PageBack';
 import { useCloud } from './hooks/useCloud';
@@ -13,6 +15,7 @@ export function Component() {
   const { workspace } = useCloud();
   const { search } = useLocation();
   const split = useMailSplit();
+  const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
   const view =
     threadId === NEW_MAIL ? <MailCompose /> : <MailThreadView key={threadId} threadId={threadId} />;
   if (split) return view;
@@ -20,8 +23,8 @@ export function Component() {
   return (
     <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-1 pb-2">
       {/* To the folder it was opened from, as its „Schließen“ elsewhere. */}
-      <PageBackRow to={`${routes.cloudMail(workspace.id)}${search}`} />
-      {view}
+      <PageBackRow to={`${routes.cloudMail(workspace.id)}${search}`} endRef={setPathEnd} />
+      <PathEndProvider value={pathEnd}>{view}</PathEndProvider>
     </div>
   );
 }

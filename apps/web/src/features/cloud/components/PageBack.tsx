@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react';
 import { parsePath, useLocation } from 'react-router';
 import { LinkButton } from '@/components/ui/button';
@@ -48,12 +49,16 @@ export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) 
   return elsewhere ? <BackButton to={to} /> : <AccountButton row="folded" {...account.button} />;
 }
 
-/** The same over a page without a path row of its own (a mail, „Neu“): a row of it, on a phone. */
-export function PageBackRow({ to }: { to: string }) {
+/**
+ * The same over a page without a path row of its own (a mail, „Neu“): a row of it, on a phone; at
+ * its right end what the page puts there (`endRef`, `PathEnd`).
+ */
+export function PageBackRow({ to, endRef }: { to: string; endRef?: Ref<HTMLDivElement> }) {
   const phone = useMediaQuery(PHONE_QUERY);
   return phone ? (
     <div className="flex h-(--row-height) shrink-0 items-center">
       <BackButton to={to} />
+      <div ref={endRef} className="ml-auto flex shrink-0 items-center" />
     </div>
   ) : null;
 }

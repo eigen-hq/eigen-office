@@ -104,6 +104,7 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { BarActions } from '@/components/bar-actions';
+import { PathEnd } from '@/components/path-end';
 import { PageAction } from '@/components/page-action';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
@@ -1912,12 +1913,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               })}
             />
           )}
-          {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
+        </BarActions>
+        {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
+        <PathEnd>
           <ActionMenu
             label={`Aktionen für „${title}“`}
             actions={actions.filter((action) => !onButtons.has(action.label))}
           />
-        </BarActions>
+        </PathEnd>
         <Button
           aria-label="Schließen"
           title="Schließen (Esc)"

@@ -22,7 +22,6 @@ import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { BarActions } from '@/components/bar-actions';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@phosphor-icons/react';
@@ -314,9 +313,8 @@ export function PageScreen({
       {placeActions !== undefined
         ? placeActions
         : menu.length > 0 && (
-            <BarActions>
-              <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />
-            </BarActions>
+            // On a phone too at the right of the first row, not beside the bar (the user, 2026-12-25).
+            <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />
           )}
     </div>
   );
