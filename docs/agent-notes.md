@@ -262,6 +262,22 @@ a scratch clone) plus Office's tests.
   - #417 optional external API keys → declare BFL in `cell.yaml` (`needs.credentials`), it
     arrives as `BFL_API_KEY`.
   - #418 LiveKit → `LIVEKIT_*` from the platform.
+- **Malware scan (2026-12-25, eigen-office#4, eigen-platform E-470):** `needs.malwareScan` →
+  `MALWARE_SCAN_URL` (`icap://…:1344/scan`, `config.malwareScanUrl`; unset: nothing is checked).
+  `services/malware-scan.ts` sends every file from people past the scanner before it is encrypted
+  and kept: `scanned` inside `storeUpload` (whole, tus, new versions, a mail's file put into Cloud,
+  an assistant's file) – the stream ends only once the answer is „clean“, so a refused file leaves
+  no blob and no row; `assertClean` for a message's files, a mail's uploads and the logo. New way
+  in for files → through one of the two. Not checked: what Office draws or writes itself (pictures
+  of people, page text as it is typed), copies of files already in (`checked: true`), mails as an
+  outside mailbox brings them. A find: 422 `malware_found`; scanner away or 500: 503, not taken –
+  a tus upload stays for another „finish“, the Mac's drive tries again. The quarantine names the
+  file from the request's path and the person from `X-Client-Username` (`providerUsername`: the
+  latest sign-in's ID token, else the address). Only the first 100 MiB go over, as the scanner
+  looks at no more. Our own ICAP client: npm has none that is kept up. **Bun 1.3.14:** a peer that
+  hangs up is told by `end` alone – no `close`, no `error`, no callback of the pending `write`; a
+  client that waits for those hangs for good, and vitest (Node) does not show it. Tested against
+  `test/fake-scanner.ts`, not against the platform's scanner.
 - **Files in a bucket (2026-12-15, the user's call: Cloud should hold a terabyte per person; a
   volume has to be grown by approval and is copied whole by every snapshot):** `S3_ENDPOINT`,
   `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (`config.bucket`; every one

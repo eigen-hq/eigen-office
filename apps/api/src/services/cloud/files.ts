@@ -24,6 +24,7 @@ import {
 import { ApiError, badRequest, fileTooLarge } from '../../http/errors';
 import { blobKeys, putBlobStream } from '../../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from '../blob-deletions';
+import { scanned } from '../malware-scan';
 import {
   authorIn,
   authorsOf,
@@ -114,6 +115,11 @@ interface UploadSource {
    * points at them. Nothing is written, nothing counts against the plan, nothing is dropped.
    */
   held?: { key: string; sha256: string };
+  /**
+   * Nothing to look at for the malware scanner: written by Office itself (a note's text), or
+   * checked as it came up (a chat's file).
+   */
+  checked?: boolean;
 }
 
 interface UploadInput {
@@ -213,7 +219,8 @@ export async function storeUpload(
   const hash = createHash('sha256');
   let size = 0;
   const counted = (async function* () {
-    for await (const chunk of source.data) {
+    const data = source.checked ? source.data : scanned(deps, userId, input.name, source.data);
+    for await (const chunk of data) {
       size += chunk.byteLength;
       if (size > maxBytes) throw fileTooLarge(maxBytes);
       hash.update(chunk);

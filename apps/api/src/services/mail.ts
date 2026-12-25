@@ -87,6 +87,7 @@ import { MailSignInNeeded, OAUTH_MAILBOX_GONE } from '../mail/sign-in-needed';
 import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calendars';
 import { cloudContext } from './cloud/context';
 import { filePreview } from './cloud/pictures';
+import { assertClean } from './malware-scan';
 import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { filterCheck, filterLearn } from './mail-filter';
@@ -3561,6 +3562,7 @@ export async function uploadMailFile(
   const key = `mail/${account.id}/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
   const name = uploadName(file.name);
+  await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
   await deps.db.insert(mailUploads).values({
     id,

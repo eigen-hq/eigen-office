@@ -182,6 +182,36 @@ function refreshSession(
 const withProviderTokens = (userId: string, now: Date) =>
   and(eq(sessions.userId, userId), isNotNull(sessions.oidcTokens), gt(sessions.expiresAt, now));
 
+/**
+ * The person's username at the login provider, as their latest sign-in's ID token says it, else
+ * their address – a name to show (the platform's quarantine), never a proof of who asks.
+ */
+export async function providerUsername(
+  deps: Pick<AppDeps, 'config' | 'db' | 'clock'>,
+  userId: string,
+): Promise<string | null> {
+  const [latest] = await deps.db
+    .select({ oidcTokens: sessions.oidcTokens })
+    .from(sessions)
+    .where(withProviderTokens(userId, deps.clock.now()))
+    .orderBy(desc(sessions.lastSeenAt))
+    .limit(1);
+  const token = latest && (await sessionIdToken(deps, latest));
+  if (token) {
+    try {
+      const username = decodeJwtPayload(token)['preferred_username'];
+      if (typeof username === 'string' && username) return username;
+    } catch {
+      // Not readable: the address.
+    }
+  }
+  const [user] = await deps.db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.email ?? null;
+}
+
 /** Whether `userId` has a session that holds the provider's tokens (a browser sign-in). */
 export async function holdsProviderSession(deps: AppDeps, userId: string): Promise<boolean> {
   const [row] = await deps.db

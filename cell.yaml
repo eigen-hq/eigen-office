@@ -141,6 +141,10 @@ spec:
           value: '{{ .mailboxes.smtpPort }}'
         - name: CELL_MAIL_DOMAIN
           value: '{{ .mailboxes.domain }}'
+        # The cell's malware scanner (needs.malwareScan): files are encrypted before they are kept,
+        # so Office sends each one past it first – by ICAP, which carries its name and person.
+        - name: MALWARE_SCAN_URL
+          value: '{{ .malwareScan.icapUrl }}'
       resources:
         requests: { cpu: 500m, memory: 1Gi }
         limits: { memory: 4Gi }
@@ -162,6 +166,7 @@ spec:
       - scim
     mail: true
     mailboxes: true
+    malwareScan: true
     # A model per role (eigen-platform#411), each the cell's usual one until an admin picks
     # another on the office's page: `default` for review, comments, agents and chats (also what
     # answers any other name), `create` for building a presentation, `fast` for quick work

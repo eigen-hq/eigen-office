@@ -27,6 +27,8 @@ export async function uploadOf(deps: AppDeps, file: Pick<Attachment, 'id' | 'typ
     })(),
     size: bytes.byteLength,
     mimeType: file.type,
+    // As it was put on the message (`uploadAttachment`).
+    checked: true,
   };
 }
 

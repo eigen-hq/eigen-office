@@ -47,6 +47,7 @@ export const bytesOf = (text: string) => {
     })(),
     size: bytes.byteLength,
     mimeType: 'text/markdown; charset=utf-8',
+    checked: true,
   };
 };
 

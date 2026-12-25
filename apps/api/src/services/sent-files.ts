@@ -46,6 +46,8 @@ async function bytesOf(deps: AppDeps, attachment: Attachment) {
     })(),
     size: bytes.byteLength,
     mimeType: attachment.type,
+    // As it was put on the message (`uploadAttachment`).
+    checked: true,
   };
 }
 /** The files by their ids, as their messages carry them. */

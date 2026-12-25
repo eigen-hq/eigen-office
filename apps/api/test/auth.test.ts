@@ -10,6 +10,7 @@ import {
   type CloudSession,
   type MeResponse,
 } from '@slider/shared';
+import { providerUsername } from '../src/auth/managed-session';
 import { createSession, DESKTOP_USER_AGENT, SESSION_MAX_AGE_MS } from '../src/auth/session';
 import { signInWithIdentity } from '../src/services/accounts';
 import type { Config, OidcConfig } from '../src/config';
@@ -668,7 +669,11 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       kid: 'k1',
       use: 'sig',
     };
-    const idp = fakeOidc({ groups: ['cell-admins'], sid: 'kc-session-1' });
+    const idp = fakeOidc({
+      groups: ['cell-admins'],
+      sid: 'kc-session-1',
+      preferred_username: 'anna',
+    });
     let refreshes = 0;
     let denyRefresh = false;
     // Access tokens with the cell's mail scope and audience (a person with a mailbox, E-446).
@@ -1020,7 +1025,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     ctx.clock.advance(10 * 60_000 + 1000);
     await addresses();
     await expect.poll(addresses).toEqual(['anna@cell.test']);
+    // Whom the platform's quarantine names: the provider's username, without a sign-in the address.
+    expect(await providerUsername(ctx.deps, annaId)).toBe('anna');
     await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
+    expect(await providerUsername(ctx.deps, annaId)).toBe('anna@firma.de');
     await expect(loginFor(ctx.deps, boxRow!)).rejects.toThrow(CELL_MAIL_AWAY);
     ctx.deps.config.cellMailboxes = null;
     ctx.deps.mailServers = undefined;

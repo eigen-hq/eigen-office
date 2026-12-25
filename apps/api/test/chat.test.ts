@@ -132,6 +132,7 @@ import { snoozedPending, wakeSnoozedMail } from '../src/services/mail-snooze';
 import { chatLive } from '../src/services/chat';
 import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
+import { EICAR, startFakeScanner } from './fake-scanner';
 import { createTestContext, signedInUser, type TestClock, type TestContext } from './helpers';
 import { makePdf } from './pdf';
 
@@ -2108,6 +2109,12 @@ describe('Chat – the workspace’s messages', () => {
       });
     };
     expect((await putFile('a.pdf', new Uint8Array([1]), mia.cookie)).status).toBe(404);
+    // Behind the malware scanner a find is not put on a mail either.
+    const scanner = await startFakeScanner();
+    ctx.deps.config.malwareScanUrl = scanner.url;
+    expect((await putFile('a.pdf', new TextEncoder().encode(EICAR))).status).toBe(422);
+    ctx.deps.config.malwareScanUrl = null;
+    await scanner.close();
     const upload = await ok<{ id: string; name: string; size: number }>(
       putFile('../Angebot\u0007.pdf', new Uint8Array([37, 80, 68, 70])),
       201,

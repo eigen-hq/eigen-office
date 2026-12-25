@@ -94,6 +94,8 @@ export const ERROR_CODES = [
   'source_unreachable',
   'not_a_powerpoint',
   'file_too_large',
+  /** The cell's malware scanner found something in the file: it is not kept. */
+  'malware_found',
   'quota_exceeded',
   'unsupported_media',
   'link_revoked',

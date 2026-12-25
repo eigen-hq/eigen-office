@@ -24,6 +24,7 @@ import { deleteDeck } from '../decks';
 import { keyOf } from '../mailbox-covers';
 import { requireRole, workspaceNotFound } from './roles';
 import { workspaceUsages } from './usage';
+import { assertClean } from '../malware-scan';
 
 /** What reading workspaces with their usage needs. */
 type WorkspaceDeps = Pick<AppDeps, 'db' | 'config' | 'clock'>;
@@ -228,6 +229,7 @@ export async function setWorkspaceLogo(
   await requireRole(deps.db, workspaceId, userId, 'admin', LOGO_ADMIN_ONLY);
   const extension = logoExtension(bytes);
   if (!extension) throw badRequest('Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.');
+  await assertClean(deps, userId, `Logo.${extension}`, bytes);
   const key = blobKeys.workspaceLogo(workspaceId, extension);
   await deps.storage.put(key, bytes);
   await replaceLogoKey(deps, workspaceId, key);

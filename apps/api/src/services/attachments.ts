@@ -20,6 +20,7 @@ import {
   type BlobDeletionDeps,
 } from './blob-deletions';
 import { accessOf, cloudContext } from './cloud/context';
+import { assertClean } from './malware-scan';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -102,6 +103,7 @@ export async function uploadAttachment(
   const key = `${blobKeys.workspacePrefix(workspaceId)}attachments/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
   const name = fileName(file.name);
+  await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
   try {
     await deps.db.transaction(async (tx) => {

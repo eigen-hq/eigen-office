@@ -146,6 +146,12 @@ export interface Config {
    */
   cellMailboxes?: CellMailboxes | null;
   /**
+   * `MALWARE_SCAN_URL` (`icap://host:1344/scan`): on eigen-platform, the cell's malware scanner
+   * (`needs.malwareScan`, E-470) – every file from people goes past it before it is kept
+   * (`services/malware-scan.ts`); `null` (or absent): none, nothing is checked.
+   */
+  malwareScanUrl?: string | null;
+  /**
    * `RSPAMD_URL`: an Rspamd (its normal worker, e.g. `http://rspamd:11333`) that checks the mails
    * the mailboxes bring as well; `null` (or absent) – the provider's spam folder and the AI.
    */
@@ -381,6 +387,7 @@ const envSchema = z.object({
   CELL_MAIL_SMTP_HOST: z.string().trim().min(1).optional(),
   CELL_MAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
   CELL_MAIL_DOMAIN: z.string().trim().min(1).optional(),
+  MALWARE_SCAN_URL: z.url({ protocol: /^icap$/ }).optional(),
   /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),
@@ -606,6 +613,7 @@ export function loadConfig(
             domain: parsed.CELL_MAIL_DOMAIN.toLowerCase(),
           }
         : null,
+    malwareScanUrl: parsed.MALWARE_SCAN_URL ?? null,
     rspamdUrl: parsed.RSPAMD_URL ?? null,
     rspamdPassword: parsed.RSPAMD_PASSWORD ?? null,
     rspamdControllerUrl: parsed.RSPAMD_CONTROLLER_URL ?? null,

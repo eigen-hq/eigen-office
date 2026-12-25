@@ -62,6 +62,7 @@ import { summaryOf } from '../src/services/cloud-agents';
 import { runTool } from '../src/services/cloud-tools';
 import { workspaceStorageUsage } from '../src/services/workspace-storage';
 import type { FetchLike } from '../src/sources/safe-fetch';
+import { EICAR, startFakeScanner } from './fake-scanner';
 import {
   createReadyDeck,
   createTestContext,
@@ -2621,6 +2622,83 @@ describe('Cloud – the workspace’s files', () => {
       );
       expect(hidden.byArea.at(-1)).toMatchObject({ areaId: null, files: 1, bytes: 30 });
       expect(JSON.stringify(hidden)).not.toMatch(/Geheimplan|Mein\.mp4/);
+
+      // Behind the cell's malware scanner every file goes past it before it is kept, with its
+      // name and person: a find is refused in plain words and leaves nothing – no file, no
+      // version, no bytes; what was not checked is not taken either, and may come again.
+      const scanner = await startFakeScanner();
+      try {
+        await ctx.cleanup();
+        ctx = await createTestContext({ config: { dataDir, malwareScanUrl: scanner.url } });
+        const sales = await area('Vertrieb');
+        await uploaded('A.txt', 'a', { areaId: sales.id });
+        await ctx.deps.background?.idle();
+        const blobs = async () => (await ctx.deps.storage.list('workspaces/')).sort();
+        const before = await blobs();
+        const refusal = async (res: Response) => [
+          res.status,
+          ((await res.json()) as { error: { message: string } }).error.message,
+        ];
+        const infected = [422, expect.stringContaining('Schadsoftware')];
+        expect(await refusal(await upload('Köder & Co.txt', EICAR, { areaId: sales.id }))).toEqual(
+          infected,
+        );
+        expect(scanner.seen.at(-1)).toEqual({
+          path: 'Köder & Co.txt',
+          person: 'robert@example.org',
+          body: EICAR,
+        });
+        // As the next version of a file, in parts, on a message.
+        expect((await upload('A.txt', EICAR, { areaId: sales.id })).status).toBe(422);
+        const bad = await ctx.request(`/api${CLOUD_TUS_PATH}`, {
+          method: 'POST',
+          headers: {
+            ...tus,
+            'Upload-Length': String(EICAR.length),
+            'Upload-Metadata': meta({ workspaceId: ctx.workspaceId, name: 'Groß.zip' }),
+          },
+        });
+        const badAt = bad.headers.get('Location') ?? '';
+        await ctx.request(badAt, {
+          method: 'PATCH',
+          headers: {
+            ...tus,
+            'Upload-Offset': '0',
+            'Content-Type': 'application/offset+octet-stream',
+          },
+          body: bytes(EICAR),
+        });
+        expect(
+          await refusal(await ctx.request(`${badAt}/finish`, { method: 'POST', headers: tus })),
+        ).toEqual(infected);
+        expect((await readdir(path.join(dataDir, 'tmp', 'cloud-uploads'))).length).toBe(0);
+        const put = (text: string) => {
+          const form = new FormData();
+          form.append('file', new File([text], 'Anhang.txt', { type: 'text/plain' }));
+          return ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
+            method: 'POST',
+            body: form,
+          });
+        };
+        expect(await refusal(await put(EICAR))).toEqual(infected);
+        expect(await blobs()).toEqual(before);
+        expect(names(await list({ area: sales.id }))).toEqual(['A.txt']);
+
+        const clean = await uploaded('Sauber.txt', 'sauber '.repeat(20_000), { areaId: sales.id });
+        expect(await (await content(clean.node.id)).text()).toBe('sauber '.repeat(20_000));
+        expect(scanner.seen.at(-1)?.body.length).toBe(140_000);
+        expect((await put('Hallo')).status).toBe(201);
+
+        scanner.state.broken = true;
+        const kept = await blobs();
+        expect((await upload('Offen.txt', 'offen', { areaId: sales.id })).status).toBe(503);
+        await scanner.close();
+        expect((await upload('Offen.txt', 'offen', { areaId: sales.id })).status).toBe(503);
+        expect((await put('offen')).status).toBe(503);
+        expect(await blobs()).toEqual(kept);
+      } finally {
+        await scanner.close();
+      }
     } finally {
       await rm(dataDir, { recursive: true, force: true });
     }
