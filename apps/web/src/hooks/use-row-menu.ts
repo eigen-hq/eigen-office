@@ -31,6 +31,18 @@ export interface MenuPlace {
   height?: number;
 }
 
+/** What a popover keeps free to the window's edges (px, React Aria's default). */
+const EDGE = 12;
+
+/**
+ * The same, but no more than what is held keeps itself: a phone's row stands closer to the edge, and
+ * the menu under it began a little further in than the row (the user, 2026-12-25).
+ */
+export function edgeOf({ x, width = 0 }: MenuPlace) {
+  if (!width) return EDGE;
+  return Math.max(0, Math.min(EDGE, x, window.innerWidth - x - width));
+}
+
 /** Less room (px) under what is held: about three options, too few to hang the menu there. */
 const ROOM = 140;
 /** So far (px) under the finger it hangs then. */

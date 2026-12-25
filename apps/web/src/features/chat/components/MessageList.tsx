@@ -29,7 +29,7 @@ import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
+import { edgeOf, useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
@@ -329,6 +329,7 @@ function MessageBox({
             label="Reagieren"
             triggerRef={point}
             placement="bottom start"
+            containerPadding={edgeOf(picking)}
             isOpen
             onOpenChange={(open) => {
               if (!open) setPicking(null);

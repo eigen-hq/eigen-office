@@ -20,7 +20,10 @@ export function EmojiPopover({
   label: string;
   own?: boolean;
   onPick: (emoji: string) => void;
-} & Pick<ComponentProps<typeof Popover>, 'placement' | 'triggerRef' | 'isOpen' | 'onOpenChange'>) {
+} & Pick<
+  ComponentProps<typeof Popover>,
+  'placement' | 'containerPadding' | 'triggerRef' | 'isOpen' | 'onOpenChange'
+>) {
   const { workspace } = useChat();
   const navigate = useNavigate();
   return (

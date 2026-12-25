@@ -26,7 +26,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import type { MenuPlace } from '@/hooks/use-row-menu';
+import { edgeOf, type MenuPlace } from '@/hooks/use-row-menu';
 import { askAt } from '@/lib/asked-at';
 import { useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
@@ -309,6 +309,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
             if (!next) onClose();
           },
           triggerRef: point,
+          containerPadding: edgeOf(at),
           // Under what is held, whatever room there is: the rest is scrolled to (`useRowMenu`).
           ...(height > 0 && { shouldFlip: false }),
           trigger: 'MenuTrigger',
