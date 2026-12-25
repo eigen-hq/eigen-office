@@ -3234,6 +3234,41 @@ describe('Cloud – the workspace’s files', () => {
       await setAuto({ paused: false, removeWatch: auto.watches[0]?.id }, anna.cookie)
     ).json()) as CloudAgentDetail;
     expect([freed.paused, freed.watches]).toEqual([false, []]);
+    // The workspace's files in no area too – they have no people of their own.
+    const noArea = (
+      (await (
+        await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: anna.cookie })
+      ).json()) as CloudHome
+    ).top!;
+    answers = [
+      () => ({
+        stop_reason: 'tool_use',
+        content: [
+          call('watch', { on: 'area', target: noArea.id, text: 'Ordne es ein' }),
+          call('watch', { on: 'people', target: noArea.id, text: 'x' }),
+        ],
+      }),
+      (body) => {
+        seen = results(body);
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Mach ich.' }] };
+      },
+      () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Eingeordnet.' }] }),
+    ];
+    await post(`/cloud/agents/${agentId}/messages`, { text: 'Ordne Loses ein' }, anna.cookie);
+    await ctx.deps.background?.idle();
+    expect([seen[0], seen[1]]).toEqual([
+      expect.stringMatching(/^Watching the area /),
+      expect.stringMatching(/^ERROR No area with id /),
+    ]);
+    ctx.clock.advance(1000);
+    const strewn = await uploaded('Verstreut.txt', 'v', { areaId: noArea.id }, anna.cookie);
+    ctx.clock.advance(60_000);
+    await runDueCloudAgents(ctx.deps);
+    await ctx.deps.background?.idle();
+    const wokeLoose = await agentOf(agentId, anna.cookie);
+    expect(wokeLoose.chats[0]?.messages.at(-1)?.text).toBe('Eingeordnet.');
+    await setAuto({ removeWatch: wokeLoose.watches[0]?.id }, anna.cookie);
+    await post('/cloud/nodes/trash', { ids: [strewn.node.id] }, anna.cookie);
     await setRepeat({ repeat: null }, anna.cookie);
     await ctx.request(`/api/cloud/areas/${watched.id}`, { method: 'DELETE', cookie: anna.cookie });
     // Who looks or comments has no agents – those write and change files; what agents did they read.

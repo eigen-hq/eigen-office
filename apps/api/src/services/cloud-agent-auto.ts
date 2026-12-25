@@ -21,7 +21,7 @@ import {
   type CloudEventRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { cloudContext, loadNode, requireArea } from './cloud/context';
+import { cloudContext, loadNode, requireArea, requirePlace } from './cloud/context';
 import { ownEvent } from './cloud/events';
 import { uploadsInto, type Uploading } from './cloud/uploading';
 import { atInZone, knownZone, nextRun } from './cloud-agent-repeat';
@@ -225,7 +225,10 @@ export async function runAutoTool(
       if (input.on === 'area' || input.on === 'people') {
         const ctx = await cloudContext(deps.db, row.workspaceId, writerId);
         const area = ctx.areas.get(input.target);
-        if (!area?.access) throw new ToolChatError(`No area with id ${input.target}.`);
+        // The workspace's files in no area have no people of their own.
+        if (!area?.access || (input.on === 'people' && area.row.top)) {
+          throw new ToolChatError(`No area with id ${input.target}.`);
+        }
         called = area.row.name;
       } else {
         const found = await loadNode(deps, writerId, input.target).catch(() => null);
@@ -401,7 +404,8 @@ export async function lookWhereWatched(
   for (const watch of watches) {
     if (watch.on === 'area' || watch.on === 'people') {
       try {
-        requireArea(ctx, watch.targetId);
+        // Files come to the workspace's in no area too.
+        (watch.on === 'area' ? requirePlace : requireArea)(ctx, watch.targetId);
       } catch {
         continue;
       }
