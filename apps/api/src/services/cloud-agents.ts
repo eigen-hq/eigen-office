@@ -76,6 +76,7 @@ import {
   type CloudNodeRow,
 } from '../db/schema';
 import { cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
+import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { claimAttachments, deleteAttachments } from './attachments';
@@ -1419,7 +1420,7 @@ async function summaries(
 
 /**
  * The caller's agents, those shared with the workspace and those of the areas and conversations
- * the caller sees, the latest first – none while the AI is off (`OFFICE_AI`).
+ * the caller sees, the latest first – none while agents are off (`OFFICE_AI_FEATURES`).
  */
 export async function listCloudAgents(
   deps: AppDeps,
@@ -1427,7 +1428,7 @@ export async function listCloudAgents(
   workspaceId: string,
 ): Promise<CloudAgentSummary[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  if (!deps.config.ai) return [];
+  if (!aiOn(deps.config, 'agents')) return [];
   const rows = await deps.db
     .select()
     .from(cloudAgents)
@@ -3692,7 +3693,7 @@ export async function createCloudAgent(
     ? await besideMail(deps, userId, workspaceId, mailThreadId, text)
     : undefined;
   // Refused before anything is kept: no agent without an AI to run it.
-  const found = await workspaceAiConnection(deps, workspaceId);
+  const found = await workspaceAiConnection(deps, workspaceId, 'agents');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const now = deps.clock.now();
   const [row] = await deps.db
@@ -3756,7 +3757,7 @@ export async function createIdleCloudAgent(
   const userId = viewer.author.id;
   await membersWork(deps, workspaceId, userId);
   if (areaId) await areaToWorkIn(deps, workspaceId, userId, areaId);
-  const found = await workspaceAiConnection(deps, workspaceId);
+  const found = await workspaceAiConnection(deps, workspaceId, 'agents');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const now = deps.clock.now();
   const id = own?.id ?? crypto.randomUUID();
@@ -3909,7 +3910,7 @@ export async function makeConversationAgent(
 ): Promise<CloudAgentRow> {
   const userId = viewer.author.id;
   await membersWork(deps, workspaceId, userId);
-  const found = await workspaceAiConnection(deps, workspaceId);
+  const found = await workspaceAiConnection(deps, workspaceId, 'agents');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const now = deps.clock.now();
   const insert = (id: string) =>
@@ -4290,8 +4291,8 @@ export async function runDueCloudAgents(deps: AppDeps): Promise<void> {
       .update(cloudAgents)
       .set({ nextRunAt: nextRun(row.repeat, now) })
       .where(eq(cloudAgents.id, row.id));
-    // Paused by its owner, or the AI off: this time is left out, the rhythm stays.
-    if (row.paused || !deps.config.ai) continue;
+    // Paused by its owner, or agents off: this time is left out, the rhythm stays.
+    if (row.paused || !aiOn(deps.config, 'agents')) continue;
     try {
       const [owner] = await deps.db.select().from(users).where(eq(users.id, row.userId));
       // Retired: left out until they are back.
@@ -4395,8 +4396,8 @@ export async function runWatchingCloudAgents(deps: AppDeps): Promise<void> {
     const watching = await deps.db.select().from(cloudAgents).where(isNotNull(cloudAgents.watches));
     for (const row of await placeAgents(deps.db, watching)) {
       try {
-        // The AI off: as paused – what happened meanwhile is not made up for.
-        if (row.paused || !deps.config.ai) {
+        // Agents off: as paused – what happened meanwhile is not made up for.
+        if (row.paused || !aiOn(deps.config, 'agents')) {
           await deps.db
             .update(cloudAgents)
             .set({ watchedAt: now })

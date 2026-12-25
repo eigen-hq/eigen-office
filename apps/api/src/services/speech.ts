@@ -31,7 +31,7 @@ export async function liveTokenFor(
   workspaceId: string,
   words: readonly string[],
 ): Promise<VoiceLive> {
-  const live = await workspaceLiveConnection(deps, workspaceId);
+  const live = await workspaceLiveConnection(deps, workspaceId, 'calls', 'agents');
   if (!live || live.connection.provider !== 'mistral') return null;
   const terms = [
     ...new Set(
@@ -63,7 +63,7 @@ export async function transcribePiece(
   words: { vocabulary: readonly string[]; names: readonly string[]; before?: string },
   heardBy: (service: string) => void,
 ): Promise<string> {
-  const speech = await workspaceVoiceConnection(deps, workspaceId);
+  const speech = await workspaceVoiceConnection(deps, workspaceId, 'calls', 'agents');
   if (!speech.connection) throw new ApiError(409, 'speech_not_configured', speech.error);
   heardBy(providerName(speech.connection));
   const prompt = [

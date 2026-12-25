@@ -760,7 +760,7 @@ async function lookAt(deps: AppDeps, threadId: string): Promise<void> {
   const found = await owner(deps, threadId);
   if (!found) return;
   const { thread, account } = found;
-  const { connection } = await workspaceAiConnection(deps, account.workspaceId);
+  const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
   if (!connection) return;
   await deps.db
     .update(mailThreads)

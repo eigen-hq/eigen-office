@@ -602,7 +602,7 @@ async function makeSummary(
   rows: readonly MailMessageRow[],
   version: string,
 ): Promise<void> {
-  const { connection } = await workspaceAiConnection(deps, account.workspaceId);
+  const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
   if (!connection) return;
   const text = summaryText(rows);
   // Never spam here (`summable`): the files' words with the mails'.
@@ -653,7 +653,7 @@ async function insightsOf(
     made = await cachedSummary(deps, thread.id, version);
     if (made) summary = { state: 'ready', bullets: made.bullets };
     else {
-      const { connection } = await workspaceAiConnection(deps, account.workspaceId);
+      const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
       summary = connection ? { state: 'ask', auto: account.aiReads } : { state: 'off' };
     }
   }

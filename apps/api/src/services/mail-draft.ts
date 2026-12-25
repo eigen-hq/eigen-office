@@ -55,7 +55,7 @@ export async function draftMailReply(
   const { thread, account } = await ownThread(deps, userId, threadId);
   const rows = await threadMessages(deps, threadId);
   if (rows.length === 0) throw badRequest('Diese Mail ist leer.');
-  const { connection } = await workspaceAiConnection(deps, account.workspaceId);
+  const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
   if (!connection) throw badRequest('Für diesen Workspace ist keine KI eingerichtet.');
   const [person] = await deps.db
     .select({ name: users.name })

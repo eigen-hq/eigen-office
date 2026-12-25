@@ -87,7 +87,7 @@ export function PlacesBar({
         ]
       : []),
     { to: routes.cloudTodos(workspace.id), label: 'Aufgaben', icon: <ListChecksIcon /> },
-    ...(workspace.ai
+    ...(workspace.ai.includes('agents')
       ? [
           {
             to: routes.cloudAgents(workspace.id),

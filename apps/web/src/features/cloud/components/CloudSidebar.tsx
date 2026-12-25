@@ -519,7 +519,7 @@ export function CloudSidebar({
                     route: routes.cloudAgents(workspace.id),
                     label: 'Agenten',
                     icon: PersonSimpleTaiChiIcon,
-                    available: workspace.ai,
+                    available: workspace.ai.includes('agents'),
                     row: (
                       <NavRow
                         {...way(routes.cloudAgents(workspace.id))}

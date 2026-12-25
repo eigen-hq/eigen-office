@@ -22,11 +22,13 @@ export function Component() {
   const all = useWorkspaceDrafts();
   const [kind, setKind] = useState<DraftKind>('all');
   const [query, setQuery] = useState('');
-  const { ai } = useCloud().workspace;
-  const segments = DRAFT_KINDS.filter((each) => ai || each.value !== 'agents').map((each) => ({
-    ...each,
-    count: draftsOf(all, each.value, '').length,
-  }));
+  const agentsOn = useCloud().workspace.ai.includes('agents');
+  const segments = DRAFT_KINDS.filter((each) => agentsOn || each.value !== 'agents').map(
+    (each) => ({
+      ...each,
+      count: draftsOf(all, each.value, '').length,
+    }),
+  );
   return (
     <CloudPage
       docTitle="Entwürfe"

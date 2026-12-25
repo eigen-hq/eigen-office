@@ -76,7 +76,9 @@ const writing = new Set<string>();
 export async function keepCall(deps: AppDeps, call: KeptCall): Promise<void> {
   if (call.lines.length === 0 && call.joined.length < 2) return;
   const connection =
-    call.lines.length > 0 ? (await workspaceAiConnection(deps, call.workspaceId)).connection : null;
+    call.lines.length > 0
+      ? (await workspaceAiConnection(deps, call.workspaceId, 'calls')).connection
+      : null;
   const lines: CallRecordLine[] = call.lines.map((line) => ({
     userId: line.userId,
     name: line.name,
@@ -226,7 +228,7 @@ const texts = (value: unknown, max: number): string[] =>
 async function writeNotes(deps: AppDeps, callId: string): Promise<void> {
   const [row] = await deps.db.select().from(callRecords).where(eq(callRecords.id, callId));
   if (!row || row.notesState === 'done') return;
-  const { connection } = await workspaceAiConnection(deps, row.workspaceId);
+  const { connection } = await workspaceAiConnection(deps, row.workspaceId, 'calls');
   if (!connection) {
     await deps.db.update(callRecords).set({ notesState: 'none' }).where(eq(callRecords.id, callId));
     return;

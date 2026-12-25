@@ -239,7 +239,7 @@ async function suggestFiling(
   userId: string,
   files: readonly Attachment[],
 ): Promise<void> {
-  const { connection } = await workspaceAiConnection(deps, row.workspaceId);
+  const { connection } = await workspaceAiConnection(deps, row.workspaceId, 'files');
   if (!connection) return;
   const ctx = await cloudContext(deps.db, row.workspaceId, userId);
   const words = wordsOf(

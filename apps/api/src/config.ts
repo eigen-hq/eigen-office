@@ -4,7 +4,14 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { HOSTED_URL, MAX_MEDIA_BYTES, PRODUCT_NAME, type CallIceServer } from '@slider/shared';
+import {
+  officeAiFeatureSchema,
+  HOSTED_URL,
+  MAX_MEDIA_BYTES,
+  PRODUCT_NAME,
+  type OfficeAiFeature,
+  type CallIceServer,
+} from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
 import type { S3Config } from './storage/s3-client';
 
@@ -108,11 +115,11 @@ export interface Config {
    */
   pdfTimeoutMs?: number;
   /**
-   * `OFFICE_AI`: whether anything of the AI runs – agents, chats, mail, speech, pictures. Off
-   * unless set (the user, 2026-12-25): no key is handed out (`effectiveKey`), the web app shows
-   * nothing of it (`Workspace.ai`). What agents and chats wrote stays, unseen, until it is on again.
+   * `OFFICE_AI_FEATURES`: what of the AI is on, by the names in shared – none unless named (the
+   * user, 2026-12-25). It switches features, not the way to the models: the keys are there whatever
+   * is on (`effectiveKey`). What agents and chats wrote stays, unseen, until theirs is on again.
    */
-  ai?: boolean;
+  ai?: readonly OfficeAiFeature[];
   /** `ANTHROPIC_API_KEY`: taken over as one of the instance's AI keys (`integration-keys`). */
   anthropicApiKey?: string | null;
   /** `MISTRAL_API_KEY`: taken over for speech to text and voice (live words follow from it). */
@@ -265,6 +272,12 @@ export interface OidcConfig {
   authorizeOnIssuerHost?: boolean;
 }
 
+/** Whether one of these features of the AI is on. */
+export const aiOn = (
+  config: Pick<Config, 'ai'>,
+  ...features: readonly OfficeAiFeature[]
+): boolean => features.some((feature) => config.ai?.includes(feature));
+
 function aiGatewayFrom(parsed: {
   AI_GATEWAY_OPENAI_URL?: string;
   AI_GATEWAY_KEY?: string;
@@ -375,7 +388,16 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
-  OFFICE_AI: booleanEnv.default(false),
+  OFFICE_AI_FEATURES: z
+    .string()
+    .default('')
+    .transform((names) =>
+      names
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(officeAiFeatureSchema)),
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
   BFL_API_KEY: z.string().min(10).optional(),
@@ -597,7 +619,7 @@ export function loadConfig(
     anthropicApiKey: parsed.ANTHROPIC_API_KEY ?? null,
     mistralApiKey: parsed.MISTRAL_API_KEY ?? null,
     bflApiKey: parsed.BFL_API_KEY ?? null,
-    ai: parsed.OFFICE_AI,
+    ai: parsed.OFFICE_AI_FEATURES,
     aiGateway: aiGatewayFrom(parsed),
     platform: parsed.EIGEN_PLATFORM ?? false,
     mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,

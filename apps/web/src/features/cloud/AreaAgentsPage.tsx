@@ -24,8 +24,8 @@ export function Component() {
   // Picked as files are, then deleted together – as on „Agenten“.
   const { picks, dialog } = useAgentPicks(shown.found);
   // Gone or not one's to see: the area's own page says so.
-  // One's own has none, nor any while the AI is off: its Startseite.
-  if ((areas && !area) || area?.personal || !workspace.ai)
+  // One's own has none, nor any while agents are off: its Startseite.
+  if ((areas && !area) || area?.personal || !workspace.ai.includes('agents'))
     return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
   return (
     <CloudPage

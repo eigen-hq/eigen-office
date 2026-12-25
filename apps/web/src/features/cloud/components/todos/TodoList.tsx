@@ -1694,9 +1694,9 @@ function TodoDetail({
   const { sendable: canSend } = useTodoAgent(todo);
   const send = useSendAgent(todo);
   const agents = useCloudAgents(ui.workspace.id).data ?? [];
-  // A line for the agent where one may give it one, or one is given it – none while the AI is off.
+  // A line for the agent where one may give it one, or one is given it – none while agents are off.
   const agentShown =
-    ui.workspace.ai &&
+    ui.workspace.ai.includes('agents') &&
     (!!todo.assigneeAgent ||
       (todo.canEdit && (canUseAgents(ui.workspace) || agentsFor(todo, agents).length > 0)));
   const [title, setTitle] = useState(todo.title);

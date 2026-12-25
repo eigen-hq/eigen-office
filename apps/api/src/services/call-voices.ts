@@ -46,7 +46,7 @@ async function speakingConnection(deps: AppDeps, userId: string): Promise<AiConn
     .where(eq(workspaceMembers.userId, userId))
     .orderBy(asc(workspaceMembers.createdAt));
   for (const { workspaceId } of memberships) {
-    const live = await workspaceLiveConnection(deps, workspaceId);
+    const live = await workspaceLiveConnection(deps, workspaceId, 'agents');
     if (live?.connection.provider === 'mistral') return live.connection;
   }
   return null;

@@ -147,7 +147,7 @@ async function toWorkspaceDtos(
       audiencePending: workspace.audiencePending,
       blocked: workspace.blockedAt !== null,
       agentAvatars: agentAvatarsOf(workspace.agentAvatars),
-      ai: deps.config.ai ?? false,
+      ai: [...(deps.config.ai ?? [])],
     };
   });
 }

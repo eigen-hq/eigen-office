@@ -417,7 +417,7 @@ export async function startCloudChat(
   const userId = viewer.author.id;
   // 404 for who is not in the workspace.
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const found = await workspaceAiConnection(deps, workspaceId);
+  const found = await workspaceAiConnection(deps, workspaceId, 'chat');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const mine = [...running.values()].filter((each) => each === userId);
   if (mine.length >= MAX_RUNNING_PER_USER)

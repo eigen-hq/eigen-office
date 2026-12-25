@@ -37,8 +37,8 @@ export function Component() {
   const { workspace } = useCloud();
   const { agentId } = useOpenedAgent();
   const wide = useMediaQuery(SPLIT_QUERY);
-  // The AI off: no agents, an old link to one leads to the start.
-  if (!workspace.ai) return <Navigate to={routes.cloud(workspace.id)} replace />;
+  // Agents off: an old link to one leads to the start.
+  if (!workspace.ai.includes('agents')) return <Navigate to={routes.cloud(workspace.id)} replace />;
   return agentId && !wide ? <Outlet /> : <Agents />;
 }
 

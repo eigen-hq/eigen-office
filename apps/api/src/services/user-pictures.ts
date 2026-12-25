@@ -142,7 +142,7 @@ export async function pictureWorkspace(deps: AppDeps, userId: string): Promise<s
     .where(and(eq(workspaceMembers.userId, userId), inArray(workspaceMembers.role, [...MAKERS])))
     .orderBy(asc(workspaceMembers.createdAt));
   for (const { workspaceId } of memberships) {
-    const found = await workspaceImageConnection(deps, workspaceId);
+    const found = await workspaceImageConnection(deps, workspaceId, 'pictures');
     if (found.connection && takesImageReferences(found.connection)) return workspaceId;
   }
   return null;

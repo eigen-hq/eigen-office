@@ -172,13 +172,14 @@ a scratch clone) plus Office's tests.
   `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
   moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
-- **The AI is off as shipped** (the user, 2026-12-25): only `OFFICE_AI=true` turns it on (`Config.ai`;
-  `cell.yaml` sets `false`, dev: `.env`). Off, `effectiveKey` hands out no key of any kind – models,
-  speech, voice, live words, pictures –, due and watching agents are passed over as paused ones, and
-  `Workspace.ai` hides every entry in the web app. A new AI feature asks `effectiveKey` on the server
-  and `workspace.ai` (or `canUseAgents`) in the web app. Nothing is deleted. Tests and e2e run with it on.
-  `/api/mcp` stays for other apps' assistants (Office spends nothing there), but `list_agents` is empty.
-  In production: `OFFICE_AI` among the app's settings on the platform (`setAppSetup`) replaces `cell.yaml`'s.
+- **The AI's features are off as shipped, the way to the models is open** (the user, 2026-12-25: Office
+  keeps all the platform gives, each feature is developed anew on purpose). `OFFICE_AI_FEATURES` names
+  what is on (names: the list of that name in shared; `aiOn` in `config.ts`; dev: `.env`, production: `cell.yaml`, there
+  empty, or the app's settings on the platform, which replace it). `effectiveKey` hands out every key
+  whatever is on; features ask by name (`workspaceAiConnection(deps, id, 'mail')` …), the web app reads
+  `workspace.ai.includes('mail')` (agents: `canUseAgents`). A new feature: its name into `OFFICE_AI_FEATURES`,
+  then both. Agents off, due and watching ones are passed over as paused and `list_agents` of
+  `/api/mcp` is empty. Nothing is deleted. Tests and e2e run with all of it on.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address
   `AI_GATEWAY_OPENAI_URL`, `…/v1`), its connection `gateway: true`: Chat Completions, the key as
   Bearer, one model name per role (2026-12-15, the user's call: the platform manages the models,

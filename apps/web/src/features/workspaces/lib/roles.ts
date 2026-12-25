@@ -21,7 +21,7 @@ const ROLE_HINTS: Record<WorkspaceRole, string> = {
 
 /** What a role may do, in words – of the AI only where it runs. */
 export const roleHint = (role: WorkspaceRole, { ai }: Pick<Workspace, 'ai'>) =>
-  role === 'member' && ai
+  role === 'member' && ai.includes('agents')
     ? 'Dateien bearbeiten und hochladen, Bereiche anlegen, mit der KI und den Agenten arbeiten.'
     : ROLE_HINTS[role];
 
@@ -30,9 +30,9 @@ const rank = (role: WorkspaceRole) => WORKSPACE_ROLES.indexOf(role);
 
 export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => rank(role) <= rank(min);
 
-/** Having agents work (making them, orders): members and up, where the AI runs. */
+/** Having agents work (making them, orders): members and up, where agents are on. */
 export const canUseAgents = (workspace: Pick<Workspace, 'ai' | 'role'>) =>
-  workspace.ai && atLeast(workspace.role, 'member');
+  workspace.ai.includes('agents') && atLeast(workspace.role, 'member');
 export const canRenameWorkspace = (role: WorkspaceRole) => atLeast(role, 'admin');
 export const canManageMembers = (role: WorkspaceRole) => atLeast(role, 'admin');
 

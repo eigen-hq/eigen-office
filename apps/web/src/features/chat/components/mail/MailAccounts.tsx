@@ -540,7 +540,7 @@ function AccountForm({
           ))}
         </div>
       )}
-      {ui.workspace.ai && (
+      {ui.workspace.ai.includes('mail') && (
         <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
           <AiReads on={draft.aiReads} onChange={(on) => set('aiReads', on)} />
         </div>
@@ -1164,7 +1164,7 @@ function MailboxBody({
           </DetailValue>
         </DetailRow>
       </dl>
-      {ui.workspace.ai && (
+      {ui.workspace.ai.includes('mail') && (
         <>
           <Separator />
           <dl className={DETAIL_ROWS}>

@@ -43,6 +43,7 @@ import {
   type TodoRow,
 } from '../db/schema';
 import { advisoryXactLock, type Executor } from '../db/client';
+import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
 import { areaNotFound, authorsOf, cloudContext, type CloudCtx } from './cloud/context';
@@ -155,8 +156,9 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     status: row.status,
     priority: row.priority,
     assignee: (row.assigneeId && people.get(row.assigneeId)) || null,
-    // Kept, but not shown while the AI is off (`OFFICE_AI`).
-    assigneeAgent: (deps.config.ai && agents.find((one) => one.id === row.assigneeAgentId)) || null,
+    // Kept, but not shown while agents are off (`OFFICE_AI_FEATURES`).
+    assigneeAgent:
+      (aiOn(deps.config, 'agents') && agents.find((one) => one.id === row.assigneeAgentId)) || null,
     startOn: row.startOn,
     dueOn: row.dueOn,
     milestone: milestones.find((one) => one.id === row.milestoneId) ?? null,

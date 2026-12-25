@@ -916,7 +916,7 @@ export class CallHub {
    * left over where it could not join.
    */
   private async newAgent(deps: AppDeps, viewer: Viewer, call: Call): Promise<string> {
-    if (!(await workspaceLiveConnection(deps, call.workspaceId))) {
+    if (!(await workspaceLiveConnection(deps, call.workspaceId, 'agents'))) {
       throw new ApiError(
         409,
         'ai_not_configured',
@@ -1459,7 +1459,7 @@ export class CallHub {
     // The voice of whoever called the agent or brought it in (their settings; else a German one).
     const by = call.agentBy?.kind === 'owner' ? call.agentBy.author.id : null;
     call.voice ??= Promise.all([
-      workspaceLiveConnection(deps, call.workspaceId),
+      workspaceLiveConnection(deps, call.workspaceId, 'agents'),
       by ? personsVoice(deps, by) : null,
     ]).then(
       ([live, speechVoice]) =>
@@ -2190,7 +2190,7 @@ async function agentForCall(deps: AppDeps, viewer: Viewer, agentId: string) {
     .from(cloudAgents)
     .where(eq(cloudAgents.id, agentId));
   if (!row) throw notFound('Agent nicht gefunden.');
-  if (!(await workspaceLiveConnection(deps, row.workspaceId))) {
+  if (!(await workspaceLiveConnection(deps, row.workspaceId, 'agents'))) {
     throw new ApiError(
       409,
       'ai_not_configured',
@@ -2504,8 +2504,8 @@ function voiceAsked(call: Call, speaker: AccountAuthor, text: string, overheard 
  */
 async function notesIn(deps: AppDeps, workspaceId: string): Promise<boolean> {
   const [live, ai] = await Promise.all([
-    workspaceLiveConnection(deps, workspaceId),
-    workspaceAiConnection(deps, workspaceId),
+    workspaceLiveConnection(deps, workspaceId, 'calls'),
+    workspaceAiConnection(deps, workspaceId, 'calls'),
   ]);
   return !!live && !!ai.connection;
 }

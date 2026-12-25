@@ -110,7 +110,7 @@ export async function writeUp(
     what: string;
   },
 ): Promise<{ title: string; text: string }> {
-  const { connection } = await workspaceAiConnection(deps, workspaceId);
+  const { connection } = await workspaceAiConnection(deps, workspaceId, 'todos');
   if (!connection) throw badRequest('Für diesen Workspace ist keine KI eingerichtet.');
   let written: Record<string, unknown> | null;
   try {

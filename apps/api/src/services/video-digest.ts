@@ -114,7 +114,7 @@ async function hear(
   workspaceId: string,
   audio: { bytes: Uint8Array; name: string; type: string },
 ): Promise<Pick<VideoDigest, 'said' | 'note'>> {
-  const speech = await workspaceSpeechConnection(deps, workspaceId);
+  const speech = await workspaceSpeechConnection(deps, workspaceId, 'video');
   if (!speech.connection) return { said: null, note: 'Kein Sprachdienst.' };
   const seconds = wavSeconds(audio.bytes);
   const options = {

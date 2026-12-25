@@ -32,6 +32,7 @@ import {
   type CloudNodeDetail,
   type CloudShare,
   type CloudUploadResult,
+  OFFICE_AI_FEATURES,
   type ChatChannel,
   type ChatHome,
   type ChatMessagePage,
@@ -3184,12 +3185,12 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.deps.background?.idle();
     expect(await chatLength()).toBe(before + 2);
     expect((await agentOf(agentId, anna.cookie)).watching).toEqual([]);
-    // The AI off (`OFFICE_AI`): it starts on nothing – nor afterwards on what came meanwhile.
-    ctx.deps.config.ai = false;
+    // Agents off: it starts on nothing – nor afterwards on what came meanwhile.
+    ctx.deps.config.ai = [];
     await uploaded('Still.txt', 'still', { areaId: watched.id }, anna.cookie);
     ctx.clock.advance(21_000);
     await runDueCloudAgents(ctx.deps);
-    ctx.deps.config.ai = true;
+    ctx.deps.config.ai = OFFICE_AI_FEATURES;
     ctx.clock.advance(60_000);
     await runDueCloudAgents(ctx.deps);
     await ctx.deps.background?.idle();

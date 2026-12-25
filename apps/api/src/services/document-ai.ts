@@ -695,7 +695,7 @@ export async function startDocumentAi(
     .where(eq(documentComments.id, input.commentId));
   if (!comment || comment.documentId !== document.id)
     throw notFound('Diesen Kommentar gibt es nicht (mehr).');
-  const found = await workspaceAiConnection(deps, document.workspaceId);
+  const found = await workspaceAiConnection(deps, document.workspaceId, 'documents');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   const mine = [...running.values()].filter((each) => each.userId === userId);
   if (mine.length >= MAX_RUNNING_PER_USER)

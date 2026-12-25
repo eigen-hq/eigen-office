@@ -61,7 +61,7 @@ const readSchema = z.object({ file: z.string(), page: z.number().int().min(1).op
 export async function chatAiReady(deps: AppDeps, userId: string, channelId: string) {
   const row = await seenChannel(deps, userId, channelId);
   if (row.kind === 'agent') throw new ApiError(400, 'bad_request', 'Hier antwortet der Agent.');
-  const found = await workspaceAiConnection(deps, row.workspaceId);
+  const found = await workspaceAiConnection(deps, row.workspaceId, 'chat');
   if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
   if ([...running.values()].filter((each) => each === userId).length >= MAX_RUNNING_PER_USER)
     throw new ApiError(429, 'rate_limited', 'Warte, bis die anderen Antworten fertig sind.');
@@ -103,7 +103,7 @@ export async function askChatAi(
   let answer = '';
   let failed: string | null = null;
   try {
-    const found = await workspaceAiConnection(deps, row.workspaceId);
+    const found = await workspaceAiConnection(deps, row.workspaceId, 'chat');
     if (!found.connection) throw new ApiError(409, 'ai_not_configured', found.error);
     const [workspace] = await deps.db
       .select({ name: workspaces.name })

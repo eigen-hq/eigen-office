@@ -69,6 +69,7 @@ import {
   type ChatChannelRow,
   type ChatMessageRow,
 } from '../db/schema';
+import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden, notFound } from '../http/errors';
 import { plainLinksAfter } from './plain-links';
@@ -651,9 +652,9 @@ async function membersOf(
   return result;
 }
 
-/** {@link agentsOf} as a conversation shows them: none while the AI is off (`OFFICE_AI`). */
+/** {@link agentsOf} as a conversation shows them: none while agents are off (`OFFICE_AI_FEATURES`). */
 const shownAgentsOf = async (deps: Deps, rows: readonly ChatChannelRow[]) =>
-  deps.config.ai ? agentsOf(deps.db, rows) : new Map<string, ChatChannelAgent[]>();
+  aiOn(deps.config, 'agents') ? agentsOf(deps.db, rows) : new Map<string, ChatChannelAgent[]>();
 
 /** One conversation as the side bar shows it. */
 async function oneChannel(deps: Deps, ctx: CloudCtx, userId: string, row: ChatChannelRow) {
@@ -840,7 +841,7 @@ export async function chatHome(
       userId,
       all.map((row) => row.id),
     ),
-    workspaceAiConnection(deps, workspaceId),
+    workspaceAiConnection(deps, workspaceId, 'chat'),
     lastOf(
       deps.db,
       workspaceId,
@@ -1756,8 +1757,8 @@ async function callAgents(
   row: ChatChannelRow,
   message: ChatMessage,
 ): Promise<void> {
-  // The AI off: a name is a word like any other, no agent is made for it.
-  if (!deps.config.ai || !message.text.includes('@')) return;
+  // Agents off: a name is a word like any other, no agent is made for it.
+  if (!aiOn(deps.config, 'agents') || !message.text.includes('@')) return;
   const { here, seen: callable } = await callableAgents(deps, ctx, viewer.author.id, row);
   // „@Agent“ is the conversation's own – not someone's own one of that name.
   const ownId = here.find((agent) => agent.own)?.id;

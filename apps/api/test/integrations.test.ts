@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { OFFICE_AI_FEATURES, type OfficeAiFeature } from '@slider/shared';
 import { eq, isNull } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { aiUsage, integrationKeys, workspaces } from '../src/db/schema';
@@ -86,7 +87,7 @@ describe('the keys', () => {
         apiKey: 'mistral-env-old-0000OldK',
       });
       expect(
-        (await workspaceAiConnection(context.deps, context.workspaceId)).connection,
+        (await workspaceAiConnection(context.deps, context.workspaceId, 'chat')).connection,
       ).toMatchObject({
         provider: 'anthropic',
         apiKey: 'sk-ant-api03-env-AbCdWxYz',
@@ -108,23 +109,29 @@ describe('the keys', () => {
         setAt: new Date(),
       });
       expect(
-        (await workspaceAiConnection(context.deps, context.workspaceId)).connection?.apiKey,
+        (await workspaceAiConnection(context.deps, context.workspaceId, 'chat')).connection?.apiKey,
       ).toBe('sk-ant-api03-env-AbCdWxYz');
-      // The AI off (`OFFICE_AI`, as shipped): the keys are there, none is handed out.
-      context.deps.config.ai = false;
-      for (const kind of ['ai', 'speech', 'voice', 'live', 'images'] as const)
-        expect(await effectiveKey(context.deps, kind)).toBeNull();
-      expect(await workspaceAiConnection(context.deps, context.workspaceId)).toEqual({
-        connection: null,
-        error: 'In diesem Workspace gibt es keine KI.',
-      });
+      // Nothing of the AI on, as shipped (`OFFICE_AI_FEATURES`): the keys are there for what is
+      // built next, no feature gets one; each comes back by its name alone.
+      const reviewed = async (feature: OfficeAiFeature) =>
+        (await workspaceAiConnection(context.deps, context.workspaceId, feature)).connection;
+      context.deps.config.ai = [];
+      expect(await effectiveKey(context.deps, 'ai')).toMatchObject({ provider: 'anthropic' });
+      expect(await effectiveKey(context.deps, 'live')).toMatchObject({ provider: 'mistral' });
+      for (const feature of OFFICE_AI_FEATURES) expect(await reviewed(feature)).toBeNull();
+      expect(
+        await workspaceLiveConnection(context.deps, context.workspaceId, 'calls', 'agents'),
+      ).toBeNull();
+      context.deps.config.ai = ['mail'];
+      expect([!!(await reviewed('mail')), !!(await reviewed('chat'))]).toEqual([true, false]);
       expect(await (await context.request('/api/me')).json()).toMatchObject({
-        workspaces: [{ id: context.workspaceId, ai: false }],
+        workspaces: [{ id: context.workspaceId, ai: ['mail'] }],
       });
-      context.deps.config.ai = true;
+      context.deps.config.ai = OFFICE_AI_FEATURES;
       // Creating runs on the one model, each request written down as `create`.
-      const creating = (await aiConnectionFor(context.deps, context.workspaceId, 'create'))
-        .connection;
+      const creating = (
+        await aiConnectionFor(context.deps, context.workspaceId, 'documents', 'create')
+      ).connection;
       expect(creating?.model).toBe('claude-sonnet-5-5');
       creating?.meter?.({ feature: 'edit', model: 'claude-sonnet-5-5', inputTokens: 5 });
       await context.deps.background?.idle();
@@ -134,7 +141,7 @@ describe('the keys', () => {
 
       // Removed, it stays removed – the environment names the same value still.
       await context.deps.db.delete(integrationKeys).where(eq(integrationKeys.kind, 'ai'));
-      expect(await workspaceAiConnection(context.deps, context.workspaceId)).toEqual({
+      expect(await workspaceAiConnection(context.deps, context.workspaceId, 'chat')).toEqual({
         connection: null,
         error: 'In diesem Workspace gibt es keine KI.',
       });
@@ -322,8 +329,8 @@ describe('the keys', () => {
           .where(eq(integrationKeys.id, 'own-ai'));
         expect(own).toEqual([{ active: false }]);
         // Speech to text from the cell too – recordings and speaking to the AI on its model.
-        const speech = await workspaceSpeechConnection(context.deps, context.workspaceId);
-        const voice = await workspaceVoiceConnection(context.deps, context.workspaceId);
+        const speech = await workspaceSpeechConnection(context.deps, context.workspaceId, 'calls');
+        const voice = await workspaceVoiceConnection(context.deps, context.workspaceId, 'calls');
         for (const { connection: heard } of [speech, voice]) {
           expect(heard).toMatchObject({ baseUrl: url, model: 'speech-to-text', gateway: true });
         }
@@ -339,7 +346,11 @@ describe('the keys', () => {
           auth: 'Bearer cell-app-key-1234',
           model: 'speech-to-text',
         });
-        const { connection } = await workspaceAiConnection(context.deps, context.workspaceId);
+        const { connection } = await workspaceAiConnection(
+          context.deps,
+          context.workspaceId,
+          'chat',
+        );
         // Its address is the cell's own (internal, plain http): trusted, as it is no typed one.
         expect(connection).toMatchObject({
           provider: 'custom',
@@ -413,7 +424,9 @@ describe('the keys', () => {
           error: null,
         });
         // Speech from the cell, but no live words: no notes and no voice in calls.
-        expect(await workspaceLiveConnection(context.deps, context.workspaceId)).toBeNull();
+        expect(
+          await workspaceLiveConnection(context.deps, context.workspaceId, 'calls'),
+        ).toBeNull();
         // What a workspace once stored and the instance's routes for keys are gone.
         for (const path of [
           `/api/workspaces/${context.workspaceId}/integrations`,
@@ -436,7 +449,7 @@ describe('the keys', () => {
         sent.push({ url, init });
         return Response.json({ text: ' Guten Tag. ' });
       };
-      const found = await workspaceSpeechConnection(context.deps, context.workspaceId);
+      const found = await workspaceSpeechConnection(context.deps, context.workspaceId, 'calls');
       expect(found.connection).toMatchObject({
         provider: 'self-hosted',
         baseUrl: 'http://stt:8000/v1',
@@ -458,14 +471,14 @@ describe('the keys', () => {
       expect((form.get('file') as File).name).toBe('aufnahme.webm');
       // Nothing else comes of it.
       expect(
-        (await workspaceAiConnection(context.deps, context.workspaceId)).connection,
+        (await workspaceAiConnection(context.deps, context.workspaceId, 'chat')).connection,
       ).toBeNull();
 
       // A refused key answers with why.
       await context.deps.db
         .update(integrationKeys)
         .set({ error: 'Das Guthaben ist aufgebraucht.' });
-      expect(await workspaceSpeechConnection(context.deps, context.workspaceId)).toEqual({
+      expect(await workspaceSpeechConnection(context.deps, context.workspaceId, 'calls')).toEqual({
         connection: null,
         error: 'Das Guthaben ist aufgebraucht.',
       });
@@ -473,7 +486,7 @@ describe('the keys', () => {
     {
       await ctx?.cleanup();
       ctx = await createTestContext({ anthropic, aiFetch });
-      const found = await workspaceSpeechConnection(ctx.deps, ctx.workspaceId);
+      const found = await workspaceSpeechConnection(ctx.deps, ctx.workspaceId, 'calls');
       expect(found.error).toBe('Sprache zu Text gibt es in diesem Workspace nicht.');
     }
   });

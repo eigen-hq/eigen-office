@@ -497,7 +497,7 @@ export function Composer({
     caretAfter.current = mention.start + name.length + 2;
   };
   const files = attach?.ready ?? [];
-  const ai = useActiveWorkspace()?.ai;
+  const cutsVideo = useActiveWorkspace()?.ai.includes('video');
   // Words or files – and nothing still on its way up.
   const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
   // The memo going up, sent (or planned) once it is: how many files were up before it.
@@ -1207,7 +1207,7 @@ export function Composer({
                         doneLabel: videoAlone ? 'Senden' : 'Anhängen',
                         onDone: putVideo,
                         autoCut:
-                          ai && attach.workspaceId
+                          cutsVideo && attach.workspaceId
                             ? (speech, signal) =>
                                 suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
                             : undefined,

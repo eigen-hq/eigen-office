@@ -35,7 +35,7 @@ export function PreferenceRows() {
       <NotifyPreferences />
       <MailPreferences />
       <FilesPreferences onNotify={showToast} />
-      {workspace?.ai && <CallVoiceSection onNotify={showToast} />}
+      {workspace?.ai.includes('agents') && <CallVoiceSection onNotify={showToast} />}
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

@@ -2,10 +2,12 @@ import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import {
   isSpeechKind,
   SERVER_PROVIDER,
+  type OfficeAiFeature,
   type CallModel,
   type IntegrationKind,
 } from '@slider/shared';
 import { instanceSettings, integrationKeys, type IntegrationKeyRow } from '../db/schema';
+import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { sha256Hex } from '../import/common';
 import {
@@ -29,14 +31,13 @@ import { PLATFORM_KEY_PREFIX, platformKey } from './platform-keys';
  */
 
 /**
- * The instance's active key of a kind – the one every workspace's requests of it run on; none
- * while the AI is off (`OFFICE_AI`): every request to a model, speech or picture service asks here.
+ * The instance's active key of a kind – the one every workspace's requests of it run on,
+ * whatever features are on: those ask by their name below (`workspaceAiConnection` …).
  */
 export async function effectiveKey(
   deps: AppDeps,
   kind: IntegrationKind,
 ): Promise<IntegrationKeyRow | null> {
-  if (!deps.config.ai) return null;
   // The platform's key for everyone, or none: nobody else's runs.
   if (deps.config.platform) return platformKey(deps, kind);
   await importEnvKeys(deps, kind);
@@ -78,8 +79,9 @@ async function workspaceConnection(
   deps: AppDeps,
   workspaceId: string,
   kind: 'ai' | 'speech' | 'images',
+  features: readonly OfficeAiFeature[],
 ): Promise<WorkspaceConnection> {
-  const row = await effectiveKey(deps, kind);
+  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, kind) : null;
   if (!row) return { connection: null, error: MISSING[kind] };
   return usableConnection(deps, workspaceId, row);
 }
@@ -145,9 +147,10 @@ type AiPurpose = 'review' | 'create';
 export async function aiConnectionFor(
   deps: AppDeps,
   workspaceId: string,
+  feature: OfficeAiFeature,
   purpose: AiPurpose = 'review',
 ): Promise<WorkspaceConnection> {
-  const row = await effectiveKey(deps, 'ai');
+  const row = aiOn(deps.config, feature) ? await effectiveKey(deps, 'ai') : null;
   if (!row) return { connection: null, error: MISSING.ai };
   const usable = usableConnection(deps, workspaceId, row);
   if (purpose === 'review' || !usable.connection) return usable;
@@ -174,7 +177,7 @@ export async function callModelConnection(
   workspaceId: string,
   role: CallModel = 'review',
 ): Promise<WorkspaceConnection> {
-  const row = await effectiveKey(deps, 'ai');
+  const row = aiOn(deps.config, 'agents') ? await effectiveKey(deps, 'ai') : null;
   if (!row) return { connection: null, error: MISSING.ai };
   const usable = usableConnection(deps, workspaceId, row);
   if (role === 'review' || !usable.connection) return usable;
@@ -182,13 +185,19 @@ export async function callModelConnection(
   return { ...usable, connection: { ...usable.connection, model } };
 }
 
-/** The key for a workspace's AI request (reviews, comments, changes) – or why there is none. */
-export const workspaceAiConnection = (deps: AppDeps, workspaceId: string) =>
-  aiConnectionFor(deps, workspaceId, 'review');
+/** The key for a feature's AI request in a workspace – or why there is none, the feature off too. */
+export const workspaceAiConnection = (
+  deps: AppDeps,
+  workspaceId: string,
+  feature: OfficeAiFeature,
+) => aiConnectionFor(deps, workspaceId, feature);
 
 /** Where a workspace's recordings become text – or why nowhere (German). */
-export const workspaceSpeechConnection = (deps: AppDeps, workspaceId: string) =>
-  workspaceConnection(deps, workspaceId, 'speech');
+export const workspaceSpeechConnection = (
+  deps: AppDeps,
+  workspaceId: string,
+  ...features: readonly OfficeAiFeature[]
+) => workspaceConnection(deps, workspaceId, 'speech', features);
 
 /**
  * Speech to text for speaking to the AI, where every second counts: its own kind (`voice`) –
@@ -198,9 +207,10 @@ export const workspaceSpeechConnection = (deps: AppDeps, workspaceId: string) =>
 export async function workspaceVoiceConnection(
   deps: AppDeps,
   workspaceId: string,
+  ...features: readonly OfficeAiFeature[]
 ): Promise<WorkspaceConnection> {
-  const row = await effectiveKey(deps, 'voice');
-  if (!row) return workspaceSpeechConnection(deps, workspaceId);
+  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'voice') : null;
+  if (!row) return workspaceSpeechConnection(deps, workspaceId, ...features);
   return usableConnection(deps, workspaceId, row);
 }
 
@@ -211,16 +221,20 @@ export async function workspaceVoiceConnection(
 export async function workspaceLiveConnection(
   deps: AppDeps,
   workspaceId: string,
+  ...features: readonly OfficeAiFeature[]
 ): Promise<{ connection: AiConnection; keyId: string } | null> {
-  const row = await effectiveKey(deps, 'live');
+  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'live') : null;
   if (!row) return null;
   const usable = usableConnection(deps, workspaceId, row);
   return usable.connection ? { connection: usable.connection, keyId: usable.keyId } : null;
 }
 
 /** Who generates a workspace's pictures – or why nobody (German). */
-export const workspaceImageConnection = (deps: AppDeps, workspaceId: string) =>
-  workspaceConnection(deps, workspaceId, 'images');
+export const workspaceImageConnection = (
+  deps: AppDeps,
+  workspaceId: string,
+  ...features: readonly OfficeAiFeature[]
+) => workspaceConnection(deps, workspaceId, 'images', features);
 
 /** Remembers that the service refused the key: its requests answer with why, not quietly another. */
 export async function markKeyRefused(deps: AppDeps, keyId: string, problem: string): Promise<void> {

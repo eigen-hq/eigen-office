@@ -145,7 +145,7 @@ export async function calendarOverview(
         .filter((todo) => isOpenTodo(todo.status) && todo.dueOn && todo.dueOn <= last)
         .sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))
         .slice(0, MAX_TODOS);
-  const { connection } = await workspaceAiConnection(deps, workspaceId);
+  const { connection } = await workspaceAiConnection(deps, workspaceId, 'calendar');
   if (!connection) return { state: 'off' };
   if (events.length === 0 && todos.length === 0) {
     return { state: 'ready', bullets: [], suggestions: [] };

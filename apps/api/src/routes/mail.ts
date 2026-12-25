@@ -533,7 +533,7 @@ export function mailRoutes(deps: AppDeps) {
           pinnedAtOf(deps.db, userId, 'mail', [thread.id]),
           ownThread(deps, userId, thread.id),
         ]);
-        const { connection } = await workspaceAiConnection(deps, account.workspaceId);
+        const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
         return c.json({ ...thread, pinnedAt: pins.get(thread.id) ?? null, ai: !!connection });
       })
       .post('/mail/threads/:threadId/read', viewer, async (c) => {

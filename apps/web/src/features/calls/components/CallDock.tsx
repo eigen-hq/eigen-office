@@ -488,9 +488,11 @@ function AddToCall({
         void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(call.workspaceId) });
     });
   // Not the active workspace's: the dock stands outside the router (`useWorkspaceAgentAvatars`).
-  const ai = useMe().data?.workspaces?.find((each) => each.id === call.workspaceId)?.ai;
+  const agentsOn = useMe()
+    .data?.workspaces?.find((each) => each.id === call.workspaceId)
+    ?.ai.includes('agents');
   const agentActions: MenuAction[] =
-    call.agent || !ai
+    call.agent || !agentsOn
       ? []
       : [
           {

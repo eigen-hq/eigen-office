@@ -38,7 +38,9 @@ export function WorkspaceRows({
     >
       <SettingView id="allgemein">
         <WorkspaceHero workspace={workspace} host={host} onNotify={showToast} />
-        {workspace.ai && <AiSection workspace={workspace} onNotify={showToast} />}
+        {workspace.ai.includes('agents') && (
+          <AiSection workspace={workspace} onNotify={showToast} />
+        )}
         {children}
       </SettingView>
       {members && (

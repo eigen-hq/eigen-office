@@ -56,7 +56,7 @@ export async function generatePicture(
   feature: 'image' | 'create' = 'image',
   references: readonly ImageReference[] = [],
 ): Promise<Uint8Array> {
-  const found = await workspaceImageConnection(deps, deck.workspaceId);
+  const found = await workspaceImageConnection(deps, deck.workspaceId, 'pictures');
   if (!found.connection) throw badRequest(found.error);
   const { keyId } = found;
   const base = found.connection;

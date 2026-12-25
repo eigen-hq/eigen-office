@@ -45,7 +45,7 @@ export async function suggestVideoCuts(
 ): Promise<SuggestedVideoCut[]> {
   await requireRole(deps.db, workspaceId, userId);
   if (audio.bytes.byteLength === 0) throw badRequest('Die Aufnahme hat keinen Ton.');
-  const speech = await workspaceSpeechConnection(deps, workspaceId);
+  const speech = await workspaceSpeechConnection(deps, workspaceId, 'video');
   if (!speech.connection) throw badRequest(speech.error);
   let heard: TimedTranscript;
   try {
@@ -99,7 +99,7 @@ async function slips(
   heard: TimedTranscript,
 ): Promise<SuggestedVideoCut[]> {
   if (heard.segments.length < 2) return [];
-  const ai = await workspaceAiConnection(deps, workspaceId);
+  const ai = await workspaceAiConnection(deps, workspaceId, 'video');
   if (!ai.connection) return [];
   const listed = heard.segments
     .map((one, index) => `${index}: ${one.text}`)
