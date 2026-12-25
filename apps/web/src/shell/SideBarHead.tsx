@@ -43,11 +43,11 @@ export function useHeadInBar() {
  * The bar's first row: the app, its whole width; folded its mark – shadcn's sidebar menu button
  * as every row, its mark on the rows' icons' axis, open and folded. It leads nowhere: pressed, the
  * bar's next profile is on, held or right-clicked its menu opens („Schnellwechsel“, `SideBarMenu`;
- * the user, 2026-12-25) – with a single profile a press opens it too, there is no next.
+ * the user, 2026-12-25), never by a press – with a single profile that does nothing.
  */
 export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
   const folded = useSideBarFolded();
-  const { profiles, current, next } = useSideBarProfiles();
+  const { current, next } = useSideBarProfiles();
   return (
     <div
       {...menu.holdProps}
@@ -60,7 +60,7 @@ export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
     >
       <SidebarMenuButton
         aria-label={`Schnellwechsel | ${current.name}`}
-        onPress={({ target }) => (profiles.length > 1 ? next() : menu.openUnder(target))}
+        onPress={next}
         // Held it only goes down, no ground under it either.
         data-hold-ground="false"
         // No ground under the pointer, only its cursor (the user, 2026-12-22).

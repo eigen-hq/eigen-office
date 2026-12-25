@@ -740,7 +740,7 @@ the messages part of Workspace.
   not part of it.
 - „Schnellwechsel“ (the user, 2026-12-25): up to three profiles of those places (`useSideBarProfiles`, `SideBarProfiles.tsx`).
   The app's name at the bar's top leads nowhere any more: a press goes on to the next profile (with one alone it
-  opens the menu), held – with the mouse too (`useRowMenu().holdProps`) – or right-clicked it opens the menu, the
+  does nothing, never the menu), held – with the mouse too (`useRowMenu().holdProps`) – or right-clicked it opens the menu, the
   same as a right click anywhere on the bar: the profiles, „Neues Profil“ while there are fewer than three, „Anpassen“, „Umbenennen“,
   „Löschen“ (not the first). The first keeps its places under `side-bar-places:cloud` as before, its name and the
   other two are `side-bar-profiles:cloud`; which one is on is this browser's (`slider.sideBarProfile.cloud`), as a

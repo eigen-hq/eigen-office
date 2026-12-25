@@ -234,11 +234,13 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     /^Entwürfe/,
   ]);
   // „Schnellwechsel“ (the user, 2026-12-25): the app's name is a button through up to three profiles of
-  // the bar. With one alone it opens the menu; one made has every place on and takes its name in the bar.
+  // the bar. With one alone a press does nothing, the menu comes by a right click; one made has every place on and takes its name in the bar.
   const placeLinks = bar.getByLabel('Orte', { exact: true }).getByRole('link');
   const quick = page.getByRole('menu', { name: 'Schnellwechsel' });
   const appName = bar.getByRole('button', { name: /^Schnellwechsel/ });
   await appName.click();
+  await expect(quick).toHaveCount(0);
+  await appName.click({ button: 'right' });
   await expect(quick.getByRole('menuitemradio')).toHaveText(['Standard']);
   await quick.getByRole('menuitem', { name: 'Neues Profil' }).click();
   const profileName = bar.getByRole('textbox', { name: 'Name des Profils' });

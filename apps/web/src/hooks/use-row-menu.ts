@@ -165,5 +165,5 @@ export function useRowMenu() {
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
       startPress(event, { endTheirs: true, mouse: true }),
   };
-  return { at, close, openUnder, props, captureProps, holdProps };
+  return { at, close, props, captureProps, holdProps };
 }
