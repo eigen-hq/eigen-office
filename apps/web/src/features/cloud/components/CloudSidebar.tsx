@@ -438,7 +438,7 @@ export function CloudSidebar({
   useKeepLastPage(head ? placeKept : null);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
-  const filesTop = intoTop(workspace, home);
+  const filesTop = intoTop(home);
   useSideBarMoves(folded);
   // Folding: open till the width has arrived (`useFoldLook`) – the bar glides one choice faster
   // than the movements set (`useGlide`).

@@ -28,6 +28,7 @@ import {
   areaInFiles,
   areaTrail,
   areasUnder,
+  FILES_NAME,
   filesTrail,
   intoArea,
   intoTop,
@@ -93,7 +94,7 @@ export function Component() {
 const placeIn = (address: string) => new URLSearchParams(address.split('?')[1]).get(SCOPE_PARAM);
 
 /**
- * „Dateien“: the workspace's one file system, called as the workspace is (the user, 2026-12-24) –
+ * „Dateien“: the workspace's one file system, called „Dateien“ (the user, 2026-12-25) –
  * no choice of areas over it, one clicks through the folders. At its top every area under no other
  * as a folder, one's own and the workspace's own too, beside what lies in none; `?von=` opens an
  * area as such a folder, its Unterbereiche in it.
@@ -116,9 +117,7 @@ function Overview() {
       all={top}
       overview={{
         place: scope,
-        title: top
-          ? ui.workspace.name
-          : (area?.name ?? (asked === OWN_SCOPE ? ui.ownFiles.name : ' ')),
+        title: top ? FILES_NAME : (area?.name ?? (asked === OWN_SCOPE ? ui.ownFiles.name : ' ')),
         cover,
       }}
     />
@@ -245,7 +244,7 @@ function Place({
       ? folder
         ? { parentId: folder.id, name: folder.name }
         : area?.top
-          ? intoTop(workspace, ui.home)
+          ? intoTop(ui.home)
           : area
             ? intoArea(area)
             : ui.ownFiles
@@ -255,7 +254,7 @@ function Place({
   // An area among the files opens where one is: in „Dateien“ as its folder, else on its own page.
   const areaHref = (each: CloudArea) =>
     overview ? areaInFiles(each) : routes.cloudArea(workspace.id, each.id);
-  // A folder opened from „Dateien“ (any of its tabs) stays there: „<Workspace> › … › <Ordner>“,
+  // A folder opened from „Dateien“ (any of its tabs) stays there: „Dateien › … › <Ordner>“,
   // that row lit – from its area it goes through the area.
   const folders = routes.cloudFolder(workspace.id, '');
   const from = useOpenedFrom(folderId ? [routes.cloudFiles(workspace.id)] : [], (path) =>
@@ -263,14 +262,14 @@ function Place({
   );
   const crumbs: Crumb[] = [];
   if (overview) {
-    // The workspace, then the areas down to the one open.
-    crumbs.push(...filesTrail(workspace, ui.home, area).slice(0, -1), { label: overview.title });
+    // „Dateien“, then the areas down to the one open.
+    crumbs.push(...filesTrail(workspace.id, ui.home, area).slice(0, -1), { label: overview.title });
   } else if (data) {
     if (from) {
       // Back to the place it was opened from, on the tab open there.
       crumbs.push(
         ...filesTrail(
-          workspace,
+          workspace.id,
           ui.home,
           data.sharedBy ? null : (area ?? ui.home?.ownArea ?? null),
         ).map((each) => (placeIn(each.to) === placeIn(from) ? { ...each, to: from } : each)),
@@ -278,7 +277,7 @@ function Place({
     } else if (data.sharedBy) {
       // Shared by someone: nothing above it is one's own to see – the path starts at it.
     } else if (area?.top) {
-      crumbs.push(...filesTrail(workspace, ui.home, area));
+      crumbs.push(...filesTrail(workspace.id, ui.home, area));
     } else if (area) {
       // The workspace first, never „Bereiche“ (one of its tabs); the area itself where a folder
       // of it is open. The workspace's own at its top: its name alone, as on every page.
@@ -286,7 +285,7 @@ function Place({
       crumbs.push(...(folder ? trail : trail.slice(0, -1)));
     } else if (folder) {
       // One's own files lie in „Dateien“.
-      crumbs.push(...filesTrail(workspace, ui.home, ui.home?.ownArea ?? null));
+      crumbs.push(...filesTrail(workspace.id, ui.home, ui.home?.ownArea ?? null));
     }
     for (const each of data.path.slice(0, -1)) {
       crumbs.push({
@@ -462,7 +461,7 @@ function Place({
       fill={asColumns}
       docTitle={
         overview && across
-          ? 'Dateien'
+          ? FILES_NAME
           : overview || (atAreaTop && area)
             ? `${overview?.title ?? area?.name} | Dateien`
             : name

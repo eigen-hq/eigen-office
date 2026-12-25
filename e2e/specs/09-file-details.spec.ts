@@ -25,7 +25,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   // Come to it from another page of Cloud: one Esc still ends details and pick together.
   await page.getByRole('link', { name: 'Entwürfe' }).click();
   await page.getByRole('treegrid').getByRole('link', { name: 'Dateien', exact: true }).click();
-  // The workspace's file system, called as it is and with no choice of areas: at its top the areas
+  // The workspace's file system, with no choice of areas: at its top the areas
   // as folders – the workspace's own among them, its Unterbereiche in it alone –, one's own opened
   // by a double click, the path leading back up. A file lies on the workspace itself too, in no area.
   const home = (await (await page.request.get(`/api/workspaces/${workspaceId}/cloud`)).json()) as {
@@ -46,7 +46,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   const files = page.getByRole('grid', { name: 'Dateien', exact: true });
   const own = files.getByRole('row', { name: 'Mein Bereich', exact: true });
   const loose = files.getByRole('row', { name: 'Oben', exact: true });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   await expect(loose).toBeVisible();
   await expect(files.getByRole('row', { name: 'Vision', exact: true })).toHaveCount(0);
   const ofWorkspace = files.getByRole('row', { name: 'Mein Workspace', exact: true });
@@ -60,9 +60,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(own).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Pfad' })
-    .getByRole('link', { name: 'Mein Workspace' })
-    // The workspace, then its own area, called the same.
-    .first()
+    .getByRole('link', { name: 'Dateien' })
     .click();
   await expect(under).toHaveCount(0);
   // Dropped onto an area's folder, a file goes there.
@@ -71,7 +69,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   // A click picks the folder, Esc lets it go, a double click goes there.
   await own.click();
   await expect(own).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   await page.keyboard.press('Escape');
   await expect(own).toHaveAttribute('aria-selected', 'false');
   await own.dblclick();
@@ -100,23 +98,23 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(beside).toBeVisible();
   await beside.evaluate((element) => element.setAttribute('data-same', ''));
   const path = page.getByRole('navigation', { name: 'Pfad' });
-  await path.getByRole('link', { name: 'Mein Workspace' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await path.getByRole('link', { name: 'Dateien' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   await expect(beside).toHaveAttribute('data-same', '');
   await own.dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(beside).toHaveAttribute('data-same', '');
   await page.keyboard.press('Escape');
   await expect(beside).toHaveCount(0);
-  await path.getByRole('link', { name: 'Mein Workspace' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await path.getByRole('link', { name: 'Dateien' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   // „Zurück“ and „Vor“ before the path: the way one came, forward only after a step back.
   const onward = page.getByRole('button', { name: 'Vor', exact: true });
   await expect(onward).toBeDisabled();
   await page.getByRole('button', { name: 'Zurück', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await onward.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Workspace');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien');
   await expect(onward).toBeDisabled();
   // As columns the area opens beside, its files in it.
   await page.getByRole('tab', { name: 'Spalten' }).click();
@@ -126,7 +124,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   // A double click goes there.
   await own.dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
-  await path.getByRole('link', { name: 'Mein Workspace' }).click();
+  await path.getByRole('link', { name: 'Dateien' }).click();
   await page.getByRole('tab', { name: 'Kacheln' }).click();
   await shot(page, 'files-tiles');
   await page.getByRole('tab', { name: 'Liste' }).click();

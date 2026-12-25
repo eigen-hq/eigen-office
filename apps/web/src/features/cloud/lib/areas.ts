@@ -84,19 +84,20 @@ export const areaInFiles = (area: CloudArea) =>
       : routes.cloudFilesArea(area.workspaceId, area.id);
 
 /**
- * The way to a place in „Dateien“, as crumbs: the workspace, called so (the user, 2026-12-24), then
- * the areas as its folders down to `area` – `null` or the files in no area (`top`): its top alone.
+ * The way to a place in „Dateien“, as crumbs: „Dateien“ itself, then the areas as its folders down
+ * to `area` – `null` or the files in no area (`top`): its top alone. Not called as the workspace:
+ * its own area is, and the path read „Firma › Firma“ (the user, 2026-12-25).
  */
 export function filesTrail(
-  workspace: { id: string; name: string },
+  workspaceId: string,
   home: { areas: CloudArea[]; ownArea: CloudArea | null; top: CloudArea | null } | undefined,
   area: CloudArea | null,
 ): { label: string; to: string; into?: { areaId?: string; name: string } }[] {
   const areas = withOwnArea(home) ?? [];
   const below = area && !area.top ? [...areasAbove(areas, area), area] : [];
-  const top = intoTop(workspace, home);
+  const top = intoTop(home);
   return [
-    { label: workspace.name, to: routes.cloudFiles(workspace.id), ...(top && { into: top }) },
+    { label: FILES_NAME, to: routes.cloudFiles(workspaceId), ...(top && { into: top }) },
     ...below.map((each) => {
       const into = intoArea(each);
       return { label: each.name, to: areaInFiles(each), ...(into && { into }) };
@@ -171,13 +172,13 @@ export const intoArea = (area: CloudArea): { areaId?: string; name: string } | n
     ? { ...(area.personal ? {} : { areaId: area.id }), name: area.name }
     : null;
 
-/** The top of „Dateien“ as a place files go to, called as the workspace: in no area. */
-export const intoTop = (
-  workspace: { name: string },
-  home: { top: CloudArea | null } | undefined,
-) => {
+/** What the top of „Dateien“ is called, as the side bar's row. */
+export const FILES_NAME = 'Dateien';
+
+/** The top of „Dateien“ as a place files go to: in no area. */
+export const intoTop = (home: { top: CloudArea | null } | undefined) => {
   const into = home?.top && intoArea(home.top);
-  return into ? { ...into, name: workspace.name } : null;
+  return into ? { ...into, name: FILES_NAME } : null;
 };
 
 /**

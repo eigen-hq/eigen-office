@@ -37,7 +37,7 @@ export function Component() {
     if (area && !area.top) out.push(...areaTrail(workspace.id, areas, area, routes.cloudArea));
     else if (node) {
       // One's own files and those in no area lie in „Dateien“, the row lit.
-      out.push(...filesTrail(workspace, ui.home, area ?? ui.home?.ownArea ?? null));
+      out.push(...filesTrail(workspace.id, ui.home, area ?? ui.home?.ownArea ?? null));
     }
     for (const each of folders) {
       out.push({ label: each.name, to: routes.cloudFolder(workspace.id, each.id) });

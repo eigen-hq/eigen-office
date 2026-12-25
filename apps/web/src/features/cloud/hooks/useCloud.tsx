@@ -746,7 +746,7 @@ export function CloudProvider({
         text: target.parentId
           ? `Räum den Ordner „${target.name}“ auf (Ordner-ID ${target.parentId})`
           : inNone
-            ? `Räum auf, was im Workspace „${target.name}“ in keinem Bereich liegt (Bereichs-ID ${topId})`
+            ? `Räum auf, was im Workspace „${workspace.name}“ in keinem Bereich liegt (Bereichs-ID ${topId})`
             : `Räum „${target.name}“ auf`,
         areaId: inNone ? null : (target.areaId ?? null),
       }).then(
@@ -754,7 +754,7 @@ export function CloudProvider({
         (error: Error) => showToast(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
       );
     },
-    [orderTidy, navigate, topId, workspace.id],
+    [orderTidy, navigate, topId, workspace.id, workspace.name],
   );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>

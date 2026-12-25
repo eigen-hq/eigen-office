@@ -1342,13 +1342,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Agenten“, which read as the workspace area's agents (the user, 2026-11-23). An agent or folder
   follows the way one came (the user, 2026-11-24, after trying home-only paths – „springt hin und
   her“): opened from „Agenten“ „Agenten › <Agent>“ with „Agenten“ lit; from „Dateien“ (any tab)
-  „<Workspace> › <Bereich> › … › <Ordner>“ with „Dateien“ lit; from anywhere else (its area, a link, the search)
+  „Dateien › <Bereich> › … › <Ordner>“ with „Dateien“ lit; from anywhere else (its area, a link, the search)
   through its home – (agents, since 2026-12-22, always „Agenten › <Agent>“) – an area's folder its area, one's own „Dateien“, a shared one
   „Geteilt“. How: `useOpenedFrom` (the page before, from `CloudLayout`'s `PageBefore`; kept in the
   history entry's state, so reload and „Zurück“ keep it; passed on to an agent's call and a
   folder's folder) and `CloudPage`'s `barRow` → `useCloud().barRow` → `NavRow`/`AreaRow` light
   that row alone (rows of the thing itself – its chat, a pin – by address).
-- „Dateien“ is one file system (the user, 2026-12-24): called as the workspace, no choice of areas
+- „Dateien“ is one file system (the user, 2026-12-24): its top called „Dateien“ (`FILES_NAME`; not as
+  the workspace, whose own area is a folder in it – „Firma › Firma“, the user, 2026-12-25), no choice of areas
   over it. At its top (`/dateien/meine`) lie every area under no other as a folder – the root area
   and one's own too, an Unterbereich in its area's folder alone (`areasUnder`) – and the files in no
   area; `?von=<id>` / `?von=meine` opens an area as such a folder, the path (`filesTrail`) leads back
