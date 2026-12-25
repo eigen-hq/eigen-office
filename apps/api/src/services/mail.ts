@@ -40,7 +40,6 @@ import type {
   MailAccount,
   MailAccountInput,
   MailAuth,
-  MailContext,
   MailMessage,
   MailPerson,
   MailSync,
@@ -765,14 +764,12 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
           ),
         );
     const touched = new Set<string>();
-    const arrived = new Set<string>();
     const goneIds = goneMessageIds(row.sync);
     const wrote = wroteToOnce(deps, accountId);
     for (const mail of fetched.mails) {
       try {
         const thread = await ingestMail(deps, row, mail, false, goneIds, wrote);
         if (thread) touched.add(thread);
-        if (thread && ARRIVES.includes(mail.folder)) arrived.add(thread);
       } catch (error) {
         deps.log.warn('Mail: a mail could not be read', { accountId, error });
       }
@@ -798,10 +795,7 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
     await pushMoves(deps, accountId);
     if (row.state !== 'ok' || foldersChanged || fetched.mails.length > 0 || flagged.size > 0)
       tell(row, null);
-    for (const threadId of touched) {
-      tell(row, threadId);
-      if (arrived.has(threadId)) afterMail?.(deps, threadId);
-    }
+    for (const threadId of touched) tell(row, threadId);
     for (const threadId of flagged) if (!touched.has(threadId)) tell(row, threadId);
     later(deps, () => recheckAuth(deps, accountId));
   } finally {
@@ -1336,12 +1330,6 @@ export async function searchMailOnServer(
         deps.log.warn('Mail: a search on the server failed', { accountId: row.id, error });
       }
     }
-}
-
-/** Set by the AI's part (`mail-context`): a mail conversation got a new mail. */
-let afterMail: ((deps: AppDeps, threadId: string) => void) | null = null;
-export function onNewMail(run: (deps: AppDeps, threadId: string) => void) {
-  afterMail = run;
 }
 
 /** How often one's mailboxes are read (`MAIL_SYNC_MINUTES`; never set: every round). */
@@ -2754,16 +2742,6 @@ export async function threadMessages(deps: AppDeps, threadId: string) {
   );
 }
 
-/** What the AI made before it said whether it helps and what to know: it showed, so it still does. */
-const withDefaults = (
-  context: Partial<MailContext> & Omit<MailContext, 'needsInfo' | 'facts' | 'links'>,
-): MailContext => ({
-  ...context,
-  needsInfo: context.needsInfo ?? true,
-  facts: context.facts ?? [],
-  links: context.links ?? [],
-});
-
 function threadDto(
   thread: MailThreadRow,
   account: MailAccountRow,
@@ -2781,8 +2759,6 @@ function threadDto(
     spamSymbols: thread.spamSymbols ?? null,
     ruleSender: ruleSenderOf(rows, new Set([account.address.trim().toLowerCase()])),
     messages: rows.map((row) => messageDto(row, bySender)),
-    context: thread.context ? withDefaults(thread.context) : null,
-    contextState: thread.contextState,
   };
 }
 

@@ -1,6 +1,6 @@
 import { resolveTxt as dnsResolveTxt } from 'node:dns/promises';
 import { createCanvas } from '@napi-rs/canvas';
-import { emailDomain, PRODUCT_NAME } from '@slider/shared';
+import { emailDomain, orgDomain, PRODUCT_NAME } from '@slider/shared';
 import { and, eq } from 'drizzle-orm';
 import { mailAccounts, users, workspaceMembers, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -12,7 +12,6 @@ import {
   type FetchLike,
   type LookupAll,
 } from '../sources/safe-fetch';
-import { orgDomain } from './mail-insights';
 import { DAY_MS } from './retention-rules';
 import { isCompanyMailDomain } from './mail-domains';
 import { requireRole } from './workspaces/roles';

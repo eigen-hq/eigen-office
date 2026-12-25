@@ -1,6 +1,11 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { PRODUCT_NAME, type MailUnsubscribed } from '@slider/shared';
-import { mailMessages, type MailAccountRow, type MailUnsubscribeRow } from '../db/schema';
+import {
+  mailMessages,
+  type MailAccountRow,
+  type MailMessageRow,
+  type MailUnsubscribeRow,
+} from '../db/schema';
 import type { AppDeps } from '../deps';
 import { topField } from '../mail/dkim';
 import { leaveByMail, unsubscribeOf } from '../mail/unsubscribe';
@@ -13,7 +18,6 @@ import {
   readMailThread,
   sendNewMail,
 } from './mail';
-import { unsubscribeLink } from './mail-context';
 
 /*
  * „Abbestellen“ for newsletters, many at once: what the sender's `List-Unsubscribe` offers –
@@ -24,6 +28,60 @@ import { unsubscribeLink } from './mail-context';
 
 /** The answer of a one-click POST is not read – a little is enough to know it went. */
 const MAX_ANSWER_BYTES = 64 * 1024;
+
+const decoded = (text: string) =>
+  text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+
+/** What a link to unsubscribe says in its words or its address. */
+const UNSUBSCRIBE = /abmeld|abbestell|austragen|unsubscri|opt.?out/i;
+
+/** A mail's HTML links (sanitized: attributes quoted, `services/mail-html.ts`) with their words. */
+const anchors = (html: string | null) =>
+  [...(html ?? '').matchAll(/<a\b[^>]*?\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)].map(
+    ([, href, inner]) => ({
+      href: decoded(href!),
+      words: decoded(inner!.replace(/<[^>]*>/g, ' '))
+        .replace(/\s+/g, ' ')
+        .trim(),
+    }),
+  );
+
+const TEXT_URL = /https:\/\/[^\s<>"')\]]+/g;
+const textUrl = (url: string) => url.replace(/[.,;:!?]+$/, '');
+
+const https = (url: string): URL | null => {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Where a newsletter is unsubscribed from: its HTML's https link whose words say so, else one
+ * whose address does, else such an address in its text (or right after words that say so).
+ * `null`: none – no newsletter.
+ */
+export function unsubscribeLink(row: Pick<MailMessageRow, 'html' | 'text'>): string | null {
+  const links = anchors(row.html).filter(({ href }) => https(href));
+  const hit =
+    links.find(({ words }) => UNSUBSCRIBE.test(words)) ??
+    links.find(({ href }) => UNSUBSCRIBE.test(href));
+  if (hit) return https(hit.href)!.href;
+  for (const found of row.text.matchAll(TEXT_URL)) {
+    const before = row.text.slice(Math.max(0, found.index - 80), found.index);
+    const url = https(textUrl(found[0]));
+    if (url && UNSUBSCRIBE.test(`${before} ${url.href}`)) return url.href;
+  }
+  return null;
+}
 
 async function unsubscribeHeader(
   deps: AppDeps,

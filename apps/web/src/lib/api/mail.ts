@@ -5,7 +5,6 @@ import type {
   LinkedMailAccount,
   MailAccount,
   MailAccountInput,
-  MailDraft,
   MailMessage,
   MailPerson,
   MailPrepared,
@@ -996,13 +995,6 @@ export const uploadMailFile = (
 /** Takes a file off a mail being written – gone on the server too (never awaited by the field). */
 export const dropMailUpload = (uploadId: string) =>
   apiRequest<void>(`/mail/uploads/${uploadId}`, { method: 'DELETE' }).catch(() => undefined);
-
-/** A reply the AI writes from the conversation and the notes in the field. */
-export const useDraftMailReply = (threadId: string) =>
-  useMutation({
-    mutationFn: (notes: string) =>
-      api.post<MailDraft>(`/mail/threads/${threadId}/draft`, { notes }),
-  });
 
 export const useMailRules = (workspaceId: string) =>
   useQuery({

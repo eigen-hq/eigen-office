@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { cloudNameSchema } from './cloud';
 
 /*
  * Mail: a person's mailboxes (IMAP to read, SMTP to send, any provider) in a workspace.
@@ -392,11 +391,12 @@ export interface MailThreadSummary {
 export const MAIL_SPAM_BY = ['server', 'filter', 'ai', 'rule', 'person'] as const;
 export type MailSpamBy = (typeof MAIL_SPAM_BY)[number];
 
-export const MAIL_VERDICTS = ['ok', 'spam', 'phishing'] as const;
-export type MailVerdict = (typeof MAIL_VERDICTS)[number];
+// What an AI once made of a conversation, still kept with older ones (`mail_threads.context`,
+// `mail_insights`): only their account's export shows it, nothing writes it any more.
+type MailVerdict = 'ok' | 'spam' | 'phishing';
 
 /** A file or presentation the AI found belonging to a mail conversation. */
-export interface MailContextDocument {
+interface MailContextDocument {
   kind: 'file' | 'deck';
   id: string;
   name: string;
@@ -406,13 +406,13 @@ export interface MailContextDocument {
 }
 
 /** A page outside worth a look, named for what it is („Website acme.com“). */
-export interface MailContextLink {
+interface MailContextLink {
   label: string;
   url: string;
 }
 
 /** Where the AI would put an attachment: a folder of Cloud (an area's root when `parentId` null). */
-export interface MailContextFiling {
+interface MailContextFiling {
   attachmentId: string;
   areaId: string | null;
   parentId: string | null;
@@ -428,7 +428,7 @@ export interface MailContextFiling {
 }
 
 /** A meeting or appointment the mails fix, to be put into one's calendar with a click. */
-export interface MailContextEvent {
+interface MailContextEvent {
   title: string;
   location: string;
   allDay: boolean;
@@ -439,7 +439,7 @@ export interface MailContextEvent {
   eventId: string | null;
 }
 
-/** What the AI makes of a mail conversation, shown to its right. */
+/** What the AI made of a mail conversation. */
 export interface MailContext {
   /** What it is about, 1–3 sentences. */
   summary: string;
@@ -478,8 +478,6 @@ export interface MailThread {
   subject: string;
   /** Pinned atop the list by the one asking (`GET /mail/threads/:id`), as its row. */
   pinnedAt?: string | null;
-  /** The workspace has an AI to write a reply (`POST /mail/threads/:id/draft`). */
-  ai?: boolean;
   /** Everyone on it but the mailbox itself, colleagues with their `userId`. */
   people: MailPerson[];
   spam: boolean;
@@ -487,36 +485,9 @@ export interface MailThread {
   spamSymbols?: string[] | null;
   ruleSender?: MailRuleSender | null;
   messages: MailMessage[];
-  context: MailContext | null;
-  contextState: MailContextState;
 }
 
-/** Someone from outside on a mail conversation, as their mails name them. */
-export interface MailPartyPerson {
-  name: string;
-  address: string;
-}
-
-/**
- * Who is on a conversation from outside: a firm by its domain (`acme.com`, its site at `url`),
- * with its people and the pages their signatures name – or one person at a mail provider's
- * address (`domain` null) – or a firm the mails only write about (no `people`, named by the AI).
- * `name`: the firm as the AI read it („Acme GmbH“), else its domain.
- */
-export interface MailParty {
-  name: string;
-  domain: string | null;
-  url: string | null;
-  /**
-   * Its firm's logo may stand for it (`/mail/logos/:domain`): a mail from it that its domain
-   * vouched for, one the person wrote to it, or a firm written about whose site fits its name.
-   */
-  logo: boolean;
-  people: MailPartyPerson[];
-  links: MailContextLink[];
-}
-
-/** What the AI wrote about a conversation in the panel – kept for a while per latest mail. */
+/** What the AI wrote about a conversation – kept for a while per latest mail. */
 export interface MailSummary {
   /** 3–6 short bullets. */
   bullets: string[];
@@ -527,22 +498,6 @@ export interface MailSummary {
   organisations: { name: string; domain: string | null }[];
 }
 
-/**
- * The bullets beside a conversation: `ready`; `ask` – not made yet (made when the panel opens
- * where the mailbox lets the AI read, else on a click); `skip` – one short mail, or spam;
- * `off` – the workspace has no AI.
- */
-export type MailSummaryState =
-  | { state: 'ready'; bullets: string[] }
-  | { state: 'ask'; auto: boolean }
-  | { state: 'skip' }
-  | { state: 'off' };
-
-/**
- * The AI panel beside a mail conversation (`GET /mail/threads/:id/insights`): who is on it, the
- * workspace's files that fit, where its attachments could go – worked out on each request – and
- * the AI's bullets (`POST …/insights/summary` makes them).
- */
 /** „Abbestellen“, many at once (`POST /workspaces/:id/mail/unsubscribe`). */
 export const mailUnsubscribeSchema = z.object({
   threadIds: z.array(z.string().min(1).max(100)).min(1).max(200),
@@ -556,20 +511,6 @@ export interface MailUnsubscribed {
   threadId: string;
   result: 'done' | 'link' | 'none';
   url: string | null;
-}
-
-export interface MailInsights {
-  /** The latest mail's id: the version the bullets are for. */
-  version: string;
-  summary: MailSummaryState;
-  parties: MailParty[];
-  documents: MailContextDocument[];
-  filing: MailContextFiling[];
-  /**
-   * Where the latest mail from outside is unsubscribed from – a newsletter's own link to it, so it
-   * need not be looked for in the mail. `null`: none, or spam / a mail the AI warned of.
-   */
-  unsubscribe: string | null;
 }
 
 /**
@@ -830,12 +771,6 @@ const mailAddresses = z.array(mailAddress).max(50);
 /** Seconds in the outbox before it goes – taken back meanwhile, it never does. */
 const mailDelay = z.number().int().min(0).max(MAX_MAIL_DELAY_SECONDS).default(0);
 
-/** The AI's reply into the field: the person's notes there say what it is to say. */
-export const mailDraftSchema = z.object({ notes: z.string().max(MAX_MAIL_TEXT).default('') });
-export interface MailDraft {
-  text: string;
-}
-
 export const mailReplySchema = z.object({
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
   /** To everyone on the last mail, not only its sender. */
@@ -900,18 +835,6 @@ export const mailSendSchema = z.object({
   /** Under it: one of one's signatures (`MailSignature`); `null`, none; not given, the mailbox's. */
   signatureId: z.string().max(100).nullable().optional(),
 });
-
-/** Puts an attachment into Cloud – where the AI said, or where the person picked. */
-export const mailFileSchema = z.object({
-  attachmentId: z.string().min(1),
-  areaId: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
-  /** Into a folder of this name in that place – made there unless one is. */
-  newFolder: cloudNameSchema.nullable().optional(),
-});
-
-/** „Termin anlegen“: the meeting the AI found, into this calendar. */
-export const mailEventSchema = z.object({ calendarId: z.string().min(1).max(100) });
 
 export const mailSpamSchema = z.object({ spam: z.boolean() });
 /**

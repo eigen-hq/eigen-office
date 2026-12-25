@@ -32,6 +32,7 @@ import {
   newMailboxPage,
   type MailToolName,
 } from './mail-agent';
+import { fileMailAttachment } from './mail-filing';
 import { deleteDraft, putDraft } from './drafts';
 import { addMailRule, deleteMailRule, listMailRules } from './mail-rules';
 import { mailAddressBook } from './mail-addresses';
@@ -315,12 +316,9 @@ export async function runMailTool(
       const input = MAIL_INPUTS.file_mail_attachment.parse(raw);
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
       if (agentId) await makeDeskRoom(deps.db, agentId);
-      // Where the person (or the model) says – never the panel's guess.
+      // Where the person (or the model) says.
       const parentId = input.folder ?? null;
       const areaId = parentId ? null : (input.area ?? null);
-      // Late: `mail-context` hooks into `mail` as it loads – reached at the top through the
-      // agents (mail → sender → … → cloud-agents → here), `mail` would not be ready yet.
-      const { fileMailAttachment } = await import('./mail-context');
       const filed = await fileMailAttachment(deps, userId, thread.id, {
         attachmentId: input.attachment,
         parentId,

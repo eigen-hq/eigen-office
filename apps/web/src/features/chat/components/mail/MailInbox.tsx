@@ -1093,9 +1093,7 @@ export function MailInbox({
                     : query
                       ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
                       : isSpam
-                        ? ui.workspace.ai.includes('mail')
-                          ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
-                          : 'Was nach Spam oder Phishing aussieht, liegt hier.'
+                        ? 'Was nach Spam oder Phishing aussieht, liegt hier.'
                         : folder === INBOX
                           ? 'Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.'
                           : `In „${folderName}“ liegt keine Mail.`

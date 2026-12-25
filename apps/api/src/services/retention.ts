@@ -2,6 +2,7 @@ import { and, lt, notExists, or, eq } from 'drizzle-orm';
 import {
   authChallenges,
   loginLinks,
+  mailInsights,
   sessions,
   workspaceInvites,
   workspaceMembers,
@@ -12,7 +13,6 @@ import type { AppDeps } from '../deps';
 import { retryBlobDeletions } from './blob-deletions';
 import { sweepMailUploads } from './mail';
 import { sweepAttachments } from './attachments';
-import { sweepMailInsights } from './mail-insights';
 import { sweepLinkPreviews } from './link-previews';
 import { sweepMailLogos } from './mail-logos';
 import { sweepOldEditImages } from './old-edit-images';
@@ -80,6 +80,15 @@ async function purgeEmptyWorkspaces(deps: AppDeps): Promise<void> {
       deps.log.error(`Could not purge empty workspace ${id}`, error);
     }
   }
+}
+
+/** How long what an AI once wrote about a mail is kept – nothing writes any now, the rest runs out. */
+const MAIL_INSIGHTS_KEEP_DAYS = 14;
+
+/** An AI's words about a mail older than 14 days: gone. */
+export async function sweepMailInsights(deps: AppDeps): Promise<void> {
+  const before = new Date(deps.clock.now().getTime() - MAIL_INSIGHTS_KEEP_DAYS * DAY_MS);
+  await deps.db.delete(mailInsights).where(lt(mailInsights.createdAt, before));
 }
 
 /** Everything above, once; one step failing doesn't hold up the others. */

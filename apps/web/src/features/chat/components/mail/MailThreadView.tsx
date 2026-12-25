@@ -15,7 +15,6 @@ import {
 import {
   isPendingMail,
   useDeleteMailThreads,
-  useDraftMailReply,
   useMailSpam,
   useMailThread,
   useMailAccounts,
@@ -108,7 +107,6 @@ import { PathEnd } from '@/components/path-end';
 import { PageAction } from '@/components/page-action';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FileDropHint } from '@/features/attachments';
@@ -1063,7 +1061,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
   const takeBack = useTakeBackMail(workspaceId);
-  const draftReply = useDraftMailReply(threadId);
   const sendAgain = useSendMailAgain(workspaceId);
   const [look] = useMailListLook();
   // The opened mail (`mail`), or the whole conversation (`thread`).
@@ -1722,7 +1719,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's reply the whole of its column, a group's under the chat with its cap.
       maxHeight={chatLike ? undefined : Infinity}
       variant={chatLike ? 'float' : 'page'}
-      // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
+      // A mail's draft: its clip in its head, sent by the page's „Senden“ (the user,
       // 2026-12-20).
       headTools={chatLike ? null : headTools}
       formatBar={chatLike ? null : formatBar}
@@ -1751,19 +1748,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         files.add(picked);
         focusReply();
       }}
-      // The AI writes the reply – from the notes typed (⌘Z gives them back), or anew.
-      assist={
-        thread.ai && !group
-          ? async (notes, put) => {
-              try {
-                const { text } = await draftReply.mutateAsync(notes);
-                put(text);
-              } catch (error) {
-                fail(error as Error);
-              }
-            }
-          : undefined
-      }
     />
   );
 
@@ -1950,13 +1934,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <div className="relative mt-1 flex min-h-0 flex-1">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give">
           {dropping && <FileDropHint />}
-          {/* The AI's warning (phishing, spam) stands over the mail. */}
-          {thread.context?.warning && (
-            <Alert variant="destructive" className="shrink-0">
-              <WarningOctagonIcon />
-              <AlertDescription>{thread.context.warning}</AlertDescription>
-            </Alert>
-          )}
           {group ? (
             <MailChat
               thread={thread}

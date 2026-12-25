@@ -40,14 +40,12 @@ import {
 } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatRelativeTime } from '@/lib/format';
-import { canUseAgents } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import type { MailboxCover } from '@slider/shared';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useChat } from '../../hooks/useChat';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
-import { MailboxHelper } from './MailboxHelper';
 import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
@@ -73,13 +71,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  Field,
-  FieldLabel,
-} from '@/components/ui/field';
+import { FieldDescription, FieldError, Field, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -136,7 +128,6 @@ interface Draft {
   smtpHost: string;
   smtpPort: string;
   smtpSecure: boolean;
-  aiReads: boolean;
 }
 
 const EMPTY: Draft = {
@@ -152,7 +143,6 @@ const EMPTY: Draft = {
   smtpHost: '',
   smtpPort: '465',
   smtpSecure: true,
-  aiReads: true,
 };
 
 const draftOf = (account: MailAccount): Draft => ({
@@ -168,7 +158,6 @@ const draftOf = (account: MailAccount): Draft => ({
   smtpHost: account.smtpHost,
   smtpPort: String(account.smtpPort),
   smtpSecure: account.smtpSecure,
-  aiReads: account.aiReads,
 });
 
 interface CheckRow {
@@ -298,7 +287,6 @@ function AccountForm({
       smtpHost: proposal.smtpHost,
       smtpPort: String(proposal.smtpPort),
       smtpSecure: proposal.smtpSecure,
-      aiReads: proposal.aiReads,
     }));
     const preset = mailProviderOf(proposal.address);
     setOwn(
@@ -365,7 +353,6 @@ function AccountForm({
       username: (manual && draft.username.trim()) || draft.address.trim(),
       password: draft.password,
       ...servers,
-      aiReads: draft.aiReads,
     };
     const refused = (failure: Error) =>
       setError({
@@ -540,11 +527,6 @@ function AccountForm({
           ))}
         </div>
       )}
-      {ui.workspace.ai.includes('mail') && (
-        <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-          <AiReads on={draft.aiReads} onChange={(on) => set('aiReads', on)} />
-        </div>
-      )}
       {error && (
         <Alert role="alert" variant="destructive">
           <WarningCircleIcon />
@@ -642,24 +624,6 @@ function SignaturePicker({
   );
 }
 
-/** The AI reading along – the same switch and words for every mailbox. */
-function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
-  const switchId = useId();
-  return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={switchId}>KI liest neue Mails mit</FieldLabel>
-        <FieldDescription>
-          {on
-            ? 'Die KI dieses Workspace liest neue Mails mit – für „KI zur Mail“ neben der Mail, passende Dateien und Spam. Zum Nachschlagen im Web gehen nur Name und Firma des Absenders hinaus, keine Adressen.'
-            : 'Die KI liest eine Mail nur, wenn du sie darum bittest – im Menü „Von der KI einschätzen lassen“ oder mit „Zusammenfassen“ in „KI zur Mail“.'}
-        </FieldDescription>
-      </FieldContent>
-      <Switch id={switchId} size="sm" isSelected={on} onChange={onChange} />
-    </Field>
-  );
-}
-
 /**
  * „Neues Postfach“ at the top right of „Postfächer“ (as „Neuer Bereich“ on „Bereiche“): to the
  * page with the form alone (`newMailboxPath`).
@@ -675,13 +639,11 @@ const mailboxHref = (mailPath: string, accountId: string) =>
 
 /**
  * „Neues Postfach“, a page of its own: the form alone – the other mailboxes stay on
- * „Postfächer“ – and beside it (`aside`, the agent that helps to set it up). Once the mailbox is
- * there, its mail opens; „Abbrechen“ and Esc go back to „Postfächer“.
+ * „Postfächer“. Once the mailbox is there, its mail opens; „Abbrechen“ and Esc go back to
+ * „Postfächer“.
  */
 export function NewMailbox() {
   const ui = useChat();
-  // Members and admins give agents work (as the server says).
-  const helps = canUseAgents(ui.workspace);
   const navigate = useNavigate();
   const accounts = useMailAccounts(ui.workspace.id);
   // What an agent got ready – not one that is a mailbox meanwhile.
@@ -697,20 +659,13 @@ export function NewMailbox() {
   const done = (account?: MailAccount) =>
     account ? added(account) : void navigate(ui.mailAccountsPath);
   return (
-    <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:items-start">
-      {helps && (
-        <div className="xl:sticky xl:top-0 xl:order-last">
-          <MailboxHelper />
-        </div>
-      )}
-      <AccountForm
-        onDone={done}
-        canCancel={(accounts.data?.length ?? 0) > 0}
-        focus={!helps}
-        titled={false}
-        proposal={proposal}
-      />
-    </div>
+    <AccountForm
+      onDone={done}
+      canCancel={(accounts.data?.length ?? 0) > 0}
+      focus
+      titled={false}
+      proposal={proposal}
+    />
   );
 }
 
@@ -905,7 +860,6 @@ function MailboxBody({
     smtpPort: String(account.smtpPort ?? 465),
     smtpSecure: account.smtpSecure ?? true,
     signatureId: account.signatureId,
-    aiReads: account.aiReads,
   }));
   const [error, setError] = useState<FormError | null>(null);
   const fail = (failure: Error) => ui.notify(failure.message, 'danger');
@@ -932,7 +886,6 @@ function MailboxBody({
         name: draft.name.trim(),
         label: draft.label.trim(),
         ...(draft.signatureId !== account.signatureId ? { signatureId: draft.signatureId } : {}),
-        aiReads: draft.aiReads,
         ...(byPassword && {
           address: draft.address.trim(),
           username: draft.username.trim() || draft.address.trim(),
@@ -959,7 +912,6 @@ function MailboxBody({
   const address = editing ? draft.address : account.address;
   const signatureId = editing ? draft.signatureId : account.signatureId;
   const signature = signatures.find((one) => one.id === signatureId)?.text ?? null;
-  const aiReads = editing ? draft.aiReads : account.aiReads;
   /** A text field where the view's value stands; its placeholder what the view shows dimmed. */
   const field = (
     key: 'label' | 'name' | 'address' | 'username' | 'password',
@@ -1164,31 +1116,6 @@ function MailboxBody({
           </DetailValue>
         </DetailRow>
       </dl>
-      {ui.workspace.ai.includes('mail') && (
-        <>
-          <Separator />
-          <dl className={DETAIL_ROWS}>
-            <DetailRow label="KI liest mit">
-              {/* The words where they stand in view; the switch after them. */}
-              <DetailValue>
-                <span className="flex items-center gap-3">
-                  {aiReads
-                    ? 'Ja – neue Mails liest die KI von selbst.'
-                    : 'Nein – nur wenn du sie darum bittest.'}
-                  {editing && (
-                    <Switch
-                      aria-label="KI liest mit"
-                      size="sm"
-                      isSelected={draft.aiReads}
-                      onChange={(on) => set('aiReads', on)}
-                    />
-                  )}
-                </span>
-              </DetailValue>
-            </DetailRow>
-          </dl>
-        </>
-      )}
     </form>
   );
 }

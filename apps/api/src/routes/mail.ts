@@ -3,9 +3,6 @@ import { bodyLimit } from 'hono/body-limit';
 import {
   mailAccountInputSchema,
   mailAccountPatchSchema,
-  mailDraftSchema,
-  mailEventSchema,
-  mailFileSchema,
   mailReplySchema,
   mailSendSchema,
   mailRuleSchema,
@@ -74,7 +71,6 @@ import {
   mailSyncOf,
   archiveMail,
   markMailSpam,
-  ownThread,
   readMailThread,
   removeMailCalendars,
   unreadMailThread,
@@ -88,13 +84,9 @@ import {
   uploadMailFile,
 } from '../services/mail';
 import { snoozeMail } from '../services/mail-snooze';
-import { addMailEvent, askMailContext, fileMailAttachment } from '../services/mail-context';
 import { hasCellMailbox } from '../mail/cell-mailbox';
 import { addMailRule, deleteMailRule, listMailRules } from '../services/mail-rules';
 import { setSenderLabel } from '../services/mail-sender-labels';
-import { workspaceAiConnection } from '../services/integration-keys';
-import { draftMailReply } from '../services/mail-draft';
-import { getMailInsights, summarizeMailThread } from '../services/mail-insights';
 import { mailLogo } from '../services/mail-logos';
 import { pinnedAtOf } from '../services/chat-pins';
 import { MAIL_HTML_CSP } from '../services/mail-html';
@@ -116,8 +108,8 @@ import { MAX_PICTURE_BYTES } from '../services/user-pictures';
 
 /**
  * Mail (`services/mail.ts`): one's mailboxes in a workspace, the mail conversations,
- * answering and writing, an attachment's bytes, putting it into Cloud, what the AI makes of a
- * conversation. Account members only, each their own mailboxes alone.
+ * answering and writing, an attachment's bytes. Account members only, each their own mailboxes
+ * alone.
  */
 /** A mailbox's picture and the form around it, as one's own picture (`user-pictures`). */
 export const coverSized = bodyLimit({
@@ -528,13 +520,9 @@ export function mailRoutes(deps: AppDeps) {
       .get('/mail/threads/:threadId', viewer, async (c) => {
         const userId = me(c);
         const thread = await getMailThread(deps, userId, c.req.param('threadId'));
-        // Pinned or not, for its menu (as its row in the list); the AI there to write a reply.
-        const [pins, { account }] = await Promise.all([
-          pinnedAtOf(deps.db, userId, 'mail', [thread.id]),
-          ownThread(deps, userId, thread.id),
-        ]);
-        const { connection } = await workspaceAiConnection(deps, account.workspaceId, 'mail');
-        return c.json({ ...thread, pinnedAt: pins.get(thread.id) ?? null, ai: !!connection });
+        // Pinned or not, for its menu (as its row in the list).
+        const pins = await pinnedAtOf(deps.db, userId, 'mail', [thread.id]);
+        return c.json({ ...thread, pinnedAt: pins.get(thread.id) ?? null });
       })
       .post('/mail/threads/:threadId/read', viewer, async (c) => {
         // `?mail=`: that mail alone (a row per mail).
@@ -657,71 +645,6 @@ export function mailRoutes(deps: AppDeps) {
         sending(c, userId);
         await sendMailAgain(deps, userId, c.req.param('threadId'), c.req.param('messageId'));
         return c.body(null, 204);
-      })
-      .post('/mail/threads/:threadId/draft', viewer, async (c) => {
-        const userId = me(c);
-        const { notes } = await readJson(c, mailDraftSchema);
-        return c.json(
-          await draftMailReply(deps, userId, c.req.param('threadId'), notes, () =>
-            assertWithinLimit(
-              c,
-              aiLimits(deps).aiRequests.hit(userId),
-              'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-            ),
-          ),
-        );
-      })
-      .post('/mail/threads/:threadId/context', viewer, async (c) => {
-        const userId = me(c);
-        // A run on the workspace's AI key: within the person's budget for AI requests.
-        assertWithinLimit(
-          c,
-          aiLimits(deps).aiRequests.hit(userId),
-          'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-        );
-        await getMailThread(deps, userId, c.req.param('threadId'));
-        askMailContext(deps, c.req.param('threadId'));
-        return c.body(null, 202);
-      })
-      .get('/mail/threads/:threadId/insights', viewer, async (c) => {
-        const userId = me(c);
-        // Cloud's search for files that fit, a few words at a time: within the person's search budget.
-        assertWithinLimit(
-          c,
-          aiLimits(deps).fileSearches.hit(userId),
-          'Zu viele Suchen auf einmal. Bitte warte einen Moment.',
-        );
-        return c.json(await getMailInsights(deps, userId, c.req.param('threadId')));
-      })
-      .post('/mail/threads/:threadId/insights/summary', viewer, async (c) => {
-        const userId = me(c);
-        // The model is asked only for a mail not summed up yet (or `?neu=1`: again): then within
-        // the AI budget.
-        return c.json(
-          await summarizeMailThread(
-            deps,
-            userId,
-            c.req.param('threadId'),
-            () =>
-              assertWithinLimit(
-                c,
-                aiLimits(deps).aiRequests.hit(userId),
-                'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-              ),
-            c.req.query('neu') === '1',
-          ),
-        );
-      })
-      .post('/mail/threads/:threadId/file', viewer, async (c) => {
-        const input = await readJson(c, mailFileSchema);
-        return c.json(await fileMailAttachment(deps, me(c), c.req.param('threadId'), input), 201);
-      })
-      .post('/mail/threads/:threadId/event', viewer, async (c) => {
-        const input = await readJson(c, mailEventSchema);
-        return c.json(
-          await addMailEvent(deps, me(c), c.req.param('threadId'), input.calendarId),
-          201,
-        );
       })
       .get('/mail/threads/:threadId/messages/:messageId/html', viewer, async (c) => {
         // A mail as it looks: the page of a sandboxed frame (`services/mail-html`), pictures from

@@ -410,8 +410,7 @@ export async function fetchMailImage(
 
 /**
  * `GET url` through `safeFetch` (the network of `mail-logos`, faked in tests): only `Accept` and a
- * generic agent – no cookies, no referrer. Not through `mail-logos` itself: it leads back to
- * `mail.ts` (via `mail-insights`), an import cycle.
+ * generic agent – no cookies, no referrer.
  */
 async function fetchPicture(deps: AppDeps, url: URL): Promise<Uint8Array | null> {
   const network = deps.senderLogos ?? {};

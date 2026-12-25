@@ -106,7 +106,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts.refresh_token`
   and its `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
   once at start, their mails stay, never read again; `mail-calendars.ts` hashes the column);
-  `workspaces.join_domain` (nothing writes it; `mail-insights.ts`, `mail-logos.ts`,
+  `workspaces.join_domain` (nothing writes it; `mail-logos.ts`,
   `instance-admin.ts` still read it) and `audience_pending` (`workspaces.ts`);
   `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use);
   with the „Hintergrundbild“ (the old page covers, Unsplash/Pexels, gone 2026-12-18; a page's „Bild“
@@ -1064,8 +1064,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Unnamed groups have `name` '' in the table: `groupName` builds the side bar's first names.
   The Cloud panel chat (`cloud-chat.ts`) has no cards: its delete goes to „Gelöscht“ at once,
   and it lacks what cannot be brought back (deleting board items, events).
-- `mail-agent-run.ts` loads `mail-unsubscribe` with `await import()`: imported at the top it
-  closes a ring `mail-context` → `mail.ts` (`onNewMail` before `afterMail` exists) and the API
+- `mail-agent-run.ts` lies in a ring (`mail.ts` → chat → `cloud-agents` → `mail-agent-run` →
+  `mail.ts`): what it imports at the top must not call into `mail.ts` while it loads, or the API
   does not start.
 - An agent is a shared space with **one chat** (its id is the agent's id, its title the agent's).
   Since 2026-11-25 (migration 0185, user: „fass wirklich beides zusammen“) a chat with an agent
@@ -2531,8 +2531,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   message (`message.mail`, subject shown above its text); a conversation with colleagues only
   (`people[].userId` on all – e.g. one's own mail to colleagues) is `mailThreadKind` 'group': it
   stands among the chats in both side bars (`withMailChats`) and shows as a read-only
-  `MessageList`; anyone from outside on it, colleagues with them or not: „Post“ (the place is „Post“ in both side bars, page titles and settings; one message stays „Mail“ – „Neue Mail“, „Mail gelöscht“, „KI zur Mail“; the addresses stay `/mail`) (`?postfach=<id>&ordner=<key>`, see below; „Ungelesen“ in the page head beside „Postfächer“ is one switch for every mailbox and folder, `slider.mail.unread`, not in the address – it keeps a mail read while it is on in the list until filter, folder or mailbox change), each mail a card. The AI's
-  column („KI zur Mail“) is gone, see below. Same
+  `MessageList`; anyone from outside on it, colleagues with them or not: „Post“ (the place is „Post“ in both side bars, page titles and settings; one message stays „Mail“ – „Neue Mail“, „Mail gelöscht“; the addresses stay `/mail`) (`?postfach=<id>&ordner=<key>`, see below; „Ungelesen“ in the page head beside „Postfächer“ is one switch for every mailbox and folder, `slider.mail.unread`, not in the address – it keeps a mail read while it is on in the list until filter, folder or mailbox change), each mail a card. Same
   components in Sender and Cloud (paths from `ChatProvider`: `mailPath`, `mailThreadPath`,
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
@@ -2613,7 +2612,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   newest 50 below it (read-only UID SEARCH, 50 MB, `servers.older`), `POST …/mail/search?q=&in=all`
   what each word finds below it (subject, from, to, cc, body with `in=all`) in every folder but the
   trash, `mailSearches` rate limit. Both in the mailbox's turn (`working`, `turnFor` waits 20 s),
-  through `ingestMail` only – never `afterMail`: no AI, no push, nothing told as arrived. A first
+  through `ingestMail` only: no push, nothing told as arrived. A first
   read again (`htmlRead`) keeps the lower mark (`keepOldest`). Deleted rows have no tombstone, so
   only what lies below `oldest` is ever fetched – a mail deleted here stays deleted; a server
   search's hit lies below `oldest` (search does not move it), so `deleteMailThread` keeps the
@@ -2711,8 +2710,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   a page of its own (`…/nachrichten|dateien/mail/postfaecher/neu`, `routes.*NewMailbox`,
   `ui.newMailboxPath`; `NewMailbox` in `MailAccounts.tsx`, Sender's page wraps it in a
   `CloudProvider` for the chat): only the add form; old `#hinzufuegen` links redirect there, OAuth
-  returns (`?anmeldung=`) land there or on the new mailbox. Beside it `MailboxHelper` (as
-  `ConnectHelper`): a line orders a private agent, `?agent=` keeps its chat in the page. No filter
+  returns (`?anmeldung=`) land there or on the new mailbox. No filter
   on what is typed into a chat (a password in the chat or in a picture is the person's mistake –
   a text filter had too many holes, so it went). Agents' mailbox tools (`services/mail-agent.ts` definitions + prompt,
   `mail-agent-run.ts` runs them – apart because `mail.ts` → `chat` → `call-records` →
@@ -2741,34 +2739,12 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   j/k step and open; below 1280px the thread takes the page. In the pane the composer does not take
   the focus (`focusOnOpen`), or ↑/↓ would stop. Mail text is plain text: `[overflow-wrap:anywhere]`
   (`break-words` leaves a long link as wide as it is – the card scrolled sideways).
-- „KI zur Mail“ – its column (`MailAside`) and switch are off the web app since 2026-12-19 (the user: „will den nicht“); the server parts below stay, the AI's warning still stands over the mail (`services/mail-insights.ts`, GET `/mail/threads/:id/insights`,
-  POST `…/insights/summary`): switched with the sparkle at the end of the folders' row (thread as
-  the page: in its head), open state `slider.mail.aside`; beside the mail with `useAgentAside`
-  (own key `slider.mail.asideWidth`) when the mail's body is ≥ 700px, else over the mail (Esc
-  closes it first). Worked out per request, never stored: „Beteiligte“ (`mailParties` – firms by
-  `orgDomain` of the address, not `isCompanyMailDomain`-false ones nor the workspace's own:
-  mailbox, members' firms, `join_domain`; links only from the last 15 lines of a sender's own
-  words, own-domain pages and LinkedIn/XING, none for spam/phishing; the server never fetches
-  them; each row a `MailAvatar` – glyph by domain, logo only where `MailParty.logo`: a mail from
-  the firm with `auth` pass or the person wrote to it; a firm with any `auth` fail mail here gets
-  no logo, no site, no signature links), firms the mails only write about („In der Mail
-  erwähnt“: the summary call's `organisations[].website`, from the mail or the model's knowledge,
-  kept as a domain only if `firmSite` passes – https, no login/port/IP/`xn--`, no shortener,
-  `isCompanyMailDomain`, not own, and the label is the name, a run of its words or their
-  initials (`nttdata` – NTT DATA, `telekom` – Deutsche Telekom, `bcg`); link = `https://<org>`
-  start page, never fetched; logo via the logos route; none of it for spam/phishing; ≤ 6 parties
-  in all), „Passende Dokumente“ (`searchNodes` per `searchWords` word, most hits first, the AI
-  context's picks before), „Anhänge ablegen“ (where earlier attachments of the same sender/firm
-  went – `nodeId` noted on `mail_messages.attachments` by `fileMailAttachment` –, a folder hit,
-  the AI context's pick, else Mein Bereich; optimistic). Only the bullets
-  come from the model: one quick-model tool call (`mail_summary`, names + firm domain, no
-  addresses, ≤ 8,000 chars, ~1–3k tokens in, ≤ 700 out), only for ≥ 2 mails or one ≥ 1,500
-  chars, never spam; auto when the mailbox's `ai_reads` is on, else „Zusammenfassen“. Kept in
-  `mail_insights` (migration 0150, one row per thread, encrypted, cascades with thread/user) for
-  `version` = message count + latest id; `sweepMailInsights` in the retention job drops rows
-  older than 14 days (reads ignore them too); in the account export as `aiSummary`. One summary
-  at a time per person, the same thread+version deduped; `aiRequests` only when the model is
-  asked, the GET counts against `fileSearches`.
+- What an AI made of mails is gone as code (2026-12-25, the user builds it anew): the look at each
+  new mail (`mail_threads.context`), the panel's bullets (`mail_insights`), a reply's draft, the
+  suggested folder and event. Stored rows stay: in the account export as `aiContext`/`aiSummary`,
+  `sweepMailInsights` (`retention.ts`) drops the bullets older than 14 days. `spam_by` `ai` stays
+  on older conversations with its mark. `mail_accounts.ai_reads` has no switch and no effect; only
+  the MCP mail tools still name it. An attachment goes into Cloud through `mail-filing.ts`.
 - Asking about a mail („Nachfragen“, the `MailAside` column's last part, `MailAgentPart`): an
   `AgentComposer` orders a private Cloud agent (`useOrderCloudAgent(…, mailThreadId)`); its chat
   then stands in that part, scrolling with the others (`AgentChat inline` – no scroll of its own,
@@ -2793,8 +2769,6 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   field's key (`mail:<thread>`, target `mail`) – never sent; text already kept there is not
   written over unless the person said so in the chat (`replace`); the aside re-asks the drafts
   list when the agent is done, so `Composer` takes it in at once (elsewhere: ≤ 30 s / on focus).
-  `mail-context` is imported lazily in `mail-agent-run.ts` – at the top it closes an import cycle
-  (mail → chat → cloud-agents → mail-agent-run → mail-context → mail) and the API won't boot.
 - Mail people's pictures (`MailAvatar`, `services/mail-logos.ts`, GET
   `/workspaces/:id/mail/logos/:domain`): a colleague (`userId`, only where their domain signed a
   mail) keeps their own avatar; agents have no mail addresses, so none is matched. Anyone else: a
@@ -3014,17 +2988,6 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   `todoKeys.all`. Web: overview in Cloud's side bar (`/dateien/aufgaben`, by place, finished folded),
   a tab per area (`/dateien/bereich/:id/aufgaben`, by status in Linear's order). Mail aside „Zu tun“ →
   „Als Aufgabe anlegen“ (own, with the mail as `source`).
-- Mail aside „Zu tun“ also offers „Termin anlegen“ when the AI (`mail-context.ts`, `event` in the
-  tool) found a meeting the mails fix: Berlin times parsed by `mailEvent` (its own, via `zonedToUtc`), none
-  past, on spam or with an `.ics` attached; mails are shown to it with weekday + Berlin time so
-  „Freitag“ resolves. `POST /mail/threads/:id/event {calendarId}` makes it in `plainEventCalendar`
-  (last picked, else private – shared with `EventPanel`) and notes `context.event.eventId` (kept
-  across re-looks while the start stays) → „Im Kalender“. „Anhänge ablegen“ may carry
-  `newFolder` (AI: nothing fits, a matter of its own): „neuer Ordner „X“ in …“, made on „Ablegen“
-  or found by name (`folderNamed`); in `insightsOf` the AI's pick (not plain „Mein Bereich“)
-  goes before a folder merely named like a mail word, after where the firm's files went before.
-  The `context` writers (`fileMailAttachment`, `addMailEvent`, the end of `lookAt`) run one at a
-  time per thread (`oneAtATime`, in-process) – else one's write lost the other's.
 - A to-do opens in the side panel beside the page (`TodoPanel` in `CloudLayout`, `?aufgabe=<id>`,
   `CLOUD_TODO_PARAM`), as a file's details (`?datei=`): one panel at a time, each opening clears
   the other's param. Rows (list, area tab, „Deine Aufgaben“ on „Zuletzt“) toggle it; Esc or ✕
