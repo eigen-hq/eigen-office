@@ -238,9 +238,6 @@ export function DraftList({
           confirmIcon={TrashIcon}
           onConfirm={() => {
             for (const key of deleting) dropDraft(key);
-            ui.notify(
-              deleting.length === 1 ? 'Entwurf gelöscht' : `${deleting.length} Entwürfe gelöscht`,
-            );
             setDeleting(null);
           }}
         />

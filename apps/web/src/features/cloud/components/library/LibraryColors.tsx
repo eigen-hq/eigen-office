@@ -82,11 +82,9 @@ export function LibraryColors({
               label: 'Farbwert kopieren',
               icon: <CopyIcon />,
               onSelect: () =>
-                void copy(each.color.toUpperCase()).then((done) =>
-                  done
-                    ? ui.notify(`${each.color.toUpperCase()} kopiert`)
-                    : ui.notify('Der Farbwert ließ sich nicht kopieren.', 'danger'),
-                ),
+                void copy(each.color.toUpperCase()).then((done) => {
+                  if (!done) ui.notify('Der Farbwert ließ sich nicht kopieren.', 'danger');
+                }),
             },
             ...(each.canEdit
               ? [

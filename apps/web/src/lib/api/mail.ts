@@ -694,24 +694,17 @@ export function useMailArchive(workspaceId: string) {
     mutationFn: ({
       threadId,
       messageId,
-      messageIds,
       archive,
     }: {
       threadId: string;
       messageId?: string | undefined;
-      /** Those mails („Rückgängig“: what went). */
-      messageIds?: readonly string[] | undefined;
       archive: boolean;
     }) =>
       api.post<{ moved: string[] }>(
-        `/mail/threads/${threadId}/archive${
-          messageIds?.length
-            ? `?mail=${messageIds.map(encodeURIComponent).join(',')}`
-            : mailParam({ threadId, messageId })
-        }`,
+        `/mail/threads/${threadId}/archive${mailParam({ threadId, messageId })}`,
         { archive },
       ),
-    onMutate: ({ threadId, messageId, messageIds, archive }) => {
+    onMutate: ({ threadId, messageId, archive }) => {
       const leaves = archive ? 'inbox' : 'archive';
       queryClient.setQueriesData<MailThreadSummary[]>(
         {
@@ -719,12 +712,7 @@ export function useMailArchive(workspaceId: string) {
           // A folder's list: `[…threads, accountId, folder, …]`.
           predicate: (query) => query.queryKey[5] === leaves,
         },
-        (list) =>
-          list?.filter((each) =>
-            messageIds?.length
-              ? !(each.id === threadId && !!each.messageId && messageIds.includes(each.messageId))
-              : !isTarget(each, { threadId, messageId }),
-          ),
+        (list) => list?.filter((each) => !isTarget(each, { threadId, messageId })),
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
@@ -741,27 +729,17 @@ export function useMailSnooze(workspaceId: string) {
     mutationFn: ({
       threadId,
       messageId,
-      messageIds,
       until,
-      again,
     }: {
       threadId: string;
       messageId?: string | undefined;
-      /** Those mails („Rückgängig“: what went). */
-      messageIds?: readonly string[] | undefined;
       until: string | null;
-      /** „Rückgängig“: one's own named back in the Posteingang, reminded. */
-      again?: boolean;
     }) =>
       api.post<{ moved: string[] }>(
-        `/mail/threads/${threadId}/snooze${
-          messageIds?.length
-            ? `?mail=${messageIds.map(encodeURIComponent).join(',')}`
-            : mailParam({ threadId, messageId })
-        }`,
-        { until, ...(again && { again }) },
+        `/mail/threads/${threadId}/snooze${mailParam({ threadId, messageId })}`,
+        { until },
       ),
-    onMutate: ({ threadId, messageId, messageIds, until }) => {
+    onMutate: ({ threadId, messageId, until }) => {
       const leaves = until ? 'inbox' : 'later';
       queryClient.setQueriesData<MailThreadSummary[]>(
         {
@@ -769,11 +747,10 @@ export function useMailSnooze(workspaceId: string) {
           predicate: (query) => query.queryKey[5] === leaves,
         },
         (list) =>
-          list?.filter((each) =>
-            messageIds?.length
-              ? !(each.id === threadId && !!each.messageId && messageIds.includes(each.messageId))
-              : // One's own named: its reminder – its row stays where it is.
-                !isTarget(each, { threadId, messageId }) || (!!messageId && !!each.outgoing),
+          list?.filter(
+            (each) =>
+              // One's own named: its reminder – its row stays where it is.
+              !isTarget(each, { threadId, messageId }) || (!!messageId && !!each.outgoing),
           ),
       );
     },

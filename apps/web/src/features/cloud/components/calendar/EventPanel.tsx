@@ -681,7 +681,6 @@ function EventForm({
             const gone = deletingFile;
             setDeletingFile(null);
             setFiles((event.attachments ?? []).filter((one) => one.id !== gone.id));
-            ui.notify(`„${gone.name}“ gelöscht`);
           }}
         />
       )}
@@ -714,10 +713,9 @@ function EventForm({
           onPick={(picked) => {
             setDeleting(false);
             onClose();
-            remove.mutateAsync({ event, scope: picked }).then(
-              () => ui.notify(`„${event.title}“ gelöscht`),
-              (error: Error) => ui.notify(error.message, 'danger'),
-            );
+            remove
+              .mutateAsync({ event, scope: picked })
+              .catch((error: Error) => ui.notify(error.message, 'danger'));
           }}
         />
       )}
@@ -731,10 +729,9 @@ function EventForm({
           onConfirm={() => {
             setDeleting(false);
             onClose();
-            remove.mutateAsync({ event }).then(
-              () => ui.notify(`„${event.title}“ gelöscht`),
-              (error: Error) => ui.notify(error.message, 'danger'),
-            );
+            remove
+              .mutateAsync({ event })
+              .catch((error: Error) => ui.notify(error.message, 'danger'));
           }}
         />
       )}

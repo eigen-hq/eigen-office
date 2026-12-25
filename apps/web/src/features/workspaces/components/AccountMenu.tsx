@@ -1,6 +1,4 @@
-import { useEffect } from 'react';
 import type { CloudSync } from '@slider/shared';
-import { takeAccountNotice } from '@/lib/api-client';
 import { openSettings, useSettingsPanel } from '@/lib/settings-panel';
 import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
@@ -11,7 +9,6 @@ import { MenuPanel } from '@/components/menu-panel';
 import { SettingAction } from '@/components/settings';
 import { FieldError } from '@/components/ui/field';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
-import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
 import { GearSixIcon, SignOutIcon } from '@phosphor-icons/react';
@@ -88,11 +85,6 @@ export function AccountPanel({
   const picture = useMePicture(open);
   const linked = useLinkedMailAccounts(open);
   const { Content, panel } = usePanelContent(open, load, !awaited(picture) && !awaited(linked));
-  // On another account than this browser was on before: said once, whoever changed it.
-  const email = me?.user?.email;
-  useEffect(() => {
-    if (email && takeAccountNotice()) showToast(`Angemeldet als ${email}`);
-  }, [email]);
   const workspace = useActiveWorkspace();
   const user = me?.user;
   if (!user) return null;

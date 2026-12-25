@@ -1477,10 +1477,9 @@ function MilestoneLine({
           confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
-            remove.mutateAsync(milestone.id).then(
-              () => ui.notify(`„${milestone.name}“ gelöscht`),
-              (error: Error) => ui.notify(error.message, 'danger'),
-            );
+            remove
+              .mutateAsync(milestone.id)
+              .catch((error: Error) => ui.notify(error.message, 'danger'));
           }}
         />
       )}

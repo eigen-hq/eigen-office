@@ -76,10 +76,7 @@ export function CalendarFeed() {
           pending={renew.isPending}
           onConfirm={() =>
             renew.mutate(undefined, {
-              onSuccess: () => {
-                setRenewing(false);
-                ui.notify('Neuer Link erstellt – der bisherige geht nicht mehr');
-              },
+              onSuccess: () => setRenewing(false),
               onError: (error) => ui.notify(error.message, 'danger'),
             })
           }

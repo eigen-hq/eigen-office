@@ -133,10 +133,9 @@ function usePersonActions(person: Person): MenuAction[] {
       label: 'Adresse kopieren',
       icon: <CopyIcon />,
       onSelect: () =>
-        void navigator.clipboard.writeText(person.address).then(
-          () => ui.notify('Adresse kopiert'),
-          () => ui.notify('Kopieren fehlgeschlagen', 'danger'),
-        ),
+        void navigator.clipboard
+          .writeText(person.address)
+          .catch(() => ui.notify('Kopieren fehlgeschlagen', 'danger')),
     },
     ...(colleague
       ? [

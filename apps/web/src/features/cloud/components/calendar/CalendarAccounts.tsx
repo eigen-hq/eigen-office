@@ -159,10 +159,7 @@ export function RemoveCalendarsDialog({
       pending={remove.isPending}
       onConfirm={() =>
         remove.mutate(account.id, {
-          onSuccess: () => {
-            ui.notify(`Kalender von ${account.address} entfernt`);
-            onClose();
-          },
+          onSuccess: onClose,
           onError: (error) => ui.notify(error.message, 'danger'),
         })
       }

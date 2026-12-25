@@ -86,7 +86,7 @@ function useChatPlace(agentId: string) {
       workspaceId: cloud.workspace.id,
       me,
       people: [] as AccountAuthor[],
-      notify: (text: string, tone?: 'neutral' | 'danger') => cloud.notify(text, tone),
+      notify: cloud.notify,
       callHref: shownCall.href,
       openNamed,
     };
@@ -97,7 +97,7 @@ function useChatPlace(agentId: string) {
     workspaceId,
     me: chatUi.me,
     people: chatUi.home?.people ?? [],
-    notify: (text: string, tone?: 'neutral' | 'danger') => chatUi.notify(text, tone),
+    notify: chatUi.notify,
     callHref: (callId: string) => routes.cloudAgentCall(workspaceId, agentId, callId),
     openNamed,
   };
@@ -429,10 +429,7 @@ export function AgentChat({
           onConfirm={() => {
             const each = deleting;
             setDeleting(null);
-            remove.mutate(each, {
-              onSuccess: () => ui.notify('Nachricht gelöscht'),
-              onError: fail,
-            });
+            remove.mutate(each, { onError: fail });
           }}
         />
       )}

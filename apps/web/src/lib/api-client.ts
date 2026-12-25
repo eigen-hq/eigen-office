@@ -128,21 +128,10 @@ export function pageIsFor(userId: string | null): void {
     if (last !== null && last !== userId) {
       void forgetOffline();
       accountChanged.forEach((tell) => tell());
-      // Said once on this page (`takeAccountNotice`): switched, signed in to one more, or
-      // handed over when a session ended – never unnoticed.
-      writeString(ACCOUNT_NOTICE_KEY, '1', 'session');
     }
     writeString(LAST_ACCOUNT_KEY, userId);
   }
   pageAccount = userId;
-}
-
-const ACCOUNT_NOTICE_KEY = 'slider.accountChanged';
-/** Whether this tab just came to be on another account – asked once, then forgotten. */
-export function takeAccountNotice(): boolean {
-  const pending = readString(ACCOUNT_NOTICE_KEY, 'session') === '1';
-  if (pending) writeString(ACCOUNT_NOTICE_KEY, null, 'session');
-  return pending;
 }
 
 /** Called when this page finds the browser on another account than it was last on. */

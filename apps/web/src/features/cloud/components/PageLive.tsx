@@ -230,7 +230,7 @@ export function useCloudPageHost(place: PagePlace): PageHost {
       linkTo: (kind: PageLinkKind, id: string, name: string) =>
         namedHref(workspaceId, { kind, id, name }),
       live: (kind) => LIVE[kind]({ workspaceId, areaId, parentId, selfId }),
-      notify: (text, tone) => notify(text, tone ?? 'neutral'),
+      notify,
       createPage: async (title) => {
         try {
           const node = await createPage({

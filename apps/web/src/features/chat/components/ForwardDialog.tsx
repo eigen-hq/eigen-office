@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { searchFold, type AccountAuthor, type ChatChannel, type ChatMessage } from '@slider/shared';
 import { Autocomplete } from 'react-aria-components';
 import { useForwardChatMessage, useOpenChatDirect } from '@/lib/api';
@@ -18,7 +17,7 @@ type Target = { id: string; name: string; mark: ReactNode } & (
 
 /**
  * „Weiterleiten …“: which conversation a message goes to – those one writes in, the latest first,
- * then everyone one has not written with yet. A pick sends it; it is said, for it went elsewhere.
+ * then everyone one has not written with yet. A pick sends it.
  */
 export function ForwardDialog({
   message,
@@ -31,7 +30,6 @@ export function ForwardDialog({
   onClose: () => void;
 }) {
   const ui = useChat();
-  const navigate = useNavigate();
   const forward = useForwardChatMessage();
   const open = useOpenChatDirect(ui.workspace.id);
   const [query, setQuery] = useState('');
@@ -64,10 +62,6 @@ export function ForwardDialog({
       const channel =
         'channel' in target ? target.channel : await open.mutateAsync(target.person.id);
       await forward.mutateAsync({ id: message.id, channelId: channel.id, text });
-      ui.notify(`An ${target.name} weitergeleitet`, 'neutral', {
-        label: 'Öffnen',
-        run: () => void navigate(ui.pathOf(channel)),
-      });
     } catch (error) {
       ui.notify((error as Error).message, 'danger');
     }

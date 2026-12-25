@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { LiveKind, PageLinkKind } from '@slider/shared/page';
+import type { ShowToast } from '@/lib/toast';
 
 /**
  * What a page needs from where it is shown (Cloud): where a named file, folder, area or
@@ -16,7 +17,7 @@ export interface PageHost {
   createPage?: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
   /** A file's name as it is now, when it lies beside the page – a page renamed since it was linked. */
   nameOf?: (id: string) => string | null;
-  notify: (text: string, tone?: 'neutral' | 'danger') => void;
+  notify: ShowToast;
 }
 
 const PageHostContext = createContext<PageHost>({

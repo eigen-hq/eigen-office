@@ -44,6 +44,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { ShowToast } from '@/lib/toast';
 import {
   GlobeIcon,
   LinkBreakIcon,
@@ -83,7 +84,7 @@ export function ShareDialog({
   node: CloudNode;
   userId: string;
   onClose: () => void;
-  notify: (text: string, tone?: 'neutral' | 'danger') => void;
+  notify: ShowToast;
 }) {
   const detail = useCloudNode(workspaceId, node.id);
   const home = useCloudHome(workspaceId).data;
@@ -142,7 +143,7 @@ export function ShareDialog({
           createdBy: person,
         },
       },
-      { onSuccess: () => notify(`Mit ${person.name} geteilt`), onError: failed },
+      { onError: failed },
     );
   };
   const expiryOf = (value: Expiry) =>
@@ -150,11 +151,9 @@ export function ShareDialog({
   // Not copied (no permission, no secure context): the link stays in the dialog to copy by hand.
   const copy = (url: string) =>
     void clipboard.copy(url).then((copied) => {
-      if (copied) notify('Link kopiert');
-      else {
-        setShownLink(true);
-        notify('Der Link ließ sich nicht kopieren', 'danger');
-      }
+      if (copied) return;
+      setShownLink(true);
+      notify('Der Link ließ sich nicht kopieren', 'danger');
     });
   const openLink = () =>
     create.mutate(
@@ -331,13 +330,7 @@ export function ShareDialog({
               key={each.id}
               share={each}
               onRole={(next) => update.mutate({ id: each.id, role: next }, { onError: failed })}
-              onRemove={() =>
-                remove.mutate(each.id, {
-                  onSuccess: () =>
-                    notify(`Freigabe für ${each.user?.name ?? 'die Person'} entfernt`),
-                  onError: failed,
-                })
-              }
+              onRemove={() => remove.mutate(each.id, { onError: failed })}
             />
           ))}
         </section>
@@ -431,15 +424,7 @@ export function ShareDialog({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                <Button
-                  variant="ghost"
-                  onPress={() =>
-                    remove.mutate(link.id, {
-                      onSuccess: () => notify('Link entfernt'),
-                      onError: failed,
-                    })
-                  }
-                >
+                <Button variant="ghost" onPress={() => remove.mutate(link.id, { onError: failed })}>
                   <LinkBreakIcon data-icon="inline-start" />
                   Link entfernen
                 </Button>

@@ -665,10 +665,9 @@ export function Conversation({
                           }
                           onEdit={editPlanned}
                           onDelete={(one) =>
-                            void unplan.mutateAsync(one).then(
-                              () => ui.notify('Geplante Nachricht gelöscht'),
-                              (error: Error) => ui.notify(error.message, 'danger'),
-                            )
+                            void unplan
+                              .mutateAsync(one)
+                              .catch((error: Error) => ui.notify(error.message, 'danger'))
                           }
                         />
                         {replying && (
@@ -734,10 +733,7 @@ export function Conversation({
           onConfirm={() => {
             const { message } = asking;
             setAsking(null);
-            remove.mutate(message, {
-              onSuccess: () => ui.notify('Nachricht gelöscht'),
-              onError: fail,
-            });
+            remove.mutate(message, { onError: fail });
           }}
         />
       )}
@@ -752,7 +748,6 @@ export function Conversation({
             deleteChannel.mutate(channelId, {
               onSuccess: () => {
                 setAsking(null);
-                ui.notify(`${shownName} gelöscht`);
                 void navigate(ui.homePath, { replace: true });
               },
               onError: fail,

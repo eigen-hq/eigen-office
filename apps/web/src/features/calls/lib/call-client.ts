@@ -60,10 +60,10 @@ export interface CallsSnapshot {
   saying: boolean;
 }
 
-type Tell = (text: string, tone?: 'neutral' | 'danger') => void;
+type Tell = (text: string, tone: 'danger') => void;
 
-const ENDED: Record<CallEndReason, string> = {
-  empty: 'Anruf beendet',
+/** Why a call came to nothing; one that was simply over says nothing. */
+const ENDED: Partial<Record<CallEndReason, string>> = {
   declined: 'Anruf abgelehnt',
   unanswered: 'Niemand hat abgenommen',
 };
@@ -116,7 +116,7 @@ export class CallClient {
 
   readonly getSnapshot = () => this.snap;
 
-  /** Where refusals and endings are said. */
+  /** Where refusals are said, and why a call came to nothing. */
   setTell(tell: Tell) {
     this.tell = tell;
   }
@@ -186,7 +186,6 @@ export class CallClient {
         if (!here.has(this.snap.peerId)) {
           // Answered elsewhere – another tab or device of one's own took the call over.
           this.teardown();
-          this.tell('Der Anruf läuft jetzt in einem anderen Fenster.');
           break;
         }
         for (const peer of before?.peers ?? []) {
@@ -210,7 +209,8 @@ export class CallClient {
         this.set({ calls });
         if (this.snap.active?.callId === event.callId) {
           this.teardown();
-          this.tell(ENDED[event.reason]);
+          const why = ENDED[event.reason];
+          if (why) this.tell(why, 'danger');
         }
         break;
       }

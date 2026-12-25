@@ -834,12 +834,7 @@ const agentsFor = (todo: Todo, agents: readonly CloudAgentSummary[]) =>
 function useSendAgent(todo: Todo) {
   const ui = useCloud();
   const send = useSendTodoAgent(ui.workspace.id);
-  return () =>
-    send.mutate(todo.id, {
-      onSuccess: () =>
-        ui.notify(`${todo.assigneeAgent?.title ?? 'Agent'} arbeitet an #${todo.number}`),
-      onError: (error) => ui.notify(error.message, 'danger'),
-    });
+  return () => send.mutate(todo.id, { onError: (error) => ui.notify(error.message, 'danger') });
 }
 
 /**
@@ -1823,7 +1818,6 @@ function TodoDetail({
               const gone = deletingFile;
               setDeletingFile(null);
               setFiles((todo.attachments ?? []).filter((one) => one.id !== gone.id));
-              ui.notify(`„${gone.name}“ gelöscht`);
             }}
           />
         )}

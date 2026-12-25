@@ -60,11 +60,9 @@ export function LibraryEmoji({
               label: 'Namen kopieren',
               icon: <CopyIcon />,
               onSelect: () =>
-                void copy(`:${emoji.name}:`).then((done) =>
-                  done
-                    ? ui.notify(`„:${emoji.name}:“ kopiert`)
-                    : ui.notify('Der Name ließ sich nicht kopieren.', 'danger'),
-                ),
+                void copy(`:${emoji.name}:`).then((done) => {
+                  if (!done) ui.notify('Der Name ließ sich nicht kopieren.', 'danger');
+                }),
             },
             ...(emoji.canDelete
               ? [

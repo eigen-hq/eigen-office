@@ -367,10 +367,6 @@ function AccountForm({
       ...servers,
       aiReads: draft.aiReads,
     };
-    const done = (text: string, added?: MailAccount) => {
-      ui.notify(text);
-      onDone(added);
-    };
     const refused = (failure: Error) =>
       setError({
         text: failure.message,
@@ -380,11 +376,11 @@ function AccountForm({
       const { password, ...rest } = input;
       update.mutate(
         { id: account.id, ...rest, ...(password ? { password } : {}) },
-        { onSuccess: () => done('Postfach gespeichert'), onError: refused },
+        { onSuccess: () => onDone(), onError: refused },
       );
     } else
       add.mutate(input, {
-        onSuccess: (added) => done('Postfach hinzugefügt', added),
+        onSuccess: (added) => onDone(added),
         onError: refused,
       });
   };
@@ -1346,12 +1342,7 @@ function MailboxDetails({
                 variant="ghost"
                 size="icon"
                 aria-label="Jetzt abrufen"
-                onPress={() =>
-                  sync.mutate(account.id, {
-                    onSuccess: () => ui.notify('Abgerufen'),
-                    onError: fail,
-                  })
-                }
+                onPress={() => sync.mutate(account.id, { onError: fail })}
               >
                 <ArrowsClockwiseIcon />
               </Button>
@@ -1499,11 +1490,7 @@ export function MailAccounts() {
           {
             label: 'Jetzt abrufen',
             icon: <ArrowsClockwiseIcon />,
-            onSelect: () =>
-              sync.mutate(account.id, {
-                onSuccess: () => ui.notify('Abgerufen'),
-                onError: fail,
-              }),
+            onSelect: () => sync.mutate(account.id, { onError: fail }),
           },
         ]
       : []),
@@ -1538,10 +1525,7 @@ export function MailAccounts() {
   const open = list.find((each) => each.id === openId) ?? null;
   const openConnection = connections.find((each) => each.accountId === openId) ?? null;
   const addMailboxOf = (connection: (typeof connections)[number]) =>
-    addMailbox.mutate(connection.accountId, {
-      onSuccess: () => ui.notify(`${connection.address} hinzugefügt`),
-      onError: fail,
-    });
+    addMailbox.mutate(connection.accountId, { onError: fail });
   return (
     <>
       <ListSplit
@@ -1726,7 +1710,6 @@ export function MailAccounts() {
           onConfirm={() =>
             remove.mutate(deleting.id, {
               onSuccess: () => {
-                ui.notify(`${deleting.address} entfernt`);
                 if (deleting.id === openId) setOpen(null);
                 setDeleting(null);
               },

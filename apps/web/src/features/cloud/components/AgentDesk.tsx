@@ -27,6 +27,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { ShowToast } from '@/lib/toast';
 import {
   ArrowUUpLeftIcon,
   CheckIcon,
@@ -36,8 +37,7 @@ import {
 } from '@phosphor-icons/react';
 
 /** Where the desk stands: the agent's page. */
-type DeskNotify = (text: string, tone?: 'danger') => void;
-const DeskHost = createContext<{ workspaceId: string; notify: DeskNotify }>({
+const DeskHost = createContext<{ workspaceId: string; notify: ShowToast }>({
   workspaceId: '',
   notify: () => {},
 });
@@ -187,15 +187,7 @@ function DeskItem({
             title="Übernehmen"
             size="icon"
             isDisabled={take.isPending}
-            onPress={() =>
-              take.mutate(file.id, {
-                onSuccess: () =>
-                  host.notify(
-                    file.kind === 'delete' ? `${file.name} gelöscht` : `${file.name} übernommen`,
-                  ),
-                onError: refused,
-              })
-            }
+            onPress={() => take.mutate(file.id, { onError: refused })}
             variant="ghost"
           >
             <CheckIcon />
@@ -216,12 +208,7 @@ function DeskItem({
           title="Zurücknehmen"
           size="icon"
           isDisabled={aside.isPending}
-          onPress={() =>
-            aside.mutate(
-              { file, aside: true },
-              { onSuccess: () => host.notify(`${file.name} zurückgenommen`), onError: refused },
-            )
-          }
+          onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
           variant="ghost"
         >
           <ArrowUUpLeftIcon />
@@ -361,10 +348,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       onSuccess: ({ taken, failed }) => {
         // One message: the toast holds one, a second would wipe the first.
         const [first] = failed;
-        if (!first) {
-          if (taken > 0) host.notify(`${taken} übernommen`);
-          return;
-        }
+        if (!first) return;
         const why = `${first.name}: ${first.message}`;
         host.notify(
           taken > 0
@@ -452,7 +436,7 @@ export function AgentDesk({
 }: {
   agent: CloudAgentDetail;
   workspaceId: string;
-  notify: DeskNotify;
+  notify: ShowToast;
 }) {
   return (
     <DeskHost value={{ workspaceId, notify }}>

@@ -25,7 +25,6 @@ import {
   type Workspace,
 } from '@slider/shared';
 import { takeOut } from '@/components/motion';
-import { APP_NAME } from '@/lib/app';
 import {
   useCloudHome,
   useCopyCloudNodes,
@@ -176,8 +175,8 @@ export interface CloudUi {
   /** A drag out of this page ended on another: the lists here ask again. */
   sentAway: () => void;
   /**
-   * „Löschen“: into the trash at once, not asked (the user, 2026-12-22) – the toast's „Rückgängig“
-   * brings it back. `onTrashed`: leave a page that went.
+   * „Löschen“: into the trash at once, not asked (the user, 2026-12-22) – „Papierkorb“ brings it
+   * back. `onTrashed`: leave a page that went.
    */
   trash: (nodes: readonly CloudNode[], onTrashed?: () => void) => void;
   /**
@@ -198,7 +197,7 @@ export interface CloudUi {
   refused: ReadonlyMap<string, string>;
   /**
    * The „Papierkorb“ is on screen: refusals are drawn there (`refused`) instead of toasted, as
-   * elsewhere (a „Rückgängig“). Returns its end – left, what was refused is not said any more.
+   * elsewhere. Returns its end – left, what was refused is not said any more.
    */
   showRefused: () => () => void;
   emptyTrash: () => void;
@@ -512,8 +511,7 @@ export function CloudProvider({
   /**
    * „Wiederherstellen“ or „Endgültig löschen“ of files: in the „Papierkorb“ what the server refused
    * stays in the list with its reason beside its name – one that failed as a whole, each it asked
-   * for –, what went leaves it; a word only when all of it went. Elsewhere (a „Rückgängig“) a
-   * refusal is a toast, as before.
+   * for –, what went leaves it. Elsewhere a refusal is a toast.
    */
   const settle = useCallback(
     (
@@ -534,7 +532,7 @@ export function CloudProvider({
           // In the „Papierkorb“ no word at all (the user): what went left the list, what stayed
           // says why beside its name.
           if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
-          if (!first) return showToast(named(nodes, done, done));
+          if (!first) return;
           const went = nodes.filter((each) => !left.some(([id]) => id === each.id));
           const reasons = left.map(([, reason]) => ({ reason }));
           if (went.length === 0) return showToast(first[1], 'danger');
@@ -559,7 +557,7 @@ export function CloudProvider({
       // Gone at once, as from the list: their details close and are not asked for again.
       setGone((now) => new Map([...now, ...ids.map((id) => [id, null] as const)]));
       // Not `mutate` with its callbacks: of two deletes at once only the last one's come – the first
-      // went without „Rückgängig“, or refused without a word.
+      // was refused without a word.
       void mutateTrash(ids).then(
         (result) => {
           const [skipped] = result.skipped;
@@ -575,14 +573,11 @@ export function CloudProvider({
                 ].map(([id, when]) => [id, ids.includes(id) ? at : when]),
               ),
           );
-          if (skipped && result.nodes.length === 0) return showToast(skipped.reason, 'danger');
-          // Nothing asked before: said, with the way back.
+          // Gone from the list, no word about it – only about what stayed.
+          if (!skipped) return;
+          if (result.nodes.length === 0) return showToast(skipped.reason, 'danger');
           const names = result.nodes.map((node) => ({ name: askedName(node, extensions) }));
-          showToast(
-            withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped),
-            skipped ? 'danger' : 'neutral',
-            { label: 'Rückgängig', run: () => restore(result.nodes) },
-          );
+          showToast(withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped), 'danger');
         },
         (error: Error) => {
           setGone((now) => without(now, ids));
@@ -590,7 +585,7 @@ export function CloudProvider({
         },
       );
     },
-    [extensions, failed, mutateTrash, restore],
+    [extensions, failed, mutateTrash],
   );
 
   const trash = useCallback(
@@ -724,8 +719,6 @@ export function CloudProvider({
               (place.parentId ?? '') === (target.parentId ?? '') &&
               (place.areaId ?? '') === (target.areaId ?? '');
             if (here) setRenaming({ id: folder.id, where: 'list', fresh: true });
-            // Made somewhere this page does not show (an area's menu in the side bar).
-            else showToast(`Ordner „${folder.name}“ in „${target.name}“ angelegt`);
           },
           onError: failed,
         },
@@ -860,8 +853,7 @@ export function CloudProvider({
             icon: <CloudIcon />,
             onSelect: () =>
               void here.free?.(workspace.id, first.id).then((freed) => {
-                if (freed) showToast(`${first.name} liegt nur noch in ${APP_NAME}`);
-                else
+                if (!freed)
                   showToast(
                     'Die Datei wird gerade verwendet und bleibt auf dem Computer',
                     'danger',
@@ -1114,13 +1106,13 @@ export function CloudProvider({
                   const left = new Set(result.skipped.map((each) => each.id));
                   const copied = dialog.nodes.filter((node) => !left.has(node.id));
                   if (skipped && copied.length === 0) showToast(skipped.reason, 'danger');
-                  else {
+                  else if (skipped) {
                     showToast(
                       withSkipped(
                         `${named(copied, 'nach', 'nach')} „${destination.name}“ kopiert`,
                         result.skipped,
                       ),
-                      skipped ? 'danger' : 'neutral',
+                      'danger',
                     );
                   }
                   close();
@@ -1175,13 +1167,8 @@ export function CloudProvider({
                   return setRefused(new Map(skipped.map((each) => [each.id, each.reason])));
                 const [first] = skipped;
                 if (first && purged === 0) showToast(first.reason, 'danger');
-                else
-                  showToast(
-                    purged === 0
-                      ? 'Nichts zu löschen'
-                      : withSkipped('Alles endgültig gelöscht', skipped),
-                    first ? 'danger' : 'neutral',
-                  );
+                else if (first)
+                  showToast(withSkipped('Alles endgültig gelöscht', skipped), 'danger');
               },
             });
           }}
@@ -1211,10 +1198,7 @@ export function CloudProvider({
           workspaceId={workspace.id}
           area={dialog.area}
           onClose={close}
-          onSaved={(area) => {
-            close();
-            showToast(`Personen in „${area.name}“ gesichert`);
-          }}
+          onSaved={close}
         />
       )}
       {dialog?.kind === 'deleteArea' && (
@@ -1243,7 +1227,6 @@ export function CloudProvider({
           onConfirm={() =>
             deleteAreaNow.mutate(dialog.area.id, {
               onSuccess: () => {
-                showToast(`Bereich „${dialog.area.name}“ gelöscht`);
                 close();
                 // Only when one was on it (its Startseite or a view of it): to the area above it,
                 // else to the start.

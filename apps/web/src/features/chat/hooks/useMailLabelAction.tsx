@@ -2,6 +2,7 @@ import type { MailMessage, MailThreadSummary } from '@slider/shared';
 import { CheckIcon, TagIcon } from '@phosphor-icons/react';
 import { useSetSenderLabel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
+import type { ShowToast } from '@/lib/toast';
 import { MAIL_LABELS } from '../lib/mail-labels';
 
 /** Whose label a menu sets: a mail's sender (`messageId`), else the conversation's latest. */
@@ -45,10 +46,7 @@ export const mailLabelTarget = (
  * for all its mails – those there are and those to come; „Automatisch“ hands it back to the rules.
  * The one it has carries the check. A refusal toasts.
  */
-export function useMailLabelAction(
-  workspaceId: string,
-  notify: (message: string, tone?: 'danger') => void,
-) {
+export function useMailLabelAction(workspaceId: string, notify: ShowToast) {
   const set = useSetSenderLabel(workspaceId);
   const pick = (target: LabelTarget, label: string | null) =>
     set.mutate(

@@ -18,7 +18,7 @@ import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react'
 export function useAgentShare(agent: CloudAgentSummary) {
   const ui = useCloud();
   const share = useShareCloudAgent(ui.workspace.id);
-  const [asking, setAsking] = useState<{ areaId: string | null; said: string } | null>(null);
+  const [asking, setAsking] = useState<{ areaId: string | null } | null>(null);
   const areas = ui.home?.areas ?? [];
   const area = areas.find((each) => each.id === agent.areaId) ?? null;
   const whose = agent.conversation
@@ -41,19 +41,15 @@ export function useAgentShare(agent: CloudAgentSummary) {
   if (!agent.mine || agent.conversation)
     return { whose, mark, actions: [] as MenuAction[], dialog: null };
 
-  const go = (shared: boolean, areaId: string | null, said: string) =>
+  const go = (shared: boolean, areaId: string | null) =>
     share.mutate(
       { agentId: agent.id, shared, areaId },
-      {
-        // It leaves the list it stood in: said, so it is found again.
-        onSuccess: () => ui.notify(said),
-        onError: (error) => ui.notify(error.message, 'danger'),
-      },
+      { onError: (error) => ui.notify(error.message, 'danger') },
     );
-  const pick = (shared: boolean, areaId: string | null, said: string) => {
+  const pick = (shared: boolean, areaId: string | null) => {
     if (shared === agent.shared && areaId === agent.areaId) return;
-    if (shared && !agent.shared && agent.memoryFiles > 0) setAsking({ areaId, said });
-    else go(shared, areaId, said);
+    if (shared && !agent.shared && agent.memoryFiles > 0) setAsking({ areaId });
+    else go(shared, areaId);
   };
   const dialog = asking && (
     <ConfirmDialog
@@ -63,7 +59,7 @@ export function useAgentShare(agent: CloudAgentSummary) {
       confirmLabel="Teilen"
       onConfirm={() => {
         setAsking(null);
-        go(true, asking.areaId, asking.said);
+        go(true, asking.areaId);
       }}
     />
   );
@@ -92,7 +88,7 @@ export function useAgentShare(agent: CloudAgentSummary) {
             <AreaMark area={each} />
           </span>
         ),
-        onSelect: () => pick(true, each.id, `Alle im Bereich „${each.name}“ sehen den Agenten`),
+        onSelect: () => pick(true, each.id),
       },
       each.id,
       offers(each),
@@ -102,13 +98,13 @@ export function useAgentShare(agent: CloudAgentSummary) {
       label: 'Nur ich',
       icon: <LockSimpleIcon />,
       // It stays where it stands: in its area, or in none.
-      onSelect: () => pick(false, agent.areaId, 'Nur du siehst den Agenten'),
+      onSelect: () => pick(false, agent.areaId),
     },
     withUnder(
       {
         label: 'Workspace',
         icon: <UsersIcon />,
-        onSelect: () => pick(true, null, 'Alle im Workspace sehen den Agenten'),
+        onSelect: () => pick(true, null),
       },
       areas.find(isWorkspaceOwn)?.id,
       true,

@@ -156,7 +156,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
     const strokes = heldStrokes().flatMap(({ entries }) => entries);
     const said = await readStrokesNow(editor, strokes).finally(() => setReading(false));
     if (said === null) host.notify('Die Handschrift ließ sich nicht lesen.', 'danger');
-    else if (!said.trim()) host.notify('In der Auswahl steht kein Text.');
+    else if (!said.trim()) host.notify('In der Auswahl steht kein Text.', 'danger');
     return said?.trim() ? said.trim() : null;
   };
   const copyText = () => {
@@ -168,12 +168,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
     });
     navigator.clipboard
       .write([new ClipboardItem({ 'text/plain': blob })])
-      .then(() => host.notify('Text kopiert'))
       .catch(async () => {
         const said = await read;
         if (said === null) return;
         await navigator.clipboard.writeText(said);
-        host.notify('Text kopiert');
       })
       .catch(() => host.notify('Der Text ließ sich nicht kopieren.', 'danger'));
   };

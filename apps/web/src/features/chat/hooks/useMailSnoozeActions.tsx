@@ -13,7 +13,7 @@ export interface Snoozable {
   messageId?: string | undefined;
   /** One's own mail: a reminder („Erinnern, wenn keine Antwort kommt“), not put off. */
   outgoing?: boolean | undefined;
-  /** Put off (or its reminder set) already: until then – „Rückgängig“ goes back to it. */
+  /** Put off (or its reminder set) already: until then. */
   until?: string | undefined;
 }
 
@@ -28,7 +28,7 @@ interface Then {
  * „Später“ (inbox zero, the user, 2026-12-20): out of the Posteingang until a time – back then,
  * unread, on top. In the Posteingang its times as a menu beside; in „Später“ a new time or „In den
  * Posteingang“ now. One's own mail: „Erinnern, wenn keine Antwort kommt“ – no answer by then, it
- * stands in the Posteingang. The toast says when, with „Rückgängig“.
+ * stands in the Posteingang.
  */
 export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
   const snooze = useMailSnooze(workspaceId);
@@ -40,40 +40,11 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
       { threadId: target.threadId, messageId: mailOf(target), until: null },
       { onError: fail },
     );
-  /** As it was before, exactly the mails that went: their time before (a new one picked), else
-   * not put off at all. */
-  const restore = (target: Snoozable, moved: readonly string[]) => {
-    const before =
-      target.until && new Date(target.until).getTime() > Date.now() ? target.until : null;
-    snooze.mutate(
-      {
-        threadId: target.threadId,
-        messageIds: moved,
-        until: before,
-        // Not put off before: one's own reminded of that went along stand there again – a
-        // reminder set just now (one's own mail named) goes instead.
-        again: !before && !target.outgoing,
-      },
-      { onError: fail },
-    );
-  };
   /** Puts it off (or sets its reminder) until `at`. */
   const put = (target: Snoozable, at: Date) =>
     snooze.mutate(
       { threadId: target.threadId, messageId: mailOf(target), until: at.toISOString() },
-      {
-        onError: fail,
-        onSuccess: (done) =>
-          // Nothing went: nothing to say, nothing to take back.
-          done.moved.length > 0 &&
-          notify(
-            target.outgoing
-              ? `Erinnerung ${whenPlanned(at.toISOString())}, wenn keine Antwort kommt`
-              : `Kommt ${whenPlanned(at.toISOString())} wieder`,
-            'neutral',
-            { label: 'Rückgängig', run: () => restore(target, done.moved) },
-          ),
-      },
+      { onError: fail },
     );
   /** Its times, each putting it off; „Zeit wählen …“ where a time can be typed in. */
   const times = (target: Snoozable, then: Then = {}): MenuAction[] => [

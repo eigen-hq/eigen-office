@@ -7,6 +7,7 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { useAgentPictureChange } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { useOwnPictures } from '@/lib/people-pictures';
+import type { ShowToast } from '@/lib/toast';
 import { AgentAvatar } from '../components/AgentAvatar';
 
 /** Width and height the cut picture is sent at – the server draws the kept one smaller still. */
@@ -19,7 +20,7 @@ const PICTURE_SIDE = 1024;
  */
 export function useAgentPicture(
   workspaceId: string,
-  notify: (message: string, tone?: 'danger') => void,
+  notify: ShowToast,
 ): {
   /** Opens the file picker for this agent. */
   choose: (agentId: string) => void;

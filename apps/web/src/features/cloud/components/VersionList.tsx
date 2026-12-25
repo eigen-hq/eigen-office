@@ -26,6 +26,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import type { ShowToast } from '@/lib/toast';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -41,7 +42,7 @@ export function VersionList({
 }: {
   node: Pick<CloudNode, 'id' | 'workspaceId' | 'access'>;
   versions: readonly CloudVersion[];
-  notify: (message: string, tone?: 'danger') => void;
+  notify: ShowToast;
   /** A click on a version: Cloud downloads it its way; else as „Herunterladen“. */
   onDownload?: (version: CloudVersion) => void;
   onRestored?: (version: CloudVersion) => void;
@@ -98,10 +99,7 @@ export function VersionList({
                           icon: <ClockCounterClockwiseIcon />,
                           onSelect: () =>
                             restore.mutate(version.id, {
-                              onSuccess: () => {
-                                notify(`Fassung ${version.number} wiederhergestellt`);
-                                onRestored?.(version);
-                              },
+                              onSuccess: () => onRestored?.(version),
                               onError: failed,
                             }),
                         } satisfies MenuAction,
@@ -183,14 +181,7 @@ export function VersionList({
           confirmIcon={TrashIcon}
           pending={remove.isPending}
           error={remove.error?.message}
-          onConfirm={() =>
-            remove.mutate(removing.id, {
-              onSuccess: () => {
-                setRemoving(null);
-                notify(`Fassung ${removing.number} gelöscht`);
-              },
-            })
-          }
+          onConfirm={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}
         />
       )}
       {naming && (

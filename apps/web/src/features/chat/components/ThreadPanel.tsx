@@ -138,10 +138,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             setDeleting(null);
-            remove.mutate(deleting, {
-              onSuccess: () => ui.notify('Nachricht gelöscht'),
-              onError: fail,
-            });
+            remove.mutate(deleting, { onError: fail });
           }}
         />
       )}

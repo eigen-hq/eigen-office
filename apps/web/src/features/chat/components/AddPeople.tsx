@@ -80,14 +80,7 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
               add.mutate(
                 picked.map((person) => person.id),
                 {
-                  onSuccess: () => {
-                    onDone();
-                    ui.notify(
-                      picked.length === 1
-                        ? `${picked[0]?.name ?? ''} hinzugefügt`
-                        : `${picked.length} Personen hinzugefügt`,
-                    );
-                  },
+                  onSuccess: onDone,
                   onError: (error) => ui.notify(error.message, 'danger'),
                 },
               )

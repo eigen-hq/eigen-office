@@ -935,10 +935,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   tiles – folders as cards above; columns (`ColumnBrowser`, only on `FilesPage`) – a click on a
   folder shows its content beside (`trail`, lists via `cloudListQuery` + `useQueries`), a double
   click goes there. Lists across folders show „columns“ as the list.
-- Toasts are shadcn's sonner: one `<Toaster>` at the root (`App.tsx`), `useToast`'s `show` /
-  `showToast` (and `useCloudToast`) call it at once; `<Toast>` renders nothing. Its region is a
+- Toasts are shadcn's sonner: one `<Toaster>` at the root (`App.tsx`), `showToast` (`lib/toast.ts`)
+  calls it, only for what did not work (the user, 2026-12-25). Its region is a
   manual popover that moves into the topmost open modal `<dialog>` and back (`placeToastRegion`):
-  beside one it would be inert – seen, but „Rückgängig“ not clickable. A confirm dialog shows its
+  beside one it would be inert – seen, but its button not clickable. A confirm dialog shows its
   own failure (`error`).
 - A move takes the rows out of the folder lists at once (`useMoveCloudNodes`, only keys of scope
   `folder` – „Zuletzt“ keeps its rows); the side bar's „Mein Bereich“, „Gelöscht“, pins and
@@ -1003,8 +1003,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   history since 2026-12-22** – see „Agents belong to no area“ below.
   `AgentShare` is the menu that picks who sees it: „Nur ich“ (it stays where it stands – a private
   one still works in its area, only its owner sees it),
-  „Workspace“, the areas one may change – „…“ on a tile, a named button on the agent's page; a
-  toast says where it went. An agent out of an area and its owner's alone: no way in the menu
+  „Workspace“, the areas one may change – „…“ on a tile, a named button on the agent's page. An agent out of an area and its owner's alone: no way in the menu
   yet. An area's agent is told its area in its prompt (`home` in `system`). Each has its own picture: our own DiceBear style „Glaze
   Flowers“ (CC0), seeded by its id (`AgentAvatar`, `generatedAgentAvatar`).
 - Agents belong to no area (the user, 2026-12-22): each works with the rights of who made it, in
@@ -1188,7 +1187,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   left in a right-hand panel's head, what the panel is at the right end; in a `MenuPanel` (settings, account,
   workspace, cropping) the other way round: title left, caret right. There is no `Sheet` any more (2026-12-22): a panel is a `SidePanel`.
   Deleting (the user, 2026-12-22): what goes into the „Papierkorb“ – files, folders, pages, nothing else has
-  one – goes at once, unasked, with „Rückgängig“ in the toast (`ui.trash`). All else asks first
+  one – goes at once, unasked (`ui.trash`), and comes back from there; no toast (the user, 2026-12-25). All else asks first
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
   asked for – the menu's item, the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
@@ -1217,8 +1216,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Tabs keep their names however narrow the row and scroll sideways (the user, 2026-12-23); only the
   page's one action drops its name (`ListToolbar`, `CalendarToolbar`). List/tiles/columns stand at the row's right
   end, after everything else, and tiles start right under the row, none left free (the user, 2026-12-24).
-- What a click did is said at the click where there is room, not in a toast elsewhere – unless
-  the thing leaves the place of the click (`AgentShare`: the agent goes to another list).
+- What a click did is said at the click where there is room, never in a toast.
 - An agent is written to while it works (`work(…, 'wait')` in `services/cloud-agents.ts`): the
   message is kept in the chat at once (everyone sees it) and waits on the run (`Run.waiting`,
   in memory, ≤ 20). The writer of the running answer is heard between the AI's turns
@@ -2428,8 +2426,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   in the folders' row left of Posteingang (`MailToolbar`, both apps; on a phone that row scrolls
   sideways) and Cloud's Neu menu. Von (picker only with several mailboxes, default
   the list's tab), An (comma/space separated, checked client-side; server: `mailSendSchema`
-  refuses CR/LF and non-addresses), Betreff, text; ⌘↵ / „Senden“ closes at once with „Mail
-  gesendet“, a refusal puts the draft back, toasts and reopens the form if still on the list.
+  refuses CR/LF and non-addresses), Betreff, text; ⌘↵ / „Senden“ closes at once,
+  a refusal puts the draft back, toasts and reopens the form if still on the list.
 - Signature (`mail_accounts.signature`, 0165, plain text): set in a mailbox's „Bearbeiten“ (both
   forms, not when adding – the provider's sign-in would lose it) or by an agent's
   `update_mailbox`. Added on sending in `queueMail` (`withSignature`, shared – a blank line, then
@@ -2670,7 +2668,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   in all), „Passende Dokumente“ (`searchNodes` per `searchWords` word, most hits first, the AI
   context's picks before), „Anhänge ablegen“ (where earlier attachments of the same sender/firm
   went – `nodeId` noted on `mail_messages.attachments` by `fileMailAttachment` –, a folder hit,
-  the AI context's pick, else Mein Bereich; optimistic, toast „… abgelegt“). Only the bullets
+  the AI context's pick, else Mein Bereich; optimistic). Only the bullets
   come from the model: one quick-model tool call (`mail_summary`, names + firm domain, no
   addresses, ≤ 8,000 chars, ~1–3k tokens in, ≤ 700 out), only for ≥ 2 mails or one ≥ 1,500
   chars, never spam; auto when the mailbox's `ai_reads` is on, else „Zusammenfassen“. Kept in

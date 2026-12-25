@@ -36,10 +36,7 @@ export function LibraryIcons({
           ? navigator.clipboard.writeText(content)
           : navigator.clipboard.write([new ClipboardItem({ [type]: content })]),
       )
-      .then(
-        () => ui.notify(`„${name}“ kopiert`),
-        () => ui.notify('Das Symbol ließ sich nicht kopieren.', 'danger'),
-      );
+      .catch(() => ui.notify('Das Symbol ließ sich nicht kopieren.', 'danger'));
 
   if (set.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (set.isError)

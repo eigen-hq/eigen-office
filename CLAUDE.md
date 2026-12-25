@@ -68,16 +68,15 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   do it (`features/cloud/hooks/useCloud.tsx`) – label, icon, confirm, toast, keys. Fix
   siblings in the same go. No handling special to one place (its own select or edit mode, a
   question asked only there) – new features are fine.
-- Wording: destroying own things = „Löschen“ („X löschen?“, „X
-  gelöscht“ where a toast is due); „Entfernen“ only when a link goes and the thing stays. Vendor
-  names only where the vendor is meant. Never „·“ between words in our UI – „ | “ („vor 2 Min |
+- Wording: destroying own things = „Löschen“ („X löschen?“); „Entfernen“ only when a link
+  goes and the thing stays. Vendor names only where the vendor is meant. Never „·“ between words in our UI – „ | “ („vor 2 Min |
   Anna“) or a sentence.
 - As little as possible opens over the page: a field in the page is typed into where it stands
   (the header's search), hits and forms open in the page. A dialog only for a question
   that must be answered (delete, share, place).
-- No toasts for what one sees happen – moved, renamed, saved, created, pinned: the page shows it.
-  A toast only where it adds something: a refusal or error, an outcome not visible where one is
-  (sent away, done in the background), or one thing to do about it („Rückgängig“).
+- No toasts for what went well, useful or not (the user, 2026-12-25): no „gelöscht“, „gesendet“,
+  „kopiert“, no „Rückgängig“ in one. A toast only says what did not work and why (`showToast(…,
+  'danger')`, the type allows no other). What cannot be brought back in the app asks first.
 - Focus in popovers, dialogs, menus and lists comes from React Aria (through shadcn's files); rows of choices
   have one always picked with its panel shown.
 - Rows of choices come in two kinds (the user, 2026-12-22), each one look everywhere:

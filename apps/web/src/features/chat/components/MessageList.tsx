@@ -662,11 +662,9 @@ export function MessageList({
               label: 'Kopieren',
               icon: <CopyIcon />,
               onSelect: () =>
-                void copy(words).then((copied) =>
-                  copied
-                    ? showToast('Nachricht kopiert')
-                    : showToast('Kopieren fehlgeschlagen', 'danger'),
-                ),
+                void copy(words).then((copied) => {
+                  if (!copied) showToast('Kopieren fehlgeschlagen', 'danger');
+                }),
             },
           ]
         : []),

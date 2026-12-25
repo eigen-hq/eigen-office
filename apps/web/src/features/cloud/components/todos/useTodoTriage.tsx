@@ -103,38 +103,14 @@ export function useTodoTriage(): {
   const [asking, setAsking] = useState<readonly Todo[] | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const asks = (todo: Todo) => declinedTo(todo, ui.userId) !== null;
-  const send = async (todos: readonly Todo[], reason?: string) => {
-    const done = await Promise.all(
+  const send = (todos: readonly Todo[], reason?: string) =>
+    Promise.all(
       todos.map((todo) =>
         refuse
           .mutateAsync({ id: todo.id, userId: ui.userId, ...(asks(todo) && { reason }) })
-          .then((now) => ({ was: todo, now }))
-          .catch((error: Error) => fail(error)),
+          .catch(fail),
       ),
     );
-    const went = done.filter((each) => !!each);
-    // Where it went does not show here: the filter hides „Verworfen“, another's Eingang is theirs.
-    const dropped = went.filter(({ now }) => !now.triage);
-    const back = went.length - dropped.length;
-    const [one] = went;
-    if (!one) return;
-    const text =
-      went.length > 1
-        ? `${went.length} Aufgaben abgelehnt`
-        : back
-          ? `Zurück an ${one.now.assignee?.name ?? 'den Autor'}`
-          : 'Verworfen';
-    if (!dropped.length) return ui.notify(text);
-    ui.notify(text, 'neutral', {
-      label: 'Rückgängig',
-      run: () => {
-        for (const { was } of dropped)
-          update
-            .mutateAsync({ id: was.id, change: { triage: true, status: was.status } })
-            .catch(fail);
-      },
-    });
-  };
   return {
     accept: (todos) => {
       for (const todo of todos) update.mutateAsync({ id: todo.id, change: TAKEN_IN }).catch(fail);

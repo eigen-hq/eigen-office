@@ -562,14 +562,8 @@ function Row({
           confirmLabel={deleting === 'remove' ? 'Entfernen' : 'Löschen'}
           confirmIcon={TrashIcon}
           onConfirm={() => {
-            const how = deleting;
             setDeleting(null);
-            remove
-              .mutateAsync(calendar.id)
-              .then(
-                () => ui.notify(`„${calendar.name}“ ${how === 'remove' ? 'entfernt' : 'gelöscht'}`),
-                fail,
-              );
+            remove.mutateAsync(calendar.id).catch(fail);
           }}
         />
       )}

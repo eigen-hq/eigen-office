@@ -7,7 +7,6 @@ import {
   useMailThread,
   useMailSignatures,
   useSendMail,
-  useTakeBackMail,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
 import { cn } from '@/lib/utils';
@@ -15,6 +14,7 @@ import {
   draftFor,
   draftKeys,
   dropDraft,
+  hasWords,
   setDraft,
   useDrafts,
   useWritingHere,
@@ -36,7 +36,7 @@ import { useMailUploads } from '../../hooks/useMailUploads';
 import { useMailView, useMailSplit } from '../../hooks/useMailView';
 import { useChat } from '../../hooks/useChat';
 import { NEW_MAIL } from '../../lib/mail';
-import { addressesIn, MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
+import { addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
 import { takeHandedFiles } from '../../lib/mail-handoff';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
@@ -44,6 +44,7 @@ import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
 import { SendMailButton } from './SendMailButton';
 import { BarActions } from '@/components/bar-actions';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { useInBar } from '@/lib/path-end';
 import { SignatureChoice } from './SignatureChoice';
@@ -132,7 +133,7 @@ const BARE_ADDRESSES =
 /**
  * A new mail, written in the page where an opened one stands (beside the list, or as the page):
  * from which mailbox (the list's, picked where there are several), to whom, its subject, its
- * words. ⌘↵ or „Senden“ sends – at once said so, closed; refused, it comes back with the reason.
+ * words. ⌘↵ or „Senden“ sends – closed at once; refused, it comes back with the reason.
  * What is typed is the workspace's one draft of a new mail (`mail-new:<workspace>`, „Entwürfe“),
  * on every device.
  */
@@ -145,7 +146,7 @@ export function MailCompose() {
   const accounts = useMailAccounts(workspaceId).data;
   const book = useMailAddressBook(workspaceId).data;
   const send = useSendMail(workspaceId);
-  const takeBack = useTakeBackMail(workspaceId);
+  const [deleting, setDeleting] = useState(false);
   const [look] = useMailListLook();
   const key = draftKeys.newMail(workspaceId);
   useWritingHere(key);
@@ -355,49 +356,9 @@ export function MailCompose() {
         void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
     };
     dropDraft(key);
-    if (delay === 0) ui.notify('Mail gesendet');
     void navigate(closeHref);
-    send.mutateAsync(mail).then(
-      ({ threadId, message }) => {
-        if (message.outbox?.state !== 'queued') return;
-        // In the outbox: taken back from the toast, it comes back into the form as it was.
-        ui.notify(
-          `Im Postausgang – geht ${whenItGoes(message.outbox.at, Date.now())} raus`,
-          'neutral',
-          {
-            label: 'Rückgängig',
-            run: () =>
-              // The form is long closed: a `mutate` of its own would tell it nothing any more.
-              void takeBack.mutateAsync({ threadId, messageId: message.id }).then(
-                (taken) => {
-                  // Its files back as files put on it (passed-on ones too).
-                  setDraft(
-                    key,
-                    taken.text,
-                    targetOf(
-                      {
-                        accountId: fields.accountId,
-                        to: joined(taken.to),
-                        cc: joined(taken.cc),
-                        bcc: joined(taken.bcc),
-                        subject: taken.subject,
-                        signatureId:
-                          taken.signatureId === (from?.signatureId ?? null)
-                            ? undefined
-                            : taken.signatureId,
-                      },
-                      null,
-                      taken.uploads,
-                    ),
-                    taken.html,
-                  );
-                  reopen();
-                },
-                (error: Error) => ui.notify(error.message, 'danger'),
-              ),
-          },
-        );
-      },
+    // Waiting to go, it stands in „Postausgang“ – there it can be taken back (`MailOutboxLine`).
+    send.mutateAsync(mail).catch(
       // Refused by the server or the mailbox's: back as it was.
       (error: Error) => {
         setDraft(key, text, targetOf(fields, forward, uploads), html);
@@ -405,6 +366,11 @@ export function MailCompose() {
         reopen();
       },
     );
+  };
+
+  const discard = () => {
+    dropDraft(key);
+    void navigate(closeHref);
   };
 
   const onFieldKey = (event: KeyboardEvent<HTMLElement>) => {
@@ -432,19 +398,7 @@ export function MailCompose() {
         <BarActions>
           <DraftActions
             onFiles={files.add}
-            // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20).
-            onDelete={() => {
-              const was = draftFor(key);
-              dropDraft(key);
-              void navigate(closeHref);
-              ui.notify('Entwurf gelöscht', 'neutral', {
-                label: 'Rückgängig',
-                run: () => {
-                  if (was) setDraft(key, was.text, was.target, was.html ?? null);
-                  void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
-                },
-              });
-            }}
+            onDelete={() => (hasWords(draftFor(key)) ? setDeleting(true) : discard())}
           />
         </BarActions>
       )}
@@ -735,6 +689,19 @@ export function MailCompose() {
       </form>
       {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
+      {deleting && (
+        <ConfirmDialog
+          title="Entwurf löschen?"
+          description="Was du geschrieben hast, ist dann weg."
+          confirmLabel="Löschen"
+          confirmIcon={TrashIcon}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            setDeleting(false);
+            discard();
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -13,6 +13,7 @@ import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import type { ShowToast } from '@/lib/toast';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 
@@ -32,7 +33,7 @@ export function DeleteAgentDialog({
 }: {
   agent: Pick<CloudAgentSummary, 'id'>;
   workspaceId: string;
-  notify: (message: string, tone?: 'danger') => void;
+  notify: ShowToast;
   onClose: () => void;
   /** It is gone from the lists already: the page leaves here. */
   onDeleted?: () => void;
@@ -47,12 +48,9 @@ export function DeleteAgentDialog({
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
-        // Its tile is gone at once, and this dialog with it: the promise still says how it went
+        // Its tile is gone at once, and this dialog with it: the promise still says a refusal
         // (`mutate`'s own callbacks are dropped once their component is gone).
-        remove.mutateAsync(agent.id).then(
-          () => notify('Agent gelöscht'),
-          (error: Error) => notify(error.message, 'danger'),
-        );
+        remove.mutateAsync(agent.id).catch((error: Error) => notify(error.message, 'danger'));
         onDeleted?.();
       }}
     />
@@ -97,11 +95,10 @@ function DeleteAgentsDialog({
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
-        // Their tiles are gone at once: the toast says how it went, as for one.
-        remove.mutateAsync(agents.map((agent) => agent.id)).then(
-          () => ui.notify(single ? 'Agent gelöscht' : `${agents.length} Agenten gelöscht`),
-          (error: Error) => ui.notify(error.message, 'danger'),
-        );
+        // Their tiles are gone at once: a refusal toasts, as for one.
+        remove
+          .mutateAsync(agents.map((agent) => agent.id))
+          .catch((error: Error) => ui.notify(error.message, 'danger'));
       }}
     />
   );

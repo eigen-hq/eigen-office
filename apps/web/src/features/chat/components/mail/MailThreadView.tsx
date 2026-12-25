@@ -66,7 +66,7 @@ import {
   spamMarkOf,
   unverifiedMail,
 } from '../../lib/mail';
-import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
+import { MAIL_ADDRESS } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
 import {
   forwardedText,
@@ -1043,7 +1043,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const sendAgain = useSendMailAgain(workspaceId);
   const [look] = useMailListLook();
   // The opened mail (`mail`), or the whole conversation (`thread`).
-  const [deleting, setDeleting] = useState<false | 'mail' | 'thread'>(false);
+  const [deleting, setDeleting] = useState<false | 'mail' | 'thread' | 'draft'>(false);
   const [all, setAll] = useState(true);
   // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – kept with its
   // draft – and its fields open.
@@ -1060,7 +1060,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const pinAction = usePinAction(workspaceId, ui.notify);
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
   const labelAction = useMailLabelAction(workspaceId, ui.notify);
-  // Passing a mail on over a new mail already begun: asked first, this goes on once yes.
+  // A mail passed on or taken back over a new mail already begun: asked first, this goes on once yes.
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
   // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
   const [headTools, setHeadTools] = useState<HTMLElement | null>(null);
@@ -1247,34 +1247,61 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const conversationId = draftKeys.mail(thread.id);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // Taken back out of the outbox: its words into the field (before what stands there), whom it
-  // went to into the fields.
-  const restore = (messageId: string) =>
-    // Not `mutate` with its callbacks: they never come once the mail was left, and the words went.
-    void takeBack.mutateAsync({ threadId, messageId }).then((taken) => {
-      const there = draftFor(conversationId)?.text.trim();
-      const kept = draftFor(conversationId)?.target;
-      setDraft(
-        conversationId,
-        there ? `${taken.text}\n\n${there}` : taken.text,
-        {
-          ...draftTarget,
-          uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
-          // As it went: the signature picked again.
-          signatureId:
-            taken.signatureId === (mailbox?.signatureId ?? null) ? undefined : taken.signatureId,
-        },
-        // As written, fonts and colours – where nothing else stands in the field.
-        there ? null : taken.html,
-      );
-      // Kept with the draft too, so they are there when the mail opens again.
-      if (!group) setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
-      if (here.current) {
-        if (!group && taken.bcc.length > 0) setRecipientsOpen(true);
-        setRound((now) => now + 1);
-        setReplying(true);
-      }
-      ui.notify('Zurück im Entwurf');
-    }, fail);
+  // went to into the fields. A mail that began the conversation goes with it: back into the form
+  // of a new mail, as it was – asked first where another is begun there.
+  const restore = (messageId: string) => {
+    const newMail = draftKeys.newMail(workspaceId);
+    const go = () =>
+      // Not `mutate` with its callbacks: they never come once the mail was left, and the words went.
+      void takeBack.mutateAsync({ threadId, messageId }).then((taken) => {
+        // As it went: the signature picked again.
+        const signatureId =
+          taken.signatureId === (mailbox?.signatureId ?? null) ? undefined : taken.signatureId;
+        if (taken.threadGone) {
+          setDraft(
+            newMail,
+            taken.text,
+            {
+              kind: 'mail-new',
+              workspaceId,
+              accountId: thread.account.id,
+              to: taken.to.join(', '),
+              cc: taken.cc.join(', '),
+              bcc: taken.bcc.join(', '),
+              subject: taken.subject,
+              forward: null,
+              uploads: taken.uploads,
+              signatureId,
+            },
+            taken.html,
+          );
+          if (here.current) void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
+          return;
+        }
+        const there = draftFor(conversationId)?.text.trim();
+        const kept = draftFor(conversationId)?.target;
+        setDraft(
+          conversationId,
+          there ? `${taken.text}\n\n${there}` : taken.text,
+          {
+            ...draftTarget,
+            uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
+            signatureId,
+          },
+          // As written, fonts and colours – where nothing else stands in the field.
+          there ? null : taken.html,
+        );
+        // Kept with the draft too, so they are there when the mail opens again.
+        if (!group) setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
+        if (here.current) {
+          if (!group && taken.bcc.length > 0) setRecipientsOpen(true);
+          setRound((now) => now + 1);
+          setReplying(true);
+        }
+      }, fail);
+    if (thread.messages.length === 1 && hasWords(draftFor(newMail))) setReplacing(() => go);
+    else go();
+  };
   // The field, written into at once (its words in sight).
   const focusReply = () =>
     requestAnimationFrame(() => {
@@ -1423,19 +1450,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ...(signatureId !== undefined && { signatureId }),
         };
     void reply.mutateAsync(input).then(
-      (message) => {
+      () => {
         if (here.current) {
           pick();
           setAnswering(null);
           setRecipientsOpen(false);
           setReplying(false);
         }
-        if (message.outbox?.state === 'queued')
-          ui.notify(
-            `Im Postausgang – geht ${whenItGoes(message.outbox.at, Date.now())} raus`,
-            'neutral',
-            { label: 'Rückgängig', run: () => restore(message.id) },
-          );
       },
       (error: Error) => {
         // Before what was begun meanwhile (left, opened again).
@@ -1531,7 +1552,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     sendAgain.mutate(
       { threadId, messageId: message.id },
       {
-        onSuccess: () => ui.notify('Mail gesendet'),
         onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
       },
     );
@@ -1574,13 +1594,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         });
       },
     })),
-    ...spamActions(thread, (isSpam, toast) =>
+    ...spamActions(thread, (isSpam) =>
       spam.mutate(
         { threadId, messageId: several ? openedMail : undefined, spam: isSpam },
-        {
-          onSuccess: () => ui.notify(toast),
-          onError: fail,
-        },
+        { onError: fail },
       ),
     ),
     ...(several && !thread.spam
@@ -1588,11 +1605,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {
             label: 'Verlauf als Spam markieren',
             icon: <WarningOctagonIcon />,
-            onSelect: () =>
-              spam.mutate(
-                { threadId, spam: true },
-                { onSuccess: () => ui.notify('Verlauf als Spam markiert'), onError: fail },
-              ),
+            onSelect: () => spam.mutate({ threadId, spam: true }, { onError: fail }),
           },
         ]
       : []),
@@ -1622,30 +1635,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     ...(listFolder === 'inbox' ? ['Erledigt', 'Später'] : []),
   ]);
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
-  // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20): last in
-  // the head's group, after the field's clip and AI.
+  // Asked first where words stand in it, for nothing brings it back: last in the head's group, after the field's clip and AI.
+  const discardDraft = () => {
+    dropDraft(replyKey);
+    setCustom(null);
+    setRound((now) => now + 1);
+    setReplying(false);
+  };
   const deleteDraft = (
     <Button
       aria-label="Entwurf löschen"
       title="Entwurf löschen"
       size="icon"
       variant="outline"
-      onPress={() => {
-        const was = draftFor(replyKey);
-        dropDraft(replyKey);
-        setCustom(null);
-        setRound((now) => now + 1);
-        setReplying(false);
-        ui.notify('Entwurf gelöscht', 'neutral', {
-          label: 'Rückgängig',
-          run: () => {
-            if (was) setDraft(replyKey, was.text, was.target, was.html);
-            setCustom((was?.target?.kind === 'mail' && was.target.recipients) || null);
-            setRound((now) => now + 1);
-            setReplying(true);
-          },
-        });
-      }}
+      onPress={() => (hasWords(draftFor(replyKey)) ? setDeleting('draft') : discardDraft())}
     >
       <TrashIcon />
     </Button>
@@ -1997,7 +2000,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       {replacing && (
         <ConfirmDialog
           title="Neue Mail ersetzen?"
-          description="Du hast schon eine neue Mail angefangen. Die Weiterleitung tritt an ihre Stelle."
+          description="Du hast schon eine neue Mail angefangen. Diese hier tritt an ihre Stelle."
           confirmLabel="Ersetzen"
           onClose={() => setReplacing(null)}
           onConfirm={() => {
@@ -2006,7 +2009,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           }}
         />
       )}
-      {deleting && (
+      {deleting === 'draft' && (
+        <ConfirmDialog
+          title="Entwurf löschen?"
+          description="Was du geschrieben hast, ist dann weg."
+          confirmLabel="Löschen"
+          confirmIcon={TrashIcon}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            setDeleting(false);
+            discardDraft();
+          }}
+        />
+      )}
+      {deleting && deleting !== 'draft' && (
         <ConfirmDialog
           title={deleting === 'thread' ? 'Verlauf löschen?' : 'Mail löschen?'}
           description={
@@ -2020,11 +2036,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             // One mail of several: the conversation stays open without it.
             const one = deleting === 'mail' && several && openedMail;
             setDeleting(false);
-            remove.mutate([one ? { threadId, messageId: one } : threadId], {
-              onSuccess: () =>
-                ui.notify(deleting === 'thread' ? 'Verlauf gelöscht' : 'Mail gelöscht'),
-              onError: fail,
-            });
+            remove.mutate([one ? { threadId, messageId: one } : threadId], { onError: fail });
             void navigate(one ? threadHrefOf(threadId) : closeHref, { replace: true });
           }}
         />

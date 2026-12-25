@@ -1229,11 +1229,8 @@ export function MailInbox({
                     },
                   );
                   // That mail alone; the whole conversation by its own entry.
-                  const spamOrNot = spamActions(thread, (isSpam, toast) =>
-                    spam.mutate(
-                      { ...targetOf(thread), spam: isSpam },
-                      { onSuccess: () => ui.notify(toast), onError: fail },
-                    ),
+                  const spamOrNot = spamActions(thread, (isSpam) =>
+                    spam.mutate({ ...targetOf(thread), spam: isSpam }, { onError: fail }),
                   );
                   const removal: MenuAction = {
                     label: 'Löschen',
@@ -1276,13 +1273,7 @@ export function MailInbox({
                             label: 'Verlauf als Spam markieren',
                             icon: <WarningOctagonIcon />,
                             onSelect: () =>
-                              spam.mutate(
-                                { threadId: thread.id, spam: true },
-                                {
-                                  onSuccess: () => ui.notify('Verlauf als Spam markiert'),
-                                  onError: fail,
-                                },
-                              ),
+                              spam.mutate({ threadId: thread.id, spam: true }, { onError: fail }),
                           },
                         ]
                       : []),
@@ -1665,17 +1656,7 @@ export function MailInbox({
             setDeleting(null);
             remove
               .mutateAsync(whole ? threadsOf(rows).map((each) => each.id) : rows.map(targetOf))
-              .then(
-                () =>
-                  ui.notify(
-                    whole
-                      ? 'Verlauf gelöscht'
-                      : rows.length === 1
-                        ? 'Mail gelöscht'
-                        : `${rows.length} Mails gelöscht`,
-                  ),
-                fail,
-              );
+              .catch(fail);
           }}
         />
       )}

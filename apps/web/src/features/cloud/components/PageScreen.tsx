@@ -36,7 +36,7 @@ import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@ph
  * or „Ansehen“ ends it – the page is the same picture either way, what changed is saved as it is
  * typed. A page just made opens with „Schreiben“ in hand. Who may only read gets no tools. Its ⋯
  * downloads it (a page is no file among the files to fetch it from) and deletes it – into
- * „Papierkorb“, „Rückgängig“ in the toast. A place's Startseite is not deleted: it is the place's,
+ * „Papierkorb“. A place's Startseite is not deleted: it is the place's,
  * emptied by hand.
  */
 

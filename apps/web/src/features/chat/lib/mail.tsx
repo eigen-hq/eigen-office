@@ -225,21 +225,18 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
 /**
  * The menu's word on spam (a row's and the open mail's): „Kein Spam“ or „Als Spam markieren“ –
  * on a mail Slider moved (`spamMarkOf`) the one that keeps it where it lies first: its mark goes,
- * the AI moves it no more. `mark(spam, toast)` says it to the server.
+ * the AI moves it no more. `mark(spam)` says it to the server.
  */
-export function spamActions(
-  thread: SpamPlaced,
-  mark: (spam: boolean, toast: string) => void,
-): MenuAction[] {
+export function spamActions(thread: SpamPlaced, mark: (spam: boolean) => void): MenuAction[] {
   const notSpam: MenuAction = {
     label: 'Kein Spam',
     icon: <EnvelopeSimpleIcon />,
-    onSelect: () => mark(false, thread.spam ? 'Zurück im Posteingang' : 'Bleibt im Posteingang'),
+    onSelect: () => mark(false),
   };
   const isSpam: MenuAction = {
     label: 'Als Spam markieren',
     icon: <WarningOctagonIcon />,
-    onSelect: () => mark(true, 'Als Spam markiert'),
+    onSelect: () => mark(true),
   };
   // A rule's placing is lifted with the rule (`ruleActions`), not kept by hand.
   const moved = spamMarkOf(thread) !== null && thread.spamBy !== 'rule';

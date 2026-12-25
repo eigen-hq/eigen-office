@@ -42,7 +42,7 @@ import { useTodoTriage } from './useTodoTriage';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
- * rows are gone at once: the toast says how it went.
+ * rows are gone at once; a refusal toasts.
  */
 function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose: () => void }) {
   const ui = useCloud();
@@ -73,11 +73,9 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
-        remove.mutateAsync(todos.map((todo) => todo.id)).then(
-          () =>
-            ui.notify(single ? `„${first.title}“ gelöscht` : `${todos.length} Aufgaben gelöscht`),
-          (error: Error) => ui.notify(error.message, 'danger'),
-        );
+        remove
+          .mutateAsync(todos.map((todo) => todo.id))
+          .catch((error: Error) => ui.notify(error.message, 'danger'));
       }}
     />
   );
