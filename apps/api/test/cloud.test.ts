@@ -56,6 +56,7 @@ import {
 import { sealText } from '../src/crypto/content-crypto';
 import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
+import { backfillNoteNames } from '../src/services/cloud/note-names-backfill';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
 import { sweepCloud } from '../src/services/cloud';
 import { summaryOf } from '../src/services/cloud-agents';
@@ -540,9 +541,15 @@ describe('Cloud – the workspace’s files', () => {
       lager.id,
       null,
     ]);
+    // Its first line stands in its name alone: it never goes by the text under it.
+    expect(areaNote.namedByHand).toBe(true);
     // Called by its first line it follows it – until someone renames it, then it keeps that name.
+    const { node: fresh } = await uploaded('Neue Notiz.md', 'Regale', {
+      areaId: lager.id,
+      app: 'pages',
+    });
     const called = async (name: string, fromText?: boolean) => {
-      const answer = await ctx.request(`/api/cloud/nodes/${areaNote.id}`, {
+      const answer = await ctx.request(`/api/cloud/nodes/${fresh.id}`, {
         method: 'PATCH',
         json: { name, fromText },
       });
@@ -552,6 +559,32 @@ describe('Cloud – the workspace’s files', () => {
     expect(await called('Regale.md', true)).toEqual([200, 'Regale.md', false]);
     expect(await called('Inventur 2026.md')).toEqual([200, 'Inventur 2026.md', true]);
     expect(await called('Regale.md', true)).toEqual([200, 'Inventur 2026.md', true]);
+    // From before that was kept: one called as its heading or first line reads, or nothing yet,
+    // follows it; any other name is someone's.
+    const older = await Promise.all(
+      (
+        [
+          ['Neue Notiz 2.md', 'Milch', false],
+          ['Plan Mai 2.md', 'Vorab\n\n# Plan: Mai', false],
+          ['Liste.md', '- Liste\n- mehr', false],
+          ['Einkaufen.md', 'Milch und Brot', true],
+          ['Leer.md', '', true],
+        ] as const
+      ).map(async ([name, text, byHand]) => {
+        const { node } = await uploaded(name, text, { areaId: lager.id, app: 'pages' });
+        return { id: node.id, byHand };
+      }),
+    );
+    const ids = older.map((each) => each.id);
+    await ctx.deps.db
+      .update(cloudNodes)
+      .set({ namedByHand: null })
+      .where(inArray(cloudNodes.id, ids));
+    await backfillNoteNames({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
+    const settled = await ctx.deps.db.select().from(cloudNodes).where(inArray(cloudNodes.id, ids));
+    expect(Object.fromEntries(settled.map((row) => [row.id, row.namedByHand]))).toEqual(
+      Object.fromEntries(older.map((each) => [each.id, each.byHand])),
+    );
     // A page's front matter (a `cover:` from its old „Hintergrundbild“ too) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,

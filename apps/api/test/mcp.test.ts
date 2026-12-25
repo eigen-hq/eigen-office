@@ -4,7 +4,7 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userViewer } from '../src/auth/viewer';
-import { userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
+import { cloudNodes, userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
@@ -282,6 +282,12 @@ describe('MCP behind the platform', () => {
       /^Created „Office“ \(page id \S+\): http\S+\/dateien\/seite\/\S+\nLinked at the end of „Startseite“ \(page id \S+\)\.$/,
     );
     const officePage = /page id (\S+)\)/.exec(pageMade)?.[1] ?? '';
+    // Its title is one given: the page never goes by its first line.
+    const [officeRow] = await ctx.deps.db
+      .select()
+      .from(cloudNodes)
+      .where(eq(cloudNodes.id, officePage));
+    expect(officeRow?.namedByHand).toBe(true);
     const subMade = (await call(token, 'create_page', { title: 'Unterseite', under: officePage }))
       .text;
     expect(subMade).toMatch(/\nLinked at the end of „Office“ \(page id /);

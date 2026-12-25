@@ -74,6 +74,7 @@ export async function makeProjectPage(
       ...(row.areaId ? { areaId: row.areaId } : { path: CLOUD_NOTES_FOLDER }),
       keepBoth: true,
       app: 'pages',
+      namedByHand: true,
     },
     bytesOf(markdown),
   );

@@ -135,6 +135,8 @@ interface UploadInput {
   ifVersion?: string;
   /** A new file (and the folders of `path` made for it) belongs to this app, not to the files. */
   app?: CloudApp;
+  /** A new page whose name is a title someone gave it: it keeps it, whatever its first line says. */
+  namedByHand?: boolean;
 }
 
 const changedMeanwhile = () =>
@@ -317,6 +319,7 @@ export async function storeUpload(
           parentId: place.parentId,
           kind: 'file',
           app: input.app ?? null,
+          namedByHand: input.namedByHand ?? false,
           name,
           extension: cloudExtension(name),
           mimeType,

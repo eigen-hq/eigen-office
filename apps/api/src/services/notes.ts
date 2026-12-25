@@ -32,11 +32,11 @@ export function noteName(title: string) {
   return clean.length > MAX_TITLE ? `${clean.slice(0, MAX_TITLE - 1).trimEnd()}…` : clean;
 }
 
-/** Typed as it is: the first line the title – a long one cut there, the words kept whole. */
-function plainNote(text: string): { title: string; text: string } {
+/** Typed as it is: the first line the title – a long one cut there, the words kept whole (`whole`). */
+function plainNote(text: string): { title: string; text: string; whole: boolean } {
   const [first = '', ...rest] = text.split('\n');
   const long = first.trim().length > MAX_TITLE;
-  return { title: first, text: (long ? text : rest.join('\n')).trim() };
+  return { title: first, text: (long ? text : rest.join('\n')).trim(), whole: long };
 }
 
 export const bytesOf = (text: string) => {
@@ -113,6 +113,8 @@ export async function createNote(
           : { path: CLOUD_NOTES_FOLDER }),
       keepBoth: true,
       app: 'pages',
+      // Its first line stands in its name alone: following its text it would be lost.
+      namedByHand: !written.whole && !!written.title.trim(),
     },
     bytesOf(markdown),
   );

@@ -144,7 +144,7 @@ export async function backfillPageNodes({ db, storage, log }: PagesBackfillOptio
     for (let at = 0; at < marked.length; at += 500) {
       await db
         .update(cloudNodes)
-        .set({ app: 'pages' })
+        .set({ app: 'pages', namedByHand: null })
         .where(and(inArray(cloudNodes.id, marked.slice(at, at + 500)), isNull(cloudNodes.app)));
     }
     if (marked.length > 0) {

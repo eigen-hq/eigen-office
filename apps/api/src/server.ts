@@ -23,6 +23,7 @@ import { upsertUser } from './services/users';
 import { devOwnerCompany } from './services/managed-accounts';
 import { findUserByEmail } from './services/accounts';
 import { retireFileConnections } from './services/retired-connections';
+import { backfillNoteNames } from './services/cloud/note-names-backfill';
 import { backfillPageNodes } from './services/cloud/pages-backfill';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
@@ -112,9 +113,11 @@ async function main(): Promise<void> {
     log.error('Measuring the storage of older decks failed', error),
   );
   // Pages from before they belonged to „Seiten“ leave the files' lists once (`cloud_nodes.app`).
-  backfillPageNodes({ db, storage, log }).catch((error: unknown) =>
-    log.error('Marking older pages as pages failed', error),
-  );
+  backfillPageNodes({ db, storage, log })
+    .catch((error: unknown) => log.error('Marking older pages as pages failed', error))
+    // Then the notes from before it was kept whether someone named them: asked once.
+    .then(() => backfillNoteNames({ db, storage, log }))
+    .catch((error: unknown) => log.error('Settling how older notes got their names failed', error));
   // Files kept in the data folder before the bucket are copied into it, in the background.
   blobStores
     .settle({ db, log })

@@ -179,7 +179,8 @@ export async function toNodeDtos(
       pinned: pinned.has(row.id),
       starred: starred.has(row.id),
       template: row.template,
-      namedByHand: row.namedByHand,
+      // Not settled yet (`note-names-backfill.ts`): its name stays.
+      namedByHand: row.namedByHand ?? true,
       shared: { people: shared?.people ?? 0, link: shared?.link ?? false },
       deleted: row.deletedAt
         ? {
@@ -902,7 +903,8 @@ export async function renameNode(
   fromText = false,
 ): Promise<CloudNode> {
   const { node, ctx, access } = await loadNode(deps, userId, nodeId, 'edit');
-  if (name === node.name || (fromText && node.namedByHand)) return nodeDto(deps, ctx, node, access);
+  if (name === node.name || (fromText && node.namedByHand !== false))
+    return nodeDto(deps, ctx, node, access);
   const siblings = await siblingsIn(deps.db, placeOf(node));
   if (findByName(siblings, name, node.id)) throw nameTaken(name);
   const now = deps.clock.now();

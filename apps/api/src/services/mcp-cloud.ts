@@ -1268,6 +1268,7 @@ async function runPageTool(
     {
       name: home ? HOME_PAGE : pageFileName(input.title),
       app: 'pages',
+      namedByHand: true,
       ...(home ? { ifVersion: 'none' } : { keepBoth: true }),
       ...placeOf(at),
     },
