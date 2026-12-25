@@ -105,24 +105,24 @@ function BottomNav({
               </ButtonPrimitive>
             ))}
         </nav>
-        {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
-            and as high as what is left of the bar, its `BottomNavAction`s as the places – a single one
-            a circle at the right, its icon alone, as the folded bar. With a field's circle there both
-            are one dock (the user, 2026-12-25): it reaches under that circle, which lies on its right
-            end – so it stands before the field here. */}
+        {/* Shown with the bar folded only, not over the keyboard nor beside an open search: at the right,
+            as high as the bar and as wide as its `BottomNavAction`s, all alike, from four on all that
+            the bar leaves (the user, 2026-12-25) – a single one a circle, its icon alone, as the folded
+            bar. With a field's circle there both are one dock (the user, 2026-12-25): it reaches under
+            that circle, which lies on its right end – so it stands before the field here. */}
         <div
           ref={actionsRef}
           role="group"
           aria-label="Aktionen"
           data-slot="bottom-nav-actions"
           className={cn(
-            'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
-            'has-[>:only-child]:left-auto has-[>:only-child]:w-(--bottom-nav-height)',
+            'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 grid h-(--bottom-nav-height) w-max max-w-[calc(100%-4rem)] auto-cols-[minmax(0,1fr)] grid-flow-col rounded-full p-1 empty:hidden in-data-keyboard:hidden has-[>:nth-child(2)]:px-2',
+            'has-[>:only-child]:w-(--bottom-nav-height) has-[>:nth-child(4)]:w-full',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:pr-[calc(var(--bottom-nav-height)+0.25rem)]',
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:only-child]:w-[calc(var(--bottom-nav-height)*2)]',
             // Two or more have their words, and so does the search then (`ViewSearch`), a little off the
-            // dock's round end: about as far from the last as they are from each other.
-            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:nth-child(2)]:pr-[calc(var(--bottom-nav-height)+1.25rem)]',
+            // dock's round end: as far from the last as they are from each other.
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:nth-child(2)]:pr-[calc(var(--bottom-nav-height)+0.5rem)]',
             'group-has-data-wanted/bottom-nav:hidden',
             'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
             // The field goes down to its circle right through there: seen once that has its place.
@@ -301,7 +301,8 @@ function BottomNavAction({
   );
   const content = (
     <>
-      <span className="flex h-6 items-center justify-center">{icon}</span>
+      {/* As wide as a place's: what a dock's buttons are wide where there is room. */}
+      <span className="flex h-6 w-14 max-w-full items-center justify-center">{icon}</span>
       <span className="h-4 max-w-full truncate group-has-[>:only-child]/bottom-nav-actions:sr-only">
         {children}
       </span>

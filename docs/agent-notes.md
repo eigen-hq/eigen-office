@@ -1426,8 +1426,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   one searches and faded in once the search has its place; with the bar open it stands in the head as everywhere.
   Agenten makes two things there, „Agent“ and „Auftrag“ under their icons – then the magnifier has „Suchen“ under it too
   (`ViewSearch`; the user, 2026-12-25). What is drawn in that circle takes no taps: they are the unseen field's.
-- Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): as wide as
-  what is left, looking like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
+- Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): at the
+  right, as wide as its buttons, from four on (five with the circle) all that is left (the user, 2026-12-25), looking
+  like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
   while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open
   the same buttons stand in the head. A button there is a `PageAction` (or `HeadButton`, `ActionMenu`): `useInBar` tells
   them, each has a short `word` – five side by side leave about 50px each. A plain `Button` or `SegmentedControl` does
