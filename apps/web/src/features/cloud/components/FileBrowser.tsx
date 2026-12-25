@@ -46,7 +46,6 @@ import {
   pageRowsClass,
   rowMarkClass,
   rowDotsClass,
-  twoRowsClass,
   PLAIN_ROW_INSET,
 } from '@/lib/page-row';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
@@ -119,8 +118,6 @@ interface BrowserProps {
   mode: BrowserMode;
   view: CloudView;
   selection: CloudItems;
-  /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
-  aside?: ((node: CloudNode) => ReactNode) | undefined;
   /** The areas under the open one, first among the files as folders (`AreaFolder`). */
   areas?: readonly CloudArea[] | undefined;
   /** Where such an area opens: in „Dateien“ as a folder of it, else on its own page. */
@@ -1018,17 +1015,14 @@ function FileRow({
   index,
   mode,
   selection,
-  aside,
 }: {
   node: CloudNode;
   index: number;
   mode: BrowserMode;
   selection: CloudItems;
-  aside?: ReactNode;
 }) {
   const { selected, alone, props, menu, pick } = useItem(node, selection);
   const when = shownAt(node);
-  const more = Boolean(aside);
   return (
     <GridListItem
       {...props}
@@ -1037,9 +1031,6 @@ function FileRow({
         'grid gap-x-3',
         ROW_MENU_CLASS,
         ROW_GRID[mode],
-        // With more to say (a note's start, a found line) two of the bar's rows and the 4px
-        // between: name and columns in the first, the rest under the name in the second.
-        more && cn(twoRowsClass, 'grid-rows-2 gap-y-1'),
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
@@ -1048,16 +1039,6 @@ function FileRow({
         <NameCell mark={<RowIcon node={node} size={20} />} after={<Marks node={node} />}>
           <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
         </NameCell>
-        {more && (
-          // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
-          // second row – one line or two, always there.
-          <Cell
-            className="col-span-full row-start-2 min-w-0 self-start"
-            inner="flex min-w-0 items-start gap-2 pl-9"
-          >
-            {aside && <span {...OWN_PRESSES}>{aside}</span>}
-          </Cell>
-        )}
         <Cell
           className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
           inner="block truncate"
@@ -1619,7 +1600,6 @@ export function FileBrowser({
   mode,
   view,
   selection,
-  aside,
   areas = [],
   areaHref = (area) => routes.cloudArea(area.workspaceId, area.id),
   heads,
@@ -1658,7 +1638,6 @@ export function FileBrowser({
             index={areas.length + index}
             mode={mode}
             selection={selection}
-            aside={aside?.(node)}
           />
         ),
       )}

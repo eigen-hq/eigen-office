@@ -10,7 +10,6 @@ import { ViewSearch } from '@/features/workspaces';
 import { useAreaHead } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
 import { AreaWideButton } from './components/AreaWideButton';
-import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
@@ -217,8 +216,6 @@ function Place({
   // A list across folders says no area: the page's own.
   const area = (known?.personal || listed ? known : data?.area) ?? (!data ? known : null) ?? null;
   const folder = data?.folder ?? null;
-  // In an area's „Chat-Dateien“: where the AI would rather put each file, one click away.
-  const filing = useChatFileFiling(folder);
   // While its files load, an area's top says it from the area: its actions stand at once and the
   // head does not shift when they come.
   const editable = cloudAccessAtLeast(data?.access ?? (area && !data ? area.access : null), 'edit');
@@ -574,7 +571,6 @@ function Place({
               }
               view={view}
               selection={selection}
-              aside={filing}
               heads={{ sort, turn, onSort: sortBy, search: columnSearch }}
               areas={areasShown}
               areaHref={areaHref}

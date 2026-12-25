@@ -1939,7 +1939,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const { workspaceId } = await documentOf(deps, userId, document);
       within(call, workspaceId, document);
       const opened = await openDocument(deps, userId, document);
-      // A Markdown page without its drawings' strokes left out.
+      // A Markdown page: its drawings' strokes left out.
       const whole = documentForPrompt(
         opened.content.blocks,
         isWriterMarkdown(opened.document.fileName),

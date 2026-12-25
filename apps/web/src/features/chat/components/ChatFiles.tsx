@@ -14,7 +14,6 @@ import { APP_NAME } from '@/lib/app';
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { type ShowToast } from '@/lib/toast';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -45,7 +44,6 @@ export function agentFiles(agent: CloudAgentDetail): ChatFile[] {
         messageId: message.id,
         createdAt: null,
         node: null,
-        filing: null,
       })),
     )
     .reverse();
@@ -53,10 +51,9 @@ export function agentFiles(agent: CloudAgentDetail): ChatFile[] {
 
 /**
  * A chat's „Dateien“: every file sent in it, newest first – who sent it, when, where it lies in
- * Cloud. A conversation's (`channelId`): where the AI would put one away stands beside it with one
- * click – in Cloud already (an area's chat puts its files into „Chat-Dateien“) it moves there,
- * else a copy is filed there („Ablegen“); „…“ picks another place. An agent's chat (`files`, from
- * its messages): the files to open and load.
+ * Cloud. A conversation's (`channelId`): its menu picks a place – in Cloud already (an area's chat
+ * puts its files into „Chat-Dateien“) it moves there, else a copy is filed there („Ablegen“). An
+ * agent's chat (`files`, from its messages): the files to open and load.
  */
 export function ChatFiles({
   channelId,
@@ -79,11 +76,11 @@ export function ChatFiles({
   const all: ChatFile[] = given ?? query.data ?? [];
   const files = all.filter((one) => !wanted || searchFold(one.attachment.name).includes(wanted));
 
-  const put = (one: ChatFile, to?: Destination) => {
+  const put = (one: ChatFile, to: Destination) => {
     place.mutate(
       {
         attachmentId: one.attachment.id,
-        ...(to && { place: { areaId: to.areaId ?? null, parentId: to.parentId ?? null } }),
+        place: { areaId: to.areaId ?? null, parentId: to.parentId ?? null },
       },
       {
         // Filed or moved, the row shows its new place.
@@ -234,27 +231,6 @@ export function ChatFiles({
                     )}
                   </ItemDescription>
                 </ItemContent>
-                {one.filing && (
-                  // On a phone in a line of its own under the file (the item wraps).
-                  <span className="flex min-w-0 shrink items-center gap-2 max-sm:order-last max-sm:basis-full">
-                    <span
-                      className="truncate text-xs text-muted-foreground"
-                      title={[`nach ${one.filing.place}`, one.filing.why]
-                        .filter(Boolean)
-                        .join(' | ')}
-                    >
-                      nach {one.filing.place}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      isDisabled={place.isPending}
-                      onPress={() => put(one)}
-                    >
-                      {one.node ? 'Verschieben' : 'Ablegen'}
-                    </Button>
-                  </span>
-                )}
                 <ActionMenu
                   label={`Aktionen für ${one.attachment.name}`}
                   triggerSize="icon-sm"

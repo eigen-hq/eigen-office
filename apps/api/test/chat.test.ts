@@ -1128,14 +1128,12 @@ describe('Chat – the workspace’s messages', () => {
       attachment: { id: up.id, name: 'Plan.txt' },
       author: { name: 'Robert Hofmann' },
       node: { name: 'Plan.txt', place: 'Geheim / Chat-Dateien' },
-      filing: null,
     });
     expect(
       (await send('GET', `/chat/channels/${secretChannel.id}/files`, undefined, anna.cookie))
         .status,
     ).toBe(404);
-    expect(await ok(send('GET', `/cloud/folders/${chatFile!.node!.parentId}/filing`))).toEqual({});
-    // „Verschieben“: to the area's top – no suggestion without the AI, so a place is named.
+    // „Verschieben“: to the area's top – a place is named.
     expect((await send('POST', `/chat/files/${up.id}/place`, {})).status).toBe(400);
     expect(
       await ok(
@@ -1181,8 +1179,8 @@ describe('Chat – the workspace’s messages', () => {
       send('GET', `/chat/channels/${secretChannel.id}/files`),
     );
     expect(filesInChat.filter((one) => one.attachment.nodeId === lying)).toEqual([
-      expect.objectContaining({ node: expect.objectContaining({ place: 'Geheim' }), filing: null }),
-      expect.objectContaining({ node: expect.objectContaining({ place: 'Geheim' }), filing: null }),
+      expect.objectContaining({ node: expect.objectContaining({ place: 'Geheim' }) }),
+      expect.objectContaining({ node: expect.objectContaining({ place: 'Geheim' }) }),
     ]);
     // Sent between people, it stays in the chat until one files a copy („Ablegen“) – into
     // one's own place, which the other does not see.

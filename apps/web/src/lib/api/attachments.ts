@@ -4,7 +4,6 @@ import {
   attachmentPath,
   type Attachment,
   type SentFile,
-  type SentFileFiling,
   type SentFilePlace,
 } from '@slider/shared';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
@@ -37,7 +36,6 @@ export const attachmentUrl = (id: string, download = false) =>
 const chatFileKeys = {
   all: ['chat-files'] as const,
   of: (channelId: string) => ['chat-files', 'channel', channelId] as const,
-  filing: (folderId: string) => ['chat-files', 'filing', folderId] as const,
 };
 
 /** A conversation's „Dateien“, newest first, with where each lies in Cloud. */
@@ -46,32 +44,18 @@ export function useChatFiles(channelId: string, enabled = true) {
     queryKey: chatFileKeys.of(channelId),
     queryFn: () => api.get<SentFile[]>(`/chat/channels/${channelId}/files`),
     enabled,
-    // The AI's suggestion comes a few seconds after a file was sent.
     refetchInterval: 15_000,
   });
 }
 
-/** A Cloud „Chat-Dateien“ folder's files with where the AI would put each (by the file's id). */
-export function useFolderFilings(folderId: string | null) {
-  return useQuery({
-    queryKey: chatFileKeys.filing(folderId ?? ''),
-    queryFn: () =>
-      api.get<Record<string, SentFileFiling & { attachmentId: string }>>(
-        `/cloud/folders/${folderId}/filing`,
-      ),
-    enabled: !!folderId,
-    refetchInterval: 30_000,
-  });
-}
-
-/** „Verschieben“ / „Ablegen“: a chat's file to `place` – or, none, where the AI would put it. */
+/** „Verschieben“ / „Ablegen“: a chat's file to `place`. */
 export function usePlaceChatFile(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ attachmentId, place }: { attachmentId: string; place?: SentFilePlace }) =>
+    mutationFn: ({ attachmentId, place }: { attachmentId: string; place: SentFilePlace }) =>
       api.post<{ nodeId: string; name: string; place: string }>(
         `/chat/files/${attachmentId}/place`,
-        place ?? {},
+        place,
       ),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: chatFileKeys.all });

@@ -2913,12 +2913,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   conversation (the title: its name, „Dateien“ beside it; `ChatTitle`/`useChatView`,
   `?ansicht=dateien`; an area's chat under its area's title has no „Dateien“ – its files are the
   area's). An area's chat copies it at once into the area's top folder „Chat-Dateien“ (as its
-  writer; no edit right → chat only). In the background the
-  workspace AI picks a folder (similar files' places, the area's folders two deep, area tops,
-  „Mein Bereich“) – `filing`, shown as „nach X“ while the file is not in Cloud or still in
-  „Chat-Dateien“. „Verschieben“ moves the Cloud file, „Ablegen“ (chats outside areas) files a copy
-  into the place; Cloud's „Chat-Dateien“ rows show the same line (`GET /cloud/folders/:id/filing`).
-  Bun loads the repo's `.env`, so a scratch API calls the real AI here.
+  writer; no edit right → chat only). „Verschieben“ moves
+  the Cloud file, „Ablegen“ (chats outside areas) files a copy into the place.
 - Agent and Cloud-AI files (`services/chat-files.ts`): what is newly put on a message to an agent
   (`keep` in `cloud-agents.ts`) or to Cloud's AI (`startCloudChat`) is copied into „Chat-Dateien“
   – an area's agent: the area's, else (and where the area refuses) one's own. Files that came with

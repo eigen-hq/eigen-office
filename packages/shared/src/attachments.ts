@@ -79,7 +79,7 @@ export const attachmentLimit = (type: string) =>
 /** The folder an area's chat puts its files into, at the area's top. */
 export const CHAT_FILES_FOLDER = 'Chat-Dateien';
 
-/** Where the AI would put a chat's file in Cloud: a folder (`parentId`) or an area's top. */
+/** Where an AI once would have put a chat's file in Cloud: kept with older ones, shown nowhere. */
 export interface SentFileFiling {
   /** `null` with `parentId` `null`: one's own files („Mein Bereich“). */
   areaId: string | null;
@@ -99,13 +99,11 @@ export interface SentFile {
   createdAt: string;
   /** Its file in Cloud – an area's chat puts it there at once, elsewhere once filed. */
   node: { id: string; name: string; parentId: string | null; place: string } | null;
-  /** Still to be put away (in „Chat-Dateien“ or not in Cloud yet): where the AI would put it. */
-  filing: SentFileFiling | null;
 }
 
-/** „Ablegen“ / „Verschieben“: to the place asked, or – none named – where the AI would put it. */
+/** „Ablegen“ / „Verschieben“: a folder (`parentId`), an area's top or one's own files (both `null`). */
 export const sentFilePlaceSchema = z.object({
-  areaId: z.string().min(1).max(100).nullable().optional(),
-  parentId: z.string().min(1).max(100).nullable().optional(),
+  areaId: z.string().min(1).max(100).nullable(),
+  parentId: z.string().min(1).max(100).nullable(),
 });
 export type SentFilePlace = z.infer<typeof sentFilePlaceSchema>;

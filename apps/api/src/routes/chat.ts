@@ -56,7 +56,7 @@ import {
   updateChannel,
   seenChannel,
 } from '../services/chat';
-import { fileSentFile, folderFilings, listSentFiles } from '../services/sent-files';
+import { fileSentFile, listSentFiles } from '../services/sent-files';
 import { chatUnread } from '../services/chat-news';
 import {
   deleteScheduled,
@@ -249,7 +249,7 @@ export function chatRoutes(deps: AppDeps) {
         const row = await seenChannel(deps, me(c).id, c.req.param('channelId'));
         return c.json(await listSentFiles(deps, me(c).id, row));
       })
-      /** „Verschieben“ / „Ablegen“: a chat's file to a place, or where the AI would put it. */
+      /** „Verschieben“ / „Ablegen“: a chat's file to a place. */
       .post('/chat/files/:attachmentId/place', viewer, async (c) => {
         const input = await readJson(c, sentFilePlaceSchema);
         const userId = me(c).id;
@@ -259,10 +259,6 @@ export function chatRoutes(deps: AppDeps) {
           ),
         );
       })
-      /** A Cloud „Chat-Dateien“ folder's files with where the AI would put each. */
-      .get('/cloud/folders/:folderId/filing', viewer, async (c) =>
-        c.json(await folderFilings(deps, me(c).id, c.req.param('folderId'))),
-      )
       .patch('/chat/channels/:channelId', viewer, async (c) => {
         const input = await readJson(c, chatUpdateChannelSchema);
         return c.json(await updateChannel(deps, me(c).id, c.req.param('channelId'), input));
