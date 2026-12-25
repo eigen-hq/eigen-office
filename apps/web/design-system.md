@@ -97,7 +97,7 @@ and „Bewegung reduzieren“ are settled there:
   (a message's bubble): `data-hold-ground` there.
 - **Abheben** – as the menu opens, what is held comes out of the page, which blurs and darkens behind it as behind
   shadcn's dialog (`liftOut`, by `holdDown`'s `lift`; the user, 2026-12-25). No copy of it: the veil has a hole
-  there. In every `useRowMenu` too; `lift: false` where no menu but a sheet opens (the phone's bar).
+  there. It stands on the menu's ground (white, no grey); a message's bubble and an open row keep theirs. In every `useRowMenu` too; `lift: false` where no menu but a sheet opens (the phone's bar).
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.

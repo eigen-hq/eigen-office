@@ -2385,8 +2385,8 @@ const HOLD_LEAST = 0.94;
 /**
  * Halten: a finger on something that brings a menu when held (`useRowMenu`) is felt – a ground comes
  * under it and it goes down slowly, all the way by the time the menu opens (`ms`); then it springs
- * back up and keeps the ground while the menu is there (`spring`), out of the page if it has a menu
- * under it (`lift`, which says where it stands). Let go or scrolled away, all of it goes at once
+ * back up and keeps the ground while the menu is there (`spring`), or comes out of the page on the
+ * menu's ground if that hangs under it (`lift`, which says where it stands). Let go or scrolled away, all of it goes at once
  * (`letGo`). After Material's pressed state and Compose's `clickable`: nothing at first, so a
  * list scrolled does not flicker, then the thing's own ink over it – seen on a black row too.
  * On `scale` and the shadow, not `transform`: that one is the lists' own movements'.
@@ -2435,6 +2435,7 @@ export function holdDown(part: HTMLElement, ms: number) {
     /** Out of the page, and its box there – as it stands at rest, not gone down. */
     lift: () => {
       back(down);
+      back(lit);
       const thing = inside ?? part;
       drop = liftOut(thing, still);
       const { left, top, width, height } = thing.getBoundingClientRect();
@@ -2508,10 +2509,15 @@ function liftOut(thing: HTMLElement, still: boolean) {
   };
   follow();
   document.body.append(...parts);
-  // A row has no ground of its own: the menu's, or the page's dots showed through it.
-  const ground = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(look.backgroundColor)
-    ? thing.animate({ backgroundColor: ['var(--popover)', 'var(--popover)'] }, { fill: 'both' })
-    : undefined;
+  // A row gets the menu's own ground, picked too (the user, 2026-12-25: white, no grey) – but a
+  // message's bubble keeps its colour, and what is open its black one with light words.
+  shade.style.color = 'var(--primary-foreground)';
+  const keeps = 'holdGround' in thing.dataset || look.color === getComputedStyle(shade).color;
+  if (!keeps) {
+    thing.style.setProperty('background-color', 'var(--popover)', 'important');
+    // What it draws behind its words (`-z-10`: the side bar's picked place) stays over that ground.
+    thing.style.isolation = 'isolate';
+  }
   const timing = { easing: `cubic-bezier(${MOTION_EASE.join()})`, fill: 'both' } as const;
   if (!still)
     for (const each of parts)
@@ -2519,7 +2525,10 @@ function liftOut(thing: HTMLElement, still: boolean) {
   return () => {
     const gone = () => {
       cancelAnimationFrame(frame);
-      ground?.cancel();
+      if (!keeps) {
+        thing.style.removeProperty('background-color');
+        thing.style.removeProperty('isolation');
+      }
       for (const each of parts) each.remove();
     };
     if (still) return gone();
