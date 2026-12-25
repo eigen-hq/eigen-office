@@ -9,7 +9,7 @@ import {
 import { routes } from '@/lib/routes';
 
 /** The areas as lists show them: each followed by those under it, with how deep it lies. */
-export function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
+function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
   areas: readonly A[],
 ): { area: A; depth: number }[] {
   const known = new Set(areas.map((area) => area.id));
@@ -42,16 +42,23 @@ export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root'
   areas: readonly A[],
 ): A[] => listedAreaRows(areas).map(({ area }) => area);
 
-/** The areas whose name has these words (`searchFold`), each with those it lies under. */
-export function foundAreas(areas: readonly CloudArea[], fold: string): CloudArea[] {
-  const found = new Set(
+/** Some of the areas, each with those it lies under. */
+export function withAreasAbove(
+  areas: readonly CloudArea[],
+  wanted: (area: CloudArea) => boolean,
+): CloudArea[] {
+  const ids = new Set(
     areas
-      .filter((area) => searchFold(area.name).includes(fold))
+      .filter(wanted)
       .flatMap((area) => [area, ...areasAbove(areas, area)])
       .map((area) => area.id),
   );
-  return areas.filter((area) => found.has(area.id));
+  return areas.filter((area) => ids.has(area.id));
 }
+
+/** The areas whose name has these words (`searchFold`), each with those it lies under. */
+export const foundAreas = (areas: readonly CloudArea[], fold: string): CloudArea[] =>
+  withAreasAbove(areas, (area) => searchFold(area.name).includes(fold));
 
 /**
  * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at

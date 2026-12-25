@@ -6,13 +6,13 @@ import { CLOUD_PROFILE_PARAM } from '@/lib/routes';
 import { openSettings } from '@/lib/settings-panel';
 import { useViewChoice } from '@/lib/view-choice';
 import {
-  AreaMark,
   Empty,
   FileBrowserSkeleton,
   ListToolbar,
   LoadFailed,
   SORT_TURNS,
   TILE_GRID,
+  useAreaChoices,
   useStoredChoice,
 } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch } from '@/features/workspaces';
@@ -108,6 +108,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   // One's own contacts – people outside, kept from a mail („Als Kontakt speichern“).
   const contactsQuery = useMailContacts(workspaceId);
   const openProfile = useOpenProfile();
+  const areaChoices = useAreaChoices();
   const [filter, setFilter] = useState<Filter>('all');
   const [area, setArea] = useState(ALL_AREAS);
   const [sort, setSort] = useStoredChoice('slider.contacts.sort', PEOPLE_SORTS, 'name');
@@ -237,11 +238,9 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           filter: area,
           filters: [
             { value: ALL_AREAS, label: 'Alle Bereiche', icon: UsersFourIcon },
-            ...areas.map((each) => ({
-              value: each.id,
-              label: each.name,
-              mark: <AreaMark area={each} />,
-            })),
+            ...areaChoices(({ id }) => areas.some((each) => each.id === id)).map(
+              ({ key, ...choice }) => ({ value: key, ...choice }),
+            ),
           ],
           filterLabel: 'Bereich',
           onFilterChange: setArea,

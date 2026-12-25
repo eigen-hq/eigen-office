@@ -38,6 +38,7 @@ export { NamedIcon } from './components/Named';
 export { namedHref, type Named } from './lib/named';
 export { AgentAsks } from './components/AgentAsks';
 export { AreaMark } from './components/AreaMark';
+export { useAreaChoices } from './hooks/useAreaChoices';
 export {
   CoverPicture,
   FIELD_AT_FOOT,

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SegmentedControl } from '@/components/segmented-control';
+import { ChoiceGroup } from '@/components/choice-group';
 import { PageAction } from '@/components/page-action';
 import {
   DropdownMenu,
@@ -37,6 +38,9 @@ interface ListFilter<Filter extends string> {
   icon?: PhosphorIcon;
   /** A picture of its own instead of an icon (an area's mark). */
   mark?: ReactNode;
+  /** The one it lies under (an Unterbereich: its area) and whether it can be picked (`ChoiceOption`). */
+  within?: string | null;
+  pickable?: boolean;
 }
 
 const FILE_SORTS = () => CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
@@ -221,25 +225,23 @@ function ListMenu<Filter extends string, Sort extends string>({
           </DropdownMenuGroup>
         )}
         {filter && onFilterChange && (
-          <DropdownMenuGroup
-            aria-label={filterLabel}
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[filter]}
-            onSelectionChange={(keys) => {
-              const key = keys === 'all' ? undefined : [...keys][0];
+          <ChoiceGroup
+            label={filterLabel}
+            heading={filterLabel}
+            options={filters.map(({ value, label, icon: Icon, mark, within, pickable }) => ({
+              key: value,
+              label,
+              mark: mark ?? (Icon && <Icon />),
+              within,
+              pickable,
+            }))}
+            current={filter}
+            onPick={(key) => {
               const next = filters.find((each) => each.value === key);
               if (next) onFilterChange(next.value);
             }}
-          >
-            <DropdownMenuLabel>{filterLabel}</DropdownMenuLabel>
-            {filters.map(({ value, label, icon: Icon, mark }) => (
-              <DropdownMenuItem key={value} id={value} textValue={label}>
-                {mark ?? (Icon && <Icon />)}
-                <span>{label}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
+            leftwards
+          />
         )}
         {sort && onSortChange && (
           <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} />

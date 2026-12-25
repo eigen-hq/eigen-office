@@ -1,4 +1,5 @@
 import {
+  cloudAccessAtLeast,
   isOpenTodo,
   markdownToRich,
   MAX_MILESTONE_NAME,
@@ -26,6 +27,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type ComponentProps,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -99,8 +101,11 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ChoiceGroup } from '@/components/choice-group';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
+import { useAreaChoices } from '../../hooks/useAreaChoices';
 import { areaPeople, placeIdOf } from '../../lib/areas';
 import { UserAvatar } from '@/components/user-avatar';
 import { Separator } from '@/components/ui/separator';
@@ -475,6 +480,33 @@ export function useChange(todo: Todo | null) {
 type PickerLookKind = 'plain' | 'chip' | 'row' | 'card';
 export const PickerLook = createContext<PickerLookKind>('plain');
 
+/** A property's button, in the look of where it stands (`PickerLook`). */
+function PickerButton({
+  label,
+  disabled,
+  icon = false,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'className'> & {
+  label: string;
+  disabled: boolean;
+  icon?: boolean;
+  className?: string;
+}) {
+  const look = useContext(PickerLook);
+  return (
+    <Button
+      {...props}
+      variant={look === 'chip' ? 'outline' : 'ghost'}
+      size={look === 'row' ? 'lg' : icon ? 'icon-sm' : 'sm'}
+      isDisabled={disabled}
+      aria-label={label}
+      title={label}
+      className={cn(look === 'row' && 'w-full min-w-0 shrink justify-start', className)}
+    />
+  );
+}
+
 /**
  * A property's choice in a small panel beside it (the kit's popover), closed on pick – Linear's
  * pickers. The choices are a `PickList`; a day to pick (`calendar`) the kit's calendar.
@@ -525,23 +557,16 @@ export function Picker({
           {trigger}
         </Item>
       ) : (
-        <Button
+        <PickerButton
           {...triggerProps}
-          variant={look === 'chip' ? 'outline' : 'ghost'}
-          size={look === 'row' ? 'lg' : icon ? 'icon-sm' : 'sm'}
-          isDisabled={disabled}
-          aria-label={label}
-          title={label}
-          className={cn(
-            across && 'w-full min-w-0 shrink justify-start',
-            // Narrows with its line, its words cut short.
-            fluid && 'min-w-0 shrink',
-            // What the value says: none yet, past its day.
-            className,
-          )}
+          label={label}
+          disabled={disabled}
+          icon={icon}
+          // Narrows with its line, its words cut short; what the value says: none yet, past its day.
+          className={cn(fluid && 'min-w-0 shrink', className)}
         >
           {trigger}
-        </Button>
+        </PickerButton>
       )}
       {open && (
         <Popover
@@ -1551,45 +1576,35 @@ export function PlacePicker({
   onChange: (change: TodoChange) => void;
 }) {
   const ui = useCloud();
-  const areas = (ui.home?.areas ?? []).filter(
-    (area) => area.access === 'edit' || area.access === 'manage',
-  );
+  const areaChoices = useAreaChoices();
   const here = ui.home?.areas.find((area) => area.id === todo.areaId);
+  const ownId = ui.home?.ownArea?.id;
   // Only the one who wrote one's own can move it; an area's, whoever may change it.
   return (
-    <Picker
-      wide
-      label={`Ort: ${here ? here.name : MINE}`}
-      disabled={!todo.canEdit}
-      trigger={
-        <>
-          <span className="flex size-5 shrink-0 items-center justify-center">
-            {here ? <AreaMark area={here} /> : <MeAvatar />}
-          </span>
-          <span className="truncate">{here ? here.name : MINE}</span>
-        </>
-      }
-    >
-      {(close) => (
-        <PickList
+    <DropdownMenuTrigger>
+      <PickerButton label={`Ort: ${here ? here.name : MINE}`} disabled={!todo.canEdit}>
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          {here ? <AreaMark area={here} /> : <MeAvatar />}
+        </span>
+        <span className="truncate">{here ? here.name : MINE}</span>
+      </PickerButton>
+      <DropdownMenu className="w-max">
+        <ChoiceGroup
           label="Ort"
-          picked={[todo.areaId ?? NONE]}
-          onPick={pickOne(close, todo.areaId ?? NONE, (id) =>
-            onChange({ areaId: id === NONE ? null : id }),
-          )}
-        >
-          <PickItem id={NONE} label={MINE} icon={<MeAvatar />} />
-          {areas.map((area) => (
-            <PickItem
-              key={area.id}
-              id={area.id}
-              label={area.name}
-              icon={<AreaMark area={area} />}
-            />
-          ))}
-        </PickList>
-      )}
-    </Picker>
+          options={[
+            { key: NONE, label: MINE, mark: <MeAvatar /> },
+            // One's own area is „Meine Aufgaben“ here.
+            ...areaChoices((area) => !area.personal && cloudAccessAtLeast(area.access, 'edit'))
+              .filter((each) => each.key !== ownId)
+              .map((each) => (each.within === ownId ? { ...each, within: NONE } : each)),
+          ]}
+          current={todo.areaId ?? NONE}
+          onPick={(key) => {
+            if (key !== (todo.areaId ?? NONE)) onChange({ areaId: key === NONE ? null : key });
+          }}
+        />
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   );
 }
 

@@ -1,8 +1,8 @@
-import { cloudAccessAtLeast, type CloudAgentSummary } from '@slider/shared';
+import { cloudAccessAtLeast, type CloudAgentSummary, type CloudArea } from '@slider/shared';
 import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
-import { areaTree, isWorkspaceOwn } from '../lib/areas';
+import { isWorkspaceOwn, withAreasAbove, withOwnArea } from '../lib/areas';
 import { AreaMark } from './AreaMark';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
@@ -67,6 +67,36 @@ export function useAgentShare(agent: CloudAgentSummary) {
       }}
     />
   );
+  // An area's: where one may change things – the workspace's own is „Workspace“.
+  const offers = (each: CloudArea) =>
+    !isWorkspaceOwn(each) && !each.personal && cloudAccessAtLeast(each.access, 'edit');
+  const listed = withAreasAbove(withOwnArea(ui.home) ?? [], offers);
+  /** With the areas under it a level deeper: itself first, where it can be picked (`ChoiceGroup`). */
+  const withUnder = (action: MenuAction, areaId: string | undefined, picks: boolean) => {
+    const under = listed.filter((each) => each.parentId === areaId).map(toArea);
+    if (under.length === 0) return action;
+    const [first, ...others] = under;
+    return {
+      ...action,
+      submenu: picks ? [action, { ...first!, divider: true }, ...others] : under,
+    };
+  };
+  const toArea = (each: CloudArea): MenuAction =>
+    withUnder(
+      {
+        key: each.id,
+        label: each.name,
+        // As wide as the icons above it, so the names stand in one line.
+        icon: (
+          <span className="flex size-4.5 items-center justify-center">
+            <AreaMark area={each} />
+          </span>
+        ),
+        onSelect: () => pick(true, each.id, `Alle im Bereich „${each.name}“ sehen den Agenten`),
+      },
+      each.id,
+      offers(each),
+    );
   const actions: MenuAction[] = [
     {
       label: 'Nur ich',
@@ -74,24 +104,20 @@ export function useAgentShare(agent: CloudAgentSummary) {
       // It stays where it stands: in its area, or in none.
       onSelect: () => pick(false, agent.areaId, 'Nur du siehst den Agenten'),
     },
-    {
-      label: 'Workspace',
-      icon: <UsersIcon />,
-      onSelect: () => pick(true, null, 'Alle im Workspace sehen den Agenten'),
-    },
-    // An area's: where one may change things – the workspace's own is „Workspace“ above.
-    ...areaTree(
-      areas.filter((each) => !isWorkspaceOwn(each) && cloudAccessAtLeast(each.access, 'edit')),
-    ).map(({ area: each }): MenuAction => ({
-      label: each.name,
-      // As wide as the icons above it, so the names stand in one line.
-      icon: (
-        <span className="flex size-4.5 items-center justify-center">
-          <AreaMark area={each} />
-        </span>
-      ),
-      onSelect: () => pick(true, each.id, `Alle im Bereich „${each.name}“ sehen den Agenten`),
-    })),
+    withUnder(
+      {
+        label: 'Workspace',
+        icon: <UsersIcon />,
+        onSelect: () => pick(true, null, 'Alle im Workspace sehen den Agenten'),
+      },
+      areas.find(isWorkspaceOwn)?.id,
+      true,
+    ),
+    ...listed
+      .filter(
+        (each) => !isWorkspaceOwn(each) && !listed.some((other) => other.id === each.parentId),
+      )
+      .map(toArea),
   ];
   return { whose, mark, actions, dialog };
 }
