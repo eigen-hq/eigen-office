@@ -130,7 +130,6 @@ import {
 } from './calendar/agent-tool-defs';
 import { runCalendarTool } from './calendar/agent-tools';
 import { ToolChatError } from './tool-chat';
-import { spokenOnMessages, withSpokenWords } from './video-digest';
 import { atLeast } from './workspaces/roles';
 
 /*
@@ -2003,12 +2002,9 @@ async function writeFile(
   return `Wrote „${node.name}“ (file id ${node.id}): ${deps.config.webOrigin}/w/${workspaceId}/dateien?datei=${node.id}`;
 }
 
-/**
- * What a conversation's message reads as for an app: when, who, what – its files named, a voice
- * message or video with what was said in it (`spokenWords`).
- */
-const messageLine = (each: ChatMessage, spoken: ReadonlyMap<string, string>) =>
-  `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`;
+/** What a conversation's message reads as for an app: when, who, what – its files named. */
+const messageLine = (each: ChatMessage) =>
+  `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${[each.text, ...(each.attachments ?? []).map((one) => `[file „${one.name}“]`)].filter(Boolean).join(' ')}`;
 
 /**
  * Runs one of the person's own tools: the chats, mail, agents, settings – as the person, within the
@@ -2063,10 +2059,7 @@ async function runPerson(
         threads: true,
       });
       const shown = page.messages.filter((each) => !each.deleted);
-      const spoken = await spokenOnMessages(deps, shown);
-      return (
-        shown.map((each) => messageLine(each, spoken)).join('\n') || 'Nothing written there yet.'
-      );
+      return shown.map(messageLine).join('\n') || 'Nothing written there yet.';
     }
     case 'post_message': {
       const input = PERSON_INPUTS.post_message.parse(raw);

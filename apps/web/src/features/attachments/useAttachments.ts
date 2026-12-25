@@ -10,14 +10,12 @@ import {
   attachmentLimit,
   isCloudReference,
   isPictureAttachment,
-  isAudioAttachment,
   isVideoAttachment,
   MAX_ATTACHMENTS,
   type Attachment,
 } from '@slider/shared';
-import { digestVideo, dropAttachment, uploadAttachment } from '@/lib/api';
+import { dropAttachment, uploadAttachment } from '@/lib/api';
 import { isQuickTime, mp4Name, quickTimeToMp4 } from './lib/quicktime';
-import { audioDigestForm, videoDigestForm } from './lib/video-digest';
 
 /** A file put on what is being written: up already (`id`), or on its way (`progress`). */
 export interface FieldAttachment {
@@ -177,13 +175,6 @@ export function useAttachments({
           else update(map(current.current));
         };
         const ready = film ? quickTimeToMp4(file, controller.signal) : Promise.resolve(file);
-        // A video's stills and sound (a voice message's sound), taken while it goes up: the AI
-        // reads it by them. Up only once they are handed over – an agent answering at once has them.
-        const digest = isVideoAttachment(type)
-          ? ready.then((video) => videoDigestForm(video, controller.signal)).catch(() => null)
-          : isAudioAttachment(type)
-            ? audioDigestForm(file, controller.signal).catch(() => null)
-            : null;
         ready
           .then((up) =>
             uploadAttachment(
@@ -194,12 +185,6 @@ export function useAttachments({
               controller.signal,
             ),
           )
-          .then(async (attachment) => {
-            const form = await digest;
-            if (form) await digestVideo(attachment.id, form, controller.signal).catch(() => null);
-            controller.signal.throwIfAborted();
-            return attachment;
-          })
           .then(
             (attachment) => {
               flying.current.delete(key);

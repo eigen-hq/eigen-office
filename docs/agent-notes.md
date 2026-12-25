@@ -2027,7 +2027,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   only while its name is that line or „Neue Notiz“/„Neue Seite“ as it opens: renamed in the list it
   keeps the name. Opening renames nothing, only writing does. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
   messages and files went with it (2026-12-22); its route is still there (`POST …/cloud/notes`,
-  `services/notes.ts`, sharing `readJotted`/`writeUp` with `todo-write.ts`), nothing in the web app
+  `services/notes.ts`, plain: the words as typed), nothing in the web app
   calls it. The notes as rows of two lines (`NoteList`), the top of their words behind them
   (`excerpt`, given on every `app=pages` list from `searchText`, kept per version – read again
   1.2 s after typing stands still beside the list; none in the trash), the last changed first;
@@ -2949,23 +2949,10 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   put on them) is
   cut in the browser (`attachments/media/lib/cut-video.ts`, Mediabunny over WebCodecs: decode the
   kept parts, encode one MP4 again – no ffmpeg on the server, cut parts never leave the device).
-  Needs `VideoEncoder`/`AudioEncoder` (`canCutVideo`; Safari 16.4+, Firefox 130+). „KI-Schnitt“
-  (Beta, `POST /workspaces/:ws/video-cuts`, `services/video-cuts.ts`): the browser sends a 16 kHz
-  mono WAV (`speechOf`), the speech service answers `verbose_json` with times – pauses ≥ 1.2 s
-  become cuts, the workspace AI marks slips by segment. Without times (gpt-4o-transcribe gives
-  none) it refuses; faster-whisper gives segments only, OpenAI Whisper words too, Mistral gets
-  only `segment` asked. Checked with Chrome's fake camera; the AI part only with the test stub.
-  `speechOf` lives in `features/attachments/lib/video-digest.ts`.
-- The AI reads a video on a message (agents, Sender's and Cloud's AI – all via `attachmentBlocks`)
-  by a digest the browser makes while it uploads (`videoDigestForm`: 3–8 JPEG stills 768 px wide,
-  about one per 10 s, plus the first 12 min of sound as 16 kHz WAV) and posts after the upload
-  (`POST /attachments/:id/digest`, uploader only, 204) – the chip is ready only after that, so an
-  agent answering at once has it. `services/video-digest.ts` keeps `<key>.digest` (JSON: stills
-  base64, said-with-times, note) and hears the sound in the background; `videoBlocks` waits up to
-  2 min for that, then gives `<datei art="Video" dauer>` + „Gesprochen: [m:ss] …“ + each still
-  with „[Bild bei m:ss]“. The sound is not kept. Deleting the file deletes the digest
-  (`attachmentBlobs`). No digest (old video, browser without `VideoDecoder`, failed): the old
-  „Inhalt nicht lesbar“. Checked end to end with a real agent on Chrome's fake camera.
+  Needs `VideoEncoder`/`AudioEncoder` (`canCutVideo`; Safari 16.4+, Firefox 130+).
+- What a message's video or voice memo says is not read (removed 2026-12-25 with the old AI
+  features): it is named only. Older files may still have a `<key>.digest` beside them – deleted
+  with the file (`attachmentBlobs`).
 - PDFs on a Sender message show their pages over
   their chip – Cloud's preview, one component (`components/page-strip.tsx`; Cloud's `PagePreview` and
   `DocumentPages` in `AttachmentParts.tsx` only say where the pages come from). Only where

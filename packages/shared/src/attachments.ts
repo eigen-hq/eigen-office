@@ -72,16 +72,6 @@ export const isVideoAttachment = (type: string) => /^video\/(mp4|webm)$/.test(ty
 /** Sound a browser plays in the message (a voice message sent in the chats). */
 export const isAudioAttachment = (type: string) => /^audio\/(mp4|x-m4a|webm|ogg|mpeg)$/.test(type);
 
-/**
- * A part of a recorded video the AI would cut („KI-Schnitt“, `POST …/video-cuts`), in seconds –
- * and why („Pause“, „Versprecher“).
- */
-export interface SuggestedVideoCut {
-  start: number;
-  end: number;
-  why: string;
-}
-
 /** How big a file of this type may be – a video more than what mail carries. */
 export const attachmentLimit = (type: string) =>
   isVideoAttachment(type) ? MAX_VIDEO_ATTACHMENT_BYTES : MAX_ATTACHMENT_BYTES;

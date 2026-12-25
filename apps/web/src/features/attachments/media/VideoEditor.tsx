@@ -7,7 +7,6 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
 import { PICTURE_BOX } from './lib/recording';
@@ -23,17 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { FieldError } from '@/components/ui/field';
-import { Badge } from '@/components/ui/badge';
-import { Spinner } from '@/components/ui/spinner';
-import { ScissorsIcon, SparkleIcon, XIcon } from '@phosphor-icons/react';
-
-/** A part the AI would cut, and why („Pause“, „Versprecher“). */
-export interface SuggestedCut extends TimeRange {
-  why: string;
-}
-
-/** A cut on the timeline – the AI's says why. */
-type Cut = TimeRange & { why?: string };
+import { ScissorsIcon, XIcon } from '@phosphor-icons/react';
 
 /** Bars of the waveform over the timeline's width. */
 const BARS = 96;
@@ -63,9 +52,9 @@ function bars(peaks: readonly number[]): number[] {
 
 /**
  * A recorded video cut before it goes (a message in the chats): its start and end drawn in, parts
- * in between marked by dragging and cut out (⌫), the AI's suggestions where one asks it (Beta).
- * The preview plays as it will be – over what is cut. `onDone` gets the file as kept: cut in the
- * browser when anything is cut (a bar shows how far), else the take itself.
+ * in between marked by dragging and cut out (⌫). The preview plays as it will be – over what is
+ * cut. `onDone` gets the file as kept: cut in the browser when anything is cut (a bar shows how
+ * far), else the take itself.
  */
 export function VideoEditor({
   blob,
@@ -75,7 +64,6 @@ export function VideoEditor({
   doneLabel,
   onDone,
   onlyWhenCut = false,
-  autoCut,
   actions,
 }: {
   blob: Blob;
@@ -88,8 +76,6 @@ export function VideoEditor({
   onDone: (file: Blob, kept: { durationMs: number; peaks: number[] }) => void;
   /** The main button only once something is cut (the take itself goes on its own). */
   onlyWhenCut?: boolean;
-  /** The AI's cuts from the recording's speech – none offered without it. */
-  autoCut?: (speech: Blob, signal: AbortSignal) => Promise<SuggestedCut[]>;
   /** Buttons beside the main one (again, the bin). */
   actions?: ReactNode;
 }) {
@@ -97,17 +83,15 @@ export function VideoEditor({
   const videoRef = useRef<HTMLVideoElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [trim, setTrim] = useState<TimeRange>({ start: 0, end: duration });
-  const [cuts, setCuts] = useState<Cut[]>([]);
+  const [cuts, setCuts] = useState<TimeRange[]>([]);
   const [selection, setSelection] = useState<TimeRange | null>(null);
   const [at, setAt] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
-  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const work = useRef<AbortController | null>(null);
   const [cuttable] = useState(canCutVideo);
 
-  const removed: Cut[] = [
+  const removed: TimeRange[] = [
     { start: 0, end: trim.start },
     ...cuts,
     { start: trim.end, end: duration },
@@ -225,7 +209,7 @@ export function VideoEditor({
     setCuts((old) => mergedCuts([...old, selection]));
     setSelection(null);
   };
-  const restore = (cut: Cut) => setCuts((old) => old.filter((one) => one !== cut));
+  const restore = (cut: TimeRange) => setCuts((old) => old.filter((one) => one !== cut));
 
   // The timeline's keys, on its thumbs (not on a cut's ✕): ← → move the playhead or the edge
   // picked by a second (⇧ five), Space plays, ⌫ cuts the part marked, Esc lets go of it.
@@ -250,35 +234,6 @@ export function VideoEditor({
     } else return;
     event.preventDefault();
     event.stopPropagation();
-  };
-
-  const askAi = async () => {
-    if (!autoCut) return;
-    setError(null);
-    setNote(null);
-    setAsking(true);
-    const controller = new AbortController();
-    work.current = controller;
-    try {
-      const speech = await speechOf(blob, controller.signal);
-      const suggested = await autoCut(speech, controller.signal);
-      if (controller.signal.aborted) return;
-      if (suggested.length === 0) setNote('Die KI fand nichts zum Herausschneiden.');
-      setCuts((old) => {
-        const merged = mergedCuts([...old, ...suggested]);
-        // A merged cut keeps the reason of an AI cut inside it.
-        return merged.map((cut) => ({
-          ...cut,
-          why: suggested.find((one) => one.start >= cut.start && one.end <= cut.end)?.why,
-        }));
-      });
-    } catch (caught) {
-      if (!controller.signal.aborted)
-        setError(caught instanceof Error ? caught.message : 'Die KI konnte nicht schneiden.');
-    } finally {
-      if (work.current === controller) work.current = null;
-      setAsking(false);
-    }
   };
 
   const done = async () => {
@@ -363,18 +318,17 @@ export function VideoEditor({
           {shownCuts.map((cut) => (
             <div
               key={`${cut.start}-${cut.end}`}
-              title={'why' in cut && cut.why ? cut.why : undefined}
               className="absolute inset-y-0 bg-background/80"
               style={{ left: percent(cut.start), width: percent(cut.end - cut.start) }}
             >
-              {cuts.includes(cut as Cut) && cut.end - cut.start > duration * 0.03 && (
+              {cuts.includes(cut) && cut.end - cut.start > duration * 0.03 && (
                 <Button
                   aria-label="Schnitt zurücknehmen"
-                  title={'why' in cut && cut.why ? `${cut.why} – zurücknehmen` : 'Zurücknehmen'}
+                  title="Zurücknehmen"
                   variant="secondary"
                   size="icon-xs"
                   onPointerDown={(event) => event.stopPropagation()}
-                  onPress={() => restore(cut as Cut)}
+                  onPress={() => restore(cut)}
                   className="absolute inset-0 m-auto"
                 >
                   <XIcon />
@@ -465,21 +419,6 @@ export function VideoEditor({
               <ScissorsIcon data-icon="inline-start" />
               Herausschneiden
             </Button>
-          ) : cuttable && autoCut ? (
-            <Button
-              variant="outline"
-              onPress={() => void askAi()}
-              isDisabled={asking}
-              title="Pausen und Versprecher markieren – jeder Schnitt lässt sich zurücknehmen"
-            >
-              {asking ? (
-                <Spinner aria-label="Die KI hört zu" data-icon="inline-start" />
-              ) : (
-                <SparkleIcon data-icon="inline-start" />
-              )}
-              KI-Schnitt
-              <Badge variant="secondary">Beta</Badge>
-            </Button>
           ) : null}
           {/* Uncut, the player tells its length. On a phone a line of its own over the buttons. */}
           <span
@@ -493,22 +432,12 @@ export function VideoEditor({
           <span className="ml-auto flex items-center gap-2">
             {actions}
             {(!onlyWhenCut || !untouched) && (
-              <Button onPress={() => void done()} isDisabled={asking}>
-                {doneLabel}
-              </Button>
+              <Button onPress={() => void done()}>{doneLabel}</Button>
             )}
           </span>
         </div>
       )}
-      {error ? (
-        <FieldError>{error}</FieldError>
-      ) : (
-        note && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {note}
-          </p>
-        )
-      )}
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }

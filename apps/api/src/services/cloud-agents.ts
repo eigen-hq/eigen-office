@@ -79,7 +79,7 @@ import { cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
 import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
-import { claimAttachments, deleteAttachments } from './attachments';
+import { claimAttachments, deleteAttachments, withFileNames } from './attachments';
 import { makeDeskRoom } from './agent-desk';
 import {
   agentChat,
@@ -171,7 +171,6 @@ import {
   type SettingsToolName,
 } from './agent-settings';
 import { answerToolChat, ToolChatError } from './tool-chat';
-import { spokenOnMessages, withSpokenWords } from './video-digest';
 import { CALENDAR_INPUTS, CALENDAR_TOOLS, type CalendarToolName } from './calendar/agent-tool-defs';
 import {
   ASK_PIN,
@@ -1891,12 +1890,10 @@ async function runChatTool(
         threads: true,
       });
       const shown = page.messages.filter((each) => !each.deleted);
-      // Voice messages and videos with what was said in them, other files by name.
-      const spoken = await spokenOnMessages(deps, shown);
       const text = shown
         .map(
           (each) =>
-            `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.id === agent.id ? 'you' : each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withSpokenWords(each.text, each.attachments ?? [], spoken)}`,
+            `[${each.id}] ${each.createdAt} ${each.ai ? 'the workspace AI' : each.agent ? `${each.agent.id === agent.id ? 'you' : each.agent.title} (agent)` : (each.author?.name ?? 'someone gone')}: ${each.threadId ? `(in the thread of [${each.threadId}]) ` : ''}${each.replyTo ? `(answering [${each.replyTo.id}]) ` : ''}${withFileNames(each.text, each.attachments ?? [])}`,
         )
         .join('\n');
       return { content: text || 'Nothing written there yet.', changed: false };

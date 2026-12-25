@@ -14,7 +14,7 @@ import { AudioPlayer, VideoPlayer } from './MediaPlayer';
 import { formatDuration } from '@/lib/format';
 import { canShareScreen, PICTURE_BOX, type VideoSource } from './lib/recording';
 import { useRecorder, type Recording } from './useRecorder';
-import { VideoEditor, type SuggestedCut } from './VideoEditor';
+import { VideoEditor } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
@@ -59,12 +59,11 @@ interface RecorderPanelProps {
   /**
    * A finished video is cut before it goes (`VideoEditor`): its main button (`doneLabel`) hands
    * the file over as kept (`onDone`) – without `onDone` the cut take replaces the recorded one
-   * (reported by `onChange`, sent as the panel's take is). `autoCut` offers the AI's cuts.
+   * (reported by `onChange`, sent as the panel's take is).
    */
   editor?: {
     doneLabel: string;
     onDone?: (file: Blob, recording: Recording) => void;
-    autoCut?: (speech: Blob, signal: AbortSignal) => Promise<SuggestedCut[]>;
   };
 }
 
@@ -318,7 +317,6 @@ function RecorderBody({
               peaks: kept.peaks,
             });
           }}
-          autoCut={editor.autoCut}
           actions={again}
         />
       ) : recording ? (

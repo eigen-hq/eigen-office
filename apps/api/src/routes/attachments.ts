@@ -2,7 +2,6 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
   isPictureAttachment,
-  MAX_ATTACHMENT_BYTES,
   isAudioAttachment,
   isVideoAttachment,
   MAX_VIDEO_ATTACHMENT_BYTES,
@@ -21,8 +20,6 @@ import {
   uploadAttachment,
 } from '../services/attachments';
 import { attachmentPage, attachmentPages, attachmentSmallPage } from '../services/attachment-pages';
-import { suggestVideoCuts } from '../services/video-cuts';
-import { digestVideo, MAX_VIDEO_STILLS } from '../services/video-digest';
 
 /** A page of a sent document as a JPEG: drawn of bytes that never change, so kept by the browser. */
 function sendPage(c: Context, bytes: Uint8Array | null): Response {
@@ -46,10 +43,6 @@ export function attachmentRoutes(deps: AppDeps) {
   // Plenty for a day's messages, not a store.
   const uploads = fixedWindow({ limit: 300, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const tooBig = 'Diese Datei ist zu groß – höchstens 25 MB je Datei, 200 MB je Video.';
-  // Each asks speech to text and the AI: a few an hour are plenty for recordings.
-  const cutsAsked = fixedWindow({ limit: 30, windowMs: 60 * 60 * 1000, clock: deps.clock });
-  // Each digest with sound goes to the workspace's speech to text: as often as videos go up.
-  const digests = fixedWindow({ limit: 60, windowMs: 60 * 60 * 1000, clock: deps.clock });
   return (
     new Hono<ViewerEnv>()
       /** A file put on something being written (multipart, field `file`). */
@@ -83,93 +76,6 @@ export function attachmentRoutes(deps: AppDeps) {
             }),
             201,
           );
-        },
-      )
-      /**
-       * „KI-Schnitt“ (Beta): where a recorded video's pauses and slips are – from its sound alone
-       * (multipart, field `file`, 16 kHz WAV); nothing is kept.
-       */
-      .post(
-        '/workspaces/:workspaceId/video-cuts',
-        viewer,
-        (c, next) => {
-          assertWithinLimit(
-            c,
-            cutsAsked.hit(me(c)),
-            'Zu viele KI-Schnitte auf einmal. Bitte warte ein wenig.',
-          );
-          return next();
-        },
-        bodyLimit({
-          maxSize: MAX_ATTACHMENT_BYTES + 64 * 1024,
-          onError: (c) =>
-            c.json(new ApiError(413, 'file_too_large', 'Die Aufnahme ist zu lang.').toBody(), 413),
-        }),
-        async (c) => {
-          const file = (await c.req.parseBody().catch(() => ({}) as Record<string, unknown>))[
-            'file'
-          ];
-          if (!(file instanceof File)) throw badRequest('Bitte den Ton im Feld „file“ mitsenden.');
-          return c.json(
-            await suggestVideoCuts(deps, me(c), c.req.param('workspaceId'), {
-              name: file.name || 'aufnahme.wav',
-              type: file.type || 'audio/wav',
-              bytes: new Uint8Array(await file.arrayBuffer()),
-            }),
-          );
-        },
-      )
-      /**
-       * A video just put up, as the AI reads it (`services/video-digest.ts`): its stills (fields
-       * `still`, JPEG, with their times in `at`, a JSON list of seconds), its length (`duration`)
-       * and its sound (`speech`, 16 kHz WAV) – taken by the browser, the server sees no video.
-       */
-      .post(
-        '/attachments/:id/digest',
-        viewer,
-        bodyLimit({
-          maxSize: MAX_ATTACHMENT_BYTES + MAX_VIDEO_STILLS * 600_000 + 64 * 1024,
-          onError: (c) =>
-            c.json(new ApiError(413, 'file_too_large', 'Das Video ist zu lang.').toBody(), 413),
-        }),
-        async (c) => {
-          assertWithinLimit(
-            c,
-            digests.hit(me(c)),
-            'Zu viele Videos auf einmal. Bitte warte ein wenig.',
-          );
-          const body = await c.req
-            .parseBody({ all: true })
-            .catch(() => ({}) as Record<string, unknown>);
-          const files = (value: unknown) =>
-            (Array.isArray(value) ? value : [value]).filter((one) => one instanceof File);
-          const stills = files(body['still']);
-          let at: unknown;
-          try {
-            at = JSON.parse(typeof body['at'] === 'string' ? body['at'] : '[]');
-          } catch {
-            throw badRequest('Die Zeiten der Bilder fehlen.');
-          }
-          const times = Array.isArray(at) ? at.map(Number) : [];
-          const [speech] = files(body['speech']);
-          const duration = Number(body['duration']);
-          await digestVideo(deps, me(c), c.req.param('id'), {
-            duration: Number.isFinite(duration) ? duration : null,
-            stills: await Promise.all(
-              stills.slice(0, MAX_VIDEO_STILLS).map(async (still, index) => ({
-                at: times[index] ?? Number.NaN,
-                bytes: new Uint8Array(await still.arrayBuffer()),
-              })),
-            ),
-            speech: speech
-              ? {
-                  name: speech.name || 'ton.wav',
-                  type: speech.type || 'audio/wav',
-                  bytes: new Uint8Array(await speech.arrayBuffer()),
-                }
-              : null,
-          });
-          return c.body(null, 204);
         },
       )
       // A sent document's pages for its preview (`services/attachment-pages.ts`): how many and

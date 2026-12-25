@@ -6,7 +6,6 @@ import {
   cloudReference,
   isCloudReference,
   isPictureAttachment,
-  isAudioAttachment,
   isVideoAttachment,
   MAX_ATTACHMENTS,
   type Attachment,
@@ -33,7 +32,6 @@ import { accessOf, cloudContext } from './cloud/context';
 import { versionToServe } from './cloud/files';
 import { requireRole } from './workspaces/roles';
 import { attachmentText } from './mail-attachment-text';
-import { VIDEO_DIGEST_SUFFIX, videoBlocks } from './video-digest';
 
 /*
  * Files put on what one writes (see `@slider/shared` attachments): up at once, waiting as the
@@ -139,9 +137,12 @@ export async function uploadAttachment(
 /** Where a sent document's pages lie, drawn for its preview (`attachment-pages.ts`). */
 export const pagesPrefix = (key: string) => `${key}.pages/`;
 
+/** What was once read out of a video or voice message lies beside it: deleted with it. */
+const VIDEO_DIGEST_SUFFIX = '.digest';
+
 /**
- * A file's blobs: its bytes, a video's digest beside them (`video-digest.ts`) and a document's
- * pages as drawn for its preview (`attachment-pages.ts`).
+ * A file's blobs: its bytes, an older video's digest beside them and a document's pages as drawn
+ * for its preview (`attachment-pages.ts`).
  */
 const attachmentBlobs = (keys: readonly string[]): BlobDeletion[] => [
   ...storageBlobs(keys.flatMap((key) => [key, key + VIDEO_DIGEST_SUFFIX])),
@@ -504,13 +505,6 @@ export async function attachmentBlocks(
       if (picture) {
         blocks.push({ type: 'text', text: `<datei name="${name}" art="Bild"></datei>` });
         blocks.push(picture);
-        continue;
-      }
-    }
-    if (isVideoAttachment(row.type) || isAudioAttachment(row.type)) {
-      const video = await videoBlocks(deps, row, name);
-      if (video) {
-        blocks.push(...video);
         continue;
       }
     }
