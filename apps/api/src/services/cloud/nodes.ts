@@ -453,11 +453,11 @@ const EXCERPT_CHARS = 600;
 const plainExcerpt = (text: string) =>
   withoutInlineTags(text)
     // Diagrams, code: no words to read (```mermaid, …); a drawing by what its handwriting says
-    // (its `text` line, `features/pages/lib/ink.ts`), its lines kept as one.
+    // (its `text` line, the last, `features/pages/lib/ink.ts`) – all on one line here (`searchText`).
     .replace(
       /```(\w*)[\s\S]*?```/g,
       (block, kind: string) =>
-        ` ${(kind === 'ink' && /^text \S+ (.*)$/m.exec(block)?.[1]?.replaceAll(' / ', ' ')) || ''} `,
+        ` ${(kind === 'ink' && /\stext \S+ (.*?)\s*`+$/.exec(block)?.[1]?.replaceAll(' / ', ' ')) || ''} `,
     )
     // A page linked is named as it reads – without its `.md`.
     .replace(/\[\[[^\]|]*\|([^\]]*?)(?:\.md)?\]\]/g, '$1')

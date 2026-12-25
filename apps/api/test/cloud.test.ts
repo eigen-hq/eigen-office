@@ -629,12 +629,19 @@ describe('Cloud – the workspace’s files', () => {
       parentId: notes,
       app: 'pages',
     });
+    // Words in a colour read without their tags; a drawing by what its handwriting says.
+    await uploaded(
+      'Bunt.md',
+      '<span style="color:red">Rot</span> und <u>wichtig</u>\n\n```ink 0\ndraw pen text 4 1 2 3 4\ntext abc Hallo / Welt\n```\n',
+      { parentId: notes, app: 'pages' },
+    );
     const excerpts = Object.fromEntries(
       (await list({ folder: notes, app: 'pages' })).nodes.map((n) => [n.name, n.excerpt]),
     );
     expect(excerpts).toMatchObject({
       'Einkauf.md': expect.stringContaining('Milch und Brot'),
       'Baum.md': 'Baum Ast',
+      'Bunt.md': 'Rot und wichtig Hallo Welt',
     });
     expect(excerpts['Skizze.diagram']).toBeUndefined();
   });

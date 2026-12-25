@@ -1922,22 +1922,32 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   the workspace's in its own area. One's own pages are notes (the user, 2026-12-15: an area's page
   is a homepage that gives it structure, one's own is quickly written down): „Notizen“ in the side
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
-  Post (the user, 2026-12-22): the place's picture (`useScopeCover`), the place as title
-  (`PlaceTitle`), the search and list/tiles; from 1000px (`SPLIT_QUERY`) one note is always
-  open in the right half (`ListSplit`, `PageScreen` `beside`) – the address's, else the one last
-  open while on the page, else the last changed; below, list and note take turns. A click opens
+  „Bereiche“ (the user, 2026-12-25): the place's picture (`useScopeCover`), the place as title
+  (`PlaceTitle`), the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in the trash,
+  a click opens nothing), the list a `ColumnFrame inPage` – search and order on top, „Neue Notiz“ at
+  its foot, its width shared with Bereiche and Team, no head of columns, no tiles; from 1000px
+  (`SPLIT_QUERY`) one note is always
+  open beside it (`PageScreen` `beside`) – the address's, else the one last
+  open while on the page, else the last changed; below, list and note take turns.
+  The open note has no title over it (as OneNote's); its search and ⋯ go into the tabs' row: `beside`
+  is the element there, filled by portals (`PathEndProvider`), one element for good, appended to
+  whichever row is drawn – made anew, the search would lose its caret. A click opens
   (`onPicked`), the open one stays lit; a press into the note lets go of the list's pick, so ⌫
-  there never deletes the note. „Neue Notiz“ on top of the list (`/dateien/notizen?neu`), and a
+  there never deletes the note. „Neue Notiz“ (`/dateien/notizen?neu`), and a
   place without any note, show an empty page with the caret in it and no file (`NewNote`, `pageId`
   null as an unwritten Startseite): the first
-  character or a typed title makes the file, the same editor goes on (its key stays, the address is
-  replaced). It is called by its first line (`titleFrom`, „… 2“ beside one of that name) until its
-  title is touched. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
+  character makes the file, the same editor goes on (its key stays, the address is
+  replaced). Every note is called by its first line
+  (`titleFrom`, `firstLineOf`, „… 2“ beside one of that name; the user, 2026-12-25) – typed, or what
+  the handwriting on it says (`data-said`, from the drawing's `text` line: only where the device
+  reads handwriting, `inkRecognizer`; elsewhere a note only drawn stays „Neue Notiz“). It follows
+  only while its name is that line or „Neue Notiz“/„Neue Seite“ as it opens: renamed in the list it
+  keeps the name. Opening renames nothing, only writing does. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
   messages and files went with it (2026-12-22); its route is still there (`POST …/cloud/notes`,
   `services/notes.ts`, sharing `readJotted`/`writeUp` with `todo-write.ts`), nothing in the web app
-  calls it. The notes as cards (`NoteCards`, the board's muted `Item`, the top of their words:
-  `excerpt`, given on every `app=pages` list from `searchText`, kept per version – read again
-  1.2 s after typing stands still beside the list) or rows (`NoteList`), the last changed first;
+  calls it. The notes as rows of two lines (`NoteList`), the top of their words behind them
+  (`excerpt`, given on every `app=pages` list from `searchText`, kept per version – read again
+  1.2 s after typing stands still beside the list; none in the trash), the last changed first;
   the details by a right click. `OpensHere` opens a note there directly, `PagePage` sends one
   opened elsewhere. (A `Composer` under three times as wide as its tools puts them in „Mehr“.)
   No Startseite of its own (a `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
@@ -2049,7 +2059,16 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   Inked blocks (ink over text before them) move with their ink but only between top-level blocks,
   never into columns. At most 4 columns, all as wide. `writePage` keeps a moved block's lines
   (ids, comments) – `lineSteps` gives `moveBlock`, not delete + insert.
-- **Columns** (`PAGE_SCHEMA_VERSION` 2): nodes `columns` > `column+` > `block+`. File syntax:
+- **Words in a colour** (`PAGE_SCHEMA_VERSION` 3; the user, 2026-12-25): with „Schreiben“ in hand the
+  palette shows the pen's colours – for what is selected, else what is typed next (`textColorOf`).
+  The mark `textColor` (ours, not Tiptap's `Color`: accents follow the theme, pasted colours stay
+  out) is `<span style="color:red">…</span>` in the file. It stands first among the marks and is not
+  `mixable`: `**` between a letter and a tag would not read as bold. `units.ts` takes a line that
+  begins with `<u>` or such a span as text (before, a line underlined at its start came back as raw
+  HTML). Excerpts and the search drop the tags (`withoutInlineTags`).
+  The lasso shows colours only while it holds something; over that the cursor is the open hand,
+  closed while dragging (`data-ink-grab`).
+- **Columns** (since `PAGE_SCHEMA_VERSION` 2): nodes `columns` > `column+` > `block+`. File syntax:
   `<!-- columns -->`, `<!-- column -->` between, `<!-- /columns -->`, blank lines around each
   column's blocks (other Markdown readers show them stacked). `splitUnits` makes the row one unit
   (`columnParts`), `writeColumns` writes each column by `writePage` on its own lines, so typing in

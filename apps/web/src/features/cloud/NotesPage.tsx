@@ -72,8 +72,9 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * its width too): the search on top, two rows each, „Neue Notiz“ at its foot. One of them is always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
- * character (or title) makes the file, it goes by its first line until a title is typed, and it lies
- * in the place open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
+ * character makes the file, it goes by its first line (typed or written by hand; the user,
+ * 2026-12-25: as OneNote's) unless renamed in the list, and it lies in the place open – from „Alle“ in
+ * one's own „Notizen“. The open note's search and ⋯ stand in the tabs' row. A click on a note opens it. In a narrow
  * window the list and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
  * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
  * the user wants notes (2026-12-15).

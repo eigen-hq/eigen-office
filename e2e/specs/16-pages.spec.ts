@@ -411,30 +411,45 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await page.keyboard.type('Meine Woche');
   await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
-  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Meine Woche');
+  // No title over it: its first line is its name, in the list too.
+  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveCount(0);
   await expect(column.getByRole('row', { name: /^Meine Woche(\.md)?$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aktionen für „Meine Woche“' })).toBeVisible();
   await expect(body).toBeFocused();
   await expect(body).toHaveText('Meine Woche');
   await page.keyboard.press('Enter');
+  // The words typed next in a colour, as the pen's; „Farbe Text“ ends it.
+  await tools.getByRole('option', { name: 'Farbe Blau' }).click();
+  await expect(body).toBeFocused();
+  await page.keyboard.type('blau');
+  await tools.getByRole('button', { name: 'Farbe Text' }).click();
+  await page.keyboard.type(' schwarz');
+  await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
+  await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
   await page.keyboard.type('Seite');
-  await expect(page.getByRole('option').first()).toHaveText('Seite');
+  await expect(
+    page.getByRole('listbox', { name: 'Blöcke' }).getByRole('option').first(),
+  ).toHaveText('Seite');
   // Picked as one types (React Aria's virtual focus): the page's text says which.
-  await expect(page.getByRole('option').first()).toHaveAttribute('data-focused', 'true');
+  await expect(
+    page.getByRole('listbox', { name: 'Blöcke' }).getByRole('option').first(),
+  ).toHaveAttribute('data-focused', 'true');
   await expect(body).toHaveAttribute(
     'aria-activedescendant',
-    (await page.getByRole('option').first().getAttribute('id'))!,
+    (await page
+      .getByRole('listbox', { name: 'Blöcke' })
+      .getByRole('option')
+      .first()
+      .getAttribute('id'))!,
   );
   await page.keyboard.press('Enter');
-  // The page made opens to be named and written („Schreiben“ in hand); the note kept its
+  // The page made opens to be written („Schreiben“ in hand); the note kept its
   // link, named as it is now.
   await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
   await inHand('Schreiben');
-  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Neue Seite');
-  await page.getByRole('textbox', { name: 'Titel' }).fill('Einkauf');
-  await page.getByRole('textbox', { name: 'Titel' }).press('Enter');
+  await expect(body).toBeFocused();
   // Ink over the text: drawn on the words, it stays on them – the text does not move for it.
   await page.keyboard.type('Milch und Brot');
   await page.keyboard.press('Enter');
@@ -666,6 +681,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(body.getByText('Von woanders')).toBeVisible();
   await expect(over).toHaveCount(2);
   await tools.getByRole('tab', { name: 'Lasso' }).click();
+  // Nothing to colour until it holds something.
+  await expect(tools.getByRole('button', { name: 'Farbe Text' })).toHaveCount(0);
   await drag(endAt.x - 4, endAt.y - 1, [
     [240, 0],
     [240, endAt.height + 2],
@@ -673,6 +690,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     [0, 0],
   ]);
   await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
+  await expect(tools.getByRole('button', { name: 'Farbe Text' })).toBeVisible();
   await shot(page, 'ink-lasso');
   // Moved by less than a unit (the page drawn four times as large): nothing moves, nothing goes.
   const viewport = page.viewportSize()!;
@@ -681,8 +699,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const heldAt = (await page.locator('.page-ink-anchor .page-ink-held').boundingBox())!;
   const grab = [heldAt.x + heldAt.width / 2, heldAt.y + heldAt.height / 2] as const;
   await page.mouse.move(grab[0], grab[1]);
+  // The hand that drags it: open over what it holds, closed while it is dragged.
+  await expect(page.locator('[data-ink-grab="over"]')).toHaveCSS('cursor', 'grab');
   await page.mouse.down();
   await page.mouse.move(grab[0] + 6, grab[1]);
+  await expect(page.locator('[data-ink-grab="held"]')).toHaveCSS('cursor', 'grabbing');
   await page.mouse.move(grab[0] + 1.5, grab[1]);
   await page.mouse.up();
   await expect(over).toHaveCount(2);
@@ -783,7 +804,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.getByRole('button', { name: 'Seitenleiste einklappen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Orte zeigen' })).toHaveCount(0);
   await inHand('Stift');
-  await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue('Einkauf');
+  await expect(page.getByRole('heading', { name: 'Milch und Brot' })).toBeVisible();
   await page.setViewportSize(viewport);
   await page.waitForTimeout(300);
   // Held by the lasso as another tool is picked: let go – ⌫ deletes no ink then.
@@ -805,14 +826,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const notes = page.getByRole('grid', { name: 'Notizen' });
   await expect(notes.getByRole('row')).toHaveCount(2);
   await expect(notes.getByRole('row').first()).toContainText('Milch und Brot');
-  await expect(column.locator('[data-selected]')).toContainText('Einkauf');
+  await expect(column.locator('[data-selected]')).toContainText('Milch und Brot');
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
   await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toBeVisible();
   await shot(page, 'notes');
-  // „Neue Notiz“ on top of the list: an empty one, the caret in it – pressed again too.
+  // „Neue Notiz“ at the list's foot: an empty one, the caret in it – pressed again too.
   for (let press = 0; press < 2; press++) {
-    await column.getByRole('button', { name: 'Neue Notiz' }).click();
+    await column.getByRole('row', { name: 'Neue Notiz' }).click();
     await expect(body).toBeFocused();
     await expect(body).toHaveText('');
   }
@@ -820,7 +841,25 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // A click opens the next one.
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
   await expect(column.locator('[data-selected]')).toContainText('Meine Woche');
-  await expect(page.locator('.page-body')).toContainText('Einkauf');
+  await expect(page.locator('.page-body')).toContainText('Milch und Brot');
+  // Renamed in the list (the menu gives the field the keys): it keeps that name, whatever is typed.
+  await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Umbenennen/ }).click();
+  await expect(column.getByRole('textbox', { name: 'Name der Datei' })).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('Woche 52');
+  await page.keyboard.press('Enter');
+  const renamed = column.getByRole('row', { name: /^Woche 52(\.md)?$/ });
+  await expect(renamed).toBeVisible();
+  await tools.getByRole('tab', { name: 'Schreiben', exact: true }).click();
+  await body.getByText('Meine Woche').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await page.waitForTimeout(1500);
+  await expect(renamed).toBeVisible();
+  // Written into the file with its colour, read back from it.
+  await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
+  await shot(page, 'notes-color');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.
   await page.route(/\/api\/documents\/[^/?]+$/, async (route) => {
     const response = await route.fetch();
@@ -829,7 +868,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     await route.fulfill({ response, json });
   });
   await page.reload();
-  await expect(page.locator('.page-body')).toContainText('Einkauf');
+  await expect(page.locator('.page-body')).toContainText('Milch und Brot');
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
   await expect(tools).toHaveCount(0);
   await page.keyboard.press('t');

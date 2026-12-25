@@ -4,6 +4,7 @@ import type { Mark } from '@tiptap/pm/model';
 import { TextSelection, type EditorState } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
+import { useFocusVisible } from 'react-aria/useFocusVisible';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { ValueChoice } from '@/components/value-choice';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
@@ -86,6 +87,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
   const pen = usePen();
   const host = usePageHost();
   const readable = useInkRecognizer();
+  const { isFocusVisible } = useFocusVisible();
   const [reading, setReading] = useState(false);
   // One's own changes only: the others' stay (the page's Yjs history, `Collaboration`).
   const { editable, canUndo, canRedo, textColor } = useEditorState({
@@ -130,9 +132,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
     }
     // Writing: the words selected, else what is typed from here on.
     if (tool === 'select') {
-      const chain = editor.chain().focus();
-      if (next === 'text') chain.unsetMark('textColor').run();
-      else chain.setMark('textColor', { color: next }).run();
+      if (next === 'text') editor.commands.unsetMark('textColor');
+      else editor.commands.setMark('textColor', { color: next });
+      // Clicked: one goes on typing – a swatch takes the focus as it is picked. By key it keeps it.
+      if (!isFocusVisible) requestAnimationFrame(() => editor.isDestroyed || editor.view.focus());
       return;
     }
     setPen((now) => {

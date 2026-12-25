@@ -98,6 +98,9 @@ const LIST_AFTER_MS = 1200;
 /** What a page is called before its first line stands: made by „/Seite“, or a new note. */
 const UNNAMED = /^(Neue Notiz|Neue Seite)( \d+)?$/;
 
+/** A name without the „ 2“ that keeps it apart from another of that name. */
+const withoutCount = (name: string) => name.replace(/ \d+$/, '');
+
 /**
  * The first line with words in it, as it reads – where a block says nothing, what is written on it by
  * hand (`InkReader`): that ink stands before its block.
@@ -175,9 +178,8 @@ export function PageScreen({
   const [tools, setTools] = useState<HTMLElement | null>(null);
   // „Schreiben“ (or a drawing tool) in hand: the title typable too – as `PageEditor` says once open.
   const [writing, setWriting] = useState(fresh || pageId === null);
-  // Written in here since it opened, and begun without a file (a new note).
+  // Written in here since it opened.
   const wrote = useRef(false);
-  const [startedNew] = useState(pageId === null);
   // Esc in the title: a new field from the name, the typed text gone.
   const [titleRound, setTitleRound] = useState(0);
 
@@ -188,7 +190,7 @@ export function PageScreen({
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
   // A note named by hand (in the list) no longer follows its first line. `null`: not looked yet.
-  const followsLine = useRef<boolean | null>(null);
+  const followsLine = useRef<boolean | null>(pageId === null ? true : null);
   // Called so by its first line: named otherwise since, it is by hand.
   const byLine = useRef<string | null>(null);
   const commitName = (next: string, quiet = false) => {
@@ -214,19 +216,25 @@ export function PageScreen({
   };
   const documentId = document?.id;
   const changes = usePageChanges(titleFrom ? body : null);
-  const nameByLine = useEffectEvent(() => {
-    if (!body || !titleFrom || !canEdit) return;
+  // As it opens, before anyone types: does it go by its first line (or by nothing yet), or by a name
+  // someone gave it? Asked until its words and its place among the notes are there.
+  useEffect(() => {
+    if (followsLine.current !== null || !titleFrom || !body || !document) return;
     const line = titleFrom(firstLineOf(body));
-    // As it opened: by its first line (or nothing yet), or by a name someone gave it. A new note's
-    // first line is typed already.
-    const opening = followsLine.current === null && !startedNew;
-    if (opening) followsLine.current = line === name || UNNAMED.test(name);
+    if (UNNAMED.test(name)) followsLine.current = true;
+    // „… 2“ stays its line's name when the other one is gone.
+    else if (line) followsLine.current = withoutCount(line) === withoutCount(name);
+    // Named otherwise from here on, it is by hand.
+    if (followsLine.current) byLine.current = name;
+  });
+  const nameByLine = useEffectEvent(() => {
+    if (!body || !titleFrom || !canEdit || !followsLine.current) return;
+    const line = titleFrom(firstLineOf(body));
     // Called so already – by whoever else types in it too.
     if (line === name) byLine.current = name;
     else if (byLine.current !== null && byLine.current !== name) followsLine.current = false;
-    // Opening writes nothing, nor does reading while others write.
-    if (opening || followsLine.current === false || !line || line === name || !wrote.current)
-      return;
+    // Reading while others write names nothing.
+    if (!followsLine.current || !line || line === name || !wrote.current) return;
     byLine.current = line;
     commitName(line, true);
   });
@@ -407,7 +415,8 @@ function PageBeside({
   return (
     <PathEndProvider value={head}>
       <section aria-label={label} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {createPortal(actions, head)}
+        {/* Last in the row, right of the search. */}
+        {createPortal(<div className="order-last flex shrink-0 items-center">{actions}</div>, head)}
         {/* Its first tool's icon on the text's edge, 24px in: 10 of them its own (`PageRow`). */}
         <div style={giveWay.style} className={cn('shrink-0 pl-3.5', giveWay.className)}>
           {row}
