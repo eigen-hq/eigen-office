@@ -166,12 +166,12 @@ export function ViewSearch({
           <MagnifyingGlassIcon />
         </Button>
       ) : (
-        // Out of its button: right-aligned, its icon at the right end, no frame – where the button
-        // stood (the user, 2026-12-19). On a line of its own shadcn's field as it is; over a phone's
+        // Out of its button: right-aligned, its icon at the right end, no frame and no ground – where the
+        // button stood (the user, 2026-12-19, 2026-12-25). On a line of its own shadcn's field as it is; over a phone's
         // bar the ground is the bar's (`BottomNav`), round as it (the user, 2026-12-24).
         <InputGroup
           className={cn(
-            !own && 'border-0',
+            !own && 'border-0 dark:bg-transparent',
             row && 'h-full rounded-full border-0 text-sm dark:bg-transparent',
           )}
         >
