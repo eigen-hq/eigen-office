@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type JSX, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
+import { WordFold } from '@/components/motion';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
@@ -34,6 +35,11 @@ interface SegmentedControlProps<T extends string> {
   fill?: boolean;
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
   iconOnly?: boolean;
+  /**
+   * Only the picked one shows its word, unfolding as it is picked; the others are named by it on
+   * hover and for screen readers (a page's tools, the user, 2026-12-24).
+   */
+  pickedWord?: boolean;
   /** Picking the picked one does something (reloads it): it keeps the hand. */
   reselect?: boolean;
   className?: string;
@@ -59,6 +65,7 @@ export function SegmentedControl<T extends string>({
   label,
   fill = false,
   iconOnly = false,
+  pickedWord = false,
   reselect = false,
   className,
   ...data
@@ -129,7 +136,7 @@ export function SegmentedControl<T extends string>({
               render={(props) => (
                 <div
                   {...(props as JSX.IntrinsicElements['div'])}
-                  title={folded ? (segment.title ?? segment.label) : segment.title}
+                  title={segment.title ?? (folded || pickedWord ? segment.label : undefined)}
                   aria-label={folded ? segment.label : undefined}
                   aria-keyshortcuts={segment.shortcut}
                   aria-busy={segment.busy || undefined}
@@ -137,7 +144,12 @@ export function SegmentedControl<T extends string>({
               )}
             >
               {segment.busy ? <Spinner /> : (segment.lead ?? (segment.icon && <segment.icon />))}
-              {!folded && segment.label}
+              {!folded &&
+                (pickedWord ? (
+                  <WordFold open={segment.value === value}>{segment.label}</WordFold>
+                ) : (
+                  segment.label
+                ))}
               {/* In the segment's own colour: grey beside a picked label it stood out (the user). */}
               {segment.count !== undefined && (
                 <span className="font-mono tabular-nums">{segment.count}</span>

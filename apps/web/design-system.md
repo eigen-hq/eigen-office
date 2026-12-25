@@ -36,7 +36,7 @@ and „Bewegung reduzieren“ are settled there:
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
-  `ValueChoice` with `words="picked"`.
+  `SegmentedControl` with `pickedWord`.
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
 - **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
@@ -131,9 +131,9 @@ take it out again.
 `ValueChoice` (`components/value-choice.tsx`: `tabs`, variant `button` of ours: the picked one
 filled as shadcn's `default` button, the others only text, no ground under the row – neither a toggle group nor the
 default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
-the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) are `ValueChoice` too, in a quiet line without a
-pill (`Toolbar bare`): only the picked one shows its word (`words="picked"`), sizes only their dots (`words="none"`) –
-joined buttons did not please (the user, 2026-12-24).
+the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) too: underlined as every page's tabs, not filled – filled
+they looked unlike all other pages (the user, 2026-12-25) –, in a quiet line without a pill (`Toolbar bare`) that is a `.page-head` for its
+buttons; only the picked one shows its word (`pickedWord`), sizes only their dots (`iconOnly`).
 
 **Areas in a dropdown have their Unterbereiche a level deeper** (the user, 2026-12-25): `ChoiceGroup`
 (`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu with only those under it: a click on the area

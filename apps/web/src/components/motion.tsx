@@ -301,7 +301,7 @@ export function FoldMark({
 /**
  * Wort aufklappen: the word beside an icon, from no width to its own and back, its gap to the icon
  * (shadcn's `gap-1.5`) and its look with it – the picked one of a row that names only that one
- * (`ValueChoice`, the user, 2026-12-24). It stays in the page while closed: it names the button.
+ * (`SegmentedControl`, the user, 2026-12-24). It stays in the page while closed: it names the button.
  */
 export function WordFold({ open, children }: { open: boolean; children: ReactNode }) {
   const { ms, still } = useMotionTiming();

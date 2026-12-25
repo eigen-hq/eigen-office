@@ -6,7 +6,7 @@ import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { useFocusVisible } from 'react-aria/useFocusVisible';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import { ValueChoice } from '@/components/value-choice';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
@@ -47,7 +47,7 @@ import {
  * title's edge on, a quiet line without frames (the user, 2026-12-24): Rückgängig and Wiederholen
  * first (while the page is typable), then „Ansehen“ (V, in hand as a page opens: it only reads),
  * „Schreiben“ (T, the mouse types and selects), Stift, Marker, Radierer, Lasso – icons, the one in
- * hand filled and with its word; the tool's colour (writing: the words') and size, the eraser's way, and for what the
+ * hand underlined as every page's tabs (the user, 2026-12-25) and with its word; the tool's colour (writing: the words') and size, the eraser's way, and for what the
  * lasso holds a colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all
  * pages (`lib/pen.ts`).
  */
@@ -215,8 +215,8 @@ export function InkPalette({ editor }: { editor: Editor }) {
       aria-label="Werkzeuge (Tab wechselt)"
       bare
       // 4px around, taken back again: a focus ring is not cut by the scroll. On the page's ground:
-      // its dots do not show between the tools.
-      className="page-palette -m-1 min-w-0 flex-1 overflow-x-auto bg-background bg-clip-content p-1"
+      // its dots do not show between the tools. Its buttons react as those in a page's head.
+      className="page-palette page-head -m-1 min-w-0 flex-1 overflow-x-auto bg-background bg-clip-content p-1"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
@@ -241,9 +241,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
         <ArrowUUpRightIcon />
       </Button>
       <ToolbarSeparator />
-      <ValueChoice
+      <SegmentedControl
         label="Werkzeug"
-        words="picked"
+        pickedWord
+        className="shrink-0"
         segments={TOOLS}
         value={tool}
         onChange={(next) => setPen({ tool: next })}
@@ -275,9 +276,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {tool === 'eraser' && (
         <>
           <ToolbarSeparator />
-          <ValueChoice
+          <SegmentedControl
             label="Radieren"
-            words="picked"
+            pickedWord
+            className="shrink-0"
             segments={ERASER_MODES}
             value={pen.eraser}
             onChange={(next) => setPen({ eraser: next })}
@@ -287,9 +289,10 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {(tool === 'pen' || tool === 'marker') && (
         <>
           <ToolbarSeparator />
-          <ValueChoice
+          <SegmentedControl
             label="Stärke"
-            words="none"
+            iconOnly
+            className="shrink-0"
             segments={sizes.map((each, n) => ({
               value: String(each),
               label: SIZE_NAMES[n] ?? String(each),
