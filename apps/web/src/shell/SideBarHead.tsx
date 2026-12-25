@@ -1,7 +1,6 @@
 import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
-import { APP_NAME } from '@/lib/app';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
   AccountButton,
@@ -11,10 +10,12 @@ import {
   WorkspacePanel,
 } from '@/features/workspaces';
 import { useSettingsPanel } from '@/lib/settings-panel';
+import { ROW_MENU_CLASS, type useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { GlideInBar } from '@/components/motion';
 import { PreferencesPanel } from './PreferencesPanel';
 import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
+import { useSideBarProfiles } from './useSideBarProfiles';
 import { Button } from '@/components/ui/button';
 import { GearSixIcon } from '@phosphor-icons/react';
 
@@ -40,22 +41,28 @@ export function useHeadInBar() {
 
 /**
  * The bar's first row: the app, its whole width; folded its mark – shadcn's sidebar menu button
- * as every row, its mark on the rows' icons' axis, open and folded. It leads to the start.
+ * as every row, its mark on the rows' icons' axis, open and folded. It leads nowhere: pressed, the
+ * bar's next profile is on, held or right-clicked its menu opens („Schnellwechsel“, `SideBarMenu`;
+ * the user, 2026-12-25) – with a single profile a press opens it too, there is no next.
  */
-export function SideBarHead() {
+export function SideBarHead({ menu }: { menu: ReturnType<typeof useRowMenu> }) {
   const folded = useSideBarFolded();
-  const workspace = useActiveWorkspace();
+  const { profiles, current, next } = useSideBarProfiles();
   return (
     <div
+      {...menu.holdProps}
       className={cn(
         'flex h-8 pointer-coarse:h-9 shrink-0 items-center',
         folded && 'bar-beside:w-8',
         sideBarEdge,
+        ROW_MENU_CLASS,
       )}
     >
       <SidebarMenuButton
-        href={workspace ? routes.cloud(workspace.id) : routes.home()}
-        aria-label={`${APP_NAME} | Start`}
+        aria-label={`Schnellwechsel | ${current.name}`}
+        onPress={({ target }) => (profiles.length > 1 ? next() : menu.openUnder(target))}
+        // Held it only goes down, no ground under it either.
+        data-hold-ground="false"
         // No ground under the pointer, only its cursor (the user, 2026-12-22).
         className={cn('hover:bg-transparent active:bg-transparent', folded && 'w-8')}
       >

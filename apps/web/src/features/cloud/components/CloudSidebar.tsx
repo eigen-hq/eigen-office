@@ -10,6 +10,8 @@ import { routes } from '@/lib/routes';
 import { CallPlace } from '@/features/calls';
 import { SideBarFoot, SideBarHead } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
+import { SideBarMenu, SideBarProfileName, type SideBarEditing } from '@/shell/SideBarProfiles';
+import { useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import {
   SideBarFolded as Folded,
   SideBarMark,
@@ -451,10 +453,19 @@ export function CloudSidebar({
     pathname,
   );
   const chatRoute = currentOf(chats.map(chatPath), pathname);
-  // „Anpassen“ (`SideBarPlaces`): a right click anywhere on the bar (the user, 2026-12-22) that no
+  // „Schnellwechsel“ and „Anpassen“ (`SideBarMenu`, `SideBarPlaces`): a right click anywhere on the bar (the user, 2026-12-22) that no
   // row of it took for its own menu; not while it is on.
   const placesMenu = useRowMenu();
-  const [customizing, setCustomizing] = useState(false);
+  const [customizing, setCustomizing] = useState<SideBarEditing>(null);
+  const customize = (at: SideBarEditing) => {
+    setCustomizing(at);
+    // Folded to its icons it has no room for the switches: it opens.
+    if (at && folded) onFold(false);
+  };
+  const { profiles, current: profile } = useSideBarProfiles();
+  const profileName = customizing && !folded && (
+    <SideBarProfileName key={profile.id} editing={customizing} onEditing={customize} />
+  );
   return (
     <Folded value={look}>
       <nav
@@ -466,12 +477,22 @@ export function CloudSidebar({
         className={cn(sideBarNav(folded, look), className)}
         style={{ ...glide.style, ...ground.style }}
       >
-        {/* The app, then a free row: the places stay level with the page's rows. */}
-        {head && (
+        {/* The app, then a free row: the places stay level with the page's rows. In it which
+          profile is shown, where there are several – and its name to type under „Anpassen“. */}
+        {head ? (
           <>
-            <SideBarHead />
-            <div className="h-8 pointer-coarse:h-9 shrink-0" />
+            <SideBarHead menu={placesMenu} />
+            <div className="h-8 pointer-coarse:h-9 shrink-0">
+              {profileName ||
+                (profiles.length > 1 && !look && (
+                  <SidebarGroupLabel>
+                    <span className="truncate">{profile.name}</span>
+                  </SidebarGroupLabel>
+                ))}
+            </div>
           </>
+        ) : (
+          profileName
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). The ground
@@ -489,11 +510,7 @@ export function CloudSidebar({
                 selectedRoute={placeShown}
                 menu={placesMenu}
                 editing={customizing}
-                onEditing={(on) => {
-                  setCustomizing(on);
-                  // Folded to its icons it has no room for the switches: it opens.
-                  if (on && folded) onFold(false);
-                }}
+                onEditing={customize}
                 places={[
                   {
                     // The order as it ships (the user, 2026-12-24).
@@ -722,6 +739,7 @@ export function CloudSidebar({
           screens (the panel) nothing – no storage (the user, 2026-12-21). */}
         {head && <SideBarFoot folded={folded} onFold={onFold} />}
       </nav>
+      <SideBarMenu menu={placesMenu} onEditing={customize} />
     </Folded>
   );
 }

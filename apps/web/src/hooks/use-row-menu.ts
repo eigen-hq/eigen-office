@@ -57,12 +57,21 @@ export function useRowMenu() {
     endPress();
   }, [endPress]);
   useEffect(() => endPress, [endPress]);
-  const startPress = (event: ReactPointerEvent<HTMLElement>, endTheirs = false) => {
+  /** Opens it under `box`, as the keys do. */
+  const openUnder = (box: Element) => {
+    const { left, bottom } = box.getBoundingClientRect();
+    setAt({ x: left + 12, y: bottom });
+  };
+  const startPress = (
+    event: ReactPointerEvent<HTMLElement>,
+    { endTheirs = false, mouse = false } = {},
+  ) => {
     // Held in a field (a name typed anew): its words are picked, no menu.
     if (fromElsewhere(event) || isTextTarget(event.target)) return;
     endPress();
     // A second finger is no press.
-    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (!event.isPrimary) return;
+    if (event.pointerType === 'mouse' && !(mouse && event.button === 0)) return;
     if (stopsGliding(event)) return dropPress(event.target);
     const { target, currentTarget: row, clientX: x, clientY: y } = event;
     const look = holdDown(row, LONG_PRESS_MS);
@@ -133,8 +142,7 @@ export function useRowMenu() {
       // Windows sends no `contextmenu` on top).
       if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
       event.preventDefault();
-      const box = event.currentTarget.getBoundingClientRect();
-      setAt({ x: box.left + 12, y: box.bottom });
+      openUnder(event.currentTarget);
     },
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startPress(event),
   };
@@ -148,7 +156,14 @@ export function useRowMenu() {
     'aria-keyshortcuts': props['aria-keyshortcuts'],
     onContextMenu: props.onContextMenu,
     onKeyDown: props.onKeyDown,
-    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => startPress(event, true),
+    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
+      startPress(event, { endTheirs: true }),
   };
-  return { at, close, props, captureProps };
+  /** The same, held with the mouse too: for what is never dragged (the side bar's app name). */
+  const holdProps = {
+    ...captureProps,
+    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
+      startPress(event, { endTheirs: true, mouse: true }),
+  };
+  return { at, close, openUnder, props, captureProps, holdProps };
 }

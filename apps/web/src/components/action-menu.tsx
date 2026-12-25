@@ -62,6 +62,11 @@ export interface MenuAction {
    */
   checked?: boolean;
   /**
+   * One of several, of which one is on: shown by the same check, a pick closes the menu. Its group
+   * (from its `divider`) holds only such.
+   */
+  picked?: boolean;
+  /**
    * Its group (from its `divider`) stands side by side, each its icon alone with the label as its
    * name – the emoji of a message's menu.
    */
@@ -377,6 +382,12 @@ function useActionItems(
             selectionMode: 'multiple' as const,
             selectedKeys: group
               .filter((action) => action.checked)
+              .map((action) => action.key ?? action.label),
+          })}
+          {...(group.some((action) => action.picked !== undefined) && {
+            selectionMode: 'single' as const,
+            selectedKeys: group
+              .filter((action) => action.picked)
               .map((action) => action.key ?? action.label),
           })}
         >

@@ -233,6 +233,52 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     /^Bibliothek/,
     /^Entwürfe/,
   ]);
+  // „Schnellwechsel“ (the user, 2026-12-25): the app's name is a button through up to three profiles of
+  // the bar. With one alone it opens the menu; one made has every place on and takes its name in the bar.
+  const placeLinks = bar.getByLabel('Orte', { exact: true }).getByRole('link');
+  const quick = page.getByRole('menu', { name: 'Schnellwechsel' });
+  const appName = bar.getByRole('button', { name: /^Schnellwechsel/ });
+  await appName.click();
+  await expect(quick.getByRole('menuitemradio')).toHaveText(['Standard']);
+  await quick.getByRole('menuitem', { name: 'Neues Profil' }).click();
+  const profileName = bar.getByRole('textbox', { name: 'Name des Profils' });
+  await expect(profileName).toBeFocused();
+  await profileName.fill('Fokus');
+  await profileName.press('Enter');
+  await bar.getByRole('switch', { name: 'Agenten' }).click({ force: true });
+  await bar.getByRole('button', { name: 'Fertig' }).click();
+  await expect(placeLinks).toHaveCount(10);
+  await expect(bar.getByText('Fokus')).toBeVisible();
+  // A press goes round, the page stays.
+  await appName.click();
+  await expect(appName).toHaveAccessibleName('Schnellwechsel | Standard');
+  await expect(placeLinks).toHaveCount(11);
+  await appName.click();
+  await expect(placeLinks).toHaveCount(10);
+  await expect(page).toHaveURL(/\/dateien\/bereich\/[^/]+\/chat$/);
+  // Held with the mouse the menu opens, let go it neither goes round nor closes it.
+  await appName.hover();
+  await page.mouse.down();
+  await expect(quick).toBeVisible();
+  await page.mouse.up();
+  await expect(quick.getByRole('menuitemradio', { name: 'Fokus' })).toBeChecked();
+  // The third is the last one.
+  await quick.getByRole('menuitem', { name: 'Neues Profil' }).click();
+  await profileName.press('Escape');
+  await appName.click({ button: 'right' });
+  await expect(quick).toHaveCount(1);
+  await expect(quick.getByRole('menuitemradio')).toHaveText(['Standard', 'Fokus', 'Profil 2']);
+  await expect(quick.getByRole('menuitem', { name: 'Neues Profil' })).toHaveCount(0);
+  // Deleted (it asks), the first is on again; the others stay after a reload.
+  await quick.getByRole('menuitem', { name: 'Löschen' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+  await expect(appName).toHaveAccessibleName('Schnellwechsel | Standard');
+  await page.reload();
+  await appName.click();
+  await expect(appName).toHaveAccessibleName('Schnellwechsel | Fokus');
+  await expect(placeLinks).toHaveCount(10);
+  await appName.click();
+  await expect(placeLinks).toHaveCount(11);
   // „Post“ counts every mail in the Posteingang; folded to its icons a dot is on the
   // icon's corner – under the pointer the number, whole (nothing of
   // the bar cuts it).

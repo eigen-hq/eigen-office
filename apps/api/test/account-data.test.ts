@@ -262,6 +262,13 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('side-bar-places:cloud')).json()).toEqual({ value: places });
     expect((await kept('side-bar-places:cloud', [{ id: 'mail' }])).status).toBe(400);
     expect((await kept('side-bar-places:mail', places)).status).toBe(404);
+    // Its profiles beside the first („Schnellwechsel“): two at most, each named.
+    const profile = (id: string, name = 'Fokus') => ({ id, name, places });
+    const profiles = { first: 'Alles', more: [profile('a'), profile('b')] };
+    expect((await kept('side-bar-profiles:cloud', profiles)).status).toBe(200);
+    expect(await (await kept('side-bar-profiles:cloud')).json()).toEqual({ value: profiles });
+    for (const more of [[...profiles.more, profile('c')], [profile('a', ' ')]])
+      expect((await kept('side-bar-profiles:cloud', { more })).status).toBe(400);
     // One's order of an area's views (`AreaViews`): view keys, the same in every area.
     expect((await kept('area-views', ['todos', 'home', 'chat'])).status).toBe(200);
     expect(await (await kept('area-views')).json()).toEqual({ value: ['todos', 'home', 'chat'] });

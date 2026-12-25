@@ -738,6 +738,14 @@ the messages part of Workspace.
   Every place is on at first, in the order of `CloudSidebar`'s list (the user, 2026-12-24). An account that once saved its order keeps
   what it saved. „Geteilt“ and pins are
   not part of it.
+- „Schnellwechsel“ (the user, 2026-12-25): up to three profiles of those places (`useSideBarProfiles`, `SideBarProfiles.tsx`).
+  The app's name at the bar's top leads nowhere any more: a press goes on to the next profile (with one alone it
+  opens the menu), held – with the mouse too (`useRowMenu().holdProps`) – or right-clicked it opens the menu, the
+  same as a right click anywhere on the bar: the profiles, „Neues Profil“ while there are fewer than three, „Anpassen“, „Umbenennen“,
+  „Löschen“ (not the first). The first keeps its places under `side-bar-places:cloud` as before, its name and the
+  other two are `side-bar-profiles:cloud`; which one is on is this browser's (`slider.sideBarProfile.cloud`), as a
+  phone has no name to press. With several, the shown one's name stands in the free row under the app's; under „Anpassen“
+  it is typed there.
   Folded to its icons a place shows a dot on the icon's corner wherever its open row has a number, as
   Slack does (`IconDot`; the user, 2026-12-24), under the pointer and where one is the number, which reaches out of the
   bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). The dot is in one's own colour

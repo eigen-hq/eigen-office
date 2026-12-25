@@ -7,12 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import {
-  KEPT_SIDE_BAR_PLACES,
-  keptSideBarPlacesSchema,
-  type KeptSideBarPlaces,
-} from '@slider/shared';
-import { useKept } from '@/lib/api';
+import type { KeptSideBarPlaces } from '@slider/shared';
 import { Fold, GroundSlide, MovingGridListItem, useGlideOpen } from '@/components/motion';
 import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
@@ -23,7 +18,8 @@ import { sideBarIcon, sideBarRow, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { FieldLabel } from '@/components/ui/field';
-import { ActionContextMenu } from '@/components/action-menu';
+import type { SideBarEditing } from './SideBarProfiles';
+import { useSideBarProfiles } from './useSideBarProfiles';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
@@ -67,18 +63,16 @@ function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
   return ordered.filter((each) => each.place.available !== false);
 }
 
-const NOTHING_KEPT: KeptSideBarPlaces = [];
-
 /** The switch (24px), the gap its press area reaches over (12px), the handle (32px) at a row's end. */
 const CONTROLS_WIDTH = 68;
 
 /**
  * The places at the top of Cloud's side bar, as one wants them (the user,
  * 2026-11-30): a right click anywhere on the bar (the user, 2026-12-22; `CloudSidebar` holds the
- * menu) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
+ * menu, `SideBarMenu`) › „Anpassen“ leaves the rows as they are and adds at their end a switch and a handle to move
  * them (dragged, or ↑ ↓ on the handle), gliding in from the right; those off unfold among them.
  * „Fertig“ or Esc ends it, the same way back (the user, 2026-12-22).
- * Kept with the account (`/me/kept`), nothing kept: the app's own order, every place on.
+ * Those of the profile shown (`useSideBarProfiles`), nothing kept: the app's own order, every place on.
  */
 export function SideBarPlaces({
   places,
@@ -94,19 +88,15 @@ export function SideBarPlaces({
   /** The bar's menu with „Anpassen“: here by long press and Shift+F10 too, as a chat's row. */
   menu: ReturnType<typeof useRowMenu>;
   /** „Anpassen“ is on – folded, the bar has no room for it. */
-  editing: boolean;
-  onEditing: (editing: boolean) => void;
+  editing: SideBarEditing;
+  onEditing: (editing: SideBarEditing) => void;
   className?: string;
 }) {
   const switchId = useId();
   const folded = useSideBarFolded();
-  const [kept, keep] = useKept(
-    KEPT_SIDE_BAR_PLACES,
-    'slider.sideBarPlaces.cloud',
-    (value) => keptSideBarPlacesSchema.parse(value),
-    NOTHING_KEPT,
-  );
-  const customizing = editing && !folded;
+  const { current: profile, keepPlaces: keep } = useSideBarProfiles();
+  const kept = profile.places;
+  const customizing = editing !== null && !folded;
   const controls = useGlideOpen(customizing, CONTROLS_WIDTH);
   // „Anpassen“'s list stays till what it added has gone (`Fold`'s `onClosed`), then the bar's own
   // rows stand in its place, each where it was. Folded there is nothing to wait for.
@@ -115,12 +105,13 @@ export function SideBarPlaces({
   if (folded && there) setThere(false);
   const listRef = useRef<HTMLDivElement>(null);
   // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once – a frame later, as
-  // React Aria's list has its rows only after its first render.
+  // React Aria's list has its rows only after its first render. „Umbenennen“: to the name instead.
+  const atPlaces = customizing && editing === 'places';
   useEffect(() => {
-    if (!customizing) return;
+    if (!atPlaces) return;
     const frame = requestAnimationFrame(() => listRef.current?.querySelector('button')?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [customizing]);
+  }, [atPlaces]);
   const ordered = arrange(places, kept);
 
   type Entry = { id: string; shown: boolean };
@@ -183,7 +174,7 @@ export function SideBarPlaces({
           onKeyDownCapture={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
-              onEditing(false);
+              onEditing(null);
             }
           }}
         >
@@ -269,7 +260,7 @@ export function SideBarPlaces({
               >
                 Zurücksetzen
               </Button>
-              <Button variant="secondary" size="xs" onPress={() => onEditing(false)}>
+              <Button variant="secondary" size="xs" onPress={() => onEditing(null)}>
                 Fertig
               </Button>
             </div>
@@ -282,40 +273,24 @@ export function SideBarPlaces({
   const shown = ordered.filter((each) => each.shown);
   const current = shown.find((each) => each.place.route === selectedRoute);
   return (
-    <>
-      <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
-        {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
-        {shown.length > 0 && (
-          <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
-            {shown.map((each) => (
-              <Fragment key={each.place.id}>{each.place.row}</Fragment>
-            ))}
-          </Tree>
-        )}
-        {/* All switched off: something stays to bring them back. */}
-        {shown.length === 0 && !folded && (
-          <div className="shrink-0 overflow-x-clip">
-            <Button variant="ghost" size="xs" onPress={() => onEditing(true)}>
-              <SlidersHorizontalIcon data-icon="inline-start" />
-              Orte anpassen
-            </Button>
-          </div>
-        )}
-      </div>
-      {menu.at && (
-        <ActionContextMenu
-          label="Orte der Seitenleiste"
-          actions={[
-            {
-              label: 'Anpassen …',
-              icon: <SlidersHorizontalIcon />,
-              onSelect: () => onEditing(true),
-            },
-          ]}
-          at={menu.at}
-          onClose={menu.close}
-        />
+    <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
+      {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
+      {shown.length > 0 && (
+        <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
+          {shown.map((each) => (
+            <Fragment key={each.place.id}>{each.place.row}</Fragment>
+          ))}
+        </Tree>
       )}
-    </>
+      {/* All switched off: something stays to bring them back. */}
+      {shown.length === 0 && !folded && (
+        <div className="shrink-0 overflow-x-clip">
+          <Button variant="ghost" size="xs" onPress={() => onEditing('places')}>
+            <SlidersHorizontalIcon data-icon="inline-start" />
+            Orte anpassen
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

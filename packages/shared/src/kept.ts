@@ -21,6 +21,15 @@ export const KEPT_SIDE_BAR_PLACES = 'side-bar-places:cloud';
 export const MAX_KEPT_SIDE_BAR_PLACES = 30;
 
 /**
+ * „Schnellwechsel“ (the user, 2026-12-25): up to three profiles of the side bar, each with its own
+ * places – a press on the app's name goes on to the next. The first is always there, its places are
+ * `KEPT_SIDE_BAR_PLACES`; here is what it is called and the ones made beside it.
+ */
+export const KEPT_SIDE_BAR_PROFILES = 'side-bar-profiles:cloud';
+export const MAX_SIDE_BAR_PROFILES = 3;
+export const MAX_SIDE_BAR_PROFILE_NAME = 40;
+
+/**
  * The order of an area's views in its title („Dateien“, „Chat“, „Aufgaben“ …), the same in every
  * area: a view dragged, or right click › „Nach links“ (the user, 2026-12-15). None kept: the app's.
  */
@@ -77,6 +86,17 @@ export const keptSideBarPlacesSchema = z
   .max(MAX_KEPT_SIDE_BAR_PLACES);
 export type KeptSideBarPlaces = z.infer<typeof keptSideBarPlacesSchema>;
 
+const sideBarProfileName = z.string().trim().min(1).max(MAX_SIDE_BAR_PROFILE_NAME);
+
+export const keptSideBarProfilesSchema = z.object({
+  /** What the first one is called, once named. */
+  first: sideBarProfileName.optional(),
+  more: z
+    .array(z.object({ id: keptId, name: sideBarProfileName, places: keptSideBarPlacesSchema }))
+    .max(MAX_SIDE_BAR_PROFILES - 1),
+});
+export type KeptSideBarProfiles = z.infer<typeof keptSideBarProfilesSchema>;
+
 export const keptInstallationsSchema = z
   .array(
     z
@@ -94,6 +114,7 @@ export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_MAIL_SENDER_LABELS) return keptMailSenderLabelsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
   if (key === KEPT_SIDE_BAR_PLACES) return keptSideBarPlacesSchema;
+  if (key === KEPT_SIDE_BAR_PROFILES) return keptSideBarProfilesSchema;
   if (key === KEPT_AREA_VIEWS) return keptViewOrderSchema;
   if (key === KEPT_INSTALLATIONS) return keptInstallationsSchema;
   return null;
