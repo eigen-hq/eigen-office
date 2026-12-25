@@ -56,7 +56,8 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { InputGroup } from '@/components/ui/input-group';
-import { RichField, type RichFieldHandle } from '../RichField';
+import { RichField } from '../LazyRichField';
+import type { RichFieldHandle } from '../RichField';
 import { UserAvatar } from '@/components/user-avatar';
 import { rowMarkClass } from '@/lib/page-row';
 import {

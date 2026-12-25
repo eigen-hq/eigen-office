@@ -78,7 +78,8 @@ import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
-import { RichField, type RichFieldHandle } from '../RichField';
+import { RichField } from '../LazyRichField';
+import type { RichFieldHandle } from '../RichField';
 
 /** How soon the same sender is answered again (`againDays`), as segments. */
 const AGAIN_LABEL: Record<(typeof MAIL_AUTO_AGAIN_DAYS)[number], string> = {

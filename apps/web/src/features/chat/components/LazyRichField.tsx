@@ -9,13 +9,14 @@ import {
 } from 'react';
 import { PageDots } from '@/components/page-dots';
 import { cn } from '@/lib/utils';
+import { whenIdle } from '@/lib/when-idle';
 import { TEXTAREA_CONTROL } from '../lib/field';
 import type { RichField as Field, RichFieldHandle } from './RichField';
 
 /*
  * `RichField` loaded on its own: Lexical stays out of the app's first chunk (the AI's side panel
- * holds a message field everywhere). Fetched as soon as this module is, so the field is there by
- * the time one types; until then its text stands where it will be, and a focus asked for meanwhile
+ * holds a message field everywhere). Fetched once the page stands (at once where a field shows), so
+ * it is there by the time one types; until then its text stands where it will be, and a focus asked for meanwhile
  * (a field opened to be written in) comes when it is there.
  */
 
@@ -26,7 +27,7 @@ const load = () =>
     loaded = module.RichField;
     return module;
   });
-void load();
+whenIdle(() => void load());
 const Lazy = lazy(() => load().then((module) => ({ default: module.RichField })));
 
 export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
