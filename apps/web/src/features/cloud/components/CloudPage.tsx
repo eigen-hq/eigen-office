@@ -498,6 +498,12 @@ function QuietPicture({ side, className }: { side: 'left' | 'right'; className?:
   );
 }
 
+/**
+ * A head with a picture has all its buttons in the full ink, in its first row and beside the tabs
+ * (the user, 2026-12-25).
+ */
+const COVER_INK = '[--head-ink:var(--foreground)]';
+
 export function CloudPage({
   docTitle,
   title,
@@ -822,9 +828,6 @@ export function CloudPage({
         'max-sm:pr-1.5',
         coverPage && 'max-sm:mt-1.5',
         !coverPage && 'mt-1',
-        // On a picture everything in the row is in the full ink, as the page's own name (the user,
-        // 2026-12-25): nothing grey there.
-        cover && '[--head-ink:var(--foreground)] [--muted-foreground:var(--foreground)]',
         giveWay.className,
       )}
     >
@@ -835,7 +838,13 @@ export function CloudPage({
           <PageBack crumbs={crumbs} />
         </div>
       ) : (
-        <div className="relative flex min-w-0 items-center gap-2">
+        <div
+          className={cn(
+            'relative flex min-w-0 items-center gap-2',
+            // The path's grey words in the full ink too (`COVER_INK`).
+            cover && '[--muted-foreground:var(--foreground)]',
+          )}
+        >
           {cover && <QuietPicture side="left" />}
           <HistoryButtons />
           {crumbs?.length ? (
@@ -935,7 +944,7 @@ export function CloudPage({
           >
             <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
             {/* The head where it stands on every page. */}
-            <div className="page-head flex shrink-0 flex-col">
+            <div className={cn('page-head flex shrink-0 flex-col', cover && COVER_INK)}>
               <div className="relative isolate flex flex-col">
                 {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's

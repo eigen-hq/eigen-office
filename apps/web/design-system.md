@@ -145,8 +145,8 @@ Plus Jakarta; figures that should not jump keep `tabular-nums`.
 **In a page's head** (`.page-head`: `CloudPage`, `PAGE_HEADER`, the community column's tabs) shadcn's ghost button and
 toggle react as the tabs beside them: no ground, their ink from 60% to full on hover and while open (the variant
 `page-head`, `styles/index.css`). Use `ghost` there as anywhere; only what is set (a filter, `secondary`) has a ground.
-Over a page's picture (`cover`) everything in the first row is in the full ink (`--head-ink`) and the picture is blurred
-behind it, as wide as the words (`QuietPicture`) – no ground or shadow of another colour (the user, 2026-12-25).
+A head with a picture (`cover`) has its path and all its buttons, those beside the tabs too, in the full ink
+(`--head-ink`, `COVER_INK`); the picture is blurred behind its first row, as wide as the words (`QuietPicture`) – no ground or shadow of another colour (the user, 2026-12-25).
 
 **Icons are Phosphor, weight regular** (`components.json` `iconLibrary` `phosphor`), imported straight from
 `@phosphor-icons/react` with the `…Icon` names (`import { XIcon } from '@phosphor-icons/react'`; the bare names are deprecated).
