@@ -19,7 +19,6 @@ import {
   type RemoteEvent,
 } from '../src/services/calendar/remote';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
-import { askText } from '../src/services/cloud-agent-asks';
 import { runCalendarTool } from '../src/services/calendar/agent-tools';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { chatLive } from '../src/services/chat';
@@ -876,7 +875,7 @@ describe('Calendars', () => {
       ),
     ).rejects.toThrow("Not here: that is the person's own calendar, and this agent is shared.");
     expect(await app('delete_event', { event: dentist })).toMatch(/^Deleted: .*Zahnarzt/);
-    // Calendars themselves: made under one, renamed, and deleted – by an agent on a card.
+    // Calendars themselves: made under one, renamed, and deleted.
     const privat = /\[([^\]]+)\] „Privat“/.exec(await app('list_calendars', {}))?.[1] ?? '';
     const sport = /^Made: \[([^\]]+)\] „Sport“/.exec(
       await app('create_calendar', { name: 'Sport', under: privat, color: 'green' }),
@@ -895,27 +894,7 @@ describe('Calendars', () => {
         shared,
       ),
     ).rejects.toThrow('Not here');
-    expect(
-      await askText(
-        ctx.deps,
-        { kind: 'owner', author: { type: 'owner', id: ctx.ownerId, name: 'Owner', color: 'blue' } },
-        ctx.workspaceId,
-        'delete_calendar',
-        { calendar: sport },
-      ),
-    ).toBe('Den Kalender „Laufen“ löschen? Seine Termine sind dann auch weg.');
-    // Asked from a shared agent, the card names nothing of the person's own; nor does a mailbox
-    // calendar get past keeping to areas.
-    await expect(
-      askText(
-        ctx.deps,
-        { kind: 'owner', author: { type: 'owner', id: ctx.ownerId, name: 'Owner', color: 'blue' } },
-        ctx.workspaceId,
-        'delete_calendar',
-        { calendar: sport },
-        { why: 'this agent is shared' },
-      ),
-    ).rejects.toThrow("Not here: that is the person's own calendar");
+    // Nor does a mailbox calendar get past keeping to areas.
     await expect(
       runCalendarTool(
         ctx.deps,

@@ -9,7 +9,6 @@ import { createServer, type AddressInfo } from 'node:net';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { ImapFlow } from 'imapflow';
 import { createTransport } from 'nodemailer';
-import type Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   LinkPreview,
@@ -17,6 +16,7 @@ import type {
   SentFile,
   CloudArea,
   ChatChannel,
+  CloudAgentDetail,
   ChatEvent,
   ChatHome,
   ChatMessage,
@@ -41,7 +41,6 @@ import type {
 import {
   MAIL_OUTBOX,
   MAX_DRAFT_TEXT,
-  agentsTagged,
   callableHere,
   newAgentTitle,
   mailHostOfDomain,
@@ -49,7 +48,6 @@ import {
   mailServersToCheck,
   mailThreadKind,
   mentionsIn,
-  type Viewer,
   emojiNameOf,
   ownEmojiPattern,
   installedFontPath,
@@ -62,7 +60,6 @@ import {
   attachments,
   cloudAgents,
   cloudNodes,
-  integrationKeys,
   mailAccounts,
   mailInsights,
   mailMessages,
@@ -95,8 +92,7 @@ import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { dkimDomains } from '../src/mail/dkim';
 import { leaveByMail } from '../src/mail/unsubscribe';
 import { MAIL_TOOLS, preparedMailbox } from '../src/services/mail-agent';
-import { besideMail, runMailTool } from '../src/services/mail-agent-run';
-import { askPin, askText } from '../src/services/cloud-agent-asks';
+import { runMailTool } from '../src/services/mail-agent-run';
 import {
   appendSent,
   foldersToRead,
@@ -129,8 +125,6 @@ import { workspaceStorage } from '../src/services/workspace-storage';
 import { unsubscribeLink } from '../src/services/mail-unsubscribe';
 import { ruleDomain } from '../src/services/mail-domains';
 import { isPublicIp, senderHop } from '../src/services/mail-filter';
-import { attachmentText } from '../src/services/mail-attachment-text';
-import JSZip from 'jszip';
 import { sweepMailInsights } from '../src/services/retention';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
@@ -138,13 +132,7 @@ import { snoozedPending, wakeSnoozedMail } from '../src/services/mail-snooze';
 import { chatLive } from '../src/services/chat';
 import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
-import {
-  addInstanceAiKey,
-  createTestContext,
-  signedInUser,
-  type TestClock,
-  type TestContext,
-} from './helpers';
+import { createTestContext, signedInUser, type TestClock, type TestContext } from './helpers';
 import { makePdf } from './pdf';
 
 let ctx: TestContext;
@@ -232,62 +220,9 @@ const servers: MailServers = {
     return { messageId: `<sent-${sent.length}@firma.de>` };
   },
 };
-/** The workspace's AI, where an agent is set to work: it answers once `answer` is called. */
-let answer = () => {};
-/** What the model is sent, as far as these tests read it. */
-type Asked = {
-  system?: unknown;
-  tools?: { name: string }[];
-  messages: { role: string; content: unknown }[];
-};
-/** Answers given in order instead (the chat's AI, ⌘↵) – each sees what it was sent. */
-let scripted: ((body: Asked) => Record<string, unknown>)[] = [];
-const heldAnthropic = () =>
-  ({
-    models: {
-      retrieve: async (model: string) => ({ id: model, max_tokens: 64_000 }),
-      list: async function* () {
-        await Promise.resolve();
-        yield { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5' };
-      },
-    },
-    beta: {
-      messages: {
-        stream: (params: unknown) => ({
-          finalMessage: async () => {
-            const next = scripted.shift();
-            if (next)
-              return {
-                id: `msg_${crypto.randomUUID()}`,
-                type: 'message',
-                role: 'assistant',
-                model: 'claude-sonnet-5-5',
-                stop_sequence: null,
-                usage: { input_tokens: 1, output_tokens: 1 },
-                ...next(params as Asked),
-              };
-            await new Promise<void>((done) => (answer = done));
-            return {
-              id: 'msg_sender',
-              type: 'message',
-              role: 'assistant',
-              model: 'claude-sonnet-5-5',
-              stop_sequence: null,
-              stop_reason: 'end_turn',
-              usage: { input_tokens: 1, output_tokens: 1 },
-              content: [{ type: 'text', text: 'Erledigt.' }],
-            };
-          },
-          abort: () => undefined,
-        }),
-      },
-    },
-  }) as unknown as Anthropic;
 beforeEach(async () => {
-  scripted = [];
   ctx = await createTestContext({
     mailServers: servers,
-    anthropic: heldAnthropic,
     // Mailboxes' calendars stay out of these tests (`calendars.test.ts`).
     mailCalendars: () => null,
   });
@@ -547,16 +482,6 @@ describe('Chat – the workspace’s messages', () => {
       201,
     );
     expect(lunch).toMatchObject({ kind: 'group', name: 'Anna' });
-    // An agent adding someone asks first – they would see everything said so far.
-    expect(
-      await askText(
-        ctx.deps,
-        { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer,
-        ctx.workspaceId,
-        'add_to_group',
-        { conversation: lunch.id, people: ['Ben Krüger'] },
-      ),
-    ).toBe('Ben Krüger zu „Anna“ hinzufügen? Wer dazukommt, sieht den ganzen Verlauf.');
     await write(lunch.id, 'Mittag?');
     expect((await home(anna.cookie)).groups[0]).toMatchObject({ id: lunch.id, unread: 1 });
     expect((await home(ben.cookie)).groups).toHaveLength(0);
@@ -577,14 +502,7 @@ describe('Chat – the workspace’s messages', () => {
       'Anna Lenz',
       'Ben Krüger',
     ]);
-    // Called by name, the longest first; a bare „@Agent“ left over is the conversation's own.
-    const titled = [{ title: 'Agent' }, { title: 'Agent Recherche' }, { title: 'Ablage' }];
-    expect(agentsTagged('@Agent Recherche und @ablage, bitte', titled)).toEqual({
-      tagged: [{ title: 'Agent Recherche' }, { title: 'Ablage' }],
-      bare: false,
-    });
-    expect(agentsTagged('@Agent?', [{ title: 'Ablage' }])).toEqual({ tagged: [], bare: true });
-    expect(agentsTagged('info@ablage.de', titled).tagged).toEqual([]);
+    // A new one there is named apart.
     expect(newAgentTitle(['Agent', 'agent 2', 'Ablage'])).toBe('Agent 3');
     // Callable: an area's shared ones there (the workspace's in its own area), one's own anywhere,
     // in groups and direct ones all one sees.
@@ -777,125 +695,16 @@ describe('Chat – the workspace’s messages', () => {
     expect([agentNews(ctx.ownerId), agentNews(anna.user.id), agentNews(vera.user.id)]).toEqual([
       2, 1, 1,
     ]);
-    // Set to work it says so at once – „läuft“ – and again once it answered (the workspace's AI
-    // only for this; the rest of the test runs without).
-    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-chat-test-key-0000000000');
+    // Written to: the message is there for everyone who sees it, and nothing answers.
     await ok(
       send('POST', `/cloud/agents/${offers}/messages`, { text: 'Fasse zusammen', chatId: offers }),
     );
+    await ctx.deps.background?.idle();
     expect(agentNews(vera.user.id)).toBe(2);
-    expect((await home(vera.cookie)).agents.find((each) => each.id === offers)?.running).toBe(true);
-    answer();
-    await vi.waitFor(() => expect(agentNews(vera.user.id)).toBe(3));
-    expect((await home(vera.cookie)).agents.find((each) => each.id === offers)?.running).toBe(
-      false,
+    const offersRead = await ok<CloudAgentDetail>(
+      send('GET', `/cloud/agents/${offers}`, undefined, vera.cookie),
     );
-    // ⌘↵: the message goes, and the workspace's AI answers it there for everyone – knowing the
-    // conversation and the files every person in it sees, nothing of anyone's own: not the
-    // asker's own files, not an area only some here see (the user 2026-12-01).
-    const cloudFile = async (name: string, text: string, area?: string) => {
-      const body = new TextEncoder().encode(text);
-      const query = new URLSearchParams({ name, ...(area ? { areaId: area } : {}) });
-      return (
-        await ok<{ node: { id: string } }>(
-          ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/files?${query}`, {
-            method: 'POST',
-            body,
-            headers: {
-              'Content-Type': 'application/octet-stream',
-              'Content-Length': String(body.length),
-            },
-          }),
-          201,
-        )
-      ).node.id;
-    };
-    const own = await cloudFile('Haustür.txt', 'Der Schlüssel liegt unter der Matte.');
-    const secret = await cloudFile('Gehälter.txt', 'Geheime Zahlen', secretChannel.areaId ?? '');
-    const prices = await cloudFile('Preise.txt', 'Messestand 4.200 Euro', sales.id);
-    let toolsSaid: string[] = [];
-    let aiAsked: Asked | null = null;
-    scripted = [
-      (body) => {
-        aiAsked = body;
-        return {
-          stop_reason: 'tool_use',
-          content: (
-            [
-              ['search_files', { query: 'Haustür' }],
-              ['read_file', { file: own }],
-              ['read_file', { file: secret }],
-              ['list_folder', { area: secretChannel.areaId }],
-              ['read_file', { file: prices }],
-              ['send_mail', { to: 'x@y.de' }],
-            ] as const
-          ).map(([name, input]) => ({
-            type: 'tool_use',
-            id: `toolu_${crypto.randomUUID()}`,
-            name,
-            input,
-          })),
-        };
-      },
-      (body) => {
-        toolsSaid = (
-          body.messages.at(-1)?.content as { content: string; is_error?: boolean }[]
-        ).map((each) => `${each.is_error ? 'ERROR ' : ''}${each.content}`);
-        return {
-          stop_reason: 'end_turn',
-          content: [{ type: 'text', text: 'Der Stand kostet 4.200 Euro.' }],
-        };
-      },
-    ];
-    const aiQuestion = await ok<ChatMessage>(
-      send('POST', `/chat/channels/${salesChannel.id}/messages`, {
-        text: 'Was kostet der Messestand? Und wo liegt mein Schlüssel?',
-        askAi: true,
-      }),
-      201,
-    );
-    expect(aiQuestion).toMatchObject({ author: { name: 'Robert Hofmann' } });
-    expect((await home()).aiReady).toBe(true);
-    await vi.waitFor(async () =>
-      expect((await page(salesChannel.id, vera.cookie)).messages.at(-1)).toMatchObject({
-        ai: true,
-        author: null,
-        agent: null,
-        text: 'Der Stand kostet 4.200 Euro.',
-      }),
-    );
-    expect(heard.get(vera.user.id)?.filter((e) => e.type === 'thinking')).toEqual([
-      { type: 'thinking', channelId: salesChannel.id, on: true },
-      { type: 'thinking', channelId: salesChannel.id, on: false },
-    ]);
-    const sentTo = aiAsked as Asked | null;
-    expect(sentTo?.tools?.map((tool) => tool.name).sort()).toEqual([
-      'list_folder',
-      'list_tree',
-      'read_file',
-      'search_files',
-    ]);
-    expect(String(sentTo?.system)).toContain('Du bist die KI des Workspace');
-    expect(String(sentTo?.system)).not.toContain('Geheim');
-    expect(JSON.stringify(sentTo?.messages[0]?.content)).toContain('Hallo @anna');
-    expect(toolsSaid[0]).toContain('Nothing found');
-    for (const refused of toolsSaid.slice(1, 4)) expect(refused).toMatch(/^ERROR .*Not open here/);
-    expect(toolsSaid[4]).toContain('4.200 Euro');
-    expect(toolsSaid[5]).toMatch(/^ERROR/);
-    expect(toolsSaid.join('\n')).not.toMatch(/Matte|Geheime Zahlen/);
-    await ctx.deps.db.delete(integrationKeys);
-    expect((await home()).aiReady).toBe(false);
-    // No AI set up: refused before it goes – the words stay in the field.
-    const aiBefore = (await page(salesChannel.id)).messages.length;
-    expect(
-      (
-        await send('POST', `/chat/channels/${salesChannel.id}/messages`, {
-          text: 'Noch eine Frage',
-          askAi: true,
-        })
-      ).status,
-    ).toBe(409);
-    expect((await page(salesChannel.id)).messages).toHaveLength(aiBefore);
+    expect(offersRead.chats[0]?.messages.map((each) => each.text)).toEqual(['Fasse zusammen']);
     await ok(send('DELETE', `/cloud/agents/${offers}`), 204);
     expect(heard.get(vera.user.id)?.at(-1)).toEqual({ type: 'agent', agentId: offers });
 
@@ -2801,40 +2610,6 @@ describe('Chat – the workspace’s messages', () => {
     expect((await replyDraft())?.text).toBe('Hallo, wir sind dabei.');
     await tool('draft_mail_reply', { thread: offer.id, text: 'Anders.', replace: true });
     expect((await replyDraft())?.text).toBe('Anders.');
-    // An agent's card for that answer stands for whom it names: someone else writing into the
-    // conversation before the click would get it – the pin no longer matches. The same person
-    // writing again changes nothing.
-    const answering = [
-      ctx.deps,
-      { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer,
-      ctx.workspaceId,
-      'send_mail',
-      { draft: offer.id },
-    ] as const;
-    const answered = await askText(...answering);
-    const answerPin = await askPin(...answering);
-    const cameIn = (
-      await ctx.deps.db.select().from(mailMessages).where(eq(mailMessages.threadId, offer.id))
-    ).findLast((row) => !row.outgoing)!;
-    const comesIn = async (from: typeof cameIn.from) => {
-      const id = crypto.randomUUID();
-      await ctx.deps.db.insert(mailMessages).values({
-        ...cameIn,
-        id,
-        messageId: `<${id}@test>`,
-        remoteId: null,
-        from,
-        sentAt: new Date(ctx.deps.clock.now().getTime() + 60_000),
-      } as typeof mailMessages.$inferInsert);
-      return id;
-    };
-    const again = await comesIn(cameIn.from);
-    expect(await askPin(...answering)).toBe(answerPin);
-    const someoneElse = await comesIn({ name: 'Fremd', address: 'fremd@anders.example' });
-    expect(answered).not.toContain('fremd@anders.example');
-    expect(await askText(...answering)).toContain('an fremd@anders.example senden?');
-    expect(await askPin(...answering)).not.toBe(answerPin);
-    await ctx.deps.db.delete(mailMessages).where(inArray(mailMessages.id, [again, someoneElse]));
     await ok(send('DELETE', `${drafts}/mail:${offer.id}`), 204);
     // A new mail goes in as the person's one new-mail draft (`mail-new:<workspace>`, „Entwürfe“),
     // to addresses from their own mails – a made-up one is refused, theirs never written over.
@@ -2867,33 +2642,6 @@ describe('Chat – the workspace’s messages', () => {
     expect((await tool('draft_mail', { to: '', subject: 'X', text: 'Y' })).content).toContain(
       'not overwritten',
     );
-    // An agent asks first, on a card that says what goes where (`cloud-agent-asks.ts`).
-    const asking = { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer;
-    expect(
-      await askText(ctx.deps, asking, ctx.workspaceId, 'send_mail', { draft: 'new', asked: true }),
-    ).toBe('Die Mail „Wischer“ an Neven Allison <neven@allison.de> senden?');
-    // The card stands for the mail as it was asked: rewritten after (a Bcc slipped in), the pin
-    // no longer matches and the click does nothing; the card names Bcc too.
-    const pinned = await askPin(ctx.deps, asking, ctx.workspaceId, 'send_mail', { draft: 'new' });
-    expect(pinned).toBe(
-      await askPin(ctx.deps, asking, ctx.workspaceId, 'send_mail', { draft: 'new' }),
-    );
-    await tool('draft_mail', {
-      to: 'Neven Allison <neven@allison.de>',
-      bcc: 'spy@example.com',
-      subject: 'Wischer',
-      text: 'Hallo Neven,\n\nder Wischer …',
-      replace: true,
-    });
-    expect(await askPin(ctx.deps, asking, ctx.workspaceId, 'send_mail', { draft: 'new' })).not.toBe(
-      pinned,
-    );
-    expect(await askText(ctx.deps, asking, ctx.workspaceId, 'send_mail', { draft: 'new' })).toBe(
-      'Die Mail „Wischer“ an Neven Allison <neven@allison.de> (Bcc: spy@example.com) senden?',
-    );
-    expect(
-      await askText(ctx.deps, asking, ctx.workspaceId, 'delete_mail', { thread: offer.id }),
-    ).toBe('Die Mail „Angebot Messestand“ löschen? Sie ist dann auch im Postfach weg.');
     // On the person's word the draft goes as it stands – a minute in the outbox first, the draft
     // gone; with none in the works nothing goes. Marking does what „Gelesen“ and „Spam“ do.
     expect((await tool('send_mail', { draft: 'new', asked: true })).content).toContain(
@@ -2925,7 +2673,7 @@ describe('Chat – the workspace’s messages', () => {
       changed: true,
     });
     await tool('mark_mail', { thread: offer.id, read: true });
-    // Its sender rules as the person's: set, listed, taken back; leaving a list waits for a card.
+    // Its sender rules as the person's: set, listed, taken back.
     expect(
       (await tool('add_mail_rule', { thread: offer.id, kind: 'trust', match: 'address' })).content,
     ).toMatch(/^Rule .+: trust /);
@@ -2933,47 +2681,6 @@ describe('Chat – the workspace’s messages', () => {
     expect(ruleLine).toMatch(/^.+: trust address .+@/);
     await tool('delete_mail_rule', { rule: ruleLine.split(':')[0] });
     expect((await tool('list_mail_rules', {})).content).toBe('No sender rules.');
-    expect(
-      await askText(ctx.deps, asking, ctx.workspaceId, 'unsubscribe_mail', { thread: offer.id }),
-    ).toMatch(/^„.+“ abbestellen\?$/);
-    // Asked beside a mail, the agent is told which one – not what it says; only its person's
-    // own (anyone else's: 404, as the mail's page).
-    const beside = await besideMail(
-      ctx.deps,
-      ctx.ownerId,
-      ctx.workspaceId,
-      offer.id,
-      'Was will er?',
-    );
-    expect(beside).toMatch(new RegExp(`^Was will er\\?\\n\\n\\[Beside .*thread id ${offer.id}`));
-    expect(beside).not.toContain('Bitte um ein Angebot');
-    expect(
-      (
-        await send(
-          'POST',
-          `/workspaces/${ctx.workspaceId}/cloud/agents`,
-          { text: 'Was will er genau?', mailThreadId: offer.id },
-          mia.cookie,
-        )
-      ).status,
-    ).toBe(404);
-    // Nor beside one's own mail in a shared agent: everyone it is shared with reads its chat.
-    const sharedAgent = crypto.randomUUID();
-    await ctx.deps.db.insert(cloudAgents).values({
-      id: sharedAgent,
-      workspaceId: ctx.workspaceId,
-      userId: ctx.ownerId,
-      title: 'Für alle',
-      shared: true,
-    });
-    const besideShared = await send('POST', `/cloud/agents/${sharedAgent}/messages`, {
-      text: 'Was will er?',
-      mailThreadId: offer.id,
-    });
-    expect([besideShared.status, await besideShared.text()]).toEqual([
-      404,
-      expect.stringContaining('Diese Mail gibt es nicht.'),
-    ]);
     // A new mail in it.
     inbox.push({
       ...mail('Kunde <kunde@acme.com>', 'AW: Angebot Messestand', 'Und der Preis?', [
@@ -3662,43 +3369,6 @@ describe('Chat – the workspace’s messages', () => {
       leaveByMail('mailto:%22x%22%20%3Ca@b.de%3E'),
       leaveByMail('mailto:niemand'),
     ]).toEqual([null, null, null]);
-    // An agent's card names where leaving goes – the mail's sender chose it – and holds it: a newer
-    // mail naming another address is not what was confirmed.
-    const leaving = [
-      ctx.deps,
-      { kind: 'owner', author: { id: ctx.ownerId, name: 'Robert' } } as Viewer,
-      ctx.workspaceId,
-      'unsubscribe_mail',
-      { thread: newsThread },
-    ] as const;
-    const ways = [
-      [
-        newsRow!.unsubscribe,
-        'Das geht an news.de, sonst als Mail in deinem Namen an leave@news.de.',
-      ],
-      [
-        { http: null, mailto: 'mailto:raus@anders.example', oneClick: false },
-        'Das geht als Mail in deinem Namen an raus@anders.example.',
-      ],
-      [
-        { http: 'https://seite.example/x?u=1', mailto: null, oneClick: false },
-        'Das geht nur auf der Seite von seite.example, du bekommst den Link.',
-      ],
-    ] as const;
-    const pins = new Set<string | null>();
-    for (const [unsubscribe, words] of ways) {
-      await ctx.deps.db
-        .update(mailMessages)
-        .set({ unsubscribe })
-        .where(eq(mailMessages.threadId, newsThread!));
-      expect(await askText(...leaving)).toMatch(new RegExp(`“ abbestellen\\? ${words}$`));
-      pins.add(await askPin(...leaving));
-    }
-    expect(pins.size).toBe(ways.length);
-    await ctx.deps.db
-      .update(mailMessages)
-      .set({ unsubscribe: newsRow!.unsubscribe })
-      .where(eq(mailMessages.threadId, newsThread!));
     // Its label (`mail-labels`) from its raw headers – and on its row in the list.
     const [newsLabel] = await ctx.deps.db
       .select({ label: mailMessages.label })
@@ -4723,56 +4393,6 @@ describe('Chat – the workspace’s messages', () => {
       null,
       null,
     ]);
-    // A file read as text alone: an OpenDocument sheet's cells (row by row, as CSV) and
-    // presentation's words from their XML (slide by slide), text as it is; a Word file, an unknown
-    // kind and a zip bomb's parts past the cap are not read.
-    const zipped = async (files: Record<string, string>) => {
-      const zip = new JSZip();
-      for (const [path, text] of Object.entries(files)) zip.file(path, text);
-      return zip.generateAsync({ type: 'uint8array' });
-    };
-    const stored = async (name: string, bytes: Uint8Array) => {
-      const key = `test/att/${name.replace(/[^a-z0-9.]/gi, '-')}`;
-      await ctx.deps.storage.put(key, bytes);
-      return { id: name, name, type: 'x', size: bytes.length, key };
-    };
-    const sheet = await stored(
-      'Angebot.ods',
-      await zipped({
-        'content.xml':
-          '<office:document-content><office:body><office:spreadsheet><table:table table:name="Preise &amp; Mai"><table:table-column/><table:table-row><table:table-cell office:value-type="string"><text:p>Preis: 4.200,00 &amp; Steuer</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="3"><text:p>3</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1000"/></table:table-row><table:table-row table:number-rows-repeated="9"><table:table-cell/></table:table-row><table:table-row><table:table-cell><text:p>Gültig bis</text:p><text:p>Mai</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>',
-      }),
-    );
-    const word = await stored(
-      'Angebot.docx',
-      await zipped({ 'word/document.xml': '<w:document><w:p><w:t>Preis</w:t></w:p></w:document>' }),
-    );
-    const slides = await stored(
-      'Neue Präsentation.odp',
-      await zipped({
-        'content.xml':
-          '<office:document-content><draw:page draw:name="1"><text:p>Projekt Baum</text:p></draw:page><draw:page draw:name="2"><text:p>Zeitplan Q3</text:p></draw:page></office:document-content>',
-      }),
-    );
-    const note = await stored('notiz.txt', new TextEncoder().encode('Ruf mich an'));
-    const odd = await stored('bild.exe', new Uint8Array([1, 2, 3]));
-    const bomb = await stored(
-      'gross.odt',
-      await zipped(Object.fromEntries(Array.from({ length: 2100 }, (_, i) => [`x/${i}`, 'a']))),
-    );
-    expect(await attachmentText(ctx.deps, sheet)).toBe(
-      'Tabelle „Preise & Mai“:\n"Preis: 4.200,00 & Steuer",3\nGültig bis Mai',
-    );
-    expect(await attachmentText(ctx.deps, note)).toBe('Ruf mich an');
-    expect(await attachmentText(ctx.deps, word)).toBeNull();
-    expect(await attachmentText(ctx.deps, slides)).toBe(
-      'Folie 1:\nProjekt Baum\n\nFolie 2:\nZeitplan Q3',
-    );
-    expect([await attachmentText(ctx.deps, odd), await attachmentText(ctx.deps, bomb)]).toEqual([
-      null,
-      null,
-    ]);
-
     // On the wire: SASL XOAUTH2 with the token (the cell's mailboxes, the platform's token), to
     // IMAP (imapflow) and SMTP (nodemailer).
     const wire: string[] = [];
@@ -5219,13 +4839,8 @@ describe('Chat – the workspace’s messages', () => {
 
     // „Im Thread antworten“: beside the list, counted under its message, news to the others until
     // read; a thread has no thread, no agent called; its message deleted, the answers stay.
-    const inThread = (text: string, threadId: string, cookie?: string, askAi?: boolean) =>
-      send(
-        'POST',
-        `/chat/channels/${pushChat.id}/messages`,
-        { text, threadId, ...(askAi && { askAi }) },
-        cookie,
-      );
+    const inThread = (text: string, threadId: string, cookie?: string) =>
+      send('POST', `/chat/channels/${pushChat.id}/messages`, { text, threadId }, cookie);
     const threadRoot = await write(pushChat.id, 'Wo treffen wir uns?', anna.cookie);
     await write(pushChat.id, 'Etwas anderes', anna.cookie);
     await page(pushChat.id, ben.cookie);
@@ -5253,7 +4868,6 @@ describe('Chat – the workspace’s messages', () => {
     }
     expect([403, 404]).toContain((await threadOf(threadRoot.id, vera.cookie)).status);
     expect((await inThread('Tiefer', threadOwn.id, ben.cookie)).status).toBe(400);
-    expect((await inThread('KI?', threadRoot.id, ben.cookie, true)).status).toBe(400);
     expect((await pinMsg(threadOwn.id, true, ben.cookie)).status).toBe(400);
     const threadHits = await ok<ChatMessageHit[]>(
       send(

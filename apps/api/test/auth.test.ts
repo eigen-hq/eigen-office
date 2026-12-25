@@ -40,7 +40,6 @@ import {
   hasCellMailbox,
 } from '../src/mail/cell-mailbox';
 import type { MailServers } from '../src/mail/servers';
-import { runConnectionTool } from '../src/services/cloud-connections';
 import { companyWorkspaceOf, devOwnerCompany } from '../src/services/managed-accounts';
 import { purgeStaleRows } from '../src/services/retention';
 import { getRole, membership } from '../src/services/workspaces/roles';
@@ -901,7 +900,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     await burst();
     expect(jwksReads).toBe(readsBefore + 1);
 
-    // The other way (access.appTools, E-529): the agents use other apps of the cell as the
+    // The other way (access.appTools, E-529): Office uses other apps of the cell as the
     // person – their access token traded for one of the gateway – and only with a browser sign-in.
     ctx.deps.config.appTools = { url: GATEWAY, scope: 'cell-app-tools' };
     denyRefresh = false;
@@ -924,23 +923,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       content: [{ type: 'text', text: 'Unknown tool' }],
       isError: true,
     });
-    // As connections of the agents: reading only, changing refused.
-    const company = (await companyWorkspaceOf(ctx.deps.db)) ?? '';
-    const listing = await runConnectionTool(ctx.deps, annaId, company, 'list_connections', {});
-    expect(listing.content).toContain(
-      'connection cell:forgejo „forgejo“ – works, reading only; 2 tools',
-    );
-    const used = await runConnectionTool(ctx.deps, annaId, company, 'use_connection', {
-      connection: 'cell:forgejo',
-      tool: 'list_issues',
-    });
-    expect(used.content).toContain('#1 Bug');
-    await expect(
-      runConnectionTool(ctx.deps, annaId, company, 'use_connection', {
-        connection: 'forgejo',
-        tool: 'forgejo_create_issue',
-      }),
-    ).rejects.toThrow(/not open from Eigen Office yet/);
     // A token the gateway turns down is traded once more, then the refusal stands.
     gatewayRefuses = true;
     await expect(callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).rejects.toMatchObject({
@@ -972,6 +954,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       sharedOf: async () => (sharedAsked++, sharedWithAnna),
     } as unknown as MailServers;
     await redirectLogin('oidc', idp);
+    const company = (await companyWorkspaceOf(ctx.deps.db)) ?? '';
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
     // The chats' hint that an admin makes it: only what a token tells – an opaque one tells nothing,
     // one without the scope that there is none.
