@@ -297,7 +297,9 @@ function MessageBox({
   // „Alle Emoji“: the picker where the menu was.
   const [picking, setPicking] = useState<MenuPlace | null>(null);
   const point = useRef<HTMLSpanElement>(null);
-  if (actions.length === 0) return <article className={cn(apart, className)} {...props} />;
+  // Without a menu for now (still written, being changed) it stands in the same boxes: in others all in
+  // it would begin anew – an answer just done, a voice message playing.
+  const has = actions.length > 0;
   const emoji: MenuAction[] = reaction
     ? [
         ...QUICK_REACTIONS.map((quick): MenuAction => ({
@@ -317,13 +319,16 @@ function MessageBox({
   const article = (
     <article
       {...props}
-      {...menu.props}
-      onContextMenu={(event) => {
-        if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
-      }}
+      {...(has && {
+        ...menu.props,
+        onContextMenu: (event: MouseEvent<HTMLElement>) => {
+          if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
+        },
+      })}
       // A finger held on it opens the menu instead of marking words.
       className={cn(
-        'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
+        has &&
+          'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[&_.select-text]:select-none',
         !touch && apart,
         className,
       )}
@@ -337,7 +342,7 @@ function MessageBox({
             lead={swiped('lead', actions)}
             trail={swiped('trail', actions)}
             lines="one"
-            enabled={!menu.at}
+            enabled={has && !menu.at}
             className="flex-col items-stretch"
           >
             {article}

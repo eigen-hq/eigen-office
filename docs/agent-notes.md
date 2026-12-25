@@ -1503,8 +1503,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Virtualizer's row is what `fixed` in it counts from: a menu's point goes into `body` (`ActionContextMenu`).
 - A chat's messages the same (`SWIPES` in `MessageList`; the user, 2026-12-25): to the right „Antworten“ and „Thread“, to
   the left „Löschen“ (one's own, or who manages) and „Weiterleiten“ – what its menu has not, is not there. What scrolls or is dragged
-  sideways in a row (a voice message's line) keeps the finger (`takesSwipe`). A message stands in `SwipeRow`, which is
-  `relative`: no `offsetTop` of it. Held, name and time come out with the bubble (`data-lift-room`, `atRest`).
+  sideways in a row (code; a voice message's line, only read) keeps the finger (`takesSwipe`). A message stands in `SwipeRow`,
+  which is `relative`: no `offsetTop` of it; by touch always, its menu there or not, else it is built anew. Held, name and time come out with the bubble (`data-lift-room`, `atRest`).
 - Page heads on a phone (`PHONE_QUERY`, below 640px; the user, 2026-12-23): what stands right in a
   page's toolbar – search, filter, „Hinzufügen“ – goes into `PageTools`, which puts it at the end of the
   path's row at the top (`usePathEnd`), so the tabs have their row to themselves and scroll; the search

@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import { motion } from 'motion/react';
 import { useRowSwipe, useSwipeWord, type SwipeSide } from '@/components/motion';
@@ -33,6 +33,10 @@ const toneClass = {
 
 /** How wide each action stands open, in rem: its word under its icon, or beside it. */
 const ACTION_REM = { two: 5, one: 7 };
+/** From this height (px) a row's middle may be out of sight: a long message. */
+const TALL_PX = 240;
+/** So far (px) from a tall row's edges its words stay. */
+const WORD_ROOM = 20;
 
 export function SwipeRow({
   lead,
@@ -56,6 +60,14 @@ export function SwipeRow({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const of = { lead, trail };
+  // How far from its middle a tall row's words stand: where the finger is.
+  const [aside, setAside] = useState(0);
+  const onPointerDownCapture = ({ target, clientY }: PointerEvent<HTMLElement>) => {
+    if (!box.current || (target as Element).closest('[data-swipe-actions]')) return;
+    const { top, height } = box.current.getBoundingClientRect();
+    const most = height < TALL_PX ? 0 : height / 2 - WORD_ROOM;
+    setAside(Math.max(-most, Math.min(most, clientY - top - height / 2)));
+  };
   const select = (side: SwipeSide, action: SwipeAction, from: Element | null) => {
     const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
     if (action.leaves) swipe.goOut(side);
@@ -79,6 +91,7 @@ export function SwipeRow({
       ref={box}
       data-slot="swipe-row"
       {...swipe.pan}
+      onPointerDownCapture={onPointerDownCapture}
       className={cn('relative flex min-w-0 flex-1 self-stretch', side && 'overflow-x-clip')}
     >
       <motion.div
@@ -118,6 +131,7 @@ export function SwipeRow({
                   swipe={swipe}
                   index={index}
                   count={of[side].length}
+                  aside={aside}
                   className={cn(
                     'flex items-center',
                     lines === 'two' ? 'flex-col gap-1' : 'gap-1.5',
@@ -140,11 +154,13 @@ function ActionWord({
   swipe,
   index,
   count,
+  aside,
   ...props
 }: Omit<ComponentProps<typeof motion.span>, 'style'> & {
   swipe: Parameters<typeof useSwipeWord>[0];
   index: number;
   count: number;
+  aside: number;
 }) {
-  return <motion.span style={useSwipeWord(swipe, { index, count })} {...props} />;
+  return <motion.span style={{ ...useSwipeWord(swipe, { index, count }), y: aside }} {...props} />;
 }
