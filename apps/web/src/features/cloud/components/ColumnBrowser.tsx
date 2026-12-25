@@ -42,7 +42,7 @@ function ColumnRow({
   open: boolean;
   selection: CloudItems;
 }) {
-  const { selected, alone, props, menu } = useItem(node, selection);
+  const { selected, alone, props, menu, pick } = useItem(node, selection);
   return (
     <GridListItem
       {...props}
@@ -56,7 +56,7 @@ function ColumnRow({
     >
       <RowIcon node={node} size={20} />
       <span className="flex min-w-0 flex-1">
-        <NodeName node={node} className="text-sm text-foreground" />
+        <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (

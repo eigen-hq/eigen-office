@@ -350,17 +350,21 @@ export function useItem(node: CloudNode, selection: CloudItems) {
       onClose={rowMenu.close}
     />
   );
-  return { ui, selected, alone, editable, props, menu };
+  const pick = () => selection.pickOne?.(node.id);
+  return { ui, selected, alone, editable, props, menu, pick };
 }
 
 /** The name – a field while it is renamed, its keys and presses its own. */
 export function NodeName({
   node,
   className,
+  onNamed,
   lines = 1,
 }: {
   node: CloudNode;
   className?: string;
+  /** Its field ended with Enter or Escape: picked then, as if clicked (the user, 2026-12-25). */
+  onNamed?: () => void;
   /** On a card a long name may take a second line; in rows it is cut. */
   lines?: 1 | 2;
 }) {
@@ -389,6 +393,7 @@ export function NodeName({
             className={className}
             onDone={(hadFocus) => {
               refocus.current = hadFocus;
+              if (hadFocus) onNamed?.();
             }}
           />
         </span>
@@ -990,7 +995,7 @@ function FileRow({
   selection: CloudItems;
   aside?: ReactNode;
 }) {
-  const { selected, alone, props, menu } = useItem(node, selection);
+  const { selected, alone, props, menu, pick } = useItem(node, selection);
   const when = shownAt(node);
   const more = Boolean(aside);
   return (
@@ -1010,7 +1015,7 @@ function FileRow({
     >
       <WipeRow index={index}>
         <NameCell mark={<RowIcon node={node} size={20} />} after={<Marks node={node} />}>
-          <NodeName node={node} className="text-sm text-foreground" />
+          <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
         </NameCell>
         {more && (
           // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
@@ -1302,6 +1307,8 @@ export const TILE_CAPTION = 'flex h-8 min-w-0 items-center gap-1 pointer-coarse:
 /** The words in it, in the row's middle: two lines reach 2px into the room over and under it. */
 export const TILE_WORDS = 'flex min-w-0 flex-1 flex-col';
 export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
+/** Where the keys are – not on a picked tile: its line says so already (the user, 2026-12-25). */
+const TILE_FOCUS = 'group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50';
 
 function FileTile({
   node,
@@ -1312,7 +1319,7 @@ function FileTile({
   index: number;
   selection: CloudItems;
 }) {
-  const { ui, selected, alone, props, menu } = useItem(node, selection);
+  const { ui, selected, alone, props, menu, pick } = useItem(node, selection);
   const fetching = ui.fetching.get(node.id);
   const folder = node.kind === 'folder';
   const takenOut = useTakenOut(node.id);
@@ -1321,7 +1328,7 @@ function FileTile({
   const caption = (padding?: string) => (
     <div className={cn(TILE_CAPTION, padding)}>
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <NodeName node={node} className="text-sm font-medium text-foreground" />
+        <NodeName node={node} className="text-sm font-medium text-foreground" onNamed={pick} />
         <OnComputer node={node} />
       </span>
       <ItemControls
@@ -1331,7 +1338,8 @@ function FileTile({
     </div>
   );
   const frame = cn(
-    'rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+    'rounded-lg',
+    !selected && TILE_FOCUS,
     // A folder's is around its flap (`FolderBack`).
     selected && !folder && selectedCardClass,
     'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
@@ -1486,7 +1494,8 @@ function AreaFolder({
           <span aria-hidden className={TILE_CAPTION} />
           <div
             className={cn(
-              'absolute inset-0 isolate flex flex-col justify-end rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
+              'absolute inset-0 isolate flex flex-col justify-end rounded-lg',
+              !selected && TILE_FOCUS,
               'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
             )}
           >
