@@ -2989,23 +2989,60 @@ export function useFade() {
   };
 }
 
-/** The picture a head shows, and the one it is fading from since when (`FadeSwitch`). */
+/** Where a picture stands in the window. */
+type PictureBox = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+/** A picture that goes: how much of it was there (1: all of it), and where it stood. */
+interface LeftPicture {
+  node: ReactNode;
+  opacity: number;
+  box: PictureBox;
+}
+
+/** The picture a head shows, and what it is fading from since when (`FadeSwitch`). */
 interface ShownPicture {
   at: string;
   node: ReactNode;
-  /** `since` not set: it stands until the new one has loaded. */
-  from: { node: ReactNode; since: number | null } | null;
+  place: HTMLElement;
+  /** `since` not set: they stand until the new one has loaded. */
+  from: { pictures: readonly LeftPicture[]; since: number | null } | null;
 }
 let shownPicture: ShownPicture | null = null;
+/** What the head gone in this very commit showed, and when, for the one that comes with it. */
+let leftPicture: { shown: ShownPicture; time: number } | null = null;
 /** So long at most the last one stands while the new one loads. */
 const PICTURE_WAITS_MS = 2000;
+/** From a head beside a list to one over its whole width: what goes runs out so far at its left, no edge. */
+const PICTURE_EDGE = '10rem';
+/** Less of a picture than this is none. */
+const PICTURE_SEEN = 0.02;
+
+/**
+ * What a head shows at a time, to go on from: its picture, standing in `box` – and, left in the
+ * middle of a fade, what is still there of those before it.
+ */
+function picturesSeen(
+  { node, from }: ShownPicture,
+  box: PictureBox,
+  now: number,
+  ms: number,
+): readonly LeftPicture[] {
+  if (from?.since === null) return from.pictures;
+  const there = from ? Math.min(1, (now - from.since) / ms) : 1;
+  return [
+    ...(from?.pictures ?? []).map((each) => ({ ...each, opacity: each.opacity * (1 - there) })),
+    { node, opacity: there, box },
+  ].filter((each) => each.opacity > PICTURE_SEEN);
+}
 
 /**
  * Überblenden of one picture for another in the same place (a page's banner, another area opened):
  * the new one fades in as the last one fades out, once it has loaded (`PICTURE_WAITS_MS`) – before,
  * it came up half faded in. A page without one (`at` empty) counts too: the last one fades out to
  * nothing, the next one in from it (the user, 2026-12-25). The same one again just stands. `at`:
- * which one. Another page's head is made anew, often twice while it loads – so what stood there is
+ * which one. What goes stays as it was seen (the user, 2026-12-25: it jumped): where it stood, also
+ * under a head of another width (beside a list), and as far as it had come in, clicked on quickly.
+ * Another page's head is made anew, often twice while it loads – so what stood there is
  * kept beside the components, and the one made next goes on where the fade was. Only for the one
  * place a page has it: its head. Not on a phone: there the picture comes and goes with its page
  * („Seiten schieben“).
@@ -3022,18 +3059,23 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
   const { ms, still } = useMotionTiming();
   const phone = useMediaQuery(NARROW_QUERY);
   // Read while the last one still stands: it takes itself away in the commit that brings this one.
-  const [{ from, delay }, setFade] = useState(() => {
+  const [{ from, delay }, setFade] = useState<{
+    from: ShownPicture['from'];
+    delay: number;
+    /** Where the last head's picture stood – read here: as it goes, the next page moves it already. */
+    stood?: PictureBox;
+  }>(() => {
     const now = performance.now();
     const last = shownPicture;
-    // Gone on before the last one had loaded: the one before it still stands there.
-    const seen = last?.from && last.from.since === null ? last.from.node : last?.node;
-    const from = !last ? null : last.at === at ? last.from : { node: seen, since: null };
+    if (!last || still || phone) return { from: null, delay: 0 };
+    const stood = last.place.getBoundingClientRect();
+    const from =
+      last.at === at ? last.from : { pictures: picturesSeen(last, stood, now, ms), since: null };
     const past = from?.since == null ? 0 : now - from.since;
-    return from && !still && !phone && past < ms
-      ? { from, delay: -past }
-      : { from: null, delay: 0 };
+    return from && past < ms ? { from, delay: -past, stood } : { from: null, delay: 0 };
   });
   const waits = from !== null && from.since === null;
+  const place = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!waits) return;
@@ -3052,37 +3094,91 @@ function FadingPicture({ at, children }: { at: string; children: ReactNode }) {
       window.clearTimeout(timer);
     };
   }, [waits]);
+  // A page may take a while to render, the fade running on under it: where that is now counts, not
+  // where it was as the render began – else it went back a step.
   useLayoutEffect(() => {
-    const own: ShownPicture = { at, node: children, from };
+    const left = leftPicture;
+    leftPicture = null;
+    const time = performance.now();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- before it is painted, once
+    setFade((now) => {
+      if (!now.from) return now;
+      if (now.from.since !== null) return { ...now, delay: now.from.since - time };
+      return left && now.stood && left.shown.at !== at
+        ? {
+            ...now,
+            from: { ...now.from, pictures: picturesSeen(left.shown, now.stood, left.time, ms) },
+          }
+        : now;
+    });
+    return () => {
+      if (shownPicture) leftPicture = { shown: shownPicture, time: performance.now() };
+    };
+  }, [at, ms]);
+  // After the one above: gone, that still reads what is shown.
+  useLayoutEffect(() => {
+    if (!place.current) return;
+    const own: ShownPicture = { at, node: children, place: place.current, from };
     shownPicture = own;
     return () => {
       if (shownPicture === own) shownPicture = null;
     };
   });
-  const style: CSSProperties | undefined = from
-    ? {
-        animationDuration: `${ms}ms`,
-        animationDelay: `${delay}ms`,
-        animationTimingFunction: 'linear',
-        animationFillMode: 'both',
-        animationPlayState: waits ? 'paused' : 'running',
-      }
-    : undefined;
+  // Those that go stand where they stood in the window, not in this head.
+  useLayoutEffect(() => {
+    if (!from || !place.current) return;
+    const { left, top } = place.current.getBoundingClientRect();
+    place.current.style.setProperty('--picture-x', `${-left}px`);
+    place.current.style.setProperty('--picture-y', `${-top}px`);
+  }, [from]);
+  // Not a fade held at its start while it waits: Safari showed a moment of it, then began again.
+  const style: CSSProperties | undefined =
+    from && !waits
+      ? {
+          animationDuration: `${ms}ms`,
+          animationDelay: `${delay}ms`,
+          animationTimingFunction: 'linear',
+          animationFillMode: 'both',
+        }
+      : undefined;
   // Added up, not laid over each other: what both show stays as bright all the way.
   return (
-    <div className="absolute inset-0 isolate">
+    <div ref={place} className="absolute inset-0 isolate">
       {from && (
         <div
-          className="absolute inset-0 animate-out mix-blend-plus-lighter fade-out-0"
+          className={cn(
+            'absolute inset-0 mix-blend-plus-lighter',
+            !waits && 'animate-out fade-out-0',
+          )}
           style={style}
           onAnimationEnd={() => setFade({ from: null, delay: 0 })}
         >
-          {from.node}
+          {from.pictures.map(({ node, opacity, box }, index) => (
+            <div
+              key={index}
+              className="absolute mix-blend-plus-lighter"
+              style={{
+                opacity,
+                left: `calc(${box.left}px + var(--picture-x, 0px))`,
+                top: `calc(${box.top}px + var(--picture-y, 0px))`,
+                width: box.width,
+                height: box.height,
+                // As far as it stands inside this head – level with it, nothing.
+                maskImage: `linear-gradient(to right, transparent, black clamp(0px, ${box.left}px + var(--picture-x, 0px), ${PICTURE_EDGE}))`,
+              }}
+            >
+              {node}
+            </div>
+          ))}
         </div>
       )}
       <div
         ref={next}
-        className={cn('absolute inset-0', from && 'animate-in mix-blend-plus-lighter fade-in-0')}
+        className={cn(
+          'absolute inset-0',
+          from && 'mix-blend-plus-lighter',
+          from && (waits ? 'opacity-0' : 'animate-in fade-in-0'),
+        )}
         style={style}
       >
         {children}
