@@ -1,4 +1,4 @@
-import { isBareWebUrl, isFlowchart, isInkFence } from './fences';
+import { isBareWebUrl, isFlowchart, isInkFence, TEXT_COLOR_OPEN } from './fences';
 
 /*
  * A page's Markdown file cut into its blocks, as written: a heading, a paragraph, a list, a quote,
@@ -44,7 +44,10 @@ const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(\s|$)/;
 const QUOTE = /^\s{0,3}>/;
 // A tag's name ends at a space, `/`, `>` or the line's end (CommonMark): `<https://…>` is a link.
-const HTML = /^\s{0,3}<(?:[a-zA-Z][\w-]*(?=[\s/>]|$)|!--|\/[a-zA-Z])/;
+/** Words underlined or in a colour (`markdown.ts`): text, also at a line's start. */
+const INLINE_TAG = new RegExp(`^\\s{0,3}(?:<u>|${TEXT_COLOR_OPEN.source})\\s*\\S`, 'i');
+const HTML_START = /^\s{0,3}<(?:[a-zA-Z][\w-]*(?=[\s/>]|$)|!--|\/[a-zA-Z])/;
+const isHtml = (text: string) => HTML_START.test(text) && !INLINE_TAG.test(text);
 const REFERENCE = /^\s{0,3}\[[^\]]+\]:\s/;
 const SETEXT = /^\s{0,3}(=+|-+)\s*$/;
 const TABLE_DIVIDER = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
@@ -101,7 +104,7 @@ function interrupts(lines: readonly Line[], at: number): boolean {
     HEADING.test(text) ||
     RULE.test(text) ||
     QUOTE.test(text) ||
-    HTML.test(text) ||
+    isHtml(text) ||
     LIVE_LINE.test(text) ||
     DIAGRAM_LINE.test(text) ||
     isBareWebUrl(text) ||
@@ -216,7 +219,7 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       push('quote', end);
       continue;
     }
-    if (HTML.test(text) || REFERENCE.test(text)) {
+    if (isHtml(text) || REFERENCE.test(text)) {
       let end = at + 1;
       while (end < lines.length && !blank(lines[end]!.text)) end += 1;
       push('raw', end);

@@ -6,6 +6,7 @@ import {
   inkStrokeLines,
   isWriterMarkdown,
 } from '@slider/shared';
+import { withoutInlineTags } from '@slider/shared/page';
 import { runInBackground } from '../../background-work';
 import { OdtDocument } from '@slider/odt';
 import {
@@ -193,9 +194,9 @@ export async function searchText(
     // A page's drawings are strokes, not words.
     if (isWriterMarkdown(node.name)) {
       text = text.replace(FRONT_MATTER, '');
-      const lines = text.split('\n');
+      const lines = withoutInlineTags(text).split('\n');
       const strokes = inkStrokeLines(lines);
-      if (strokes.size > 0) text = lines.filter((_, index) => !strokes.has(index)).join('\n');
+      text = lines.filter((_, index) => !strokes.has(index)).join('\n');
     }
   } else text = ((await pageTexts(deps, node, version)) ?? []).join('\n');
   text = text.replace(/\s+/g, ' ').trim().slice(0, MAX_KEPT_TEXT);

@@ -3,6 +3,7 @@
  * page's own diagram) and a drawing by hand (```ink). Read the same in the browser and on the
  * server, where the page's file is cut into its blocks (`units.ts`).
  */
+import { ACCENT_COLORS } from '../model';
 
 /** The first line of a drawing's fence: ```ink, its height after it (0: ink over the text). */
 export const INK_OPEN = /^\s{0,3}(`{3,}|~{3,})\s*ink(?:\s+(\d+))?\s*$/i;
@@ -43,3 +44,12 @@ export const WEB_URL = String.raw`https?:\/\/(?:[^\s<>()]|\([^\s<>()]*\))*(?:[^\
 const BARE_WEB_URL = new RegExp(`^${WEB_URL}$`);
 /** All of it read back as the address when written bare (not `…/a.`, not `…)` unopened). */
 export const isBareWebUrl = (url: string) => BARE_WEB_URL.test(url);
+
+/** The tag before words in a colour, as the page writes it (`textColor`, `schema.ts`). */
+export const TEXT_COLOR_OPEN = new RegExp(
+  `<span style="color:\\s?(${ACCENT_COLORS.join('|')});?">`,
+);
+
+/** A page's words without the tags of what is underlined or in a colour. */
+export const withoutInlineTags = (text: string) =>
+  text.replace(/<\/?u>|<span style="color:[^"<>]*">|<\/span>/gi, '');

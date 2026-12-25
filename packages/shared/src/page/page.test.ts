@@ -249,7 +249,56 @@ describe('page file and nodes', () => {
     ]);
     expect(serializeBlock(broken)).toBe('Erst\n\\# kein Titel {{dateien}}');
     expect(serializeBlock(p('{{dateien}}'))).toBe('\\{{dateien}}');
-    for (const block of [broken, sentence, p('- *nicht* [fett]'), p('<div>'), p('a\\b ` _x_')]) {
+    // Words in a colour, alone, bold in it, up to a line break, at the block's start, underlined first.
+    const red = pageSchema.marks.textColor!.create({ color: 'red' });
+    const underline = pageSchema.marks.underline!.create();
+    const colored = nodes.paragraph!.create(null, [
+      pageSchema.text('Rot', [red]),
+      pageSchema.text('fett', [red, bold]),
+      nodes.hardBreak!.create(null, null, [red]),
+      pageSchema.text('und schwarz'),
+    ]);
+    expect(serializeBlock(colored)).toBe('<span style="color:red">Rot**fett**</span>\nund schwarz');
+    const midWord = nodes.paragraph!.create(null, [
+      pageSchema.text('Wort'),
+      pageSchema.text('teil', [red, bold]),
+      pageSchema.text('e', [bold]),
+    ]);
+    const first = nodes.paragraph!.create(null, [
+      pageSchema.text('Unter', [underline]),
+      pageSchema.text('strichen'),
+    ]);
+    const marksOf = (node: PMNode) => {
+      const out: string[] = [];
+      node.descendants((child) => {
+        if (child.isText)
+          out.push(`${child.text}:${child.marks.map((m) => m.attrs.color ?? m.type.name)}`);
+      });
+      return out;
+    };
+    for (const block of [midWord, first]) {
+      const again = readPage(lines([serializeBlock(block)])).firstChild!;
+      expect(marksOf(again)).toEqual(marksOf(block));
+    }
+    // Another span, or one never closed, is text as before; other HTML stays as written.
+    const FOREIGN = [
+      'Ein <span style="color:#123">x</span> <span style="color:red">y',
+      '',
+      '<b>z</b>',
+    ];
+    expect(children(readPage(lines(FOREIGN))).map(kindOf)).toEqual(['paragraph', 'raw:raw']);
+    expect(marksOf(readPage(lines(FOREIGN)))).toHaveLength(1);
+    for (const block of [
+      broken,
+      sentence,
+      colored,
+      midWord,
+      first,
+      p('- *nicht* [fett]'),
+      p('<div>'),
+      p('<span style="color:red">x</span>'),
+      p('a\\b ` _x_'),
+    ]) {
       const written = serializeBlock(block);
       const again = readPage(lines(written.split('\n')));
       expect(children(again)).toHaveLength(1);

@@ -6,7 +6,7 @@ import {
   type MarkdownSerializerState,
 } from 'prosemirror-markdown';
 import { isCalloutTone, isLiveKind, pageSchema, type RawKind } from './schema';
-import { isBareWebUrl, WEB_URL } from './fences';
+import { isBareWebUrl, TEXT_COLOR_OPEN, WEB_URL } from './fences';
 import { columnParts, DIAGRAM_LINE, splitUnits, unitText, type Line, type Unit } from './units';
 
 export { isBareWebUrl, WEB_URL };
@@ -48,14 +48,32 @@ const md = markdownIt('default', { html: true, linkify: false, typographer: fals
   'autolink',
 ]);
 
-/** markdown-it's tokens as the parser below takes them: `<u>` underlines, other HTML is text. */
+const COLOR_TAG = new RegExp(`^${TEXT_COLOR_OPEN.source}$`, 'i');
+
+/**
+ * markdown-it's tokens as the parser below takes them: `<u>` underlines, a `<span>` with an accent
+ * colour that is closed again colours, other HTML is text.
+ */
 function inlineTokens(tokens: Token[]): Token[] {
+  const spans: { token: Token; color: string | undefined }[] = [];
   for (const token of tokens) {
     if (token.children) inlineTokens(token.children);
     if (token.type !== 'html_inline') continue;
     if (/^<u>$/i.test(token.content)) token.type = 'u_open';
     else if (/^<\/u>$/i.test(token.content)) token.type = 'u_close';
-    else token.type = 'text';
+    else {
+      token.type = 'text';
+      if (/^<span[\s>]/i.test(token.content))
+        spans.push({ token, color: COLOR_TAG.exec(token.content)?.[1]?.toLowerCase() });
+      else if (/^<\/span>$/i.test(token.content)) {
+        const open = spans.pop();
+        // One colour in another: the inner one stays as written.
+        if (!open?.color || spans.some((outer) => outer.color)) continue;
+        open.token.type = 'color_open';
+        open.token.attrSet('color', open.color);
+        token.type = 'color_close';
+      }
+    }
   }
   return tokens;
 }
@@ -88,6 +106,7 @@ const parser = new MarkdownParser(
     strong: { mark: 'bold' },
     s: { mark: 'strike' },
     u: { mark: 'underline' },
+    color: { mark: 'textColor', getAttrs: (token) => ({ color: token.attrGet('color') }) },
     code_inline: { mark: 'code', noCloseToken: true },
     link: {
       mark: 'link',
@@ -377,6 +396,11 @@ const serializer = new MarkdownSerializer(
     },
   },
   {
+    textColor: {
+      open: (_state, mark) => `<span style="color:${String(mark.attrs.color)}">`,
+      close: '</span>',
+      expelEnclosingWhitespace: true,
+    },
     italic: { open: '*', close: '*', mixable: true, expelEnclosingWhitespace: true },
     bold: { open: '**', close: '**', mixable: true, expelEnclosingWhitespace: true },
     underline: { open: '<u>', close: '</u>', mixable: true, expelEnclosingWhitespace: true },
@@ -393,7 +417,7 @@ const serializer = new MarkdownSerializer(
       },
     },
   },
-  { strict: true },
+  { strict: true, hardBreakNodeName: 'hardBreak' },
 );
 
 /** The marker lines of a row of columns, as they are written anew. */

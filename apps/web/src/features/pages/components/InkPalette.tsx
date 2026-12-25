@@ -1,6 +1,7 @@
 import type { AccentColor } from '@slider/shared';
 import type { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import type { Mark } from '@tiptap/pm/model';
+import { TextSelection, type EditorState } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
@@ -45,7 +46,7 @@ import {
  * title's edge on, a quiet line without frames (the user, 2026-12-24): Rückgängig and Wiederholen
  * first (while the page is typable), then „Ansehen“ (V, in hand as a page opens: it only reads),
  * „Schreiben“ (T, the mouse types and selects), Stift, Marker, Radierer, Lasso – icons, the one in
- * hand filled and with its word; the tool's colour and size, the eraser's way, and for what the
+ * hand filled and with its word; the tool's colour (writing: the words') and size, the eraser's way, and for what the
  * lasso holds a colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all
  * pages (`lib/pen.ts`).
  */
@@ -69,24 +70,38 @@ const ERASER_MODES = [
 ] as const satisfies readonly { value: EraserMode; label: string; icon: PhosphorIcon }[];
 const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
 
+/** The colour of what is selected, or of what is typed next; `null`: more than one. */
+function textColorOf({ selection, storedMarks, doc }: EditorState): InkColor | null {
+  const colorIn = (marks: readonly Mark[]): InkColor =>
+    marks.find((mark) => mark.type.name === 'textColor')?.attrs.color ?? 'text';
+  if (selection.empty) return colorIn(storedMarks ?? selection.$from.marks());
+  const colors = new Set<InkColor>();
+  doc.nodesBetween(selection.from, selection.to, (node) => {
+    if (node.isText) colors.add(colorIn(node.marks));
+  });
+  return colors.size > 1 ? null : ([...colors][0] ?? 'text');
+}
+
 export function InkPalette({ editor }: { editor: Editor }) {
   const pen = usePen();
   const host = usePageHost();
   const readable = useInkRecognizer();
   const [reading, setReading] = useState(false);
   // One's own changes only: the others' stay (the page's Yjs history, `Collaboration`).
-  const { editable, canUndo, canRedo } = useEditorState({
+  const { editable, canUndo, canRedo, textColor } = useEditorState({
     editor,
     selector: ({ editor: now }) => ({
       editable: now.isEditable,
       canUndo: now.can().undo(),
       canRedo: now.can().redo(),
+      textColor: textColorOf(now.state),
     }),
   });
 
   const { tool } = pen;
   const inkTool = inkToolOf(tool);
-  const { color, size } = pen[inkTool];
+  const { size } = pen[inkTool];
+  const color = tool === 'select' ? textColor : pen[inkTool].color;
   const holding = pen.held.size > 0;
 
   const recolor = (next: InkColor) => {
@@ -111,6 +126,13 @@ export function InkPalette({ editor }: { editor: Editor }) {
   const pickColor = (next: InkColor) => {
     if (tool === 'lasso' && holding) {
       recolor(next);
+      return;
+    }
+    // Writing: the words selected, else what is typed from here on.
+    if (tool === 'select') {
+      const chain = editor.chain().focus();
+      if (next === 'text') chain.unsetMark('textColor').run();
+      else chain.setMark('textColor', { color: next }).run();
       return;
     }
     setPen((now) => {
@@ -184,8 +206,9 @@ export function InkPalette({ editor }: { editor: Editor }) {
   };
 
   const sizes = SIZES[inkTool];
-  // The lasso's: once it holds something to colour (the user, 2026-12-25).
-  const colorShown = tool === 'pen' || tool === 'marker' || (tool === 'lasso' && holding);
+  // The words' while writing; the lasso's once it holds something to colour (the user, 2026-12-25).
+  const colorShown =
+    tool === 'select' || tool === 'pen' || tool === 'marker' || (tool === 'lasso' && holding);
   return (
     <Toolbar
       aria-label="Werkzeuge (Tab wechselt)"

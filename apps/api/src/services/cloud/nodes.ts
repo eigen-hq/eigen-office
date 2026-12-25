@@ -22,6 +22,7 @@ import {
   type CloudFileType,
   type CloudScope,
 } from '@slider/shared';
+import { withoutInlineTags } from '@slider/shared/page';
 import type { Executor } from '../../db/client';
 import { deleteAttachments } from '../attachments';
 import { attachmentsOn } from '../purge-attachments';
@@ -450,7 +451,7 @@ const EXCERPT_CHARS = 600;
 
 /** A page's Markdown as words: links by their names, no marks of headings, lists, emphasis. */
 const plainExcerpt = (text: string) =>
-  text
+  withoutInlineTags(text)
     // Diagrams, code: no words to read (```mermaid, …); a drawing by what its handwriting says
     // (its `text` line, `features/pages/lib/ink.ts`), its lines kept as one.
     .replace(

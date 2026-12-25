@@ -1,4 +1,4 @@
-import { getSchema, Node, type AnyExtension } from '@tiptap/core';
+import { getSchema, Mark, Node, type AnyExtension } from '@tiptap/core';
 import Blockquote from '@tiptap/extension-blockquote';
 import Bold from '@tiptap/extension-bold';
 import Code from '@tiptap/extension-code';
@@ -14,6 +14,7 @@ import Paragraph from '@tiptap/extension-paragraph';
 import Strike from '@tiptap/extension-strike';
 import Text from '@tiptap/extension-text';
 import Underline from '@tiptap/extension-underline';
+import { accentColorSchema } from '../model';
 
 /*
  * What a page is made of, the same in the browser (the editor, `features/pages`) and on the
@@ -35,10 +36,12 @@ import Underline from '@tiptap/extension-underline';
  * - `columns` of `column`s – blocks side by side (Notion's columns): `<!-- columns -->`, its
  *   columns parted by `<!-- column -->`, closed by `<!-- /columns -->` – HTML comments, so the file
  *   read anywhere else shows the columns one under the other.
+ * - the mark `textColor` – words in one of the accent colours: `<span style="color:red">…</span>`,
+ *   a colour everywhere; here it follows the theme (`page.css`).
  */
 
 /** Raised whenever a node or an attribute changes: an editor of another schema is refused. */
-export const PAGE_SCHEMA_VERSION = 2;
+export const PAGE_SCHEMA_VERSION = 3;
 
 export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as const;
 export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
@@ -168,6 +171,35 @@ export const ColumnNode = Node.create({
   },
 });
 
+/**
+ * The colour of words – an accent, as the pen's. Not Tiptap's `Color`: that one keeps a CSS colour
+ * that knows no theme, and takes over every colour pasted.
+ */
+const TextColor = Mark.create({
+  name: 'textColor',
+  addAttributes() {
+    return {
+      color: {
+        default: 'red',
+        parseHTML: (element) => element.getAttribute('data-text-color'),
+        renderHTML: ({ color }) => ({ 'data-text-color': String(color) }),
+      },
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'span[data-text-color]',
+        getAttrs: (element) =>
+          accentColorSchema.safeParse(element.getAttribute('data-text-color')).success && null,
+      },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', HTMLAttributes, 0];
+  },
+});
+
 /** Every node and mark of a page, as the browser and the server both know them. */
 export const PAGE_EXTENSIONS: AnyExtension[] = [
   Document,
@@ -196,6 +228,8 @@ export const PAGE_EXTENSIONS: AnyExtension[] = [
   LiveBlockNode,
   DiagramEmbedNode,
   RawBlockNode,
+  // Before the others: written outermost, so `**` never stands between a letter and its tag.
+  TextColor,
   Bold.configure({ HTMLAttributes: { class: 'page-bold' } }),
   Italic.configure({ HTMLAttributes: { class: 'page-italic' } }),
   Underline.configure({ HTMLAttributes: { class: 'page-underline' } }),
