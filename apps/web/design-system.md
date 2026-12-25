@@ -22,8 +22,9 @@ at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shad
 `input-group`, `select`, `toggle`, `date-field`, `tag-group`. Re-adding one with `npx shadcn add` undoes it. The small
 sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
-three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_PICTURE`, `TILE_CAPTION`
-(`FileBrowser`), a file's or folder's name alone, no line under it (the user, 2026-12-24); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
+three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_CAPTION`.
+Two parts, everywhere the same (the user, 2026-12-25; `FileBrowser`): `PictureTile` (files, people and contacts, Bibliothek, an agent's desk)
+and `FolderTile` (folders, areas, the places in „Verschieben“), in a `GridList` – never a tile built at a place. A name alone (`TileName`), no line under it (the user, 2026-12-24); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
 A folder's steps stand on it too (the user, 2026-12-24 and 25): its flap's left part starts with the first row, the right one
 with the second – open, the second and the third – the name is the fourth (`FLAP_HEIGHT`, `FLAP_STEP`); an area's mark 4px from the edge as in a row, its lock at the right end.
 Tiles are as round as shadcn's buttons and fields (`rounded-lg`); picked, one or several, they have a black line inside their edge (`selectedCardClass`; the user, 2026-12-24) – a folder around its flap alone (`CARD_FLAP_RIM`; 2026-12-25).

@@ -3,6 +3,7 @@ import { cloudFileType, type CloudAgentFile, type CloudFileType } from '@slider/
 import { cn } from '@/lib/utils';
 import { FolderIcon } from '@phosphor-icons/react';
 import { FILE_KINDS } from '../lib/kinds';
+import { KindFace } from './FileBrowser';
 import { FileIcon } from './FileIcon';
 
 /** A thing on an agent's desk, as far as its picture needs it. */
@@ -20,7 +21,7 @@ const deskFileType = (file: Pick<DeskThing, 'name' | 'kind'>): CloudFileType =>
 const pictureOf = (file: DeskThing): string | null => file.thumbnailUrl;
 
 /** Its symbol as the files show it – a folder's for a new folder. */
-export function DeskIcon({ file, size = 20 }: { file: DeskThing; size?: 20 | 32 | 56 }) {
+export function DeskIcon({ file, size = 20 }: { file: DeskThing; size?: 20 | 32 }) {
   return file.kind === 'folder' ? (
     <FileIcon kind="folder" type={null} size={size} />
   ) : (
@@ -63,24 +64,20 @@ export function DeskSheet({ file, className }: { file: DeskThing; className?: st
   );
 }
 
-/** The picture in a tile, as a file's: the top of its first page lying on it, else its symbol. */
+/** The picture of its tile, out to the edges as a file's: the top of its first page, else its kind. */
 export function DeskPicture({ file }: { file: DeskThing }) {
   const [failed, setFailed] = useState(false);
   const src = failed ? null : pictureOf(file);
   return src ? (
-    <span className="block size-full overflow-hidden px-[14%] pt-[9%]">
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        draggable={false}
-        onError={() => setFailed(true)}
-        className="w-full rounded-t-sm shadow-lg"
-      />
-    </span>
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      draggable={false}
+      onError={() => setFailed(true)}
+      className="size-full object-cover object-top"
+    />
   ) : (
-    <span className="flex size-full items-center justify-center">
-      <DeskIcon file={file} size={56} />
-    </span>
+    <KindFace name={file.name} type={deskFileType(file)} />
   );
 }

@@ -25,11 +25,10 @@ export { AgentGroups, useAgentGroups } from './components/AgentGroups';
 export { OrderField, useAgentOrdering } from './components/AgentOrder';
 export {
   FileBrowserSkeleton,
+  PictureTile,
   TILE_CAPTION,
   TILE_GRID,
-  TILE_LAYOUT,
-  TILE_PICTURE,
-  TILE_WORDS,
+  TileName,
 } from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';
 export { Empty, LoadFailed } from './components/Empty';

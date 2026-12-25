@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
@@ -574,7 +575,7 @@ function useFolderTint(node: CloudNode): string | null {
 }
 
 /**
- * The folder of the tiles (`FolderPicture`), small, for a row and beside a tile's name: its back – plain or in its colour
+ * The folder of the tiles (`FolderBack`), small, for a row and beside a tile's name: its back – plain or in its colour
  * (its area's by default) –
  * its newest files peeking out and the frosted flap in front, which tips on the row's hover.
  */
@@ -1093,12 +1094,7 @@ function Sheet({
  * one guesses what is inside. Under the pointer the flap goes down a row and the sheets rise and fan
  * (`FolderPart`); picked, or a file dragged over, it stays open.
  */
-function FolderPicture({ node, ...state }: { node: CloudNode; picked: boolean; over: boolean }) {
-  return <FolderBack of={node.id} peek={node.peek ?? []} tint={useFolderTint(node)} {...state} />;
-}
-
-/** `FolderPicture` by what it shows: the files peeking out, its colour, picked, a file dragged over. */
-export function FolderBack({
+function FolderBack({
   of,
   peek,
   tint,
@@ -1162,6 +1158,27 @@ export function FolderBack({
   );
 }
 
+/** A file without a picture: its kind's colour with what it is („ZIP“) written on it. */
+export function KindFace({
+  name,
+  type,
+  className,
+}: {
+  name: string;
+  type: CloudNode['fileType'];
+  className?: string | undefined;
+}) {
+  const look = FILE_KINDS[type ?? 'other'];
+  const extension = cloudExtension(name);
+  return (
+    <span className={cn('flex size-full items-end p-3.5', look.tile, look.ink, className)}>
+      <span className="truncate text-xl font-semibold">
+        {extension && extension.length <= 5 ? extension.toUpperCase() : look.label}
+      </span>
+    </span>
+  );
+}
+
 /**
  * What a file's tile shows, out to its edges – no mat around it (the user, 2026-12-24: „randlos“):
  * its small picture, a page's words, else its kind's colour with what it is („ZIP“) written on it.
@@ -1186,15 +1203,7 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
   // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
   const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
   const pictured = may && !failed && !node.deleted;
-  const look = FILE_KINDS[node.fileType ?? 'other'];
-  const extension = cloudExtension(node.name);
-  const kind = (
-    <span className={cn('flex size-full items-end p-3.5', look.tile, look.ink, className)}>
-      <span className="truncate text-xl font-semibold">
-        {extension && extension.length <= 5 ? extension.toUpperCase() : look.label}
-      </span>
-    </span>
-  );
+  const kind = <KindFace name={node.name} type={node.fileType} className={className} />;
   if (!pictured) return kind;
   return (
     <>
@@ -1236,13 +1245,13 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
  * design-system.md) however wide: the picture three rows (a phone's one column six), 4px under it
  * the name in the fourth. `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
-export const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
-export const TILE_PICTURE = 'h-26 max-sm:h-53 pointer-coarse:h-29 max-sm:pointer-coarse:h-59';
+const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
+const TILE_PICTURE = 'h-26 max-sm:h-53 pointer-coarse:h-29 max-sm:pointer-coarse:h-59';
 /** The name's row, a small line under the name in it too – there or not, tiles are of one height. */
 export const TILE_CAPTION = 'flex h-8 min-w-0 items-center gap-1 pointer-coarse:h-9';
 /** The words in it, in the row's middle: two lines reach 2px into the room over and under it. */
 export const TILE_WORDS = 'flex min-w-0 flex-1 flex-col';
-export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
+const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0';
 /** Where the keys are – not on a picked tile: its line says so already (the user, 2026-12-25). */
 const TILE_FOCUS = 'group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50';
 
@@ -1254,19 +1263,51 @@ const tileFrame = (selected: boolean) =>
     'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
   );
 
+/** What a tile takes from its list: `usePickedItem`'s, or, where nothing is picked, its `props` alone. */
+interface TileItem {
+  props: Omit<ComponentProps<typeof GridListItem>, 'id' | 'className' | 'children'> & {
+    id: string;
+  };
+  selected?: boolean;
+  /** Picked as the only one. */
+  alone?: boolean;
+  menu?: ReactNode;
+}
+
+/** A tile's name, on one line in its row (`TILE_CAPTION`). */
+export function TileName({
+  name,
+  title = name,
+  children,
+}: {
+  name: string;
+  /** On hover, where more is to be said than the name. */
+  title?: string;
+  /** Behind it („(du)“). */
+  children?: ReactNode;
+}) {
+  return (
+    <span title={title} className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+      {name}
+      {children}
+    </span>
+  );
+}
+
 /**
- * A tile with a picture – a file's, and what Bibliothek holds besides (icons, colours, emoji): one
- * part, so all of them look and behave alike (the user, 2026-12-25). `item`: `usePickedItem`'s.
+ * The tile with a picture, everywhere – a file's, a person's, what lies on an agent's desk, what
+ * Bibliothek holds (icons, colours, emoji): one part, so all of them look and behave alike (the
+ * user, 2026-12-25). In a `GridList` with `TILE_GRID`; a folder's is `FolderTile`.
  */
 export function PictureTile({
-  item: { selected, alone, props, menu },
+  item: { selected = false, alone = true, props, menu },
   index,
   picture,
   caption,
   textValue,
   onAction,
 }: {
-  item: Pick<ReturnType<typeof usePickedItem>, 'selected' | 'alone' | 'props' | 'menu'>;
+  item: TileItem;
   index: number;
   /** Out to the picture's edges. */
   picture: ReactNode;
@@ -1313,6 +1354,56 @@ export function PictureTile({
   );
 }
 
+/**
+ * The tile of a folder, everywhere – a folder's, an area's, a place to move to: as tall as a
+ * picture's with its name under it, the name stands in the folder instead.
+ */
+export function FolderTile({
+  item: { selected = false, alone = true, props, menu },
+  index,
+  of,
+  peek = [],
+  tint = null,
+  mark,
+  children,
+}: Pick<Partial<ComponentProps<typeof FolderBack>>, 'peek' | 'tint'> & {
+  item: TileItem;
+  index: number;
+  /** `FolderBack`'s. */
+  of: string;
+  /** Before the name, 4px from the edge as in a row: an area's. */
+  mark?: ReactNode;
+  /** The name (`TileName`) and what stands behind it. */
+  children: ReactNode;
+}) {
+  return (
+    <GridListItem {...props} className={TILE_ITEM}>
+      {({ isDropTarget }) => (
+        <TileFrame index={index}>
+          <span aria-hidden className={TILE_PICTURE} />
+          <span aria-hidden className={TILE_CAPTION} />
+          {/* Picked, its line is around its flap (`FolderBack`). */}
+          <div
+            className={cn(
+              'absolute inset-0 isolate flex flex-col justify-end',
+              tileFrame(selected),
+            )}
+          >
+            {/* Among several picked: marked (`SelectedMark`). */}
+            {selected && !alone && <SelectedMark />}
+            <FolderBack of={of} peek={peek} tint={tint} picked={selected} over={!!isDropTarget} />
+            <div className={cn(TILE_CAPTION, mark ? 'gap-1.5 pr-2.5 pl-1' : PLAIN_ROW_INSET)}>
+              {mark}
+              {children}
+            </div>
+          </div>
+          {menu}
+        </TileFrame>
+      )}
+    </GridListItem>
+  );
+}
+
 function FileTile({
   node,
   index,
@@ -1323,48 +1414,30 @@ function FileTile({
   selection: CloudItems;
 }) {
   const item = useItem(node, selection);
-  const { ui, selected, alone, props, menu, pick } = item;
+  const { ui, pick } = item;
+  const tint = useFolderTint(node);
   const fetching = ui.fetching.get(node.id);
   // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
   // and the details.
-  const caption = (padding?: string) => (
-    <div className={cn(TILE_CAPTION, padding)}>
+  const name = (
+    <>
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <NodeName node={node} className="text-sm font-medium text-foreground" onNamed={pick} />
         <OnComputer node={node} />
       </span>
       <ItemControls node={node} className="relative shrink-0" />
-    </div>
+    </>
   );
   if (node.kind === 'folder') {
-    // As tall as a file's tile with its name under it – the name stands in the folder instead.
     return (
-      <GridListItem {...props} className={TILE_ITEM}>
-        {({ isDropTarget }) => (
-          <TileFrame index={index}>
-            <span aria-hidden className={TILE_PICTURE} />
-            <span aria-hidden className={TILE_CAPTION} />
-            {/* Picked, its line is around its flap (`FolderBack`). */}
-            <div
-              className={cn(
-                'absolute inset-0 isolate flex flex-col justify-end',
-                tileFrame(selected),
-              )}
-            >
-              {/* Among several picked: marked (`SelectedMark`). */}
-              {selected && !alone && <SelectedMark />}
-              <FolderPicture node={node} picked={selected} over={!!isDropTarget} />
-              {caption(PLAIN_ROW_INSET)}
-              {fetching && (
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <Fetching state={fetching} />
-                </span>
-              )}
-            </div>
-            {menu}
-          </TileFrame>
+      <FolderTile item={item} index={index} of={node.id} peek={node.peek ?? []} tint={tint}>
+        {name}
+        {fetching && (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Fetching state={fetching} />
+          </span>
         )}
-      </GridListItem>
+      </FolderTile>
     );
   }
   return (
@@ -1381,7 +1454,7 @@ function FileTile({
           )}
         </>
       }
-      caption={caption()}
+      caption={<div className={TILE_CAPTION}>{name}</div>}
     />
   );
 }
@@ -1470,38 +1543,19 @@ function AreaFolder({
       </GridListItem>
     );
   }
-  // As a folder's tile (`FileTile`): as tall as a file's with its name, the name in the folder.
+  // Areas have no colour (the user, 2026-12-21): a plain folder, its mark before the name, the lock
+  // at the other end (the user, 2026-12-24).
   return (
-    <GridListItem {...props} className={TILE_ITEM}>
-      {({ isDropTarget }) => (
-        <TileFrame index={index}>
-          <span aria-hidden className={TILE_PICTURE} />
-          <span aria-hidden className={TILE_CAPTION} />
-          <div
-            className={cn(
-              'absolute inset-0 isolate flex flex-col justify-end rounded-lg',
-              !selected && TILE_FOCUS,
-              'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
-            )}
-          >
-            {/* Areas have no colour (the user, 2026-12-21): a plain folder. */}
-            <FolderBack
-              of={area.id}
-              peek={area.peek ?? []}
-              tint={null}
-              picked={selected}
-              over={!!isDropTarget}
-            />
-            {/* Its mark 4px from the edge, as in a row; the lock at the other end (the user, 2026-12-24). */}
-            <div className={cn(TILE_CAPTION, 'gap-1.5 pr-2.5 pl-1')}>
-              <AreaMark area={area} />
-              {name('flex-1 text-sm font-medium text-foreground')}
-              {lock}
-            </div>
-          </div>
-        </TileFrame>
-      )}
-    </GridListItem>
+    <FolderTile
+      item={{ props, selected }}
+      index={index}
+      of={area.id}
+      peek={area.peek ?? []}
+      mark={<AreaMark area={area} />}
+    >
+      <TileName name={area.name} />
+      {lock}
+    </FolderTile>
   );
 }
 

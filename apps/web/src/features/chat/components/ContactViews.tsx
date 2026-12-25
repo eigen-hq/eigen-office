@@ -1,10 +1,9 @@
 import type { MailContact } from '@slider/shared';
-import { TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
+import { PictureTile, TILE_CAPTION, TileName } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
-import { InlineButton } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import { mailAuthor } from '../lib/mail';
 import { nameOf } from '../lib/people';
@@ -14,48 +13,20 @@ import { Portrait } from './PersonProfile';
 
 /** „Kontakte“ › „Von außen“: one's own contacts as tiles and as a list, as the workspace's people. */
 
-/** The name as the tile's button: the whole of it opens (`after:inset-0`). */
-function OpenName({
-  contact,
-  onOpen,
-  className,
-}: {
-  contact: MailContact;
-  onOpen: () => void;
-  className?: string;
-}) {
+/** As a person's tile (`PersonTile`). */
+export function ContactTile({ contact, index }: { contact: MailContact; index: number }) {
+  const name = nameOf(contact);
   return (
-    <InlineButton
-      onPress={onOpen}
-      title={`Kontakt ${nameOf(contact)}`}
-      className={cn(
-        'truncate text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring/50',
-        className,
-      )}
-    >
-      {nameOf(contact)}
-    </InlineButton>
-  );
-}
-
-export function ContactTile({ contact, onOpen }: { contact: MailContact; onOpen: () => void }) {
-  // As a person's tile (`PersonTile`): the picture over the width, name, then firm or address.
-  return (
-    <li className={cn('group', TILE_LAYOUT)}>
-      <Portrait person={mailAuthor(contact, [])} className={cn('aspect-auto', TILE_PICTURE)} />
-      <div className={TILE_CAPTION}>
-        <div className={TILE_WORDS}>
-          <OpenName
-            contact={contact}
-            onOpen={onOpen}
-            className="text-sm font-medium text-foreground"
-          />
-          <p className="truncate text-xs text-muted-foreground">
-            {contact.company || contact.address}
-          </p>
+    <PictureTile
+      item={{ props: { id: contact.id, textValue: name } }}
+      index={index}
+      picture={<Portrait person={mailAuthor(contact, [])} />}
+      caption={
+        <div className={TILE_CAPTION}>
+          <TileName name={name} />
         </div>
-      </div>
-    </li>
+      }
+    />
   );
 }
 

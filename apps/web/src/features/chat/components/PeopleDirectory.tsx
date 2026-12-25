@@ -18,6 +18,7 @@ import {
 import { ROLE_LABELS, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
+import { GridList } from '@/components/ui/grid-list';
 import { useChatOrNull } from '../hooks/useChat';
 import {
   BIRTHDAY_DAYS,
@@ -298,15 +299,16 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     </div>
   ) : outside ? (
     tiles ? (
-      <ul aria-label="Kontakte von außen" className={TILE_GRID}>
-        {contacts.map((contact) => (
-          <ContactTile
-            key={contact.id}
-            contact={contact}
-            onOpen={() => openProfile('contact', contact.id)}
-          />
+      <GridList
+        aria-label="Kontakte von außen"
+        layout="grid"
+        onAction={(key) => openProfile('contact', String(key))}
+        className={TILE_GRID}
+      >
+        {contacts.map((contact, index) => (
+          <ContactTile key={contact.id} contact={contact} index={index} />
         ))}
-      </ul>
+      </GridList>
     ) : (
       <ContactList
         contacts={contacts}
@@ -315,17 +317,19 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       />
     )
   ) : tiles ? (
-    <ul aria-label="Kontakte" className={TILE_GRID}>
-      {people.map((person) => (
-        <PersonTile
-          key={person.userId}
-          person={person}
-          me={person.userId === myId}
-          opens={!!chatUi || person.userId === myId}
-          onOpen={() => open(person)}
-        />
+    <GridList
+      aria-label="Kontakte"
+      layout="grid"
+      onAction={(key) => {
+        const person = people.find((each) => each.userId === key);
+        if (person) open(person);
+      }}
+      className={TILE_GRID}
+    >
+      {people.map((person, index) => (
+        <PersonTile key={person.userId} person={person} me={person.userId === myId} index={index} />
       ))}
-    </ul>
+    </GridList>
   ) : (
     <PeopleList people={people} myId={myId} workspaceId={workspaceId} heads={heads} onOpen={open} />
   );

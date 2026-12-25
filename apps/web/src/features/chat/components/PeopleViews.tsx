@@ -1,6 +1,5 @@
 import type { WorkspacePerson } from '@slider/shared';
-import { AreaMark, TILE_CAPTION, TILE_LAYOUT, TILE_PICTURE, TILE_WORDS } from '@/features/cloud';
-import { ROLE_LABELS } from '@/features/workspaces';
+import { AreaMark, PictureTile, TILE_CAPTION, TileName } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import type { useColumnSearch } from '@/hooks/use-column-search';
@@ -11,76 +10,33 @@ import { authorOf, BIRTHDAY_DAYS, type PeopleColumn, type PeopleSort } from '../
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
-import { InlineButton, Link } from '@/components/ui/link';
+import { Link } from '@/components/ui/link';
 
 /** „Kontakte“'s tiles and list (`usePeopleDirectory`). */
 
-/** The name as the tile's button: the whole of it opens (`after:inset-0`). */
-function OpenName({
-  person,
-  me,
-  opens,
-  onOpen,
-  className,
-}: {
-  person: WorkspacePerson;
-  me: boolean;
-  opens: boolean;
-  onOpen: () => void;
-  className?: string;
-}) {
-  const label = (
-    <>
-      {person.name}
-      {me && <span className="font-normal text-muted-foreground"> (du)</span>}
-    </>
-  );
-  if (!opens) return <span className={cn('truncate', className)}>{label}</span>;
-  return (
-    <InlineButton
-      onPress={onOpen}
-      title={me ? 'Dein Konto' : `Chat mit ${person.name}`}
-      className={cn(
-        'truncate text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring/50',
-        className,
-      )}
-    >
-      {label}
-    </InlineButton>
-  );
-}
-
+/** A person's tile, as a file's: their picture, the name alone under it – the rest is in the list. */
 export function PersonTile({
   person,
   me,
-  opens,
-  onOpen,
+  index,
 }: {
   person: WorkspacePerson;
   me: boolean;
-  opens: boolean;
-  onOpen: () => void;
+  index: number;
 }) {
-  // As a file's tile on „Dateien“ (`TILE_GRID`), all of one size: the picture over the width,
-  // under it name, then role and since when – the rest is in the list.
   return (
-    <li className={cn('group', TILE_LAYOUT)}>
-      <Portrait person={authorOf(person)} className={cn('aspect-auto', TILE_PICTURE)} />
-      <div className={TILE_CAPTION}>
-        <div className={TILE_WORDS}>
-          <OpenName
-            person={person}
-            me={me}
-            opens={opens}
-            onOpen={onOpen}
-            className="text-sm font-medium text-foreground"
-          />
-          <p className="truncate text-xs text-muted-foreground">
-            {ROLE_LABELS[person.role]} | seit {longDay.format(new Date(person.joinedAt))}
-          </p>
+    <PictureTile
+      item={{ props: { id: person.userId, textValue: person.name } }}
+      index={index}
+      picture={<Portrait person={authorOf(person)} />}
+      caption={
+        <div className={TILE_CAPTION}>
+          <TileName name={person.name}>
+            {me && <span className="font-normal text-muted-foreground"> (du)</span>}
+          </TileName>
         </div>
-      </div>
-    </li>
+      }
+    />
   );
 }
 

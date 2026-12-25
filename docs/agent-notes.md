@@ -672,7 +672,7 @@ the messages part of Workspace.
   same function, so list and profile never differ). Laid out as „Dateien“ (the user, 2026-12-24): `ListToolbar`
   with its own `filters` (one area, in the funnel's menu) and `sorts` (a ghost button's menu, over tiles only), rows as every
   page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
-  (name, role, since when – the rest only in the list); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
+  (`PictureTile`: the name alone, the rest only in the list; the user, 2026-12-25); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
   their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu dabei (≤ 90
   days) | Geburtstag bald (≤ 30 days) | Von außen (one's own mail contacts, the same rows and tiles). The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
@@ -1187,7 +1187,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   dropped at the top – on the side bar's „Dateien“ too – goes there, seen by the whole workspace. Files are dropped onto an area's folder
   as onto any (`useFileList`'s `areas`). „Verschieben“/„Kopieren“/„Ablegen“
   (`DestinationDialog`) is the same in small: its top is a place to put things too, path and marks as there, and its three
-  views – drawn with the page's own parts (`FolderBack`, `Columns`, `TILE_*`), the view kept apart from „Dateien“'s. The query waits for that place's id: asked without an
+  views – drawn with the page's own parts (`FolderTile`, `Columns`), the view kept apart from „Dateien“'s. The query waits for that place's id: asked without an
   area the server lists one's own files. „Notizen“ and „Aufgaben“ keep „Alle“ and their choice.
 - Cloud's pages do not scroll the window: `CloudPage` is as high as the window leaves, header
   and tabs stay, the content scrolls in its own box (the selection box's `scroller`). `fill`

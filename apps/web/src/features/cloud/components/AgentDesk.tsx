@@ -14,8 +14,10 @@ import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
+import { FolderTile, PictureTile, TILE_CAPTION, TILE_GRID, TileName } from './FileBrowser';
 import { NamedIcon } from './Named';
 import { Button } from '@/components/ui/button';
+import { GridList, itemControlProps } from '@/components/ui/grid-list';
 import { InlineButton } from '@/components/ui/link';
 import {
   Dialog,
@@ -139,11 +141,13 @@ function DeskItem({
   agent,
   file,
   view,
+  index,
   onShow,
 }: {
   agent: CloudAgentDetail;
   file: CloudAgentFile;
   view: (typeof DESK_VIEWS)[number];
+  index: number;
   onShow: () => void;
 }) {
   const host = use(DeskHost);
@@ -152,34 +156,18 @@ function DeskItem({
   const refused = (error: Error) => host.notify(error.message, 'danger');
   const waits = file.status === 'open';
   const gone = file.status === 'discarded' || file.kind === 'delete';
-  // Its name covers the whole tile or row, as a file's does: one click opens it.
-  const cover =
-    'truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0';
   const nodeId = file.nodeId;
-  const name =
-    waits && (file.kind === 'new' || file.kind === 'change') ? (
-      <InlineButton onPress={onShow} className={cn(cover, 'text-sm')}>
-        {file.name}
-      </InlineButton>
-    ) : nodeId && !gone && !waits ? (
-      <Link
-        to={
-          file.kind === 'folder'
-            ? routes.cloudFolder(host.workspaceId, nodeId)
-            : fileHref(host.workspaceId, { id: nodeId, name: file.name })
-        }
-        {...BESIDE}
-        className={cn(cover, 'text-sm')}
-      >
-        {file.name}
-      </Link>
-    ) : (
-      <span className="truncate text-sm font-medium text-foreground">{file.name}</span>
-    );
+  const shows = waits && (file.kind === 'new' || file.kind === 'change');
+  const href =
+    nodeId && !gone && !waits
+      ? file.kind === 'folder'
+        ? routes.cloudFolder(host.workspaceId, nodeId)
+        : fileHref(host.workspaceId, { id: nodeId, name: file.name })
+      : undefined;
   const state =
     file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
   const actions = agent.mine && (waits || file.undoable) && (
-    <span className="relative z-10 flex shrink-0 items-center gap-0.5">
+    <span {...itemControlProps} className="relative z-10 flex shrink-0 items-center gap-0.5">
       {waits ? (
         <>
           <Button
@@ -216,12 +204,21 @@ function DeskItem({
       )}
     </span>
   );
-  const meta = (
-    <span className="truncate text-xs text-muted-foreground" title={deskLine(file)}>
-      {deskLine(file)}
-    </span>
-  );
-  if (view === 'list')
+  if (view === 'list') {
+    // Its name covers the whole row: one click opens it.
+    const cover =
+      'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
+    const name = shows ? (
+      <InlineButton onPress={onShow} className={cover}>
+        {file.name}
+      </InlineButton>
+    ) : href ? (
+      <Link to={href} {...BESIDE} className={cover}>
+        {file.name}
+      </Link>
+    ) : (
+      <span className="truncate text-sm font-medium text-foreground">{file.name}</span>
+    );
     return (
       <li
         className={cn(
@@ -236,40 +233,62 @@ function DeskItem({
         {/* One line, as a file's: what it is muted after its name. */}
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {name}
-          {meta}
+          <span className="truncate text-xs text-muted-foreground" title={deskLine(file)}>
+            {deskLine(file)}
+          </span>
         </span>
         {state}
         {actions}
       </li>
     );
+  }
+  const tile = {
+    item: {
+      props: {
+        id: file.id,
+        textValue: file.name,
+        ...(shows ? { onAction: onShow } : href && { href, ...BESIDE }),
+      },
+    },
+    index,
+  };
+  const label = (
+    <>
+      <TileName name={file.name} title={`${file.name} | ${deskLine(file)}`} />
+      {actions}
+    </>
+  );
+  if (file.kind === 'folder')
+    return (
+      <FolderTile {...tile} of={`schreibtisch:${file.id}`}>
+        {state}
+        {label}
+      </FolderTile>
+    );
   return (
-    <li
-      className={cn(
-        'group relative flex min-w-0 flex-col gap-2.5',
-        file.status === 'discarded' && 'opacity-60',
-      )}
-    >
-      <div className="relative aspect-[5/3] overflow-hidden rounded-xl bg-muted ring-1 ring-border group-has-[a:focus-visible,button:focus-visible]:ring-2 group-has-[a:focus-visible,button:focus-visible]:ring-ring/50">
-        <DeskPicture file={file} />
-        {state && <span className="absolute bottom-1.5 left-1.5 flex">{state}</span>}
-      </div>
-      <div className="flex min-w-0 items-start gap-2.5">
-        <DeskIcon file={file} size={20} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          {name}
-          {/* Under the name, not over the picture: nothing covers what is to be judged. */}
-          <span className="flex min-h-7 min-w-0 items-center gap-1">
-            <span className="flex min-w-0 flex-1">{meta}</span>
-            {actions && <span className="flex shrink-0">{actions}</span>}
-          </span>
-        </span>
-      </div>
-    </li>
+    <PictureTile
+      {...tile}
+      picture={
+        <>
+          <DeskPicture file={file} />
+          {state && <span className="absolute top-1.5 left-1.5 flex">{state}</span>}
+        </>
+      }
+      caption={<div className={TILE_CAPTION}>{label}</div>}
+    />
   );
 }
 
 /** What the agent found and named, on its desk beside what it made: a click opens it in a new tab. */
-function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[number] }) {
+function FoundItem({
+  named,
+  view,
+  index,
+}: {
+  named: Named;
+  view: (typeof DESK_VIEWS)[number];
+  index: number;
+}) {
   const host = use(DeskHost);
   const cover =
     'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
@@ -292,39 +311,42 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
         </span>
       </li>
     );
+  const tile = {
+    item: {
+      props: {
+        id: named.id,
+        textValue: named.name,
+        href: namedHref(host.workspaceId, named),
+        ...BESIDE,
+      },
+    },
+    index,
+  };
+  const label = <TileName name={named.name} title={`${named.name} | Gefunden`} />;
+  if (named.kind === 'folder' || named.kind === 'area')
+    return (
+      <FolderTile {...tile} of={`schreibtisch:${named.id}`}>
+        {label}
+      </FolderTile>
+    );
   return (
-    <li className="group relative flex min-w-0 flex-col gap-2.5">
-      <div
-        className={cn(
-          'relative aspect-[5/3] overflow-hidden rounded-xl bg-muted ring-1 ring-border',
-          'group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-ring/50',
-        )}
-      >
-        {named.kind === 'file' ? (
-          // A file's small picture where there is one, as on its tile in the files.
-          <DeskPicture
-            file={{
-              name: named.name,
-              kind: 'change',
-              nodeId: named.id,
-              // Named in an answer only: nothing says whether it has a picture – asked for.
-              thumbnailUrl: `${API_PREFIX}${cloudPaths.thumbnail(named.id)}`,
-            }}
-          />
-        ) : (
-          <span className="flex size-full items-center justify-center">
-            <NamedIcon named={named} size={32} />
-          </span>
-        )}
-      </div>
-      <div className="flex min-w-0 items-start gap-2.5">
-        <NamedIcon named={named} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          {name}
-          <span className="flex min-h-7 min-w-0 items-center">{meta}</span>
-        </span>
-      </div>
-    </li>
+    <PictureTile
+      {...tile}
+      picture={
+        // A file's small picture where there is one, as on its tile in the files.
+        <DeskPicture
+          file={{
+            name: named.name,
+            kind: named.kind === 'presentation' ? 'deck' : 'change',
+            nodeId: named.id,
+            // Named in an answer only: nothing says whether it has a picture – asked for.
+            thumbnailUrl:
+              named.kind === 'file' ? `${API_PREFIX}${cloudPaths.thumbnail(named.id)}` : null,
+          }}
+        />
+      }
+      caption={<div className={TILE_CAPTION}>{label}</div>}
+    />
   );
 }
 
@@ -361,6 +383,21 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       },
       onError: (error) => host.notify(error.message, 'danger'),
     });
+  const things = [
+    ...files.map((file, index) => (
+      <DeskItem
+        key={file.id}
+        agent={agent}
+        file={file}
+        view={view}
+        index={index}
+        onShow={() => setShown(file)}
+      />
+    )),
+    ...found.map((named, index) => (
+      <FoundItem key={named.id} named={named} view={view} index={files.length + index} />
+    )),
+  ];
   return (
     <Card role="region" aria-label="Schreibtisch" className="min-h-0 flex-1">
       <CardHeader>
@@ -394,29 +431,22 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
             gemacht hat, nimmst du von hier zurück.
           </p>
         ) : (
-          <ul
-            className={cn(
-              view === 'tiles'
-                ? // Room for the focus ring and the hairline, which the scroll box would cut.
-                  'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-x-3 gap-y-5 p-px pb-1'
-                : pageRowsClass,
-              // After the view's: its right edge (room for the scroll bar) wins over `p-px`.
-              '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
+          // Room for the focus ring, which the scroll box would cut.
+          <div className="-mr-2 min-h-0 overflow-y-auto overscroll-contain p-0.5 pr-2">
+            {view === 'tiles' ? (
+              <GridList
+                aria-label="Schreibtisch"
+                layout="grid"
+                // Its folders show no files, so their flap has nothing to blur – and glass in this
+                // panel's glass loses its round corners in Chrome.
+                className={cn(TILE_GRID, '**:data-flap-ground:backdrop-filter-none')}
+              >
+                {things}
+              </GridList>
+            ) : (
+              <ul className={pageRowsClass}>{things}</ul>
             )}
-          >
-            {files.map((file) => (
-              <DeskItem
-                key={file.id}
-                agent={agent}
-                file={file}
-                view={view}
-                onShow={() => setShown(file)}
-              />
-            ))}
-            {found.map((named) => (
-              <FoundItem key={named.id} named={named} view={view} />
-            ))}
-          </ul>
+          </div>
         )}
       </CardContent>
       {shown && <DeskFileDialog agentId={agent.id} file={shown} onClose={() => setShown(null)} />}

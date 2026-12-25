@@ -6,7 +6,6 @@ import { usePersonPicture } from '@/lib/people-pictures';
 import { openSettings } from '@/lib/settings-panel';
 import { AreaMark, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { cn } from '@/lib/utils';
 import { UserAvatar } from '@/components/user-avatar';
 import { useChat } from '../hooks/useChat';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
@@ -123,17 +122,17 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
 }
 
 /**
- * The person's picture as wide as the column, a square with round corners – their own
+ * The person's picture filling their tile (`PictureTile` has its size and corners) – their own
  * (Konto › Profil) where they chose one, else the one seeded by their name, as their `Avatar`.
  */
-export function Portrait({ person, className }: { person: AccountAuthor; className?: string }) {
+export function Portrait({ person }: { person: AccountAuthor }) {
   const own = usePersonPicture(person.type === 'owner' ? person.id : undefined);
   return (
     <img
       src={own ?? generatedAvatar(person.name)}
       alt=""
       draggable={false}
-      className={cn('aspect-square w-full rounded-xl bg-muted object-cover', className)}
+      className="size-full object-cover"
     />
   );
 }

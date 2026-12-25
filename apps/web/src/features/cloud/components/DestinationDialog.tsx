@@ -24,13 +24,7 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
 import { areaColor } from '@/lib/accent';
 import { cloudListQuery, prefetchCloudList, useCloudHome, type CloudPlace } from '@/lib/api';
-import {
-  PLAIN_ROW_INSET,
-  pageRowClass,
-  pageRowsClass,
-  rowHeightClass,
-  rowMarkClass,
-} from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowHeightClass, rowMarkClass } from '@/lib/page-row';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useViewChoice } from '@/lib/view-choice';
@@ -38,16 +32,7 @@ import { FILES_NAME, openToWorkspace, withOwnArea } from '../lib/areas';
 import { CLOUD_VIEWS, sortAreas, sortNodes } from '../lib/kinds';
 import { AreaMark } from './AreaMark';
 import { Columns, ColumnSkeleton } from './ColumnBrowser';
-import {
-  FileBrowserSkeleton,
-  FolderBack,
-  RowIcon,
-  TILE_CAPTION,
-  TILE_GRID,
-  TILE_ITEM,
-  TILE_LAYOUT,
-  TILE_PICTURE,
-} from './FileBrowser';
+import { FileBrowserSkeleton, FolderTile, RowIcon, TILE_GRID, TileName } from './FileBrowser';
 import { FileName } from './FileName';
 import { VIEW_SEGMENTS } from './ListToolbar';
 
@@ -201,10 +186,11 @@ export function DestinationDialog({
         layout={view === 'tiles' ? 'grid' : 'stack'}
         className={view === 'tiles' ? TILE_GRID : pageRowsClass}
       >
-        {places.map((place) => (
+        {places.map((place, index) => (
           <Choice
             key={thingAt(place).id}
             place={place}
+            index={index}
             closed={!!place.area && !openToWorkspace(areas, place.area)}
             open={view === 'columns' ? !!open && thingAt(open).id === thingAt(place).id : null}
             onNear={() => prefetchCloudList(queryClient, workspaceId, placeOf(place))}
@@ -286,7 +272,8 @@ export function DestinationDialog({
             className={ROOM}
           />
         ) : (
-          <div key={trail.length} className={cn('overflow-y-auto', ROOM)}>
+          // Room for the focus ring, which the scroll box would cut.
+          <div key={trail.length} className={cn('-mx-0.5 overflow-y-auto px-0.5', ROOM)}>
             {choices(trail.length)}
           </div>
         )}
@@ -322,6 +309,7 @@ const ROOM = 'h-80 max-h-[calc(100dvh-18rem)] pointer-coarse:h-89';
 
 interface PlaceProps {
   place: Place;
+  index: number;
   /** An area for its people alone. */
   closed: boolean;
   /** As columns: its content stands in the next one. `null`: not as columns. */
@@ -369,43 +357,21 @@ function PlaceRow({ place, closed, open, onNear, onOpen }: PlaceProps) {
 }
 
 /** A place as a folder's tile of „Dateien“, an area's with its mark. */
-function PlaceTile({ place, closed, onNear, onOpen }: PlaceProps) {
+function PlaceTile({ place, index, closed, onNear, onOpen }: PlaceProps) {
   const { id, name, peek } = thingAt(place);
   const color = place.folder?.color;
   return (
-    <GridListItem
-      id={id}
-      textValue={name}
-      onMouseEnter={onNear}
-      onAction={onOpen}
-      className={TILE_ITEM}
+    <FolderTile
+      item={{ props: { id, textValue: name, onMouseEnter: onNear, onAction: onOpen } }}
+      index={index}
+      // Not the page's folder of that name: nothing flies into or out of it.
+      of={`ziel:${id}`}
+      peek={peek ?? []}
+      tint={color ? areaColor(color) : null}
+      mark={place.area && <AreaMark area={place.area} />}
     >
-      <div className={TILE_LAYOUT}>
-        <span aria-hidden className={TILE_PICTURE} />
-        <span aria-hidden className={TILE_CAPTION} />
-        <div className="absolute inset-0 isolate flex flex-col justify-end rounded-lg group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50 group-data-focus-visible:ring-inset">
-          {/* Not the page's folder of that name: nothing flies into or out of it. */}
-          <FolderBack
-            of={`ziel:${id}`}
-            peek={peek ?? []}
-            tint={color ? areaColor(color) : null}
-            picked={false}
-            over={false}
-          />
-          <div
-            className={cn(TILE_CAPTION, 'gap-1.5', place.area ? 'pr-2.5 pl-1' : PLAIN_ROW_INSET)}
-          >
-            {place.area && <AreaMark area={place.area} />}
-            <span
-              title={name}
-              className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
-            >
-              {name}
-            </span>
-            {closed && lock}
-          </div>
-        </div>
-      </div>
-    </GridListItem>
+      <TileName name={name} />
+      {closed && lock}
+    </FolderTile>
   );
 }
