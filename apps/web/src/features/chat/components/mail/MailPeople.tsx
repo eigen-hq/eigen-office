@@ -267,7 +267,7 @@ export function MailRecipientLines({
     );
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         {groups.map((group) => (
           <div key={group.key} className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
             {mark(group)}

@@ -186,17 +186,23 @@ function MiddleName({ name }: { name: string }) {
 function Attachments({
   threadId,
   attachments,
+  marked = false,
 }: {
   threadId: string;
   attachments: MailAttachment[];
+  /** Its clip once, in the head's column of marks (`rowMarkClass`), as „@“ over it (the user, 2026-12-25). */
+  marked?: boolean;
 }) {
   if (attachments.length === 0) return null;
-  return (
+  const files = (
     // One row of the list's however many (32px, `pageRowClass`), scrolled sideways – its buttons
     // shadcn's `sm`, room above and below for their focus rings; no scroll bar (the user, 2026-12-19).
     <ul
       aria-label="Anhänge"
-      className="flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={cn(
+        'flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        marked ? 'flex-1' : 'shrink-0',
+      )}
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -208,7 +214,7 @@ function Attachments({
             // A button as „Neue Mail“ is: its look, a size smaller to fit the row.
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            <PaperclipIcon data-icon="inline-start" />
+            {!marked && <PaperclipIcon data-icon="inline-start" />}
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-muted-foreground">
               {formatFileSize(attachment.size)}
@@ -217,6 +223,15 @@ function Attachments({
         </li>
       ))}
     </ul>
+  );
+  if (!marked) return files;
+  return (
+    <div className="flex min-w-0 shrink-0 items-center gap-3">
+      <span className={rowMarkClass} aria-hidden>
+        <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
+      </span>
+      {files}
+    </div>
   );
 }
 
@@ -228,27 +243,37 @@ function MailText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const { fresh, quoted } = splitQuote(text);
   return (
-    <div className="flex flex-col items-start gap-1">
-      <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-foreground select-text">
-        <LinkedText text={fresh || quoted} />
-      </p>
+    // The words, the quote's button and the quote each on whole rows (the user, 2026-12-25).
+    <div className="flex min-w-0 flex-col gap-1">
+      <OnRows className="min-w-0">
+        <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-foreground select-text">
+          <LinkedText text={fresh || quoted} />
+        </p>
+      </OnRows>
       {fresh && quoted && (
         <>
-          {/* As Gmail's „•••“: a small button of its icon alone (the user, 2026-12-20). */}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-expanded={open}
-            aria-label={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-            title={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-            onPress={() => setOpen(!open)}
-          >
-            <QuotesIcon />
-          </Button>
+          {/* As Gmail's „•••“: a small button of its icon alone (the user, 2026-12-20), a row of
+              its own, where a row's mark stands. */}
+          <div className="flex h-8 pointer-coarse:h-9 items-center">
+            <span className={rowMarkClass}>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-expanded={open}
+                aria-label={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
+                title={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
+                onPress={() => setOpen(!open)}
+              >
+                <QuotesIcon />
+              </Button>
+            </span>
+          </div>
           {open && (
-            <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
-              <LinkedText text={quoted} />
-            </p>
+            <OnRows className="min-w-0">
+              <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
+                <LinkedText text={quoted} />
+              </p>
+            </OnRows>
           )}
         </>
       )}
@@ -676,7 +701,7 @@ function MailCards({
                           </div>
                         </div>
                       )}
-                      <Attachments threadId={thread.id} attachments={message.attachments} />
+                      <Attachments threadId={thread.id} attachments={message.attachments} marked />
                       {message.html ? (
                         // Its sheet the column's width.
                         <OnRows className="flex min-w-0 grow flex-col">
@@ -684,9 +709,7 @@ function MailCards({
                         </OnRows>
                       ) : (
                         // The words from the left edge, flush with the picture above them.
-                        <OnRows className="min-w-0">
-                          <MailText text={message.text} />
-                        </OnRows>
+                        <MailText text={message.text} />
                       )}
                     </>
                   </Fold>
