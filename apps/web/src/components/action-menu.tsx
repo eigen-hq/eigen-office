@@ -388,7 +388,7 @@ function useActionItems(
     );
   };
 
-  const render = (actions: readonly MenuAction[]): ReactNode => {
+  const render = (actions: readonly MenuAction[], inSub = false): ReactNode => {
     // A group starts at the first action and at each `divider`.
     const groups = actions.reduce<MenuAction[][]>((all, action, index) => {
       if (index === 0 || action.divider) all.push([]);
@@ -428,7 +428,7 @@ function useActionItems(
                   className="w-max"
                   {...(!context && { placement: 'start top' as const })}
                 >
-                  {render(action.submenu)}
+                  {render(action.submenu, true)}
                 </SubContent>
               </Sub>
             ) : (
@@ -444,7 +444,11 @@ function useActionItems(
                   action.tile &&
                     'pointer-coarse:min-w-(--row-height) pointer-coarse:justify-center',
                 )}
-                onAction={() => select(action)}
+                onAction={() => {
+                  select(action);
+                  // Without a trigger a sub menu knows no menu to close with it.
+                  if (inSub && action.checked === undefined) onClose?.();
+                }}
                 onFocusChange={action.onFocusChange}
               >
                 {action.tile ? <span title={action.label}>{action.icon}</span> : action.icon}

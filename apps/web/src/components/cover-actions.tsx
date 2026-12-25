@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { COVER_BANNERS, type MailboxCover } from '@slider/shared';
 import type { MenuAction } from '@/components/action-menu';
@@ -6,8 +6,13 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { useDayPart } from '@/hooks/use-day-part';
 import { bannerUrl } from '@/lib/cover-banner';
 
-/** A banner's small picture for the menu: the light one, the dark one by night. */
-function BannerPreview({ preset }: { preset: string }) {
+/**
+ * A banner's small picture for the menu: the light one, the dark one by night. `onGone`: the menu
+ * closed with it, which its item's focus does not tell (a right click's, by Esc).
+ */
+function BannerPreview({ preset, onGone }: { preset: string; onGone: () => void }) {
+  const gone = useEffectEvent(onGone);
+  useEffect(() => () => gone(), []);
   const part = useDayPart();
   const at = (mode: 'hell' | 'dunkel') => bannerUrl(preset, mode, part, true);
   return (
@@ -57,7 +62,12 @@ export function useCoverActions(
           ...(only?.banners ?? COVER_BANNERS).map((banner) => ({
             label: banner.label,
             key: banner.preset,
-            icon: <BannerPreview preset={banner.preset} />,
+            icon: (
+              <BannerPreview
+                preset={banner.preset}
+                onGone={() => setPreview((now) => (now === banner.preset ? null : now))}
+              />
+            ),
             ...(only && { checked: banner.preset === only.worn }),
             // Going through them by keys or pointer shows each over the head at once (the user,
             // 2026-12-20); leaving them, the picture one has.
