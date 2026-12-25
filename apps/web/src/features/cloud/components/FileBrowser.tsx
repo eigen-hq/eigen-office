@@ -73,7 +73,7 @@ import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { NodeNameInput } from './NodeNameInput';
 import { Button } from '@/components/ui/button';
-import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { AvatarGroup } from '@/components/ui/avatar';
@@ -309,30 +309,29 @@ export function useFileList(
 /** Its own presses: a press on a control in an item neither picks nor drags the item. */
 const OWN_PRESSES = itemControlProps;
 
-/** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
-export function useItem(node: CloudNode, selection: CloudItems) {
-  const ui = useCloud();
-  const queryClient = useQueryClient();
+/**
+ * What everything picked as files are shares, a file or not (Bibliothek's icons): picked or not, and
+ * its menu – a right click's, a held finger's, Shift+F10's; on one of several picked, their shared one.
+ */
+export function usePickedItem({
+  id,
+  name,
+  actions,
+  selection,
+}: {
+  id: string;
+  name: string;
+  /** Asked for as the menu opens. */
+  actions: () => readonly MenuAction[];
+  selection: CloudItems;
+}) {
   const rowMenu = useRowMenu();
-  const selected = selection.selected.has(node.id);
+  const selected = selection.selected.has(id);
   // One picked (a click, ↑/↓) is the one in hand: shown, not marked as a selection of several.
   const alone = selected && selection.selected.size === 1;
-  const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
-  const extensions = useShowExtensions();
-  // What „Info“ shows, or what lies in a folder, fetched ahead: chosen, it is there at once – not
-  // for one deleted here (the focus comes back to its row as „Löschen“ closes).
-  const ahead = () => {
-    if (node.deleted || ui.gone.has(node.id)) return;
-    if (node.kind === 'file') prefetchCloudNode(queryClient, ui.workspace.id, node.id);
-    else prefetchCloudList(queryClient, ui.workspace.id, { scope: 'folder', folder: node.id });
-  };
   const props = {
-    id: node.id,
-    textValue: shownName(node, extensions),
-    [SELECT_ID]: node.id,
-    ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
-    onMouseEnter: ahead,
-    onFocus: ahead,
+    id,
+    [SELECT_ID]: id,
     ...rowMenu.captureProps,
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
       if (event.defaultPrevented) return;
@@ -346,14 +345,43 @@ export function useItem(node: CloudNode, selection: CloudItems) {
   };
   const menu = rowMenu.at && (
     <ActionContextMenu
-      label={`Aktionen für „${node.name}“`}
-      actions={ui.actionsFor([node])}
+      label={`Aktionen für „${name}“`}
+      actions={actions()}
       at={rowMenu.at}
       onClose={rowMenu.close}
     />
   );
-  const pick = () => selection.pickOne?.(node.id);
-  return { ui, selected, alone, editable, props, menu, pick };
+  const pick = () => selection.pickOne?.(id);
+  return { selected, alone, props, menu, pick };
+}
+
+/** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
+export function useItem(node: CloudNode, selection: CloudItems) {
+  const ui = useCloud();
+  const queryClient = useQueryClient();
+  const item = usePickedItem({
+    id: node.id,
+    name: node.name,
+    actions: () => ui.actionsFor([node]),
+    selection,
+  });
+  const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
+  const extensions = useShowExtensions();
+  // What „Info“ shows, or what lies in a folder, fetched ahead: chosen, it is there at once – not
+  // for one deleted here (the focus comes back to its row as „Löschen“ closes).
+  const ahead = () => {
+    if (node.deleted || ui.gone.has(node.id)) return;
+    if (node.kind === 'file') prefetchCloudNode(queryClient, ui.workspace.id, node.id);
+    else prefetchCloudList(queryClient, ui.workspace.id, { scope: 'folder', folder: node.id });
+  };
+  const props = {
+    ...item.props,
+    textValue: shownName(node, extensions),
+    ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
+    onMouseEnter: ahead,
+    onFocus: ahead,
+  };
+  return { ...item, ui, editable, props };
 }
 
 /** The name – a field while it is renamed, its keys and presses its own. */
@@ -1313,6 +1341,73 @@ export const TILE_ITEM = 'group relative flex flex-col data-focus-visible:ring-0
 /** Where the keys are – not on a picked tile: its line says so already (the user, 2026-12-25). */
 const TILE_FOCUS = 'group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50';
 
+/** The edge of a tile's picture: the keys' ring, something dragged over it. */
+const tileFrame = (selected: boolean) =>
+  cn(
+    'rounded-lg',
+    !selected && TILE_FOCUS,
+    'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
+  );
+
+/**
+ * A tile with a picture – a file's, and what Bibliothek holds besides (icons, colours, emoji): one
+ * part, so all of them look and behave alike (the user, 2026-12-25). `item`: `usePickedItem`'s.
+ */
+export function PictureTile({
+  item: { selected, alone, props, menu },
+  index,
+  picture,
+  caption,
+  textValue,
+  onAction,
+}: {
+  item: Pick<ReturnType<typeof usePickedItem>, 'selected' | 'alone' | 'props' | 'menu'>;
+  index: number;
+  /** Out to the picture's edges. */
+  picture: ReactNode;
+  /** The name's row (`TILE_CAPTION`). */
+  caption: ReactNode;
+  /** Its name for typing ahead, where `props` has none. */
+  textValue?: string;
+  /** A double click or Enter, where the list has none for it. */
+  onAction?: () => void;
+}) {
+  const takenOut = useTakenOut(props.id);
+  return (
+    <GridListItem
+      {...(textValue !== undefined && { textValue })}
+      {...(onAction && { onAction })}
+      {...props}
+      className={TILE_ITEM}
+    >
+      <TileFrame index={index}>
+        <PointerTilt>
+          {/* The ring stands on the picture, not around the tile with its name. */}
+          <div
+            ref={takenOut}
+            data-file-picture={props.id}
+            className={cn(
+              'relative overflow-hidden bg-muted',
+              TILE_PICTURE,
+              // Its edge on the picture, as a folder's: the tile is no wider for it.
+              selected
+                ? selectedCardClass
+                : 'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
+              tileFrame(selected),
+            )}
+          >
+            {/* Among several picked: marked. */}
+            {selected && !alone && <SelectedMark />}
+            {picture}
+          </div>
+        </PointerTilt>
+        {caption}
+        {menu}
+      </TileFrame>
+    </GridListItem>
+  );
+}
+
 function FileTile({
   node,
   index,
@@ -1322,10 +1417,9 @@ function FileTile({
   index: number;
   selection: CloudItems;
 }) {
-  const { ui, selected, alone, props, menu, pick } = useItem(node, selection);
+  const item = useItem(node, selection);
+  const { ui, selected, alone, props, menu, pick } = item;
   const fetching = ui.fetching.get(node.id);
-  const folder = node.kind === 'folder';
-  const takenOut = useTakenOut(node.id);
   // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
   // and the details.
   const caption = (padding?: string) => (
@@ -1337,15 +1431,7 @@ function FileTile({
       <ItemControls node={node} className="relative shrink-0" />
     </div>
   );
-  const frame = cn(
-    'rounded-lg',
-    !selected && TILE_FOCUS,
-    // A folder's is around its flap (`FolderBack`).
-    selected && !folder && selectedCardClass,
-    'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
-  );
-  // The ring stands on the picture, not around the tile with its name.
-  if (folder) {
+  if (node.kind === 'folder') {
     // As tall as a file's tile with its name under it – the name stands in the folder instead.
     return (
       <GridListItem {...props} className={TILE_ITEM}>
@@ -1353,7 +1439,13 @@ function FileTile({
           <TileFrame index={index}>
             <span aria-hidden className={TILE_PICTURE} />
             <span aria-hidden className={TILE_CAPTION} />
-            <div className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}>
+            {/* Picked, its line is around its flap (`FolderBack`). */}
+            <div
+              className={cn(
+                'absolute inset-0 isolate flex flex-col justify-end',
+                tileFrame(selected),
+              )}
+            >
               {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
               <FolderPicture node={node} picked={selected} over={!!isDropTarget} />
@@ -1371,35 +1463,22 @@ function FileTile({
     );
   }
   return (
-    <GridListItem {...props} className={TILE_ITEM}>
-      <TileFrame index={index}>
-        <PointerTilt>
-          <div
-            ref={takenOut}
-            data-file-picture={node.id}
-            className={cn(
-              'relative overflow-hidden bg-muted',
-              TILE_PICTURE,
-              // Its edge on the picture, as a folder's: the tile is no wider for it.
-              !selected &&
-                'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border',
-              frame,
-            )}
-          >
-            {selected && !alone && <SelectedMark />}
-            <FilePicture node={node} className={cn(fetching === 'loading' && 'brightness-50')} />
-            {fetching && (
-              <span className="absolute inset-0 flex items-center justify-center">
-                <Fetching state={fetching} />
-              </span>
-            )}
-            <AgentsBar node={node} />
-          </div>
-        </PointerTilt>
-        {caption()}
-        {menu}
-      </TileFrame>
-    </GridListItem>
+    <PictureTile
+      item={item}
+      index={index}
+      picture={
+        <>
+          <FilePicture node={node} className={cn(fetching === 'loading' && 'brightness-50')} />
+          {fetching && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Fetching state={fetching} />
+            </span>
+          )}
+          <AgentsBar node={node} />
+        </>
+      }
+      caption={caption()}
+    />
   );
 }
 

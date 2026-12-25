@@ -11,25 +11,31 @@ import { TrashIcon } from '@phosphor-icons/react';
 /** „Emoji löschen?“ – in „Bibliothek“, the one place for the workspace's own. */
 export function DeleteEmoji({
   workspaceId,
-  emoji,
+  emojis,
   onClose,
   onNotify,
 }: {
   workspaceId: string;
-  emoji: WorkspaceEmoji;
+  emojis: readonly WorkspaceEmoji[];
   onClose: () => void;
   onNotify: ShowToast;
 }) {
   const remove = useDeleteWorkspaceEmoji(workspaceId);
   return (
     <ConfirmDialog
-      title={`Emoji „:${emoji.name}:“ löschen?`}
-      description="Reaktionen damit verschwinden, in Nachrichten steht dann nur noch sein Name."
+      title={
+        emojis.length === 1
+          ? `Emoji „:${emojis[0]?.name}:“ löschen?`
+          : `${emojis.length} Emojis löschen?`
+      }
+      description={`Reaktionen damit verschwinden, in Nachrichten steht dann nur noch ${emojis.length === 1 ? 'sein' : 'ihr'} Name.`}
       confirmLabel="Löschen"
       confirmIcon={TrashIcon}
       onClose={onClose}
       onConfirm={() => {
-        remove.mutate(emoji.name, { onError: (error) => onNotify(error.message, 'danger') });
+        // Each one refused says so (`mutate`'s own callbacks come for the last alone).
+        for (const { name } of emojis)
+          void remove.mutateAsync(name).catch((error: Error) => onNotify(error.message, 'danger'));
         onClose();
       }}
     />

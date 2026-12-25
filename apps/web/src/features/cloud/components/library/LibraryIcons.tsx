@@ -9,7 +9,8 @@ import { CopyIcon, FileSvgIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
-/** „Icons“ and „Piktogramme“: the sets the app brings along – a click copies one as a picture. */
+/** „Icons“ and „Piktogramme“: the sets the app brings along – picked as files, a double click copies one
+ * as a picture. */
 export function LibraryIcons({
   kind,
   label,
@@ -28,7 +29,7 @@ export function LibraryIcons({
   });
   const found = useMemo(() => searchIcons(set.data ?? [], query), [set.data, query]);
 
-  const copy = (name: string, type: string, content: Promise<Blob> | string) =>
+  const copy = (type: string, content: Promise<Blob> | string) =>
     // The content as a promise: Safari takes a copy only right in the click.
     void Promise.resolve()
       .then(() =>
@@ -46,6 +47,15 @@ export function LibraryIcons({
     <LibraryTiles
       label={label}
       items={found}
+      idOf={(icon) => icon.id}
+      several={(picked) => [
+        {
+          label: 'Als SVG kopieren',
+          icon: <FileSvgIcon />,
+          onSelect: () =>
+            copy('text/plain', picked.map((icon) => iconSvg(icon, 'currentColor')).join('\n')),
+        },
+      ]}
       tile={(icon) => ({
         id: icon.id,
         name: icon.label,
@@ -64,12 +74,12 @@ export function LibraryIcons({
           {
             label: 'Als Bild kopieren',
             icon: <CopyIcon />,
-            onSelect: () => copy(icon.label, 'image/png', iconPng(icon)),
+            onSelect: () => copy('image/png', iconPng(icon)),
           },
           {
             label: 'Als SVG kopieren',
             icon: <FileSvgIcon />,
-            onSelect: () => copy(icon.label, 'text/plain', iconSvg(icon, 'currentColor')),
+            onSelect: () => copy('text/plain', iconSvg(icon, 'currentColor')),
           },
         ],
       })}

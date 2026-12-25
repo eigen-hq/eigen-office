@@ -2350,6 +2350,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (Phosphor, MIT) and „Piktogramme“ (IBM Carbon, Apache 2.0): `features/icons/sets/*.json`, taken from
   the former icon library in the history (`97db06b29^`, with `scripts/icon-sets.ts` that built them).
   In Playwright the side bar's rows are `row`s too: look inside `getByRole('grid', { name })`.
+  Icons, Piktogramme, Farben and Emojis are the files' own tile (`PictureTile`, `usePickedItem` in
+  `FileBrowser.tsx`; the user, 2026-12-25: one part, no behaviour told twice): a click picks, a double
+  click or Enter copies, the menu is the right click's, no „…“. What a file's tile gets, goes in there.
 - Message features (2026-11-24): reactions `chat_reactions` (0177, one per person and message,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /chat/messages/:id/reaction`; answers `chat_messages.reply_to` (0178, set null when the

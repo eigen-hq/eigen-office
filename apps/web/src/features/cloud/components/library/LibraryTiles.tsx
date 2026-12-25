@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Collection, GridListLoadMoreItem } from 'react-aria-components';
-import { useRowMenu } from '@/hooks/use-row-menu';
-import { cn } from '@/lib/utils';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
+import type { MenuAction } from '@/components/action-menu';
+import { GridList } from '@/components/ui/grid-list';
 import { Input } from '@/components/ui/input';
+import { usePagePicks } from '../CloudPage';
 import {
+  PictureTile,
   TILE_CAPTION,
   TILE_GRID,
-  TILE_ITEM,
-  TILE_LAYOUT,
-  TILE_PICTURE,
   TILE_WORDS,
+  usePickedItem,
+  type CloudItems,
 } from '../FileBrowser';
 
 export interface LibraryTile {
   id: string;
   name: string;
-  /** Under the name, as a file's „wann | wer“. */
+  /** Under the name, small: a colour's value, who added an emoji. */
   meta?: string | undefined;
+  /** In the middle of the tile's picture. */
   picture: ReactNode;
-  /** In its menu; the first is what a click does. */
+  /** In its menu; the first is what a double click or Enter does. */
   actions: readonly MenuAction[];
   /** „Umbenennen“ is on: the name is a field where it stands, as a file's. */
   naming?: {
@@ -34,27 +35,59 @@ export interface LibraryTile {
 /** Shown at first and added each time the end comes near. */
 const PAGE = 60;
 
+const NONE_TO_REMOVE = () => undefined;
+
 /**
- * What „Bibliothek“ holds besides files – colours, symbols, emoji – as tiles that look like the
- * files' (`FileTile`). A click or Enter does a tile's first action (copies it), the rest stands in
- * its menu. More are drawn as the end comes near: a set has over a thousand.
+ * What „Bibliothek“ holds besides files – colours, symbols, emoji – as the files' own tiles
+ * (`PictureTile`), picked as files are (`usePagePicks`): a click picks, ⌘/⇧-click and a box more, a
+ * double click or Enter does the first action (copies it), the rest is the right click's menu. More are
+ * drawn as the end comes near: a set has over a thousand.
  */
 export function LibraryTiles<T extends object>({
   label,
   items,
+  idOf,
   tile,
+  several,
+  remove = NONE_TO_REMOVE,
 }: {
   label: string;
   /** A new list (another search) starts at the top again. */
   items: readonly T[];
+  /** The `id` of its tile. */
+  idOf: (item: T) => string;
   tile: (item: T) => LibraryTile;
+  /** What can be done with several picked: in the bar at the page's foot and their right click. */
+  several: (picked: readonly T[]) => MenuAction[];
+  /** ⌫ on what is picked: asks to delete it – unset where it is not one's to delete. */
+  remove?: (picked: readonly T[]) => (() => void) | undefined;
 }) {
   const [shown, setShown] = useState({ items, count: PAGE });
   const count = shown.items === items ? shown.count : PAGE;
-  const tiles = items.slice(0, count).map(tile);
+  const ids = items.map(idOf);
+  const pickedOf = (keys: readonly string[]) => {
+    const picked = new Set(keys);
+    return items.filter((item) => picked.has(idOf(item)));
+  };
+  const selection = usePagePicks({
+    ids,
+    label: `Ausgewählte ${label}`,
+    actions: (keys) => several(pickedOf(keys)),
+    remove: (keys) => remove(pickedOf(keys)),
+  });
+  // Outside a page of Cloud there is nothing to pick with – it never stands there.
+  if (!selection) return null;
+  const tiles = items.slice(0, count).map((item, index) => ({ ...tile(item), index }));
   return (
-    <GridList aria-label={label} layout="grid" selectionMode="none" className={TILE_GRID}>
-      <Collection items={tiles}>{(each) => <Tile tile={each} />}</Collection>
+    <GridList
+      aria-label={label}
+      layout="grid"
+      {...gridSelectionProps(selection, ids)}
+      className={TILE_GRID}
+    >
+      <Collection items={tiles}>
+        {(each) => <Tile tile={each} index={each.index} selection={selection} />}
+      </Collection>
       {count < items.length && (
         <GridListLoadMoreItem onLoadMore={() => setShown({ items, count: count + PAGE })} />
       )}
@@ -62,53 +95,45 @@ export function LibraryTiles<T extends object>({
   );
 }
 
-function Tile({ tile }: { tile: LibraryTile }) {
-  const menu = useRowMenu();
-  const label = `Aktionen für „${tile.name}“`;
+function Tile({
+  tile,
+  index,
+  selection,
+}: {
+  tile: LibraryTile;
+  index: number;
+  selection: CloudItems;
+}) {
+  const item = usePickedItem({
+    id: tile.id,
+    name: tile.name,
+    actions: () => tile.actions,
+    selection,
+  });
   return (
-    <GridListItem
-      id={tile.id}
+    <PictureTile
+      item={item}
+      index={index}
       textValue={tile.name}
       onAction={() => tile.actions[0]?.onSelect()}
-      className={cn(TILE_ITEM, 'cursor-pointer')}
-    >
-      <div {...menu.captureProps} className={TILE_LAYOUT}>
-        <div
-          className={cn(
-            'relative flex items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-            TILE_PICTURE,
-          )}
-        >
-          {tile.picture}
-        </div>
+      picture={<span className="flex size-full items-center justify-center">{tile.picture}</span>}
+      caption={
         <div className={TILE_CAPTION}>
           <div className={TILE_WORDS}>
             {tile.naming ? (
-              <TileNameInput name={tile.name} {...tile.naming} />
+              <TileNameInput name={tile.name} {...tile.naming} onNamed={item.pick} />
             ) : (
-              <span className="truncate text-sm font-medium text-foreground">{tile.name}</span>
+              <span title={tile.name} className="truncate text-sm font-medium text-foreground">
+                {tile.name}
+              </span>
             )}
             {tile.meta && (
               <span className="truncate text-xs text-muted-foreground">{tile.meta}</span>
             )}
           </div>
-          <span
-            {...itemControlProps}
-            className="shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
-          >
-            <ActionMenu label={label} actions={tile.actions} align="start" />
-          </span>
         </div>
-        {menu.at && (
-          <ActionContextMenu
-            label={label}
-            actions={tile.actions}
-            at={menu.at}
-            onClose={menu.close}
-          />
-        )}
-      </div>
-    </GridListItem>
+      }
+    />
   );
 }
 
@@ -118,7 +143,12 @@ function TileNameInput({
   label,
   maxLength,
   onDone,
-}: { name: string } & NonNullable<LibraryTile['naming']>) {
+  onNamed,
+}: {
+  name: string;
+  /** Ended with Enter or Escape: picked then, as a file (`NodeName`). */
+  onNamed: () => void;
+} & NonNullable<LibraryTile['naming']>) {
   const [typed, setTyped] = useState(name);
   const ref = useRef<HTMLInputElement>(null);
   // Enter and the blur that follows must not save twice.
@@ -131,8 +161,10 @@ function TileNameInput({
     if (settled.current) return;
     settled.current = true;
     // By a key, not by leaving it: the focus goes back to the tile.
-    if (document.activeElement === ref.current)
+    if (document.activeElement === ref.current) {
       ref.current?.closest<HTMLElement>('[role="row"]')?.focus();
+      onNamed();
+    }
     onDone(next);
   };
   const save = () => {
@@ -145,7 +177,7 @@ function TileNameInput({
       value={typed}
       onChange={(event) => setTyped(event.target.value)}
       onBlur={save}
-      // Its keys and presses its own: no typing ahead, no copying, no menu of the tile's.
+      // Its keys and presses its own: no typing ahead, no pick, no menu of the tile's.
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key !== 'Enter' && event.key !== 'Escape') return;

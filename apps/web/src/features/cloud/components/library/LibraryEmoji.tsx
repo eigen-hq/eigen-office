@@ -3,6 +3,7 @@ import { searchFold, type WorkspaceEmoji } from '@slider/shared';
 import { DeleteEmoji } from '@/features/workspaces';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useWorkspaceEmoji } from '@/lib/api';
+import { withCount } from '@/lib/format';
 import { FileBrowserSkeleton } from '../FileBrowser';
 import { Empty, LoadFailed } from '../Empty';
 import { useCloud } from '../../hooks/useCloud';
@@ -10,7 +11,7 @@ import { CopyIcon, SmileyIcon, TrashIcon } from '@phosphor-icons/react';
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
-/** „Emojis“: the workspace's own – a click copies the name one types. */
+/** „Emojis“: the workspace's own – picked as files, a double click copies the name one types. */
 export function LibraryEmoji({
   query,
   adding,
@@ -24,11 +25,24 @@ export function LibraryEmoji({
   const ui = useCloud();
   const list = useWorkspaceEmoji(ui.workspace.id);
   const { copy } = useCopyToClipboard();
-  const [deleting, setDeleting] = useState<WorkspaceEmoji | null>(null);
+  const [deleting, setDeleting] = useState<readonly WorkspaceEmoji[] | null>(null);
   const found = useMemo(() => {
     const needle = searchFold(query.trim());
     return (list.data ?? []).filter((emoji) => searchFold(emoji.name).includes(needle));
   }, [list.data, query]);
+
+  const copyNames = (emojis: readonly WorkspaceEmoji[]) =>
+    void copy(emojis.map((emoji) => `:${emoji.name}:`).join(' ')).then((done) => {
+      if (!done)
+        ui.notify(
+          emojis.length === 1
+            ? 'Der Name ließ sich nicht kopieren.'
+            : 'Die Namen ließen sich nicht kopieren.',
+          'danger',
+        );
+    });
+  /** Of those picked, one's own to delete. */
+  const deletable = (picked: readonly WorkspaceEmoji[]) => picked.filter((each) => each.canDelete);
 
   if (list.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (list.isLoadingError)
@@ -48,6 +62,32 @@ export function LibraryEmoji({
       <LibraryTiles
         label="Emojis"
         items={found}
+        idOf={(emoji) => emoji.name}
+        several={(picked) => {
+          const mine = deletable(picked);
+          return [
+            {
+              label: 'Namen kopieren',
+              icon: <CopyIcon />,
+              onSelect: () => copyNames(picked),
+            },
+            ...(mine.length > 0
+              ? [
+                  {
+                    label: withCount('Löschen', mine.length, picked.length),
+                    icon: <TrashIcon />,
+                    tone: 'danger' as const,
+                    divider: true,
+                    onSelect: () => setDeleting(mine),
+                  },
+                ]
+              : []),
+          ];
+        }}
+        // ⌫ only where all of them are one's own to delete.
+        remove={(picked) =>
+          deletable(picked).length === picked.length ? () => setDeleting(picked) : undefined
+        }
         tile={(emoji) => ({
           id: emoji.name,
           name: `:${emoji.name}:`,
@@ -59,10 +99,7 @@ export function LibraryEmoji({
             {
               label: 'Namen kopieren',
               icon: <CopyIcon />,
-              onSelect: () =>
-                void copy(`:${emoji.name}:`).then((done) => {
-                  if (!done) ui.notify('Der Name ließ sich nicht kopieren.', 'danger');
-                }),
+              onSelect: () => copyNames([emoji]),
             },
             ...(emoji.canDelete
               ? [
@@ -71,7 +108,7 @@ export function LibraryEmoji({
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,
-                    onSelect: () => setDeleting(emoji),
+                    onSelect: () => setDeleting([emoji]),
                   },
                 ]
               : []),
@@ -81,7 +118,7 @@ export function LibraryEmoji({
       {deleting && (
         <DeleteEmoji
           workspaceId={ui.workspace.id}
-          emoji={deleting}
+          emojis={deleting}
           onClose={() => setDeleting(null)}
           onNotify={ui.notify}
         />

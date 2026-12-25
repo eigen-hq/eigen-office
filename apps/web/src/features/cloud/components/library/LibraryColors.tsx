@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { MAX_COLOR_NAME, searchFold, type WorkspaceColor } from '@slider/shared';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { withCount } from '@/lib/format';
 import { useDeleteWorkspaceColor, usePutWorkspaceColor, useWorkspaceColors } from '@/lib/api';
 import { ColorMixer } from '@/components/color-mixer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -14,7 +15,7 @@ import { CopyIcon, PaletteIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-ic
 import { LibraryTiles } from './LibraryTiles';
 import { NoHits } from './NoHits';
 
-/** „Farben“: the workspace's brand colours – a click copies the value. */
+/** „Farben“: the workspace's brand colours – picked as files, a double click copies the value. */
 export function LibraryColors({
   query,
   adding,
@@ -30,7 +31,7 @@ export function LibraryColors({
   const put = usePutWorkspaceColor(ui.workspace.id);
   const remove = useDeleteWorkspaceColor(ui.workspace.id);
   const { copy } = useCopyToClipboard();
-  const [deleting, setDeleting] = useState<WorkspaceColor | null>(null);
+  const [deleting, setDeleting] = useState<readonly WorkspaceColor[] | null>(null);
   /** The colour whose name is being typed anew. */
   const [renaming, setRenaming] = useState<string | null>(null);
   const found = useMemo(() => {
@@ -39,6 +40,19 @@ export function LibraryColors({
       searchFold(`${name} ${color}`).includes(needle),
     );
   }, [list.data, query]);
+
+  const copyValues = (colors: readonly WorkspaceColor[]) =>
+    void copy(colors.map((each) => each.color.toUpperCase()).join('\n')).then((done) => {
+      if (!done)
+        ui.notify(
+          colors.length === 1
+            ? 'Der Farbwert ließ sich nicht kopieren.'
+            : 'Die Farbwerte ließen sich nicht kopieren.',
+          'danger',
+        );
+    });
+  /** Of those picked, one's own to delete. */
+  const deletable = (picked: readonly WorkspaceColor[]) => picked.filter((each) => each.canEdit);
 
   if (list.isPending) return <FileBrowserSkeleton view="tiles" />;
   if (list.isLoadingError)
@@ -58,6 +72,32 @@ export function LibraryColors({
       <LibraryTiles
         label="Farben"
         items={found}
+        idOf={(each) => each.color}
+        several={(picked) => {
+          const mine = deletable(picked);
+          return [
+            {
+              label: 'Farbwerte kopieren',
+              icon: <CopyIcon />,
+              onSelect: () => copyValues(picked),
+            },
+            ...(mine.length > 0
+              ? [
+                  {
+                    label: withCount('Löschen', mine.length, picked.length),
+                    icon: <TrashIcon />,
+                    tone: 'danger' as const,
+                    divider: true,
+                    onSelect: () => setDeleting(mine),
+                  },
+                ]
+              : []),
+          ];
+        }}
+        // ⌫ only where all of them are one's own to delete.
+        remove={(picked) =>
+          deletable(picked).length === picked.length ? () => setDeleting(picked) : undefined
+        }
         tile={(each) => ({
           id: each.color,
           name: each.name,
@@ -81,10 +121,7 @@ export function LibraryColors({
             {
               label: 'Farbwert kopieren',
               icon: <CopyIcon />,
-              onSelect: () =>
-                void copy(each.color.toUpperCase()).then((done) => {
-                  if (!done) ui.notify('Der Farbwert ließ sich nicht kopieren.', 'danger');
-                }),
+              onSelect: () => copyValues([each]),
             },
             ...(each.canEdit
               ? [
@@ -98,7 +135,7 @@ export function LibraryColors({
                     icon: <TrashIcon />,
                     tone: 'danger' as const,
                     divider: true,
-                    onSelect: () => setDeleting(each),
+                    onSelect: () => setDeleting([each]),
                   },
                 ]
               : []),
@@ -107,15 +144,21 @@ export function LibraryColors({
       />
       {deleting && (
         <ConfirmDialog
-          title={`Farbe „${deleting.name}“ löschen?`}
-          description="Sie verschwindet für alle im Workspace aus der Bibliothek."
+          title={
+            deleting.length === 1
+              ? `Farbe „${deleting[0]?.name}“ löschen?`
+              : `${deleting.length} Farben löschen?`
+          }
+          description={`Sie ${deleting.length === 1 ? 'verschwindet' : 'verschwinden'} für alle im Workspace aus der Bibliothek.`}
           confirmLabel="Löschen"
           confirmIcon={TrashIcon}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
-            remove.mutate(deleting.color, {
-              onError: (error) => ui.notify(error.message, 'danger'),
-            });
+            // Each one refused says so (`mutate`'s own callbacks come for the last alone).
+            for (const { color } of deleting)
+              void remove
+                .mutateAsync(color)
+                .catch((error: Error) => ui.notify(error.message, 'danger'));
             setDeleting(null);
           }}
         />
