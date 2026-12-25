@@ -515,14 +515,11 @@ export const MAX_NOTE_TEXT = 20_000;
 
 /**
  * `POST …/cloud/notes`: a note from the field over one's notes – the words typed (the first line
- * its title) and the files put on it; `write`: the workspace's quick model writes its title and
- * text from the words and what was said in the recordings. The files go into one's own files,
- * linked from the note.
+ * its title) and the files put on it. The files go into one's own files, linked from the note.
  */
 export const cloudNoteInputSchema = z.object({
   text: z.string().max(MAX_NOTE_TEXT),
   attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
-  write: z.boolean().default(false),
   /** „Notizen“ where it is known (an older one may be a plain folder); else made on the way. */
   parentId: z.string().min(1).optional(),
   /**

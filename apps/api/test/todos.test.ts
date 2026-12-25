@@ -15,7 +15,6 @@ import type {
   TodoActivity,
   TodoMilestone,
   TodoProject,
-  TodoWritten,
   WorkspaceRole,
 } from '@slider/shared';
 import {
@@ -891,22 +890,13 @@ describe('To-dos', () => {
         await ok<Todo>(send('PATCH', `/todos/${lost.id}`, { attachments: [lost.file] }))
       ).attachments?.map((one) => one.id),
     ).toEqual([lost.file]);
-    // ⌘↵ in the field over the list: the quick model writes it from the words and its files (their
-    // names, what was said in them) – then it is made with its file in one go; taken, not twice.
+    // Made with its file in one go; taken, not twice.
     const jotted = await upload('Notiz.txt');
-    plan.push({
-      name: 'write_todo',
-      input: { title: 'Messestand planen', description: '- Fläche buchen' },
+    const filed = await make({
+      title: 'Messestand planen',
+      status: 'backlog',
+      attachments: [jotted],
     });
-    const written = await ok<TodoWritten>(
-      send('POST', `/workspaces/${ctx.workspaceId}/todos/write`, {
-        text: 'messestand, fläche buchen',
-        attachments: [jotted],
-      }),
-    );
-    expect(written).toEqual({ title: 'Messestand planen', description: '- Fläche buchen' });
-    expect(told.at(-1)).toContain('Notiz.txt');
-    const filed = await make({ ...written, status: 'backlog', attachments: [jotted] });
     expect(filed.attachments?.map((one) => one.id)).toEqual([jotted]);
     expect(
       (

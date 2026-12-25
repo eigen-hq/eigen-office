@@ -405,17 +405,10 @@ export function cloudRoutes(deps: AppDeps) {
         );
         return c.json<CloudUploadResult>(result, result.created ? 201 : 200);
       })
-      // A note from the field over one's notes (`services/notes.ts`); written by the AI when asked.
+      // A note from the field over one's notes (`services/notes.ts`).
       .post('/workspaces/:id/cloud/notes', viewer, async (c) => {
         const userId = user(c);
         const input = await readJson(c, cloudNoteInputSchema);
-        if (input.write || !input.text.trim()) {
-          assertWithinLimit(
-            c,
-            aiLimits(deps).aiRequests.hit(userId),
-            'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-          );
-        }
         return c.json(await createNote(deps, userId, c.req.param('id'), input), 201);
       })
       .post('/cloud/nodes/move', viewer, async (c) => {
