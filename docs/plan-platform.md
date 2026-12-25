@@ -254,8 +254,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   >
   > **Office side** (eigen-office): `S3_*` → `apps/api/src/storage/stores.ts`; the manifest lines
   > that turn it on are noted in `cell.yaml`. Nothing else is needed from Office.
-- **P17 – Calendars and contacts of people's mailboxes for apps** (2026-12-25, Entwurf, noch nicht
-  gepostet; Office [#2](https://github.com/eigen-hq/eigen-office/issues/2),
+- **P17 – Calendars and contacts of people's mailboxes for apps** (2026-12-25,
+  [#1108](https://github.com/eigen-hq/eigen-platform/issues/1108); Office [#2](https://github.com/eigen-hq/eigen-office/issues/2),
   [#3](https://github.com/eigen-hq/eigen-office/issues/3)). Bis dahin baut Office nichts, das in
   einer Zelle laufen könnte. Text:
 
@@ -265,7 +265,7 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   > typing an address. An event or contact made in Office is on the phone, and the other way round.
   > No password, no setup, as with mail today (`needs.mailboxes`, E-446).
   >
-  > **Today** (read in the code, main `18b7356ed`, Stalwart `9944df8`; not tried on a cell):
+  > **Today** (read in the code, main `6a3f21d`, Stalwart `9944df8`; not tried on a cell):
   >
   > 1. No address: `.mailboxes` gives `imapHost imapPort smtpHost smtpPort domain scope`
   >    (`api/v1alpha1/values.go`), nothing for CalDAV and CardDAV.
@@ -276,6 +276,9 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   >    it to its scopes. Tokens carry `urn:ietf:params:oauth:scope:mail` alone
   >    (`internal/keycloak/mailboxes.go`), and that one allows no DAV request; calendars and
   >    contacts have scopes of their own (`crates/common/src/auth/oauth/scope.rs`).
+  > 4. No way for phones either: from outside, the mail server answers on 25, 465 and 993 only, and
+  >    nothing in `deploy/` leads to its DAV. So a phone gets the mailbox's mail, not its calendars
+  >    and contacts.
   >
   > **Wanted**
   >
@@ -284,6 +287,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   >   never the management API.
   > - `urn:ietf:params:oauth:scope:calendars` and `urn:ietf:params:oauth:scope:contacts` in the
   >   tokens of people with a mailbox, beside the mail scope, for apps that declare the need.
+  > - The same DAV paths from outside, over HTTPS at the mail server's name and with the mailbox's
+  >   app password, so a phone's own calendar and contacts apps sync with the mailbox.
   > - Good to know for Office: whether the calendars and address books of shared mailboxes (E-573)
   >   appear under the person's own login as their mail does.
   >
