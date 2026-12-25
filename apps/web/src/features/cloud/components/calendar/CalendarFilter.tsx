@@ -8,6 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useBarMenu } from '@/lib/path-end';
 import { useCalendarGroups } from './CalendarList';
 import { colorOf, TODOS } from './entries';
 
@@ -53,6 +54,7 @@ export function CalendarFilter({
         ]
       : []),
   ].filter((part) => part.rows.length > 0);
+  const barMenu = useBarMenu();
   const dropped = parts.flatMap((part) => part.rows).filter((row) => hidden.has(row.id));
   const named =
     dropped.length > 0 ? `Filter: ohne ${dropped.map((row) => row.name).join(', ')}` : null;
@@ -65,7 +67,7 @@ export function CalendarFilter({
         on={named !== null}
         className="shrink-0"
       />
-      <DropdownMenu placement="bottom end" className="w-auto">
+      <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         {parts.map((part) => (
           <DropdownMenuGroup
             key={part.key}
@@ -77,7 +79,7 @@ export function CalendarFilter({
                 if ((keys === 'all' || keys.has(id)) === hidden.has(id)) onToggle(id);
             }}
           >
-            <DropdownMenuLabel>{part.title}</DropdownMenuLabel>
+            {parts.length > 1 && <DropdownMenuLabel>{part.title}</DropdownMenuLabel>}
             {part.rows.map((row) => (
               <DropdownMenuItem key={row.id} id={row.id} textValue={row.name}>
                 {row.mark}

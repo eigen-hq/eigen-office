@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo } from 'react';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /**
@@ -75,6 +75,23 @@ const InBarContext = createContext(false);
 export const InBarProvider = InBarContext.Provider;
 
 export const useInBar = () => useContext(InBarContext);
+
+/**
+ * Where a menu opened from that bar stands (for `DropdownMenu`, after its own placement): over the
+ * whole bar, level with its right end and a gap off it, whichever button it is of – over the button
+ * alone it stood askew and touched the bar (the user, 2026-12-25). `null`: not in the bar.
+ */
+export function useBarMenu() {
+  const place = useContext(BarActionsContext);
+  const inBar = useInBar();
+  return useMemo(
+    () =>
+      inBar && place
+        ? { triggerRef: { current: place }, placement: 'top end' as const, offset: 8 }
+        : null,
+    [inBar, place],
+  );
+}
 
 /** `null`: no such place – no phone's bar, or the page's search stands there (`useSearchRow`). */
 export function useBarActions() {

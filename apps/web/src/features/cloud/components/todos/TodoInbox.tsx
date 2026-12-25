@@ -35,7 +35,6 @@ import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -67,7 +66,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { askAt } from '@/lib/asked-at';
-import { useInBar } from '@/lib/path-end';
+import { useBarMenu, useInBar } from '@/lib/path-end';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass, rowDotsClass, rowHeightClass } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
@@ -483,6 +482,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
  * user, 2026-12-22).
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
+  const barMenu = useBarMenu();
   // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
   const added = inbox.statuses.filter((status) => !OPEN.includes(status));
   const dropped = [
@@ -507,7 +507,7 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
         on={named !== null}
         className="shrink-0"
       />
-      <DropdownMenu placement="bottom end" className="w-auto">
+      <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <DropdownMenuGroup
           aria-label="Status"
           selectionMode="multiple"
@@ -521,7 +521,6 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
                 )
           }
         >
-          <DropdownMenuLabel>Status</DropdownMenuLabel>
           <DropdownMenuItem id={TRIAGE_PARAM} textValue="Eingang">
             <TicketIcon className="text-accent-violet" />
             <span>Eingang</span>

@@ -20,7 +20,7 @@ import {
 } from '../lib/kinds';
 import { PageTools } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { PHONE_QUERY } from '@/lib/path-end';
+import { PHONE_QUERY, useBarMenu } from '@/lib/path-end';
 import {
   ArrowsDownUpIcon,
   CaretDownIcon,
@@ -188,6 +188,11 @@ function ListMenu<Filter extends string, Sort extends string>({
   sorts?: readonly { value: Sort; label: string }[];
   onSortChange?: (sort: Sort) => void;
 }) {
+  const barMenu = useBarMenu();
+  // Each part under its heading, where there is more than one.
+  const headed =
+    [views && onViewChange, filter && onFilterChange, sort && onSortChange].filter(Boolean).length >
+    1;
   const picked = filters.find((each) => each.value === filter);
   const named = !picked || picked === filters[0] ? null : `Filter: ${picked.label}`;
   const label =
@@ -202,7 +207,7 @@ function ListMenu<Filter extends string, Sort extends string>({
         on={named !== null}
         className="shrink-0"
       />
-      <DropdownMenu placement="bottom end" className="w-auto">
+      <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         {views && view && onViewChange && (
           <DropdownMenuGroup
             aria-label="Ansicht"
@@ -215,7 +220,7 @@ function ListMenu<Filter extends string, Sort extends string>({
               if (next) onViewChange(next.value);
             }}
           >
-            <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+            {headed && <DropdownMenuLabel>Ansicht</DropdownMenuLabel>}
             {views.map(({ value, label, icon: Icon }) => (
               <DropdownMenuItem key={value} id={value} textValue={label}>
                 <Icon />
@@ -227,7 +232,7 @@ function ListMenu<Filter extends string, Sort extends string>({
         {filter && onFilterChange && (
           <ChoiceGroup
             label={filterLabel}
-            heading={filterLabel}
+            {...(headed && { heading: filterLabel })}
             options={filters.map(({ value, label, icon: Icon, mark, within, pickable }) => ({
               key: value,
               label,
@@ -244,7 +249,7 @@ function ListMenu<Filter extends string, Sort extends string>({
           />
         )}
         {sort && onSortChange && (
-          <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} />
+          <SortGroup sort={sort} sorts={sorts} onSortChange={onSortChange} headed={headed} />
         )}
       </DropdownMenu>
     </DropdownMenuTrigger>
@@ -256,10 +261,12 @@ function SortGroup<Sort extends string>({
   sort,
   sorts,
   onSortChange,
+  headed = false,
 }: {
   sort: Sort;
   sorts: readonly { value: Sort; label: string }[];
   onSortChange: (sort: Sort) => void;
+  headed?: boolean;
 }) {
   return (
     <DropdownMenuGroup
@@ -273,7 +280,7 @@ function SortGroup<Sort extends string>({
         if (next) onSortChange(next.value);
       }}
     >
-      <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>
+      {headed && <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>}
       {sorts.map((each) => (
         <DropdownMenuItem key={each.value} id={each.value}>
           {each.label}

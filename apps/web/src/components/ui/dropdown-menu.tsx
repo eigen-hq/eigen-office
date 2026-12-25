@@ -25,6 +25,7 @@ function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof MenuTrigg
 
 function DropdownMenu({
   'data-slot': dataSlot = 'dropdown-menu-content',
+  triggerRef,
   placement = 'bottom start',
   offset = 4,
   crossOffset = 0,
@@ -32,7 +33,10 @@ function DropdownMenu({
   children,
   ...props
 }: Omit<React.ComponentProps<typeof MenuPrimitive<object>>, 'children' | 'className'> &
-  Pick<React.ComponentProps<typeof PopoverPrimitive>, 'placement' | 'offset' | 'crossOffset'> & {
+  Pick<
+    React.ComponentProps<typeof PopoverPrimitive>,
+    'placement' | 'offset' | 'crossOffset' | 'triggerRef'
+  > & {
     'data-slot'?: string;
     className?: string;
     children?: React.ReactNode;
@@ -40,6 +44,8 @@ function DropdownMenu({
   return (
     <PopoverPrimitive
       data-slot={dataSlot}
+      // What it hangs from where that is not its trigger (`useBarMenu`).
+      {...(triggerRef && { triggerRef })}
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}

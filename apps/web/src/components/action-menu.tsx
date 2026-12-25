@@ -28,7 +28,7 @@ import {
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { edgeOf, MENU_GAP, useHeldMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { askAt } from '@/lib/asked-at';
-import { useInBar } from '@/lib/path-end';
+import { useBarMenu, useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import {
   CaretDownIcon,
@@ -147,6 +147,7 @@ export function ActionMenu({
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inBar = useInBar();
+  const barMenu = useBarMenu();
   const items = useActionItems(actions, false, triggerRef);
   // The thing's own trigger (`triggerChip`): what it stands for in shadcn's tooltip on hover.
   const tip = (trigger: ReactNode) =>
@@ -237,6 +238,7 @@ export function ActionMenu({
           // Aria first puts it and the edge, then grows once moved – in Safari a menu sliding in and
           // rewrapping.
           className="w-max"
+          {...barMenu}
         >
           {items}
         </DropdownMenu>

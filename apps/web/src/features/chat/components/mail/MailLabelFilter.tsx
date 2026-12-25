@@ -4,9 +4,9 @@ import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useBarMenu } from '@/lib/path-end';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
 
@@ -16,6 +16,7 @@ import type { MailViewState } from '../../hooks/useMailView';
  * ground, as the to-dos' (`TodoFilter`; the user, 2026-12-22) – which ones, its tooltip says.
  */
 export function MailLabelFilter({ view }: { view: MailViewState }) {
+  const barMenu = useBarMenu();
   const picked = view.kinds.map((kind) => MAIL_LABELS[kind]?.name ?? kind);
   const named = picked.length > 0 ? `Filter: ${picked.join(', ')}` : null;
   return (
@@ -27,8 +28,7 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
         on={named !== null}
         className="shrink-0"
       />
-      <DropdownMenu placement="bottom end" className="w-auto">
-        {/* Each part under its heading (the user, 2026-12-20). */}
+      <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         <DropdownMenuGroup
           aria-label="Label"
           selectionMode="multiple"
@@ -39,7 +39,6 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
             )
           }
         >
-          <DropdownMenuLabel>Label</DropdownMenuLabel>
           {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, ink, about }]) => (
             <DropdownMenuItem key={key} id={key} textValue={name}>
               <Icon className={ink} />
