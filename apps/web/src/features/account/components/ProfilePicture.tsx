@@ -2,6 +2,7 @@ import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { authorPicture } from '@/lib/author-picture';
+import { cameraRefusal } from '@/lib/camera-refusal';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { CropPanel } from '@/components/crop-panel';
 import { Button } from '@/components/ui/button';
@@ -57,17 +58,6 @@ async function squarePhoto(
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
   if (!blob) throw new Error('Das Bild ließ sich nicht zeichnen.');
   return blob;
-}
-
-/** Why the camera could not be had, as the calls say it. */
-function cameraRefusal(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : '';
-  if (name === 'NotAllowedError' || name === 'SecurityError')
-    return 'Kein Zugriff auf die Kamera – erlaube es in den Einstellungen des Browsers.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'Keine Kamera gefunden.';
-  if (name === 'NotReadableError')
-    return 'Die Kamera wird gerade von einem anderen Programm benutzt.';
-  return 'Die Kamera ließ sich nicht starten.';
 }
 
 const message = (error: unknown) =>

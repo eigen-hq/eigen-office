@@ -2688,6 +2688,16 @@ function fieldAhead(field: HTMLElement, px: number, timing: KeyframeAnimationOpt
   ahead.onfinish = fieldBack;
 }
 
+/** Longer (ms) than iOS takes to look where the caret is. */
+const LOOKED_MS = 300;
+
+/**
+ * The keyboard comes where its room is made already (a chat's camera stood there): nothing glides,
+ * but iOS pushes the page up all the same while it sees the field typed in.
+ */
+export const holdForKeyboard = (field: HTMLElement) =>
+  fieldAhead(field, 0, { duration: LOOKED_MS });
+
 /**
  * Mit der Tastatur (the user, 2026-12-25): a phone's keyboard comes or goes and `change` gives the
  * page its other height at once; what is marked (`WITH_KEYBOARD`) glides from where it stood to its

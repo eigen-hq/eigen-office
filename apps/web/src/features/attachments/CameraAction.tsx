@@ -1,23 +1,32 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CameraIcon } from '@phosphor-icons/react';
 import { BarActions } from '@/components/bar-actions';
+import { PanelPresence } from '@/components/motion';
 import { PageAction } from '@/components/page-action';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { onSidePanelMoved } from '@/lib/page-give';
 import { useBarActions } from '@/lib/path-end';
+import { CameraTray } from './CameraTray';
 import type { Attachments } from './useAttachments';
 
 /**
- * On a phone, right in the bar beside the folded one (the user, 2026-12-25): the system's camera, a
- * photo or a video – taken, it is on the message being written. Elsewhere there is the field's clip.
+ * On a phone, in the bar beside the folded one (the user, 2026-12-25): the camera, live under the
+ * field (`CameraTray`) – what it takes is on the message being written. Where the browser shows none,
+ * the phone's own. Elsewhere there is the field's clip.
  */
 export function CameraAction({ files }: { files: Attachments }) {
-  const camera = useRef<HTMLInputElement>(null);
+  const system = useRef<HTMLInputElement>(null);
   const inBar = useBarActions() !== null;
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  // A thread or a profile comes up as a sheet where it stands.
+  useEffect(() => (open ? onSidePanelMoved(() => setOpen(false)) : undefined), [open]);
   if (!files.enabled) return null;
   return (
     <>
       {/* Not in the bar: what stands there counts as one of its places. */}
-      <FileTrigger ref={camera} camera accept={['image/*', 'video/*']} onFiles={files.add} />
+      <FileTrigger ref={system} camera accept={['image/*', 'video/*']} onFiles={files.add} />
       {inBar && (
         <BarActions>
           <PageAction
@@ -25,9 +34,25 @@ export function CameraAction({ files }: { files: Attachments }) {
             label="Foto oder Video aufnehmen"
             word="Kamera"
             className="order-1"
-            onPress={() => camera.current?.click()}
+            onPress={() => {
+              if ('mediaDevices' in navigator) setOpen(true);
+              else system.current?.click();
+            }}
           />
         </BarActions>
+      )}
+      {/* Out of the page: what glides with the keyboard would take it along. */}
+      {createPortal(
+        <PanelPresence>
+          {open && (
+            <CameraTray
+              onFiles={files.add}
+              onClose={close}
+              onSystem={() => system.current?.click()}
+            />
+          )}
+        </PanelPresence>,
+        document.body,
       )}
     </>
   );

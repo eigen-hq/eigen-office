@@ -2856,9 +2856,14 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   the parent keeps `Attachment[]` in its own sealed jsonb and calls `deleteAttachments` when it
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
-- On a phone a chat's and an agent's own page have the camera at the right of the bar beside the folded one
-  (`CameraAction`; the user, 2026-12-25): the system's, by `<input capture>` – photo or video, on the message at once. The
-  simulator has no film camera and shows „Foto“ alone; WebKit offers what is both accepted and there (`WKFileUploadPanel`).
+- On a phone a chat's and an agent's own page have the camera in the bar beside the folded one (`CameraAction`). It opens live
+  under the field, as Claude's app has it (the user, 2026-12-25): `CameraTray`, pressed a photo, held a video, both on the message
+  at once. By the browser itself (`useCamera`: `getUserMedia`, `MediaRecorder`; no library has more for it), the microphone asked for
+  by the first video only. It stands in the keyboard's place, as high as the last one: `useInKeyboardPlace` says so to
+  `useRoomOverKeyboard`, so page, head and bar do all they do for a keyboard. Tapped into the field the keyboard takes over; iOS pushes
+  the page up then although nothing moves, unless the field is unseen for that moment (`holdForKeyboard`).
+- Refused, the tray offers the system's camera (`<input capture>`), which needs no leave. The simulator has no camera: look at it in
+  Chromium with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`.
 - An iPhone films QuickTime (`video/quicktime`), which `isVideoAttachment` does not take: `useAttachments` packs it into an
   MP4 first, nothing encoded anew (`quickTimeToMp4`); where that fails it goes up as a plain file. HEVC stays HEVC.
 - AI input: `attachmentBlocks` (pictures as image blocks, documents as `<datei>` text) plus

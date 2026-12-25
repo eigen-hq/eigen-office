@@ -78,6 +78,7 @@ and „Bewegung reduzieren“ are settled there:
   (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`.
 - **Mit der Tastatur** – a phone's page to its place over the keyboard and back, as one movement: mark what goes along
   with `WITH_KEYBOARD` (its upper edge, `bottom` or `height`); when is `useRoomOverKeyboard`'s (`glideWithKeyboard`).
+  Something of the page's own in the keyboard's place (a chat's camera) makes the same room: `useInKeyboardPlace`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
   the folded bar going there with it (the foot's icons): `GlideInBar`.
@@ -181,7 +182,8 @@ components/     app pieces built from ui/ (SegmentedControl, ValueChoice, Confir
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box,
-                bottom-nav: a phone's bar, drawer-handle: a sheet's …)
+                bottom-nav: a phone's bar, drawer-handle: a sheet's,
+                shutter-button: a camera's …)
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)
 lib/            pure, app-wide code: utils (cn), aria-native, api-client, api/ (query hooks per domain, one barrel

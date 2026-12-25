@@ -22,6 +22,7 @@ import {
   AttachmentChips,
   canRecord,
   RecorderPanel,
+  recordingFile,
   useFileDrop,
   VoiceMemoBar,
   type Attachments,
@@ -96,31 +97,6 @@ import {
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
-
-/**
- * The end of a recording's file name by its type – the server (Bun) takes a file's type from it,
- * not from what the browser says: `.webm` would be a video.
- */
-const RECORDING_ENDS: Record<string, string> = {
-  'video/mp4': 'mp4',
-  'audio/webm': 'weba',
-  'audio/mp4': 'm4a',
-  'audio/ogg': 'ogg',
-  'audio/mpeg': 'mp3',
-};
-
-/**
- * A recording as the file put on the message: a (cut) video „Aufnahme 2026-11-24 21.05.mp4“, a
- * voice message „Sprachnachricht 2026-11-24 21.05.weba“.
- */
-function recordingFile(blob: Blob, kind: 'video' | 'audio'): File {
-  const type = blob.type.split(';')[0]?.trim() || `${kind}/webm`;
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}.${pad(now.getMinutes())}`;
-  const noun = kind === 'audio' ? 'Sprachnachricht' : 'Aufnahme';
-  return new File([blob], `${noun} ${stamp}.${RECORDING_ENDS[type] ?? 'webm'}`, { type });
-}
 
 /** The `@…` being typed just before the caret, if any. */
 function mentionAt(text: string, caret: number): { start: number; query: string } | null {

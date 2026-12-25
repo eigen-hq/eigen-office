@@ -1,0 +1,130 @@
+import { useRef } from 'react';
+import { CameraRotateIcon, ImageIcon, XIcon } from '@phosphor-icons/react';
+import { usePanelSlide, usePanelStay, usePanelSwipe } from '@/components/motion';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DrawerHandle } from '@/components/ui/drawer-handle';
+import { FileTrigger } from '@/components/ui/file-trigger';
+import { ShutterButton } from '@/components/ui/shutter-button';
+import { useInKeyboardPlace } from '@/hooks/use-screen-keyboard';
+import { formatDuration } from '@/lib/format';
+import { showToast } from '@/lib/toast';
+import { cn } from '@/lib/utils';
+import { useCamera } from './media/useCamera';
+
+const fail = (why: string) => showToast(why, 'danger');
+
+/**
+ * The camera in the keyboard's place, right under the chat's field, the conversation still there over
+ * it (the user, 2026-12-25: as Claude's app): a photo pressed, a video held, both on the message at
+ * once – it stays open for the next. It closes by its ✕, pulled down, or as the keyboard takes its
+ * place. In a `PanelPresence`.
+ */
+export function CameraTray({
+  onFiles,
+  onClose,
+  onSystem,
+}: {
+  onFiles: (files: File[]) => void;
+  onClose: () => void;
+  /** Refused here: the phone's own camera, which needs no leave. */
+  onSystem: () => void;
+}) {
+  const tray = useRef<HTMLElement>(null);
+  const there = usePanelStay(tray);
+  const slide = usePanelSlide('bottom');
+  usePanelSwipe(tray, { side: 'bottom', there, onClose });
+  const height = useInKeyboardPlace(there, onClose);
+  const { video, ready, refused, mirrored, filmedMs, photo, film, cut, turn } = useCamera(there, {
+    onFile: (file) => onFiles([file]),
+    onFail: fail,
+  });
+  const filming = filmedMs !== null;
+  return (
+    <aside
+      ref={tray}
+      aria-label="Kamera"
+      data-exiting={there ? undefined : ''}
+      inert={!there}
+      style={{ ...slide.style, height }}
+      className={cn('fixed inset-x-0 bottom-0 z-30 px-4 pb-(--bottom-nav-gap)', slide.className)}
+    >
+      {/* Dark in both themes: its buttons stand on a picture. */}
+      <div className="dark relative size-full overflow-hidden rounded-4xl bg-black text-foreground shadow-lg">
+        <video
+          ref={video}
+          autoPlay
+          playsInline
+          muted
+          className={cn('absolute inset-0 size-full object-cover', mirrored && '-scale-x-100')}
+        />
+        <DrawerHandle
+          aria-label="Kamera schließen"
+          onPress={onClose}
+          className="absolute inset-x-0 top-0 [&>span]:bg-white/80"
+        />
+        {refused !== null && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-16 text-center text-sm">
+            <p role="alert">{refused}</p>
+            <Button variant="secondary" onPress={onSystem}>
+              Kamera des Telefons öffnen
+            </Button>
+          </div>
+        )}
+        {refused === null && (
+          <Badge
+            variant="secondary"
+            className="absolute top-6 left-1/2 -translate-x-1/2 tabular-nums"
+          >
+            {filming ? formatDuration(filmedMs ?? 0) : 'Halten für Video'}
+          </Badge>
+        )}
+        {!filming && (
+          <>
+            <Button
+              variant="secondary"
+              size="icon-lg"
+              aria-label="Schließen"
+              onPress={onClose}
+              className="absolute top-3 left-3 rounded-full"
+            >
+              <XIcon />
+            </Button>
+            {refused === null && (
+              <Button
+                variant="secondary"
+                size="icon-lg"
+                aria-label="Kamera wechseln"
+                isDisabled={!ready}
+                onPress={turn}
+                className="absolute top-3 right-3 rounded-full"
+              >
+                <CameraRotateIcon />
+              </Button>
+            )}
+            <FileTrigger accept={['image/*', 'video/*']} multiple onFiles={onFiles}>
+              <Button
+                variant="secondary"
+                size="icon-lg"
+                aria-label="Aus der Galerie"
+                className="absolute bottom-6 left-6 rounded-full"
+              >
+                <ImageIcon />
+              </Button>
+            </FileTrigger>
+          </>
+        )}
+        {refused === null && (
+          <ShutterButton
+            isDisabled={!ready}
+            isFilming={filming}
+            onPhoto={photo}
+            onHold={film}
+            onLetGo={cut}
+            className="absolute bottom-4 left-1/2 -translate-x-1/2"
+          />
+        )}
+      </div>
+    </aside>
+  );
+}

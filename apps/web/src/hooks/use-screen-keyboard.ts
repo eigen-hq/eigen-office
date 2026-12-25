@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore, type MouseEvent } from 'react';
-import { glideLeft, glideWithKeyboard } from '@/components/motion';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { glideLeft, glideWithKeyboard, holdForKeyboard } from '@/components/motion';
 import { readJson, writeJson } from '@/lib/storage';
 
 /** Less than any keyboard on the screen, more than a browser's bars take as they come and go (px). */
@@ -15,10 +15,15 @@ function subscribe(changed: () => void) {
  * The keyboard leaves the page its height and covers it: only what is seen of it gets lower. By the
  * page's own height (index.css): an iPhone's installed app counts `clientHeight` a status bar short.
  */
-function coveredHeight() {
+function keyboardHeight() {
   const view = window.visualViewport;
-  const real = view ? document.documentElement.offsetHeight - view.height * view.scale : 0;
-  return real > KEYBOARD_MIN ? real : Math.max(real, expected);
+  return view ? document.documentElement.offsetHeight - view.height * view.scale : 0;
+}
+
+/** That height, or that of what is on its way there or stands in its place. */
+function coveredHeight() {
+  const real = keyboardHeight();
+  return real > KEYBOARD_MIN ? real : Math.max(real, expected, instead);
 }
 
 /**
@@ -35,6 +40,12 @@ let last = readJson(
   { height: 0, width: 0 },
 );
 let expected = 0;
+/** The height of what stands in the keyboard's place (`useInKeyboardPlace`), and who gives way to it. */
+let instead = 0;
+let giveWay = () => {};
+
+/** The page looks again how much of it is covered. */
+const lookAgain = () => window.visualViewport?.dispatchEvent(new Event('resize'));
 
 /** Longer than a keyboard takes to be told of (ms). */
 const EXPECTED_MS = 600;
@@ -45,14 +56,14 @@ const EXPECTED_MS = 600;
  * of its own on a tablet): the room goes again.
  */
 export function expectKeyboard() {
-  const view = window.visualViewport;
-  if (!view || covered() || last.height === 0 || last.width !== window.innerWidth) return;
-  const changed = () => view.dispatchEvent(new Event('resize'));
+  if (keyboardHeight() > KEYBOARD_MIN) return;
+  if (last.height === 0 || last.width !== window.innerWidth) return;
   expected = last.height;
-  changed();
+  lookAgain();
+  giveWay();
   window.setTimeout(() => {
     expected = 0;
-    changed();
+    lookAgain();
   }, EXPECTED_MS);
 }
 
@@ -70,8 +81,10 @@ export function tapOverKeyboard(event: MouseEvent, field: HTMLElement): boolean 
   // Before anything moves away under the finger.
   const caret = inWords ? document.caretRangeFromPoint(event.clientX, event.clientY) : null;
   // The room first: iOS asks where the field stands as it takes the focus.
+  const made = instead > 0;
   expectKeyboard();
   field.focus({ preventScroll: true });
+  if (made) holdForKeyboard(field);
   if (caret && field.contains(caret.startContainer)) {
     const picked = window.getSelection();
     picked?.removeAllRanges();
@@ -81,6 +94,45 @@ export function tapOverKeyboard(event: MouseEvent, field: HTMLElement): boolean 
 }
 
 const covered = () => coveredHeight() > KEYBOARD_MIN;
+
+/** Where no keyboard was seen yet: this much of the window's height; none in its place takes more than `MOST`. */
+const SHARE = 0.42;
+const MOST = 0.6;
+
+/**
+ * Something of the page's own in the keyboard's place while it is `there` (a chat's camera): the page
+ * makes the same room as for it, by the same way – as high as the last keyboard, so nothing moves as
+ * one takes the other's place. `leave`: the keyboard comes, or the window turned. Its height (px).
+ */
+export function useInKeyboardPlace(there: boolean, leave: () => void): number {
+  const [{ width, height }] = useState(() => {
+    const { innerWidth, innerHeight } = window;
+    const known = last.width === innerWidth ? last.height : 0;
+    return {
+      width: innerWidth,
+      height: Math.round(Math.min(known || innerHeight * SHARE, innerHeight * MOST)),
+    };
+  });
+  const left = useEffectEvent(leave);
+  useEffect(() => {
+    if (!there) return;
+    const view = window.visualViewport;
+    const look = () => {
+      if (keyboardHeight() > KEYBOARD_MIN || window.innerWidth !== width) left();
+    };
+    giveWay = () => left();
+    instead = height;
+    lookAgain();
+    view?.addEventListener('resize', look);
+    return () => {
+      view?.removeEventListener('resize', look);
+      giveWay = () => {};
+      instead = 0;
+      lookAgain();
+    };
+  }, [there, height, width]);
+  return height;
+}
 
 /**
  * Whether the phone's keyboard is on the screen. By the keyboard, not by the focus: a press beside
@@ -122,8 +174,10 @@ export function useRoomOverKeyboard() {
           root.style.setProperty('--app-foot', 'calc(var(--keyboard) + var(--bottom-nav-field))');
           root.dataset.keyboard = '';
         });
-        if (last.height !== height || last.width !== window.innerWidth) {
-          last = { height, width: window.innerWidth };
+        // A keyboard's only, not that of what stands in its place.
+        const real = keyboardHeight();
+        if (real > KEYBOARD_MIN && (last.height !== real || last.width !== window.innerWidth)) {
+          last = { height: real, width: window.innerWidth };
           writeJson(LAST_KEY, last);
         }
       }

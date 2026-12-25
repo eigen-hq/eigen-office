@@ -42,7 +42,7 @@ const LEVEL_INTERVAL_MS = 100;
 /** Bars of the live meter while recording. */
 const LIVE_BARS = 40;
 
-function recorderFor(
+export function recorderFor(
   stream: MediaStream,
   kind: MediaKind,
   bitrates: MediaRecorderOptions = RECORDER_BITRATES[kind],
@@ -52,7 +52,7 @@ function recorderFor(
 }
 
 /** Collects a recorder's chunks into one blob once it stops. */
-function collect(recorder: MediaRecorder): Promise<Blob> {
+export function collect(recorder: MediaRecorder): Promise<Blob> {
   const chunks: Blob[] = [];
   recorder.addEventListener('dataavailable', (event) => {
     if (event.data.size > 0) chunks.push(event.data);
@@ -65,7 +65,7 @@ function collect(recorder: MediaRecorder): Promise<Blob> {
 }
 
 /** Chrome writes WebM without a duration – players then can't seek. Patch it in. */
-async function withDuration(blob: Blob, durationMs: number): Promise<Blob> {
+export async function withDuration(blob: Blob, durationMs: number): Promise<Blob> {
   if (!blob.type.includes('webm')) return blob;
   try {
     return await fixWebmDuration(blob, durationMs, { logger: false });
