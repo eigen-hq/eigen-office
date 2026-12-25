@@ -105,7 +105,10 @@ interface MenuProps {
    * ring; its words' look from `triggerClassName` (a mail's sender, as the list shows it).
    */
   triggerPlain?: boolean;
-  /** Which edge of the trigger the menu hangs from: `start` where the trigger stands at the left. */
+  /**
+   * Which edge of the trigger the menu hangs from: `start` where the trigger stands at the left or
+   * on a tile.
+   */
   align?: 'start' | 'end';
 }
 

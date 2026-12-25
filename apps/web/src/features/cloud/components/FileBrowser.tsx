@@ -809,7 +809,8 @@ function ItemControls({
         label={`Aktionen für „${node.name}“`}
         actions={ui.actionsFor([node])}
         className={rowDotsClass}
-        {...(row ? { triggerSize: 'icon-sm' as const } : {})}
+        // A tile's menu opens to the right, from the button's left edge; a row's stays inside the row.
+        {...(row ? { triggerSize: 'icon-sm' as const } : { align: 'start' as const })}
       />
     </span>
   );
