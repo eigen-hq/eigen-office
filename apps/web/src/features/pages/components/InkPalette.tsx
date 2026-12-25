@@ -47,9 +47,10 @@ import {
  * title's edge on, a quiet line without frames (the user, 2026-12-24): Rückgängig and Wiederholen
  * first (while the page is typable), then „Ansehen“ (V, in hand as a page opens: it only reads),
  * „Schreiben“ (T, the mouse types and selects), Stift, Marker, Radierer, Lasso – icons, the one in
- * hand underlined as every page's tabs (the user, 2026-12-25) and with its word; the tool's colour (writing: the words') and size, the eraser's way, and for what the
- * lasso holds a colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all
- * pages (`lib/pen.ts`).
+ * hand underlined as every page's tabs (the user, 2026-12-25) and with its word; at the right end
+ * the tool's colour (writing: the words') and size, the eraser's way, and for what the lasso holds a
+ * colour, „Löschen“ and its words as text. Nothing needs a keyboard. One pen for all pages
+ * (`lib/pen.ts`).
  */
 
 const TOOL_LOOK: Record<PenTool, { icon: PhosphorIcon; label: string; key?: string }> = {
@@ -249,33 +250,34 @@ export function InkPalette({ editor }: { editor: Editor }) {
         value={tool}
         onChange={(next) => setPen({ tool: next })}
       />
-      {colorShown && (
-        <>
-          <ToolbarSeparator />
-          <Toggle
-            size="sm"
-            aria-label="Farbe Text"
-            isSelected={color === 'text'}
-            onChange={() => pickColor('text')}
-          >
-            <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
-          </Toggle>
-          <ColorSwatches
-            variant="dot"
-            label="Farben"
-            colors={COLORS}
-            value={color === 'text' ? null : color}
-            swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
-            onChange={pickColor}
-            className="shrink-0 gap-1"
-          />
-        </>
-      )}
-      {/* The eraser's ways and the sizes as high as the tools: the bar keeps its height whatever
-          tool is picked, the page under it stays put. */}
-      {tool === 'eraser' && (
-        <>
-          <ToolbarSeparator />
+      {/* What belongs to the tool in hand, at the row's right end (the user, 2026-12-25): the tools at
+          the left keep their place. On a phone the row scrolls: a line where they meet. */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {tool !== 'view' && <ToolbarSeparator className="sm:hidden" />}
+        {colorShown && (
+          <>
+            <Toggle
+              size="sm"
+              aria-label="Farbe Text"
+              isSelected={color === 'text'}
+              onChange={() => pickColor('text')}
+            >
+              <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
+            </Toggle>
+            <ColorSwatches
+              variant="dot"
+              label="Farben"
+              colors={COLORS}
+              value={color === 'text' ? null : color}
+              swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
+              onChange={pickColor}
+              className="shrink-0 gap-1"
+            />
+          </>
+        )}
+        {/* The eraser's ways and the sizes as high as the tools: the bar keeps its height whatever
+            tool is picked, the page under it stays put. */}
+        {tool === 'eraser' && (
           <SegmentedControl
             label="Radieren"
             pickedWord
@@ -284,70 +286,70 @@ export function InkPalette({ editor }: { editor: Editor }) {
             value={pen.eraser}
             onChange={(next) => setPen({ eraser: next })}
           />
-        </>
-      )}
-      {(tool === 'pen' || tool === 'marker') && (
-        <>
-          <ToolbarSeparator />
-          <SegmentedControl
-            label="Stärke"
-            iconOnly
-            className="shrink-0"
-            segments={sizes.map((each, n) => ({
-              value: String(each),
-              label: SIZE_NAMES[n] ?? String(each),
-              lead: (
-                <span
-                  className="rounded-full bg-current"
-                  style={{ width: 4 + n * 3, height: 4 + n * 3 }}
-                />
-              ),
-            }))}
-            value={String(size)}
-            onChange={(next) => pickSize(Number(next))}
-          />
-        </>
-      )}
-      {tool === 'lasso' && (
-        <>
-          <ToolbarSeparator />
-          <Button
-            size="icon"
-            aria-label="Löschen"
-            isDisabled={!holding}
-            onPress={() => deleteHeld(editor)}
-            variant="ghost"
-            title="Löschen"
-          >
-            <TrashIcon />
-          </Button>
-          {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
-          {readable && (
-            <>
-              <Button
-                size="icon"
-                aria-label="Als Text kopieren"
-                isDisabled={!holding || reading}
-                onPress={copyText}
-                variant="ghost"
-                title="Als Text kopieren"
-              >
-                <CopyIcon />
-              </Button>
-              <Button
-                size="icon"
-                aria-label="In Text umwandeln"
-                isDisabled={!holding || reading}
-                onPress={() => void toText()}
-                variant="ghost"
-                title="In Text umwandeln"
-              >
-                <TextAaIcon />
-              </Button>
-            </>
-          )}
-        </>
-      )}
+        )}
+        {(tool === 'pen' || tool === 'marker') && (
+          <>
+            <ToolbarSeparator />
+            <SegmentedControl
+              label="Stärke"
+              iconOnly
+              className="shrink-0"
+              segments={sizes.map((each, n) => ({
+                value: String(each),
+                label: SIZE_NAMES[n] ?? String(each),
+                lead: (
+                  <span
+                    className="rounded-full bg-current"
+                    style={{ width: 4 + n * 3, height: 4 + n * 3 }}
+                  />
+                ),
+              }))}
+              value={String(size)}
+              onChange={(next) => pickSize(Number(next))}
+            />
+          </>
+        )}
+        {tool === 'lasso' && (
+          <>
+            {colorShown && <ToolbarSeparator />}
+            <Button
+              size="icon"
+              aria-label="Löschen"
+              isDisabled={!holding}
+              onPress={() => deleteHeld(editor)}
+              variant="ghost"
+              title="Löschen"
+            >
+              <TrashIcon />
+            </Button>
+            {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
+            {readable && (
+              <>
+                <Button
+                  size="icon"
+                  aria-label="Als Text kopieren"
+                  isDisabled={!holding || reading}
+                  onPress={copyText}
+                  variant="ghost"
+                  title="Als Text kopieren"
+                >
+                  <CopyIcon />
+                </Button>
+                <Button
+                  size="icon"
+                  aria-label="In Text umwandeln"
+                  isDisabled={!holding || reading}
+                  onPress={() => void toText()}
+                  variant="ghost"
+                  title="In Text umwandeln"
+                >
+                  <TextAaIcon />
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </div>
     </Toolbar>
   );
 }

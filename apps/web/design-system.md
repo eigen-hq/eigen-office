@@ -133,7 +133,8 @@ filled as shadcn's `default` button, the others only text, no ground under the r
 default look pleased), views, filters, folders and sections `SegmentedControl` (`tabs`, `line`). Still line tabs:
 the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) too: underlined as every page's tabs, not filled – filled
 they looked unlike all other pages (the user, 2026-12-25) –, in a quiet line without a pill (`Toolbar bare`) that is a `.page-head` for its
-buttons; only the picked one shows its word (`pickedWord`), sizes only their dots (`iconOnly`).
+buttons; only the picked one shows its word (`pickedWord`), sizes only their dots (`iconOnly`). The tools at the left, what belongs to the one in hand
+(colour, size, the eraser's ways, the lasso's buttons) at the right end (the user, 2026-12-25).
 
 **Areas in a dropdown have their Unterbereiche a level deeper** (the user, 2026-12-25): `ChoiceGroup`
 (`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu with only those under it: a click on the area
