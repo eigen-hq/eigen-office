@@ -3,8 +3,6 @@ import { routes } from '@/lib/routes';
 
 /** A call's name as one sees it: the other person, the group, the area or „#channel“. */
 export function callTitle(call: CallState, me: string | null): string {
-  // One's own call with an agent (no conversation); one brought in leaves the conversation's name.
-  if (call.agent && !call.channelId) return call.agent.title;
   if (call.kind === 'direct') {
     const other = call.people.find((person) => person.id !== me);
     return other?.name ?? call.startedBy.name;
@@ -18,14 +16,8 @@ export function callTitle(call: CallState, me: string | null): string {
   return call.title;
 }
 
-/** Where an agent opens: its page (`routes`). */
-export function agentPath(workspaceId: string, agentId: string, orderId?: string | null): string {
-  return routes.cloudAgent(workspaceId, agentId, orderId);
-}
-
-/** Where its conversation (or the agent's chat) opens. */
+/** Where its conversation opens. */
 export function callPath(call: CallState): string {
-  if (call.agent && !call.channelId) return agentPath(call.workspaceId, call.agent.id);
   return call.areaId
     ? routes.cloudAreaChat(call.workspaceId, call.areaId, call.channelId)
     : routes.cloudChat(call.workspaceId, call.channelId);

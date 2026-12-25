@@ -114,21 +114,3 @@ export const callVoiceSchema = z.object({
   gender: z.enum(['female', 'male']).nullable(),
 });
 export type CallVoice = z.infer<typeof callVoiceSchema>;
-
-/**
- * `GET /me/call-voice` – the voice agents speak with where this person calls them or brings them
- * into a call (`picked`, `null` none), and the voices to pick from: the German ones of the first of
- * their workspaces whose live key speaks (Mistral) – none where none does.
- * `automatic`: the one taken unpicked.
- */
-export const callVoicesSchema = z.object({
-  voices: z.array(callVoiceSchema),
-  automatic: z.string().nullable(),
-  picked: z.string().nullable(),
-});
-export type CallVoices = z.infer<typeof callVoicesSchema>;
-
-/** `PUT /me/call-voice` – `null`: back to the automatic one. */
-export const updateCallVoiceInputSchema = z.object({
-  voice: z.string().trim().min(1).max(200).nullable(),
-});

@@ -1,7 +1,6 @@
 import { useAccount } from '@/features/auth';
 import { FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/chat';
-import { useActiveWorkspace } from '@/features/workspaces';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
 import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,6 @@ import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
-import { CallVoiceSection } from './CallVoiceSection';
 import { ColorPicker } from './PreferenceSections';
 
 /**
@@ -19,7 +17,6 @@ import { ColorPicker } from './PreferenceSections';
  */
 export function PreferenceRows() {
   const { user, version } = useAccount();
-  const workspace = useActiveWorkspace();
   // The release this page runs – `/me` already names the server's, newer once one came out.
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
@@ -35,7 +32,6 @@ export function PreferenceRows() {
       <NotifyPreferences />
       <MailPreferences />
       <FilesPreferences onNotify={showToast} />
-      {workspace?.ai.includes('agents') && <CallVoiceSection onNotify={showToast} />}
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

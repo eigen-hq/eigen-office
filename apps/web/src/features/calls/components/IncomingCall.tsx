@@ -1,7 +1,6 @@
 import type { CallState } from '@slider/shared';
 import { useCalls } from '../CallProvider';
 import { callTitle } from '../lib/names';
-import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { UserAvatar } from '@/components/user-avatar';
@@ -10,7 +9,7 @@ import { PhoneDisconnectIcon, PhoneIcon, VideoCameraIcon } from '@phosphor-icons
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
   const { snap, client } = useCalls();
-  const joining = snap.joining === (call.channelId || call.id);
+  const joining = snap.joining === call.channelId;
   const kind = call.video ? 'Videoanruf' : 'Anruf';
   const where = call.kind === 'direct' ? kind : `${kind} | ${callTitle(call, snap.me)}`;
   return (
@@ -31,11 +30,6 @@ export function IncomingCall({ call }: { call: CallState }) {
             <p className="truncate text-xs text-muted-foreground">{where}</p>
           </div>
         </div>
-        {call.notes && !!call.channelId && (
-          <div className="mt-2 flex">
-            <NotesBadge call={call} align="start" />
-          </div>
-        )}
         <div className="mt-3 flex items-center gap-2">
           <Button
             variant="destructive"

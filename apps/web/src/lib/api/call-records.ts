@@ -2,12 +2,7 @@ import type { CallRecord } from '@slider/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api-client';
 
-/**
- * A call that is over: its turns, who was in it, and the notes the AI writes once after it –
- * asked again while those are being written.
- */
-
-const WRITING_MS = 3000;
+/** A call that is over: when, how long, who – and, of an older one, what was said and its notes. */
 
 const callRecordKeys = {
   one: (callId: string) => ['call-records', callId] as const,
@@ -18,6 +13,5 @@ export function useCallRecord(callId: string, enabled = true) {
     queryKey: callRecordKeys.one(callId),
     enabled,
     queryFn: () => api.get<CallRecord>(`/calls/${callId}/record`),
-    refetchInterval: (query) => (query.state.data?.notesState === 'pending' ? WRITING_MS : false),
   });
 }

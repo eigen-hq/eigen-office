@@ -26,7 +26,6 @@ export * from './connector-element';
 export * from './measure';
 export * from './image-fit';
 export * from './zip-entry';
-export * from './voice';
 export * from './cloud-chat';
 export * from './cloud-agents';
 export * from './cloud-connections';

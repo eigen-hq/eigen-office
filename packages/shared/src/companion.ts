@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { callPeerIdSchema, MAX_CALL_HERE } from './calls';
+import { callPeerIdSchema } from './calls';
 
 /**
  * The phone beside the computer („Begleiter“): while one works on the computer, the phone shows
@@ -74,11 +74,6 @@ export const companionViewSchema = z.object({
   title: z.string().max(200),
   /** Where the computer is (path and search) – „Hier öffnen“ on the phone goes there. */
   path: z.string().max(1000),
-  /**
-   * What the computer's page says it has in front of one (`useCallHere`'s lines) – the phone's
-   * AI is asked with it, as if one asked on the computer.
-   */
-  here: z.string().max(MAX_CALL_HERE),
   /** A slide show running there. */
   show: companionShowSchema.nullable().optional(),
 });

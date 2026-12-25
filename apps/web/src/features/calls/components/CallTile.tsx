@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
-import type { AccountAuthor, CallAgent } from '@slider/shared';
-import { useWorkspaceAgentAvatars } from '@/features/workspaces';
+import type { AccountAuthor } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import type { VideoAttach } from '../lib/mesh';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
-import { MicrophoneSlashIcon, XIcon } from '@phosphor-icons/react';
+import { MicrophoneSlashIcon } from '@phosphor-icons/react';
 
 /**
  * A stream shown in a `<video>` – silent: voices play in their own `<audio>` (`CallAudio`).
@@ -118,77 +116,6 @@ export function CallTile({
         <Badge variant="secondary" className="absolute top-1 right-1">
           Verbindet …
         </Badge>
-      )}
-    </div>
-  );
-}
-
-/**
- * The agent in the call: its picture, what it does – listens, works on what was said (its step,
- * as in its chat), speaks; a green rim while its answer is read out. Brought into a
- * conversation's call it says how to speak to it, and anyone there can send it away.
- */
-export function AgentTile({
-  agent,
-  workspaceId,
-  saying,
-  onSendAway,
-  big = false,
-  className,
-}: {
-  agent: CallAgent;
-  /** The call's workspace: the agent looks as it has its agents look. */
-  workspaceId: string;
-  saying: boolean;
-  onSendAway?: () => void;
-  big?: boolean;
-  className?: string;
-}) {
-  const avatarOf = useWorkspaceAgentAvatars(workspaceId);
-  const state = saying
-    ? 'Spricht'
-    : agent.state === 'thinking'
-      ? (agent.doing ?? 'Denkt nach …')
-      : agent.invitedBy
-        ? 'Hört zu – sag „Agent, …“'
-        : 'Hört zu';
-  return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-lg bg-muted',
-        saying ? 'ring-2 ring-green-600' : 'ring-1 ring-border',
-        className,
-      )}
-    >
-      <div className="absolute inset-0 grid place-items-center">
-        <img
-          src={avatarOf(agent.id)}
-          alt=""
-          draggable={false}
-          className={cn('rounded-lg object-cover', agent.state === 'thinking' && !saying && '')}
-          style={{ width: big ? 64 : 32, height: big ? 64 : 32 }}
-        />
-      </div>
-      <Badge
-        variant="secondary"
-        title={
-          agent.invitedBy ? `${agent.title} – dazugeholt von ${agent.invitedBy.name}` : undefined
-        }
-        className="absolute inset-x-1 bottom-1"
-      >
-        <span className="truncate">{state}</span>
-      </Badge>
-      {onSendAway && (
-        <Button
-          size="icon-xs"
-          variant="outline"
-          aria-label="Aus dem Anruf entfernen"
-          onPress={onSendAway}
-          title="Aus dem Anruf entfernen"
-          className="absolute top-1 right-1"
-        >
-          <XIcon />
-        </Button>
       )}
     </div>
   );

@@ -37,11 +37,10 @@ import {
   useSeenChatThread,
   useChatScheduled,
 } from '@/lib/api';
-import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
+import { draftOf, setDraft } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/path-end';
-import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
@@ -305,21 +304,6 @@ export function Conversation({
     document.addEventListener('visibilitychange', mark);
     return () => document.removeEventListener('visibilitychange', mark);
   }, [channelId, lastSeq, read, reads]);
-
-  // What the agent of one's call hears one has in front: the conversation and what one writes into
-  // it – never the others' messages (it reads the conversation by its id, with one's rights).
-  const written = useDraftText(channelId).trim();
-  useCallHere(
-    'chat',
-    channel
-      ? [
-          `Unterhaltung ${channel.kind === 'channel' ? `#${channel.name}` : channel.name} (Unterhaltungs-ID ${channelId})`,
-          written ? `Nachricht, die ${ui.me.name} gerade schreibt: ${hereQuote(written, 600)}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n')
-      : null,
-  );
 
   const toField = () =>
     composerRef.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')?.focus();

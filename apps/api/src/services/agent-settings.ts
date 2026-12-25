@@ -12,8 +12,6 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { users } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError } from '../http/errors';
-import { callVoices, pickCallVoice } from './call-voices';
 import { mailSyncOf, setMailSync } from './mail';
 import { ToolChatError } from './tool-chat';
 import { setCompanion, setShowExtensions, updateViewerColor, updateViewerName } from './users';
@@ -29,7 +27,6 @@ export const SETTINGS_INPUTS = {
     .object({
       name: z.string().trim().min(1).max(USER_NAME_MAX).optional(),
       color: accentColorSchema.optional(),
-      call_voice: z.string().trim().min(1).max(200).nullable().optional(),
       mail_check_minutes: z
         .number()
         .int()
@@ -45,8 +42,8 @@ export const SETTINGS_INPUTS = {
 export type SettingsToolName = keyof typeof SETTINGS_INPUTS;
 
 const READ_DESCRIPTION =
-  "The person's own settings: their name and colour (others see them by it), the voice agents speak with in their calls (and those to pick from), how often their mailboxes are checked, whether file names show their ending, how long before a meeting it shows beside the date in the header, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
-const CHANGE_DESCRIPTION = `Changes the person's own settings – only the fields given, only when they ask for it: name (others see it, on their comments too), color (${BRAND_COLORS.join(', ')}), call_voice (a voice id from read_settings; null: the automatic one), mail_check_minutes (${MAIL_SYNC_MINUTES.join(', ')} – 0: only when they pull the mail list down), show_extensions (true: „Bericht.pdf“ in the lists of files, false: „Bericht“), companion (auto: the phone beside the computer shows what goes with its page by itself, ask: a sign in the phone's header offers it, never). A mailbox's own settings: update_mailbox; an area's: update_area.`;
+  "The person's own settings: their name and colour (others see them by it), how often their mailboxes are checked, whether file names show their ending, how long before a meeting it shows beside the date in the header, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
+const CHANGE_DESCRIPTION = `Changes the person's own settings – only the fields given, only when they ask for it: name (others see it, on their comments too), color (${BRAND_COLORS.join(', ')}), mail_check_minutes (${MAIL_SYNC_MINUTES.join(', ')} – 0: only when they pull the mail list down), show_extensions (true: „Bericht.pdf“ in the lists of files, false: „Bericht“), companion (auto: the phone beside the computer shows what goes with its page by itself, ask: a sign in the phone's header offers it, never). A mailbox's own settings: update_mailbox; an area's: update_area.`;
 
 export const SETTINGS_TOOLS = [
   {
@@ -62,7 +59,6 @@ export const SETTINGS_TOOLS = [
       properties: {
         name: { type: 'string' },
         color: { type: 'string', enum: [...BRAND_COLORS] },
-        call_voice: { type: ['string', 'null'] },
         mail_check_minutes: { type: 'integer', enum: [...MAIL_SYNC_MINUTES] },
         show_extensions: { type: 'boolean' },
         companion: { type: 'string', enum: [...COMPANION_MODES] },
@@ -97,11 +93,8 @@ export async function runSettingsTool(
 ): Promise<string> {
   if (viewer.kind !== 'owner') throw new ToolChatError('Settings are only for a signed-in person.');
   const userId = viewer.author.id;
-  const voicesOf = () =>
-    callVoices(deps, userId).catch(() => ({ voices: [], automatic: null, picked: null }));
   if (name === 'read_settings') {
-    const [voices, sync, [user]] = await Promise.all([
-      voicesOf(),
+    const [sync, [user]] = await Promise.all([
       mailSyncOf(deps, userId),
       deps.db
         .select({
@@ -111,17 +104,9 @@ export async function runSettingsTool(
         .from(users)
         .where(eq(users.id, userId)),
     ]);
-    const picked = voices.voices.find((each) => each.id === voices.picked);
     return [
       `name: ${viewer.author.name}`,
       `color: ${viewer.author.color} (one of ${BRAND_COLORS.join(', ')})`,
-      `call_voice: ${picked ? `${picked.name} (${picked.id})` : (voices.picked ?? 'automatic')}`,
-      voices.voices.length
-        ? `voices to pick: ${voices.voices
-            .slice(0, 40)
-            .map((each) => `${each.id} ${each.name}${each.language ? ` (${each.language})` : ''}`)
-            .join('; ')}`
-        : 'voices to pick: none – the workspace has no speech service',
       `mail_check_minutes: ${sync.minutes} (${minutesWord(sync.minutes)})`,
       `show_extensions: ${user?.showExtensions ?? false} (file names ${user?.showExtensions ? 'with' : 'without'} their ending)`,
       `companion: ${user?.companion ?? 'auto'} (${companionWord(user?.companion ?? 'auto')})`,
@@ -132,13 +117,12 @@ export async function runSettingsTool(
   if (
     input.name === undefined &&
     input.color === undefined &&
-    input.call_voice === undefined &&
     input.mail_check_minutes === undefined &&
     input.show_extensions === undefined &&
     input.companion === undefined
   )
     throw new ToolChatError(
-      'Say what to change: name, color, call_voice, mail_check_minutes, show_extensions or companion. ' +
+      'Say what to change: name, color, mail_check_minutes, show_extensions or companion. ' +
         BROWSER_ONLY,
     );
   const done: string[] = [];
@@ -150,14 +134,6 @@ export async function runSettingsTool(
   if (input.color !== undefined) {
     await updateViewerColor(deps.db, now, input.color);
     done.push(`color ${input.color}`);
-  }
-  if (input.call_voice !== undefined) {
-    const voices = await pickCallVoice(deps, userId, input.call_voice).catch((error: unknown) => {
-      if (error instanceof ApiError) throw new ToolChatError(error.message);
-      throw error;
-    });
-    const picked = voices.voices.find((each) => each.id === voices.picked);
-    done.push(`call voice ${picked?.name ?? 'automatic'}`);
   }
   if (input.mail_check_minutes !== undefined) {
     await setMailSync(deps, userId, input.mail_check_minutes);

@@ -12,7 +12,6 @@ import {
   ProfileButton,
   useChatView,
 } from '@/features/chat';
-import { AgentCallButton } from '@/features/calls';
 import { isTextTarget } from '@/lib/dom';
 import { overlayOpen } from '@/lib/overlays';
 import { PAGE_COVERS } from '@/lib/page-covers';
@@ -136,7 +135,6 @@ function useAgentView() {
       <>
         <Here agent={agent} />
         <BarActions>
-          <AgentCallButton agent={agent} />
           <TabsEnd>
             <AgentActions
               agent={agent}

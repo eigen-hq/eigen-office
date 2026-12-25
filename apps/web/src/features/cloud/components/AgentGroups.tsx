@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
 import { useCloudAgents, useSendTodoAgent, useTodos } from '@/lib/api';
-import { AgentCallButton } from '@/features/calls';
 import { dateTimeOf } from '@/features/chat';
 import { canUseAgents } from '@/features/workspaces';
 import { Fold } from '@/components/motion';
@@ -359,7 +358,6 @@ function KeptGroup({
           </span>
           <span className={AGENT_COLUMNS.date}>{cells.at && dateTimeOf(cells.at)}</span>
           <RowEnd
-            call={agent && <AgentCallButton agent={agent} size="icon-sm" />}
             menu={
               agent && (
                 <AgentActions

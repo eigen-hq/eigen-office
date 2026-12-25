@@ -54,7 +54,7 @@ export function useShownCall() {
 
 /**
  * A call that is over, in the side panel beside the page – as an event or a to-do: when, how
- * long, who in its head; the notes the AI wrote, then what was said. The chat it stands in moves
+ * long, who in its head; of an older one its notes and what was said. The chat it stands in moves
  * aside for it and stays. Esc or ✕ closes it.
  */
 export function CallPanel() {

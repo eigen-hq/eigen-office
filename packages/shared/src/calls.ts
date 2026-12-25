@@ -10,11 +10,6 @@ import type { ChatChannelKind } from './chat';
  * LiveKit SFU (`CallJoined.sfu`), each browser sends to it instead and it forwards – the server
  * still says who is in which call; LiveKit carries only sound and pictures. A call follows its
  * person through the whole app: it rings and goes on in every page, whichever app is open.
- *
- * Agents take part by ear: each tab writes down what its own person says (live, in the browser)
- * and hands it to the server. A Cloud agent can be called – what one says goes into its chat, its
- * answer is read out in the tabs. And in every call of a conversation an agent writes along
- * (`notes`, the workspace may turn it off): after the call it sends notes and tasks there.
  */
 
 /**
@@ -42,63 +37,6 @@ export interface CallPeer {
   joinedAt: string;
 }
 
-/** A Cloud agent one talks to in a call. */
-export interface CallAgent {
-  id: string;
-  title: string;
-  /** Listening, working on what was said (`doing` says what), or speaking its answer. */
-  state: 'listening' | 'thinking' | 'speaking';
-  doing: string | null;
-  /**
-   * Who brought it into a conversation's call – it works with their rights and answers when
-   * someone speaks to it („Agent, …“). `null`: the call is one's own with the agent, it hears all.
-   */
-  invitedBy: AccountAuthor | null;
-}
-
-/**
- * Work the agent in a call proposed for an agent of its own (it does not do it in the call). It is
- * sent only once someone in the call agrees – said („ja, schick los“) or with its ✓ – and runs as
- * a Cloud agent with that person's rights; the call shows how far it got.
- */
-export interface CallOrder {
-  id: string;
-  /** A few words, as the agent named it. */
-  title: string;
-  /** The whole order, as the new agent gets it. */
-  text: string;
-  /** Listed („Vorgemerkt“, sent on ✓ or „Schick … los“), sent and running, done, or not sent. */
-  state: 'proposed' | 'running' | 'done' | 'failed';
-  /** The Cloud agent working on it, once sent. */
-  agentId: string | null;
-  /** The chat with that agent the order is in. */
-  chatId?: string | null;
-  /** Who sent it – it works with their rights. */
-  sentBy: AccountAuthor | null;
-  /**
-   * What its agent does right now, while it runs; done, what came of it where „Fertig“ says too
-   * little (Slider's AI on the slide asks back, changed nothing).
-   */
-  doing: string | null;
-  /** Why it could not be sent. */
-  error: string | null;
-}
-
-/** Most orders one call proposes. */
-export const MAX_CALL_ORDERS = 20;
-
-/** How one speaks to an agent in a conversation's call: „Agent, …“ (also „Agentin“). */
-export const CALL_AGENT_ADDRESS = /\bagent(in)?\b/i;
-
-/**
- * Which agent may be brought into a conversation's call – what it hears stands in its chat: one's
- * own private agent, or one of the area whose conversation it is (its chat is read there anyway).
- */
-export const bringsIntoCall = (
-  agent: { mine: boolean; shared: boolean; areaId: string | null },
-  callAreaId: string | null,
-): boolean => (agent.mine && !agent.shared) || (!!agent.areaId && agent.areaId === callAreaId);
-
 /** A call as everyone who sees its conversation sees it. */
 export interface CallState {
   id: string;
@@ -122,15 +60,6 @@ export interface CallState {
   peers: CallPeer[];
   /** People it rings at right now (user ids). */
   ringing: string[];
-  /** An agent writes along and sends notes and tasks into the conversation afterwards. */
-  notes: boolean;
-  /**
-   * A Cloud agent in the call: one called (`channelId` empty, all that is said goes into its
-   * chat), or one brought into a conversation's call (`invitedBy`, answers when spoken to).
-   */
-  agent: CallAgent | null;
-  /** Work the agent proposed and what was sent of it, oldest first (dropped ones go). */
-  orders: CallOrder[];
 }
 
 /** Why a call is over, said to who is still there. */
@@ -164,15 +93,7 @@ export type CallEvent =
   /** A call began or changed (someone came, went, was rung, turned the camera on …). */
   | { type: 'call'; call: CallState }
   | { type: 'ended'; callId: string; channelId: string; reason: CallEndReason }
-  | { type: 'signal'; callId: string; from: string; signal: CallSignal }
-  /** The call's agent answers: each tab of the call reads it out. */
-  /**
-   * The agent answers: `text` read out in every tab of the call – in its own voice
-   * (`GET /calls/:id/says/:sayId`) where `voice`, else by the browser.
-   */
-  | { type: 'say'; callId: string; text: string; sayId: string; voice: boolean }
-  /** Someone talked over the agent: every tab stops reading out its answer. */
-  | { type: 'hush'; callId: string };
+  | { type: 'signal'; callId: string; from: string; signal: CallSignal };
 
 /**
  * Where the server forwards the media (a LiveKit SFU): the room's address and this tab's ticket –
@@ -203,47 +124,13 @@ export const callJoinSchema = z.object({
   mic: z.boolean().default(true),
 });
 
-/** Calling a Cloud agent, leaving, asking for the live writing's token: the tab. */
+/** Leaving: the tab. */
 export const callPeerSchema = z.object({ peerId: peerIdSchema });
-
-/** Bringing a Cloud agent into a conversation's call – `null`: a new one, made for the call. */
-export const callAgentInviteSchema = z.object({
-  peerId: peerIdSchema,
-  agentId: z.string().min(1).nullable(),
-});
 
 /** Ringing a member of the workspace into a conversation's call (a guest of the call). */
 export const callPersonInviteSchema = z.object({
   peerId: peerIdSchema,
   userId: z.string().min(1),
-});
-
-/** Agreeing to proposed work in a call (its ✓), or dropping it (✕). */
-export const callOrderAnswerSchema = z.object({
-  peerId: peerIdSchema,
-  send: z.boolean(),
-});
-
-/** Most of what one turn of speaking hands over at once. */
-export const MAX_CALL_UTTERANCE = 4000;
-/** What a tab heard its person say – one turn of speaking. */
-/** One talked over the agent: `heard`, the part of its answer this tab was reading out. */
-export const callHushSchema = z.object({
-  peerId: peerIdSchema,
-  heard: z.string().max(64).nullable(),
-});
-
-/**
- * What the person had in front of them as they spoke (`callHere` on the page): the app, the file
- * or folder, the slide, what is picked, marked or being written – as lines, with links
- * (`[[presentation:ID|Name]]`) for agents sent off. Only for the agent, never in the notes.
- */
-export const MAX_CALL_HERE = 3000;
-
-export const callTranscriptSchema = z.object({
-  peerId: peerIdSchema,
-  text: z.string().trim().min(1).max(MAX_CALL_UTTERANCE),
-  here: z.string().max(MAX_CALL_HERE).optional(),
 });
 
 export const callMediaSchema = z.object({
@@ -279,7 +166,7 @@ export { peerIdSchema as callPeerIdSchema };
 // ── A call that is over ─────────────────────────────────────────────────────
 
 /**
- * One turn of a call that is over, as it was written down (`call_records`): a person's – their id
+ * One turn of an older call, as it was written down then (`call_records`): a person's – their id
  * among the call's `people` – or the agent's (`userId` null, `name` its name).
  */
 export interface CallRecordLine {
@@ -289,10 +176,10 @@ export interface CallRecordLine {
   at: string;
 }
 
-/** What was sent to an agent during the call. */
+/** What was sent to an agent during an older call. */
 export interface CallRecordOrder {
   title: string;
-  state: CallOrder['state'];
+  state: 'proposed' | 'running' | 'done' | 'failed';
   /** The Cloud agent working on it. */
   agentId: string | null;
   /** Who sent it (their name). */
@@ -311,7 +198,7 @@ export interface CallRecordLink {
   why: 'order' | 'place' | 'named';
 }
 
-/** What the AI wrote once after the call: the summary and what came of it. */
+/** The notes kept with an older call: the summary and what came of it. */
 export interface CallRecordNotes {
   summary: string;
   /** What was decided or concluded. */
@@ -323,16 +210,16 @@ export interface CallRecordNotes {
   links: CallRecordLink[];
 }
 
-/** `pending`: written in the background (or asked on opening); `none`: no AI to write them. */
+/** As kept (`call_records.notes_state`): new calls have no notes (`none`). */
 export type CallRecordNotesState = 'pending' | 'done' | 'failed' | 'none';
 
 /** A call that is over, as its page shows it (`GET /calls/:id/record`). */
 export interface CallRecord {
   id: string;
   workspaceId: string;
-  /** The conversation it took place in; `null` for one's own call with an agent. */
+  /** The conversation it took place in; `null` for an older call with an agent. */
   channelId: string | null;
-  /** The agent one called (its chat holds the call); `null` in a conversation's call. */
+  /** The agent of an older call with one (its chat holds the call); else `null`. */
   agentId: string | null;
   areaId: string | null;
   kind: ChatChannelKind;
@@ -346,7 +233,6 @@ export interface CallRecord {
   lines: CallRecordLine[];
   orders: CallRecordOrder[];
   notes: CallRecordNotes | null;
-  notesState: CallRecordNotesState;
 }
 
 /** A call as it stands in a chat: one entry, its page opened from it. */
@@ -355,6 +241,6 @@ export interface CallBrief {
   startedAt: string;
   endedAt: string;
   people: Author[];
-  /** The first words of its summary, once written. */
+  /** The first words of an older call's summary. */
   summary: string | null;
 }

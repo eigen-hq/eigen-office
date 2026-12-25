@@ -586,7 +586,7 @@ export const useLinkedMailAccounts = (shown = true) =>
 
 /**
  * How often one's mailboxes are read (Einstellungen › Mail › Aktualisieren) – for the account. Not
- * `shown` yet: asked once (as `useCallVoice`).
+ * `shown` yet: asked once, so the answer is there by then.
  */
 const mailSyncKey = ['mail', 'sync'] as const;
 export const useMailSync = (shown = true) =>

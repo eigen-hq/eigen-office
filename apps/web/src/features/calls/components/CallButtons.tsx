@@ -1,6 +1,5 @@
 import type { ChatChannel } from '@slider/shared';
 import { useCallsOrNull } from '../CallProvider';
-import { NotesBadge } from './NotesBadge';
 import { PageAction } from '@/components/page-action';
 import { Button } from '@/components/ui/button';
 import { AvatarStack } from '@/components/user-avatar';
@@ -8,18 +7,10 @@ import { useInBar } from '@/lib/path-end';
 import { PhoneIcon } from '@phosphor-icons/react';
 
 /**
- * „Anrufen“ – the one button for every call, with a person, a group, an area or an agent (the
+ * „Anrufen“ – the one button for every call, with a person, a group or an area (the
  * user, 2026-12-22): it starts with sound, the camera goes on in the call.
  */
-function StartCall({
-  size = 'icon',
-  isDisabled,
-  onPress,
-}: {
-  size?: 'icon' | 'icon-sm';
-  isDisabled: boolean;
-  onPress: () => void;
-}) {
+function StartCall({ isDisabled, onPress }: { isDisabled: boolean; onPress: () => void }) {
   if (useInBar())
     return (
       <PageAction
@@ -33,7 +24,7 @@ function StartCall({
   return (
     <Button
       variant="ghost"
-      size={size}
+      size="icon"
       aria-label="Anrufen"
       isDisabled={isDisabled}
       onPress={onPress}
@@ -86,7 +77,6 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
       />
     ) : (
       <div className="flex items-center gap-2">
-        <NotesBadge call={running} />
         <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} />
         <Button isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })}>
           <PhoneIcon data-icon="inline-start" />
@@ -98,50 +88,5 @@ export function CallButtons({ channel }: { channel: Pick<ChatChannel, 'id' | 'ca
   if (!channel.canWrite) return null;
   return (
     <StartCall isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })} />
-  );
-}
-
-/**
- * In an agent's header: „Anrufen“ – one talks to it, it
- * answers aloud; while one is in that call: „Im Anruf“. Who may write to it may call it.
- */
-export function AgentCallButton({
-  agent,
-  size = 'icon',
-}: {
-  agent: { id: string; canWrite: boolean };
-  /** In a list's row as small as its menu. */
-  size?: 'icon' | 'icon-sm';
-}) {
-  const calls = useCallsOrNull();
-  const inBar = useInBar();
-  if (!calls?.snap.me || !agent.canWrite) return null;
-  const { snap, client, setExpanded } = calls;
-  if (snap.active?.agentId === agent.id) {
-    return inBar ? (
-      <PageAction
-        icon={<PhoneIcon />}
-        label="Im Anruf"
-        word="Im Anruf"
-        on
-        onPress={() => setExpanded(true)}
-      />
-    ) : (
-      <Button
-        variant="secondary"
-        size={size === 'icon-sm' ? 'sm' : 'default'}
-        onPress={() => setExpanded(true)}
-      >
-        <PhoneIcon data-icon="inline-start" />
-        Im Anruf
-      </Button>
-    );
-  }
-  return (
-    <StartCall
-      size={size}
-      isDisabled={snap.joining !== null}
-      onPress={() => void client.callAgent(agent.id)}
-    />
   );
 }

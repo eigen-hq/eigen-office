@@ -1,16 +1,11 @@
-import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { bringsIntoCall, type CallState } from '@slider/shared';
-import { useWorkspaceAgentAvatars } from '@/features/workspaces';
-import { AgentAsks } from '@/features/cloud';
-import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMe, useMembers } from '@/lib/api';
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import type { CallState } from '@slider/shared';
+import { useMembers } from '@/lib/api';
 import { overlayOpen } from '@/lib/overlays';
 import { cn } from '@/lib/utils';
 import { useCalls } from '../CallProvider';
 import { callTitle, duration } from '../lib/names';
-import { CallOrders } from './CallOrders';
-import { AgentTile, CallTile, StreamVideo } from './CallTile';
-import { NotesBadge } from './NotesBadge';
+import { CallTile, StreamVideo } from './CallTile';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
@@ -28,7 +23,6 @@ import {
   PhoneDisconnectIcon,
   PictureInPictureIcon,
   ScreencastIcon,
-  SparkleIcon,
   UserPlusIcon,
   UsersIcon,
   VideoCameraIcon,
@@ -51,8 +45,7 @@ const PAGE = 16;
 const SMALL_MOST = 4;
 
 /**
- * In which turn each one in the call last spoke (tab id, `agent` for the agent; higher is later) –
- * who comes first. Counted while rendering, when the voices that speak change.
+ * In which turn each one in the call last spoke (tab id; higher is later) – who comes first. Counted while rendering, when the voices that speak change.
  */
 function useSpokeAt(speaking: ReadonlySet<string>): ReadonlyMap<string, number> {
   const [seen, setSeen] = useState(speaking);
@@ -120,13 +113,11 @@ type CallLook = 'small' | 'large' | 'window';
  * The call one is in. Small: its head, the pictures and the buttons in eight rows of the list it
  * stands in – with two one sees the other and oneself in the corner, a shared screen takes the
  * whole picture. Large: over the page's content, Esc makes it small. Its title opens the
- * conversation (or the called agent's chat). Where an agent writes along, a mark in its head says
- * so; what the agent proposed for other agents waits below the tiles for a yes, what was sent shows
- * how far it got. Many people: small it shows who speaks and how many are there, large up to 4 × 4
+ * conversation. Many people: small it shows who speaks and how many are there, large up to 4 × 4
  * at once – who spoke last on the first page, the others on further pages.
  */
 export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
-  const { snap, client, open, openAgent, setExpanded, float, dock } = useCalls();
+  const { snap, client, open, setExpanded, float, dock } = useCalls();
   const expanded = look === 'large';
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (!expanded || event.key !== 'Escape' || event.defaultPrevented || overlayOpen()) return;
@@ -139,11 +130,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
     return () => window.removeEventListener('keydown', onEscape, true);
   }, []);
   const now = useNow();
-  const voices = useMemo(
-    () => (snap.saying ? new Set([...snap.speaking, 'agent']) : snap.speaking),
-    [snap.speaking, snap.saying],
-  );
-  const spoke = useSpokeAt(voices);
+  const spoke = useSpokeAt(snap.speaking);
   const [page, setPage] = useState(0);
   // Away from the first page the order holds still: who speaks does not pull a tile off the page
   // one is looking at.
@@ -220,24 +207,6 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
         );
       },
     })),
-    ...(call.agent
-      ? [
-          {
-            key: 'agent',
-            render: (className: string) => (
-              <AgentTile
-                key="agent"
-                agent={call.agent!}
-                workspaceId={call.workspaceId}
-                saying={snap.saying}
-                onSendAway={call.agent?.invitedBy ? () => client.sendAgentAway() : undefined}
-                big={expanded}
-                className={className}
-              />
-            ),
-          },
-        ]
-      : []),
   ];
   // Small with many: who speaks, and how many are there (a click shows everyone).
   const many = !expanded && entries.length > SMALL_MOST;
@@ -252,8 +221,6 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
   // Small with one other: them, and oneself in the corner.
   const other = !expanded && entries.length === 2 && self ? entries[1] : undefined;
-  /** Small with several pictures side by side. */
-  const split = !sharer && rung.length === 0 && !many && !other && tiles.length > 1;
   const count = (className: string) => (
     <Button
       variant="secondary"
@@ -279,12 +246,11 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
           <InlineButton
             onPress={() => open(call)}
-            title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
+            title="Zur Unterhaltung"
             className="min-w-0 flex-1 truncate text-left"
           >
             {title}
           </InlineButton>
-          {expanded && <NotesBadge call={call} />}
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {duration(now - since)}
           </span>
@@ -310,16 +276,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           </Button>
         </header>
 
-        {/* In words small too, so nobody speaks unaware: the head has no room, so over the picture, or
-            above several. */}
         <div className="relative flex min-h-0 flex-1 flex-col">
-          {!expanded && (
-            <div
-              className={cn('flex', split ? 'justify-center pb-1.5' : 'absolute top-1 left-1 z-10')}
-            >
-              <NotesBadge call={call} align="start" />
-            </div>
-          )}
           {sharer ? (
             <div className={cn('flex min-h-0 flex-1 gap-2', expanded && 'flex-col lg:flex-row')}>
               <div
@@ -401,14 +358,6 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           </div>
         )}
 
-        {call.agent && <CallAsks workspaceId={call.workspaceId} agentId={call.agent.id} />}
-
-        <CallOrders
-          orders={call.orders}
-          onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
-          onOpen={(agentId, orderId) => openAgent(call.workspaceId, agentId, orderId)}
-        />
-
         <div
           className={cn('flex items-center', expanded ? 'justify-center gap-2' : 'justify-between')}
         >
@@ -463,11 +412,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   );
 }
 
-/**
- * „Hinzufügen“: first a new agent, made for the call (picked on open – ↵ brings it), then one's own
- * private agents and the area's ones one may write to (`bringsIntoCall`), newest first – while no
- * agent is in the call – and below them the workspace's other members, who are rung into it.
- */
+/** „Hinzufügen“: the workspace's members not in the call – the one picked is rung into it. */
 function AddToCall({
   call,
   me,
@@ -478,46 +423,12 @@ function AddToCall({
   size: 'icon' | 'icon-lg';
 }) {
   const { client } = useCalls();
-  const queryClient = useQueryClient();
-  const agents = useCloudAgents(call.workspaceId);
   const members = useMembers(call.workspaceId);
-  const avatarOf = useWorkspaceAgentAvatars(call.workspaceId);
-  const bring = (agentId: string | null) =>
-    void client.bringAgent(agentId).then((brought) => {
-      if (brought && !agentId)
-        void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(call.workspaceId) });
-    });
-  // Not the active workspace's: the dock stands outside the router (`useWorkspaceAgentAvatars`).
-  const agentsOn = useMe()
-    .data?.workspaces?.find((each) => each.id === call.workspaceId)
-    ?.ai.includes('agents');
-  const agentActions: MenuAction[] =
-    call.agent || !agentsOn
-      ? []
-      : [
-          {
-            label: 'Neuer Agent',
-            key: 'new-agent',
-            icon: <SparkleIcon />,
-            onSelect: () => bring(null),
-          },
-          ...(agents.data ?? [])
-            .filter((agent) => agent.canWrite && bringsIntoCall(agent, call.areaId))
-            .slice(0, 10)
-            .map((agent) => ({
-              label: agent.title,
-              key: agent.id,
-              icon: (
-                <img src={avatarOf(agent.id)} alt="" className="size-5 rounded-lg object-cover" />
-              ),
-              onSelect: () => bring(agent.id),
-            })),
-        ];
   const inCall = new Set(call.peers.map((peer) => peer.author.id));
-  const people: MenuAction[] = (members.data ?? [])
+  const actions: MenuAction[] = (members.data ?? [])
     .filter((member) => member.userId !== me && !inCall.has(member.userId))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-    .map((member, index) => {
+    .map((member) => {
       const ringing = call.ringing.includes(member.userId);
       return {
         label: member.name,
@@ -531,18 +442,15 @@ function AddToCall({
         onSelect: () => void client.invite(member.userId),
         disabled: ringing,
         title: ringing ? 'Klingelt gerade' : undefined,
-        divider: index === 0 && agentActions.length > 0,
       };
     });
-  const actions = [...agentActions, ...people];
   if (actions.length === 0) return null;
   return (
     <ActionMenu
-      label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
+      label="Hinzufügen"
       triggerIcon={UserPlusIcon}
       triggerVariant="outline"
       triggerSize={size}
-      pickFirst={!call.agent}
       actions={actions}
     />
   );
@@ -561,25 +469,4 @@ function gridOf(count: number, expanded: boolean): string {
   if (count <= 4) return 'grid-cols-2';
   if (count <= 9) return 'grid-cols-2 md:grid-cols-3';
   return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
-}
-
-/**
- * What the agent in the call wants done that waits for a click (deleting, sending, …): its open
- * cards, under the tiles – said in the call, clicked here, without opening its chat. Decided, a
- * card goes; the agent says what came of it.
- */
-function CallAsks({ workspaceId, agentId }: { workspaceId: string; agentId: string }) {
-  const agent = useCloudAgent(workspaceId, agentId).data;
-  const open = (agent?.chats ?? []).flatMap((chat) =>
-    chat.messages.flatMap((message) => (message.asks ?? []).filter((ask) => ask.state === 'open')),
-  );
-  if (open.length === 0) return null;
-  return (
-    <AgentAsks
-      workspaceId={workspaceId}
-      agentId={agentId}
-      asks={open}
-      className="mt-0 max-h-44 overflow-y-auto"
-    />
-  );
 }

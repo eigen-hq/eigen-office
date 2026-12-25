@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { CallBrief, CallRecord, CallRecordLink } from '@slider/shared';
+import type { CallBrief, CallRecord, CallRecordLink, CallRecordNotes } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { callMinutes, callTime, callWhen } from '../lib/calls';
@@ -19,7 +19,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   CaretRightIcon,
   CheckIcon,
@@ -30,9 +29,9 @@ import {
 } from '@phosphor-icons/react';
 
 /*
- * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
- * who) that opens its page – what was said turn by turn like a chat, and beside it the notes the
- * AI wrote after it: summary, decisions, to-dos, open questions, and what it was about, linked.
+ * A call that is over, as its chat shows it: one entry („Anruf“, when, how long, who) that opens
+ * it. Older calls still hold what was said, turn by turn, and notes (summary, decisions, to-dos,
+ * open questions, what it was about, linked) – shown as they were kept; new ones have neither.
  */
 
 /** The call in a chat: one entry, as wide as the chat, that opens it (in Cloud beside the chat). */
@@ -179,38 +178,16 @@ function Links({
   );
 }
 
-/** The notes the AI wrote after the call – or why there are none (yet). */
+/** The notes kept with an older call. */
 function Notes({
-  record,
+  notes,
   workspaceId,
   agentHref,
 }: {
-  record: CallRecord;
+  notes: CallRecordNotes;
   workspaceId: string;
   agentHref: (agentId: string) => string;
 }) {
-  const notes = record.notes;
-  if (!notes)
-    return (
-      <NoteCard title="Zusammenfassung">
-        {record.notesState === 'pending' ? (
-          <div aria-label="Die Notizen werden geschrieben" className="flex flex-col gap-2">
-            <Skeleton aria-hidden className="h-3.5 w-full" />
-            <Skeleton aria-hidden className="h-3.5 w-11/12" />
-            <Skeleton aria-hidden className="h-3.5 w-2/3" />
-            <p className="text-xs text-muted-foreground">Die KI schreibt die Notizen …</p>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {record.notesState === 'failed'
-              ? 'Die Notizen zu diesem Anruf konnten nicht geschrieben werden.'
-              : record.lines.length === 0
-                ? 'Ohne Mitschrift gibt es zu diesem Anruf keine Notizen.'
-                : 'Ohne KI im Workspace gibt es zu Anrufen keine Notizen.'}
-          </p>
-        )}
-      </NoteCard>
-    );
   return (
     <>
       <NoteCard title="Zusammenfassung">
@@ -265,7 +242,10 @@ export function CallMeta({ record }: { record: CallRecord }) {
   );
 }
 
-/** In the side panel beside the page (`CallPanel`): the notes first, the talk under them. */
+/**
+ * In the side panel beside the page (`CallPanel`): an older call's notes first, the talk under
+ * them. When, how long and who stand in the panel's head.
+ */
 export function CallRecordStack({
   record,
   workspaceId,
@@ -277,18 +257,22 @@ export function CallRecordStack({
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <div role="complementary" aria-label="Notizen" className="flex flex-col gap-5">
-        <Notes record={record} workspaceId={workspaceId} agentHref={agentHref} />
-      </div>
-      <section aria-label="Gesprächsverlauf">
-        {record.lines.length > 0 ? (
+      {record.notes && (
+        <div role="complementary" aria-label="Notizen" className="flex flex-col gap-5">
+          <Notes notes={record.notes} workspaceId={workspaceId} agentHref={agentHref} />
+        </div>
+      )}
+      {record.lines.length > 0 ? (
+        <section aria-label="Gesprächsverlauf">
           <Transcript record={record} agentId={record.agentId} />
-        ) : (
+        </section>
+      ) : (
+        !record.notes && (
           <p className="text-sm text-muted-foreground">
             Von diesem Anruf wurde nichts mitgeschrieben.
           </p>
-        )}
-      </section>
+        )
+      )}
     </div>
   );
 }
@@ -337,19 +321,21 @@ export function CallRecordView({
           </p>
         )}
       </section>
-      {aside.handle}
-      <div
-        ref={asideRef}
-        role="complementary"
-        aria-label="Notizen"
-        style={aside.style}
-        className={cn(
-          'flex flex-col gap-5 lg:w-[360px] lg:shrink-0',
-          fill && 'lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain',
-        )}
-      >
-        <Notes record={record} workspaceId={workspaceId} agentHref={agentHref} />
-      </div>
+      {record.notes && aside.handle}
+      {record.notes && (
+        <div
+          ref={asideRef}
+          role="complementary"
+          aria-label="Notizen"
+          style={aside.style}
+          className={cn(
+            'flex flex-col gap-5 lg:w-[360px] lg:shrink-0',
+            fill && 'lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain',
+          )}
+        >
+          <Notes notes={record.notes} workspaceId={workspaceId} agentHref={agentHref} />
+        </div>
+      )}
     </div>
   );
 }

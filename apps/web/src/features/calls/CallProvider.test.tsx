@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AccountAuthor, CallState, MeResponse, Workspace } from '@slider/shared';
+import type { AccountAuthor, CallState, MeResponse } from '@slider/shared';
 import { api } from '@/lib/api-client';
 import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
@@ -30,9 +30,6 @@ const call: CallState = {
     { peerId: 'p2', author: anna, mic: true, camera: false, screen: false, joinedAt: '' },
   ],
   ringing: [],
-  notes: false,
-  agent: null,
-  orders: [],
 };
 
 const snapshot = (state: CallState): CallsSnapshot => ({
@@ -42,7 +39,6 @@ const snapshot = (state: CallState): CallsSnapshot => ({
   active: {
     callId: state.id,
     channelId: state.channelId,
-    agentId: null,
     workspaceId: 'w1',
     since: 0,
   },
@@ -51,7 +47,6 @@ const snapshot = (state: CallState): CallsSnapshot => ({
   own: { camera: null, screen: null },
   remote: new Map(),
   speaking: new Set(),
-  saying: false,
 });
 
 // The client's stream, microphone and connections stay out: only what the dock is shown matters.
@@ -106,9 +101,6 @@ describe('CallProvider', () => {
       ),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    // What of the AI is on there (`AI_FEATURES`): agents, at first.
-    const workspacesWith = (ai: Workspace['ai']) =>
-      [{ id: 'w1', agentAvatars: 'flowers', ai }] as unknown as MeResponse['workspaces'];
     queryClient.setQueryData<Partial<MeResponse>>(queryKeys.me, {
       user: {
         ...me,
@@ -119,7 +111,6 @@ describe('CallProvider', () => {
         phone: null,
         birthday: null,
       },
-      workspaces: workspacesWith(['agents']),
     } as Partial<MeResponse>);
     fake.snap = snapshot(call);
     // Opened by another window of one's own to take its call over (`windowForApp`).
@@ -150,45 +141,15 @@ describe('CallProvider', () => {
     expect(fake.taken).toEqual(['c1', 'c1']);
     expect(window.name).toBe('');
     expect(screen.getByRole('button', { name: 'Auflegen' })).toBeTruthy();
-    // „Hinzufügen“: a new agent first; then the members not in the call.
+    // „Hinzufügen“: the members not in the call.
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     // By their names: a member's row also holds the avatar's initials, hidden from screen readers.
     await waitFor(() =>
       expect(screen.getAllByRole('menuitem')).toEqual([
-        screen.getByRole('menuitem', { name: 'Neuer Agent' }),
-        screen.getByRole('menuitem', { name: 'Ben Wolf' }),
-      ]),
-    );
-    // The first item takes the focus in a browser (React Aria's autoFocus); jsdom keeps it on the menu.
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    // Agents off: people alone.
-    const agentsOn = (ai: Workspace['ai']) =>
-      act(() =>
-        queryClient.setQueryData<Partial<MeResponse>>(queryKeys.me, (before) => ({
-          ...before,
-          workspaces: workspacesWith(ai),
-        })),
-      );
-    agentsOn([]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Hinzufügen' }));
-    await waitFor(() =>
-      expect(screen.getAllByRole('menuitem')).toEqual([
         screen.getByRole('menuitem', { name: 'Ben Wolf' }),
       ]),
     );
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    agentsOn(['agents']);
-
-    // An agent brought in: its tile, drawn as the workspace has its agents look.
-    fake.snap = snapshot({
-      ...call,
-      agent: { id: 'a1', title: 'Helfer', state: 'listening', doing: null, invitedBy: anna },
-    });
-    act(() => fake.listeners.forEach((listener) => listener()));
-    expect(screen.getByText('Hört zu – sag „Agent, …“')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Aus dem Anruf entfernen' })).toBeTruthy();
-    // With an agent in the call only people are added.
-    expect(screen.getByRole('button', { name: 'Person dazuholen' })).toBeTruthy();
 
     // Twenty in the call (through the server): small, who speaks and how many; large, 4 × 4 a page.
     const guests = Array.from({ length: 18 }, (_, i) => ({

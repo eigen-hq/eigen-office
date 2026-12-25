@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { attachmentIdsSchema, attachmentSchema, MAX_ATTACHMENTS } from './attachments';
-import { MAX_CALL_HERE } from './calls';
 
 /** Longest message one writes to the AI (in Cloud, on the start, to an agent). */
 export const MAX_CHAT_MESSAGE = 8000;
@@ -40,11 +39,6 @@ export const cloudChatInputSchema = z.object({
   areaId: z.string().min(1).max(100).nullable().optional(),
   /** The file open in front of the person (a document in Writer, a PDF in Reader): „das hier“. */
   fileId: z.string().min(1).max(100).nullable().optional(),
-  /**
-   * Asked from the phone beside the computer (`features/companion`): what the computer's page
-   * shows (its `useCallHere` lines) – „das hier“, „diese Mail“ mean that.
-   */
-  here: z.string().max(MAX_CALL_HERE).optional(),
 });
 
 /**

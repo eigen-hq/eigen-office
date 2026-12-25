@@ -31,7 +31,6 @@ import { selectionStyle } from '@/lib/accent';
 import { APP_NAME } from '@/lib/app';
 import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
-import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
 import {
   PathEndProvider,
@@ -72,38 +71,6 @@ export interface Crumb {
   to?: string;
   /** Where files and folders dragged onto it go, as onto the side bar's row – unset, nowhere. */
   into?: CloudTarget | undefined;
-}
-
-/** Of a page's items the agent of a call hears this many names. */
-const HERE_ITEMS = 25;
-
-/** Where one is in Cloud, as lines for the agent of one's call (`callHere`). */
-function cloudHere(
-  docTitle: string,
-  crumbs: readonly Crumb[] | undefined,
-  target: CloudTarget | null,
-  nodes: readonly CloudNode[],
-  selected: readonly CloudNode[],
-): string {
-  const labels = (crumbs ?? []).map((crumb) => crumb.label);
-  // An area's tab is named by the area, which stands in its path already.
-  const path = (labels.includes(docTitle) ? labels : [...labels, docTitle])
-    .filter((label, index, all) => label !== all[index - 1])
-    .join(' > ');
-  const link = (node: CloudNode) =>
-    hereLink(node.kind === 'folder' ? 'folder' : 'file', node.id, node.name);
-  const lines = [
-    `${APP_NAME}: ${path}${target?.parentId ? ` (${hereLink('folder', target.parentId, target.name)})` : ''}`,
-  ];
-  if (nodes.length > 0) {
-    const names = nodes.slice(0, HERE_ITEMS).map((node) => node.name);
-    lines.push(
-      `Hier ${nodes.length === 1 ? 'liegt' : `liegen ${nodes.length}`}: ${names.join(', ')}${nodes.length > HERE_ITEMS ? ', …' : ''}`,
-    );
-  }
-  if (selected.length > 0)
-    lines.push(`Ausgewählt: ${selected.slice(0, HERE_ITEMS).map(link).join(', ')}`);
-  return lines.join('\n');
 }
 
 /** A crumb leading back: a link, and – where it may take them – a place to drop files onto. */
@@ -530,8 +497,6 @@ export function CloudPage({
   const selected = nodes.filter((node) => selection.selected.has(node.id));
   // How many are picked – files, or what the page picks instead.
   const count = picks ? selection.selectedIds.length : selected.length;
-  // In a call, its agent knows where one is in Cloud and what is picked („die hier“).
-  useCallHere('cloud', cloudHere(docTitle, crumbs, target, nodes, selected));
   // The file whose „Info“ (or the to-do whose details) stands beside: picked, it is the selection –
   // emptied by Esc, that goes too. A click beside the items or another page lets go of the
   // pick only: the panel closes by ✕ or Esc alone (`useKeptPanel`); a file deleted takes its own

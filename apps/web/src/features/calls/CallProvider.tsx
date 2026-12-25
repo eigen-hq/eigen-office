@@ -32,10 +32,9 @@ import { FloatingCall } from './components/FloatingCall';
 import { IncomingCall } from './components/IncomingCall';
 import { hasCallWindow, useCallWindow } from './hooks/useCallWindow';
 import { CallClient, type CallsSnapshot } from './lib/call-client';
-import { agentPath, callPath, callTitle } from './lib/names';
+import { callPath, callTitle } from './lib/names';
 import { CallPlacesContext, useCallPlaces } from './lib/places';
 import { ring, ringBack } from './lib/sounds';
-import { wakeVoice } from './lib/speaker';
 import { showToast } from '@/lib/toast';
 
 interface CallsUi {
@@ -43,9 +42,6 @@ interface CallsUi {
   client: CallClient;
   /** Opens a call's conversation (in Cloud). */
   open: (call: CallState) => void;
-  /** Opens an agent (one sent off from the call) – in Cloud. */
-  /** An agent – at one of its orders (`orderId`), else at its chat. */
-  openAgent: (workspaceId: string, agentId: string, orderId?: string | null) => void;
   /** Large: over the page's content. */
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
@@ -167,7 +163,6 @@ export function CallProvider({
     void client.takeOver(toTake);
     // No click here started the sound: the first one (or a key) wakes the voices that wait.
     const wake = () => {
-      wakeVoice();
       for (const audio of document.querySelectorAll<HTMLAudioElement>('audio[data-call-audio]'))
         if (audio.paused) void audio.play().catch(() => {});
     };
@@ -285,8 +280,6 @@ export function CallProvider({
         setExpanded(false);
         navigate(callPath(call));
       },
-      openAgent: (workspaceId, agentId, orderId) =>
-        navigate(agentPath(workspaceId, agentId, orderId)),
     }),
     [snap, client, expanded, navigate, openWindow, loose, placed],
   );
@@ -310,7 +303,7 @@ export function CallProvider({
             <>
               {ringingCards}
               {inPlace && (
-                // Eight of the list's rows high (the user, 2026-12-22), more where an agent asks.
+                // Eight of the list's rows high (the user, 2026-12-22).
                 <div className="flex min-h-71 flex-col">
                   <CallDock call={active} look="small" />
                 </div>
