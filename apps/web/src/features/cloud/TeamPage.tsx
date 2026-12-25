@@ -3,6 +3,7 @@ import { Navigate, parsePath, useNavigate } from 'react-router';
 import { searchFold, type ChatChannel } from '@slider/shared';
 import { Unread, useChatOrNull } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
+import { BarMake } from '@/components/bar-actions';
 import { HeadButton } from '@/components/head-button';
 import { ActionContextMenu } from '@/components/action-menu';
 import { MovingGridListItem } from '@/components/motion';
@@ -110,11 +111,13 @@ export function Component() {
             )}
             <ViewSearch label="Team durchsuchen" value={query} onChange={setQuery} fill />
             {chatUi && (
-              <HeadButton
-                label="Neue Gruppe"
-                icon={PlusIcon}
-                onPress={() => void navigate(chatUi.newPath('gruppe'))}
-              />
+              <BarMake>
+                <HeadButton
+                  label="Neue Gruppe"
+                  icon={PlusIcon}
+                  onPress={() => void navigate(chatUi.newPath('gruppe'))}
+                />
+              </BarMake>
             )}
           </PageTools>
         )

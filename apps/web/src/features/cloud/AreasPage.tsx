@@ -6,6 +6,7 @@ import { routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { PAGE_COVERS } from '@/lib/page-covers';
+import { BarMake } from '@/components/bar-actions';
 import { HeadButton } from '@/components/head-button';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
@@ -87,7 +88,9 @@ export function Component() {
             <ViewSearch label="Bereiche durchsuchen" value={query} onChange={setQuery} fill />
             <AreaSortMenu sort={sort} onSort={setSort} />
             {ui.home?.canCreateAreas && (
-              <HeadButton label="Neuer Bereich" icon={PlusIcon} onPress={() => ui.newArea()} />
+              <BarMake>
+                <HeadButton label="Neuer Bereich" icon={PlusIcon} onPress={() => ui.newArea()} />
+              </BarMake>
             )}
           </PageTools>
         </div>

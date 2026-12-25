@@ -73,9 +73,21 @@ export function useAgentOrdering(area: CloudArea | null = null) {
 
 type Ordering = ReturnType<typeof useAgentOrdering>;
 
-export function NewOrderButton({ ordering }: { ordering: Ordering }) {
+export function NewOrderButton({
+  ordering,
+  word = 'Neu',
+}: {
+  ordering: Ordering;
+  /** Under its icon in the phone's bar, where „Neuer Agent“ stands beside it. */
+  word?: string;
+}) {
   return (
-    <HeadButton label="Neuer Auftrag" icon={ListPlusIcon} onPress={() => ordering.setOpen(true)} />
+    <HeadButton
+      label="Neuer Auftrag"
+      word={word}
+      icon={ListPlusIcon}
+      onPress={() => ordering.setOpen(true)}
+    />
   );
 }
 

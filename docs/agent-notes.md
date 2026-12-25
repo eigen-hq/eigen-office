@@ -1417,8 +1417,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
   the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
   keyboard), and a single action, its icon alone (Notizen has only „Suchen“).
-  Post's „Neue Mail“ is such a circle left of the search's (`BarMake`, `useBarMake`; the user, 2026-12-25), gone while one
-  searches and faded in once the search has its place; with the bar open it stands in the head as everywhere.
+  What is made on Post, Team, Bereiche and Agenten is such a circle left of the search's (`BarMake`, `useBarMake`; the
+  user, 2026-12-25), gone while one searches and faded in once the search has its place; with the bar open it stands in
+  the head as everywhere. Agenten makes two things: a bar, „Agent“ and „Auftrag“ under their icons.
 - Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): as wide as
   what is left, looking like the places' own – icon over word, no filled button. `BottomNav actionsRef` is the box, `null`
   while the bar is open; `useBarActions` hands it on, `PageTools` and `BarActions` fill it by portal, and with the bar open

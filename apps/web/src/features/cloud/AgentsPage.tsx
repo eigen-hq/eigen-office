@@ -14,6 +14,7 @@ import { CloudPage, FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM } from './compon
 import { useCloud } from './hooks/useCloud';
 import { useNewAgent } from './hooks/useNewAgent';
 import { AGENTS_TAB_PARAM, RULES_TAB, useOpenedAgent } from './hooks/useOpenedAgent';
+import { BarMake } from '@/components/bar-actions';
 import { HeadButton } from '@/components/head-button';
 import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -89,16 +90,20 @@ function Agents() {
               yields={!!agentId}
               fill
             />
-            {tab === 'agents' && canCreateDecks(ui.workspace.role) && (
-              <HeadButton
-                label="Neuer Agent"
-                icon={PlusIcon}
-                variant="outline"
-                isDisabled={fresh.busy}
-                onPress={fresh.make}
-              />
-            )}
-            {ordering.can && <NewOrderButton ordering={ordering} />}
+            <BarMake>
+              {/* Side by side there both would be „Neu“: each by what it makes. */}
+              {tab === 'agents' && canCreateDecks(ui.workspace.role) && (
+                <HeadButton
+                  label="Neuer Agent"
+                  word="Agent"
+                  icon={PlusIcon}
+                  variant="outline"
+                  isDisabled={fresh.busy}
+                  onPress={fresh.make}
+                />
+              )}
+              {ordering.can && <NewOrderButton ordering={ordering} word="Auftrag" />}
+            </BarMake>
           </PageTools>
         </div>
       }

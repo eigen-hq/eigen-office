@@ -84,8 +84,8 @@ export function useBarActions() {
 }
 
 /**
- * The same place on a page whose search stands in that bar: left of the search's circle, for the one
- * thing made there (`BarMake`; the user, 2026-12-25). `null` as above.
+ * The same place on a page whose search stands in that bar: left of the search's circle, for what
+ * is made there (`BarMake`; the user, 2026-12-25). `null` as above.
  */
 export function useBarMake() {
   const place = useContext(BarActionsContext);
