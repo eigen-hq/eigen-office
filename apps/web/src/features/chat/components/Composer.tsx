@@ -689,10 +689,11 @@ export function Composer({
     (touch && atField.focused) || !!markupTrim(body) || (attach?.items.length ?? 0) > 0;
   const micShown = canMemo && !recording && !writing;
   // Over a phone's bar it looks as the search does there (the user, 2026-12-25): the bar's ground
-  // under the field and its button, round – from two rows on with the corners it has with one.
+  // under the field, round – from two rows on with the corners it has with one –, and its button
+  // beside it, not in it: a circle of its own, as high as one row.
   const phone = useMediaQuery(NARROW_QUERY);
   const pill = phone && variant === 'float';
-  const besideSize = pill ? 'icon-sm' : 'icon';
+  const circle = pill && cn('rounded-full', groundClass);
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
   const beside = 1 + (canMemo ? 1 : 0) + (onAsk ? 1 : 0);
@@ -998,36 +999,30 @@ export function Composer({
   );
   // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
-    <div
-      className={cn(
-        'col-start-2 flex shrink-0 items-end',
-        // In the pill as the open place in the bar: round, 4px from its edge – a finger's room around.
-        pill &&
-          'gap-1 p-1 [&_[data-slot=button]]:relative [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:after:absolute [&_[data-slot=button]]:after:-inset-1.5',
-      )}
-    >
+    <div className="col-start-2 flex shrink-0 items-end">
       {working && onStop && (
         <Button
           aria-label="Stoppen"
-          size={besideSize}
+          size="icon"
           onPress={onStop}
-          variant="outline"
+          variant={pill ? 'ghost' : 'outline'}
           title="Stoppen"
-          className={pill ? undefined : 'ml-2'}
+          className={cn('ml-2', circle)}
         >
           <SquareIcon />
         </Button>
       )}
-      <div className={cn('flex shrink-0 empty:hidden', !pill && 'ml-2')}>
+      <div className="ml-2 flex shrink-0 empty:hidden">
         {/* Its bar takes the focus and has its own „Löschen“. */}
         {micShown && (
           <Button
             aria-label="Sprachnachricht aufnehmen"
             title="Sprachnachricht aufnehmen"
-            size={besideSize}
+            size="icon"
             onPointerDown={(event) => event.preventDefault()}
             onPress={() => setVoice(true)}
             variant={pill ? 'ghost' : 'outline'}
+            className={cn(circle)}
           >
             <MicrophoneIcon />
           </Button>
@@ -1053,7 +1048,8 @@ export function Composer({
                   : 'Senden (Enter)') +
                 (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
               }
-              size={besideSize}
+              size="icon"
+              className={cn(circle, pill && 'bg-primary text-primary-foreground')}
             >
               <PaperPlaneTiltIcon />
             </Button>
@@ -1153,25 +1149,18 @@ export function Composer({
             : 'grid shrink-0 grid-cols-[minmax(0,1fr)_auto] content-start items-end',
         )}
       >
-        <div
-          className={cn(
-            variant === 'page'
-              ? 'flex min-h-0 min-w-0 flex-1 items-end'
-              : pill
-                ? cn(
-                    'col-span-2 flex min-w-0 items-end rounded-[calc(var(--row-height)/2)]',
-                    groundClass,
-                  )
-                : 'contents',
-          )}
-        >
+        <div className={variant === 'page' ? 'flex min-h-0 min-w-0 flex-1 items-end' : 'contents'}>
           <div
             ref={boxRef}
             className={cn(
               'col-start-1 flex min-w-0 flex-1',
               // Its own ground: neither the page's dots nor a message rolling on under it run
               // through the words.
-              variant === 'page' ? 'self-stretch' : !pill && 'rounded-lg bg-background',
+              variant === 'page'
+                ? 'self-stretch'
+                : pill
+                  ? cn('rounded-[calc(var(--row-height)/2)]', groundClass)
+                  : 'rounded-lg bg-background',
             )}
           >
             {/* shadcn's input group as it ships, one look wherever the field stands: its textarea
