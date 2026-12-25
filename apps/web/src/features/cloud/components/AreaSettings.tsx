@@ -52,8 +52,11 @@ export function useAreaSettings(area: CloudArea | null): {
     ...(area.root || area.personal
       ? []
       : [{ label: 'Personen …', icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
-    // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21).
-    { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) },
+    // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21). The
+    // workspace's own is called as the workspace, always (the user, 2026-12-25).
+    ...(isWorkspaceOwn(area)
+      ? []
+      : [{ label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) }]),
     ...(hasAreaAccess(area)
       ? [{ label: 'Zugriff …', icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
       : []),
