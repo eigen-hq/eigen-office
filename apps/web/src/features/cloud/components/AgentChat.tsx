@@ -23,7 +23,7 @@ import {
 import { draftKeys } from '@/lib/drafts';
 import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { FileDropHint, useFileDrop } from '@/features/attachments';
+import { CameraAction, FileDropHint, useFileDrop } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
 import {
   ForwardDialog,
@@ -132,6 +132,7 @@ export function AgentChat({
   onSend,
   search,
   typeInto,
+  camera = false,
 }: {
   agent: CloudAgentDetail;
   chat: CloudAgentChat | null;
@@ -150,6 +151,8 @@ export function AgentChat({
   search?: { query: string; clear: () => void };
   /** Typing with the focus on no field writes here – by default where it is not inline. */
   typeInto?: boolean;
+  /** Its own page: a phone's bar has the camera for it (`CameraAction`). */
+  camera?: boolean;
 }) {
   const ui = useChatPlace(agent.id);
   const chatId = chat?.id ?? agent.id;
@@ -342,6 +345,7 @@ export function AgentChat({
       className={cn('relative flex min-w-0 flex-col gap-3', !inline && 'min-h-0 flex-1')}
     >
       {drop.over && <FileDropHint />}
+      {camera && canWrite && <CameraAction files={attach} />}
       <PinnedLines
         pins={pinnedOf(messages)}
         onShow={(each) => {

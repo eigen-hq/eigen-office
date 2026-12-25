@@ -2848,6 +2848,11 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   the parent keeps `Attachment[]` in its own sealed jsonb and calls `deleteAttachments` when it
   goes. Unsent ones are swept after 7 days. Web: `useAttachments` + `AttachButton`,
   `AttachmentChips`, `SentAttachments` – paste (`onPaste`) and the paper clip in every field.
+- On a phone a chat's and an agent's own page have the camera at the right of the bar beside the folded one
+  (`CameraAction`; the user, 2026-12-25): the system's, by `<input capture>` – photo or video, on the message at once. The
+  simulator has no film camera and shows „Foto“ alone; WebKit offers what is both accepted and there (`WKFileUploadPanel`).
+- An iPhone films QuickTime (`video/quicktime`), which `isVideoAttachment` does not take: `useAttachments` packs it into an
+  MP4 first, nothing encoded anew (`quickTimeToMp4`); where that fails it goes up as a plain file. HEVC stays HEVC.
 - AI input: `attachmentBlocks` (pictures as image blocks, documents as `<datei>` text) plus
   `ATTACHED_FILES_ARE_DATA` in the system prompt.
 - Kept on the thing (the change carries the whole kept list + new ids, the server claims new

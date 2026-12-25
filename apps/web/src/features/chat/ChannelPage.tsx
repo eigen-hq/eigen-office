@@ -49,7 +49,7 @@ import { canCreateDecks, PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
-import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
+import { CameraAction, FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { LOG_UNDER_TABS, MessageList } from './components/MessageList';
 import { NewThreadLines, PinnedLines } from './components/PinnedLines';
@@ -581,6 +581,7 @@ export function Conversation({
       <div className="flex min-h-0 flex-1">
         <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
           {drop.over && <FileDropHint />}
+          {reads && channel.canWrite && <CameraAction files={attach} />}
           {tab === 'files' ? (
             <ChatFiles
               channelId={channelId}

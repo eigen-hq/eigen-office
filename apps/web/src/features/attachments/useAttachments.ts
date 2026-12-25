@@ -16,6 +16,7 @@ import {
   type Attachment,
 } from '@slider/shared';
 import { digestVideo, dropAttachment, uploadAttachment } from '@/lib/api';
+import { isQuickTime, mp4Name, quickTimeToMp4 } from './lib/quicktime';
 import { audioDigestForm, videoDigestForm } from './lib/video-digest';
 
 /** A file put on what is being written: up already (`id`), or on its way (`progress`). */
@@ -140,9 +141,12 @@ export function useAttachments({
       if (taken.length < files.length) say('Hier gehen nur Bilder (PNG, JPEG, GIF, WebP).');
       let count = current.current.length;
       for (const file of taken) {
-        if (file.size > attachmentLimit(file.type)) {
+        // An iPhone's film goes up as MP4 (`lib/quicktime.ts`).
+        const film = isQuickTime(file.type);
+        const type = film ? 'video/mp4' : file.type || 'application/octet-stream';
+        if (file.size > attachmentLimit(type)) {
           say(
-            isVideoAttachment(file.type)
+            isVideoAttachment(type)
               ? `„${file.name}“ ist zu groß – höchstens 200 MB je Video.`
               : `„${file.name}“ ist zu groß – höchstens 25 MB je Datei.`,
           );
@@ -156,11 +160,10 @@ export function useAttachments({
         const key = crypto.randomUUID();
         const controller = new AbortController();
         flying.current.set(key, controller);
-        const type = file.type || 'application/octet-stream';
         const field = keepRef.current;
         const item: FieldAttachment = {
           key,
-          name: file.name || 'Datei',
+          name: film ? mp4Name(file.name) : file.name || 'Datei',
           type,
           size: file.size,
           progress: 0,
@@ -173,20 +176,24 @@ export function useAttachments({
           if (field) keepFiles(field, map(kept.get(field) ?? []));
           else update(map(current.current));
         };
+        const ready = film ? quickTimeToMp4(file, controller.signal) : Promise.resolve(file);
         // A video's stills and sound (a voice message's sound), taken while it goes up: the AI
         // reads it by them. Up only once they are handed over – an agent answering at once has them.
         const digest = isVideoAttachment(type)
-          ? videoDigestForm(file, controller.signal).catch(() => null)
+          ? ready.then((video) => videoDigestForm(video, controller.signal)).catch(() => null)
           : isAudioAttachment(type)
             ? audioDigestForm(file, controller.signal).catch(() => null)
             : null;
-        uploadAttachment(
-          workspaceId,
-          file,
-          (progress) =>
-            change((list) => list.map((one) => (one.key === key ? { ...one, progress } : one))),
-          controller.signal,
-        )
+        ready
+          .then((up) =>
+            uploadAttachment(
+              workspaceId,
+              up,
+              (progress) =>
+                change((list) => list.map((one) => (one.key === key ? { ...one, progress } : one))),
+              controller.signal,
+            ),
+          )
           .then(async (attachment) => {
             const form = await digest;
             if (form) await digestVideo(attachment.id, form, controller.signal).catch(() => null);

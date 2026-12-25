@@ -7,6 +7,8 @@ interface FileTriggerProps {
   /** MIME types or extensions it takes (`image/*`, `.pdf`); none: any file. */
   accept?: readonly string[];
   multiple?: boolean;
+  /** A phone opens its camera, the back one, in place of the picker. */
+  camera?: boolean;
   /** The files picked – never called with none. The same file can be picked again. */
   onFiles: (files: File[]) => void;
   /** Opens no picker – for a trigger that stays focusable (`aria-disabled`). */
@@ -33,6 +35,7 @@ function NoButton() {
 export function FileTrigger({
   accept,
   multiple = false,
+  camera = false,
   onFiles,
   disabled = false,
   children,
@@ -47,6 +50,7 @@ export function FileTrigger({
       ref={mergeRefs(input, ref ?? null)}
       acceptedFileTypes={accept}
       allowsMultiple={multiple}
+      defaultCamera={camera ? 'environment' : undefined}
       onSelect={(list) => {
         const files = [...(list ?? [])];
         // Opened through `ref`, React Aria does not empty it: the same file again must count too.

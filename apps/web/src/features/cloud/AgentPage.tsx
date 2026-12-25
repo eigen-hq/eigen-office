@@ -179,6 +179,7 @@ function useAgentView() {
         agent={agent}
         chat={agent.chats.find((each) => each.id === (order?.id ?? agent.id)) ?? null}
         search={{ query, clear: () => setSearched({ at, query: '' }) }}
+        camera
         // Its name is typed first.
         {...(made && { autoFocus: false })}
       />
