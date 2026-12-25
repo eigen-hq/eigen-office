@@ -2,7 +2,7 @@ import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import {
   isSpeechKind,
   SERVER_PROVIDER,
-  type OfficeAiFeature,
+  type WorkspaceAiFeature,
   type CallModel,
   type IntegrationKind,
 } from '@slider/shared';
@@ -61,7 +61,7 @@ export async function effectiveKey(
 }
 
 /** What asks for a connection, one name at least: it is on while any of them is. */
-type Features = readonly [OfficeAiFeature, ...OfficeAiFeature[]];
+type Features = readonly [WorkspaceAiFeature, ...WorkspaceAiFeature[]];
 
 /** Why a workspace has nothing of a kind to run on (German) – a statement, nothing to set up here. */
 const MISSING = {
@@ -82,7 +82,7 @@ async function workspaceConnection(
   deps: AppDeps,
   workspaceId: string,
   kind: 'ai' | 'speech' | 'images',
-  features: readonly OfficeAiFeature[],
+  features: readonly WorkspaceAiFeature[],
 ): Promise<WorkspaceConnection> {
   const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, kind) : null;
   if (!row) return { connection: null, error: MISSING[kind] };
@@ -150,7 +150,7 @@ type AiPurpose = 'review' | 'create';
 export async function aiConnectionFor(
   deps: AppDeps,
   workspaceId: string,
-  feature: OfficeAiFeature,
+  feature: WorkspaceAiFeature,
   purpose: AiPurpose = 'review',
 ): Promise<WorkspaceConnection> {
   const row = aiOn(deps.config, feature) ? await effectiveKey(deps, 'ai') : null;
@@ -192,7 +192,7 @@ export async function callModelConnection(
 export const workspaceAiConnection = (
   deps: AppDeps,
   workspaceId: string,
-  feature: OfficeAiFeature,
+  feature: WorkspaceAiFeature,
 ) => aiConnectionFor(deps, workspaceId, feature);
 
 /** Where a workspace's recordings become text – or why nowhere (German). */

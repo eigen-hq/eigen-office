@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { inject } from 'vitest';
 import {
-  OFFICE_AI_FEATURES,
+  WORKSPACE_AI_FEATURES,
   DESKTOP_PAGE_COOKIE,
   type CreateCommentInput,
   type Shape,
@@ -75,7 +75,7 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   contactEmail: null,
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
   bucket: null,
-  ai: OFFICE_AI_FEATURES,
+  ai: WORKSPACE_AI_FEATURES,
   ...overrides,
 });
 

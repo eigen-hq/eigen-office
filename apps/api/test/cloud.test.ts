@@ -32,7 +32,7 @@ import {
   type CloudNodeDetail,
   type CloudShare,
   type CloudUploadResult,
-  OFFICE_AI_FEATURES,
+  WORKSPACE_AI_FEATURES,
   type ChatChannel,
   type ChatHome,
   type ChatMessagePage,
@@ -3190,7 +3190,7 @@ describe('Cloud – the workspace’s files', () => {
     await uploaded('Still.txt', 'still', { areaId: watched.id }, anna.cookie);
     ctx.clock.advance(21_000);
     await runDueCloudAgents(ctx.deps);
-    ctx.deps.config.ai = OFFICE_AI_FEATURES;
+    ctx.deps.config.ai = WORKSPACE_AI_FEATURES;
     ctx.clock.advance(60_000);
     await runDueCloudAgents(ctx.deps);
     await ctx.deps.background?.idle();

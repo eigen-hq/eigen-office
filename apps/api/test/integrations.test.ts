@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { OFFICE_AI_FEATURES, type OfficeAiFeature } from '@slider/shared';
+import { WORKSPACE_AI_FEATURES, type WorkspaceAiFeature } from '@slider/shared';
 import { eq, isNull } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { aiUsage, integrationKeys, workspaces } from '../src/db/schema';
@@ -111,14 +111,14 @@ describe('the keys', () => {
       expect(
         (await workspaceAiConnection(context.deps, context.workspaceId, 'chat')).connection?.apiKey,
       ).toBe('sk-ant-api03-env-AbCdWxYz');
-      // Nothing of the AI on, as shipped (`OFFICE_AI_FEATURES`): the keys are there for what is
+      // Nothing of the AI on, as shipped (`AI_FEATURES`): the keys are there for what is
       // built next, no feature gets one; each comes back by its name alone.
-      const reviewed = async (feature: OfficeAiFeature) =>
+      const reviewed = async (feature: WorkspaceAiFeature) =>
         (await workspaceAiConnection(context.deps, context.workspaceId, feature)).connection;
       context.deps.config.ai = [];
       expect(await effectiveKey(context.deps, 'ai')).toMatchObject({ provider: 'anthropic' });
       expect(await effectiveKey(context.deps, 'live')).toMatchObject({ provider: 'mistral' });
-      for (const feature of OFFICE_AI_FEATURES) expect(await reviewed(feature)).toBeNull();
+      for (const feature of WORKSPACE_AI_FEATURES) expect(await reviewed(feature)).toBeNull();
       expect(
         await workspaceLiveConnection(context.deps, context.workspaceId, 'calls', 'agents'),
       ).toBeNull();
@@ -127,7 +127,7 @@ describe('the keys', () => {
       expect(await (await context.request('/api/me')).json()).toMatchObject({
         workspaces: [{ id: context.workspaceId, ai: ['mail'] }],
       });
-      context.deps.config.ai = OFFICE_AI_FEATURES;
+      context.deps.config.ai = WORKSPACE_AI_FEATURES;
       // Creating runs on the one model, each request written down as `create`.
       const creating = (
         await aiConnectionFor(context.deps, context.workspaceId, 'documents', 'create')

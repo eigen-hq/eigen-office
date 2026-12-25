@@ -652,7 +652,7 @@ async function membersOf(
   return result;
 }
 
-/** {@link agentsOf} as a conversation shows them: none while agents are off (`OFFICE_AI_FEATURES`). */
+/** {@link agentsOf} as a conversation shows them: none while agents are off (`AI_FEATURES`). */
 const shownAgentsOf = async (deps: Deps, rows: readonly ChatChannelRow[]) =>
   aiOn(deps.config, 'agents') ? agentsOf(deps.db, rows) : new Map<string, ChatChannelAgent[]>();
 

@@ -106,7 +106,7 @@ describe('CallProvider', () => {
       ),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    // What of the AI is on there (`OFFICE_AI_FEATURES`): agents, at first.
+    // What of the AI is on there (`AI_FEATURES`): agents, at first.
     const workspacesWith = (ai: Workspace['ai']) =>
       [{ id: 'w1', agentAvatars: 'flowers', ai }] as unknown as MeResponse['workspaces'];
     queryClient.setQueryData<Partial<MeResponse>>(queryKeys.me, {

@@ -19,7 +19,7 @@ import type {
   WorkspaceRole,
 } from '@slider/shared';
 import {
-  OFFICE_AI_FEATURES,
+  WORKSPACE_AI_FEATURES,
   PROGRESS_TO_TODO,
   TAKEN_IN,
   readTaskAnswer,
@@ -289,7 +289,7 @@ describe('To-dos', () => {
     // Agents off: kept, but not shown.
     ctx.deps.config.ai = [];
     expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent).toBeNull();
-    ctx.deps.config.ai = OFFICE_AI_FEATURES;
+    ctx.deps.config.ai = WORKSPACE_AI_FEATURES;
     expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent?.id).toBe(own);
     // Nor can one called in its thread: then nothing was said either.
     const say = (todoId: string, body: string, cookie?: string) =>

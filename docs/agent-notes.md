@@ -173,11 +173,11 @@ a scratch clone) plus Office's tests.
   moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
 - **The AI's features are off as shipped, the way to the models is open** (the user, 2026-12-25: Office
-  keeps all the platform gives, each feature is developed anew on purpose). `OFFICE_AI_FEATURES` names
-  what is on (names: the list of that name in shared; `aiOn` in `config.ts`; dev: `.env`, production: `cell.yaml`, there
+  keeps all the platform gives, each feature is developed anew on purpose). `AI_FEATURES` names
+  what is on (names: `WORKSPACE_AI_FEATURES` in shared; `aiOn` in `config.ts`; dev: `.env`, production: `cell.yaml`, there
   empty, or the app's settings on the platform, which replace it). `effectiveKey` hands out every key
   whatever is on; features ask by name (`workspaceAiConnection(deps, id, 'mail')` …), the web app reads
-  `workspace.ai.includes('mail')` (agents: `canUseAgents`). A new feature: its name into `OFFICE_AI_FEATURES`,
+  `workspace.ai.includes('mail')` (agents: `canUseAgents`). A new feature: its name into `WORKSPACE_AI_FEATURES`,
   then both. Agents off, due and watching ones are passed over as paused and `list_agents` of
   `/api/mcp` is empty. Nothing is deleted. Tests and e2e run with all of it on.
 - **Model gateway:** the `platform-ai` key is an OpenAI-compatible one (`custom`, the address

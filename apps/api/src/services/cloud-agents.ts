@@ -1420,7 +1420,7 @@ async function summaries(
 
 /**
  * The caller's agents, those shared with the workspace and those of the areas and conversations
- * the caller sees, the latest first – none while agents are off (`OFFICE_AI_FEATURES`).
+ * the caller sees, the latest first – none while agents are off (`AI_FEATURES`).
  */
 export async function listCloudAgents(
   deps: AppDeps,
