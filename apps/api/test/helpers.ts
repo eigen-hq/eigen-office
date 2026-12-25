@@ -5,12 +5,7 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { inject } from 'vitest';
-import {
-  WORKSPACE_AI_FEATURES,
-  DESKTOP_PAGE_COOKIE,
-  type CreateCommentInput,
-  type Shape,
-} from '@slider/shared';
+import { DESKTOP_PAGE_COOKIE, type CreateCommentInput, type Shape } from '@slider/shared';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
@@ -75,7 +70,6 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   contactEmail: null,
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
   bucket: null,
-  ai: WORKSPACE_AI_FEATURES,
   ...overrides,
 });
 

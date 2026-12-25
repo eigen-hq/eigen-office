@@ -82,8 +82,6 @@ export default defineConfig({
         OFFICE_SECRET: randomBytes(32).toString('base64url'),
         WEB_ORIGIN,
         AUTH_DEV_LOGIN: 'true',
-        // Off as shipped: the agents' pages are tested, no key is there.
-        AI_FEATURES: 'agents,chat,mail,calendar,todos,documents,files,calls,video,pictures',
         // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
         SMTP_URL: '',
         MAIL_FROM: '',

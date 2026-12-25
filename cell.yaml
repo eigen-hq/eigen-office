@@ -101,10 +101,6 @@ spec:
               key: password
         - name: MAIL_FROM
           value: 'Eigen Office <{{ .mail.from }}>'
-        # What the AI does in Workspace, by name with commas (WORKSPACE_AI_FEATURES in packages/shared).
-        # Empty: none of it; models, speech and pictures below stay there for it.
-        - name: AI_FEATURES
-          value: ''
         # Models through the cell's gateway, with the office's own key and limit.
         - name: AI_GATEWAY_OPENAI_URL
           value: '{{ .models.openaiUrl }}'

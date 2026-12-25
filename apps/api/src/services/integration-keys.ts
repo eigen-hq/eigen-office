@@ -1,13 +1,6 @@
 import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
-import {
-  isSpeechKind,
-  SERVER_PROVIDER,
-  type WorkspaceAiFeature,
-  type CallModel,
-  type IntegrationKind,
-} from '@slider/shared';
+import { isSpeechKind, SERVER_PROVIDER, type IntegrationKind } from '@slider/shared';
 import { instanceSettings, integrationKeys, type IntegrationKeyRow } from '../db/schema';
-import { aiOn } from '../config';
 import type { AppDeps } from '../deps';
 import { sha256Hex } from '../import/common';
 import {
@@ -17,7 +10,6 @@ import {
   quickModelOf,
   recommendedModel,
   type AiConnection,
-  type AiUsageReport,
 } from './ai-providers';
 import { usageMeter } from './ai-usage';
 import { PLATFORM_KEY_PREFIX, platformKey } from './platform-keys';
@@ -31,8 +23,8 @@ import { PLATFORM_KEY_PREFIX, platformKey } from './platform-keys';
  */
 
 /**
- * The instance's active key of a kind – the one every workspace's requests of it run on,
- * whatever features are on: those ask by their name below (`workspaceAiConnection` …).
+ * The instance's active key of a kind – the one every workspace's requests of it run on. What
+ * uses a model asks for a connection below (`workspaceAiConnection` …).
  */
 export async function effectiveKey(
   deps: AppDeps,
@@ -60,9 +52,6 @@ export async function effectiveKey(
   return row ?? null;
 }
 
-/** What asks for a connection, one name at least: it is on while any of them is. */
-type Features = readonly [WorkspaceAiFeature, ...WorkspaceAiFeature[]];
-
 /** Why a workspace has nothing of a kind to run on (German) – a statement, nothing to set up here. */
 const MISSING = {
   ai: 'In diesem Workspace gibt es keine KI.',
@@ -82,9 +71,8 @@ async function workspaceConnection(
   deps: AppDeps,
   workspaceId: string,
   kind: 'ai' | 'speech' | 'images',
-  features: readonly WorkspaceAiFeature[],
 ): Promise<WorkspaceConnection> {
-  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, kind) : null;
+  const row = await effectiveKey(deps, kind);
   if (!row) return { connection: null, error: MISSING[kind] };
   return usableConnection(deps, workspaceId, row);
 }
@@ -131,76 +119,30 @@ function connectionOf(
 }
 
 /**
- * What the AI does for a workspace, each on its own model of the same key (on the platform: a
- * name per role, `AI_GATEWAY_*_MODEL`):
- * `review` – reviews, comments, changes asked of it, everything until now; `create` – creating a
- * deck („Präsentation erstellen“).
- *
- * Quick requests („Schnelle Aufträge“: the voice router, plain changes from comments, thread
- * summaries) are no purpose of their own: either connection carries the key's `quickModel`, and `runToolCall` asks it through
- * `quickModelOf` – unset, Haiku on an Anthropic key, else the connection's `model` (no quicker one).
+ * Which of the key's models a request runs on (on the platform a name per role,
+ * `AI_GATEWAY_*_MODEL`; the admin points each at a model there): `default`, `create` for large
+ * work, `quick` for small and fast – each the default one where the key names no other
+ * (`quickModelOf`: Haiku on an Anthropic key). `runToolCall` takes the quick one by itself.
  */
-type AiPurpose = 'review' | 'create';
+export type AiModelRole = 'default' | 'create' | 'quick';
 
-/**
- * The key for a workspace's AI request, with its id – or why there is none (German). `create`:
- * on the model set to create decks on (else the key's one model), every request it makes
- * written down as `create` – whatever feature the call itself names.
- */
-export async function aiConnectionFor(
+/** The key for a workspace's AI request, with its id – or why there is none (German). */
+export async function workspaceAiConnection(
   deps: AppDeps,
   workspaceId: string,
-  feature: WorkspaceAiFeature,
-  purpose: AiPurpose = 'review',
+  role: AiModelRole = 'default',
 ): Promise<WorkspaceConnection> {
-  const row = aiOn(deps.config, feature) ? await effectiveKey(deps, 'ai') : null;
+  const row = await effectiveKey(deps, 'ai');
   if (!row) return { connection: null, error: MISSING.ai };
   const usable = usableConnection(deps, workspaceId, row);
-  if (purpose === 'review' || !usable.connection) return usable;
-  const { meter } = usable.connection;
-  return {
-    ...usable,
-    connection: {
-      ...usable.connection,
-      model: row.createModel || row.model,
-      ...(meter && {
-        meter: (report: AiUsageReport) => meter({ ...report, feature: 'create' }),
-      }),
-    },
-  };
-}
-
-/**
- * The key for a call's agent's Cloud agent turn (`CallModel`): on the model picked for it – the
- * review model, the one decks are created on, or the quick one – its usage written down as the
- * request's own (only the model changes).
- */
-export async function callModelConnection(
-  deps: AppDeps,
-  workspaceId: string,
-  role: CallModel = 'review',
-): Promise<WorkspaceConnection> {
-  const row = aiOn(deps.config, 'agents') ? await effectiveKey(deps, 'ai') : null;
-  if (!row) return { connection: null, error: MISSING.ai };
-  const usable = usableConnection(deps, workspaceId, row);
-  if (role === 'review' || !usable.connection) return usable;
+  if (role === 'default' || !usable.connection) return usable;
   const model = role === 'create' ? row.createModel || row.model : quickModelOf(usable.connection);
   return { ...usable, connection: { ...usable.connection, model } };
 }
 
-/** The key for a feature's AI request in a workspace – or why there is none, the feature off too. */
-export const workspaceAiConnection = (
-  deps: AppDeps,
-  workspaceId: string,
-  feature: WorkspaceAiFeature,
-) => aiConnectionFor(deps, workspaceId, feature);
-
 /** Where a workspace's recordings become text – or why nowhere (German). */
-export const workspaceSpeechConnection = (
-  deps: AppDeps,
-  workspaceId: string,
-  ...features: Features
-) => workspaceConnection(deps, workspaceId, 'speech', features);
+export const workspaceSpeechConnection = (deps: AppDeps, workspaceId: string) =>
+  workspaceConnection(deps, workspaceId, 'speech');
 
 /**
  * Speech to text for speaking to the AI, where every second counts: its own kind (`voice`) –
@@ -210,10 +152,9 @@ export const workspaceSpeechConnection = (
 export async function workspaceVoiceConnection(
   deps: AppDeps,
   workspaceId: string,
-  ...features: Features
 ): Promise<WorkspaceConnection> {
-  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'voice') : null;
-  if (!row) return workspaceSpeechConnection(deps, workspaceId, ...features);
+  const row = await effectiveKey(deps, 'voice');
+  if (!row) return workspaceSpeechConnection(deps, workspaceId);
   return usableConnection(deps, workspaceId, row);
 }
 
@@ -224,20 +165,16 @@ export async function workspaceVoiceConnection(
 export async function workspaceLiveConnection(
   deps: AppDeps,
   workspaceId: string,
-  ...features: Features
 ): Promise<{ connection: AiConnection; keyId: string } | null> {
-  const row = aiOn(deps.config, ...features) ? await effectiveKey(deps, 'live') : null;
+  const row = await effectiveKey(deps, 'live');
   if (!row) return null;
   const usable = usableConnection(deps, workspaceId, row);
   return usable.connection ? { connection: usable.connection, keyId: usable.keyId } : null;
 }
 
 /** Who generates a workspace's pictures – or why nobody (German). */
-export const workspaceImageConnection = (
-  deps: AppDeps,
-  workspaceId: string,
-  ...features: Features
-) => workspaceConnection(deps, workspaceId, 'images', features);
+export const workspaceImageConnection = (deps: AppDeps, workspaceId: string) =>
+  workspaceConnection(deps, workspaceId, 'images');
 
 /** Remembers that the service refused the key: its requests answer with why, not quietly another. */
 export async function markKeyRefused(deps: AppDeps, keyId: string, problem: string): Promise<void> {

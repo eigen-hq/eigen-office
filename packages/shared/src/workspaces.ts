@@ -212,29 +212,6 @@ export const agentAvatarsOf = (value: string | null | undefined): AgentAvatarSty
 export const updateAgentAvatarsInputSchema = z.object({ style: agentAvatarStyleSchema });
 export type UpdateAgentAvatarsInput = z.infer<typeof updateAgentAvatarsInputSchema>;
 
-/**
- * What the AI does in Workspace, each switched on by its name (`AI_FEATURES`): `agents` (their
- * pages, tags, orders, calls), `chat` (asking the AI in a conversation), `mail` (reading along, drafts,
- * summaries), `calendar` (the overview), `todos` (writing one), `documents` (changes to a page),
- * `files` (where a sent file belongs), `calls` (written along, notes), `video` (cuts, what is said in
- * videos and voice messages – `todos`, `chat` and `agents` read it where it is on), `pictures`
- * (generated ones). A new one gets its name here.
- */
-export const WORKSPACE_AI_FEATURES = [
-  'agents',
-  'chat',
-  'mail',
-  'calendar',
-  'todos',
-  'documents',
-  'files',
-  'calls',
-  'video',
-  'pictures',
-] as const;
-export const workspaceAiFeatureSchema = z.enum(WORKSPACE_AI_FEATURES);
-export type WorkspaceAiFeature = z.infer<typeof workspaceAiFeatureSchema>;
-
 /** A workspace – "Workspace" in the UI too (BER-130). */
 export const workspaceSchema = z.object({
   id: z.string(),
@@ -264,8 +241,6 @@ export const workspaceSchema = z.object({
   blocked: z.boolean(),
   /** How its agents look everywhere they are drawn – its admins pick. */
   agentAvatars: agentAvatarStyleSchema,
-  /** What of the AI is on (`AI_FEATURES`) – of the rest nothing shows. */
-  ai: z.array(workspaceAiFeatureSchema),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 
