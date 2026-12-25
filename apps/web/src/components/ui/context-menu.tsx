@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
 import {
   composeRenderProps,
@@ -169,7 +171,7 @@ function ContextMenuSubTrigger({
       {composeRenderProps(children, (children) => (
         <>
           {children}
-          <CaretRightIcon className="ml-auto" />
+          <CaretRightIcon className="ml-auto bar-over:rotate-90" />
         </>
       ))}
     </MenuItemPrimitive>
@@ -183,6 +185,8 @@ function ContextMenuSubContent({
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenu>) {
+  // A phone has no room for two menus side by side: under its row, over the rest of the menu.
+  const under = useMediaQuery(NARROW_QUERY);
   return (
     <ContextMenu
       data-slot="context-menu-sub-content"
@@ -190,8 +194,8 @@ function ContextMenuSubContent({
         'w-auto min-w-32 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg',
         className,
       )}
-      placement={placement}
-      crossOffset={crossOffset}
+      placement={under ? 'bottom start' : placement}
+      crossOffset={under ? 0 : crossOffset}
       offset={offset}
       {...props}
     />

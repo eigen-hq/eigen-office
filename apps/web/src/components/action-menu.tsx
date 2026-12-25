@@ -365,7 +365,7 @@ function useActionItems(
     const row = {
       id: action.key ?? action.label,
       textValue: action.label,
-      className: context ? undefined : '[&>svg:last-child]:rotate-180',
+      className: context ? undefined : 'bar-beside:[&>svg:last-child]:rotate-180',
       children: (
         <>
           {action.icon}

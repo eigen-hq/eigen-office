@@ -88,7 +88,7 @@ export function ChoiceGroup({
     const trigger = {
       id: option.key,
       textValue: option.label,
-      className: cn(leftwards && '[&>svg:last-child]:rotate-180'),
+      className: cn(leftwards && 'bar-beside:[&>svg:last-child]:rotate-180'),
       children: (
         <>
           {words(option)}

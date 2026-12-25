@@ -1442,7 +1442,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   there it hangs right under the finger. The list behind it scrolls meanwhile, on what is held too, and takes both
   along (`useHeldMenu`; the popover is `isNonModal`, so nothing of React Aria's locks the page – a tap beside is
   caught at the window and only closes); at its end the list gets room for that (`makeRoom`, read by `roomOf`: the chat,
-  which keeps to its end, must not take the room for it). Scrolled out of its list, the menu closes. Its options
+  which keeps to its end, must not take the room for it). Scrolled out of its list, the menu closes.
+  A sub menu opens under its row on a phone, over the rest of the menu (above it without room below), its chevron
+  down: beside it, it ran off the screen (`…SubContent` in both menu parts, `NARROW_QUERY`). Its options
   are as high as a row for a finger (`pointer-coarse:min-h-(--row-height)` in shadcn's menu, select and list box parts;
   all the user, 2026-12-25). What ends a press is heard at the
   window (`pointercancel`, a second finger, a finger's scroll of a box around the row – not the app's own, messages
