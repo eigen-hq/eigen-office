@@ -9,11 +9,14 @@ import { nameParts, useShowExtensions } from '../hooks/useShowExtensions';
 export function FileName({
   node,
   className,
+  ending = false,
 }: {
   node: { name: string; kind: string };
   className?: string;
+  /** With the file's ending in any case. */
+  ending?: boolean;
 }) {
-  const extensions = useShowExtensions();
+  const extensions = useShowExtensions() || ending;
   const { head, tail } = nameParts(node, extensions);
   if (!tail) return <span className={cn('min-w-0 truncate', className)}>{head}</span>;
   // Read out once, whole: the two parts side by side would be read with a space between.

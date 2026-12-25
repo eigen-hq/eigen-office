@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { CloudArea, CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
-import { CaretRightIcon, LockSimpleIcon, XIcon } from '@phosphor-icons/react';
+import {
+  CaretRightIcon,
+  CopyIcon,
+  FolderIcon,
+  FolderUserIcon,
+  LockSimpleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import { SegmentedControl } from '@/components/segmented-control';
 import {
   Breadcrumb,
@@ -12,14 +19,7 @@ import {
   BreadcrumbPage,
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
 import { areaColor } from '@/lib/accent';
@@ -61,7 +61,12 @@ export interface Destination {
 /** Gone into: an area, or a folder. */
 type Place = { area: CloudArea; folder?: undefined } | { folder: CloudNode; area?: undefined };
 
-const TITLE = { verschieben: 'Verschieben', kopieren: 'Kopieren', ablegen: 'Ablegen' } as const;
+/** What is done, with its menu entry's icon. */
+const VERBS = {
+  verschieben: { title: 'Verschieben', button: 'Hierher verschieben', icon: FolderIcon },
+  kopieren: { title: 'Kopieren', button: 'Hierher kopieren', icon: CopyIcon },
+  ablegen: { title: 'Ablegen', button: 'Hier ablegen', icon: FolderUserIcon },
+} as const;
 
 /**
  * „Verschieben …“, „Kopieren nach …“ and „In Cloud ablegen …“: walk to where it should go and say
@@ -207,6 +212,7 @@ export function DestinationDialog({
     );
   };
   const first = nodes[0];
+  const { title, button, icon: VerbIcon } = VERBS[verb];
 
   return (
     <Dialog
@@ -220,16 +226,18 @@ export function DestinationDialog({
       className="gap-1 sm:max-w-[min(56rem,calc(100%-2rem))]"
     >
       <DialogHeader className={cn('min-w-0 flex-row items-center', rowHeightClass)}>
-        <DialogTitle>{TITLE[verb]}</DialogTitle>
-        <DialogDescription className="min-w-0 flex-1">
+        {/* `leading-normal`: cut to one line, its „g“ and „y“ stay whole. */}
+        <DialogTitle className="flex min-w-0 flex-1 items-center gap-2 leading-normal">
+          <VerbIcon aria-hidden className="size-4 shrink-0" />
+          <span className="sr-only">{title}</span>
           {heading ? (
-            <FileName node={{ name: heading, kind: 'file' }} />
+            <FileName node={{ name: heading, kind: 'file' }} ending />
           ) : nodes.length === 1 && first ? (
-            <FileName node={first} />
+            <FileName node={first} ending />
           ) : (
             `${nodes.length} Elemente`
           )}
-        </DialogDescription>
+        </DialogTitle>
         <DialogClose variant="ghost" size="icon">
           <XIcon />
           <span className="sr-only">Schließen</span>
@@ -285,8 +293,9 @@ export function DestinationDialog({
           </p>
         )}
       </div>
-      <DialogFooter className="mt-3">
+      <div className="flex justify-end gap-2">
         <Button variant="ghost" onPress={onClose}>
+          <XIcon data-icon="inline-start" />
           Abbrechen
         </Button>
         <Button
@@ -295,14 +304,10 @@ export function DestinationDialog({
           title={same ? 'Liegt schon hier' : undefined}
           onPress={() => here && onPick(here)}
         >
-          {pending && <Spinner data-icon="inline-start" />}
-          {verb === 'verschieben'
-            ? 'Hierher verschieben'
-            : verb === 'kopieren'
-              ? 'Hierher kopieren'
-              : 'Hier ablegen'}
+          {pending ? <Spinner data-icon="inline-start" /> : <VerbIcon data-icon="inline-start" />}
+          {button}
         </Button>
-      </DialogFooter>
+      </div>
     </Dialog>
   );
 }
