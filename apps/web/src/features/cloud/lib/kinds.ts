@@ -183,7 +183,10 @@ export function sortNodes(
   );
 }
 
-/** Areas among the files as folders, ordered as those are (`sortNodes`) by what one knows of them. */
+/**
+ * Areas among the files as folders, ordered as those are (`sortNodes`) by what one knows of them –
+ * one's own always first, as in „Bereiche“ (`listedAreaRows`).
+ */
 export function sortAreas(
   areas: readonly CloudArea[],
   sort: CloudSort,
@@ -196,7 +199,11 @@ export function sortAreas(
       return (b.activeAt ?? '').localeCompare(a.activeAt ?? '') || byName(a, b);
     return byName(a, b);
   };
-  return [...areas].sort((a, b) => (turn === 'reversed' ? ordered(b, a) : ordered(a, b)));
+  return [...areas].sort(
+    (a, b) =>
+      Number(b.personal) - Number(a.personal) ||
+      (turn === 'reversed' ? ordered(b, a) : ordered(a, b)),
+  );
 }
 
 export function filterNodes(nodes: readonly CloudNode[], filter: TypeFilter): CloudNode[] {

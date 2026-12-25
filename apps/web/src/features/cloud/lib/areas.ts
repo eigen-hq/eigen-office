@@ -28,14 +28,13 @@ function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
 }
 
 /**
- * The areas as the column lists them: the ones there from the start first (the workspace's own),
- * then the others, each followed by those under it.
+ * The areas as the column lists them: one's own first, however they are sorted (the user,
+ * 2026-12-25), then the workspace's own, then the others, each followed by those under it.
  */
 export function listedAreaRows<A extends Pick<CloudArea, 'id' | 'parentId' | 'root' | 'personal'>>(
   areas: readonly A[],
 ): { area: A; depth: number }[] {
-  // The two there from the start first: the workspace's, then one's own.
-  const rank = (area: A) => (area.root ? 0 : area.personal ? 1 : 2);
+  const rank = (area: A) => (area.personal ? 0 : area.root ? 1 : 2);
   return areaTree([...areas].sort((a, b) => rank(a) - rank(b)));
 }
 export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root' | 'personal'>>(

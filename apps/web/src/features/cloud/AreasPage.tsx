@@ -41,7 +41,8 @@ export function Component() {
   // Wide: the column beside the page lists them (`CommunityLayout`) – one is always open, at
   // first the workspace's own (the user, 2026-12-21). Narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
-  const first = listedAreas(areas)[0];
+  // One's own, first in the list, only where there is no other.
+  const first = listedAreas(ui.home?.areas ?? [])[0] ?? ui.home?.ownArea;
   // On to where one was last (the user, 2026-12-22) – not back to what was just left for here.
   const lastPage = useLastArea();
   const left = use(PageBefore)?.pathname;
