@@ -24,7 +24,7 @@ export function CameraAction({ files }: { files: Attachments }) {
             icon={<CameraIcon />}
             label="Foto oder Video aufnehmen"
             word="Kamera"
-            className="order-last"
+            className="order-1"
             onPress={() => camera.current?.click()}
           />
         </BarActions>

@@ -1424,6 +1424,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   What is made on Post, Team, Bereiche and Agenten stands left of the search's circle, both one dock (`BarMake`,
   `useBarMake`; the user, 2026-12-25): the actions' box reaches under that circle, which gives up its shadow. Gone while
   one searches and faded in once the search has its place; with the bar open it stands in the head as everywhere.
+  „Suchen“ is the last at the right in every dock (the user, 2026-12-25): `order-last` in `ViewSearch`, nothing else has it there.
   Agenten makes two things there, „Agent“ and „Auftrag“ under their icons – then the magnifier has „Suchen“ under it too
   (`ViewSearch`; the user, 2026-12-25). What is drawn in that circle takes no taps: they are the unseen field's.
 - Beside that circle, where no search stands, is a bar with what one does on the page (the user, 2026-12-24): at the

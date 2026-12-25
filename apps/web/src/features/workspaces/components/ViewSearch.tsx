@@ -134,8 +134,10 @@ export function ViewSearch({
           : // flex: a block's line box set the button on the text's baseline, a little low.
             'flex shrink-0',
         row && 'h-full',
-        inBar && 'order-first min-w-0 flex-1',
-        className,
+        // At the dock's right end on every page (the user, 2026-12-25).
+        inBar && 'order-last min-w-0 flex-1',
+        // Its place on the page says nothing there.
+        !inBar && className,
       )}
     >
       {!open && inBar ? (
