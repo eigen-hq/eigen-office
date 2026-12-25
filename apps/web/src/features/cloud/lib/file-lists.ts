@@ -16,7 +16,8 @@ import { CLOUD_LIST_PARAM } from '@/lib/routes';
  * deleted. All but the folders are lists across them.
  */
 export const FILE_LISTS = [
-  { value: 'ordner', label: 'Ordner', icon: FolderIcon, scope: null },
+  // Files and folders lie there, so not „Ordner“ (the user, 2026-12-25).
+  { value: 'ordner', label: 'Alle', icon: FolderIcon, scope: null },
   { value: 'zuletzt', label: 'Zuletzt', icon: ClockCounterClockwiseIcon, scope: 'recent' },
   { value: 'favoriten', label: 'Favoriten', icon: StarIcon, scope: 'starred' },
   { value: 'geteilt', label: 'Geteilt', icon: UsersIcon, scope: 'shared' },
