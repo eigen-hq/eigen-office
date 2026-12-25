@@ -43,6 +43,13 @@ const FILE_SORTS = () => CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS
 
 type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
+/** How files are drawn, „Spalten“ last: not everywhere. */
+export const VIEW_SEGMENTS: readonly ViewSegment[] = [
+  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+  { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
+  { value: 'columns', label: 'Spalten', icon: ColumnsIcon },
+];
+
 /** Narrower (px), the action keeps only its sign. */
 const ROOM_FOR_NAME = 800;
 
@@ -102,11 +109,7 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
-  const segments: ViewSegment[] = [
-    { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-    { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
-    ...(columns ? [{ value: 'columns' as const, label: 'Spalten', icon: ColumnsIcon }] : []),
-  ];
+  const segments = columns ? VIEW_SEGMENTS : VIEW_SEGMENTS.slice(0, 2);
   const shownAs = view === 'columns' && !columns ? 'list' : view;
   // Beside tabs a phone has them in the menu.
   const inMenu = phone && lead && shownAs && onViewChange;

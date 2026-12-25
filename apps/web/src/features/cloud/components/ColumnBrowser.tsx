@@ -182,52 +182,73 @@ export function ColumnBrowser({
   /** An area double clicked: there. */
   onOpenArea: (area: CloudArea) => void;
 }) {
+  return (
+    // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
+    // only the lines between the columns – each one the handle that widens the column before it.
+    // `-mb-6`: down through the page's bottom room (`CloudPage`'s pb-6), so the lines reach its
+    // foot, as the side bar does.
+    <Columns
+      ids={columns.map((column) => column.id)}
+      className="-mb-6 min-h-[360px] flex-1"
+      column={(depth) => {
+        const column = columns[depth];
+        if (!column) return null;
+        return column.nodes === null ? (
+          column.error ? (
+            <p className="px-2 py-2 text-xs text-destructive">{column.error}</p>
+          ) : (
+            <ColumnSkeleton />
+          )
+        ) : (
+          <ColumnFiles
+            nodes={column.nodes}
+            areas={column.areas}
+            depth={depth}
+            into={column.into}
+            open={trail[depth]}
+            selection={selection}
+            onPick={(next) => onPick(depth, next)}
+            onOpenArea={onOpenArea}
+          />
+        );
+      }}
+    />
+  );
+}
+
+/** Rows without a header while they load. */
+export function ColumnSkeleton() {
+  return Array.from({ length: 4 }, (_, index) => (
+    <div key={index} aria-hidden className={cn('flex items-center gap-2.5 px-2', rowHeightClass)}>
+      <Skeleton className="size-5" />
+      <Skeleton className="h-3.5" style={{ width: `${40 + ((index * 23) % 40)}%` }} />
+    </div>
+  ));
+}
+
+/** Columns side by side, each as wide as it was dragged – also where a place is picked (`DestinationDialog`). */
+export function Columns({
+  ids,
+  column,
+  className,
+}: {
+  /** What each shows. */
+  ids: readonly string[];
+  column: (depth: number) => ReactNode;
+  className: string;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const [widths, setWidth] = useColumnWidths();
   // A column more: it is the one to see.
   useEffect(() => {
     const element = scroller.current;
     if (element) element.scrollTo({ left: element.scrollWidth });
-  }, [columns.length]);
+  }, [ids.length]);
   return (
-    // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
-    // only the lines between the columns – each one the handle that widens the column before it.
-    // `-mb-6`: down through the page's bottom room (`CloudPage`'s pb-6), so the lines reach its
-    // foot, as the side bar does.
-    <div ref={scroller} className="-mb-6 flex min-h-[360px] flex-1 overflow-x-auto">
-      {columns.map((column, depth) => (
-        <Column
-          key={column.id}
-          width={widths[depth] ?? WIDTH}
-          onWidth={(width) => setWidth(depth, width)}
-        >
-          {column.nodes === null ? (
-            column.error ? (
-              <p className="px-2 py-2 text-xs text-destructive">{column.error}</p>
-            ) : (
-              Array.from({ length: 4 }, (_, index) => (
-                <div
-                  key={index}
-                  aria-hidden
-                  className={cn('flex items-center gap-2.5 px-2', rowHeightClass)}
-                >
-                  <Skeleton className="size-5" />
-                  <Skeleton className="h-3.5" style={{ width: `${40 + ((index * 23) % 40)}%` }} />
-                </div>
-              ))
-            )
-          ) : (
-            <ColumnFiles
-              nodes={column.nodes}
-              areas={column.areas}
-              depth={depth}
-              into={column.into}
-              open={trail[depth]}
-              selection={selection}
-              onPick={(next) => onPick(depth, next)}
-              onOpenArea={onOpenArea}
-            />
-          )}
+    <div ref={scroller} className={cn('flex overflow-x-auto', className)}>
+      {ids.map((id, depth) => (
+        <Column key={id} width={widths[depth] ?? WIDTH} onWidth={(width) => setWidth(depth, width)}>
+          {column(depth)}
         </Column>
       ))}
     </div>
@@ -273,7 +294,7 @@ function Column({
   const list = useRef<HTMLDivElement>(null);
   return (
     <>
-      <div ref={list} style={{ width }} className="flex shrink-0 flex-col overflow-y-auto p-1.5">
+      <div ref={list} style={{ width }} className="flex shrink-0 flex-col overflow-y-auto px-1.5">
         {children}
       </div>
       <BarHandle

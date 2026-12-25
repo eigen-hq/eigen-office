@@ -81,7 +81,7 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await loose.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Verschieben …', exact: true }).click();
   const move = page.getByRole('dialog');
-  const target = (name: string) => move.getByRole('option', { name, exact: true });
+  const target = (name: string) => move.getByRole('row', { name, exact: true });
   await expect(target('Mein Workspace')).toBeVisible();
   await expect(target('Einkauf')).toHaveCount(0);
   await target('Mein Workspace').click();
@@ -93,6 +93,13 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
     .getByRole('link', { name: 'Mein Workspace' })
     .click();
   await expect(target('Einkauf')).toBeVisible();
+  // As tiles the same places, as columns each one's beside the one before.
+  await move.getByRole('tab', { name: 'Kacheln' }).click();
+  await expect(target('Einkauf')).toBeVisible();
+  await expect(target('Mein Workspace')).toHaveCount(0);
+  await move.getByRole('tab', { name: 'Spalten' }).click();
+  await expect(target('Einkauf')).toBeVisible();
+  await expect(target('Mein Workspace')).toBeVisible();
   await move.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await expect(move).toHaveCount(0);
   // A file's details stay beside, the same ones, on the way to another place – Esc closes them.

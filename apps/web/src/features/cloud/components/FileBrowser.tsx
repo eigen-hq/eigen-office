@@ -1153,7 +1153,7 @@ function FolderPicture({ node, ...state }: { node: CloudNode; picked: boolean; o
 }
 
 /** `FolderPicture` by what it shows: the files peeking out, its colour, picked, a file dragged over. */
-function FolderBack({
+export function FolderBack({
   of,
   peek,
   tint,
