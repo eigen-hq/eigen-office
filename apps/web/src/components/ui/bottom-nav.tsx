@@ -105,12 +105,34 @@ function BottomNav({
               </ButtonPrimitive>
             ))}
         </nav>
+        {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
+            and as high as what is left of the bar, its `BottomNavAction`s as the places – a single one
+            a circle at the right, its icon alone, as the folded bar. With a field's circle there both
+            are one dock (the user, 2026-12-25): it reaches under that circle, which lies on its right
+            end – so it stands before the field here. */}
+        <div
+          ref={actionsRef}
+          role="group"
+          aria-label="Aktionen"
+          data-slot="bottom-nav-actions"
+          className={cn(
+            'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
+            'has-[>:only-child]:left-auto has-[>:only-child]:w-(--bottom-nav-height)',
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:pr-[calc(var(--bottom-nav-height)+0.25rem)]',
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:only-child]:w-[calc(var(--bottom-nav-height)*2)]',
+            'group-has-data-wanted/bottom-nav:hidden',
+            'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
+            // The field goes down to its circle right through there: seen once that has its place.
+            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:group-data-moving/bottom-nav:hidden',
+            groundClass,
+          )}
+        />
         <Ground of="field" />
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
             element all the time – made anew it lost the focus, and with it the keyboard. Beside the
-            folded bar a circle of its own at the right till one searches (`data-wanted`; the user,
-            2026-12-24). Over the keyboard it goes there and back as one movement (the user, 2026-12-24):
-            the page is measured by the keyboard, not by it. */}
+            folded bar a circle at the right till one searches (`data-wanted`; the user, 2026-12-24).
+            Over the keyboard it goes there and back as one movement (the user, 2026-12-24): the page
+            is measured by the keyboard, not by it. */}
         <div
           ref={fieldRef}
           data-slot="bottom-nav-field"
@@ -127,26 +149,8 @@ function BottomNav({
             'data-folded:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
             groundClass,
             groundAwayClass,
-          )}
-        />
-        {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
-            and as high as what is left of the bar, its `BottomNavAction`s as the places – a single one
-            a circle at the right, its icon alone, as the folded bar. Beside a field's circle it stands
-            left of that (the user, 2026-12-25). */}
-        <div
-          ref={actionsRef}
-          role="group"
-          aria-label="Aktionen"
-          data-slot="bottom-nav-actions"
-          className={cn(
-            'group/bottom-nav-actions pointer-events-auto absolute right-0 bottom-0 left-16 flex h-(--bottom-nav-height) rounded-full p-1 empty:hidden in-data-keyboard:hidden',
-            'has-[>:only-child]:left-auto has-[>:only-child]:w-(--bottom-nav-height)',
-            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:right-[calc(var(--bottom-nav-height)+0.5rem)]',
-            'group-has-data-wanted/bottom-nav:hidden',
-            'transition-opacity duration-(--bottom-nav-ms) starting:opacity-0',
-            // The field goes down to its circle right through there: seen once that has its place.
-            'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:delay-(--bottom-nav-ms)',
-            groundClass,
+            // On the dock its shadow is the dock's, going as that one comes.
+            'group-[:not([data-moving]):has([data-slot=bottom-nav-actions]:not(:empty))]/bottom-nav:data-folded:not-has-data-wanted:animate-[bottom-nav-dock_var(--bottom-nav-ms)] group-[:has([data-slot=bottom-nav-actions]:not(:empty))]/bottom-nav:data-folded:not-has-data-wanted:shadow-none',
           )}
         />
       </div>

@@ -49,6 +49,12 @@
 :root:has([data-slot='bottom-nav-field']:not(:empty)) {
   --bottom-nav-field: calc(var(--row-height) + 0.5rem);
 }
+/* The search's circle joins the page's actions as one dock: its own shadow (`groundClass`) goes. */
+@keyframes bottom-nav-dock {
+  from {
+    box-shadow: 0 4px 24px rgb(0 0 0 / 0.14);
+  }
+}
 /* Typing in another field: the search would only take of the room over the keyboard. */
 :root[data-keyboard]:has(:is(input, textarea, [contenteditable]):focus):not(
     :has([data-slot='bottom-nav-field'] :focus)
