@@ -16,7 +16,14 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
+import {
+  FadeSwitch,
+  TabSlide,
+  useFade,
+  useStepAside,
+  WITH_KEYBOARD,
+  type TabPlace,
+} from '@/components/motion';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import {
@@ -479,9 +486,11 @@ export function CoverPicture({
  * The picture is quiet behind what stands in its first row (the user, 2026-12-25): blurred there in
  * its own colours, as wide as the words before it (the nearest `relative`) and running out softly –
  * no line of the motif through them, the rest of it as sharp as ever. No ground and no shadow of
- * another colour: that was not wanted (2026-12-24).
+ * another colour: that was not wanted (2026-12-24). Beside a side panel the row ends before the
+ * picture does: at the right it goes on under the panel, as the row steps aside – no edge of its own.
  */
 function QuietPicture({ side, className }: { side: 'left' | 'right'; className?: string }) {
+  const { style } = useStepAside();
   return (
     <span
       aria-hidden
@@ -489,10 +498,11 @@ function QuietPicture({ side, className }: { side: 'left' | 'right'; className?:
         'pointer-events-none absolute top-0 -bottom-6 -z-10 backdrop-blur-lg bar-over:-top-1.5',
         side === 'left'
           ? '-right-24 -left-0.5 rounded-tl-lg bar-over:-left-2.5 bar-over:rounded-none'
-          : 'right-0 rounded-tr-lg bar-over:-right-2 bar-over:rounded-none',
+          : 'right-0 box-content rounded-tr-lg transition-[margin-right,padding-right] beside-panel:-mr-[calc(2rem*(1-var(--panel-away,0)))] beside-panel:rounded-none beside-panel:pr-[calc(2rem*(1-var(--panel-away,0)))] bar-over:-right-2 bar-over:rounded-none',
         className,
       )}
       style={{
+        ...(side === 'right' && style),
         maskImage: `linear-gradient(to bottom, black 50%, transparent), linear-gradient(to ${side === 'left' ? 'right' : 'left'}, black calc(100% - 7rem), transparent)`,
         maskComposite: 'intersect',
       }}
