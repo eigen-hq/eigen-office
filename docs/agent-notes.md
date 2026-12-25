@@ -791,14 +791,6 @@ the messages part of Workspace.
   workspace. It comes with `GET /people/pictures` into the same store; only `useAgentAvatars`,
   `agentIcon` and `pushIcon` choose between it and the one drawn by the id. `CropPanel` must be
   mounted before it opens (`useAgentPicture`): mounted open beside `?profil=`, it closes at once.
-- „Profibild mit KI“ only where one of the person's workspaces (as admin/member) has an image key
-  whose model takes a photo (`takesImageReferences`: FLUX Kontext, FLUX.2, gpt-image) –
-  `pictureWorkspace`, `MePicture.ai`. Camera, photo, wish („Professionelles Bild“) and result stay
-  in the page; the server wraps the wish in a fixed frame (same face, head and shoulders, square)
-  and answers the JPEG unkept – „Übernehmen“ PUTs it. Tried 2026-11-25 against BFL `flux-2-pro`
-  with a FLUX-made kitchen selfie: the same man in a suit before grey. The fake camera
-  (`--use-fake-device-for-media-stream`) shows a green pattern, no face – feed a photo through
-  „Foto auswählen“ to judge the model.
 
 ## No command panel
 
@@ -2918,10 +2910,9 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Kept on the thing (the change carries the whole kept list + new ids, the server claims new
   ones and deletes gone ones): to-dos and calendar events (Slider calendars only – a mail
   calendar's event refuses files, and one with files does not move to a mailbox).
-- Used up at once, never claimed onto a parent: „Bild generieren“ references (`withReferences`:
-  deleted after the picture is made). References only where the image model takes them
-  (`takesImageReferences`: FLUX Kontext/FLUX.2 `input_image…`, gpt-image `/images/edits`).
-  Checked live with the instance FLUX key.
+- `generateImage` (`ai-providers.ts`, no feature calls it at present) takes pictures to go after
+  only where the image model does (`takesImageReferences`: FLUX Kontext/FLUX.2 `input_image…`,
+  gpt-image `/images/edits`). Checked live with the instance FLUX key.
 - Open: an agent's „Wiederholen“ instruction takes no files (would need storing on the schedule).
 - Gaps: any member with an attachment's id can load it; attachments count against no quota and
   are not in the account export.

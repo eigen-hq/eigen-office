@@ -52,7 +52,6 @@ import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { deleteDeck, restoreDeck, trashDeck } from '../src/services/decks';
 import { blobKeys } from '../src/storage/blob-storage';
 import { loadImage } from '../src/import/load-image';
-import { aiLimits } from '../src/http/ai-limits';
 import {
   createReadyDeck,
   createTestContext,
@@ -927,7 +926,7 @@ describe('own account settings', () => {
     const put = await putPicture(wide);
     expect(put.status).toBe(200);
     const mine = (await put.json()) as MePicture;
-    expect(mine).toEqual({ url: expect.stringMatching(/^\/files\/users\/.+\.jpg\?/), ai: false });
+    expect(mine).toEqual({ url: expect.stringMatching(/^\/files\/users\/.+\.jpg\?/) });
     const pictureKey = async () =>
       (
         await ctx.deps.db
@@ -949,14 +948,6 @@ describe('own account settings', () => {
       await (await ctx.request('/api/me/export', { cookie: here.cookie })).arrayBuffer(),
     );
     expect(exported.file('profilbild.jpg')).not.toBeNull();
-    // Without an image model that goes after a photo: no „Profibild mit KI“, said so.
-    const professional = await ctx.request('/api/me/picture/professional', {
-      method: 'POST',
-      body: sent(wide, 'foto.png'),
-      cookie: here.cookie,
-    });
-    expect(professional.status).toBe(400);
-    expect(JSON.stringify(await professional.json())).toContain('Bildgenerierung');
     // A new picture's file replaces the old one's; deleting goes back to the name's.
     expect((await putPicture(wide)).status).toBe(200);
     expect(await pictureKey()).not.toBe(first);
@@ -967,7 +958,6 @@ describe('own account settings', () => {
     ).toBe(204);
     expect(await (await ctx.request('/api/me/picture', { cookie: here.cookie })).json()).toEqual({
       url: null,
-      ai: false,
     });
     expect(await ctx.deps.storage.get(second)).toBeNull();
     expect(await peopleOf()).not.toHaveProperty(here.user.id);
@@ -978,22 +968,10 @@ describe('own account settings', () => {
     const tooBig = await putPicture(huge);
     expect(tooBig.status).toBe(400);
     expect(JSON.stringify(await tooBig.json())).toContain('Megapixel');
-    // Each upload or photo for the AI is decoded whole: six a minute per person together (five
-    // sent above, the photo among them), then both refused.
+    // Each upload is decoded whole: six a minute per person (four sent above), then refused.
+    expect((await putPicture(wide)).status).toBe(200);
     expect((await putPicture(wide)).status).toBe(200);
     expect((await putPicture(wide)).status).toBe(429);
-    const photoAgain = await ctx.request('/api/me/picture/professional', {
-      method: 'POST',
-      body: sent(wide, 'foto.png'),
-      cookie: here.cookie,
-    });
-    expect(photoAgain.status).toBe(429);
-    // …without using up the AI's budget, which every other AI feature shares (one photo above).
-    const aiLeft = Array.from(
-      { length: 19 },
-      () => aiLimits(ctx.deps).aiRequests.hit(here.user.id).allowed,
-    );
-    expect(aiLeft.every(Boolean)).toBe(true);
     // A mailbox's picture over its page's head: drawn by us, at most 1.5 times as tall as wide,
     // its owner's alone; a new one replaces the old one's file, deleting drops it. Another
     // person's: the budget above is Anna's.

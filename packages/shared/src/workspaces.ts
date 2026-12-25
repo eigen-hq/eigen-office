@@ -125,8 +125,6 @@ export type WorkspacePerson = z.infer<typeof workspacePersonSchema>;
 export interface MePicture {
   /** A link to it (`/files/…`, valid for hours); `null`: the one seeded by the name. */
   url: string | null;
-  /** „Profibild mit KI“ is there: a workspace's image model goes after a photo. */
-  ai: boolean;
 }
 
 /**
