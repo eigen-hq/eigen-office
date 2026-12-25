@@ -59,7 +59,7 @@ function BottomNav({
       className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap))] bg-linear-to-t from-background to-transparent in-data-keyboard:bg-none"
     >
       <div className="absolute inset-x-4 bottom-(--bottom-nav-gap)">
-        <BarFoldMove folded={folded} />
+        <BarFoldMove folded={folded} seen={!fieldOnly} />
         <Ground of="bar" />
         {/* Under the keyboard it stays, not seen, and comes back as that goes (the user, 2026-12-24). */}
         <nav
@@ -81,9 +81,10 @@ function BottomNav({
           </div>
           {folded && (
             <ButtonPrimitive
+              data-slot="bottom-nav-unfold"
               aria-label={unfoldLabel}
               onPress={onUnfold}
-              className="absolute inset-0 flex items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
+              className="absolute inset-y-0 left-0 flex w-(--bottom-nav-height) items-center justify-center rounded-full ring-ring/50 outline-none ring-inset focus-visible:ring-[3px] [&_svg]:size-6"
             >
               {foldedIcon}
             </ButtonPrimitive>

@@ -36,7 +36,7 @@ geht das Menü auf, hebt sie sich ab und die Seite dahinter wird unscharf (`lift
 ## Leiste am Handy
 
 Falten zum Kreis und Aufklappen, die Suche darüber kommt daneben herunter (`BarFoldMove`, `components/motion.tsx`):
-Animationsdauer. Nur `transform` und `opacity`, damit das iPhone sie mit 120 Bildern zeichnen kann.
+Animationsdauer. Nur `transform` und `opacity`, damit sie auch läuft, während die Seite rechnet.
 
 ## Überall (shadcn, unverändert)
 

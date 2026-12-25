@@ -1345,6 +1345,7 @@ const barParts = (root: HTMLElement) => {
   return {
     bar: slot('bar')!,
     field: field?.childElementCount ? field : null,
+    unfold: slot('unfold'),
     places: [...root.querySelectorAll<HTMLElement>("[data-slot='bottom-nav-place']")].map((box) => {
       const link = box.querySelector<HTMLElement>(":scope > [data-slot='bottom-nav-item']")!;
       return {
@@ -1381,18 +1382,19 @@ type BarStands = ReturnType<typeof barStands>;
 /**
  * Leiste falten: the bar going down to its circle, and back. Only `transform` and `opacity` move, so
  * the browser draws it apart from the page: as widths it was laid out and painted anew in each of its
- * frames, and an iPhone's web app draws those at 60 a second at most (measured 2026-12-25).
+ * frames (measured in Chromium 2026-12-25), and stood still while the page had something to do.
  *
  * At rest nothing of it is there. On the way (`data-moving` on the bar) the bar is laid out open
  * (`='open'`), its places going from where they stood to where they will; the grounds of the bar and of
  * the search are drawn by stand-ins (`BottomNav`): a pill as wide as ever whose one end moves, cut
- * where the other one stands still. Turned round on the way it goes on from there.
+ * where the other one stands still. Turned round on the way it goes on from there. Not `seen`, under
+ * the keyboard, it just folds.
  *
  * A class for `getSnapshotBeforeUpdate`, as `GlidingInBar`.
  */
-export function BarFoldMove({ folded }: { folded: boolean }) {
+export function BarFoldMove({ folded, seen }: { folded: boolean; seen: boolean }) {
   const { ms, still } = useMotionTiming();
-  return <FoldingBar folded={folded} ms={still ? 0 : ms} />;
+  return <FoldingBar folded={folded} ms={still || !seen ? 0 : ms} />;
 }
 
 class FoldingBar extends Component<{ folded: boolean; ms: number }> {
@@ -1435,11 +1437,12 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
 
   override componentDidUpdate(_before: unknown, _state: unknown, from: BarStands | null) {
     const root = this.root;
-    if (!root || !from) return;
+    if (!root) return;
+    if (this.props.ms === 0) return this.settle();
+    if (!from) return;
     const underWay = this.runs[0]?.playState === 'running' ? this.runs[0].currentTime : null;
     this.settle();
-    const { ms } = this.props;
-    if (ms === 0 || !('animate' in root)) return;
+    if (!('animate' in root)) return;
     // Without the field's own transition, which is the keyboard's: where all of it will stand.
     root.dataset.moving = '';
     const to = barStands(root);
@@ -1450,17 +1453,21 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       if (!part) return;
       this.runs.push(
         part.animate(frames, {
-          duration: Number(underWay ?? ms),
+          duration: Number(underWay ?? this.props.ms),
           easing: `cubic-bezier(${MOTION_EASE.join()})`,
           fill: 'both',
         }),
       );
     };
     const both = (frame: (stands: BarStands) => string) => [frame(from), frame(to)];
-    const { field, places } = barParts(root);
+    const { field, unfold, places } = barParts(root);
     const ground = (name: string) => root.querySelector(`[data-ground='${name}']`);
     move(ground('bar-end'), {
       transform: both(({ bar }) => `translateX(${bar.right - laid.bar.right}px)`),
+    });
+    // The circle's own icon, in the middle of the bar all the way.
+    move(unfold, {
+      transform: both(({ bar }) => `translateX(${(bar.width - to.bar.width) / 2}px)`),
     });
     places.forEach(({ box, link, word, mark }, index) => {
       const [was, will, is] = [from.places[index], to.places[index], laid.places[index]];
