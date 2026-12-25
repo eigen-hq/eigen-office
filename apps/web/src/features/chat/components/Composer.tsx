@@ -60,7 +60,7 @@ import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { Toolbar } from '@/components/ui/toolbar';
 import { groundClass } from '@/components/ui/bottom-nav';
-import { useFade } from '@/components/motion';
+import { IconSwitch, useFade } from '@/components/motion';
 import { tapOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { FOUR_ROWS, ONE_ROW } from '../lib/field';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -607,12 +607,15 @@ export function Composer({
   const writing =
     (touch && atField.focused) || !!markupTrim(body) || (attach?.items.length ?? 0) > 0;
   const micShown = canMemo && !recording && !writing;
+  // A memo only once it is there: as the microphone starts there is nothing to send yet.
+  const sendShown = !micShown && !filming && (!voice || (!!memo && !memoRunning));
   // Over a phone's bar it looks as the search does there (the user, 2026-12-25): the bar's ground
   // under the field, round – from two rows on with the corners it has with one –, and its button
   // beside it, not in it: a circle of its own, as high as one row.
   const phone = useMediaQuery(NARROW_QUERY);
   const pill = phone && variant === 'float';
-  const circle = pill && cn('rounded-full border-0', groundClass);
+  const circle =
+    pill && cn('rounded-full border-0', groundClass, 'bg-primary text-primary-foreground');
   // The row holds the tools and the format bar side by side.
   const [roomy, setRoomy] = useState(false);
   const beside = 1 + (canMemo ? 1 : 0);
@@ -854,25 +857,12 @@ export function Composer({
   const sending = !headTools && (
     <div className="col-start-2 flex shrink-0 items-end">
       <div className="ml-2 flex shrink-0 empty:hidden">
-        {/* Its bar takes the focus and has its own „Löschen“. */}
-        {micShown && (
-          <Button
-            aria-label="Sprachnachricht aufnehmen"
-            title="Sprachnachricht aufnehmen"
-            size="icon"
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => setVoice(true)}
-            variant={pill ? 'ghost' : 'outline'}
-            className={cn(circle)}
-          >
-            <MicrophoneIcon />
-          </Button>
-        )}
-        {/* While the memo records, its bar has its own – a video's recorder always. */}
-        {!micShown && !(voice && memoRunning) && !filming && (
+        {/* One button for both, so its icon changes in place. The memo's bar takes the focus and has
+            its own „Löschen“ and „Senden“ while it records – a video's recorder always. */}
+        {(micShown || sendShown) && (
           <span
             className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
-            {...(!onSchedule
+            {...(!onSchedule || micShown
               ? {}
               : canSend
                 ? laterMenu.props
@@ -881,18 +871,24 @@ export function Composer({
             {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
             empty field sends nothing (`deliver`). */}
             <Button
-              type="submit"
-              aria-label="Senden"
+              type={micShown ? 'button' : 'submit'}
+              aria-label={micShown ? 'Sprachnachricht aufnehmen' : 'Senden'}
               title={
-                (sendKey === 'mod-enter'
-                  ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                  : 'Senden (Enter)') +
-                (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+                micShown
+                  ? 'Sprachnachricht aufnehmen'
+                  : (sendKey === 'mod-enter'
+                      ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
+                      : 'Senden (Enter)') +
+                    (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
               }
               size="icon"
-              className={cn(circle, pill && 'bg-primary text-primary-foreground')}
+              onPointerDown={micShown ? (event) => event.preventDefault() : undefined}
+              onPress={micShown ? () => setVoice(true) : undefined}
+              className={cn(circle)}
             >
-              <PaperPlaneTiltIcon />
+              <IconSwitch at={micShown ? 'mic' : 'send'}>
+                {micShown ? <MicrophoneIcon /> : <PaperPlaneTiltIcon />}
+              </IconSwitch>
             </Button>
           </span>
         )}

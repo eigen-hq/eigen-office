@@ -39,6 +39,8 @@ and „Bewegung reduzieren“ are settled there:
   `SegmentedControl` with `pickedWord`.
 - **Gruppe aufklappen** – buttons of a bar that belong to what is picked in it (a page's colour, size), the same way, what
   stays beside them moving over (the user, 2026-12-25): `GroupFold`.
+- **Icon wechseln** – a button that turns into another one (the mic into „Senden“; the user, 2026-12-25): one
+  button, its icon shrinking and blurring away as the next one comes: `IconSwitch`.
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
 - **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.

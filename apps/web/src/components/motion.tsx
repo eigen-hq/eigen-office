@@ -48,6 +48,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
  * - Gruppe aufklappen: buttons of a bar that belong to what is picked in it, the same way (`GroupFold`).
+ * - Icon wechseln: a button that turns into another one changes its icon in place (`IconSwitch`).
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
  * - Neigen: a file's picture turns towards the pointer over it, and back (`PointerTilt`).
@@ -358,6 +359,32 @@ function FoldingGroup({ children }: { children: ReactNode }) {
     >
       <div className="flex w-max items-center gap-1">{children}</div>
     </motion.div>
+  );
+}
+
+/**
+ * Icon wechseln: a button that turns into another one in its place (the mic beside a message's field into
+ * „Senden“; the user, 2026-12-25) – the icon there gets smaller, blurs and is gone as the next one
+ * comes the other way round, both in the same spot. `at`: which icon; at the first show it just stands.
+ */
+export function IconSwitch({ at, children }: { at: string; children: ReactNode }) {
+  const { transition } = useMotionTiming();
+  const gone = { opacity: 0, scale: 0.4, filter: 'blur(4px)' };
+  return (
+    <span className="grid place-items-center">
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={at}
+          className="col-start-1 row-start-1 flex"
+          initial={gone}
+          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          exit={gone}
+          transition={transition}
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 }
 
