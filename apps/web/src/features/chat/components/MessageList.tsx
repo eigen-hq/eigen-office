@@ -975,14 +975,15 @@ export function MessageList({
           </div>
           {reaction && <ReactionChips state={reaction} />}
           {message.thread && onThread && (
-            <Button
-              variant="outline"
+            // No frame, in the message's own font, one size smaller (the user, 2026-12-25).
+            <InlineButton
+              className="flex items-center gap-1.5 text-xs text-foreground pointer-coarse:min-h-(--row-height)"
               title={`Letzte Antwort: ${stampOf(message.thread.lastAt)}`}
               onPress={() => onThread(message)}
             >
               <AvatarStack authors={message.thread.people} max={3} />
               {pluralize(message.thread.count, 'Antwort', 'Antworten')}
-            </Button>
+            </InlineButton>
           )}
           {readLine && message.id === lastOwn?.id && (
             <p className="max-w-full truncate text-xs text-muted-foreground" title={readLine.title}>
