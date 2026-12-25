@@ -1,6 +1,7 @@
 import { cloudAccessAtLeast } from '@slider/shared';
 import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { cloudKeys, useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
@@ -8,7 +9,6 @@ import { PathEndProvider } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { MAIL_SUBJECT, PAGE_HEADER } from '@/features/chat';
 import { useCloud } from '../hooks/useCloud';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
@@ -76,15 +76,17 @@ interface PageScreenProps {
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
-  /** The page without a file named by hand: that makes it too (a new note). */
-  onNamed?: (name: string) => void;
   /**
-   * A new note goes by its first line until a title is typed: the title for that line, `null` for
-   * none (yet).
+   * A note has no title of its own (the user, 2026-12-25: as OneNote's): it goes by its first line,
+   * typed or written by hand – the title for that line, `null` for none (yet). Renamed in the list
+   * it keeps that name.
    */
   titleFrom?: (firstLine: string) => string | null;
-  /** In the right half of a page, beside its list (`ListSplit`), instead of a page of its own. */
-  beside?: boolean;
+  /**
+   * Beside its list („Notizen“) instead of a page of its own: where its search and its ⋯ go, in the
+   * row of the list's tabs.
+   */
+  beside?: HTMLElement | null;
 }
 
 /** How long the first line stands still before the note is called by it. */
@@ -93,13 +95,26 @@ const NAME_AFTER_MS = 600;
 /** What was typed is in the file by then (`page-live.ts`, `FLUSH_MS`): the list beside reads it. */
 const LIST_AFTER_MS = 1200;
 
-/** The first line with words in it, as it reads. */
+/** What a page is called before its first line stands: made by „/Seite“, or a new note. */
+const UNNAMED = /^(Neue Notiz|Neue Seite)( \d+)?$/;
+
+/**
+ * The first line with words in it, as it reads – where a block says nothing, what is written on it by
+ * hand (`InkReader`): that ink stands before its block.
+ */
 function firstLineOf(root: HTMLElement) {
+  const saidIn = (block: Element) =>
+    block.querySelector('[data-said]')?.getAttribute('data-said')?.split(' / ')[0]?.trim() ?? '';
+  let over = '';
   for (const block of root.querySelectorAll('.page-body > *')) {
-    const line = block.textContent?.trim();
+    if (block.matches('.page-ink-over')) {
+      over ||= saidIn(block);
+      continue;
+    }
+    const line = block.textContent?.trim() || saidIn(block) || over;
     if (line) return line;
   }
-  return '';
+  return over;
 }
 
 export function PageScreen({
@@ -118,9 +133,8 @@ export function PageScreen({
   rowStart,
   toolKey,
   onTyped,
-  onNamed,
   titleFrom,
-  beside = false,
+  beside = null,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -161,6 +175,9 @@ export function PageScreen({
   const [tools, setTools] = useState<HTMLElement | null>(null);
   // „Schreiben“ (or a drawing tool) in hand: the title typable too – as `PageEditor` says once open.
   const [writing, setWriting] = useState(fresh || pageId === null);
+  // Written in here since it opened, and begun without a file (a new note).
+  const wrote = useRef(false);
+  const [startedNew] = useState(pageId === null);
   // Esc in the title: a new field from the name, the typed text gone.
   const [titleRound, setTitleRound] = useState(0);
 
@@ -170,19 +187,12 @@ export function PageScreen({
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
-  // Typed by hand: it no longer follows the first line. Typed before there is a file: kept for it.
-  const byHand = useRef(false);
-  const waiting = useRef<string | null>(null);
-  // Called so by its first line: named otherwise since (in the list), it no longer follows it.
+  // A note named by hand (in the list) no longer follows its first line. `null`: not looked yet.
+  const followsLine = useRef<boolean | null>(null);
+  // Called so by its first line: named otherwise since, it is by hand.
   const byLine = useRef<string | null>(null);
   const commitName = (next: string, quiet = false) => {
     const clean = next.trim();
-    if (!document && clean && onNamed) {
-      setNamed(clean);
-      waiting.current = clean;
-      onNamed(clean);
-      return;
-    }
     if (!document || !clean || clean === pageTitle(document.fileName)) {
       setNamed(null);
       return;
@@ -202,23 +212,27 @@ export function PageScreen({
       },
     );
   };
-  const nameWaiting = useEffectEvent(() => {
-    if (waiting.current) commitName(waiting.current);
-    waiting.current = null;
-  });
   const documentId = document?.id;
-  useEffect(() => {
-    if (documentId) nameWaiting();
-  }, [documentId]);
   const changes = usePageChanges(titleFrom ? body : null);
   const nameByLine = useEffectEvent(() => {
-    if (byLine.current !== null && byLine.current !== name) byHand.current = true;
-    if (!body || !titleFrom || byHand.current) return;
+    if (!body || !titleFrom || !canEdit) return;
     const line = titleFrom(firstLineOf(body));
-    if (!line || line === name) return;
+    // As it opened: by its first line (or nothing yet), or by a name someone gave it. A new note's
+    // first line is typed already.
+    const opening = followsLine.current === null && !startedNew;
+    if (opening) followsLine.current = line === name || UNNAMED.test(name);
+    // Called so already – by whoever else types in it too.
+    if (line === name) byLine.current = name;
+    else if (byLine.current !== null && byLine.current !== name) followsLine.current = false;
+    // Opening writes nothing, nor does reading while others write.
+    if (opening || followsLine.current === false || !line || line === name || !wrote.current)
+      return;
     byLine.current = line;
     commitName(line, true);
   });
+  useEffect(() => {
+    if (writing) wrote.current = true;
+  }, [writing]);
   useEffect(() => {
     if (!documentId || changes === 0) return;
     const still = setTimeout(nameByLine, NAME_AFTER_MS);
@@ -227,13 +241,12 @@ export function PageScreen({
 
   const heading =
     title ??
-    (writing && canEdit ? (
+    (writing && canEdit && !titleFrom ? (
       <Input
         key={`${name} ${titleRound}`}
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
-        onFocus={() => (byHand.current = true)}
         onBlur={(event) => commitName(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
@@ -349,7 +362,7 @@ export function PageScreen({
 
   if (beside)
     return (
-      <PageBeside label={name || 'Neue Notiz'} title={heading} actions={actions} row={row}>
+      <PageBeside label={name || 'Neue Notiz'} actions={actions} row={row} head={beside}>
         {content}
       </PageBeside>
     );
@@ -373,34 +386,30 @@ export function PageScreen({
 }
 
 /**
- * A page in the right half beside its list, as Post's open mail: its title, its search and its ⋯ in
- * the first row, its tools under it, the sheet scrolling in itself.
+ * A note beside its list (the user, 2026-12-25: as OneNote's): no title over it – its tools in the
+ * first row, level with the list's search, the sheet under them scrolling in itself; its search and its
+ * ⋯ stand in the row of the list's tabs (`head`).
  */
 function PageBeside({
   label,
-  title,
   actions,
   row,
+  head,
   children,
 }: {
   label: string;
-  title: ReactNode;
   actions: ReactNode;
   row: ReactNode;
+  head: HTMLElement;
   children: ReactNode;
 }) {
   const giveWay = useGiveWayToPanel();
-  const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
   return (
-    <PathEndProvider value={searchSlot}>
+    <PathEndProvider value={head}>
       <section aria-label={label} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header style={giveWay.style} className={cn(PAGE_HEADER, 'pl-6', giveWay.className)}>
-          <h2 className={cn(MAIL_SUBJECT, 'flex-1')}>{title}</h2>
-          <div ref={setSearchSlot} className="flex min-w-0 items-center justify-end" />
-          {actions}
-        </header>
-        {/* Its first tool's icon on the title's edge, 24px in: 10 of them its own (`PageRow`). */}
-        <div style={giveWay.style} className={cn('mt-1 shrink-0 pl-3.5', giveWay.className)}>
+        {createPortal(actions, head)}
+        {/* Its first tool's icon on the text's edge, 24px in: 10 of them its own (`PageRow`). */}
+        <div style={giveWay.style} className={cn('shrink-0 pl-3.5', giveWay.className)}>
           {row}
         </div>
         {/* Its 24px at the left are the grips' beside the blocks (`BlockHandle`). */}

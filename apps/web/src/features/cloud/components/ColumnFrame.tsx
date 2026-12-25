@@ -1,27 +1,38 @@
 import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Fold } from '@/components/motion';
 import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { SortAscendingIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { useKeptWidth } from './AgentAside';
+import { LIST_AT_FOOT, LIST_FOOT_ROOM } from './CloudPage';
 
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
 /** Before it is pulled (or double-clicked back). */
 // As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
 const COLUMN_WIDTH = 256;
+/** How far the column can be pulled, in px. */
+export const COLUMN_MIN = 192;
+export const COLUMN_MAX = 480;
 
-/** „Bereiche“'s and „Team“'s, beside the page and over it: one width. */
+/** „Bereiche“'s, „Team“'s and „Notizen“'s, beside the page and over it: one width. */
 export function useColumnWidth() {
   const [width, setWidth] = useKeptWidth(COLUMN_WIDTH_KEY);
   return [width ?? COLUMN_WIDTH, setWidth] as const;
 }
 
 /**
- * The column at the page's left that „Bereiche“ and „Team“ share: the list's search in its first row
+ * The column at the page's left that „Bereiche“, „Team“ and „Notizen“ share: the list's search in its first row
  * – no name over it, the side bar says it (the user, 2026-12-22) –, the list, and at its foot what
  * makes a new one.
  */
@@ -30,6 +41,7 @@ export function ColumnFrame({
   title,
   width,
   floating = false,
+  inPage = false,
   appear = false,
   action,
   search,
@@ -39,9 +51,12 @@ export function ColumnFrame({
   ref?: Ref<HTMLElement> | undefined;
   /** Its name, for screen readers. */
   title: string;
-  width: number;
+  /** None: as wide as there is room (the list alone, narrow). */
+  width?: number | undefined;
   /** Over the page, from the side bar (`CommunityFloat`): as high as its card. */
   floating?: boolean;
+  /** Under a page's own head (`CloudPage` with `fill`; „Notizen“): as high as the room there. */
+  inPage?: boolean;
   /** Its list unfolds from the top as it comes. */
   appear?: boolean;
   /** At the end of the search's row (the user, 2026-12-22). */
@@ -59,8 +74,13 @@ export function ColumnFrame({
       aria-label={title}
       style={{ width }}
       className={cn(
-        'flex shrink-0 flex-col gap-1 pb-2',
-        floating ? 'h-full' : 'h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]',
+        'flex flex-col gap-1',
+        width === undefined ? 'min-w-0 flex-1' : 'shrink-0',
+        inPage ? cn('min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM) : 'pb-2',
+        !inPage &&
+          (floating
+            ? 'h-full'
+            : 'h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]'),
       )}
     >
       {search && (
@@ -77,9 +97,47 @@ export function ColumnFrame({
         </Fold>
       </div>
       {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
-      {!floating && <CallPlace name="column" />}
+      {!floating && !inPage && <CallPlace name="column" />}
       {foot}
     </aside>
+  );
+}
+
+/** The button at the search's end: the list's order. */
+export function ColumnSort<Sort extends string>({
+  sorts,
+  sort,
+  onSort,
+}: {
+  sorts: readonly { value: Sort; label: string }[];
+  sort: Sort;
+  onSort: (sort: Sort) => void;
+}) {
+  return (
+    <DropdownMenuTrigger>
+      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
+        <SortAscendingIcon />
+      </Button>
+      <DropdownMenu placement="bottom end" className="w-auto">
+        <DropdownMenuGroup
+          aria-label="Sortieren nach"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[sort]}
+          onSelectionChange={(keys) => {
+            const key = keys === 'all' ? undefined : [...keys][0];
+            const next = sorts.find((each) => each.value === key);
+            if (next) onSort(next.value);
+          }}
+        >
+          {sorts.map((each) => (
+            <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
+              {each.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   );
 }
 

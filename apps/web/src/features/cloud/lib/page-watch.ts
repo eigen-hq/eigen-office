@@ -11,13 +11,21 @@ export function scrollerOf(node: Element): Element | null {
   return null;
 }
 
-/** Counts what changes under `root` – someone's typing, a live block coming in, one's own. */
+/**
+ * Counts what changes under `root` – someone's typing, a live block coming in, one's own, what a
+ * drawing says once it is read (`data-said`).
+ */
 export function usePageChanges(root: HTMLElement | null) {
   const [changes, setChanges] = useState(0);
   useEffect(() => {
     if (!root) return;
     const watch = new MutationObserver(() => setChanges((count) => count + 1));
-    watch.observe(root, { subtree: true, childList: true, characterData: true });
+    watch.observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['data-said'],
+    });
     return () => watch.disconnect();
   }, [root]);
   return changes;

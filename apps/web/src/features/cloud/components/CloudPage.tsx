@@ -162,6 +162,8 @@ interface CloudPageProps {
   actions?: ReactNode;
   /** The row of tabs, filters and view switches under the header. */
   toolbar?: ReactNode;
+  /** One picked is open beside the list („Notizen“): no bar of what is picked for it alone. */
+  opensPicked?: boolean;
   /**
    * The page's own first row (written in its content, `InHead`) stands in the head, in the
    * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it. `if-needed`: often
@@ -493,6 +495,7 @@ export function CloudPage({
   subtitle,
   actions,
   toolbar,
+  opensPicked = false,
   headRow = false,
   searchRow = false,
   nodes,
@@ -638,7 +641,7 @@ export function CloudPage({
     // stands there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By any being beside,
     // not by whose: the address follows a render later, and the toolbar would blink. As for a mail
     // or a to-do shown beside (`picks.beside`).
-    beside: count === 1 && (picks ? !!picks.beside : !!shownId),
+    beside: count === 1 && (picks ? !!picks.beside : !!shownId || opensPicked),
   });
   const selectionBar = picked.bar;
   const items: CloudSelection = {

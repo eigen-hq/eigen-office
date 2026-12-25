@@ -18,34 +18,34 @@ import {
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { cloudListQuery, useCloudList, useProjects } from '@/lib/api';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
-import { routes } from '@/lib/routes';
-import { useViewChoice } from '@/lib/view-choice';
-import { ListSplit, SPLIT_QUERY } from '@/features/chat';
-import { PageTools, ViewSearch } from '@/features/workspaces';
-import { useColumnSearch } from '@/hooks/use-column-search';
+import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
+import { SPLIT_QUERY } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { TabSlide } from '@/components/motion';
+import { useDotsEnd } from '@/components/page-dots';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Button } from '@/components/ui/button';
-import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
+import { BarHandle } from '@/shell/BarHandle';
+import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
+import {
+  COLUMN_MAX,
+  COLUMN_MIN,
+  ColumnFrame,
+  ColumnSort,
+  NewRow,
+  useColumnWidth,
+} from './components/ColumnFrame';
+import { ColumnSearch } from './components/ColumnSearch';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
-import {
-  NO_NOTE_COLUMNS,
-  NoteCards,
-  NoteCardsSkeleton,
-  noteColumnText,
-  NoteList,
-  type NoteSort,
-} from './components/NoteList';
+import { NoteList } from './components/NoteList';
 import { PlaceTitle } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
-import { PHONE_QUERY } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
-import { SORT_TURNS, sortNodes } from './lib/kinds';
+import { EMPTY_LIST, FILE_LISTS } from './lib/file-lists';
+import { sortNodes } from './lib/kinds';
 import { isWorkspaceOwn } from './lib/areas';
 import {
   isHomePage,
@@ -63,30 +63,34 @@ import {
   useScope,
   WORKSPACE_SCOPE,
 } from './lib/scopes';
-import {
-  ListBulletsIcon,
-  MagnifyingGlassIcon,
-  NotepadIcon,
-  NotePencilIcon,
-  SquaresFourIcon,
-} from '@phosphor-icons/react';
+import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
 
 /*
- * „Notizen“: one's own pages, quickly written – laid out as Post (the user, 2026-12-22): the
- * place's picture over the head, the place open as the title (a click lists the others), under it
- * the views as tabs and the search; the notes at the left, one of them always open in the right
- * half, a handle between (`ListSplit`) – the one last open here, else the last changed. „Neue
- * Notiz“ on top of the list opens an empty one beside it, the caret in it; so does a place without
- * any. Opening it writes nothing: its first character (or title) makes the file, it goes by its
- * first line until a title is typed, and it lies in the place open – from „Alle“ in one's own
- * „Notizen“. A click on a note opens it. In a narrow window the list and a note take turns
- * (`/notizen/:pageId`). They are pages (`app: 'pages'`). An area's pages stay in the area, under
- * its Startseite – one's own place was „Seiten“, then „Privat“; the user wants notes (2026-12-15).
+ * „Notizen“: one's own pages, quickly written. The place's picture over the head, the place open as
+ * the title (a click lists the others), under it „Notizen“ and „Papierkorb“ as tabs (the user,
+ * 2026-12-25). At the left the notes in a column as „Bereiche“'s (the user, 2026-12-25: `ColumnFrame`,
+ * its width too): the search on top, two rows each, „Neue Notiz“ at its foot. One of them is always
+ * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
+ * there, the caret in it; so does a place without any. Opening it writes nothing: its first
+ * character (or title) makes the file, it goes by its first line until a title is typed, and it lies
+ * in the place open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
+ * window the list and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
+ * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
+ * the user wants notes (2026-12-15).
  */
 
-const NOTE_VIEWS = ['list', 'tiles'] as const;
-const NOTE_SORTS = ['changed', 'name'] as const satisfies readonly NoteSort[];
-const useNoteView = () => useViewChoice('slider.cloud.view:notes', NOTE_VIEWS, 'tiles');
+const NOTE_SORTS = [
+  { value: 'changed', label: 'Zuletzt geändert' },
+  { value: 'name', label: 'Name' },
+] as const;
+const NOTE_SORT_VALUES = NOTE_SORTS.map((each) => each.value);
+
+/** „Papierkorb“ as in „Dateien“: its word, its sign and its address (`?liste=`). */
+const TRASH = FILE_LISTS.find((each) => each.value === 'papierkorb')!;
+const NOTE_TABS = [
+  { value: 'notizen', label: 'Notizen', icon: NotepadIcon },
+  { value: TRASH.value, label: TRASH.label, icon: TRASH.icon },
+] as const;
 
 /**
  * The notes' tab (`?von=`), as „Dateien“'s: all one reaches, one's own, the workspace's, then each
@@ -181,6 +185,30 @@ function useNotes() {
 }
 
 type Notes = ReturnType<typeof useNotes>;
+
+/** The deleted notes of the open place, the last deleted first (`on`: the „Papierkorb“ is open). */
+function useDeletedNotes({ scope, area }: Notes['at'], on: boolean) {
+  const ui = useCloud();
+  const listing = useCloudList(ui.workspace.id, { scope: 'trash' }, on);
+  // What is refused there is said beside its name, as in „Dateien“.
+  const { showRefused } = ui;
+  useEffect(() => (on ? showRefused() : undefined), [on, showRefused]);
+  const notes = (listing.data?.nodes ?? []).filter(
+    (node) =>
+      node.app === 'pages' &&
+      node.kind === 'file' &&
+      isPageName(node.name) &&
+      (scope === ALL_SCOPE || node.areaId === (area?.id ?? null)),
+  );
+  return {
+    notes,
+    listing: {
+      isPending: listing.isPending,
+      failed: listing.isLoadingError ? listing.error.message : null,
+      refetch: () => void listing.refetch(),
+    },
+  };
+}
 type CloudSelection = Parameters<ComponentProps<typeof CloudPage>['children']>[0];
 
 /** What a new note is called until its first line stands. */
@@ -221,22 +249,26 @@ export function Component() {
   const home = `${routes.cloudNotes(workspace.id)}${at.search}`;
   const hrefOf = (id: string) => `${routes.cloudNote(workspace.id, id)}${at.search}`;
   const fresh = params.has(NEW_PAGE_PARAM);
+  // „Papierkorb“: nothing opens there – brought back first.
+  const inTrash = !asked && params.get(CLOUD_LIST_PARAM) === TRASH.value;
   // Deleted here: the next one opens in its place.
   const pageId = asked && !ui.gone.has(asked) ? asked : null;
 
   const [draft, setDraft] = useState<Draft>({ round: 0, making: false, madeId: null });
-  // Another note opened, or the one made deleted: the next new one starts empty.
-  const left = pageId
-    ? pageId !== draft.madeId && (draft.making || draft.madeId !== null)
-    : draft.madeId !== null && ui.gone.has(draft.madeId);
+  // Another note opened, the „Papierkorb“, or the one made deleted: the next new one starts empty.
+  const left =
+    pageId || inTrash
+      ? pageId !== draft.madeId && (draft.making || draft.madeId !== null)
+      : draft.madeId !== null && ui.gone.has(draft.madeId);
   if (left) setDraft({ round: draft.round + 1, making: false, madeId: null });
   const none = !listing.isPending && !listing.failed && notes.length === 0;
   const drafting = pageId
     ? pageId === draft.madeId
-    : draft.making ||
-      draft.madeId !== null ||
-      // Narrow, only „Alle“ without any: the page would hide the way to the other places.
-      (!!place && (fresh || (none && (wide || at.scope === ALL_SCOPE))));
+    : !inTrash &&
+      (draft.making ||
+        draft.madeId !== null ||
+        // Narrow, only „Alle“ without any: the page would hide the way to the other places.
+        (!!place && (fresh || (none && (wide || at.scope === ALL_SCOPE)))));
 
   // None named in the address: the one last open here, else the last changed – kept, whatever is
   // changed meanwhile.
@@ -246,7 +278,7 @@ export function Component() {
     notes.find((each) => !ui.gone.has(each.id));
   const openId = drafting
     ? draft.madeId
-    : (pageId ?? (wide && !listing.isPending ? (standing?.id ?? null) : null));
+    : (pageId ?? (wide && !inTrash && !listing.isPending ? (standing?.id ?? null) : null));
   if (openId && openId !== last) setLast(openId);
 
   // A note opens here, not at its page's own address and back (`PagePage`).
@@ -263,8 +295,31 @@ export function Component() {
   });
   const openHere = useCallback((node: CloudNode) => latestOpen.current(node), []);
 
+  /** Its first line as its title, beside others of that name „… 2“ (`self`: the note itself). */
+  const titleFrom = (line: string, self: CloudNode | null) => {
+    const title = titleOf(line);
+    const areaId = self ? self.areaId : place && 'areaId' in place ? place.areaId : null;
+    const parentId = self ? self.parentId : (folder?.id ?? null);
+    // „Startseite“ at an area's top is the area's.
+    if (!title || (areaId && isHomePage(`${title}.md`))) return null;
+    const taken = new Set(
+      notes
+        .filter((each) => each.id !== self?.id && each.parentId === parentId)
+        .filter((each) => each.areaId === areaId)
+        .map((each) => cloudNameKey(each.name)),
+    );
+    return cloudBaseName(cloudFreeName(`${title}.md`, taken));
+  };
+  // Where the open note's search and its ⋯ go: at the end of the tabs' row, there also while what is
+  // picked in the list has its bar in that row's place.
+  const [headEnd] = useState(() => {
+    const element = document.createElement('div');
+    element.className = 'flex min-w-0 flex-1 items-center justify-end gap-2';
+    return element;
+  });
+
   const screen = {
-    beside: wide,
+    beside: wide ? headEnd : null,
     cover,
     crumbs: (title: string) => [{ label: 'Notizen', to: home }, { label: title || UNNAMED }],
     barRow: home,
@@ -275,7 +330,7 @@ export function Component() {
       <NewNote
         key={`new-${draft.round}`}
         place={place}
-        notes={notes}
+        titleFrom={titleFrom}
         screen={screen}
         onMaking={(making) => setDraft((now) => ({ ...now, making }))}
         onMade={(id) => {
@@ -293,6 +348,7 @@ export function Component() {
           parentId: opened ? opened.parentId : (folder?.id ?? null),
         }}
         fresh={fresh}
+        titleFrom={(line) => (opened ? titleFrom(line, opened) : null)}
         {...screen}
       />
     ) : null;
@@ -305,9 +361,12 @@ export function Component() {
           home={routes.cloudNotes(workspace.id)}
           cover={cover}
           openId={openId}
+          inTrash={inTrash}
           title={openId ? pageTitle(opened?.name ?? 'Notizen') : drafting ? UNNAMED : 'Notizen'}
           // Its place kept while the notes are read: the list does not narrow as they come.
           note={wide ? (note ?? (listing.isPending ? <div /> : null)) : null}
+          wide={wide}
+          headEnd={headEnd}
           onNew={() => {
             setDraft((now) => ({ round: now.round + 1, making: false, madeId: null }));
             void navigate(`${home}${at.search ? '&' : '?'}${NEW_PAGE_PARAM}`, { replace: fresh });
@@ -320,58 +379,59 @@ export function Component() {
   );
 }
 
-/** The notes at the left, under the place's head – `note`, the open one, in the right half. */
+/** The notes at the left, under the place's head – `note`, the open one, beside them. */
 function Overview({
   all,
   home,
   cover,
   openId,
+  inTrash,
   title,
   note,
+  wide,
+  headEnd,
   onNew,
 }: {
   all: Notes;
   home: string;
   cover: ReturnType<typeof useScopeCover>;
   openId: string | null;
+  inTrash: boolean;
   title: string;
   note: ReactNode;
+  wide: boolean;
+  /** The open note's search and ⋯, at the end of the tabs' row. */
+  headEnd: HTMLElement;
   onNew: () => void;
 }) {
   const ui = useCloud();
-  const { ownFiles, listing, notes, place, at } = all;
-  // The page's own field (⌘F): those with every word in their title or words.
+  const navigate = useNavigate();
+  const { ownFiles, place, at } = all;
+  const deleted = useDeletedNotes(at, inTrash);
+  const { listing, notes } = inTrash ? deleted : all;
+  // Those with every word in their title or words.
   const [query, setQuery] = useState('');
-  // As rows the header sorts (newest first unless changed); the tiles keep that order.
-  const [sort, setSort] = useStoredChoice('slider.cloud.sort:notes', NOTE_SORTS, 'changed');
-  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:notes', SORT_TURNS, 'as-is');
-  const found = useMemo(
-    () => sortNodes(notesSaying(notes, query), sort, turn),
-    [notes, query, sort, turn],
-  );
-  const [view, setView] = useNoteView();
-  // As rows also searched in by the header's names, as Post's and the to-dos'.
-  const columnSearch = useColumnSearch(NO_NOTE_COLUMNS, at.current);
-  const shown =
-    view === 'list'
-      ? columnSearch.within(found, (each, name) => noteColumnText(each, name, ui))
-      : found;
-  const phone = useMediaQuery(PHONE_QUERY);
-  const views = (
-    <SegmentedControl
-      label="Ansicht"
-      iconOnly={!phone}
-      value={view}
-      onChange={setView}
-      segments={[
-        { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-        { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
-      ]}
-    />
-  );
+  const [sort, setSort] = useStoredChoice('slider.cloud.sort:notes', NOTE_SORT_VALUES, 'changed');
+  const shown = useMemo(() => {
+    const found = notesSaying(notes, query);
+    // The „Papierkorb“ as it comes: the last deleted first.
+    return inTrash ? [...found] : sortNodes(found, sort, 'as-is');
+  }, [notes, query, sort, inTrash]);
+  const [width, setWidth] = useColumnWidth();
+  const columnRef = useRef<HTMLElement>(null);
+  const besideRef = useRef<HTMLDivElement>(null);
   const off = !ownFiles && at.scope === OWN_SCOPE;
-  // Beside the list a click opens, as Post's mails; alone it picks, a double click opens.
-  const onPicked = note ? ui.open : undefined;
+  // Beside the list: the open note, or what the „Papierkorb“ is – nothing opens from it.
+  const beside =
+    note ??
+    (wide && inTrash ? (
+      <Empty
+        icon={TRASH.icon}
+        title={notes.length > 0 || listing.isPending ? TRASH.label : EMPTY_LIST.papierkorb.title}
+        message={EMPTY_LIST.papierkorb.message}
+      />
+    ) : null);
+  useDotsEnd(besideRef, !!beside);
 
   const list = (selection: CloudSelection) => {
     // The open one is lit while nothing else is picked.
@@ -386,103 +446,115 @@ function Overview({
         message="Eigene Dateien sind in diesem Workspace aus."
       />
     ) : listing.isPending ? (
-      view === 'list' ? (
-        <FileBrowserSkeleton view="list" />
-      ) : (
-        <NoteCardsSkeleton />
-      )
+      <FileBrowserSkeleton view="list" />
     ) : listing.failed ? (
       <LoadFailed message={listing.failed} onRetry={listing.refetch} />
     ) : notes.length === 0 ? (
-      <Empty
-        icon={NotepadIcon}
-        title="Noch keine Notiz"
-        message={place ? 'Schreib auf, was du festhalten willst.' : 'Hier steht noch keine Notiz.'}
-      />
-    ) : found.length === 0 ? (
-      <Empty
-        icon={MagnifyingGlassIcon}
-        title={`Keine Treffer für „${query.trim()}“`}
-        message="Gesucht wird im Titel und im Anfang des Textes."
-      />
-    ) : view === 'list' ? (
+      inTrash ? (
+        !beside && <Empty icon={TRASH.icon} {...EMPTY_LIST.papierkorb} />
+      ) : (
+        <Empty
+          icon={NotepadIcon}
+          title="Noch keine Notiz"
+          message={
+            place ? 'Schreib auf, was du festhalten willst.' : 'Hier steht noch keine Notiz.'
+          }
+        />
+      )
+    ) : (
       <NoteList
         notes={shown}
         selection={items}
-        sort={sort}
-        turn={turn}
-        search={columnSearch}
-        onSort={(next) => {
-          setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-          setSort(next);
-        }}
-        onPicked={onPicked}
+        openId={openId}
+        // Beside the list a click opens, as Post's mails; alone it picks, a double click opens.
+        onPicked={note ? ui.open : undefined}
       />
-    ) : (
-      <NoteCards notes={shown} selection={items} onPicked={onPicked} />
     );
   };
 
   return (
     <CloudPage
-      docTitle={title}
-      title={<PlaceTitle tabs={at.tabs} current={at.current} home={home} />}
+      docTitle={inTrash ? TRASH.label : title}
+      title={
+        // In the „Papierkorb“ another place's shows its own.
+        <PlaceTitle tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />
+      }
       cover={cover}
       crumbs={[{ label: 'Notizen' }]}
       barRow={home}
       nodes={shown}
+      opensPicked={!!note}
       fill
       toolbar={
-        // The row under the title, as „Dateien“'s (`ListToolbar`): how it is drawn at its right end.
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
-          {phone && <div className="flex max-w-full min-w-0">{views}</div>}
-          <PageTools className="pl-8">
-            <ViewSearch
-              label="Notizen durchsuchen"
-              value={query}
-              onChange={setQuery}
-              // ⌘F is the open note's.
-              yields={!!note}
-              fill
-            />
-            {!phone && <div className="flex shrink-0">{views}</div>}
-          </PageTools>
+        <div
+          ref={(row) => {
+            // Put there once: moved again, its field would lose the caret.
+            if (row && headEnd.parentElement !== row) row.append(headEnd);
+          }}
+          className="flex max-w-full min-w-0 items-center gap-2"
+        >
+          <SegmentedControl
+            label="Notizen zeigen"
+            value={inTrash ? TRASH.value : 'notizen'}
+            onChange={(next) => {
+              const search = new URLSearchParams(at.search);
+              if (next === TRASH.value) search.set(CLOUD_LIST_PARAM, next);
+              void navigate({ pathname: home, search: search.toString() });
+            }}
+            segments={NOTE_TABS}
+          />
         </div>
       }
     >
       {(selection) => (
-        <ListSplit
-          widthKey="slider.notes.listWidth"
-          listClassName={cn(LIST_AT_FOOT, LIST_FOOT_ROOM)}
-          detailClassName={LIST_AT_FOOT}
-          list={
-            // An `aside`: its keys are the list's, not the open page's tools (`PageEditor`).
-            <aside aria-label="Notizen" className="flex min-h-full flex-col gap-1">
-              {place && (
-                <Button className="w-full shrink-0" onPress={onNew}>
-                  Neue Notiz
-                  <NotePencilIcon data-icon="inline-end" />
-                </Button>
-              )}
-              <TabSlide tab={{ of: 'notizen', at: [view === 'tiles' ? 1 : 0] }}>
-                {list(selection)}
-              </TabSlide>
-            </aside>
-          }
-          detail={
-            note && (
+        <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+          <ColumnFrame
+            ref={columnRef}
+            title="Notizen"
+            inPage
+            width={beside ? width : undefined}
+            action={!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
+            search={
+              <ColumnSearch
+                value={query}
+                onChange={setQuery}
+                label="Notizen durchsuchen"
+                placeholder="Notizen durchsuchen …"
+              />
+            }
+            foot={
+              place &&
+              !inTrash && <NewRow label="Neue Notiz" icon={NotePencilIcon} onAction={onNew} />
+            }
+          >
+            <TabSlide tab={{ of: 'notizen', at: [inTrash ? 1 : 0] }}>{list(selection)}</TabSlide>
+          </ColumnFrame>
+          {beside && (
+            <>
+              <BarHandle
+                axis="x"
+                before
+                even
+                label="Breite der Liste"
+                target={columnRef}
+                min={COLUMN_MIN}
+                max={() => COLUMN_MAX}
+                onSize={setWidth}
+                onReset={() => setWidth(null)}
+              />
               <div
-                className="flex min-h-0 flex-1 flex-col"
+                ref={besideRef}
+                className={cn('flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}
                 // Its own: the page would start a selection box where text is being selected. What
                 // was picked in the list is let go: ⌫ here never deletes the note.
                 onPointerDownCapture={() => selection.clear?.()}
                 onMouseDown={(event) => event.stopPropagation()}
               >
-                {note}
+                {beside}
               </div>
-            )
-          }
-        />
+            </>
+          )}
+        </div>
       )}
     </CloudPage>
   );
@@ -494,13 +566,13 @@ function Overview({
  */
 function NewNote({
   place,
-  notes,
+  titleFrom,
   screen,
   onMaking,
   onMade,
 }: {
   place: NotePlace;
-  notes: readonly CloudNode[];
+  titleFrom: (line: string, self: CloudNode | null) => string | null;
   screen: Pick<ComponentProps<typeof PageScreen>, 'beside' | 'cover' | 'crumbs' | 'barRow'>;
   onMaking: (making: boolean) => void;
   onMade: (id: string) => void;
@@ -544,20 +616,6 @@ function NewNote({
     }
   };
 
-  /** Its first line as its title, beside others of that name „… 2“. */
-  const titleFrom = (line: string) => {
-    const title = titleOf(line);
-    // „Startseite“ at an area's top is the area's.
-    if (!title || (areaId && isHomePage(`${title}.md`))) return null;
-    const taken = new Set(
-      notes
-        .filter((each) => each.id !== made?.id && each.parentId === (made?.parentId ?? null))
-        .filter((each) => each.areaId === (made?.areaId ?? null))
-        .map((each) => cloudNameKey(each.name)),
-    );
-    return cloudBaseName(cloudFreeName(`${title}.md`, taken));
-  };
-
   return (
     <PageScreen
       pageId={made?.id ?? null}
@@ -568,8 +626,7 @@ function NewNote({
       }}
       fresh
       onTyped={made ? undefined : (markdown) => void start(UNNAMED, markdown())}
-      onNamed={(title) => void start(titleOf(title) || UNNAMED, '')}
-      titleFrom={titleFrom}
+      titleFrom={(line) => titleFrom(line, made)}
       {...screen}
     />
   );

@@ -451,8 +451,13 @@ const EXCERPT_CHARS = 600;
 /** A page's Markdown as words: links by their names, no marks of headings, lists, emphasis. */
 const plainExcerpt = (text: string) =>
   text
-    // Drawings, diagrams, code: no words to read (```ink, ```mermaid, …).
-    .replace(/```[\s\S]*?```/g, ' ')
+    // Diagrams, code: no words to read (```mermaid, …); a drawing by what its handwriting says
+    // (its `text` line, `features/pages/lib/ink.ts`), its lines kept as one.
+    .replace(
+      /```(\w*)[\s\S]*?```/g,
+      (block, kind: string) =>
+        ` ${(kind === 'ink' && /^text \S+ (.*)$/m.exec(block)?.[1]?.replaceAll(' / ', ' ')) || ''} `,
+    )
     // A page linked is named as it reads – without its `.md`.
     .replace(/\[\[[^\]|]*\|([^\]]*?)(?:\.md)?\]\]/g, '$1')
     .replace(/!?\[([^\]]*?)(?:\.md)?\]\([^)]*\)/g, '$1')

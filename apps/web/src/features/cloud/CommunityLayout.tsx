@@ -7,7 +7,7 @@ import { BarHandle } from '@/shell/BarHandle';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
 import { AreasColumn, useAreaMenu } from './components/AreasColumn';
-import { useColumnWidth } from './components/ColumnFrame';
+import { COLUMN_MAX, COLUMN_MIN, useColumnWidth } from './components/ColumnFrame';
 import { useCommunityFloat } from './components/CommunityFloat';
 import { GroupDraftProvider, NewGroupPage, useGroupDraft } from './components/GroupDraft';
 import { TeamColumn } from './components/TeamColumn';
@@ -15,10 +15,6 @@ import { useGlideOpen } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
 import { useAreaWide, useCommunityOpen } from './hooks/useCommunity';
 import { COMMUNITY_QUERY } from './lib/areas';
-
-/** How far the column can be pulled, in px. */
-const COLUMN_MIN = 192;
-const COLUMN_MAX = 480;
 
 /**
  * Around „Bereiche“ and „Team“ (the user, 2026-12-21; two pages since 2026-12-22): a column at the

@@ -107,6 +107,8 @@ export function InkOver({ text }: { text: string }) {
         className="page-ink-surface"
         role="img"
         aria-label={ink.transcript?.text || 'Zeichnung'}
+        // Its words, for who names a note by them (`PageScreen`).
+        data-said={ink.transcript?.text || undefined}
         viewBox={`${left} ${top} ${right - left} ${bottom - top}`}
         style={{
           left: left * k,

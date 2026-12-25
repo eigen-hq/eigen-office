@@ -1,262 +1,123 @@
-import type { CloudNode } from '@slider/shared';
-import { ActionMenu } from '@/components/action-menu';
-import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
-import type { useColumnSearch } from '@/hooks/use-column-search';
-import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { cloudBaseName, type CloudNode } from '@slider/shared';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
 import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemHeader,
-  ItemTitle,
-} from '@/components/ui/item';
-import { Skeleton } from '@/components/ui/skeleton';
-import { SelectedMark } from '@/components/selection-marks';
-import { UserAvatar } from '@/components/user-avatar';
-import { dateTimeOf } from '@/features/chat';
-import { formatRelativeTime } from '@/lib/format';
-import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowDotsClass } from '@/lib/page-row';
-import { selectedCardClass, highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+  pageRowClass,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  twoRowsClass,
+} from '@/lib/page-row';
+import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
-import { CARD_GRID, CARD_HEIGHT, CARD_ITEM } from '../lib/cards';
-import type { SortTurn } from '../lib/kinds';
 import { AreaMark } from './AreaMark';
-import { Marks, NodeName, useFileList, useItem, type CloudItems } from './FileBrowser';
+import { NoHits } from './ColumnFrame';
+import {
+  ItemControls,
+  Marks,
+  NodeName,
+  useFileList,
+  useItem,
+  type CloudItems,
+} from './FileBrowser';
 import { MeAvatar } from './todos/TodoList';
 
-/** What the notes' list sorts by, at the button beside its column's name. */
-export type NoteSort = 'changed' | 'name';
-
-/** The columns one can search in, by their head (`useColumnSearch`): empty, none. */
-export const NO_NOTE_COLUMNS = { title: '', text: '', place: '', person: '' };
-type NoteColumn = keyof typeof NO_NOTE_COLUMNS;
-
-/** What a note's row says in a column searched in. */
-export function noteColumnText(
-  note: CloudNode,
-  name: NoteColumn,
-  ui: ReturnType<typeof useCloud>,
-): string {
-  if (name === 'title') return note.name;
-  if (name === 'text') return note.excerpt ?? '';
-  if (name === 'person') return note.updatedBy.name;
-  if (note.areaId && note.areaId === ui.home?.top?.id) return ui.home.top.name;
-  return ui.home?.areas.find((each) => each.id === note.areaId)?.name ?? ui.ownFiles.name;
-}
-
-/** Narrow (a panel open beside it), the title keeps its room: person, place, then the words go. */
-const COLUMNS = {
-  title: 'w-80 min-w-0 @max-4xl:w-56 @max-2xl:w-auto @max-2xl:flex-1',
-  text: 'min-w-0 flex-1 @max-2xl:hidden',
-  place: 'w-36 min-w-0 @max-3xl:hidden',
-  person: 'w-36 min-w-0 @max-5xl:hidden',
-  date: 'w-40 shrink-0 @max-lg:w-8',
-};
-
 /**
- * The notes as rows, as „Aufgaben“'s and Post's (the user, 2026-12-21): one row each, its title,
- * the start of its words, where it lies, who changed it last and when. Picked, opened and dragged
- * as every file (`useFileList`).
+ * The notes in the column (the user, 2026-12-25), listed as „Bereiche“ (`AreasList`): two rows high,
+ * the top of its words where an area has its picture, its place's mark and its title in the second
+ * row; no header, no tiles. Picked, opened and dragged as every file (`useFileList`) – in the
+ * „Papierkorb“ only picked.
  */
 export function NoteList({
   notes,
   selection,
-  sort,
-  turn,
-  onSort,
-  search: { column },
+  openId = null,
   onPicked,
 }: {
   notes: readonly CloudNode[];
   selection: CloudItems;
+  /** The one open beside it. */
+  openId?: string | null;
   /** Picked alone: opened beside the list, where there is room. */
-  onPicked: ((note: CloudNode) => void) | undefined;
-  sort: NoteSort;
-  turn: SortTurn;
-  onSort: (sort: NoteSort) => void;
-  search: ReturnType<typeof useColumnSearch<NoteColumn>>;
+  onPicked?: ((note: CloudNode) => void) | undefined;
 }) {
-  const list = useFileList(notes, selection, { onPicked });
-  const sortBy = (by: NoteSort) => ({
-    on: sort === by,
-    reversed: turn === 'reversed',
-    onSort: () => onSort(by),
+  const list = useFileList(notes, selection, {
+    onPicked,
+    draggable: !notes.some((note) => note.deleted),
   });
   return (
-    <div className="@container">
-      <ListHeader className="flex gap-3" inset={PLAIN_ROW_INSET}>
-        <ColumnLabel
-          label="Titel"
-          search={column('title')}
-          sort={sortBy('name')}
-          // No mark before the titles: the room its sort button hangs in, else cut at the edge.
-          className={cn('pl-3.5', COLUMNS.title)}
-        />
-        <ColumnLabel label="Text" search={column('text')} className={COLUMNS.text} />
-        <ColumnLabel label="Ort" search={column('place')} className={COLUMNS.place} />
-        <ColumnLabel label="Person" search={column('person')} className={COLUMNS.person} />
-        <span className={COLUMNS.date}>
-          <ColumnLabel label="Geändert" sort={sortBy('changed')} className="@max-lg:hidden" />
-        </span>
-      </ListHeader>
-      {notes.length === 0 ? (
-        <NoColumnHits />
-      ) : (
-        <GridList aria-label="Notizen" {...list} className={pageRowsClass}>
-          {notes.map((note) => (
-            <NoteRow key={note.id} note={note} selection={selection} />
-          ))}
-        </GridList>
-      )}
-    </div>
-  );
-}
-
-/** The start of its words, in one run. */
-const wordsOf = (note: CloudNode) => note.excerpt?.replace(/\s+/g, ' ').trim();
-
-/** Where it lies: its area, no area, or one's own. */
-function NotePlace({ note }: { note: CloudNode }) {
-  const ui = useCloud();
-  // In no area: by the workspace's mark.
-  const area = [...(ui.home?.areas ?? []), ui.home?.top].find((each) => each?.id === note.areaId);
-  return (
-    <>
-      {area ? <AreaMark area={area} /> : <MeAvatar />}
-      <span className="truncate">{area ? area.name : ui.ownFiles.name}</span>
-    </>
-  );
-}
-
-function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }) {
-  const { ui, selected, alone, props, menu } = useItem(note, selection);
-  return (
-    <GridListItem
-      {...props}
-      className={cn(
-        pageRowClass,
-        PLAIN_ROW_INSET,
-        'flex gap-3',
-        ROW_MENU_CLASS,
-        selected && (alone ? highlightedRowClass : selectedRowClass),
-      )}
+    <GridList
+      aria-label="Notizen"
+      {...list}
+      renderEmptyState={() => <NoHits />}
+      className={cn('w-full', pageRowsClass)}
     >
-      <span className={cn('flex items-center gap-2', COLUMNS.title)}>
-        <NodeName node={note} className="text-sm font-medium text-foreground" />
-        <Marks node={note} />
-      </span>
-      <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.text)}>
-        {wordsOf(note)}
-      </span>
-      <span
-        className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.place)}
-      >
-        <NotePlace note={note} />
-      </span>
-      <span
-        className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.person)}
-      >
-        <UserAvatar author={note.updatedBy} size="sm" nativeTitle={false} />
-        <span className="truncate">{note.updatedBy.name}</span>
-      </span>
-      <span {...itemControlProps} className={cn('flex items-center gap-2', COLUMNS.date)}>
-        <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
-          {dateTimeOf(note.updatedAt)}
-        </span>
-        <span className={cn('flex w-8 shrink-0 justify-center', rowDotsClass)}>
-          <ActionMenu
-            label={`Aktionen für „${note.name}“`}
-            actions={ui.actionsFor([note])}
-            triggerSize="icon-sm"
-          />
-        </span>
-      </span>
-      {menu}
-    </GridListItem>
-  );
-}
-
-/**
- * The notes as cards, as the to-dos on their board (`BoardCard`): the title, the top of its
- * words, where it lies and when it changed.
- */
-export function NoteCards({
-  notes,
-  selection,
-  onPicked,
-}: {
-  notes: readonly CloudNode[];
-  selection: CloudItems;
-  /** As the rows' (`NoteList`). */
-  onPicked: ((note: CloudNode) => void) | undefined;
-}) {
-  const list = useFileList(notes, selection, { onPicked });
-  return (
-    <GridList aria-label="Notizen" layout="grid" {...list} className={CARD_GRID}>
       {notes.map((note) => (
-        <NoteCard key={note.id} note={note} selection={selection} />
+        <NoteRow key={note.id} note={note} selection={selection} open={note.id === openId} />
       ))}
     </GridList>
   );
 }
 
-/** The cards while the notes load. */
-export function NoteCardsSkeleton() {
-  return (
-    <div aria-hidden className={CARD_GRID}>
-      {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className={CARD_HEIGHT} />
-      ))}
-    </div>
-  );
+/** The top of its words, without its title: a note goes by its first line, which stands below. */
+function wordsOf(note: CloudNode): string {
+  const words = note.excerpt?.replace(/\s+/g, ' ').trim() ?? '';
+  const title = cloudBaseName(note.name);
+  return words.startsWith(title) ? words.slice(title.length).trim() : words;
 }
 
-function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems }) {
-  const { ui, selected, alone, props, menu } = useItem(note, selection);
+/** Where it lies: its area, no area (the workspace's mark), or one's own. */
+function PlaceOf({ note }: { note: CloudNode }) {
+  const ui = useCloud();
+  const area = [...(ui.home?.areas ?? []), ui.home?.top].find((each) => each?.id === note.areaId);
+  return area ? <AreaMark area={area} /> : <MeAvatar />;
+}
+
+function NoteRow({
+  note,
+  selection,
+  open,
+}: {
+  note: CloudNode;
+  selection: CloudItems;
+  open: boolean;
+}) {
+  const { selected, alone, props, menu } = useItem(note, selection);
   return (
-    <GridListItem {...props} className={cn('group relative shrink-0', CARD_HEIGHT, ROW_MENU_CLASS)}>
-      {/* Among several picked: marked. */}
-      {selected && !alone && <SelectedMark />}
-      <Item
-        variant="muted"
-        size="xs"
-        className={cn('relative', CARD_ITEM, selected && selectedCardClass)}
+    <GridListItem
+      {...props}
+      className={cn(
+        pageRowClass,
+        twoRowsClass,
+        'isolate flex items-end gap-3 overflow-hidden',
+        ROW_MENU_CLASS,
+        selected && (alone ? (open ? openRowClass : highlightedRowClass) : selectedRowClass),
+      )}
+    >
+      {/* Its page's words behind it, running out above the title as an area's picture does. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden mask-b-from-20% mask-b-to-80% px-2 py-1 text-xs opacity-60"
       >
-        <ItemHeader className="h-8 pointer-coarse:h-9 min-w-0">
-          <ItemTitle className="min-w-0">
-            <NodeName node={note} />
-          </ItemTitle>
-          <span {...itemControlProps} className="flex shrink-0 items-center gap-1">
-            <Marks node={note} />
-            <span
-              className={cn(
-                'flex opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100',
-                rowDotsClass,
-              )}
-            >
-              <ActionMenu
-                label={`Aktionen für „${note.name}“`}
-                actions={ui.actionsFor([note])}
-                triggerSize="icon-sm"
-              />
-            </span>
-          </span>
-        </ItemHeader>
-        <ItemContent className="h-17 pointer-coarse:h-19 basis-full overflow-hidden">
-          <ItemDescription className="line-clamp-3">{wordsOf(note)}</ItemDescription>
-        </ItemContent>
-        <ItemFooter className="h-8 pointer-coarse:h-9 text-xs text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <NotePlace note={note} />
-          </span>
-          <span className="shrink-0 tabular-nums" title={dateTimeOf(note.updatedAt)}>
-            {formatRelativeTime(note.updatedAt)}
-          </span>
-        </ItemFooter>
-      </Item>
+        {wordsOf(note)}
+      </span>
+      <span className={cn(rowMarkClass, rowHeightClass)}>
+        <PlaceOf note={note} />
+      </span>
+      <span className={cn('flex min-w-0 flex-1 items-center gap-2', rowHeightClass)}>
+        <NodeName node={note} className="text-sm" />
+        <Marks node={note} />
+      </span>
+      {/* In the first row, at its right end, as an area's „+“: under the pointer, with the keys. */}
+      <ItemControls
+        node={note}
+        row
+        className={cn(
+          'absolute top-0 right-1 opacity-0 group-hover:opacity-100 group-data-focus-visible:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100',
+          rowHeightClass,
+        )}
+      />
       {menu}
     </GridListItem>
   );

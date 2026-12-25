@@ -775,7 +775,7 @@ export function Marks({ node }: { node: CloudNode }) {
 }
 
 /** The menu (in „Papierkorb“ the way back too) at the end of a row or in a tile's corner – its presses its own. */
-function ItemControls({
+export function ItemControls({
   node,
   className,
   row = false,

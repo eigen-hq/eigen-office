@@ -29,24 +29,12 @@ import {
 } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  PlusIcon,
-  RowsPlusBottomIcon,
-  SortAscendingIcon,
-} from '@phosphor-icons/react';
+import { CaretDownIcon, CaretUpIcon, PlusIcon, RowsPlusBottomIcon } from '@phosphor-icons/react';
 import { searchFold, type CloudArea } from '@slider/shared';
-import {
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { readString, writeString } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
-import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
+import { ColumnFrame, ColumnSort, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
 import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
@@ -88,32 +76,7 @@ export function AreaSortMenu({
   sort: AreaSort;
   onSort: (sort: AreaSort) => void;
 }) {
-  return (
-    <DropdownMenuTrigger>
-      <Button variant="ghost" size="icon" aria-label="Sortieren" title="Sortieren">
-        <SortAscendingIcon />
-      </Button>
-      <DropdownMenu placement="bottom end" className="w-auto">
-        <DropdownMenuGroup
-          aria-label="Sortieren nach"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[sort]}
-          onSelectionChange={(keys) => {
-            const key = keys === 'all' ? undefined : [...keys][0];
-            const next = AREA_SORTS.find((each) => each.value === key);
-            if (next) onSort(next.value);
-          }}
-        >
-          {AREA_SORTS.map((each) => (
-            <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
-              {each.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenu>
-    </DropdownMenuTrigger>
-  );
+  return <ColumnSort sorts={AREA_SORTS} sort={sort} onSort={onSort} />;
 }
 
 /** The areas in that order – each still under its own, the two from the start still first. */

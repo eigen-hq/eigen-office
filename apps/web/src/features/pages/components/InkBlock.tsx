@@ -513,6 +513,7 @@ export function InkBlock({ text }: { text: string }) {
       viewBox={`0 0 ${INK_WIDTH} ${Math.round(shown)}`}
       className={cn('page-ink-surface', editable && `page-ink-${tool}`)}
       data-ink-held={moved ? '' : undefined}
+      data-said={ink.transcript?.text || undefined}
       role="img"
       aria-label={ink.strokes.length > 0 ? 'Zeichnung' : 'Leere Zeichnung'}
       onPointerDown={onPointerDown}
