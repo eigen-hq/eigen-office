@@ -251,6 +251,23 @@ export function useColorCloudNode(workspaceId: string) {
 
 type Target = { parentId?: string | null; areaId?: string | null };
 
+/** Moved, these are gone from the page: not where a list across the places („Zuletzt“) shows them. */
+export function leavingLists(
+  queryClient: QueryClient,
+  workspaceId: string,
+  ids: readonly string[],
+) {
+  const kept = new Set(
+    queryClient
+      .getQueryCache()
+      .findAll({ queryKey: cloudKeys.lists(workspaceId), type: 'active' })
+      .filter(({ queryKey }) => queryKey[3] !== 'folder')
+      .flatMap((query) => (query.state.data as CloudListing | undefined)?.nodes ?? [])
+      .map((node) => node.id),
+  );
+  return ids.filter((id) => !kept.has(id));
+}
+
 /** Moved: the rows leave the folder's list they were in at once, the answer brings the rest. */
 export function useMoveCloudNodes(workspaceId: string) {
   const { refresh, queryClient } = useListPatch(workspaceId);

@@ -10,7 +10,6 @@ import {
   LockSimpleIcon,
   XIcon,
 } from '@phosphor-icons/react';
-import type { Landing } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import {
   Breadcrumb,
@@ -33,15 +32,13 @@ import {
   rowMarkClass,
 } from '@/lib/page-row';
 import { pluralize } from '@/lib/format';
-import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useViewChoice } from '@/lib/view-choice';
-import { areaInFiles, FILES_NAME, openToWorkspace, withOwnArea } from '../lib/areas';
+import { FILES_NAME, openToWorkspace, withOwnArea } from '../lib/areas';
 import { CLOUD_VIEWS, sortAreas, sortNodes } from '../lib/kinds';
 import { AreaMark } from './AreaMark';
 import { Columns, ColumnSkeleton } from './ColumnBrowser';
 import {
-  AREA_KEY,
   FileBrowserSkeleton,
   FolderBack,
   RowIcon,
@@ -82,6 +79,7 @@ export function DestinationDialog({
   nodes,
   heading,
   verb,
+  open = true,
   pending,
   error,
   onPick,
@@ -93,10 +91,11 @@ export function DestinationDialog({
   heading?: string;
   /** „verschieben“, „kopieren“, or „ablegen“ (something new filed there: an export). */
   verb: 'verschieben' | 'kopieren' | 'ablegen';
+  /** No longer: it goes as shadcn's dialog does, still here until it is gone. */
+  open?: boolean;
   pending: boolean;
   error?: string | null;
-  /** … and the way there from inside out, up to „Dateien“: what of it the page shows (`flyAway`). */
-  onPick: (destination: Destination, way: readonly Landing[]) => void;
+  onPick: (destination: Destination) => void;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -148,16 +147,6 @@ export function DestinationDialog({
   };
 
   const last = trail[trail.length - 1];
-  const way: Landing[] = [
-    ...trail
-      .map(({ folder, area }) =>
-        folder
-          ? { key: folder.id, href: routes.cloudFolder(workspaceId, folder.id) }
-          : { key: `${AREA_KEY}${area.id}`, href: areaInFiles(area) },
-      )
-      .reverse(),
-    { href: routes.cloudFiles(workspaceId) },
-  ];
   const name = last ? thingAt(last).name : FILES_NAME;
   const here: Destination | null = last?.folder
     ? { parentId: last.folder.id, name }
@@ -230,7 +219,7 @@ export function DestinationDialog({
 
   return (
     <Dialog
-      isOpen
+      isOpen={open}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
@@ -316,7 +305,7 @@ export function DestinationDialog({
           isPending={pending}
           isDisabled={!here || !mayPut || same}
           title={same ? 'Liegt schon hier' : undefined}
-          onPress={() => here && onPick(here, way)}
+          onPress={() => here && onPick(here)}
         >
           {pending ? <Spinner data-icon="inline-start" /> : <VerbIcon data-icon="inline-start" />}
           {button}

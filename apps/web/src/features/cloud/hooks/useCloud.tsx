@@ -24,8 +24,9 @@ import {
   type CloudNode,
   type Workspace,
 } from '@slider/shared';
-import { flyAway, takeOut } from '@/components/motion';
+import { dissolve, takeOut } from '@/components/motion';
 import {
+  leavingLists,
   useCloudHome,
   useCopyCloudNodes,
   useCreateCloudFolder,
@@ -112,7 +113,8 @@ const PDF_ABLE = new Set(['odp', 'odt']);
 const pdfAble = (node: CloudNode) => PDF_ABLE.has(cloudExtension(node.name));
 
 type DialogState =
-  | { kind: 'place'; nodes: CloudNode[]; copy: boolean }
+  /** `leaving`: moved from it, it goes before the files do (`dissolve`). */
+  | { kind: 'place'; nodes: CloudNode[]; copy: boolean; leaving?: boolean }
   | { kind: 'share'; node: CloudNode }
   | { kind: 'color'; node: CloudNode }
   | { kind: 'purge'; nodes: CloudNode[] }
@@ -597,12 +599,16 @@ export function CloudProvider({
   );
 
   const moveInto = useCallback(
-    (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) =>
-      void moveNow({
-        ids: nodes.map((node) => node.id),
-        parentId: destination.parentId,
-        areaId: destination.areaId,
-      }).then((result) => {
+    (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) => {
+      const ids = nodes.map((node) => node.id);
+      const move = async () => {
+        // The dialog it was said in is gone by now – another one opened meanwhile stays.
+        setDialog((now) => (now?.kind === 'place' && now.leaving ? null : now));
+        const result = await moveNow({
+          ids,
+          parentId: destination.parentId,
+          areaId: destination.areaId,
+        });
         // Seen gone from the list: no word about it – only about what stayed where it was.
         const [skipped] = result.skipped;
         if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
@@ -615,8 +621,11 @@ export function CloudProvider({
             'danger',
           );
         }
-      }, failed),
-    [failed, moveNow],
+      };
+      // Seen going, then the list lets go of them.
+      dissolve(leavingLists(client, workspace.id, ids), () => void move().catch(failed));
+    },
+    [client, failed, moveNow, workspace.id],
   );
 
   const takeFrom = useCallback(
@@ -1091,14 +1100,10 @@ export function CloudProvider({
           verb={dialog.copy ? 'kopieren' : 'verschieben'}
           pending={copyNodes.isPending}
           onClose={close}
-          onPick={(destination, way) => {
+          open={!dialog.leaving}
+          onPick={(destination) => {
             if (!dialog.copy) {
-              // Gone at once, the page stays where it is: there the files fly off.
-              close();
-              flyAway(
-                dialog.nodes.map((node) => node.id),
-                way,
-              );
+              setDialog({ ...dialog, leaving: true });
               return moveInto(dialog.nodes, destination);
             }
             copyNodes.mutate(
