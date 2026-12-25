@@ -80,7 +80,6 @@ export function LibraryFonts({ query }: { query: string }) {
           ? {
               id: font.id,
               name: font.name,
-              meta: 'Hochgeladen',
               picture: <FontSample path={cloudPaths.content(font.node.id, font.node.versionId)} />,
               actions: ui.actionsFor([font.node]),
               ...(ui.renaming?.where === 'list' &&
@@ -95,7 +94,6 @@ export function LibraryFonts({ query }: { query: string }) {
           : {
               id: font.id,
               name: font.name,
-              meta: font.installed.styles === 1 ? '1 Schnitt' : `${font.installed.styles} Schnitte`,
               picture: <FontSample path={installedFontPath(font.installed.file)} />,
               actions: [
                 { label: 'Name kopieren', icon: <CopyIcon />, onSelect: () => copyNames([font]) },

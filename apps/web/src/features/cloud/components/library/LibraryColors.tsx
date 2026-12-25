@@ -103,7 +103,6 @@ export function LibraryColors({ query }: { query: string }) {
         tile={(each) => ({
           id: each.color,
           name: each.name,
-          meta: each.color.toUpperCase(),
           picture: <span className="size-full" style={{ backgroundColor: each.color }} />,
           ...(renaming === each.color && {
             naming: {

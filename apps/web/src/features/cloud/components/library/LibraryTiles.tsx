@@ -16,9 +16,8 @@ import {
 
 export interface LibraryTile {
   id: string;
+  /** Alone under the picture, no line under it, as a file's. */
   name: string;
-  /** Under the name, small: a colour's value, who added an emoji. */
-  meta?: string | undefined;
   /** In the middle of the tile's picture. */
   picture: ReactNode;
   /** In its menu; the first is what a double click or Enter does. */
@@ -126,9 +125,6 @@ function Tile({
               <span title={tile.name} className="truncate text-sm font-medium text-foreground">
                 {tile.name}
               </span>
-            )}
-            {tile.meta && (
-              <span className="truncate text-xs text-muted-foreground">{tile.meta}</span>
             )}
           </div>
         </div>

@@ -91,7 +91,6 @@ export function LibraryEmoji({
         tile={(emoji) => ({
           id: emoji.name,
           name: `:${emoji.name}:`,
-          meta: emoji.by ?? undefined,
           picture: (
             <img src={emoji.url} alt="" draggable={false} className="size-16 object-contain" />
           ),
