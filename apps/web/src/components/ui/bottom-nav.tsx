@@ -7,6 +7,7 @@ import {
   type ButtonProps,
   type LinkProps,
 } from 'react-aria-components';
+import { BarFoldMove } from '@/components/motion';
 import { cn } from '@/lib/utils';
 
 /*
@@ -30,7 +31,7 @@ type BottomNavProps = ComponentProps<'nav'> & {
   unfoldLabel?: string;
   /** What the circle shows where no place is open. */
   foldedIcon?: ReactNode;
-  /** How long folding takes: `--bottom-nav-ms`. */
+  /** How long what fades and the way to the keyboard take: `--bottom-nav-ms`. */
   moveStyle?: CSSProperties;
 };
 
@@ -58,13 +59,18 @@ function BottomNav({
       className="group/bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--bottom-nav-height)+var(--bottom-nav-gap))] bg-linear-to-t from-background to-transparent in-data-keyboard:bg-none"
     >
       <div className="absolute inset-x-4 bottom-(--bottom-nav-gap)">
+        <BarFoldMove folded={folded} />
+        <Ground of="bar" />
         {/* Under the keyboard it stays, not seen, and comes back as that goes (the user, 2026-12-24). */}
         <nav
+          data-slot="bottom-nav-bar"
           inert={fieldOnly}
           className={cn(
             'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
-            'transition-[width,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:w-(--bottom-nav-height) inert:opacity-0',
+            'transition-opacity duration-(--bottom-nav-ms) inert:opacity-0',
+            'group-[[data-folded]:not([data-moving=open])]/bottom-nav:w-(--bottom-nav-height)',
             groundClass,
+            groundAwayClass,
             className,
           )}
           {...props}
@@ -83,6 +89,7 @@ function BottomNav({
             </ButtonPrimitive>
           )}
         </nav>
+        <Ground of="field" />
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
             element all the time – made anew it lost the focus, and with it the keyboard. Beside the
             folded bar a circle of its own at the right till one searches (`data-wanted`; the user,
@@ -94,12 +101,16 @@ function BottomNav({
           data-folded={(folded && !fieldOnly) || undefined}
           className={cn(
             'group/bottom-nav-field pointer-events-auto absolute right-0 left-0 h-(--row-height) rounded-full empty:hidden',
-            'transition-[left,bottom,height] duration-(--bottom-nav-ms)',
+            // To the keyboard and to a search opened; folding is `BarFoldMove`'s, which moves what is in
+            // it with its left end: cut off at the right alone.
+            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-moving/bottom-nav:transition-none',
+            'group-data-moving/bottom-nav:[clip-path:inset(0_0.75rem_0_-100vw)]',
             fieldOnly
               ? 'bottom-[calc(var(--keyboard)+0.5rem-var(--bottom-nav-gap))]'
               : 'bottom-[calc(var(--bottom-nav-height)+0.5rem)] data-folded:bottom-0 data-folded:left-16 data-folded:h-(--bottom-nav-height)',
             'data-folded:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
             groundClass,
+            groundAwayClass,
           )}
         />
         {/* Shown with the bar folded only, not over the keyboard nor beside an open search: as wide
@@ -128,6 +139,35 @@ function BottomNav({
  * downwards only, and on a white page the upper edge was gone.
  */
 export const groundClass = 'bg-popover text-popover-foreground shadow-[0_4px_24px_rgb(0_0_0/0.14)]';
+
+/** While the bar folds or opens its ground and the field's are drawn by `Ground`. */
+const groundAwayClass =
+  'group-data-moving/bottom-nav:bg-transparent group-data-moving/bottom-nav:shadow-none';
+
+/**
+ * A box's ground on the way (`BarFoldMove`): two pills longer than it, each cut where the other takes
+ * over (`--cut`) – at the round part of the end that stands still, on a whole pixel of the screen
+ * (every eighth of the page's), else a line shows there. `12` is the shadow's room.
+ */
+function Ground({ of }: { of: 'bar' | 'field' }) {
+  const pill = cn('absolute bottom-12 h-(--bottom-nav-height) w-[200%] rounded-full', groundClass);
+  const cut = cn(
+    'absolute -top-32 -bottom-12 hidden overflow-clip group-data-moving/bottom-nav:block',
+    of === 'bar'
+      ? '[--cut:calc(round(1rem+var(--bottom-nav-height)/2,8px)-1rem)]'
+      : '[--cut:calc(round(100vw-1rem-var(--bottom-nav-height)/2,8px)-1rem)] group-has-[[data-slot=bottom-nav-field]:empty]/bottom-nav:hidden',
+  );
+  return (
+    <>
+      <div aria-hidden className={cn(cut, '-left-12 w-[calc(var(--cut)+3rem)]')}>
+        <div data-ground={`${of}-start`} className={cn(pill, 'left-12 origin-bottom-left')} />
+      </div>
+      <div aria-hidden className={cn(cut, '-right-12 left-(--cut)')}>
+        <div data-ground={`${of}-end`} className={cn(pill, 'right-12 origin-bottom-right')} />
+      </div>
+    </>
+  );
+}
 
 // The word is small: the mark narrows towards its foot, and „Bereiche“ or „Agenten“ larger stood out
 // of it (the user, 2026-12-23).
@@ -167,7 +207,7 @@ function BottomNavItem({
         {icon}
         {mark}
       </span>
-      <span className="h-4 max-w-full truncate transition-[height,opacity] duration-(--bottom-nav-ms) group-data-folded/bottom-nav:h-0 group-data-folded/bottom-nav:opacity-0">
+      <span className="h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
         {children}
       </span>
     </>
@@ -175,9 +215,10 @@ function BottomNavItem({
   return (
     // The mark stands beside the link, not in it: made anew with it, it stayed where it slid from.
     <div
+      data-slot="bottom-nav-place"
       data-here={isCurrent || undefined}
       // Folded, the others give their room to the open one, gone before they lie on each other.
-      className="relative isolate flex min-w-0 flex-1 transition-[flex-grow,opacity] duration-(--bottom-nav-ms) not-data-here:group-data-folded/bottom-nav:grow-0 not-data-here:group-data-folded/bottom-nav:opacity-0"
+      className="relative isolate flex min-w-0 flex-1 not-data-here:group-data-folded/bottom-nav:opacity-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
     >
       <SharedElement
         name="here"

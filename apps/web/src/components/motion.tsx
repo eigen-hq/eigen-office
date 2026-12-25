@@ -79,7 +79,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Umstellen: a button goes to its other place in its group as that turns from beside to over one
  *   another (`useMoveAside`, the mic over „Senden“).
  * - Leiste falten: a phone's bar folds to a circle as one scrolls down, the search over it coming
- *   down beside it, and back (`useBarFold`; what goes where is `components/ui/bottom-nav.tsx`).
+ *   down beside it, and back (`BarFoldMove`; what goes where is `components/ui/bottom-nav.tsx`).
  * - Hereingleiten: a `SidePanel` comes in from its edge and goes back out there
  *   (`usePanelSlide`); it stands in a `PanelPresence`, which keeps it while it goes
  *   (`usePanelStay`).
@@ -1331,10 +1331,182 @@ export function GroundSlide({ shown }: { shown: boolean }) {
   );
 }
 
-/** Leiste falten: a phone's bar (`BottomNav`) and what floats over it, in the movements' time. */
+/** Leiste falten: what fades in a phone's bar (`BottomNav`), and its search's way to the keyboard. */
 export function useBarFold() {
   const { ms, still } = useMotionTiming();
   return { style: { '--bottom-nav-ms': `${still ? 0 : ms}ms` } as CSSProperties };
+}
+
+/** The parts of a phone's bar that `BarFoldMove` moves, by their marks in `BottomNav`. */
+const barParts = (root: HTMLElement) => {
+  const slot = (name: string) =>
+    root.querySelector<HTMLElement>(`[data-slot='bottom-nav-${name}']`);
+  const field = slot('field');
+  return {
+    bar: slot('bar')!,
+    field: field?.childElementCount ? field : null,
+    places: [...root.querySelectorAll<HTMLElement>("[data-slot='bottom-nav-place']")].map((box) => {
+      const link = box.querySelector<HTMLElement>(":scope > [data-slot='bottom-nav-item']")!;
+      return {
+        box,
+        link,
+        icon: link.children[0]!,
+        word: link.children[1]!,
+        mark: box.querySelector<HTMLElement>(':scope > div'),
+      };
+    }),
+  };
+};
+
+/** Where they stand, drawn as they are at the moment. */
+const barStands = (root: HTMLElement) => {
+  const { bar, field, places } = barParts(root);
+  return {
+    bar: bar.getBoundingClientRect(),
+    field: field?.getBoundingClientRect() ?? null,
+    places: places.map(({ box, icon, word, mark }) => {
+      const { left, top, width } = icon.getBoundingClientRect();
+      return {
+        x: left + width / 2,
+        y: top,
+        seen: Number(getComputedStyle(box).opacity),
+        word: Number(getComputedStyle(word).opacity),
+        mark: mark?.getBoundingClientRect().width ?? 0,
+      };
+    }),
+  };
+};
+type BarStands = ReturnType<typeof barStands>;
+
+/**
+ * Leiste falten: the bar going down to its circle, and back. Only `transform` and `opacity` move, so
+ * the browser draws it apart from the page: as widths it was laid out and painted anew in each of its
+ * frames, and an iPhone's web app draws those at 60 a second at most (measured 2026-12-25).
+ *
+ * At rest nothing of it is there. On the way (`data-moving` on the bar) the bar is laid out open
+ * (`='open'`), its places going from where they stood to where they will; the grounds of the bar and of
+ * the search are drawn by stand-ins (`BottomNav`): a pill as wide as ever whose one end moves, cut
+ * where the other one stands still. Turned round on the way it goes on from there.
+ *
+ * A class for `getSnapshotBeforeUpdate`, as `GlidingInBar`.
+ */
+export function BarFoldMove({ folded }: { folded: boolean }) {
+  const { ms, still } = useMotionTiming();
+  return <FoldingBar folded={folded} ms={still ? 0 : ms} />;
+}
+
+class FoldingBar extends Component<{ folded: boolean; ms: number }> {
+  private readonly part = createRef<HTMLSpanElement>();
+  private runs: Animation[] = [];
+  /** The grounds' way, while it moves: they are stand-ins, their boxes are not where they are drawn. */
+  private way: { from: BarStands; to: BarStands } | null = null;
+
+  private get root() {
+    return this.part.current?.closest<HTMLElement>("[data-slot='bottom-nav']") ?? null;
+  }
+
+  private readonly settle = () => {
+    delete this.root?.dataset.moving;
+    for (const run of this.runs) run.cancel();
+    this.runs = [];
+    this.way = null;
+  };
+
+  override getSnapshotBeforeUpdate(before: { folded: boolean }): BarStands | null {
+    const root = this.root;
+    if (!root || before.folded === this.props.folded) return null;
+    const now = barStands(root);
+    const at = this.runs[0]?.effect?.getComputedTiming().progress;
+    if (!this.way || at == null) return now;
+    const { from, to } = this.way;
+    const between = (a: DOMRect, b: DOMRect) =>
+      new DOMRect(
+        a.x + (b.x - a.x) * at,
+        a.y + (b.y - a.y) * at,
+        a.width + (b.width - a.width) * at,
+        a.height + (b.height - a.height) * at,
+      );
+    return {
+      ...now,
+      bar: between(from.bar, to.bar),
+      field: from.field && to.field && between(from.field, to.field),
+    };
+  }
+
+  override componentDidUpdate(_before: unknown, _state: unknown, from: BarStands | null) {
+    const root = this.root;
+    if (!root || !from) return;
+    const underWay = this.runs[0]?.playState === 'running' ? this.runs[0].currentTime : null;
+    this.settle();
+    const { ms } = this.props;
+    if (ms === 0 || !('animate' in root)) return;
+    // Without the field's own transition, which is the keyboard's: where all of it will stand.
+    root.dataset.moving = '';
+    const to = barStands(root);
+    root.dataset.moving = 'open';
+    const laid = barStands(root);
+    this.way = { from, to };
+    const move = (part: Element | null | undefined, frames: PropertyIndexedKeyframes) => {
+      if (!part) return;
+      this.runs.push(
+        part.animate(frames, {
+          duration: Number(underWay ?? ms),
+          easing: `cubic-bezier(${MOTION_EASE.join()})`,
+          fill: 'both',
+        }),
+      );
+    };
+    const both = (frame: (stands: BarStands) => string) => [frame(from), frame(to)];
+    const { field, places } = barParts(root);
+    const ground = (name: string) => root.querySelector(`[data-ground='${name}']`);
+    move(ground('bar-end'), {
+      transform: both(({ bar }) => `translateX(${bar.right - laid.bar.right}px)`),
+    });
+    places.forEach(({ box, link, word, mark }, index) => {
+      const [was, will, is] = [from.places[index], to.places[index], laid.places[index]];
+      if (!was || !will || !is) return;
+      move(box, {
+        transform: [`translateX(${was.x - is.x}px)`, `translateX(${will.x - is.x}px)`],
+        opacity: [was.seen, will.seen],
+      });
+      move(link, {
+        transform: [`translateY(${was.y - is.y}px)`, `translateY(${will.y - is.y}px)`],
+      });
+      // Gone before the places lie on each other, and back only once they do not.
+      const [half, offset] = this.props.folded ? [will.word, 0.5] : [was.word, 0.4];
+      move(word, { opacity: [was.word, half, will.word], offset: [0, offset, 1] });
+      if (mark && is.mark)
+        move(mark, {
+          transform: [`scaleX(${was.mark / is.mark})`, `scaleX(${will.mark / is.mark})`],
+        });
+    });
+    const [was, will] = [from.field, to.field];
+    if (field && was && will) {
+      const middle = (box: DOMRect) => box.top + box.height / 2;
+      move(field, {
+        transform: [`translateY(${middle(was) - middle(will)}px)`, 'translateY(0px)'],
+      });
+      move(field.firstElementChild, {
+        transform: [`translateX(${was.left - will.left}px)`, 'translateX(0px)'],
+      });
+      // Both ends as high as the bar, made smaller to the field's height.
+      const end = (box: DOMRect, x: number) =>
+        `translate(${x}px, ${box.bottom - laid.bar.bottom}px) scale(${box.height / laid.bar.height})`;
+      move(ground('field-start'), {
+        transform: [end(was, was.left - laid.bar.left), end(will, will.left - laid.bar.left)],
+      });
+      move(ground('field-end'), { transform: [end(was, 0), end(will, 0)] });
+    }
+    this.runs[0]!.onfinish = this.settle;
+  }
+
+  override componentWillUnmount() {
+    this.settle();
+  }
+
+  override render() {
+    return <span ref={this.part} hidden />;
+  }
 }
 
 /**

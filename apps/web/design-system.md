@@ -76,8 +76,8 @@ and „Bewegung reduzieren“ are settled there:
   timed by `useGroundSlide`.
 - **Umstellen** – a button goes to its other place in its group as that turns from beside to over one
   another: `useMoveAside` (the mic over „Senden“ from two rows on).
-- **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `useBarFold`,
-  what goes where is `BottomNav`.
+- **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `BarFoldMove`
+  (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`.
 - **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`; a column
   beside the page gliding away and back the same way: `useGlideOpen`; a button with another place in
   the folded bar going there with it (the foot's icons): `GlideInBar`.

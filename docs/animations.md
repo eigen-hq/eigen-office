@@ -33,6 +33,11 @@ Zeilen, Leiste und Zeitleiste reagieren nach der nächstlängeren Stufe: Kurz 30
 Sehr lang 1000 ms (`holdMs`, `lib/preferences/motion-ms.ts`). So lange gibt die Zeile unter dem Finger nach (`holdDown`);
 geht das Menü auf, hebt sie sich ab und die Seite dahinter wird unscharf (`liftOut`, eine Stufe schneller als eingestellt).
 
+## Leiste am Handy
+
+Falten zum Kreis und Aufklappen, die Suche darüber kommt daneben herunter (`BarFoldMove`, `components/motion.tsx`):
+Animationsdauer. Nur `transform` und `opacity`, damit das iPhone sie mit 120 Bildern zeichnen kann.
+
 ## Überall (shadcn, unverändert)
 
 Menüs, Popover, Dialoge und Tooltips blenden mit leichtem Zoom ein und aus (`tw-animate-css`), mit

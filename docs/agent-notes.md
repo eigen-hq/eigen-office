@@ -1406,6 +1406,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   „Animationsdauer“ later (`WAIT_TIMES`), so one can go through the places first – or with the first step a finger scrolls: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. `--app-foot` stays the same folded or not: another height would scroll the lists.
+  Folding moves only `transform` and `opacity` (`BarFoldMove`, 2026-12-25): as `width`, `left`, `flex-grow` it was laid out
+  and painted in each frame, and WebKit draws that at 60 a second at most, in an installed web app whatever its flag says
+  (webkit.org/b/272226). Checked by holding the main thread for 200 ms on the way: it goes on. Keep layout properties out of it.
+  To measure, build with `NODE_ENV=production`: `e2e:bundle` holds React's development build, whose render is about four times as slow.
 - What stands alone beside that circle is a circle too, at the right, not as wide as what is left (the user, 2026-12-24):
   the search till one taps it (`data-wanted` on `ViewSearch`; the unseen field itself takes the tap, so iOS brings the
   keyboard), and a single action, its icon alone (Notizen has only „Suchen“).
