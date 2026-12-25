@@ -72,8 +72,6 @@ export interface MailAccount {
   state: MailAccountState;
   error: string | null;
   lastSyncAt: string | null;
-  /** Whether the workspace's AI reads its new mails by itself. */
-  aiReads: boolean;
   /** Its folders in the order they show (`mailFolderList`): Posteingang first. */
   folders: MailFolder[];
   /**
@@ -571,8 +569,6 @@ const mailAccountFields = {
   smtpSecure: z.boolean(),
   username: z.string().trim().min(1, 'Gib den Benutzernamen an.').max(320),
   password: z.string().min(1, 'Gib das Passwort an.').max(1000),
-  /** Absent: on (a new mailbox), unchanged (a change). */
-  aiReads: z.boolean().optional(),
   /** Its own name; empty: its default. Absent: unchanged. */
   label: mailboxLabelSchema.optional(),
   /** What stands under every mail it sends; empty: none. Absent: unchanged. */
@@ -950,7 +946,6 @@ export interface MailPrepared {
   smtpHost: string;
   smtpPort: number;
   smtpSecure: boolean;
-  aiReads: boolean;
   /** Always `password` – a provider's own sign-in is gone. */
   signIn: MailSignIn;
   /** When it was got ready – the form takes each one once. */

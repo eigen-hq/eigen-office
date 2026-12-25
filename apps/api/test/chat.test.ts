@@ -1326,20 +1326,13 @@ describe('Chat – the workspace’s messages', () => {
           imapHost: ' IMAP.Firma.de ',
         }),
       ),
-    ).toMatchObject({ name: 'Robert', aiReads: true });
-    // The AI reading by itself: on until its person turns it off.
-    expect(
-      await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { aiReads: false })),
-    ).toMatchObject({ aiReads: false });
-    expect(
-      await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { aiReads: true })),
-    ).toMatchObject({ aiReads: true });
+    ).toMatchObject({ name: 'Robert' });
     // Its own name, renamed where it shows: trimmed, at most 60, empty is its default again – and
     // only by its person (a colleague in the workspace and a stranger find no such mailbox).
     expect(account.label).toBeNull();
     expect(
       await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { label: '  Arbeit ' })),
-    ).toMatchObject({ label: 'Arbeit', name: 'Robert', aiReads: true });
+    ).toMatchObject({ label: 'Arbeit', name: 'Robert' });
     expect(
       (await send('PATCH', `/mail/accounts/${account.id}`, { label: 'x'.repeat(61) })).status,
     ).toBe(400);
@@ -1365,10 +1358,11 @@ describe('Chat – the workspace’s messages', () => {
     expect((await tool('check_mailbox', { mailbox: 'Robert@firma.de' })).content).toContain(
       'both servers let it in',
     );
-    expect(
-      await tool('update_mailbox', { mailbox: account.id, label: 'Agentur', aiReads: false }),
-    ).toMatchObject({ changed: true, content: expect.stringContaining('„Agentur“') });
-    await tool('update_mailbox', { mailbox: account.id, label: '', aiReads: true });
+    expect(await tool('update_mailbox', { mailbox: account.id, label: 'Agentur' })).toMatchObject({
+      changed: true,
+      content: expect.stringContaining('„Agentur“'),
+    });
+    await tool('update_mailbox', { mailbox: account.id, label: '' });
     expect((await tool('list_mailboxes', {}, mia.user.id)).content).toContain(
       'no mailbox here yet',
     );
@@ -3582,7 +3576,7 @@ describe('Chat – the workspace’s messages', () => {
     expect(
       (await send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Noch da?' })).status,
     ).toBe(403);
-    expect((await send('PATCH', `/mail/accounts/${account.id}`, { aiReads: false })).status).toBe(
+    expect((await send('PATCH', `/mail/accounts/${account.id}`, { name: 'Nein' })).status).toBe(
       403,
     );
     await ctx.deps.db

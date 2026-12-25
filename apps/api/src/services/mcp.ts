@@ -1,4 +1,4 @@
-import { PRODUCT_NAME, searchFold, type Viewer, type WorkspaceMember } from '@slider/shared';
+import { PRODUCT_NAME, searchFold, type Viewer } from '@slider/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
@@ -104,22 +104,6 @@ export async function findWorkspace(deps: AppDeps, caller: McpCaller, wanted: st
       `No workspace "${key}". The person's: ${mine.map((each) => `${each.name} (${each.id})`).join(', ') || 'none'}.`,
     );
   return found;
-}
-
-/** The member a name, address or id means – exactly one, else the app is told whom it could mean. */
-export function memberNamed(members: WorkspaceMember[], wanted: string): WorkspaceMember {
-  const key = searchFold(wanted);
-  const byId = members.filter(
-    (member) => member.userId === wanted || searchFold(member.email) === key,
-  );
-  const found =
-    byId.length > 0 ? byId : members.filter((member) => searchFold(member.name) === key);
-  if (found.length === 1) return found[0]!;
-  throw new ToolError(
-    found.length > 1
-      ? `${found.length} members are called "${wanted}" – name them by id: ${found.map((member) => `${member.name} (${member.userId})`).join(', ')}.`
-      : `"${wanted}" is not in the workspace. Its members: ${members.map((member) => member.name).join(', ')}.`,
-  );
 }
 
 // ── Reading ────────────────────────────────────────────────────────────────

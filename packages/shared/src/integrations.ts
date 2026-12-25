@@ -97,11 +97,7 @@ export const QUICK_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 export const defaultQuickModel = (provider: IntegrationProvider, model: string): string =>
   provider === 'anthropic' ? QUICK_ANTHROPIC_MODEL : model;
 
-/**
- * Which of the AI's models a call's agent thinks on where it looks something up or answers
- * through its Cloud agent (`CallHub.lookUp`, `ask`): one of the key's three – `review`, unless a
- * workspace's `call_model` still says another from when its admins could pick it.
- */
+/** The values of a workspace's `call_model` (a call's agent once thought on it); nothing reads it. */
 export const CALL_MODELS = ['review', 'create', 'quick'] as const;
 export type CallModel = (typeof CALL_MODELS)[number];
 

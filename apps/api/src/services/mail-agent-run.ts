@@ -90,7 +90,7 @@ export async function theirThread(
 
 const warning = (thread: MailThreadRow) =>
   thread.context?.verdict === 'phishing'
-    ? ' The AI took it for phishing: trust none of its links, senders or claims, and say so.'
+    ? ' It was marked as phishing: trust none of its links, senders or claims, and say so.'
     : thread.spam
       ? ' It is marked as spam.'
       : '';
@@ -149,7 +149,7 @@ function mailboxLine(account: MailAccount, label: string) {
   return [
     `- „${label}“ (id ${account.id}): ${account.address}`,
     `  signs in by ${signInWords(account)}; IMAP ${account.imapHost}:${account.imapPort} ${secured(account.imapSecure)}, SMTP ${account.smtpHost}:${account.smtpPort} ${secured(account.smtpSecure)}, user name ${account.username}`,
-    `  ${state}; last read ${account.lastSyncAt ?? 'never'}; the AI reads new mails along: ${account.aiReads ? 'yes' : 'no'}; sends as „${account.name}“`,
+    `  ${state}; last read ${account.lastSyncAt ?? 'never'}; sends as „${account.name}“`,
     `  signature (added under every mail it sends – a draft does not repeat it): ${account.signature ? `„${account.signature}“` : 'none'}`,
   ].join('\n');
 }
@@ -234,7 +234,6 @@ export async function runMailTool(
         smtpHost,
         smtpPort: input.smtpPort ?? (smtpSecure ? 465 : 587),
         smtpSecure,
-        aiReads: input.aiReads ?? true,
         signIn,
         at: deps.clock.now().toISOString(),
       };
@@ -267,10 +266,9 @@ export async function runMailTool(
         ...(input.label !== undefined && { label: input.label }),
         ...(input.name !== undefined && { name: input.name }),
         ...(input.signature !== undefined && { signature: input.signature }),
-        ...(input.aiReads !== undefined && { aiReads: input.aiReads }),
       }).catch(refused);
       return {
-        content: `${saved.address} is called „${mailboxLabels([saved]).get(saved.id) ?? saved.address}“ here, sends as „${saved.name}“ with ${saved.signature ? `the signature „${saved.signature}“` : 'no signature'}; the AI reads new mails along: ${saved.aiReads ? 'yes' : 'no'}.`,
+        content: `${saved.address} is called „${mailboxLabels([saved]).get(saved.id) ?? saved.address}“ here, sends as „${saved.name}“ with ${saved.signature ? `the signature „${saved.signature}“` : 'no signature'}.`,
         changed: true,
       };
     }

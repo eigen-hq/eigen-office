@@ -374,9 +374,6 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   // Agents are not in the side bar nor in „Team“ (the user, 2026-12-22): „Agenten“ lists
   // them, one opened stands beside the list with its chat.
   const made = await page.request.post(`/api/workspaces/${workspace!.id}/cloud/agents/own`);
-  // An agent needs an AI connection (409 `ai_not_configured` without one, as in CI): this part
-  // runs where one is set up (a key in `.env`).
-  if (made.status() === 409) return;
   const agent = (await made.json()) as { id: string };
   await page.request.post(`/api/cloud/agents/${agent.id}/messages`, { data: { text: 'Hallo' } });
   await page.goto(`/w/${workspace!.id}/dateien`);

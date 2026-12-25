@@ -122,8 +122,6 @@ export interface RichFieldHandle {
   insertMentionSign: () => void;
   /** Puts words at the caret (an emoji picked), the focus back in the field. */
   insert: (text: string) => void;
-  /** All of it replaced – a step ⌘Z takes back (the AI's words for one's notes). */
-  replaceAll: (text: string) => void;
   /** The caret in a list: Enter makes a new point there. */
   inList: () => boolean;
 }
@@ -481,12 +479,6 @@ function Bridge({
           if ($isRangeSelection(selection)) selection.insertText(text);
         });
         editor.focus();
-      },
-      replaceAll: (text) => {
-        editor.update(() => {
-          $setMarkup(text);
-          $getRoot().selectEnd();
-        });
       },
       inList: () =>
         editor.getEditorState().read(() => {

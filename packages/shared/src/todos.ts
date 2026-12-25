@@ -179,7 +179,7 @@ const todoFields = {
   status: z.enum(TODO_STATUSES),
   priority: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   assigneeId: z.string().min(1).max(100).nullable(),
-  /** Gives it to that agent – it starts only once sent („Losschicken“, `POST /todos/:id/send`). */
+  /** Gives it to that agent – it starts nothing. */
   assigneeAgentId: z.string().min(1).max(100).nullable(),
   startOn: day,
   dueOn: day,

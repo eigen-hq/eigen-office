@@ -149,7 +149,6 @@ export function accountDto(row: MailAccountRow): MailAccount {
     state: row.state,
     error: row.error,
     lastSyncAt: row.lastSyncAt?.toISOString() ?? null,
-    aiReads: row.aiReads,
     folders: mailFolderList(row.folders),
     calendars: row.withCalendars,
   };
@@ -454,8 +453,8 @@ export async function updateMailAccount(
       : {}),
   };
   if (row.auth !== 'password') {
-    // Signed in through the provider: address, servers and sign-in are its – only the name and
-    // whether the AI reads along change here (ports and TLS fill in by default: not looked at).
+    // Signed in through the provider: address, servers and sign-in are its – only its names
+    // change here (ports and TLS fill in by default: not looked at).
     const fixed = (['address', 'imapHost', 'smtpHost', 'username', 'password'] as const).some(
       (key) => patch[key] !== undefined && !sameServer(patch[key], row[key]),
     );
@@ -467,7 +466,6 @@ export async function updateMailAccount(
       .update(mailAccounts)
       .set({
         ...(patch.name !== undefined ? { name: patch.name || row.address } : {}),
-        ...(patch.aiReads !== undefined ? { aiReads: patch.aiReads } : {}),
         ...named,
         updatedAt: deps.clock.now(),
       })

@@ -43,7 +43,6 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
       replaceMention: (name) => inner.current?.replaceMention(name) ?? false,
       insertMentionSign: () => inner.current?.insertMentionSign(),
       insert: (text) => inner.current?.insert(text),
-      replaceAll: (text) => inner.current?.replaceAll(text),
       inList: () => inner.current?.inList() ?? false,
     }),
     [],

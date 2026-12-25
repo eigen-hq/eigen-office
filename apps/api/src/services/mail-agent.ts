@@ -85,7 +85,6 @@ export const MAIL_INPUTS = {
     label: mailAccountInputSchema.shape.label,
     name: z.string().trim().max(200).optional(),
     signature: mailAccountInputSchema.shape.signature,
-    aiReads: z.boolean().optional(),
   }),
   search_mail: z.object({ query: z.string().trim().max(200).optional() }),
   find_mail_address: z.object({ query: z.string().trim().max(200).optional() }),
@@ -170,11 +169,6 @@ export const MAIL_TOOLS: Anthropic.Beta.BetaTool[] = [
           type: 'string',
           description: 'What the mailbox is called here („Arbeit“); left out: its provider.',
         },
-        aiReads: {
-          type: 'boolean',
-          description:
-            'Whether the AI reads new mails along (summaries, matching files, spam) – on unless the person says otherwise.',
-        },
       },
       required: ['address'],
     },
@@ -188,7 +182,7 @@ export const MAIL_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'update_mailbox',
     description:
-      "Changes one of the person's mailboxes: what it is called here (label, empty: its default), the name mails go out with, the signature put under every mail it sends (plain text, empty: none), whether the AI reads new mails along. Its servers and password the person changes on „Postfächer“ („Bearbeiten“) – the password goes to no other server unless they type it again.",
+      "Changes one of the person's mailboxes: what it is called here (label, empty: its default), the name mails go out with, the signature put under every mail it sends (plain text, empty: none). Its servers and password the person changes on „Postfächer“ („Bearbeiten“) – the password goes to no other server unless they type it again.",
     input_schema: {
       type: 'object',
       properties: {
@@ -196,7 +190,6 @@ export const MAIL_TOOLS: Anthropic.Beta.BetaTool[] = [
         label: { type: 'string' },
         name: { type: 'string' },
         signature: { type: 'string' },
-        aiReads: { type: 'boolean' },
       },
       required: ['mailbox'],
     },

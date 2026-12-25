@@ -223,9 +223,8 @@ export function mailRoutes(deps: AppDeps) {
       .patch('/mail/accounts/:accountId', viewer, async (c) => {
         const input = await readJson(c, mailAccountPatchSchema);
         const userId = me(c);
-        // Only what reaches a server counts as a try – not its names or the AI's reading.
-        if (Object.keys(input).some((key) => !['label', 'name', 'aiReads'].includes(key)))
-          tried(c, userId);
+        // Only what reaches a server counts as a try – not its names.
+        if (Object.keys(input).some((key) => !['label', 'name'].includes(key))) tried(c, userId);
         return c.json(await updateMailAccount(deps, userId, c.req.param('accountId'), input));
       })
       // One's mailboxes' pictures over their page's head, and one's picking or dropping them.

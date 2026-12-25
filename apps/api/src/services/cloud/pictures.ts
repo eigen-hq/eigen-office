@@ -142,8 +142,8 @@ async function pdfOf(
 
 /**
  * The version's text, page by page (a PDF's, or an office file's as drawn – a text document's
- * straight from the file, in parts); `null` when it cannot be read that way. For the AI in Cloud
- * (`services/cloud-chat.ts`) and the search.
+ * straight from the file, in parts); `null` when it cannot be read that way. For connected
+ * apps (`services/cloud-tools.ts`) and the search.
  */
 export async function pageTexts(
   deps: CloudDeps,

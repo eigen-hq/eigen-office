@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,26 +7,6 @@ import { userViewer } from '../src/auth/viewer';
 import { userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
-
-/** The AI is never reached here: a request that would ask it fails loudly. */
-const fakeAnthropic = () =>
-  ({
-    models: {
-      retrieve: async (model: string) => ({ id: model, max_tokens: 64_000 }),
-      list: async function* () {
-        await Promise.resolve();
-        yield { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5' };
-      },
-    },
-    beta: {
-      messages: {
-        stream: () => ({
-          finalMessage: () => Promise.reject(new Error('no scripted answer')),
-          abort: () => undefined,
-        }),
-      },
-    },
-  }) as unknown as Anthropic;
 
 const ISSUER = 'https://sso.example.com/realms/cell';
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -48,7 +27,6 @@ beforeEach(async () => {
   );
   const jwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1', use: 'sig' };
   ctx = await createTestContext({
-    anthropic: fakeAnthropic,
     config: {
       dataDir: await mkdtemp(path.join(tmpdir(), 'slider-mcp-')),
       platform: true,

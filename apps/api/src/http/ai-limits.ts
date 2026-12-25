@@ -10,10 +10,6 @@ function createWindows(deps: AppDeps) {
   const perMinute = (limit: number) =>
     fixedWindow({ limit, windowMs: MINUTE_MS, clock: deps.clock });
   return {
-    // Each AI request runs on the workspace's AI key: a person asks a few a minute at most.
-    aiRequests: perMinute(20),
-    // A deck is built a few times a day at most; a script asking again and again is stopped.
-    deckCreations: perMinute(6),
     // A message to a chat with tools (Cloud, the start, an agent, a to-do): each answer runs up
     // to a dozen turns.
     chatAnswers: perMinute(10),
@@ -31,8 +27,6 @@ function createWindows(deps: AppDeps) {
     pdfs: perMinute(5),
     // Everything a KI-App asks over MCP, whatever the tool.
     mcpCalls: perMinute(120),
-    // An agent's calls to an API on „Verbindungen“: a server outside, on the person's key.
-    apiCalls: perMinute(60),
     // Connecting or checking a service asks a server outside (and its sign-in) each time.
     connectionChecks: perMinute(20),
     // An own picture is decoded whole – up to 160 MB each.
