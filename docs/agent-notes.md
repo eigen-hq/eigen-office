@@ -1804,12 +1804,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   place without any note, show an empty page with the caret in it and no file (`NewNote`, `pageId`
   null as an unwritten Startseite): the first
   character makes the file, the same editor goes on (its key stays, the address is
-  replaced). Every note is called by its first line
-  (`titleFrom`, `firstLineOf`, „… 2“ beside one of that name; the user, 2026-12-25) – typed, or what
+  replaced). Every note is always called by its first H1 with words, wherever it stands, without one
+  by its first line, with nothing on it „Neue Notiz“ (`titleFrom`, `titleLineOf`, `isBlank`, „… 2“
+  beside one of that name; the user, 2026-12-25) – typed, or what
   the handwriting on it says (`data-said`, from the drawing's `text` line: only where the device
-  reads handwriting, `inkRecognizer`; elsewhere a note only drawn stays „Neue Notiz“). It follows
-  only while its name is that line or „Neue Notiz“/„Neue Seite“ as it opens: renamed in the list it
-  keeps the name. Opening renames nothing, only writing does. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
+  reads handwriting, `inkRecognizer`; elsewhere a note only drawn keeps its name). A name given in
+  the list lasts until the note is next open with „Schreiben“ (or a drawing tool) in hand; reading
+  („Ansehen“) renames nothing. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
   messages and files went with it (2026-12-22); its route is still there (`POST …/cloud/notes`,
   `services/notes.ts`, plain: the words as typed), nothing in the web app
   calls it. The notes as rows of two lines (`NoteList`), the top of their words behind them

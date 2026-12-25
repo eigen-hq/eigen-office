@@ -853,7 +853,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
   await expect(column.locator('[role=row][data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Milch und Brot');
-  // Renamed in the list (the menu gives the field the keys): it keeps that name, whatever is typed.
+  // Renamed in the list (the menu gives the field the keys): written in, it goes by its line again.
   await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: /Umbenennen/ }).click();
   await expect(column.getByRole('textbox', { name: 'Name der Datei' })).toBeFocused();
@@ -866,8 +866,22 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await body.getByText('Meine Woche').click();
   await page.keyboard.press('End');
   await page.keyboard.type('!');
-  await page.waitForTimeout(1500);
-  await expect(renamed).toBeVisible();
+  await expect(column.getByRole('row', { name: /^Meine Woche!(\.md)?$/ })).toBeVisible();
+  await expect(renamed).toHaveCount(0);
+  // Its first line no heading any more: still that line – until a heading stands further down.
+  await page.keyboard.press('ControlOrMeta+Alt+0');
+  await expect(body.locator('h1')).toHaveCount(0);
+  await expect(column.getByRole('row', { name: /^Meine Woche!(\.md)?$/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('# Weiter unten');
+  await expect(body.locator('h1')).toHaveText('Weiter unten');
+  await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
+  // Nothing on it any more: „Neue Notiz“; brought back, its heading's name again.
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await expect(notes.getByRole('row', { name: /^Neue Notiz(\.md)?$/ })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(column.getByRole('row', { name: /^Weiter unten(\.md)?$/ })).toBeVisible();
   // Written into the file with its colour, read back from it.
   await expect(body.locator('[data-text-color="blue"]')).toHaveText('blau');
   await shot(page, 'notes-color');

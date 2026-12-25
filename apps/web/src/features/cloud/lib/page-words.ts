@@ -34,11 +34,16 @@ function textOf(block: Element): string {
 const saidIn = (block: Element) => block.querySelector('[data-said]')?.getAttribute('data-said');
 
 /**
- * The first line with words in it, as it reads – where a block says nothing, what is written on it by
- * hand (`InkReader`): that ink stands before its block.
+ * What a note is called by: its first heading 1 with words in it, wherever it stands, else the first
+ * line with words (the user, 2026-12-25), as it reads – where a block says nothing, what is written
+ * on it by hand (`InkReader`): that ink stands before its block.
  */
-export function firstLineOf(root: HTMLElement): string {
+export function titleLineOf(root: HTMLElement): string {
   const said = (block: Element) => saidIn(block)?.split(' / ')[0]?.trim() ?? '';
+  for (const heading of root.querySelectorAll('.page-body h1')) {
+    const line = textOf(heading) || said(heading);
+    if (line) return line;
+  }
   let over = '';
   for (const block of root.querySelectorAll('.page-body > *')) {
     if (block.matches('.page-ink-over')) {
@@ -49,6 +54,15 @@ export function firstLineOf(root: HTMLElement): string {
     if (line) return line;
   }
   return over;
+}
+
+/** What is no text but still something on the page: drawings, cards, chips, a rule, code. */
+const THINGS = '.page-block, .page-inline, .page-rule, .page-code';
+
+/** Whether nothing stands on the page – `false` while it is not there yet. */
+export function isBlank(root: HTMLElement): boolean {
+  const body = root.querySelector('.page-body');
+  return !!body && !body.querySelector(THINGS) && !textOf(body);
 }
 
 /** The top of the page's words, as the list has them from the server (`excerpt`). */

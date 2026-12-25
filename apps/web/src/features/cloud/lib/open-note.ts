@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 
 interface OpenNote {
   id: string;
-  /** What its first line calls it; null: it keeps the name it has. */
+  /** What its heading or first line calls it; null: it keeps the name it has. */
   name: string | null;
   /** The top of its words. */
   words: string;

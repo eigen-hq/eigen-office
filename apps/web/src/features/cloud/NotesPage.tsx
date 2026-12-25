@@ -73,9 +73,9 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * others), the open note's tools – and under that one of them, always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
- * character makes the file, it goes by its first line (typed or written by hand; the user,
- * 2026-12-25: as OneNote's) unless renamed in the list, and it lies in the place open – from „Alle“ in
- * one's own „Notizen“. A click on a note opens it. In a narrow
+ * character makes the file, it always goes by its first heading 1, without one by its first line
+ * (typed or written by hand; the user, 2026-12-25), empty „Neue Notiz“, and it lies in the place
+ * open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
  * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
  * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
  * the user wants notes (2026-12-15).
@@ -213,9 +213,9 @@ function useDeletedNotes({ scope, area }: Notes['at'], on: boolean) {
 }
 type CloudSelection = Parameters<ComponentProps<typeof CloudPage>['children']>[0];
 
-/** What a new note is called until its first line stands. */
+/** What a note is called while nothing stands on it. */
 const UNNAMED = 'Neue Notiz';
-/** How much of a long first line its title takes. */
+/** How much of a long line its title takes. */
 const MAX_TITLE = 120;
 
 /** A line as a file's name (as `noteName` on the server); „/“ alone begins a block, no title. */
@@ -297,9 +297,9 @@ export function Component() {
   });
   const openHere = useCallback((node: CloudNode) => latestOpen.current(node), []);
 
-  /** Its first line as its title, beside others of that name „… 2“ (`self`: the note itself). */
+  /** Its line as its title, beside others of that name „… 2“ (`self`: the note itself). */
   const titleFrom = (line: string, self: CloudNode | null) => {
-    const title = titleOf(line);
+    const title = line ? titleOf(line) : UNNAMED;
     const areaId = self ? self.areaId : place && 'areaId' in place ? place.areaId : null;
     const parentId = self ? self.parentId : (folder?.id ?? null);
     // „Startseite“ at an area's top is the area's.

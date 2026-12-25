@@ -61,7 +61,7 @@ export function NoteList({
   );
 }
 
-/** The top of its words, without its title: a note goes by its first line, which stands below. */
+/** The top of its words, without its title: a note goes by its heading or first line, which stands below. */
 function wordsOf(note: CloudNode): string {
   const words = note.excerpt?.replace(/\s+/g, ' ').trim() ?? '';
   const title = cloudBaseName(note.name);

@@ -13,7 +13,7 @@ import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { dropOpenNote, openNote, showOpenNote } from '../lib/open-note';
 import { usePageChanges } from '../lib/page-watch';
-import { firstLineOf, topWordsOf } from '../lib/page-words';
+import { isBlank, titleLineOf, topWordsOf } from '../lib/page-words';
 import type { TabPlace } from '@/components/motion';
 import { CloudPage, type Crumb } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
@@ -76,11 +76,11 @@ interface PageScreenProps {
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
   /**
-   * A note has no title of its own (the user, 2026-12-25: as OneNote's): it goes by its first line,
-   * typed or written by hand – the title for that line, `null` for none (yet). Renamed in the list
-   * it keeps that name.
+   * A note has no title of its own (the user, 2026-12-25: as OneNote's): it always goes by its first
+   * heading 1, without one by its first line, typed or written by hand (`titleLineOf`) – the title
+   * for that line (empty: nothing stands on it), `null` for none.
    */
-  titleFrom?: (firstLine: string) => string | null;
+  titleFrom?: (line: string) => string | null;
   /**
    * Beside its list („Notizen“) instead of a page of its own: where its tools go, in the
    * head over it.
@@ -88,17 +88,11 @@ interface PageScreenProps {
   beside?: HTMLElement | null;
 }
 
-/** How long the first line stands still before the note is called by it. */
+/** How long its line stands still before the note is called by it. */
 const NAME_AFTER_MS = 600;
 
 /** What was typed is in the file by then (`page-live.ts`, `FLUSH_MS`): the list beside reads it. */
 const LIST_AFTER_MS = 1200;
-
-/** What a page is called before its first line stands: made by „/Seite“, or a new note. */
-const UNNAMED = /^(Neue Notiz|Neue Seite)( \d+)?$/;
-
-/** A name without the „ 2“ that keeps it apart from another of that name. */
-const withoutCount = (name: string) => name.replace(/ \d+$/, '');
 
 export function PageScreen({
   pageId,
@@ -171,10 +165,6 @@ export function PageScreen({
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
 
-  // A note named by hand (in the list) no longer follows its first line. `null`: not looked yet.
-  const followsLine = useRef<boolean | null>(pageId === null ? true : null);
-  // Called so by its first line: named otherwise since, it is by hand.
-  const byLine = useRef<string | null>(null);
   const commitName = (next: string, quiet = false) => {
     const clean = next.trim();
     if (!document || !clean || clean === pageTitle(document.fileName)) {
@@ -190,18 +180,19 @@ export function PageScreen({
         onSuccess: () => setNamed(null),
         onError: (error) => {
           setNamed(null);
-          byLine.current = null;
           if (!quiet) host.notify(error.message, 'danger');
         },
       },
     );
   };
   const documentId = document?.id;
-  /** What its first line calls it now – null: nothing new, or it goes by a name given by hand. */
+  /** What its line calls it now – null: nothing new, or only read here (that names nothing). */
   const nameNow = () => {
-    if (!body || !titleFrom || !canEdit || !followsLine.current || !wrote.current) return null;
-    if (byLine.current !== null && byLine.current !== name) return null;
-    const line = titleFrom(firstLineOf(body));
+    if (!body || !titleFrom || !canEdit || !wrote.current) return null;
+    const said = titleLineOf(body);
+    // Drawn on, but not read: it keeps its name.
+    if (!said && !isBlank(body)) return null;
+    const line = titleFrom(said);
     return line === name ? null : line;
   };
   // Beside its list its row says what is typed as it is typed (`open-note.ts`).
@@ -209,27 +200,9 @@ export function PageScreen({
     if (beside && body && pageId)
       showOpenNote({ id: pageId, name: nameNow(), words: topWordsOf(body) });
   });
-  // As it opens, before anyone types: does it go by its first line (or by nothing yet), or by a name
-  // someone gave it? Asked until its words and its place among the notes are there.
-  useEffect(() => {
-    if (followsLine.current !== null || !titleFrom || !body || !document) return;
-    const line = titleFrom(firstLineOf(body));
-    if (UNNAMED.test(name)) followsLine.current = true;
-    // „… 2“ stays its line's name when the other one is gone.
-    else if (line) followsLine.current = withoutCount(line) === withoutCount(name);
-    // Named otherwise from here on, it is by hand.
-    if (followsLine.current) byLine.current = name;
-  });
   const nameByLine = useEffectEvent(() => {
-    if (!body || !titleFrom || !canEdit || !followsLine.current) return;
-    const line = titleFrom(firstLineOf(body));
-    // Called so already – by whoever else types in it too.
-    if (line === name) byLine.current = name;
-    else if (byLine.current !== null && byLine.current !== name) followsLine.current = false;
-    // Reading while others write names nothing.
-    if (!followsLine.current || !line || line === name || !wrote.current) return;
-    byLine.current = line;
-    commitName(line, true);
+    const line = nameNow();
+    if (line) commitName(line, true);
   });
   useEffect(() => {
     if (writing) wrote.current = true;
