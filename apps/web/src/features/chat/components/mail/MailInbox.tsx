@@ -137,7 +137,7 @@ import { MailLabel } from './MailLabel';
 import { useMailTurn } from './MailSort';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import { SpamMark } from './SpamMark';
-import type { MailViewState } from '../../hooks/useMailView';
+import { isMailThreadOpen, type MailViewState } from '../../hooks/useMailView';
 import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -835,7 +835,9 @@ export function MailInbox({
   );
   // The open conversation's mails at its row (the user, 2026-12-20): those lying elsewhere
   // (Archiv, Gesendet) join the ones here as one block, lit as its rows; a click opens that mail.
-  const openThread = useMailThread(ui.workspace.id, query ? '' : (view.threadId ?? '')).data;
+  // „Neue Mail“ has none.
+  const threadOpen = !query && isMailThreadOpen(view.threadId);
+  const openThread = useMailThread(ui.workspace.id, threadOpen ? (view.threadId ?? '') : '').data;
   const { rows: shown, mirrors } = useMemo(
     () => withThreadMails(listedShown, openThread, oldestFirst, ui.me.name),
     [listedShown, openThread, oldestFirst, ui.me.name],
