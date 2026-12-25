@@ -24,7 +24,7 @@ import {
   type CloudNode,
   type Workspace,
 } from '@slider/shared';
-import { takeOut } from '@/components/motion';
+import { flyAway, takeOut } from '@/components/motion';
 import {
   useCloudHome,
   useCopyCloudNodes,
@@ -615,7 +615,6 @@ export function CloudProvider({
             'danger',
           );
         }
-        close();
       }, failed),
     [failed, moveNow],
   );
@@ -1090,10 +1089,18 @@ export function CloudProvider({
           workspaceId={workspace.id}
           nodes={dialog.nodes}
           verb={dialog.copy ? 'kopieren' : 'verschieben'}
-          pending={dialog.copy ? copyNodes.isPending : moveNodes.isPending}
+          pending={copyNodes.isPending}
           onClose={close}
-          onPick={(destination) => {
-            if (!dialog.copy) return moveInto(dialog.nodes, destination);
+          onPick={(destination, way) => {
+            if (!dialog.copy) {
+              // Gone at once, the page stays where it is: there the files fly off.
+              close();
+              flyAway(
+                dialog.nodes.map((node) => node.id),
+                way,
+              );
+              return moveInto(dialog.nodes, destination);
+            }
             copyNodes.mutate(
               {
                 ids: dialog.nodes.map((node) => node.id),

@@ -921,17 +921,20 @@ function MarkedCells({
   className,
   mark,
   markInner = 'flex',
+  flies = false,
   children,
 }: {
   className?: string;
   mark: ReactNode;
   /** How the mark's frame is laid out. */
   markInner?: string;
+  /** Moved elsewhere, these fly there for the row (`flyAway`). */
+  flies?: boolean;
   children: ReactNode;
 }) {
   const { wiping } = useFrameWipe();
   return (
-    <span className={cn('flex min-w-0 items-center', className)}>
+    <span data-flies={flies || undefined} className={cn('flex min-w-0 items-center', className)}>
       {mark && (
         <Cell className="shrink-0" inner={markInner}>
           {mark}
@@ -964,6 +967,7 @@ function NameCell({
       className={cn('max-w-full gap-3', wiping ? 'w-full' : 'justify-self-start')}
       mark={mark}
       markInner={rowMarkClass}
+      flies
     >
       <span className="flex min-w-0 items-center gap-2">
         {children}

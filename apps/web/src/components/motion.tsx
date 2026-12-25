@@ -26,7 +26,7 @@ import {
   type PanInfo,
 } from 'motion/react';
 import { SharedElement } from 'react-aria-components';
-import { GridListItem } from '@/components/ui/grid-list';
+import { GridListItem, SELECT_ID } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
@@ -49,6 +49,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Aus dem Ordner: opened, the files that peeked out of a folder's tile go from there to their own
  *   tiles in it (`takeOut`, `useTakenOut`); back out of it they go into its tile again
  *   (`useLeftFiles`, `usePutBack`).
+ * - Wegfliegen: moved elsewhere in the dialog, a file goes from its list to its new place (`flyAway`).
  * - Gleiten (slide): a row goes to its new place in the list's order – `MovingGridListItem`,
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
@@ -577,6 +578,146 @@ export function usePutBack() {
     },
     [ms, still],
   );
+}
+
+/** Where something moved may land: an item of the page's list by its key, or a link there. */
+export interface Landing {
+  key?: string;
+  href: string;
+}
+
+/** Its box, where it is seen: in the window, and not scrolled out of its list. */
+function seenBox(element: Element): DOMRect | null {
+  const box = element.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return null;
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return null;
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (getComputedStyle(at).overflowY === 'visible') continue;
+    const frame = at.getBoundingClientRect();
+    if (y < frame.top || y > frame.bottom || x < frame.left || x > frame.right) return null;
+  }
+  return box;
+}
+
+/** The first of the places that is seen – in the list, in the page's path, in the side bar. */
+function landingBox(way: readonly Landing[]): DOMRect | null {
+  for (const { key, href } of way) {
+    const link = `a[href="${CSS.escape(href)}"]`;
+    for (const selector of [
+      ...(key ? [`[data-key="${CSS.escape(key)}"]`] : []),
+      `[data-slot="breadcrumb"] ${link}`,
+      link,
+    ]) {
+      for (const element of document.querySelectorAll(selector)) {
+        // A row takes them where its mark and name are, not in the middle of all its columns.
+        const box = seenBox(element.querySelector('[data-flies]') ?? element);
+        if (box) return box;
+      }
+    }
+  }
+  return null;
+}
+
+/** Under the dialogs (`z-50`), over the page. */
+const FLYING_LEVEL = '45';
+/** Around a row's mark and name, so its ground is as high as the row. */
+const FLYING_ROOM = { x: 8, y: 4 };
+/** A dialog that has not gone by then: they fly all the same. */
+const DIALOG_GONE_MS = 1000;
+/** So long after that the list has to let go of them – one that keeps them („Zuletzt“) does not. */
+const LET_GO_MS = 300;
+
+/**
+ * Wegfliegen (the user, 2026-12-25): said as files are moved in the dialog, before their list lets go
+ * of them. One stays where one is, so the files go: from their places – a tile's picture, a row's mark
+ * and name (`data-flies`) – to the first place of `way` one sees, the new one or what it lies in; with
+ * none of them in sight up and out. A copy flies, the list closes the gap at once. It waits where the
+ * file stood until the dialog is out of the way, and twice as long as other movements it is under way:
+ * across the whole window. What stays in its list („Zuletzt“) does not fly.
+ */
+export function flyAway(ids: readonly string[], way: readonly Landing[]) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const flying = ids.slice(0, MOVING_AT_MOST).flatMap((id) => {
+    const item = document.querySelector<HTMLElement>(`[${SELECT_ID}="${CSS.escape(id)}"]`);
+    const named = item?.querySelector<HTMLElement>('[data-flies]');
+    const folder = item?.querySelector('[data-peeks-of]')?.parentElement;
+    const part = named ?? item?.querySelector<HTMLElement>('[data-file-picture]') ?? folder ?? item;
+    const box = part && seenBox(part);
+    if (!item || !part || !box) return [];
+    const look = part.cloneNode(true) as HTMLElement;
+    for (const each of [look, ...look.querySelectorAll('*')])
+      for (const name of ['id', SELECT_ID, 'data-key', 'data-peeks-of', 'data-file-picture'])
+        each.removeAttribute(name);
+    Object.assign(look.style, { width: '100%', height: '100%', margin: '0' });
+    const copy = document.createElement('div');
+    copy.dataset.flying = '';
+    copy.inert = true;
+    copy.ariaHidden = 'true';
+    // Lifted off the page: what it passes over does not show through. A folder has its own outline.
+    if (!folder) copy.className = 'rounded-lg bg-popover shadow-lg';
+    const room = named ? FLYING_ROOM : { x: 0, y: 0 };
+    Object.assign(copy.style, {
+      position: 'fixed',
+      left: `${box.left - room.x}px`,
+      top: `${box.top - room.y}px`,
+      width: `${box.width + 2 * room.x}px`,
+      height: `${box.height + 2 * room.y}px`,
+      padding: `${room.y}px ${room.x}px`,
+      zIndex: FLYING_LEVEL,
+      pointerEvents: 'none',
+    });
+    copy.append(look);
+    document.body.append(copy);
+    return [{ item, copy, box }];
+  });
+  if (flying.length === 0) return;
+  const asked = performance.now();
+  let uncovered: number | null = null;
+  // Its list folding up behind the last one (`ListSwitch`) still shows it for a moment.
+  const folds = (item: HTMLElement) => item.isConnected && item.closest('[inert]') !== null;
+  const stands = (item: HTMLElement) => item.isConnected && !folds(item);
+  const leave = () => {
+    const now = performance.now();
+    if (!document.querySelector('[data-slot="dialog-overlay"]') || now - asked > DIALOG_GONE_MS)
+      uncovered ??= now;
+    const listed = flying.some(({ item }) => stands(item));
+    if (uncovered === null || (listed && now - uncovered < LET_GO_MS)) {
+      requestAnimationFrame(leave);
+      return;
+    }
+    const to = landingBox(way);
+    for (const { item, copy, box } of flying) {
+      if (stands(item)) {
+        copy.remove();
+        continue;
+      }
+      if (folds(item)) item.style.visibility = 'hidden';
+      const scale = to ? Math.min(0.6, (to.height * 0.6) / box.height, to.width / box.width) : 0.6;
+      const x = to ? to.left + to.width / 2 - box.left - box.width / 2 : 0;
+      const y = to ? to.top + to.height / 2 - box.top - box.height / 2 : -box.bottom;
+      const run = copy.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          // Seen until it is nearly there: by the curve, the last tenth takes a third of the time.
+          { opacity: 1, offset: 0.9 },
+          { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0 },
+        ],
+        {
+          duration: motionMs() * 2,
+          easing: `cubic-bezier(${MOTION_EASE.join()})`,
+          fill: 'forwards',
+        },
+      );
+      const landed = () => {
+        copy.remove();
+        item.style.visibility = '';
+      };
+      run.finished.then(landed, landed);
+    }
+  };
+  requestAnimationFrame(leave);
 }
 
 /**
