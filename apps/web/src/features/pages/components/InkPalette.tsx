@@ -6,6 +6,7 @@ import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { useFocusVisible } from 'react-aria/useFocusVisible';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
+import { GroupFold } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
@@ -254,30 +255,28 @@ export function InkPalette({ editor }: { editor: Editor }) {
           the left keep their place. On a phone the row scrolls: a line where they meet. */}
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {tool !== 'view' && <ToolbarSeparator className="sm:hidden" />}
-        {colorShown && (
-          <>
-            <Toggle
-              size="sm"
-              aria-label="Farbe Text"
-              isSelected={color === 'text'}
-              onChange={() => pickColor('text')}
-            >
-              <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
-            </Toggle>
-            <ColorSwatches
-              variant="dot"
-              label="Farben"
-              colors={COLORS}
-              value={color === 'text' ? null : color}
-              swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
-              onChange={pickColor}
-              className="shrink-0 gap-1"
-            />
-          </>
-        )}
+        <GroupFold open={colorShown}>
+          <Toggle
+            size="sm"
+            aria-label="Farbe Text"
+            isSelected={color === 'text'}
+            onChange={() => pickColor('text')}
+          >
+            <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
+          </Toggle>
+          <ColorSwatches
+            variant="dot"
+            label="Farben"
+            colors={COLORS}
+            value={color === 'text' ? null : color}
+            swatchLabel={(swatch) => `Farbe ${ACCENT_COLOR_NAMES[swatch]}`}
+            onChange={pickColor}
+            className="shrink-0 gap-1"
+          />
+        </GroupFold>
         {/* The eraser's ways and the sizes as high as the tools: the bar keeps its height whatever
             tool is picked, the page under it stays put. */}
-        {tool === 'eraser' && (
+        <GroupFold open={tool === 'eraser'}>
           <SegmentedControl
             label="Radieren"
             pickedWord
@@ -286,69 +285,65 @@ export function InkPalette({ editor }: { editor: Editor }) {
             value={pen.eraser}
             onChange={(next) => setPen({ eraser: next })}
           />
-        )}
-        {(tool === 'pen' || tool === 'marker') && (
-          <>
-            <ToolbarSeparator />
-            <SegmentedControl
-              label="Stärke"
-              iconOnly
-              className="shrink-0"
-              segments={sizes.map((each, n) => ({
-                value: String(each),
-                label: SIZE_NAMES[n] ?? String(each),
-                lead: (
-                  <span
-                    className="rounded-full bg-current"
-                    style={{ width: 4 + n * 3, height: 4 + n * 3 }}
-                  />
-                ),
-              }))}
-              value={String(size)}
-              onChange={(next) => pickSize(Number(next))}
-            />
-          </>
-        )}
-        {tool === 'lasso' && (
-          <>
-            {colorShown && <ToolbarSeparator />}
-            <Button
-              size="icon"
-              aria-label="Löschen"
-              isDisabled={!holding}
-              onPress={() => deleteHeld(editor)}
-              variant="ghost"
-              title="Löschen"
-            >
-              <TrashIcon />
-            </Button>
-            {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
-            {readable && (
-              <>
-                <Button
-                  size="icon"
-                  aria-label="Als Text kopieren"
-                  isDisabled={!holding || reading}
-                  onPress={copyText}
-                  variant="ghost"
-                  title="Als Text kopieren"
-                >
-                  <CopyIcon />
-                </Button>
-                <Button
-                  size="icon"
-                  aria-label="In Text umwandeln"
-                  isDisabled={!holding || reading}
-                  onPress={() => void toText()}
-                  variant="ghost"
-                  title="In Text umwandeln"
-                >
-                  <TextAaIcon />
-                </Button>
-              </>
-            )}
-          </>
-        )}
+        </GroupFold>
+        <GroupFold open={tool === 'pen' || tool === 'marker'}>
+          <ToolbarSeparator />
+          <SegmentedControl
+            label="Stärke"
+            iconOnly
+            className="shrink-0"
+            segments={sizes.map((each, n) => ({
+              value: String(each),
+              label: SIZE_NAMES[n] ?? String(each),
+              lead: (
+                <span
+                  className="rounded-full bg-current"
+                  style={{ width: 4 + n * 3, height: 4 + n * 3 }}
+                />
+              ),
+            }))}
+            value={String(size)}
+            onChange={(next) => pickSize(Number(next))}
+          />
+        </GroupFold>
+        <GroupFold open={tool === 'lasso'}>
+          {colorShown && <ToolbarSeparator />}
+          <Button
+            size="icon"
+            aria-label="Löschen"
+            isDisabled={!holding}
+            onPress={() => deleteHeld(editor)}
+            variant="ghost"
+            title="Löschen"
+          >
+            <TrashIcon />
+          </Button>
+          {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
+          {readable && (
+            <>
+              <Button
+                size="icon"
+                aria-label="Als Text kopieren"
+                isDisabled={!holding || reading}
+                onPress={copyText}
+                variant="ghost"
+                title="Als Text kopieren"
+              >
+                <CopyIcon />
+              </Button>
+              <Button
+                size="icon"
+                aria-label="In Text umwandeln"
+                isDisabled={!holding || reading}
+                onPress={() => void toText()}
+                variant="ghost"
+                title="In Text umwandeln"
+              >
+                <TextAaIcon />
+              </Button>
+            </>
+          )}
+        </GroupFold>
       </div>
     </Toolbar>
   );

@@ -21,6 +21,7 @@ import {
   animate,
   motion,
   useMotionValue,
+  useIsPresent,
   usePresence,
   useReducedMotion,
   useSpring,
@@ -46,6 +47,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one
  *   before growing and going with it – `Fold` around a block, `FoldMark` in a list's row or header.
  * - Wort aufklappen: a word beside its icon grows from no width to its own and back (`WordFold`).
+ * - Gruppe aufklappen: buttons of a bar that belong to what is picked in it, the same way (`GroupFold`).
  * - Punkt aufgehen: the dot on an icon's corner grows to its number and back (`DotGrow`).
  * - Ordner aufklappen: a folder's flap goes down and the files in it rise, and back (`FolderPart`).
  * - Neigen: a file's picture turns towards the pointer over it, and back (`PointerTilt`).
@@ -318,6 +320,44 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
     >
       <span className="min-w-0">{children}</span>
     </span>
+  );
+}
+
+/**
+ * Gruppe aufklappen: buttons in a bar that belong to what is picked there (a page's tools: colour,
+ * size; the user, 2026-12-25), from no width to their own and back as `WordFold`, the bar's gap
+ * (`gap-1`) going with them – what stays beside them moves over. Closed, they are gone; on their way
+ * out nothing in them can be pressed.
+ */
+export function GroupFold({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && <FoldingGroup key="group">{children}</FoldingGroup>}
+    </AnimatePresence>
+  );
+}
+
+function FoldingGroup({ children }: { children: ReactNode }) {
+  const { transition } = useMotionTiming();
+  const isPresent = useIsPresent();
+  const closed = { width: 0, marginLeft: '-0.25rem', opacity: 0, overflowX: 'clip' } as const;
+  return (
+    <motion.div
+      inert={!isPresent}
+      className="shrink-0"
+      initial={closed}
+      // Cut only as it moves: a focus ring reaches past its edge.
+      animate={{
+        width: 'auto',
+        marginLeft: '0rem',
+        opacity: 1,
+        transitionEnd: { overflowX: 'visible' },
+      }}
+      exit={closed}
+      transition={transition}
+    >
+      <div className="flex w-max items-center gap-1">{children}</div>
+    </motion.div>
   );
 }
 

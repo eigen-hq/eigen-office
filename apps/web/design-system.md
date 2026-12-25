@@ -37,6 +37,8 @@ and „Bewegung reduzieren“ are settled there:
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `SegmentedControl` with `pickedWord`.
+- **Gruppe aufklappen** – buttons of a bar that belong to what is picked in it (a page's colour, size), the same way, what
+  stays beside them moving over (the user, 2026-12-25): `GroupFold`.
 - **Punkt aufgehen** – the dot on an icon's corner grows to its number and back: `DotGrow`, in `IconDot`.
 - **Ordner aufklappen** – a folder's tile under the pointer: its flap goes down a row, the files in it rise;
   picked it stays open (the user, 2026-12-25): `FolderPart`, in `FileBrowser`'s `FolderBack`.
