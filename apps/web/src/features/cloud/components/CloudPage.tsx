@@ -16,14 +16,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import {
-  FadeSwitch,
-  TabSlide,
-  useFade,
-  useStepAside,
-  WITH_KEYBOARD,
-  type TabPlace,
-} from '@/components/motion';
+import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import {
@@ -483,36 +476,9 @@ export function CoverPicture({
 }
 
 /**
- * The picture is quiet behind what stands in its first row (the user, 2026-12-25): blurred there in
- * its own colours, as wide as the words before it (the nearest `relative`) and running out softly –
- * no line of the motif through them, the rest of it as sharp as ever. No ground and no shadow of
- * another colour: that was not wanted (2026-12-24). Beside a side panel the row ends before the
- * picture does: at the right it goes on under the panel, as the row steps aside – no edge of its own.
- */
-function QuietPicture({ side, className }: { side: 'left' | 'right'; className?: string }) {
-  const { style } = useStepAside();
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'pointer-events-none absolute top-0 -bottom-6 -z-10 backdrop-blur-lg bar-over:-top-1.5',
-        side === 'left'
-          ? '-right-24 -left-0.5 rounded-tl-lg bar-over:-left-2.5 bar-over:rounded-none'
-          : 'right-0 box-content rounded-tr-lg transition-[margin-right,padding-right] beside-panel:-mr-[calc(2rem*(1-var(--panel-away,0)))] beside-panel:rounded-none beside-panel:pr-[calc(2rem*(1-var(--panel-away,0)))] bar-over:-right-2 bar-over:rounded-none',
-        className,
-      )}
-      style={{
-        ...(side === 'right' && style),
-        maskImage: `linear-gradient(to bottom, black 50%, transparent), linear-gradient(to ${side === 'left' ? 'right' : 'left'}, black calc(100% - 7rem), transparent)`,
-        maskComposite: 'intersect',
-      }}
-    />
-  );
-}
-
-/**
  * A head with a picture has all its buttons in the full ink, in its first row and beside the tabs
- * (the user, 2026-12-25).
+ * (the user, 2026-12-25) – that is enough: no ground, shadow or blur behind them (tried and taken
+ * out, the blur had a hard edge under a phone's status bar).
  */
 const COVER_INK = '[--head-ink:var(--foreground)]';
 
@@ -770,7 +736,7 @@ export function CloudPage({
       className={cn(
         'flex flex-1 items-center justify-end gap-2 pl-8 max-sm:gap-1 max-sm:pl-2',
         // Beside the tabs never narrower than its buttons: too little room, and the tabs scroll.
-        !searchInTabs && 'peer/slot min-w-0',
+        !searchInTabs && 'min-w-0',
       )}
     />
   );
@@ -833,7 +799,7 @@ export function CloudPage({
       style={giveWay.style}
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'group/path relative flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center',
+        'group/path flex h-8 pointer-coarse:h-9 min-w-0 shrink-0 items-center',
         // The first button's sign over the title's first letter (10px in).
         'pl-0.5',
         // On a phone the page's tools stand here: clear of the picture's edge and round.
@@ -846,19 +812,17 @@ export function CloudPage({
     >
       {phone ? (
         // The open search takes its room.
-        <div className="relative flex shrink-0 group-has-[search[data-open]]/path:hidden">
-          {cover && <QuietPicture side="left" />}
+        <div className="flex shrink-0 group-has-[search[data-open]]/path:hidden">
           <PageBack crumbs={crumbs} />
         </div>
       ) : (
         <div
           className={cn(
-            'relative flex min-w-0 items-center gap-2',
+            'flex min-w-0 items-center gap-2',
             // The path's grey words in the full ink too (`COVER_INK`).
             cover && '[--muted-foreground:var(--foreground)]',
           )}
         >
-          {cover && <QuietPicture side="left" />}
           <HistoryButtons />
           {crumbs?.length ? (
             <Breadcrumb aria-label="Pfad" className="min-w-0">
@@ -880,21 +844,8 @@ export function CloudPage({
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
       {searchInTabs ? <div className="flex-1" /> : searchSlot}
-      {/* The slot is as wide as the row, not as its buttons: a width for three of them, all of it
-          under the open search. */}
-      {cover && !searchInTabs && (
-        <QuietPicture
-          side="right"
-          className={cn(
-            'w-56 group-has-[search[data-open]]/path:w-full',
-            // Nor where all that is in it stands beside the phone's bar.
-            !actions && 'peer-[:not(:has(>:not(:empty)))]/slot:hidden',
-          )}
-        />
-      )}
       {coverPage && actions && (
-        <div className="relative ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
-          {cover && searchInTabs && <QuietPicture side="right" className="-left-24" />}
+        <div className="ml-2 flex shrink-0 items-center gap-2 max-sm:ml-1 max-sm:group-has-[search[data-open]]/path:hidden">
           {actions}
         </div>
       )}

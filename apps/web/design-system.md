@@ -163,7 +163,7 @@ Plus Jakarta; figures that should not jump keep `tabular-nums`.
 toggle react as the tabs beside them: no ground, their ink from 60% to full on hover and while open (the variant
 `page-head`, `styles/index.css`). Use `ghost` there as anywhere; only what is set (a filter, `secondary`) has a ground.
 A head with a picture (`cover`) has its path and all its buttons, those beside the tabs too, in the full ink
-(`--head-ink`, `COVER_INK`); the picture is blurred behind its first row, as wide as the words (`QuietPicture`) – no ground or shadow of another colour (the user, 2026-12-25).
+(`--head-ink`, `COVER_INK`) – nothing else behind them: no blur, ground or shadow (the user, 2026-12-25).
 
 **Icons are Phosphor, weight regular** (`components.json` `iconLibrary` `phosphor`), imported straight from
 `@phosphor-icons/react` with the `…Icon` names (`import { XIcon } from '@phosphor-icons/react'`; the bare names are deprecated).
