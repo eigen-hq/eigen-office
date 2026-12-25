@@ -32,6 +32,8 @@ Ohne Animation: Auf- und Zuklappen der Mails im Verlauf rechts.
 Zeilen, Leiste und Zeitleiste reagieren nach der nächstlängeren Stufe: Kurz 300 ms, Normal 500 ms, Lang 750 ms,
 Sehr lang 1000 ms (`holdMs`, `lib/preferences/motion-ms.ts`). So lange gibt die Zeile unter dem Finger nach (`holdDown`);
 geht das Menü auf, hebt sie sich ab und die Seite dahinter wird unscharf (`liftOut`, eine Stufe schneller als eingestellt).
+Die Liste dahinter lässt sich weiter scrollen, Zeile und Menü wandern mit; am Ende bekommt sie dafür Platz und gleitet
+beim Schließen zurück (`makeRoom`, ebenso schnell).
 
 ## Leiste am Handy
 

@@ -1,5 +1,5 @@
 import { SentAttachments } from '@/features/attachments';
-import { useFade } from '@/components/motion';
+import { pastEnd, roomOf, useFade } from '@/components/motion';
 import {
   Fragment,
   useEffect,
@@ -29,7 +29,7 @@ import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { edgeOf, useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
+import { edgeOf, placeNow, useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
@@ -281,7 +281,7 @@ function MessageBox({
           label: 'Alle Emoji',
           icon: <SmileyIcon />,
           tile: true,
-          onSelect: () => setPicking(menu.at),
+          onSelect: () => setPicking(menu.at && placeNow(menu.at, { closed: true })),
         },
       ]
     : [];
@@ -563,7 +563,7 @@ export function MessageList({
     if (!list || inline || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       seen.current = `${list.scrollHeight} ${list.clientHeight}`;
-      if (pinned.current) list.scrollTop = list.scrollHeight;
+      if (pinned.current && !roomOf(list)) list.scrollTop = list.scrollHeight;
     });
     observer.observe(list);
     for (const child of list.children) observer.observe(child);
@@ -575,13 +575,14 @@ export function MessageList({
     if (!list) return;
     // The keyboard came or went: the browser moved it, the observer above has yet to hear of it.
     const height = `${list.scrollHeight} ${list.clientHeight}`;
-    if (pinned.current && seen.current !== height) {
+    // Not while it has room past its end, for a held message's menu.
+    if (pinned.current && seen.current !== height && !roomOf(list)) {
       seen.current = height;
       list.scrollTop = list.scrollHeight;
       return;
     }
-    pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
-    setAway(!pinned.current && list.scrollHeight - list.scrollTop - list.clientHeight > 400);
+    pinned.current = -pastEnd(list) < PINNED_PX;
+    setAway(!pinned.current && -pastEnd(list) > 400);
     if (list.scrollTop < OLDER_PX && older.more && !older.loading) {
       heightBefore.current = list.scrollHeight;
       older.load();

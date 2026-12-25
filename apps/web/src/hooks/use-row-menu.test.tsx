@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { storeMotionMs } from '@/lib/preferences/motion-ms';
-import { useRowMenu } from './use-row-menu';
+import { useHeldMenu, useRowMenu, type MenuPlace } from './use-row-menu';
 
 function Row() {
   const menu = useRowMenu();
@@ -10,6 +10,11 @@ function Row() {
       <button {...menu.captureProps}>{menu.at ? 'Menü' : 'Zeile'}</button>
     </div>
   );
+}
+
+function Held({ at, onClose }: { at: MenuPlace; onClose: () => void }) {
+  useHeldMenu(at, onClose);
+  return null;
 }
 
 const finger = { pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: 50, clientY: 50 };
@@ -101,4 +106,19 @@ it('holds one choice longer than the movements set, whatever long press comes be
   expect(row.textContent).toBe('Menü');
   expect(vibrate).toHaveBeenCalledOnce();
   vi.unstubAllGlobals();
+
+  // Its menu open, the page behind takes a finger only to scroll; a tap closes, no row hears of it.
+  const closed = vi.fn();
+  const pressed = vi.fn();
+  const at = { x: 0, y: 0, width: 100, height: 40, held: row };
+  render(<Held at={at} onClose={closed} />);
+  row.addEventListener('pointerdown', pressed);
+  fireEvent.pointerDown(row, finger);
+  fireEvent.pointerCancel(row, finger);
+  fireEvent.pointerUp(row, finger);
+  expect(closed).not.toHaveBeenCalled();
+  fireEvent.pointerDown(row, finger);
+  fireEvent.pointerUp(row, finger);
+  expect(closed).toHaveBeenCalledOnce();
+  expect(pressed).not.toHaveBeenCalled();
 });

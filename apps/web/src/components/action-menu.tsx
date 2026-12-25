@@ -26,7 +26,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { edgeOf, type MenuPlace } from '@/hooks/use-row-menu';
+import { edgeOf, MENU_GAP, useHeldMenu, type MenuPlace } from '@/hooks/use-row-menu';
 import { askAt } from '@/lib/asked-at';
 import { useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
@@ -287,7 +287,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
   // A right click has no trigger: a point of no size where it was, for the popover to hang from –
   // held, as large as what is held, from whose right edge it hangs where that stands at the right.
   const point = useRef<HTMLSpanElement>(null);
-  const { x, y, width = 0, height = 0 } = at;
+  const { x, y, width = 0, height = 0, held } = useHeldMenu(at, onClose);
   const atRight = width > 0 && x + width / 2 > window.innerWidth * 0.6;
   return (
     <>
@@ -312,6 +312,11 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
           containerPadding: edgeOf(at),
           // Under what is held, whatever room there is: the rest is scrolled to (`useRowMenu`).
           ...(height > 0 && { shouldFlip: false }),
+          // Held, the page behind scrolls and takes both along: the room under it anew each time.
+          ...(held && {
+            isNonModal: true,
+            maxHeight: window.innerHeight - y - height - MENU_GAP - edgeOf(at),
+          }),
           trigger: 'MenuTrigger',
         }}
       >

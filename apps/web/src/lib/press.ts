@@ -45,6 +45,34 @@ export function dropPress(target: EventTarget) {
   window.setTimeout(() => cancelPress(target));
 }
 
+/**
+ * What can be seen of `element` in the boxes that scroll around it, as they stand each time it is
+ * asked: a row half under its page's head only its lower half.
+ */
+export function seenOf(element: HTMLElement) {
+  const boxes: Element[] = [];
+  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement)
+    if (getComputedStyle(box).overflowY !== 'visible') boxes.push(box);
+  return () => {
+    let { left, top, right, bottom } = element.getBoundingClientRect();
+    for (const box of boxes) {
+      const around = box.getBoundingClientRect();
+      left = Math.max(left, around.left);
+      top = Math.max(top, around.top);
+      right = Math.min(right, around.right);
+      bottom = Math.min(bottom, around.bottom);
+    }
+    return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  };
+}
+
+/** The box that scrolls `element` up and down. */
+export function scrollerOf(element: HTMLElement) {
+  for (let box = element.parentElement; box; box = box.parentElement)
+    if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box;
+  return null;
+}
+
 /** A list scrolled this short a time (ms) before is still gliding: a touch now stops it. */
 const GLIDING_MS = 100;
 /** A pause this long (ms) in what scrolls is no hitch any more (Safari before 26.2: no `scrollend`). */
@@ -90,7 +118,7 @@ if (typeof window !== 'undefined') {
  * that happens to pass – as on Android (`ScrollView.onInterceptTouchEvent`: a touch during a fling
  * is a drag from the start, the row never hears of it).
  */
-export const stopsGliding = (touch: { target: EventTarget; timeStamp: number }) =>
+export const stopsGliding = (touch: { target: EventTarget | null; timeStamp: number }) =>
   scrolled !== null &&
   touch.timeStamp - scrolled.at < GLIDING_MS &&
   scrolled.box.contains(touch.target as Node);

@@ -34,7 +34,7 @@ import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
 import { motionMs, oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { cancelPress, LONG_PRESS_SLOP } from '@/lib/press';
+import { cancelPress, LONG_PRESS_SLOP, seenOf } from '@/lib/press';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 /*
@@ -89,6 +89,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   (`useRowSwipe`; how that looks is `components/ui/swipe-row.tsx`).
  * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
  * - Abheben: then it comes up out of the page, which blurs behind it while the menu is there (`liftOut`).
+ * - Platz machen: a list at its end gets room to scroll on, for the menu under its last rows, and glides
+ *   back as that closes (`makeRoom`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,
  *   at the speed it had, or a whole page for a button or a key (`useStripGlide`).
  * - Ausweichen: a page's head moves its buttons beside a side panel as that slides in (`useStepAside`).
@@ -2419,6 +2421,7 @@ export function holdDown(part: HTMLElement, ms: number) {
       drop = liftOut(thing, still);
       const { left, top, width, height } = thing.getBoundingClientRect();
       return {
+        held: thing,
         x: left + (width - thing.offsetWidth) / 2,
         y: top + (height - thing.offsetHeight) / 2,
         width: thing.offsetWidth,
@@ -2464,9 +2467,11 @@ function liftOut(thing: HTMLElement, still: boolean) {
   const corners = own.some((corner) => corner > 0) ? own : own.map(() => LIFT_CORNER);
   let frame = 0;
   let last = '';
+  const seen = seenOf(thing);
   const follow = () => {
     frame = requestAnimationFrame(follow);
-    const { left, top, right, bottom, width, height } = thing.getBoundingClientRect();
+    const { left, top, width, height } = seen();
+    const [right, bottom] = [left + width, top + height];
     const now = [left, top, width, height, window.innerWidth, window.innerHeight].join();
     if (now === last) return;
     last = now;
@@ -2521,6 +2526,42 @@ function liftOut(thing: HTMLElement, still: boolean) {
     }
   };
 }
+
+/**
+ * Platz machen: `list` scrolls `px` further than its end – else its last rows could not go up for the
+ * menu under them (`useHeldMenu`, the user, 2026-12-25). Nothing in it moves or changes its size: the
+ * room hangs out of a box without height. Returns what gives it back, gliding to the end if the list
+ * stands past it. `roomOf` says how much a list has just now.
+ */
+export function makeRoom(list: HTMLElement, px: number) {
+  const box = document.createElement('div');
+  box.ariaHidden = 'true';
+  box.className = 'pointer-events-none h-0 w-px shrink-0';
+  const room = document.createElement('div');
+  // From the end of what is in it, over the list's own padding.
+  room.style.height = `${px + (parseFloat(getComputedStyle(list).paddingBottom) || 0)}px`;
+  box.append(room);
+  list.append(box);
+  list.dataset.room = String(px);
+  const gone = () => {
+    box.remove();
+    delete list.dataset.room;
+  };
+  return () => {
+    const past = pastEnd(list);
+    if (past <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return gone();
+    animate(list.scrollTop, list.scrollTop - past, {
+      duration: oneFaster(motionMs()) / 1000,
+      ease: MOTION_EASE,
+      onUpdate: (top) => (list.scrollTop = top),
+      onComplete: gone,
+    });
+  };
+}
+export const roomOf = (list: HTMLElement) => Number(list.dataset.room ?? 0);
+/** So far (px) the list stands past its own end, in that room; negative before it. */
+export const pastEnd = (list: HTMLElement) =>
+  list.scrollTop + list.clientHeight - (list.scrollHeight - roomOf(list));
 
 /** So much of its width an action must have for its icon and word to begin to show, and to stand there. */
 const WORD_FROM = 0.6;
