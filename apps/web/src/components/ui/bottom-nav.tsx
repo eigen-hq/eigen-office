@@ -72,7 +72,9 @@ function BottomNav({
           inert={fieldOnly}
           className={cn(
             'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
-            'transition-opacity duration-(--bottom-nav-ms) inert:opacity-0',
+            'transition-opacity duration-(--bottom-nav-ms)',
+            // Not by `inert:`: an open menu makes all the page around it inert, and the bar went with it.
+            fieldOnly && 'opacity-0',
             'group-[[data-folded]:not([data-moving=open])]/bottom-nav:w-(--bottom-nav-height)',
             groundClass,
             groundAwayClass,
