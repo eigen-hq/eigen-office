@@ -9,7 +9,7 @@ import {
   type MailFolderRole,
 } from '@slider/shared';
 import {
-  prefetchMailFolder,
+  prefetchMailFolders,
   useMailFolder,
   useMailInboxCount,
   useMailThreads,
@@ -98,9 +98,16 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
   // The others' Posteingang ahead: switched to, the list flips straight to their mails.
   const others = accounts.map((account) => account.id).join(' ');
   useEffect(() => {
-    for (const id of [...others.split(' '), ...(several ? [ALL_MAILBOXES] : [])])
-      if (id && id !== current) prefetchMailFolder(queryClient, ui.workspace.id, id);
-  }, [others, several, current, queryClient, ui.workspace.id]);
+    if (!several || !current) return;
+    return prefetchMailFolders(
+      queryClient,
+      ui.workspace.id,
+      { accountId: current, folder: view.folder },
+      [...others.split(' '), ALL_MAILBOXES]
+        .filter((id) => id !== current)
+        .map((accountId) => ({ accountId, folder: 'inbox' })),
+    );
+  }, [others, several, current, view.folder, queryClient, ui.workspace.id]);
   const labelOf = (account: MailAccount) => view.labels.get(account.id) ?? account.address;
   const open = view.account;
   if (accounts.length === 0) return <>Post</>;
@@ -232,13 +239,20 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   };
   const picked = own.find((each) => each.key === folder);
   // The other folders ahead: picked, their list wipes in with its mails, not empty (the user,
-  // 2026-12-19). Fresh for 30s (`prefetchMailFolder`); its list asks again as it shows.
+  // 2026-12-19). Fresh for 30s (`prefetchMailFolders`); its list asks again as it shows.
   const queryClient = useQueryClient();
   const keys = folders.map((each) => each.key).join('\n');
   useEffect(() => {
     if (!scope) return;
-    for (const key of keys.split('\n'))
-      if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
+    return prefetchMailFolders(
+      queryClient,
+      ui.workspace.id,
+      { accountId: scope, folder },
+      keys
+        .split('\n')
+        .filter((key) => key && key !== folder)
+        .map((key) => ({ accountId: scope, folder: key })),
+    );
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
   // No „Ungelesen“ (the user, 2026-12-20: inbox zero): the Posteingang holds what is still to do,
   // read or not – done is archived.

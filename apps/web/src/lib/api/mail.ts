@@ -320,21 +320,45 @@ export const useOlderMail = (workspaceId: string) => {
       api.post<{ more: boolean; failed: boolean }>(
         `/workspaces/${workspaceId}/mail/older?folder=${encodeURIComponent(folder)}${accountParam(accountId)}`,
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
+    // None older left (a short folder's end, in view at once): nothing to ask anew – had the last
+    // ones come, the live stream says so (`mailChanged`).
+    onSuccess: ({ more }) =>
+      more ? queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }) : undefined,
   });
 };
 
-/** Fetched ahead (the other mailboxes' Posteingang): switched to, its mails stand there at once. */
-export const prefetchMailFolder = (
+/** A folder of a mailbox. */
+interface MailPlace {
+  accountId: string;
+  folder: string;
+}
+
+/**
+ * Fetched ahead (the other folders, the other mailboxes' Posteingang): switched to, their mails
+ * stand there at once. The open one first, then one after the other – all at once they held up the
+ * list one waits for. Gives back what stops it: those not asked for yet stay unasked.
+ */
+export function prefetchMailFolders(
   queryClient: QueryClient,
   workspaceId: string,
-  accountId: string,
-  folder = 'inbox',
-) =>
-  void queryClient.prefetchQuery({
-    ...folderQuery(workspaceId, accountId, folder),
-    staleTime: 30_000,
-  });
+  open: MailPlace,
+  others: readonly MailPlace[],
+): () => void {
+  let stopped = false;
+  void (async () => {
+    // The open one's own request, where it is on its way already.
+    for (const { accountId, folder } of [open, ...others]) {
+      if (stopped) return;
+      await queryClient.prefetchQuery({
+        ...folderQuery(workspaceId, accountId, folder),
+        staleTime: 30_000,
+      });
+    }
+  })();
+  return () => {
+    stopped = true;
+  };
+}
 
 const threadQuery = (workspaceId: string, threadId: string) => ({
   queryKey: mailKeys.thread(workspaceId, threadId),
