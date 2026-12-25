@@ -45,7 +45,8 @@ const PAGE = 16;
 const SMALL_MOST = 4;
 
 /**
- * In which turn each one in the call last spoke (tab id; higher is later) – who comes first. Counted while rendering, when the voices that speak change.
+ * In which turn each one in the call last spoke (tab id; higher is later) – who comes first.
+ * Counted while rendering, when the voices that speak change.
  */
 function useSpokeAt(speaking: ReadonlySet<string>): ReadonlyMap<string, number> {
   const [seen, setSeen] = useState(speaking);

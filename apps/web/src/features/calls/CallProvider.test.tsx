@@ -141,8 +141,8 @@ describe('CallProvider', () => {
     expect(fake.taken).toEqual(['c1', 'c1']);
     expect(window.name).toBe('');
     expect(screen.getByRole('button', { name: 'Auflegen' })).toBeTruthy();
-    // „Hinzufügen“: the members not in the call.
-    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    // „Hinzufügen“ (there once the members are loaded): the members not in the call.
+    fireEvent.click(await screen.findByRole('button', { name: 'Hinzufügen' }));
     // By their names: a member's row also holds the avatar's initials, hidden from screen readers.
     await waitFor(() =>
       expect(screen.getAllByRole('menuitem')).toEqual([
