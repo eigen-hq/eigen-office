@@ -1,15 +1,31 @@
 import { useState, type ReactNode } from 'react';
 import type { CloudArea, CloudNode } from '@slider/shared';
-import { cloudAccessAtLeast } from '@slider/shared';
+import { CLOUD_AREA_LIST_DEPTH, cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { ownAreaName, withOwnArea } from '../lib/areas';
+import { FILES_NAME, openToWorkspace, withOwnArea } from '../lib/areas';
+import { sortAreas } from '../lib/kinds';
 import { AreaMark } from './AreaMark';
+import { areaColor } from '@/lib/accent';
+import { FileName } from './FileName';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeftIcon, CaretRightIcon, FolderIcon, HouseIcon } from '@phosphor-icons/react';
+import { FolderIcon, LockSimpleIcon } from '@phosphor-icons/react';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -21,13 +37,15 @@ export interface Destination {
 type Step =
   | { at: 'top' }
   | { at: 'own' }
-  | { at: 'area'; areaId: string; name: string }
+  | { at: 'area'; areaId: string }
   | { at: 'folder'; folderId: string };
 
+const TITLE = { verschieben: 'Verschieben', kopieren: 'Kopieren', ablegen: 'Ablegen' } as const;
+
 /**
- * „Verschieben …“, „Kopieren nach …“ and „In Cloud ablegen …“: walk to where it should go – one's own files, an area,
- * a folder in either – and say „Hierher“. As in „Dateien“ an Unterbereich lies in its area alone,
- * before its folders. Places one may only look at are not offered, and a folder is never offered
+ * „Verschieben …“, „Kopieren nach …“ and „In Cloud ablegen …“: walk to where it should go and say
+ * „Hierher“. It is „Dateien“ in small (the user, 2026-12-25): its top with the areas as folders, an
+ * Unterbereich in its area alone, before its folders, their marks and the path as there. Places one may only look at are not offered, and a folder is never offered
  * itself or anything inside it.
  */
 export function DestinationDialog({
@@ -42,7 +60,7 @@ export function DestinationDialog({
 }: {
   workspaceId: string;
   nodes: readonly CloudNode[];
-  /** For what is no file here yet (a presentation getting its place): the title to show. */
+  /** For what is no file here yet (a presentation getting its place): its name. */
   heading?: string;
   /** „verschieben“, „kopieren“, or „ablegen“ (something new filed there: an export). */
   verb: 'verschieben' | 'kopieren' | 'ablegen';
@@ -53,50 +71,64 @@ export function DestinationDialog({
 }) {
   const [step, setStep] = useState<Step>({ at: 'top' });
   const home = useCloudHome(workspaceId);
-  const place: CloudPlace =
-    step.at === 'folder'
-      ? { scope: 'folder', folder: step.folderId }
-      : step.at === 'area'
-        ? { scope: 'folder', area: step.areaId }
-        : { scope: 'folder' };
-  const listing = useCloudList(workspaceId, place, step.at !== 'top');
-  const moving = new Set(nodes.map((node) => node.id));
-  const folders = (listing.data?.nodes ?? []).filter(
-    (node) => node.kind === 'folder' && !moving.has(node.id),
-  );
   const top = home.data?.top;
   const areas = (withOwnArea(home.data) ?? []).filter((area) =>
     cloudAccessAtLeast(area.access, 'edit'),
   );
+  const place: CloudPlace =
+    step.at === 'folder'
+      ? { scope: 'folder', folder: step.folderId }
+      : step.at === 'own'
+        ? { scope: 'folder' }
+        : { scope: 'folder', area: step.at === 'area' ? step.areaId : top?.id };
+  // Asked for by no area the server lists one's own files: the top waits for its place's id.
+  const listing = useCloudList(workspaceId, place, step.at !== 'top' || !!top);
+  const loading = step.at === 'top' && !top ? home.isPending : listing.isPending;
+  const moving = new Set(nodes.map((node) => node.id));
+  const folders = (listing.data?.nodes ?? []).filter(
+    (node) => node.kind === 'folder' && !moving.has(node.id),
+  );
   // Under one that is not offered it stands at the top: else there would be no way to it.
   const above = (area: CloudArea | undefined) => areas.find((each) => each.id === area?.parentId);
-  const areasIn = (parentId: string | undefined) =>
-    areas.filter((area) => !area.personal && above(area)?.id === parentId);
-  const areaRow = (area: CloudArea) => ({
-    id: area.id,
-    label: area.name,
-    icon: (
-      <span className="flex size-5 items-center justify-center">
-        <AreaMark area={area} />
-      </span>
-    ),
-    go: () => setStep({ at: 'area', areaId: area.id, name: area.name }),
-  });
-  const first = nodes[0];
-  const title = heading
-    ? heading
-    : nodes.length === 1 && first
-      ? `„${first.name}“ ${verb}`
-      : `${nodes.length} Elemente ${verb}`;
 
+  // The area open, or the one the open folder lies in – one's own files say none.
+  const areaId = step.at === 'area' ? step.areaId : listing.data?.area?.id;
+  const area =
+    step.at === 'top'
+      ? undefined
+      : step.at === 'own' || (step.at === 'folder' && listing.data && !areaId)
+        ? (home.data?.ownArea ?? undefined)
+        : areas.find((each) => each.id === areaId);
+  const goTo = (to: CloudArea) => () =>
+    setStep(to.personal ? { at: 'own' } : { at: 'area', areaId: to.id });
+  /** The way here from the top, as the path in „Dateien“. */
+  const path: { id: string; name: string; go: () => void }[] = [
+    { id: 'top', name: FILES_NAME, go: () => setStep({ at: 'top' }) },
+  ];
+  for (let at = area; at && path.length <= CLOUD_AREA_LIST_DEPTH; at = above(at)) {
+    path.splice(1, 0, { id: at.id, name: at.name, go: goTo(at) });
+  }
+  if (step.at === 'folder') {
+    for (const each of listing.data?.path ?? []) {
+      path.push({
+        id: each.id,
+        name: each.name,
+        go: () => setStep({ at: 'folder', folderId: each.id }),
+      });
+    }
+  }
+
+  const name = path[path.length - 1]?.name ?? FILES_NAME;
   const here: Destination | null =
     step.at === 'top'
-      ? null
+      ? top
+        ? { areaId: top.id, name }
+        : null
       : step.at === 'own'
-        ? { name: ownAreaName(home.data) }
+        ? { name }
         : step.at === 'area'
-          ? { areaId: step.areaId, name: step.name }
-          : { parentId: step.folderId, name: listing.data?.folder?.name ?? '' };
+          ? { areaId: step.areaId, name }
+          : { parentId: step.folderId, name };
   // Already there: moving would change nothing.
   const same =
     verb === 'verschieben' &&
@@ -109,66 +141,37 @@ export function DestinationDialog({
           ? true
           : (node.areaId ?? null) === (here.areaId ?? null) && node.parentId === null),
     );
-  const mayPut = step.at !== 'top' && cloudAccessAtLeast(listing.data?.access ?? null, 'edit');
+  const mayPut = cloudAccessAtLeast(listing.data?.access ?? null, 'edit');
 
-  /** What one can go into from here: one's own files and the areas, or a place's areas and folders. */
-  const rows: {
-    id: string;
-    label: string;
-    icon: ReactNode;
-    into?: boolean;
-    go: () => void;
-  }[] =
-    step.at === 'top'
-      ? [
-          // The top of „Dateien“, in no area.
-          ...(top && cloudAccessAtLeast(top.access, 'edit')
-            ? [
-                {
-                  id: top.id,
-                  label: top.name,
-                  icon: <FolderIcon className="size-4 shrink-0" />,
-                  go: () => setStep({ at: 'area', areaId: top.id, name: top.name }),
-                },
-              ]
-            : []),
-          {
-            id: 'own',
-            label: ownAreaName(home.data),
-            icon: <HouseIcon className="size-4 shrink-0" />,
-            go: () => setStep({ at: 'own' }),
-          },
-          ...areasIn(undefined).map(areaRow),
-        ]
-      : [
-          ...(step.at === 'folder'
-            ? []
-            : areasIn(step.at === 'own' ? home.data?.ownArea?.id : step.areaId).map((area) => ({
-                ...areaRow(area),
-                into: true,
-              }))),
-          ...folders.map((folder) => ({
-            id: folder.id,
-            label: folder.name,
-            icon: <FolderIcon className="size-4 shrink-0" />,
-            into: true,
-            go: () => setStep({ at: 'folder', folderId: folder.id }),
-          })),
-        ];
-
-  const up = () => {
-    if (step.at === 'area') {
-      const over = above(areas.find((each) => each.id === step.areaId));
-      if (over?.personal) return setStep({ at: 'own' });
-      return setStep(over ? { at: 'area', areaId: over.id, name: over.name } : { at: 'top' });
-    }
-    if (step.at !== 'folder' || !listing.data) return setStep({ at: 'top' });
-    const path = listing.data.path;
-    const parent = path[path.length - 2];
-    if (parent) return setStep({ at: 'folder', folderId: parent.id });
-    const area = listing.data.area;
-    setStep(area ? { at: 'area', areaId: area.id, name: area.name } : { at: 'own' });
-  };
+  /** What one can go into from here, as „Dateien“ shows it: the areas that lie here, then the folders. */
+  const under =
+    step.at === 'folder'
+      ? []
+      : sortAreas(
+          areas.filter((each) => above(each)?.id === (step.at === 'top' ? undefined : area?.id)),
+          'name',
+        );
+  const rows: { id: string; label: string; mark: ReactNode; closed?: boolean; go: () => void }[] = [
+    ...under.map((each) => ({
+      id: each.id,
+      label: each.name,
+      mark: <AreaMark area={each} />,
+      closed: !openToWorkspace(areas, each),
+      go: goTo(each),
+    })),
+    ...(mayPut ? folders : []).map((folder) => ({
+      id: folder.id,
+      label: folder.name,
+      mark: (
+        <FolderIcon
+          className={folder.color ? undefined : 'text-muted-foreground'}
+          style={folder.color ? { color: areaColor(folder.color) } : undefined}
+        />
+      ),
+      go: () => setStep({ at: 'folder', folderId: folder.id }),
+    })),
+  ];
+  const first = nodes[0];
 
   return (
     <Dialog
@@ -177,33 +180,46 @@ export function DestinationDialog({
         if (!next) onClose();
       }}
     >
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
-      <div className="flex flex-col gap-2">
-        <div className="flex h-7 min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-          {step.at === 'top' ? (
-            <span>Wohin?</span>
+      {/* `min-w-0`: a long name is cut, it does not widen the dialog. */}
+      <DialogHeader className="min-w-0">
+        <DialogTitle>{TITLE[verb]}</DialogTitle>
+        <DialogDescription>
+          {heading ? (
+            <FileName node={{ name: heading, kind: 'file' }} />
+          ) : nodes.length === 1 && first ? (
+            <FileName node={first} />
           ) : (
-            <>
-              <Button variant="link" onPress={up}>
-                <ArrowLeftIcon data-icon="inline-start" />
-                Zurück
-              </Button>
-              <CaretRightIcon className="size-4 shrink-0" />
-              <span className="truncate font-medium text-foreground">{here?.name}</span>
-            </>
+            `${nodes.length} Elemente`
           )}
-        </div>
-        {step.at !== 'top' && listing.isPending ? (
-          <div aria-busy className="flex h-72 flex-col gap-0.5">
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex min-w-0 flex-col gap-2">
+        {/* Where one is, each place over it a step back – as the path of „Dateien“. */}
+        <Breadcrumb aria-label="Wohin">
+          <BreadcrumbList>
+            {path.map((each, index) => (
+              <BreadcrumbItem key={each.id} id={each.id} className="min-w-0">
+                {index < path.length - 1 ? (
+                  <BreadcrumbLink onPress={each.go} className="cursor-pointer truncate">
+                    {each.name}
+                  </BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage className="truncate">{each.name}</BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
+        {loading ? (
+          <div aria-busy className="h-72 p-1">
             {[0, 1, 2].map((row) => (
-              <span key={row} className="px-2 py-2.5">
+              <span key={row} className="flex h-8 items-center gap-2 pl-1.5">
+                <Skeleton className="size-6" />
                 <Skeleton className="h-4 w-40" />
               </span>
             ))}
           </div>
-        ) : step.at !== 'top' && listing.isError ? (
+        ) : listing.isError ? (
           <div className="flex h-72 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
             Die Ordner ließen sich nicht laden.
             <Button variant="ghost" onPress={() => void listing.refetch()}>
@@ -214,7 +230,7 @@ export function DestinationDialog({
           // The places to go into: React Aria's list box – ↑ ↓ and the first letters walk it, a
           // click or Enter goes in.
           <ListBox
-            aria-label={here?.name ?? 'Wohin?'}
+            aria-label={name}
             items={rows}
             onAction={(key) => rows.find((row) => row.id === key)?.go()}
             renderEmptyState={() => (
@@ -225,10 +241,17 @@ export function DestinationDialog({
             className="h-72"
           >
             {(row) => (
-              <ListBoxItem id={row.id} textValue={row.label} className="shrink-0">
-                {row.icon}
-                <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                {row.into && <CaretRightIcon className="text-muted-foreground" />}
+              <ListBoxItem id={row.id} textValue={row.label}>
+                {/* As wide as an area's mark: every name starts at one line. */}
+                <span className="flex size-6 shrink-0 items-center justify-center">{row.mark}</span>
+                <span className="min-w-0 truncate">{row.label}</span>
+                {row.closed && (
+                  <LockSimpleIcon
+                    className="size-3.5 text-muted-foreground"
+                    aria-label="Nur für seine Personen"
+                    role="img"
+                  />
+                )}
               </ListBoxItem>
             )}
           </ListBox>
@@ -239,7 +262,7 @@ export function DestinationDialog({
           </p>
         )}
       </div>
-      <DialogFooter className="flex-wrap">
+      <DialogFooter>
         <Button variant="ghost" onPress={onClose}>
           Abbrechen
         </Button>

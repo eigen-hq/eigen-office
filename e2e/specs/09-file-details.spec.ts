@@ -76,7 +76,8 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mein Bereich');
   await expect(loose).toBeVisible();
   await shot(page, 'files-own');
-  // „Verschieben …“ walks the same way: the Unterbereich in its area alone, „Zurück“ up into that.
+  // „Verschieben …“ walks the same way: the Unterbereich in its area alone, the path up into that –
+  // and a long name stays inside the dialog.
   await loose.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Verschieben …', exact: true }).click();
   const move = page.getByRole('dialog');
@@ -87,7 +88,10 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await target('Einkauf').click();
   await expect(target('Einkauf')).toHaveCount(0);
   await expect(move.getByRole('button', { name: 'Hierher verschieben' })).toBeEnabled();
-  await move.getByRole('button', { name: 'Zurück', exact: true }).click();
+  await move
+    .getByRole('navigation', { name: 'Wohin' })
+    .getByRole('link', { name: 'Mein Workspace' })
+    .click();
   await expect(target('Einkauf')).toBeVisible();
   await move.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await expect(move).toHaveCount(0);

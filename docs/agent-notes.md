@@ -1359,7 +1359,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   it is none: left out of `placeAreas`/`listAreas`, refused by `requireArea` (files ask
   `requirePlace`) – no chat, calendar, to-dos, agents, people or areas under it. What is added or
   dropped at the top – on the side bar's „Dateien“ too – goes there, seen by the whole workspace. Files are dropped onto an area's folder
-  as onto any (`useFileList`'s `areas`). The query waits for that place's id: asked without an
+  as onto any (`useFileList`'s `areas`). „Verschieben“/„Kopieren“/„Ablegen“
+  (`DestinationDialog`) is the same in small: its top is a place to put things too, path and marks as there. The query waits for that place's id: asked without an
   area the server lists one's own files. „Notizen“ and „Aufgaben“ keep „Alle“ and their choice.
 - Cloud's pages do not scroll the window: `CloudPage` is as high as the window leaves, header
   and tabs stay, the content scrolls in its own box (the selection box's `scroller`). `fill`

@@ -94,8 +94,8 @@ function DeskFileDialog({
         if (!next) onClose();
       }}
     >
-      <DialogHeader>
-        <DialogTitle>{file.name}</DialogTitle>
+      <DialogHeader className="min-w-0">
+        <DialogTitle className="truncate pr-8">{file.name}</DialogTitle>
         {deskLine(file) && <DialogDescription>{deskLine(file)}</DialogDescription>}
       </DialogHeader>
       {original !== null && (

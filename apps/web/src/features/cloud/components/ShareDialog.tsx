@@ -27,6 +27,7 @@ import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { ownAreaName } from '../lib/areas';
 import { AreaMark } from './AreaMark';
+import { FileName } from './FileName';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Input } from '@/components/ui/input';
@@ -181,9 +182,13 @@ export function ShareDialog({
         if (!next) onClose();
       }}
     >
-      <DialogHeader>
-        <DialogTitle>{`„${node.name}“ teilen`}</DialogTitle>
-        {subtitle && <DialogDescription>{subtitle}</DialogDescription>}
+      {/* `min-w-0`: a long name is cut, it does not widen the dialog (as `DestinationDialog`). */}
+      <DialogHeader className="min-w-0">
+        <DialogTitle>Teilen</DialogTitle>
+        <DialogDescription>
+          <FileName node={node} />
+          {subtitle}
+        </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-5">
         {/* A person and what they may do. */}
