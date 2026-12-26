@@ -557,7 +557,7 @@ async function editOnce(
         node: outcome.row,
         workspaceId: node.workspaceId,
         name: outcome.row.name,
-        detail: `Fassung ${outcome.row.versionCount}`,
+        detail: `Version ${outcome.row.versionCount}`,
       },
       now,
     );

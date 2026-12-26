@@ -4,7 +4,7 @@ import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSche
 
 /**
  * Cloud – the workspace's files beside its presentations: areas („Bereiche“) with a colour and
- * people, folders and files with a history of versions („Fassungen“), sharing, a trash
+ * people, folders and files with a history of versions („Versionen“), sharing, a trash
  * that keeps things 30 days, and an activity log. Real files underneath: what goes up comes
  * down byte for byte.
  */

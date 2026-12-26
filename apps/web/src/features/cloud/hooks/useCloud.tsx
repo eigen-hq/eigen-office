@@ -1094,7 +1094,7 @@ export function CloudProvider({
         <ConfirmDialog
           onClose={close}
           title={`${named(dialog.nodes, 'endgültig')} löschen?`}
-          description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
+          description="Das lässt sich nicht rückgängig machen, auch alle Versionen gehen."
           confirmLabel="Endgültig löschen"
           confirmIcon={TrashIcon}
           onConfirm={() => {
@@ -1112,7 +1112,7 @@ export function CloudProvider({
         <ConfirmDialog
           onClose={close}
           title="Alles endgültig löschen?"
-          description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen."
+          description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Versionen."
           confirmLabel="Endgültig löschen"
           confirmIcon={TrashIcon}
           pending={emptyTrashNow.isPending}

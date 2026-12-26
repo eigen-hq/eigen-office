@@ -101,7 +101,7 @@ function DeskFileDialog({
       </DialogHeader>
       {original !== null && (
         <SegmentedControl
-          label="Fassung"
+          label="Version"
           segments={SIDES}
           value={side}
           onChange={setSide}

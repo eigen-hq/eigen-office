@@ -121,7 +121,7 @@ export function UploadTray({
                       ? item.error
                       : item.status === 'done'
                         ? item.created === false
-                          ? `Neue Fassung | ${formatFileSize(item.size)}`
+                          ? `Neue Version | ${formatFileSize(item.size)}`
                           : formatFileSize(item.size)
                         : item.made
                           ? 'Wird erstellt'

@@ -3,7 +3,13 @@ import { useSearchParams } from 'react-router';
 import { cloudExtension, type CloudNodeDetail } from '@slider/shared';
 import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
-import { pageRowsClass, rowHeightClass, twoRowsClass } from '@/lib/page-row';
+import {
+  PAGE_ROW_INSET,
+  pageRowsClass,
+  rowHeightClass,
+  rowMarkClass,
+  twoRowsClass,
+} from '@/lib/page-row';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -26,24 +32,25 @@ import { GlobeIcon, LockSimpleIcon, StarIcon, UsersIcon } from '@phosphor-icons/
 const TABS = [
   { value: 'details', label: 'Details' },
   { value: 'activity', label: 'Aktivität' },
-  { value: 'versions', label: 'Fassungen' },
+  { value: 'versions', label: 'Verlauf' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
-/**
- * A row of the grid and the room to the next, its line in the middle of that room (`-my-0.5` around
- * them): the words level with the side bar's.
- */
+/** A row of the grid: what it is, and beside it, all in one column, what this one has. */
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-9 items-center justify-between gap-4 pointer-coarse:min-h-10">
-      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right text-sm text-foreground">{children}</dd>
+    <div className={cn('flex items-center gap-3 text-sm', rowHeightClass, PAGE_ROW_INSET)}>
+      <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 flex-1 truncate text-foreground">{children}</dd>
     </div>
   );
 }
 
-const SEEN_BY = cn('flex items-center gap-2.5 text-sm text-muted-foreground', rowHeightClass);
+const SEEN_BY = cn(
+  'flex items-center gap-3 text-sm text-foreground',
+  rowHeightClass,
+  PAGE_ROW_INSET,
+);
 
 function Details({ detail }: { detail: CloudNodeDetail }) {
   const { node, area, path, audience, shares } = detail;
@@ -60,14 +67,14 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   const top = area?.name ?? (own ? node.owner.name : 'Geteilt');
   return (
     <div className={pageRowsClass}>
-      <dl className="-my-0.5 flex flex-col divide-y divide-border">
+      <dl className={pageRowsClass}>
         <Fact label="Art">
           {folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}
           {ending && ` | .${ending}`}
         </Fact>
         {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
         <Fact label="Ort">
-          <span className="flex items-center justify-end gap-2">
+          <span className="flex items-center gap-2">
             {area ? (
               <AreaMark area={area} size="md" />
             ) : (
@@ -86,7 +93,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
             {formatRelativeTime(node.createdAt)} | {node.owner.name}
           </span>
         </Fact>
-        {!folder && <Fact label="Fassungen">{node.versionCount}</Fact>}
+        {!folder && <Fact label="Versionen">{node.versionCount}</Fact>}
         {here && <Fact label="Auf diesem Computer">Ja</Fact>}
       </dl>
       <section aria-label="Wer es sieht" className={pageRowsClass}>
@@ -94,16 +101,19 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           className={cn(
             'flex items-center text-xs font-medium text-muted-foreground',
             rowHeightClass,
+            PAGE_ROW_INSET,
           )}
         >
           Wer es sieht
         </h3>
         <p className={SEEN_BY}>
-          {audience.kind === 'owner' ? (
-            <LockSimpleIcon className="size-4 shrink-0" />
-          ) : (
-            <UsersIcon className="size-4 shrink-0" />
-          )}
+          <span className={rowMarkClass}>
+            {audience.kind === 'owner' ? (
+              <LockSimpleIcon className="size-5 text-muted-foreground" />
+            ) : (
+              <UsersIcon className="size-5 text-muted-foreground" />
+            )}
+          </span>
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
             : audience.kind === 'workspace'
@@ -114,15 +124,21 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           (share) =>
             share.user && (
               <p key={share.id} className={SEEN_BY}>
-                <UserAvatar author={share.user} size="sm" />
+                <span className={rowMarkClass}>
+                  <UserAvatar author={share.user} size="sm" />
+                </span>
                 <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
-                <span>{share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}</span>
+                <span className="text-xs text-muted-foreground">
+                  {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
+                </span>
               </p>
             ),
         )}
         {link && (
           <p className={SEEN_BY}>
-            <GlobeIcon className="size-4 shrink-0" />
+            <span className={rowMarkClass}>
+              <GlobeIcon className="size-5 text-muted-foreground" />
+            </span>
             Jede Person mit dem Link
           </p>
         )}

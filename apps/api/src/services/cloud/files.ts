@@ -50,7 +50,7 @@ import {
 } from './tree';
 
 /**
- * A file's bytes: uploads, versions („Fassungen“), copies. What goes up is stored as it is and
+ * A file's bytes: uploads, versions („Versionen“), copies. What goes up is stored as it is and
  * comes down byte for byte. A file put where one of the same name lies becomes its next
  * version – no „Bericht (1).pdf“ – and the earlier ones stay to look at or bring back.
  */
@@ -170,7 +170,7 @@ export async function storeUpload(
   if (input.nodeId) {
     const loaded = await loadNode(deps, userId, input.nodeId, 'edit');
     if (loaded.node.workspaceId !== workspaceId) throw nodeNotFound();
-    if (loaded.node.kind !== 'file') throw badRequest('Ein Ordner hat keine Fassungen.');
+    if (loaded.node.kind !== 'file') throw badRequest('Ein Ordner hat keine Versionen.');
     fixed = loaded.node;
     place = placeOf(loaded.node);
   } else {
@@ -330,7 +330,7 @@ export async function storeUpload(
       node: outcome.row,
       workspaceId,
       name: outcome.row.name,
-      detail: outcome.created ? null : `Fassung ${outcome.row.versionCount}`,
+      detail: outcome.created ? null : `Version ${outcome.row.versionCount}`,
     },
     now,
   );
@@ -439,7 +439,7 @@ export async function restoreVersion(
       node: row,
       workspaceId: row.workspaceId,
       name: row.name,
-      detail: `Fassung ${version.number}`,
+      detail: `Version ${version.number}`,
       groupKey: null,
     },
     now,
@@ -490,7 +490,7 @@ export async function deleteVersion(
 ): Promise<void> {
   const { version, node } = await loadVersion(deps, userId, versionId);
   if (version.id === node.currentVersionId) {
-    throw badRequest('Die aktuelle Fassung lässt sich nicht löschen – nur die Datei selbst.');
+    throw badRequest('Die aktuelle Version lässt sich nicht löschen – nur die Datei selbst.');
   }
   await removeVersions(deps, node, [version]);
 }
@@ -617,7 +617,7 @@ export async function versionToServe(
     .select()
     .from(cloudVersions)
     .where(and(eq(cloudVersions.id, id), eq(cloudVersions.nodeId, node.id)));
-  if (!version) throw new ApiError(404, 'not_found', 'Diese Fassung gibt es nicht (mehr).');
+  if (!version) throw new ApiError(404, 'not_found', 'Diese Version gibt es nicht (mehr).');
   return version;
 }
 

@@ -7,28 +7,33 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
+import {
+  PAGE_ROW_INSET,
+  pageRowClass,
+  pageRowsClass,
+  rowDotsClass,
+  rowMarkClass,
+} from '@/lib/page-row';
 import { cn } from '@/lib/utils';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { NameDialog } from './NameDialog';
-import { InlineButton } from '@/components/ui/link';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   ClockCounterClockwiseIcon,
   DownloadSimpleIcon,
   PencilSimpleIcon,
-  StarIcon,
   TrashIcon,
   XIcon,
 } from '@phosphor-icons/react';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import type { ShowToast } from '@/lib/toast';
 
 /**
- * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
- * named, restored, deleted from its menu. Shown in Cloud's details.
+ * A file's versions („Verlauf“ in its details), newest first: who saved each and when – a click
+ * downloads it; named, restored, deleted from its menu.
  */
 export function VersionList({
   node,
@@ -50,8 +55,8 @@ export function VersionList({
   const failed = (error: Error) => notify(error.message, 'danger');
 
   return (
-    <div className="flex flex-col gap-1">
-      <ol className="flex flex-col gap-1">
+    <div className={pageRowsClass}>
+      <GridList aria-label="Versionen" className={cn(pageRowsClass, '@container')}>
         {versions.map((version) => {
           const actions: MenuAction[] = [
             {
@@ -62,7 +67,7 @@ export function VersionList({
             ...(editable
               ? [
                   {
-                    label: version.label ? 'Namen ändern' : 'Fassung benennen',
+                    label: version.label ? 'Namen ändern' : 'Version benennen',
                     icon: <PencilSimpleIcon />,
                     onSelect: () => setNaming(version),
                   } satisfies MenuAction,
@@ -95,66 +100,23 @@ export function VersionList({
               : []),
           ];
           return (
-            <li
+            <VersionRow
               key={version.id}
-              className={cn(
-                'flex items-start gap-3 rounded-lg p-3',
-                version.current && 'bg-muted ring-1 ring-border',
-              )}
-            >
-              {version.label ? (
-                <Avatar className={SQUARE_AVATAR}>
-                  <AvatarFallback>
-                    <StarIcon />
-                  </AvatarFallback>
-                </Avatar>
-              ) : (
-                <UserAvatar author={version.createdBy} size="default" />
-              )}
-              <InlineButton
-                title="Diese Fassung herunterladen"
-                onPress={() => onDownload(version)}
-                className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="truncate">
-                    {version.label
-                      ? `„${version.label}“`
-                      : `${version.current ? 'Jetzt | ' : ''}Fassung ${version.number}`}
-                  </span>
-                  {version.label && version.current && <Badge variant="secondary">Jetzt</Badge>}
-                </span>
-                <span
-                  className="truncate text-xs text-muted-foreground"
-                  title={formatDateTime(version.createdAt)}
-                >
-                  {version.label ? `Fassung ${version.number} | ` : ''}
-                  {version.createdBy.name} | {formatRelativeTime(version.createdAt)} |{' '}
-                  {formatFileSize(version.sizeBytes)}
-                </span>
-                {version.restoredFrom !== null && (
-                  <span className="text-xs text-muted-foreground">
-                    Wiederhergestellt aus Fassung {version.restoredFrom}
-                  </span>
-                )}
-              </InlineButton>
-              <ActionMenu
-                label={`Aktionen für Fassung ${version.number}`}
-                actions={actions}
-                triggerSize="icon-sm"
-              />
-            </li>
+              version={version}
+              actions={actions}
+              onDownload={() => onDownload(version)}
+            />
           );
         })}
-      </ol>
-      <p className="px-1 pt-3 text-xs text-muted-foreground">
-        Jeder Upload über die Datei wird zur Fassung. Benannte Fassungen bleiben für immer, alle
-        anderen {CLOUD_VERSION_DAYS} Tage.
+      </GridList>
+      <p className={cn('py-1.5 text-xs text-muted-foreground', PAGE_ROW_INSET)}>
+        Jeder Upload über die Datei wird zur neuen Version. Benannte Versionen bleiben für immer,
+        alle anderen {CLOUD_VERSION_DAYS} Tage.
       </p>
       {removing && (
         <ConfirmDialog
           onClose={() => setRemoving(null)}
-          title={`Fassung ${removing.number} löschen?`}
+          title={`Version ${removing.number} löschen?`}
           description="Das lässt sich nicht rückgängig machen."
           confirmLabel="Löschen"
           confirmIcon={TrashIcon}
@@ -165,8 +127,8 @@ export function VersionList({
       )}
       {naming && (
         <NameDialog
-          title={`Fassung ${naming.number} benennen`}
-          label="Name der Fassung"
+          title={`Version ${naming.number} benennen`}
+          label="Name der Version"
           placeholder="z. B. An den Vorstand"
           initialName={naming.label ?? ''}
           submitLabel="Benennen"
@@ -179,5 +141,66 @@ export function VersionList({
         />
       )}
     </div>
+  );
+}
+
+/** One of them, a row as every list's (`pageRowClass`): who, which one, how large, when, its menu. */
+function VersionRow({
+  version,
+  actions,
+  onDownload,
+}: {
+  version: CloudVersion;
+  actions: readonly MenuAction[];
+  onDownload: () => void;
+}) {
+  const menu = useRowMenu();
+  const number = `Version ${version.number}`;
+  const menuLabel = `Aktionen für ${number}`;
+  return (
+    <GridListItem
+      id={version.id}
+      textValue={version.label ?? number}
+      onAction={onDownload}
+      {...menu.captureProps}
+      className={cn(pageRowClass, 'flex cursor-pointer gap-3', ROW_MENU_CLASS)}
+    >
+      <span className={rowMarkClass}>
+        <UserAvatar author={version.createdBy} size="sm" />
+      </span>
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+        <span
+          title={version.label ?? undefined}
+          className={cn('text-foreground', version.label ? 'truncate' : 'shrink-0')}
+        >
+          {version.label ?? number}
+        </span>
+        {version.current && <Badge variant="secondary">Aktuell</Badge>}
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+          {[
+            version.label && number,
+            version.restoredFrom !== null && `aus Version ${version.restoredFrom}`,
+            version.createdBy.name,
+          ]
+            .filter(Boolean)
+            .join(' | ')}
+        </span>
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums @max-md:hidden">
+        {formatFileSize(version.sizeBytes)}
+      </span>
+      <span
+        title={formatDateTime(version.createdAt)}
+        className="shrink-0 text-xs text-muted-foreground tabular-nums"
+      >
+        {formatRelativeTime(version.createdAt)}
+      </span>
+      <span {...itemControlProps} className={cn('flex shrink-0', rowDotsClass)}>
+        <ActionMenu label={menuLabel} actions={actions} triggerSize="icon-sm" />
+      </span>
+      {menu.at && (
+        <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
+      )}
+    </GridListItem>
   );
 }

@@ -1473,11 +1473,11 @@ async function takeBack(deps: AppDeps, viewer: Viewer, file: CloudAgentFileRow) 
       break;
     case 'change': {
       const { node } = await loadNode(deps, userId, nodeOf(file), 'edit');
-      if (!undo.from) throw badRequest('Die Fassung davor gibt es nicht mehr.');
+      if (!undo.from) throw badRequest('Die Version davor gibt es nicht mehr.');
       // Someone wrote on after the agent: their work is not thrown away with its.
       if (node.currentVersionId !== undo.to)
         throw badRequest(
-          `„${node.name}“ wurde danach geändert. Frühere Fassungen stehen in den Details der Datei.`,
+          `„${node.name}“ wurde danach geändert. Frühere Versionen stehen in den Details der Datei.`,
         );
       await restoreVersion(deps, userId, undo.from);
       break;
