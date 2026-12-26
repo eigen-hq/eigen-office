@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/empty';
 
 /**
- * Full-page message on the dot grid: the app's logo (back to its start), title, text, actions.
+ * Full-page message: the app's logo (back to its start), title, text, actions.
  */
 export function CenteredMessage({
   title,

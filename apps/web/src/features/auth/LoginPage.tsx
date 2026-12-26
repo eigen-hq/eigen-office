@@ -16,7 +16,7 @@ const SLOGAN = 'Dateien, die jeder wiederfindet.';
  * `/login?returnTo=…&error=…` – accounts are the platform's: its login (OIDC) is the one way in.
  * The page goes straight there; after a sign-out (`?abgemeldet`) or a refusal – which would only
  * bounce back – it shows its one button. No card: the hero picture, the title and the button sit
- * straight on the dot grid, in a column a little narrower than the other standalone pages.
+ * straight on the page, in a column a little narrower than the other standalone pages.
  */
 export function Component() {
   const [searchParams] = useSearchParams();

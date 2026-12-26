@@ -13,7 +13,7 @@ interface CenteredLayoutProps {
 
 /**
  * Shell of the standalone pages outside the app (login, desktop sign-in): logo header and a
- * narrow column that sits a little above the middle of the dot grid.
+ * narrow column that sits a little above the middle of the page.
  */
 export function CenteredLayout({ docTitle, children }: CenteredLayoutProps) {
   return (
