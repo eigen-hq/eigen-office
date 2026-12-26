@@ -86,8 +86,6 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  *   (`usePanelStay`).
  * - Hervorgleiten: a column over the page comes out from behind the side bar and goes back there
  *   (`useSlideFromBar`).
- * - Aus der Suche: a card over a phone's bar grows out of the search there and goes back into it
- *   (`useGrowFromSearch`).
  * - Hinauswischen: that panel follows a swipe sideways, out and back in, a phone's sheet the finger
  *   down (`usePanelSwipe`).
  * - Zeile wischen: a list's row follows a finger sideways and uncovers what can be done with it
@@ -1852,24 +1850,6 @@ export function useSlideFromBar() {
       'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] opacity-[calc((1-var(--panel-out))*5)] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
     inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
     style: { ...usePanelTiming(), animation: 'none' },
-  };
-}
-
-/**
- * Aus der Suche: a card over a phone's bar grows out of the search that floats there – as wide, its foot
- * where that one's is – and goes back into it; without a search it comes and goes in that place alike
- * (the user, 2026-12-26). Cut (`ground`), not made higher: nothing is laid out on the way, what is in it
- * (`inside`) stands and is uncovered. Its first fifth fades: the search gives way under it meanwhile
- * (`BottomNav covered`). The card itself has no ground, only the shadow of what is cut out of it.
- */
-export function useGrowFromSearch() {
-  return {
-    className:
-      'opacity-[calc((1-var(--panel-out))*5)] drop-shadow-[0_4px_12px_rgb(0_0_0/0.14)] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
-    ground:
-      '[--panel-out:inherit] [clip-path:inset(calc(var(--panel-out)*(100%-var(--row-height)))_0_0_round_calc(var(--bottom-nav-height)/2-var(--panel-out)*(var(--bottom-nav-height)-var(--row-height))/2))]',
-    inside: '[--panel-out:inherit] opacity-[calc(1-var(--panel-out))]',
-    style: usePanelTiming(),
   };
 }
 

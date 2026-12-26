@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, type Ref } from 'react';
+import type { Ref } from 'react';
 import { useLocation } from 'react-router';
 import {
   CaretLeftIcon,
@@ -10,14 +10,10 @@ import {
   UserIcon,
   UsersFourIcon,
 } from '@phosphor-icons/react';
+import { MenuPanel } from '@/components/menu-panel';
 import { IconDot } from '@/components/icon-dot';
 import { useBarFold } from '@/components/motion';
-import {
-  BottomNav,
-  BottomNavAction,
-  BottomNavCard,
-  BottomNavItem,
-} from '@/components/ui/bottom-nav';
+import { BottomNav, BottomNavAction, BottomNavItem } from '@/components/ui/bottom-nav';
 import { useChatOrNull } from '@/features/chat';
 import { AccountPanel, WorkspacePanel } from '@/features/workspaces';
 import { useFoldOnScroll } from '@/hooks/use-fold-on-scroll';
@@ -42,8 +38,7 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * A phone's bar at the lower edge, under the thumb, on every page of Cloud, which has no
  * header there (the user, 2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche – each opens where one
  * was last in it, the open one at its start, as the side bar's rows. The bar held, wherever on it,
- * brings a card with all the other places, looking as the bar itself in several rows, out of the
- * page's search over it (`BottomNavCard`), and „Profil“
+ * brings a sheet with all the other places, looking as the bar itself in several rows, and „Profil“
  * (there alone; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. The count is only what
  * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
  * `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
@@ -73,13 +68,7 @@ export function PlacesBar({
   const preferences = useSettingsPanel('preferences');
   // Typing, the page has the room over the keyboard to itself.
   const typing = useScreenKeyboard();
-  const { pathname, key } = useLocation();
-  const more = others.at !== null;
-  const { folded: folds, fold, unfold } = useFoldOnScroll(pathname, deeper, more);
-  const over = useRef<HTMLDivElement>(null);
-  // A place chosen there, also the open one: the card has done its work.
-  const chosen = useEffectEvent(others.close);
-  useEffect(() => chosen(), [key]);
+  const { folded: folds, fold, unfold } = useFoldOnScroll(useLocation().pathname, deeper);
   // Wider than a phone the page keeps search and actions in its head: nothing to make room for.
   const folded = useMediaQuery(PHONE_QUERY) && folds;
   const move = useBarFold();
@@ -109,8 +98,6 @@ export function PlacesBar({
         aria-label="Orte"
         fieldRef={fieldRef}
         actionsRef={actionsRef}
-        overRef={over}
-        covered={more}
         fieldOnly={typing}
         folded={folded}
         onUnfold={unfold}
@@ -158,24 +145,19 @@ export function PlacesBar({
           );
         })}
       </BottomNav>
-      <BottomNavCard
-        aria-label="Weitere Orte"
-        overRef={over}
-        isOpen={more}
-        onOpenChange={(open) => !open && others.close()}
-      >
-        <div onClickCapture={pressedTab} className="flex min-h-0 flex-col p-1">
+      <MenuPanel open={others.at !== null} onClose={others.close} title="Weitere Orte">
+        <div
+          onClickCapture={pressedTab}
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-4"
+        >
           <CloudSidebar
-            className="min-h-0 w-full"
+            className="w-full"
             without={IN_BAR}
             onFold={() => {}}
             dockEnd={
               <BottomNavAction
                 icon={<UserIcon />}
-                onPress={() => {
-                  others.close();
-                  account.button.onPress();
-                }}
+                onPress={account.button.onPress}
                 className="text-muted-foreground"
               >
                 Profil
@@ -183,7 +165,7 @@ export function PlacesBar({
             }
           />
         </div>
-      </BottomNavCard>
+      </MenuPanel>
       <AccountPanel {...account.panel} />
       <WorkspacePanel {...workspaces.panel} />
       <PreferencesPanel {...preferences.panel} />

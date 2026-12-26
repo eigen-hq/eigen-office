@@ -1210,12 +1210,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, `holdMs`,
-  wherever on it) brings a card with all other places (`CloudSidebar without`) – as the bar itself, icon over word,
-  in several rows (`BottomNavRows`, `dockEnd`; the user, 2026-12-26: not a list), growing out of the page's search over the bar, or in
-  its place where there is none (`BottomNavCard`, `useGrowFromSearch`; not a sheet from the window's edge); pins and mails under them stay rows; a press on the open one
+  wherever on it) brings the sheet with all other places (`CloudSidebar without`) – as the bar itself, icon over word,
+  in several rows (`BottomNavRows`, `dockEnd`; the user, 2026-12-26: not a list); pins and mails under them stay rows; a press on the open one
   leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
-  of the card): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
-  „Profil“ is in that card alone (no picture at the top left any more; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. While the bar is there
+  of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
+  „Profil“ is in that sheet alone (no picture at the top left any more; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. While the bar is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the

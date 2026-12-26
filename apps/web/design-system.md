@@ -83,8 +83,6 @@ and „Bewegung reduzieren“ are settled there:
 - **Leiste falten** – a phone's bar folds to a circle, the search beside it, and back: `BarFoldMove`
   (only `transform` and `opacity`), what goes where is `BottomNav`; its fades and the way to the keyboard: `useBarFold`. The dock's buttons
   come out of the search's icon, or out of the bar parting in two, and go back there.
-- **Aus der Suche** – a card over a phone's bar grows out of the search floating there and goes back into it, in its place
-  also without one: `useGrowFromSearch`, on `BottomNavCard`.
 - **Mit der Tastatur** – a phone's page to its place over the keyboard and back, as one movement: mark what goes along
   with `WITH_KEYBOARD` (its upper edge, `bottom` or `height`); when is `useRoomOverKeyboard`'s (`glideWithKeyboard`).
   Something of the page's own in the keyboard's place (a chat's camera) makes the same room: `useInKeyboardPlace`.
@@ -197,7 +195,7 @@ components/     app pieces built from ui/ (SegmentedControl, ValueChoice, Confir
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box,
-                bottom-nav: a phone's bar (`BottomNavCard`, `BottomNavRows`: more places over it, in several rows), drawer-handle: a sheet's,
+                bottom-nav: a phone's bar (`BottomNavRows`: its places in several rows), drawer-handle: a sheet's,
                 shutter-button: a camera's …)
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)

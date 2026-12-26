@@ -1,15 +1,13 @@
-import type { ComponentProps, CSSProperties, ReactNode, Ref, RefObject } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
-  Popover as PopoverPrimitive,
   SharedElement,
   SharedElementTransition,
   type ButtonProps,
   type LinkProps,
-  type PopoverProps,
 } from 'react-aria-components';
-import { BarFoldMove, useGrowFromSearch } from '@/components/motion';
+import { BarFoldMove } from '@/components/motion';
 import { cn } from '@/lib/utils';
 
 /*
@@ -25,10 +23,6 @@ type BottomNavProps = ComponentProps<'nav'> & {
   fieldRef?: Ref<HTMLDivElement>;
   /** Beside the folded bar, at the right: the open page's actions (put there from elsewhere), not seen while it is open. */
   actionsRef?: Ref<HTMLDivElement>;
-  /** The foot of a field over the open bar, whether one is there or not: what `BottomNavCard` stands on. */
-  overRef?: Ref<HTMLDivElement>;
-  /** Such a card is open: the field over the open bar gives way to it. */
-  covered?: boolean;
   /** The keyboard is there: the field alone, over it (`--keyboard`). */
   fieldOnly?: boolean;
   /** Down to a circle with the open place's icon, the field beside it; a press on it opens it again. */
@@ -48,8 +42,6 @@ function BottomNav({
   children,
   fieldRef,
   actionsRef,
-  overRef,
-  covered = false,
   fieldOnly = false,
   folded = false,
   onUnfold,
@@ -144,11 +136,6 @@ function BottomNav({
             groundAwayClass,
           )}
         />
-        <div
-          ref={overRef}
-          aria-hidden
-          className="absolute inset-x-0 bottom-[calc(var(--bottom-nav-height)+0.5rem)]"
-        />
         <Ground of="field" />
         {/* Beside the bar, not in it: held, a field brings its own menu, not the bar's. The same
             element all the time – made anew it lost the focus, and with it the keyboard. Beside the
@@ -159,12 +146,11 @@ function BottomNav({
           ref={fieldRef}
           data-slot="bottom-nav-field"
           data-folded={(folded && !fieldOnly) || undefined}
-          data-covered={(covered && !folded) || undefined}
           className={cn(
             'group/bottom-nav-field pointer-events-auto absolute right-0 left-0 h-(--row-height) rounded-full empty:hidden',
             // To the keyboard and to a search opened; folding is `BarFoldMove`'s, which moves what is in
             // it with its left end: cut off at the right alone.
-            'transition-[left,bottom,height,opacity] duration-(--bottom-nav-ms) data-covered:opacity-0 group-data-moving/bottom-nav:transition-none',
+            'transition-[left,bottom,height] duration-(--bottom-nav-ms) group-data-moving/bottom-nav:transition-none',
             'group-data-moving/bottom-nav:[clip-path:inset(0_0.75rem_0_-100vw)]',
             // On the way open it lies over the bar at first: the taps are for the places.
             'group-[[data-moving]:not([data-folded])]/bottom-nav:pointer-events-none',
@@ -289,42 +275,11 @@ function BottomNavRows({ className, ...props }: ComponentProps<'div'>) {
       role="group"
       data-slot="bottom-nav-rows"
       className={cn(
-        'grid auto-rows-[calc(var(--bottom-nav-height)-0.5rem)] grid-cols-5 gap-y-2',
+        'grid auto-rows-[calc(var(--bottom-nav-height)-0.5rem)] grid-cols-5 gap-y-2 px-1',
         className,
       )}
       {...props}
     />
-  );
-}
-
-/**
- * What the bar holds more, over it: a card in its look, right where the page's search floats and out of
- * that (`useGrowFromSearch`; the user, 2026-12-26: not a sheet from the window's edge). React Aria's
- * Popover on that place (`BottomNav overRef`), as wide as the bar; a press beside it or Esc closes it.
- */
-function BottomNavCard({
-  overRef,
-  children,
-  ...props
-}: Omit<PopoverProps, 'children' | 'className' | 'style' | 'triggerRef'> & {
-  overRef: RefObject<HTMLDivElement | null>;
-  children: ReactNode;
-}) {
-  const grow = useGrowFromSearch();
-  return (
-    <PopoverPrimitive
-      data-slot="popover-content"
-      triggerRef={overRef}
-      placement="top"
-      shouldFlip={false}
-      className={cn('z-50 flex w-(--trigger-width) flex-col outline-hidden', grow.className)}
-      style={grow.style}
-      {...props}
-    >
-      <div className={cn('flex min-h-0 flex-col bg-popover text-popover-foreground', grow.ground)}>
-        <div className={cn('flex min-h-0 flex-col', grow.inside)}>{children}</div>
-      </div>
-    </PopoverPrimitive>
   );
 }
 
@@ -377,4 +332,4 @@ function BottomNavAction({
   );
 }
 
-export { BottomNav, BottomNavAction, BottomNavCard, BottomNavItem, BottomNavRows };
+export { BottomNav, BottomNavAction, BottomNavItem, BottomNavRows };

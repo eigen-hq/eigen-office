@@ -29,10 +29,8 @@ const ROOM_MIN = 80;
  *
  * `atFirst`: loaded on a page deeper than a place (a reload in an open mail), it starts folded, as it
  * was there before (the user, 2026-12-25).
- *
- * `held`: it stays as it is meanwhile, and waits anew after – something stands on it.
  */
-export function useFoldOnScroll(at: string, atFirst: boolean, held = false) {
+export function useFoldOnScroll(at: string, atFirst: boolean) {
   const [folded, setFolded] = useState(atFirst);
   const [byScroll, setByScroll] = useState(false);
   // Open, about to fold: a new object each time, so the wait starts anew.
@@ -48,9 +46,9 @@ export function useFoldOnScroll(at: string, atFirst: boolean, held = false) {
     foldSoon();
   }
   useEffect(() => {
-    if (!waiting || held) return;
+    if (!waiting) return;
     let timer = 0;
-    let pressed = false;
+    let held = false;
     const start = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -61,12 +59,12 @@ export function useFoldOnScroll(at: string, atFirst: boolean, held = false) {
     const onDown = (event: PointerEvent) => {
       if (!(event.target instanceof Element) || !event.target.closest('[data-slot="bottom-nav"]'))
         return;
-      pressed = true;
+      held = true;
       window.clearTimeout(timer);
     };
     const onLift = () => {
-      if (!pressed) return;
-      pressed = false;
+      if (!held) return;
+      held = false;
       start();
     };
     start();
@@ -79,9 +77,9 @@ export function useFoldOnScroll(at: string, atFirst: boolean, held = false) {
       document.removeEventListener('pointerup', onLift, true);
       document.removeEventListener('pointercancel', onLift, true);
     };
-  }, [waiting, wait, held]);
+  }, [waiting, wait]);
   useEffect(() => {
-    if (held || (!byScroll && !waiting)) return;
+    if (!byScroll && !waiting) return;
     const tops = new WeakMap<Element, number>();
     let byHand = false;
     let way = 0;
@@ -122,7 +120,7 @@ export function useFoldOnScroll(at: string, atFirst: boolean, held = false) {
       document.removeEventListener('wheel', hand, listen);
       document.removeEventListener('scroll', onScroll, listen);
     };
-  }, [byScroll, waiting, held]);
+  }, [byScroll, waiting]);
   return {
     folded,
     fold: foldSoon,
