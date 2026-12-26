@@ -1747,7 +1747,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
         {composer}
       </div>
-      {/* The format bar's rows: under its field (`formatBar`). */}
+      {/* The format bar's row: under its field (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
       {/* Parted from the first mail below by a row with the line, as the mails from each other
           (`MailCards`, the user, 2026-12-21). */}

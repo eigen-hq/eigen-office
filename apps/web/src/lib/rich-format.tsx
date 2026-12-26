@@ -26,8 +26,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
-import { Toggle } from '@/components/ui/toggle';
 import { Input } from '@/components/ui/input';
 import {
   MailClearButton,
@@ -143,44 +141,27 @@ export function RichFormatToolbar({
           kind === 'ul' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
           undefined,
         );
-  const button = (Icon: PhosphorIcon, label: string, on: boolean, run: () => void) =>
-    // A mail's: on or off, in a button group (shadcn's toggle, as the group's outlined buttons).
-    mail ? (
-      <Toggle
-        key={label}
-        aria-label={label}
-        variant="outline"
-        size="sm"
-        isSelected={on}
-        // Back into the words, where the format went.
-        onChange={() => {
-          run();
-          editor.focus();
-        }}
-      >
-        <Icon />
-      </Toggle>
-    ) : (
-      <Button
-        key={label}
-        aria-label={label}
-        size="icon-sm"
-        aria-pressed={on}
-        // Keeps the caret in the text.
-        onMouseDown={(event) => event.preventDefault()}
-        onPress={() => {
-          const words = editor.getRootElement();
-          if (words?.contains(document.activeElement)) return run();
-          // Pressed with the caret elsewhere (one of the tools beside it): into the words first.
-          words?.focus({ preventScroll: true });
-          editor.focus(run);
-        }}
-        variant={on ? 'secondary' : 'ghost'}
-        title={label}
-      >
-        <Icon />
-      </Button>
-    );
+  const button = (Icon: PhosphorIcon, label: string, on: boolean, run: () => void) => (
+    <Button
+      key={label}
+      aria-label={label}
+      size="icon-sm"
+      aria-pressed={on}
+      // Keeps the caret in the text.
+      onMouseDown={(event) => event.preventDefault()}
+      onPress={() => {
+        const words = editor.getRootElement();
+        if (words?.contains(document.activeElement)) return run();
+        // Pressed with the caret elsewhere (one of the tools beside it): into the words first.
+        words?.focus({ preventScroll: true });
+        editor.focus(run);
+      }}
+      variant={on ? 'secondary' : 'ghost'}
+      title={label}
+    >
+      <Icon />
+    </Button>
+  );
   if (linking !== null)
     return (
       <form
@@ -244,52 +225,52 @@ export function RichFormatToolbar({
       )}
     </>
   );
+  const quote = button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
+    block(state.block === 'quote' ? 'paragraph' : 'quote'),
+  );
   const lists = (
     <>
       {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
-        block(state.block === 'quote' ? 'paragraph' : 'quote'),
-      )}
+      {quote}
     </>
   );
   const link = button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
     state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
   );
-  // A mail's: one row – the words (how they look), then the paragraphs (where they stand);
-  // it wraps only where the column is too narrow (the user, 2026-12-21).
+  // A mail's: the words (how they look), then the paragraphs (where they stand) – the same free
+  // buttons as a message's (the user, 2026-12-26).
   if (mail)
     return (
       <Bar aria-label="Text formatieren">
-        <div className="flex flex-wrap gap-2">
-          <MailFontMenus />
-          <ButtonGroup>{marks}</ButtonGroup>
-          <MailColorButtons />
-          <MailClearButton />
-          <MailParagraphButtons />
-          <ButtonGroup>
-            {/* Aufzählung or Nummerierung: one menu, its icon the list one is in (the user,
-                2026-12-21); the picked one again takes the list off. */}
-            <MailMenuButton
-              icon={state.block === 'ol' ? ListNumbersIcon : ListBulletsIcon}
-              label="Liste"
-              items={(
-                [
-                  ['ul', 'Aufzählung (- )', ListBulletsIcon],
-                  ['ol', 'Nummerierung (1. )', ListNumbersIcon],
-                ] as const
-              ).map(([kind, label, Icon]) => ({
-                label,
-                icon: <Icon />,
-                run: () => list(kind),
-              }))}
-            />
-            {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
-              block(state.block === 'quote' ? 'paragraph' : 'quote'),
-            )}
-          </ButtonGroup>
-          <ButtonGroup>{link}</ButtonGroup>
-        </div>
+        <MailFontMenus />
+        <ToolbarSeparator />
+        {marks}
+        <ToolbarSeparator />
+        <MailColorButtons />
+        <MailClearButton />
+        <ToolbarSeparator />
+        <MailParagraphButtons />
+        <ToolbarSeparator />
+        {/* Aufzählung or Nummerierung: one menu, its icon the list one is in (the user,
+            2026-12-21); the picked one again takes the list off. */}
+        <MailMenuButton
+          icon={state.block === 'ol' ? ListNumbersIcon : ListBulletsIcon}
+          label="Liste"
+          items={(
+            [
+              ['ul', 'Aufzählung (- )', ListBulletsIcon],
+              ['ol', 'Nummerierung (1. )', ListNumbersIcon],
+            ] as const
+          ).map(([kind, label, Icon]) => ({
+            label,
+            icon: <Icon />,
+            run: () => list(kind),
+          }))}
+        />
+        {quote}
+        <ToolbarSeparator />
+        {link}
       </Bar>
     );
   return (
