@@ -6,7 +6,18 @@ import type { useColumnSearch } from '@/hooks/use-column-search';
 import { ColumnLabel, ListHeader, NoColumnHits } from '@/components/list-header';
 import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
-import { authorOf, BIRTHDAY_DAYS, type PeopleColumn, type PeopleSort } from '../lib/people';
+import { UserAvatar } from '@/components/user-avatar';
+import { mailAuthor } from '../lib/mail';
+import {
+  authorOf,
+  BIRTHDAY_DAYS,
+  entryId,
+  isPerson,
+  nameOf,
+  type Entry,
+  type PeopleColumn,
+  type PeopleSort,
+} from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
@@ -125,19 +136,22 @@ function AreasCell({ areas }: { areas: WorkspacePerson['areas'] }) {
   );
 }
 
-/** „Kontakte“ as a list: rows as every page's (`pageRowClass`), under heads that sort and search. */
+/**
+ * „Kontakte“ as a list: rows as every page's (`pageRowClass`), under heads that sort and search. A
+ * contact from outside (under „Alle“) has no areas, birthday or since when.
+ */
 export function PeopleList({
-  people,
+  entries,
   myId,
   workspaceId,
   heads,
   onOpen,
 }: {
-  people: readonly WorkspacePerson[];
+  entries: readonly Entry[];
   myId: string;
   workspaceId: string;
   heads: PeopleHeads;
-  onOpen: (person: WorkspacePerson) => void;
+  onOpen: (entry: Entry) => void;
 }) {
   const { column } = heads.search;
   return (
@@ -164,57 +178,68 @@ export function PeopleList({
         />
         <ColumnLabel label="Dabei seit" sort={heads.sortBy('joined')} className={COLUMNS.since} />
       </ListHeader>
-      {people.length === 0 ? (
+      {entries.length === 0 ? (
         <NoColumnHits />
       ) : (
         <GridList
           aria-label="Kontakte"
           onAction={(key) => {
-            const person = people.find((each) => each.userId === key);
-            if (person) onOpen(person);
+            const entry = entries.find((each) => entryId(each) === key);
+            if (entry) onOpen(entry);
           }}
           className={pageRowsClass}
         >
-          {people.map((person) => (
-            <GridListItem
-              key={person.userId}
-              id={person.userId}
-              textValue={person.name}
-              className={cn(pageRowClass, 'flex gap-3')}
-            >
-              <span className={COLUMNS.name}>
-                <span className={rowMarkClass}>
-                  <PersonFace person={authorOf(person)} size="sm" workspaceId={workspaceId} />
+          {entries.map((entry) => {
+            const person = isPerson(entry) ? entry : null;
+            const name = nameOf(entry);
+            const email = isPerson(entry) ? entry.email : entry.address;
+            return (
+              <GridListItem
+                key={entryId(entry)}
+                id={entryId(entry)}
+                textValue={name}
+                className={cn(pageRowClass, 'flex gap-3')}
+              >
+                <span className={COLUMNS.name}>
+                  <span className={rowMarkClass}>
+                    {isPerson(entry) ? (
+                      <PersonFace person={authorOf(entry)} size="sm" workspaceId={workspaceId} />
+                    ) : (
+                      <UserAvatar author={mailAuthor(entry, [])} />
+                    )}
+                  </span>
+                  <span title={name} className="truncate text-sm font-medium text-foreground">
+                    {name}
+                    {person?.userId === myId && (
+                      <span className="font-normal text-muted-foreground"> (du)</span>
+                    )}
+                  </span>
                 </span>
-                <span title={person.name} className="truncate text-sm font-medium text-foreground">
-                  {person.name}
-                  {person.userId === myId && (
-                    <span className="font-normal text-muted-foreground"> (du)</span>
+                <span className={COLUMNS.email}>
+                  {/* Guests see it masked: nothing to write to. */}
+                  {email.includes('…') ? (
+                    <span className="truncate">{email}</span>
+                  ) : (
+                    <RowLink href={`mailto:${email}`}>{email}</RowLink>
                   )}
                 </span>
-              </span>
-              <span className={COLUMNS.email}>
-                {/* Guests see it masked: nothing to write to. */}
-                {person.email.includes('…') ? (
-                  <span className="truncate">{person.email}</span>
-                ) : (
-                  <RowLink href={`mailto:${person.email}`}>{person.email}</RowLink>
-                )}
-              </span>
-              <span className={COLUMNS.areas}>
-                <AreasCell areas={person.areas} />
-              </span>
-              <span className={COLUMNS.phone}>
-                {person.phone && <RowLink href={telHref(person.phone)}>{person.phone}</RowLink>}
-              </span>
-              <span className={COLUMNS.birthday}>
-                {person.birthday && <BirthdayText birthday={person.birthday} />}
-              </span>
-              <span className={COLUMNS.since}>
-                <span className="truncate">{longDay.format(new Date(person.joinedAt))}</span>
-              </span>
-            </GridListItem>
-          ))}
+                <span className={COLUMNS.areas}>
+                  {person && <AreasCell areas={person.areas} />}
+                </span>
+                <span className={COLUMNS.phone}>
+                  {entry.phone && <RowLink href={telHref(entry.phone)}>{entry.phone}</RowLink>}
+                </span>
+                <span className={COLUMNS.birthday}>
+                  {person?.birthday && <BirthdayText birthday={person.birthday} />}
+                </span>
+                <span className={COLUMNS.since}>
+                  {person && (
+                    <span className="truncate">{longDay.format(new Date(person.joinedAt))}</span>
+                  )}
+                </span>
+              </GridListItem>
+            );
+          })}
         </GridList>
       )}
     </div>

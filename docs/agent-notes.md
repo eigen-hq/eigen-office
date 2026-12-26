@@ -677,7 +677,7 @@ the messages part of Workspace.
   page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
   (`PictureTile`: the name alone, the rest only in the list; the user, 2026-12-25); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
   their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu (≤ 90
-  days) | Geburtstag bald (≤ 30 days) | Von außen (one's own mail contacts, the same rows and tiles). The page's search is client-side over name,
+  days) | Geburtstag bald (≤ 30 days) | Intern (the workspace's people, guests too) | Extern (one's own mail contacts, the same rows and tiles); Alle is both, contacts without area, birthday and since when. The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
 - The places at the top of the bar are `SideBarPlaces` (`shell/`): right click
