@@ -30,9 +30,11 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   // „Antworten“: the quote above the field, then above the answer – it survives a reload.
   await sent.hover();
   const reply = sent.getByRole('button', { name: 'Antworten' });
-  // The tools lie over the line of the face: its time stays in sight.
+  // The tools stand beside the message, under the line of the face: they lie on nothing.
   const [tools, time] = [await reply.boundingBox(), await sent.locator('time').boundingBox()];
-  expect(tools!.y + tools!.height).toBeLessThanOrEqual(time!.y);
+  const words = await sent.locator('.select-text').boundingBox();
+  expect(tools!.x + tools!.width).toBeLessThan(words!.x);
+  expect(tools!.y).toBeGreaterThanOrEqual(time!.y + time!.height);
   await reply.click();
   await expect(page.getByRole('button', { name: 'Nicht antworten' })).toBeVisible();
   // Typed Markdown turns into its formatting at once; ⌘B formats too.
@@ -381,6 +383,8 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   const agent = (await made.json()) as { id: string };
   await page.request.post(`/api/cloud/agents/${agent.id}/messages`, { data: { text: 'Hallo' } });
   await page.goto(`/w/${workspace!.id}/dateien`);
+  // It goes on to the place one was last in: a click before that is lost.
+  await expect(page).toHaveURL(/\/dateien\/[^/]+/);
   await expect(bar.locator(`a[href$="${agent.id}"]`)).toHaveCount(0);
   await bar.getByRole('link', { name: 'Agenten' }).click();
   const rows = page.getByRole('grid', { name: 'Mein Agent', exact: true });
