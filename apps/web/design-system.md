@@ -105,7 +105,7 @@ and „Bewegung reduzieren“ are settled there:
   React Aria part, `groundProps` on empty ground, `clickProps` where a finger marks words (with
   `captureProps` on a part of it); `instead` for several picked, `unless` where the browser's own menu stays.
   Of menus lying in each other the innermost opens.
-- **Halten** – what brings a menu when held (rows, the phone's bar) goes down under the finger until the menu
+- **Halten** – what brings a menu when held (rows) goes down under the finger until the menu
   opens, then springs back and keeps its ground while the menu is there; let go or scrolled, both go at once:
   `holdDown`, in every `useRowMenu` – nothing to do at a place, but where the ground belongs on a part inside
   (a message's bubble): `data-hold-ground` there.
@@ -115,7 +115,7 @@ and „Bewegung reduzieren“ are settled there:
   A message comes out whole, with face, name and time, on a card of that ground 8px larger (`data-lift-room`).
   The page behind scrolls on and takes it and its menu along (`useHeldMenu`); a tap there only closes.
 - **Platz machen** – a list at its end gets room to scroll on while such a menu is open, and glides back after
-  (`makeRoom`). In every `useRowMenu` too; `lift: false` where no menu but a sheet opens (the phone's bar).
+  (`makeRoom`). In every `useRowMenu` too; `lift: false` where no menu but something else opens.
 - **Blättern** – pages side by side (the calendar's) gliding on to the next, at the speed a swipe
   had: `useStripGlide`, in `CalendarStrip`.
 - **Ausweichen** – the buttons of a page's head moving clear of a side panel: `useStepAside`.
@@ -196,7 +196,7 @@ components/     app pieces built from ui/ (SegmentedControl, ValueChoice, Confir
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box,
-                bottom-nav: a phone's bar (`BottomNavRows`: its places in several rows), drawer-handle: a sheet's,
+                bottom-nav: a phone's bar, its places swiped sideways, drawer-handle: a sheet's,
                 shutter-button: a camera's …)
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)

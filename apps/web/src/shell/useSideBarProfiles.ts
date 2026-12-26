@@ -32,6 +32,32 @@ export interface SideBarProfile {
 }
 
 /**
+ * The places of the side bar or a phone's bar in one's order with whether each shows: kept first,
+ * then new ones as the app has them.
+ */
+export function arrangePlaces<Place extends { id: string; available?: boolean }>(
+  places: readonly Place[],
+  kept: KeptSideBarPlaces,
+) {
+  const known = new Map(places.map((place) => [place.id, place]));
+  const keptIds = new Set(kept.map((each) => each.id));
+  const ordered = kept
+    .filter((each) => known.has(each.id))
+    .map((each) => ({ place: known.get(each.id)!, shown: each.shown }));
+  // One the app added since: where it stands in the app's own order, after the one before it.
+  places.forEach((place, index) => {
+    if (keptIds.has(place.id)) return;
+    const before = places
+      .slice(0, index)
+      .reverse()
+      .find((each) => ordered.some((one) => one.place.id === each.id));
+    const at = before ? ordered.findIndex((one) => one.place.id === before.id) + 1 : 0;
+    ordered.splice(at, 0, { place, shown: true });
+  });
+  return ordered.filter((each) => each.place.available !== false);
+}
+
+/**
  * „Schnellwechsel“ (the user, 2026-12-25): the side bar's profiles, each with its own places in its
  * own order. They are kept with the account; which one is on, in this browser alone – a phone has
  * no app name to press and would be left with what the computer last had on.
