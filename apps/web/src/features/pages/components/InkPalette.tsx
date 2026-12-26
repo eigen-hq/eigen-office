@@ -295,7 +295,7 @@ export function InkPalette({
       {/* What belongs to the tool in hand, at the row's right end (the user, 2026-12-25): the tools at
           the left keep their place. On a phone the row scrolls: a line where they meet. */}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        {tool !== 'view' && <ToolbarSeparator className="sm:hidden" />}
+        <ToolbarSeparator className="sm:hidden" />
         <GroupFold open={colorShown}>
           <Toggle
             size="sm"
@@ -385,8 +385,9 @@ export function InkPalette({
             </>
           )}
         </GroupFold>
-        {/* Right of the sizes, with every tool in hand (the user, 2026-12-26). */}
-        <ToolbarSeparator />
+        {/* Right of the sizes, with every tool in hand; a line only where something stands before it –
+            nothing does in „Ansehen“ (the user, 2026-12-26). */}
+        {tool !== 'view' && <ToolbarSeparator />}
         <ActionMenu label="Hintergrund" actions={grounds} triggerIcon={GROUND_ICONS[background]} />
       </div>
     </Toolbar>
