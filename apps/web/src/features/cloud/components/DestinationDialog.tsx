@@ -27,14 +27,14 @@ import { cloudListQuery, prefetchCloudList, useCloudHome, type CloudPlace } from
 import { pageRowClass, pageRowsClass, rowHeightClass, rowMarkClass } from '@/lib/page-row';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useViewChoice } from '@/lib/view-choice';
 import { FILES_NAME, openToWorkspace, withOwnArea } from '../lib/areas';
-import { CLOUD_VIEWS, sortAreas, sortNodes } from '../lib/kinds';
+import { sortAreas, sortNodes } from '../lib/kinds';
+import { useCloudView } from '../hooks/useCloudView';
 import { AreaMark } from './AreaMark';
 import { Columns, ColumnSkeleton } from './ColumnBrowser';
 import { FileBrowserSkeleton, FolderTile, RowIcon, TILE_GRID, TileName } from './FileBrowser';
 import { FileName } from './FileName';
-import { VIEW_SEGMENTS } from './ListToolbar';
+import { useViewSegments } from './ListToolbar';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -85,7 +85,8 @@ export function DestinationDialog({
 }) {
   const queryClient = useQueryClient();
   // Its own: picked here, „Dateien“ stays as it is.
-  const [view, setView] = useViewChoice('slider.cloud.destination-view', CLOUD_VIEWS, 'list');
+  const [view, setView] = useCloudView('slider.cloud.destination-view');
+  const segments = useViewSegments();
   /** The way from the top to where one is. */
   const [trail, setTrail] = useState<readonly Place[]>([]);
   const home = useCloudHome(workspaceId);
@@ -259,7 +260,7 @@ export function DestinationDialog({
             iconOnly
             value={view}
             onChange={setView}
-            segments={VIEW_SEGMENTS}
+            segments={segments}
             className="shrink-0"
           />
         </div>

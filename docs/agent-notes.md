@@ -1087,6 +1087,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Tabs keep their names however narrow the row and scroll sideways (the user, 2026-12-23); only the
   page's one action drops its name (`ListToolbar`, `CalendarToolbar`). List/tiles/columns stand at the row's right
   end, after everything else, and tiles start right under the row, none left free (the user, 2026-12-24).
+  On a phone there are only list and tiles (`useCloudView`), and „Ansicht“ in the dock opens no menu: every tap goes
+  on to the next (the user, 2026-12-27). Files have no filter by kind (the same day: „unnötig“).
 - What a click did is said at the click where there is room, never in a toast.
 - „Agenten“ (`/w/:id/dateien/agenten[/:agentId]`, side bar row under „Zuletzt“): `services/cloud-agents.ts` +
   `routes/cloud-agents.ts`, tables `cloud_agents`, `cloud_agent_files` (chats: Sender's). Who looks or

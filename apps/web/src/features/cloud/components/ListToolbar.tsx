@@ -34,11 +34,17 @@ interface ListFilter<Filter extends string> {
 type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
 /** How files are drawn, „Spalten“ last: not everywhere. */
-export const VIEW_SEGMENTS: readonly ViewSegment[] = [
+const VIEW_SEGMENTS: readonly ViewSegment[] = [
   { value: 'list', label: 'Liste', icon: ListBulletsIcon },
   { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
   { value: 'columns', label: 'Spalten', icon: ColumnsIcon },
 ];
+
+/** Those a place offers: „Spalten“ where it has them, never on a phone (`useCloudView`). */
+export function useViewSegments(columns = true) {
+  const phone = useMediaQuery(PHONE_QUERY);
+  return columns && !phone ? VIEW_SEGMENTS : VIEW_SEGMENTS.slice(0, 2);
+}
 
 /** Narrower (px), the action keeps only its sign. */
 const ROOM_FOR_NAME = 800;
@@ -46,10 +52,11 @@ const ROOM_FOR_NAME = 800;
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
  * (`lead`), on the right the search, a page's own filter (`ListMenu`), the page's one action and,
- * always last (the user, 2026-12-24), how the list is drawn – on a phone in the menu, or without
- * tabs in their place. Without room – a file's details beside, a phone – the tabs keep their names
- * and scroll sideways (the user, 2026-12-23); only the action is asked for `tight`. Files have no
- * filter by kind (the user, 2026-12-27); „Kontakte“ names its own filters and orders.
+ * always last (the user, 2026-12-24), how the list is drawn – on a phone one button in the bar that
+ * goes on to the next with every tap (the user, 2026-12-27), or without tabs in their place.
+ * Without room – a file's details beside, a phone – the tabs keep their names and scroll sideways
+ * (the user, 2026-12-23); only the action is asked for `tight`. Files have no filter by kind (the
+ * user, 2026-12-27); „Kontakte“ names its own filters and orders.
  */
 export function ListToolbar<Filter extends string = string, Sort extends string = CloudSort>({
   lead,
@@ -89,10 +96,8 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
   // The order in the menu with the filter: up in the path's row is no room for its field.
   const phone = useMediaQuery(PHONE_QUERY);
   const { row, tight } = useTightRow(ROOM_FOR_NAME);
-  const segments = columns ? VIEW_SEGMENTS : VIEW_SEGMENTS.slice(0, 2);
+  const segments = useViewSegments(columns);
   const shownAs = view === 'columns' && !columns ? 'list' : view;
-  // Beside tabs a phone has them in the menu.
-  const inMenu = phone && lead && shownAs && onViewChange;
   const views = shownAs && onViewChange && (
     <SegmentedControl<CloudView>
       label="Ansicht"
@@ -121,12 +126,15 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
             </DropdownMenu>
           </DropdownMenuTrigger>
         )}
-        {((filter && onFilterChange) || (phone && sort && onSortChange) || inMenu) && (
+        {((filter && onFilterChange) || (phone && sort && onSortChange)) && (
           <ListMenu
-            {...(inMenu && { views: segments, view: shownAs, onViewChange })}
             {...(filter && onFilterChange && { filter, filters, filterLabel, onFilterChange })}
             {...(phone && sort && onSortChange && { sort, sorts, onSortChange })}
           />
+        )}
+        {/* Right of the order, which only tiles have: it stays under the thumb. */}
+        {phone && lead && shownAs && onViewChange && (
+          <ViewTurn views={segments} view={shownAs} onViewChange={onViewChange} />
         )}
         {action?.(tight)}
         {!phone && views && <div className="flex shrink-0">{views}</div>}
@@ -135,15 +143,37 @@ export function ListToolbar<Filter extends string = string, Sort extends string 
   );
 }
 
-/**
- * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with its choices (`filters`) –
- * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
- * it too – or alone, where nothing filters –, and beside tabs how the list is drawn.
- */
-function ListMenu<Filter extends string, Sort extends string>({
+/** „Ansicht“ in the phone's bar: the sign of how the list is drawn, a tap draws it the next way. */
+function ViewTurn({
   views,
   view,
   onViewChange,
+}: {
+  views: readonly ViewSegment[];
+  view: CloudView;
+  onViewChange: (view: CloudView) => void;
+}) {
+  const at = views.findIndex((each) => each.value === view);
+  const now = views[at];
+  const next = views[(at + 1) % views.length];
+  if (!now || !next) return null;
+  return (
+    <PageAction
+      icon={<now.icon />}
+      label={`Ansicht: ${now.label}`}
+      word="Ansicht"
+      onPress={() => onViewChange(next.value)}
+      className="shrink-0"
+    />
+  );
+}
+
+/**
+ * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with its choices (`filters`) –
+ * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
+ * it too – or alone, where nothing filters.
+ */
+function ListMenu<Filter extends string, Sort extends string>({
   filter,
   filters = [],
   filterLabel = '',
@@ -152,10 +182,6 @@ function ListMenu<Filter extends string, Sort extends string>({
   sorts = [],
   onSortChange,
 }: {
-  /** How the list is drawn, on a phone. */
-  views?: readonly ViewSegment[];
-  view?: CloudView;
-  onViewChange?: (view: CloudView) => void;
   filter?: Filter;
   filters?: readonly ListFilter<Filter>[];
   filterLabel?: string;
@@ -166,40 +192,20 @@ function ListMenu<Filter extends string, Sort extends string>({
 }) {
   const barMenu = useBarMenu();
   // Each part under its heading, where there is more than one.
-  const headed =
-    [views && onViewChange, filter && onFilterChange, sort && onSortChange].filter(Boolean).length >
-    1;
+  const headed = Boolean(filter && onFilterChange && sort && onSortChange);
   const picked = filters.find((each) => each.value === filter);
   const named = !picked || picked === filters[0] ? null : `Filter: ${picked.label}`;
-  const label =
-    named ?? (views ? 'Ansicht' : filter ? `Nach ${filterLabel} filtern` : 'Sortieren nach');
-  const ShownAs = views?.find((each) => each.value === view)?.icon ?? ListBulletsIcon;
+  const label = named ?? (filter ? `Nach ${filterLabel} filtern` : 'Sortieren nach');
   return (
     <DropdownMenuTrigger>
       <PageAction
-        icon={views ? <ShownAs /> : filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
+        icon={filter ? <FunnelIcon /> : <ArrowsDownUpIcon />}
         label={label}
-        word={views ? 'Ansicht' : filter ? 'Filter' : 'Sortieren'}
+        word={filter ? 'Filter' : 'Sortieren'}
         on={named !== null}
         className="shrink-0"
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
-        {views && view && onViewChange && (
-          <ChoiceGroup
-            label="Ansicht"
-            {...(headed && { heading: 'Ansicht' })}
-            options={views.map(({ value, label, icon: Icon }) => ({
-              key: value,
-              label,
-              mark: <Icon />,
-            }))}
-            current={view}
-            onPick={(key) => {
-              const next = views.find((each) => each.value === key);
-              if (next) onViewChange(next.value);
-            }}
-          />
-        )}
         {filter && onFilterChange && (
           <ChoiceGroup
             label={filterLabel}

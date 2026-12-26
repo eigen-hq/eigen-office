@@ -6,7 +6,6 @@ import { useSearchParam } from '@/hooks/use-search-param';
 import { useCloudList } from '@/lib/api';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
-import { useViewChoice } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { HeadButton } from '@/components/head-button';
 import { Button } from '@/components/ui/button';
@@ -26,6 +25,7 @@ import { LibraryIcons } from './components/library/LibraryIcons';
 import { NoHits } from './components/library/NoHits';
 import { ListToolbar } from './components/ListToolbar';
 import { useCloud } from './hooks/useCloud';
+import { useCloudView } from './hooks/useCloudView';
 import { useStoredSort } from './hooks/useStoredChoice';
 import { CLOUD_SORTS, CLOUD_VIEW_KEY, CLOUD_VIEWS, sortNodes } from './lib/kinds';
 import {
@@ -82,7 +82,7 @@ export function Component() {
     CLOUD_SORTS,
     'name',
   );
-  const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
+  const [view, setView] = useCloudView(CLOUD_VIEW_KEY);
   const tiles = view === 'tiles';
   const columnSearch = useColumnSearch(NO_FILE_COLUMNS, tab.value);
   const accept = 'accept' in tab ? tab.accept : null;

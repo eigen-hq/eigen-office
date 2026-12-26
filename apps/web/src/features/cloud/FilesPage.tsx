@@ -5,7 +5,6 @@ import { cloudAccessAtLeast, searchFold, type CloudArea, type CloudNode } from '
 import { cloudListQuery, useCloudList, type CloudPlace } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useColumnSearch } from '@/hooks/use-column-search';
-import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
 import { useAreaHead } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
@@ -23,6 +22,7 @@ import {
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { useCloud, type CloudTarget } from './hooks/useCloud';
+import { useCloudView } from './hooks/useCloudView';
 import {
   areaInFiles,
   areaTabTrail,
@@ -182,7 +182,7 @@ function Place({
   );
   // One view for every place: stepping through folders keeps the one picked, no flip to what a
   // folder had last (the user, 2026-12-16).
-  const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
+  const [view, setView] = useCloudView(CLOUD_VIEW_KEY);
   const asColumns = view === 'columns' && !listed;
   // The header's names searched in (the user, 2026-12-22), as Post's and the to-dos' – only as
   // rows: elsewhere no header says why something is missing.
