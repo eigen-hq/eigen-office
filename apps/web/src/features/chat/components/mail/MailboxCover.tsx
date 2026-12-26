@@ -7,11 +7,11 @@ import { PAGE_COVERS } from '@/lib/page-covers';
 import { useChat } from '../../hooks/useChat';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** Where one picked none: the pencil (the user, 2026-12-22). */
+/** Where one picked none: a broad band turning at the mark's right angle (`winkel`; the user, 2026-12-26). */
 export const DEFAULT_COVER: MailboxCover = {
-  url: '/covers/stift-tag-abend-hell.webp',
+  url: '/covers/winkel-tag-mittag-hell.webp',
   dark: null,
-  preset: 'stift-tag',
+  preset: 'winkel-tag',
 };
 
 /** The mailbox's own picture, if one was picked – `null`: none, or „Alle“. */

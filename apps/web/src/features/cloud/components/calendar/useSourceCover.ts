@@ -16,7 +16,7 @@ export const useCalendarBanner = () =>
 
 /**
  * The picture over the calendar's head by the source open in it (`sources.ts`): the workspace's as
- * on Aufgaben, a mailbox's as on Post, changed only there; „Alle“ the page's own – one of three
+ * on Aufgaben, a mailbox's as on Post, changed only there; „Alle“ the page's own – one of four
  * (`CALENDAR_COVERS`), picked in the head's menu (`actions`: „Bild“, only there), kept in this
  * browser.
  */
