@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu
 import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
+import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
 import { SortAscendingIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
@@ -86,10 +87,10 @@ export function ColumnFrame({
     >
       {head}
       {search && (
-        <div className="head-ride relative z-10 flex shrink-0 items-center">
+        <UnderHead className="flex items-center">
           <div className="min-w-0 flex-1">{search}</div>
           {action}
-        </div>
+        </UnderHead>
       )}
       <div className="head-list head-room -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         {ui.home && children}

@@ -58,9 +58,16 @@ export function StatusBarGround({ cover }: { cover: { url: string; preset?: stri
   }, [phone, url]);
   if (!phone || !color) return null;
   return (
-    <div
-      className="absolute inset-x-0 top-0 h-[max(0px,calc(1.5rem-var(--page-top)))]"
-      style={{ backgroundImage: `linear-gradient(${color}, transparent)` }}
-    />
+    <>
+      <div
+        className="absolute inset-x-0 top-0 h-[max(0px,calc(1.5rem-var(--page-top)))]"
+        style={{ backgroundImage: `linear-gradient(${color}, transparent)` }}
+      />
+      {/* Over the screen's edge: seen as a list with the head in it (`useHeadRide`) is pulled down. */}
+      <div
+        className="absolute inset-x-0 bottom-[calc(100%+var(--page-top))] h-dvh"
+        style={{ backgroundColor: color }}
+      />
+    </>
   );
 }

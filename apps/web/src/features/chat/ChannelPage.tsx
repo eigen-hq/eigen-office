@@ -38,7 +38,7 @@ import {
   useChatScheduled,
 } from '@/lib/api';
 import { draftOf, setDraft } from '@/lib/drafts';
-import { InHead } from '@/lib/head-row';
+import { InHead, UnderHead } from '@/lib/head-row';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { CallButtons } from '@/features/calls';
@@ -535,9 +535,9 @@ export function Conversation({
         </header>
       </InHead>
       {adding && channel.kind === 'group' && (
-        <div className="head-ride relative z-10 shrink-0">
+        <UnderHead>
           <AddPeople channel={channel} onDone={() => setAdding(false)} />
-        </div>
+        </UnderHead>
       )}
       <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {drop.over && <FileDropHint />}

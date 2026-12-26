@@ -668,7 +668,7 @@ function Overview({
             {beside}
           </div>
         ) : (
-          <div className="relative flex min-h-0 flex-1 overflow-x-clip">{column(selection)}</div>
+          <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">{column(selection)}</div>
         )
       }
     </CloudPage>

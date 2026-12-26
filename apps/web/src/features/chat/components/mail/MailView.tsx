@@ -534,7 +534,7 @@ export function MailBody({ view }: { view: MailViewState }) {
   const pane: MailOutlet = { replying, setReplying };
   const outlet = useOutlet(pane);
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+    <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">
       <div
         ref={columnRef}
         style={

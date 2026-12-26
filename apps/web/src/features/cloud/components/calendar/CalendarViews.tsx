@@ -318,7 +318,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
-        className="head-ride relative z-10 grid shrink-0 overflow-hidden border-b border-border [scrollbar-gutter:stable]"
+        className="head-ride relative z-10 grid shrink-0 bg-background overflow-hidden border-b border-border [scrollbar-gutter:stable]"
         style={{ gridTemplateColumns: columns }}
       >
         <span
@@ -465,75 +465,81 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
   return (
     <div
       ref={scrollRef}
-      className="head-list head-room grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]"
+      className="head-list head-room min-h-0 flex-1 overflow-y-auto pb-[calc(0.5rem+var(--app-foot))]"
     >
-      {Array.from({ length: 12 }, (_, index) => {
-        const month = new Date(anchor.getFullYear(), index, 1, 12);
-        const days = monthDays(month);
-        return (
-          <section key={index} data-month={iso(month).slice(0, 7)} className="flex flex-col gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => onOpen('monat', iso(month))}
-              aria-current={sameMonth(month, todayNoon()) ? 'date' : undefined}
-              className="self-start"
+      <div className="grid auto-rows-min grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-5">
+        {Array.from({ length: 12 }, (_, index) => {
+          const month = new Date(anchor.getFullYear(), index, 1, 12);
+          const days = monthDays(month);
+          return (
+            <section
+              key={index}
+              data-month={iso(month).slice(0, 7)}
+              className="flex flex-col gap-1"
             >
-              {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
-            </Button>
-            <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
-              <span aria-hidden className="text-muted-foreground">
-                KW
-              </span>
-              {WEEKDAYS.map((weekday) => (
-                <span key={weekday} aria-hidden className="text-muted-foreground">
-                  {weekday.slice(0, 1)}
+              <Button
+                variant="ghost"
+                size="sm"
+                onPress={() => onOpen('monat', iso(month))}
+                aria-current={sameMonth(month, todayNoon()) ? 'date' : undefined}
+                className="self-start"
+              >
+                {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
+              </Button>
+              <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
+                <span aria-hidden className="text-muted-foreground">
+                  KW
                 </span>
-              ))}
-              {days.map((date, cell) => {
-                const key = iso(date);
-                const outside = !sameMonth(date, month);
-                const busy = !outside && daysOf.has(key);
-                return [
-                  cell % 7 === 0 && (
-                    <span
-                      key={`kw${key}`}
-                      aria-hidden
-                      className="flex h-7 items-center justify-center text-muted-foreground tabular-nums"
-                    >
-                      {weekNumber(date)}
-                    </span>
-                  ),
-                  outside ? (
-                    <span key={key} aria-hidden />
-                  ) : (
-                    <Button
-                      key={key}
-                      variant={key === today ? 'destructive' : 'ghost'}
-                      size="icon-sm"
-                      onPress={() => onOpen('tag', key)}
-                      aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
-                      data-day={key}
-                      className="relative mx-auto tabular-nums"
-                    >
-                      {date.getDate()}
-                      {busy && (
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'absolute bottom-0.5 size-1 rounded-full',
-                            'bg-muted-foreground',
-                          )}
-                        />
-                      )}
-                    </Button>
-                  ),
-                ];
-              })}
-            </div>
-          </section>
-        );
-      })}
+                {WEEKDAYS.map((weekday) => (
+                  <span key={weekday} aria-hidden className="text-muted-foreground">
+                    {weekday.slice(0, 1)}
+                  </span>
+                ))}
+                {days.map((date, cell) => {
+                  const key = iso(date);
+                  const outside = !sameMonth(date, month);
+                  const busy = !outside && daysOf.has(key);
+                  return [
+                    cell % 7 === 0 && (
+                      <span
+                        key={`kw${key}`}
+                        aria-hidden
+                        className="flex h-7 items-center justify-center text-muted-foreground tabular-nums"
+                      >
+                        {weekNumber(date)}
+                      </span>
+                    ),
+                    outside ? (
+                      <span key={key} aria-hidden />
+                    ) : (
+                      <Button
+                        key={key}
+                        variant={key === today ? 'destructive' : 'ghost'}
+                        size="icon-sm"
+                        onPress={() => onOpen('tag', key)}
+                        aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
+                        data-day={key}
+                        className="relative mx-auto tabular-nums"
+                      >
+                        {date.getDate()}
+                        {busy && (
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'absolute bottom-0.5 size-1 rounded-full',
+                              'bg-muted-foreground',
+                            )}
+                          />
+                        )}
+                      </Button>
+                    ),
+                  ];
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

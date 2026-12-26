@@ -2956,7 +2956,7 @@ export function glideWithKeyboard(change: () => void) {
  */
 export function glideHead(page: HTMLElement, by: number) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (const part of page.querySelectorAll<HTMLElement>('.head-ride'))
+  for (const part of page.querySelectorAll<HTMLElement>('[data-head-host], .head-ride'))
     if (!part.closest('[inert]'))
       part.animate(
         { transform: [`translateY(${by}px)`, 'none'] },
@@ -3285,6 +3285,8 @@ interface LeftTab {
   tab: TabPlace;
   picture: HTMLElement;
   box: PictureBox;
+  /** The room over its lists (`head-room`): the next page's head may be another height. */
+  room: string;
   /** Left while it still came in: it goes on from there. */
   look: { transform: string; opacity: string };
   scrolled: { part: number; top: number; left: number }[];
@@ -3320,7 +3322,8 @@ function stillCopy(part: HTMLElement) {
 
 function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
   const { left, top, width, height } = page.getBoundingClientRect();
-  const { transform, opacity } = getComputedStyle(page);
+  const style = getComputedStyle(page);
+  const { transform, opacity } = style;
   const scrolled = [...page.querySelectorAll(SCROLLS)].flatMap((each, part) =>
     each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
   );
@@ -3333,6 +3336,7 @@ function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
     tab,
     picture,
     box: { left: left - shift, top, width, height },
+    room: style.getPropertyValue('--head-room'),
     look: { transform, opacity },
     scrolled,
     at: performance.now(),
@@ -3372,6 +3376,9 @@ export function TabSlide({ className, fill = false, ...props }: TabSlideProps) {
 
 /** Cloud's place in the address (`/w/…/dateien/<place>`): the tabs of one row never lie in two. */
 const placeNow = () => window.location.pathname.split('/')[4];
+
+/** Said on a tab's page before its picture is taken: what is not its own goes out of it (`useHeadRide`). */
+export const TAB_LEAVES = 'tab-leaves';
 
 /** A class: only that is told while the last page still stands as it was, before it changes. */
 class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }> {
@@ -3415,6 +3422,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
 
   private leave(tab: TabPlace) {
     const page = this.page.current;
+    page?.dispatchEvent(new Event(TAB_LEAVES, { bubbles: true }));
     if (!page || this.props.still) return;
     // On to a third one before the second was seen: the first still stands there, and goes.
     const left = this.held ? { ...this.held, at: performance.now() } : pictureOf(tab, page);
@@ -3449,7 +3457,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   }
 
   /** The picture where its page stood, over the next one. */
-  private hang({ picture, box, look, scrolled }: LeftTab, frame: HTMLElement) {
+  private hang({ picture, box, room, look, scrolled }: LeftTab, frame: HTMLElement) {
     const at = frame.getBoundingClientRect();
     // No longer than the window: a long page would let the next one scroll as far.
     const height = Math.min(box.height, Math.max(0, window.innerHeight - box.top));
@@ -3466,6 +3474,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
       transform: look.transform,
       opacity: look.opacity,
     });
+    picture.style.setProperty('--head-room', room);
     // Nothing scrolls sideways for what is on its way.
     frame.style.overflowX = CUT;
     frame.append(picture);

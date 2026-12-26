@@ -41,7 +41,7 @@ export function ListSplit({
   const open = detail !== null && detail !== undefined && detail !== false;
   const middle = useListToMiddle(listRef, open && width === null, LIST_MIN);
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+    <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">
       <div
         ref={listRef}
         style={

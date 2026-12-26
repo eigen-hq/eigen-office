@@ -71,24 +71,91 @@
 @custom-variant page-head (:where(.page-head) &);
 
 /* A phone's page whose head goes up with its list (`useHeadRide`, `CloudPage`): by its first two rows,
-   36 and 4 each. The list (`head-list`) and what cuts it off around it reach up behind the head as far
-   and begin with as much room (`head-room`), so nothing changes its size as one scrolls; what stands
-   over the list (`head-ride`) is moved. Elsewhere the way is 0 and all this nothing. */
+   36 and 4 each. The list (`head-list`) and what cuts it off around it reach up behind the whole head,
+   to the screen's edges, and begin with as much room (`head-room`); in there the head stands
+   (`data-head-host`: no height of its own, the head over it) and sticks once it is so far out. Elsewhere
+   the room is 0 and all this nothing. */
 @property --head-way {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --head-room {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --head-side {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
 [data-head-rides] {
   --head-way: 5rem;
-  /* Drawn once and moved, not drawn anew at each step (the picture is blurred). */
-  & .head-ride {
-    will-change: translate;
+  /* And the 4px under the head (`CloudPage`): to the screen's very top. */
+  --head-room: calc(var(--head-height, 0px) + var(--page-top) + 0.25rem);
+  --head-side: 0.5rem;
+  /* What one jumps to stands under the head, not behind it. */
+  & .head-list {
+    scroll-padding-top: calc(var(--head-room) - var(--head-way) + 0.25rem);
+  }
+  & .head-list:not([data-page-scroll]) {
+    width: auto;
+    /* Its round top would cut the head's picture. */
+    border-radius: 0;
+    margin-inline: calc(-1 * var(--head-side));
+    padding-inline: var(--head-side);
+  }
+}
+[data-head-host] {
+  position: sticky;
+  top: calc(-1 * var(--head-way));
+  z-index: 10;
+  height: 0;
+  flex: none;
+  & > * {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+}
+/* Over a calendar's pages it cannot stand in the list: it goes by the way out of one mark in it. */
+@keyframes head-ride {
+  /* Safari 27 draws half the way without it. */
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(-1 * var(--head-way));
+  }
+}
+[data-head-mark] {
+  flex: none;
+  height: var(--head-way);
+  pointer-events: none;
+  view-timeline: --head-list block;
+  view-timeline-inset: var(--head-room) 0px;
+}
+@supports (animation-timeline: view()) {
+  [data-head-rides]:has([data-head-mark]) {
+    timeline-scope: --head-list;
+    & .page-head [data-head-host],
+    & .head-ride {
+      animation: head-ride linear both;
+      animation-timeline: --head-list;
+      animation-range: exit 0% exit 100%;
+    }
   }
 }
 @utility head-room {
-  margin-top: calc(-1 * var(--head-way));
-  padding-top: var(--head-way);
+  margin-top: calc(-1 * var(--head-room));
+  padding-top: var(--head-room);
+}
+/* Cuts off sideways what is in it: not a phone's head. */
+@utility head-wide {
+  margin-inline: calc(-1 * var(--head-side));
+  padding-inline: var(--head-side);
 }
 
 /* Its ink as a value: a head with a picture sets it to the full one (`CloudPage`). */

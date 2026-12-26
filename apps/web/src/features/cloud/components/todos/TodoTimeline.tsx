@@ -36,6 +36,7 @@ import {
 } from '@/lib/page-row';
 import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dayFormat } from '@/lib/format';
+import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -661,7 +662,7 @@ export function TodoTimeline({
       {/* Two rows, standing still while the lines scroll under them: the list's column names and
           „Neuer Meilenstein“ – beside both, sharing their height, month, week and days (the user,
           2026-12-22). None can be made: the names alone, down at their column. */}
-      <div className="head-ride relative z-10 flex shrink-0">
+      <UnderHead className="flex">
         {phone && toToday}
         {!phone && (
           <div className="mr-4 flex shrink-0 flex-col justify-end" style={{ width: names }}>
@@ -734,7 +735,7 @@ export function TodoTimeline({
             })}
           </div>
         </div>
-      </div>
+      </UnderHead>
       {/* In the gap between the names and the days, as between „Bereiche“'s list and its page:
           beside the head too, standing still while the lines scroll. */}
       {!phone && (

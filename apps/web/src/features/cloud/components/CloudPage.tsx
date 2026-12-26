@@ -32,7 +32,7 @@ import { APP_NAME } from '@/lib/app';
 import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM, routes } from '@/lib/routes';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { HeadRowProvider } from '@/lib/head-row';
+import { HeadRowProvider, UnderHeadProvider } from '@/lib/head-row';
 import {
   PathEndProvider,
   PHONE_QUERY,
@@ -702,8 +702,25 @@ export function CloudPage({
   const { pathname } = useLocation();
   const headStays = pathname.startsWith(routes.cloudArea(ui.workspace.id, ''));
   const rides = overBar && !headStays;
-  const pageRef = useRef<HTMLDivElement>(null);
-  useHeadRide(pageRef, rides, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
+  const {
+    page: pageRef,
+    home: headHome,
+    host: headHost,
+    measure: measureHead,
+  } = useHeadRide(rides, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
+  // What the page keeps between its head and its list (`UnderHead`): in the head, it sticks with it.
+  const [underHead] = useState(() => {
+    const element = document.createElement('div');
+    element.className = 'flex flex-col gap-3 pt-1 empty:hidden';
+    return element;
+  });
+  const underHeadPlace = useCallback(
+    (place: HTMLElement | null) => {
+      place?.append(underHead);
+      measureHead();
+    },
+    [underHead, measureHead],
+  );
   const searchSlot = (
     <div
       ref={setPathEnd}
@@ -744,35 +761,50 @@ export function CloudPage({
       {phone && <div ref={setTabsEnd} className="flex shrink-0 pr-1.5 pl-2 empty:hidden" />}
     </div>
   );
+  // As wide as they are, the title ends before them.
+  const headButtonsRef = useCallback((element: HTMLElement | null) => {
+    if (!element) return;
+    const page = element.closest<HTMLElement>('[data-head-rides]');
+    const measure = () => page?.style.setProperty('--head-buttons', `${element.offsetWidth}px`);
+    measure();
+    const sized = new ResizeObserver(measure);
+    sized.observe(element, { box: 'border-box' });
+    return () => sized.disconnect();
+  }, []);
+  const headButtons = (
+    <>
+      <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
+      {actions}
+    </>
+  );
   const phoneHead = (
     <header
       className={cn(
         // One element for each part, wherever it stands: moved to another row, a field in it (a
         // name being typed) keeps the focus.
-        'relative grid grid-cols-[minmax(0,1fr)_auto] pl-2.5',
+        'relative grid pl-2.5',
+        rides
+          ? 'grid-cols-[minmax(0,1fr)_var(--head-buttons,0px)]'
+          : 'grid-cols-[minmax(0,1fr)_auto]',
         coverPage ? 'mt-1.5' : 'mt-1',
       )}
     >
       <PageBack crumbs={crumbs} barOnly />
-      <div className="pointer-events-auto col-start-2 row-start-1 flex min-h-9 items-center gap-1 pr-1.5 pl-2">
-        <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
-        {actions}
+      <div className="col-start-2 row-start-1 flex min-h-9 items-center gap-1 pr-1.5 pl-2">
+        {/* They stay as the head goes up: over it, not in it (`page-head` below). */}
+        {!rides && headButtons}
       </div>
       {!headStays && <div aria-hidden className="col-span-full row-start-2 mt-1 h-9" />}
       <div
         className={cn(
-          'pointer-events-auto row-start-3 mt-1 min-w-0',
+          'row-start-3 mt-1 min-w-0',
           // Left of the buttons it goes up beside, from the start: no other width on the way.
-          rides ? 'head-ride col-start-1' : 'col-span-full',
+          rides ? 'col-start-1' : 'col-span-full',
         )}
       >
         {heading}
       </div>
-      {tabsUnderTitle && (
-        <div className="head-ride pointer-events-auto col-span-full row-start-4 mt-1 min-w-0">
-          {tabsRow}
-        </div>
-      )}
+      {tabsUnderTitle && <div className="col-span-full row-start-4 mt-1 min-w-0">{tabsRow}</div>}
     </header>
   );
   const header = (
@@ -876,7 +908,7 @@ export function CloudPage({
       className={cn(
         // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
         // bar) and takes no room then.
-        'head-ride pointer-events-auto mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
+        'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
         // Nor its margin: what is under it stood 4px off the side bar's rows.
         !toolbar && headRow === 'if-needed' && 'not-has-[[data-head-slot]>:not(:empty)]:mt-0',
         giveWay.className,
@@ -896,6 +928,61 @@ export function CloudPage({
         />
       )}
     </div>
+  );
+
+  const headParts = (
+    <>
+      <div className="relative isolate flex flex-col">
+        {/* Its picture (`cover`): one row more above the head's own, running out into the
+              page's ground towards its tools – the head's words and buttons stand on the page's
+              own colours, in light and dark alike (the user, 2026-12-20). There without one too:
+              the last page's fades out in it, the next one's in (the user, 2026-12-25). */}
+        <div
+          aria-hidden
+          {...{ [WITH_KEYBOARD]: 'height' }}
+          // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
+          className={cn(
+            'pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg',
+            // Pulled down past its list's start it goes on upwards (`StatusBarGround`).
+            rides ? '[clip-path:inset(-100dvh_0_0_0)]' : 'overflow-hidden',
+          )}
+        >
+          <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
+            {cover && (
+              <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                <CoverPicture cover={cover} ground />
+                <StatusBarGround cover={cover} />
+              </div>
+            )}
+          </FadeSwitch>
+        </div>
+        {overBar ? (
+          phoneHead
+        ) : coverPage ? (
+          <>
+            {path}
+            {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
+                    is the page's. */}
+            <div
+              aria-hidden
+              className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
+            />
+            <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
+              {header}
+            </div>
+          </>
+        ) : (
+          <>
+            {header}
+            {path}
+          </>
+        )}
+        {!tabsUnderTitle && tools}
+      </div>
+      {/* Tabs under the title (an area's views): the picture ends under them, as under
+              Post's tabs – the page's own tools stand below it, on the page's ground. */}
+      {tabsUnderTitle && tools}
+    </>
   );
 
   return (
@@ -933,57 +1020,39 @@ export function CloudPage({
                 className={cn(
                   'page-head flex shrink-0 flex-col',
                   cover && COVER_INK,
-                  // Over the list, which reaches up behind it (`head-room`); where its parts have gone
-                  // up, a finger is on the list.
-                  rides && 'pointer-events-none relative z-10',
+                  // Over the head in its list (`useHeadRide`): its buttons alone, a finger beside them is on
+                  // the list.
+                  rides && 'pointer-events-none relative z-20',
                 )}
               >
-                <div className="relative isolate flex flex-col">
-                  {/* Its picture (`cover`): one row more above the head's own, running out into the
-              page's ground towards its tools – the head's words and buttons stand on the page's
-              own colours, in light and dark alike (the user, 2026-12-20). There without one too:
-              the last page's fades out in it, the next one's in (the user, 2026-12-25). */}
-                  <div
-                    aria-hidden
-                    {...{ [WITH_KEYBOARD]: 'height' }}
-                    // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
-                    className="head-ride pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 overflow-hidden bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg"
-                  >
-                    <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
-                      {cover && (
-                        <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
-                          <CoverPicture cover={cover} ground />
-                          <StatusBarGround cover={cover} />
-                        </div>
+                {rides ? (
+                  <>
+                    <div ref={headHome} className="flex h-(--head-height) flex-col justify-end" />
+                    <div
+                      ref={headButtonsRef}
+                      className={cn(
+                        'pointer-events-auto absolute right-0 z-20 flex min-h-9 items-center gap-1 pr-1.5 pl-2',
+                        coverPage ? 'top-1.5' : 'top-1',
                       )}
-                    </FadeSwitch>
-                  </div>
-                  {overBar ? (
-                    phoneHead
-                  ) : coverPage ? (
-                    <>
-                      {path}
-                      {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
-                    is the page's. */}
-                      <div
-                        aria-hidden
-                        className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"
-                      />
-                      <div {...{ [WITH_KEYBOARD]: '' }} className="mt-1 flex flex-col">
-                        {header}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {header}
-                      {path}
-                    </>
-                  )}
-                  {!tabsUnderTitle && tools}
-                </div>
-                {/* Tabs under the title (an area's views): the picture ends under them, as under
-              Post's tabs – the page's own tools stand below it, on the page's ground. */}
-                {tabsUnderTitle && tools}
+                    >
+                      {headButtons}
+                    </div>
+                    {createPortal(
+                      <div className={cn('page-head isolate flex flex-col', cover && COVER_INK)}>
+                        {/* The list goes by under it. */}
+                        <div
+                          aria-hidden
+                          className="absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 bg-background"
+                        />
+                        {headParts}
+                        <div ref={underHeadPlace} className="contents" />
+                      </div>,
+                      headHost,
+                    )}
+                  </>
+                ) : (
+                  headParts
+                )}
               </div>
               <div
                 ref={scrollRef}
@@ -1000,7 +1069,7 @@ export function CloudPage({
                 // scrolls in it.
                 className={cn(
                   // Up behind a phone's head (`head-room`): it cuts off what scrolls in it, too.
-                  'mt-[calc(-1.25rem-var(--head-way))] pt-[calc(0.25rem+var(--head-way))]',
+                  'mt-[calc(-1.25rem-var(--head-room))] pt-[calc(0.25rem+var(--head-room))]',
                   !fill && 'head-list',
                   '-mr-2 -ml-6 -mb-(--app-foot) min-h-0 flex-1 scroll-pt-2 scroll-pb-[calc(0.5rem+var(--app-foot)+var(--picked-foot,0px))] overflow-x-hidden overflow-y-auto overscroll-contain pr-2 pl-6 beside-panel:overflow-x-auto beside-panel:**:overscroll-x-auto',
                   // A `fill` page keeps its height: its lists end above the bar themselves (`LIST_FOOT_ROOM`).
@@ -1023,21 +1092,23 @@ export function CloudPage({
                   )}
                 >
                   <PagePicks value={pagePicks}>
-                    <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                      <SelectionBarPlaceProvider value={setBarPlace}>
-                        {tab ? (
-                          <TabSlide
-                            tab={tab}
-                            fill={fill}
-                            className={cn('gap-5', fill && 'head-room')}
-                          >
-                            {content}
-                          </TabSlide>
-                        ) : (
-                          content
-                        )}
-                      </SelectionBarPlaceProvider>
-                    </HeadRowProvider>
+                    <UnderHeadProvider value={rides ? underHead : null}>
+                      <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                        <SelectionBarPlaceProvider value={setBarPlace}>
+                          {tab ? (
+                            <TabSlide
+                              tab={tab}
+                              fill={fill}
+                              className={cn('gap-5', fill && 'head-room')}
+                            >
+                              {content}
+                            </TabSlide>
+                          ) : (
+                            content
+                          )}
+                        </SelectionBarPlaceProvider>
+                      </HeadRowProvider>
+                    </UnderHeadProvider>
                   </PagePicks>
                   {!column && selection.box}
                   {/* Beside a side panel the page scrolls sideways, out from under it. */}

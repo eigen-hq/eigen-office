@@ -1,3 +1,4 @@
+import { UnderHead } from '@/lib/head-row';
 import { useState } from 'react';
 import { AI_NAME, DELETED_ACCOUNT_NAME, type ChatMessage } from '@slider/shared';
 import { Fold } from '@/components/motion';
@@ -86,12 +87,14 @@ function MessageLines({
     );
   };
   return (
-    <section aria-label={label} className="head-ride relative z-10 shrink-0">
-      <ul>{line(first, others.length > 0)}</ul>
-      <Fold open={open && others.length > 0}>
-        <ul>{others.map((each) => line(each))}</ul>
-      </Fold>
-    </section>
+    <UnderHead>
+      <section aria-label={label}>
+        <ul>{line(first, others.length > 0)}</ul>
+        <Fold open={open && others.length > 0}>
+          <ul>{others.map((each) => line(each))}</ul>
+        </Fold>
+      </section>
+    </UnderHead>
   );
 }
 

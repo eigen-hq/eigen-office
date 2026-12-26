@@ -80,6 +80,7 @@ import {
   rowMarkClass,
 } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
+import { UnderHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -840,8 +841,8 @@ export function TodoInbox({
     );
   if (inbox.view === 'timeline')
     return (
-      <div className={cn('head-room flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
-        {newRow && <div className="head-ride relative z-10 shrink-0">{newRow}</div>}
+      <div className={cn('head-room head-wide flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
+        {newRow && <UnderHead>{newRow}</UnderHead>}
         {empty && !inbox.adding ? (
           empty
         ) : (
@@ -936,10 +937,10 @@ export function TodoInbox({
     </ListHeader>
   );
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+    <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">
       {dialog}
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
-        <div className="head-ride relative z-10 shrink-0">{columnNames}</div>
+        <UnderHead>{columnNames}</UnderHead>
         {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4; a tablet's `gap-11`), every row level with a side bar
             row (the user, 2026-12-21). */}
         <div
