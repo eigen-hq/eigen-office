@@ -95,7 +95,7 @@ export function SideBarPlaces({
   editing: SideBarEditing;
   onEditing: (editing: SideBarEditing) => void;
   /**
-   * In a phone's sheet: the places look as its bar, in several rows (`tile`), with this one last –
+   * In the card over a phone's bar: the places look as its bar, in several rows (`tile`), with this one last –
    * no place of the side bar, so not under „Anpassen“.
    */
   dockEnd?: ReactNode;
@@ -175,7 +175,7 @@ export function SideBarPlaces({
 
   if (there) {
     return (
-      <div className="shrink-0 overflow-x-clip">
+      <div className={cn('shrink-0 overflow-x-clip', dockEnd && 'p-3')}>
         <div
           inert={!customizing}
           className={cn('flex flex-col gap-1', className)}

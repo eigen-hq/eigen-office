@@ -304,7 +304,9 @@ export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}
           return instead({ x, y });
         }
         if (look && lift && event.pointerType !== 'mouse') return setAt(look.lift());
-        look?.spring();
+        // Something else than a menu stands over it: nothing hangs on it that its ground would show.
+        if (lift) look?.spring();
+        else look?.letGo();
         setAt({ x, y });
       },
       end: () => {
