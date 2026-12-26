@@ -265,7 +265,7 @@ export function Composer({
   const [formatting, setFormatting] = useState(variant === 'page');
   // Where that bar stands: a row of the field's own, under the words and its buttons.
   const [barRow, setBarRow] = useState<HTMLElement | null>(null);
-  // Where it stands else: the end of the tools' row (`RichField` `pickedTarget`).
+  // Where it stands else: the start of the tools' row (`RichField` `pickedTarget`).
   const [pickedRow, setPickedRow] = useState<HTMLElement | null>(null);
   // A voice message: the mic records right in the field (`VoiceMemoBar`, as a comment's reply) –
   // the memo is the message. Sent, it goes up as a file, and the message goes once it is there.
@@ -699,7 +699,6 @@ export function Composer({
         actions={tools}
         triggerIcon={PlusIcon}
         triggerSize="icon-sm"
-        align="start"
         className="flex"
       />
     </>
@@ -767,6 +766,13 @@ export function Composer({
         !toolsShown && 'opacity-0',
       )}
     >
+      {/* The format bar at the row's start; narrower than it, it scrolls – a link's address does
+          not, its focus ring would be cut. It takes the room, so the tools end where the field
+          does (the user, 2026-12-26). */}
+      <div
+        ref={setPickedRow}
+        className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
+      />
       {/* No bar around them: plain ghost buttons on the page's ground (the user, 2026-12-24). */}
       <Toolbar
         bare
@@ -779,12 +785,6 @@ export function Composer({
         {plus}
         {besidePlus}
       </Toolbar>
-      {/* The format bar at the row's end, where the field ends; narrower than it, it scrolls –
-          a link's address does not, its focus ring would be cut. */}
-      <div
-        ref={setPickedRow}
-        className="flex min-w-0 flex-1 items-center has-[[role=toolbar]]:overflow-x-auto"
-      />
     </div>
   );
   // The gap to the field is theirs: without any of them the field has the whole width.
@@ -860,7 +860,7 @@ export function Composer({
         {...atField.props}
         className={cn(
           // The tools' row over the field's, 4px apart as rows are – as wide as the field, not as
-          // the buttons beside it too: the format bar ends where the field does (the user, 2026-12-25).
+          // the buttons beside it too: the tools end where the field does (the user, 2026-12-26).
           'relative gap-y-1',
           variant === 'page'
             ? 'flex min-h-0 flex-1 flex-col'

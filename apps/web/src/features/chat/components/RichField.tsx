@@ -170,7 +170,7 @@ export function RichField({
   /** Pixels, or lines (`2lh`). */
   maxHeight?: number | string;
   /**
-   * Where the bar for words picked stands: the end of the row of the field's tools, so it covers
+   * Where the bar for words picked stands: the start of the row of the field's tools, so it covers
    * nothing (the user, 2026-12-25). Without one it floats over the field.
    */
   pickedTarget?: HTMLElement | null;
@@ -538,7 +538,7 @@ function PickedBar({
       createPortal(
         <div
           data-slot="format-bar"
-          className="ml-auto w-max shrink-0"
+          className="w-max shrink-0"
           // A press between the buttons leaves the words picked.
           onMouseDown={(event) => {
             if (!isTextTarget(event.target)) event.preventDefault();

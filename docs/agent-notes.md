@@ -2073,8 +2073,8 @@ list is asked anew each time „Zuletzt“ opens.
   AI's side panel (`AsidePart` → `AgentChat`); its handle queues a `focus()` asked before the chunk
   is there (`focusOnOpen` on first load). „Formatieren“ (Aa, `textFormat`) in the Composer's row:
   `RichField` `barOpen` puts `RichFormatToolbar bare` (no glass pill, wraps) in the field – only where the
-  bar does not stand in the tools' row already: with a mouse and room for both it is at that row's end, level
-  with the field's end, as long as the tools are (`pickedTarget`/`pickedStands`; the user, 2026-12-25); on a
+  bar does not stand in the tools' row already: with a mouse and room for both it is at that row's start,
+  the tools at its end, level with the field's (`pickedTarget`/`pickedStands`; the user, 2026-12-26); on a
   touch screen or in a narrow column it comes there with words picked, the tools making way. A mail's
   (`mail`: reply, new mail, automatic answer) looks the same – free ghost buttons, one row that scrolls
   sideways where narrow (`RichField` `barTarget`; the user, 2026-12-26). „Nachricht
