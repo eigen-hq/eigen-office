@@ -1801,8 +1801,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
   the trash, a click opens nothing) in its first row, search, the places as a filter (`PlaceFilter`, `?von=`; the user, 2026-12-26: as the title „Alle“
   over an open note said nothing) and order under them, „Neue Notiz“ at its foot –,
-  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – words, no choice –, the
-  open note's tools. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
+  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – a click
+  moves the note to another (`TitleChoice`, the user, 2026-12-26; an unwritten one is made there;
+  a filtered list goes along to the new place; `NotesPage` `putInto`), words alone where one may not –, the
+  open note's tools. One's own pages moved or copied to no area go into „Notizen“ (`targetOf` in
+  `services/cloud/nodes.ts`): at the top of one's files no list shows them. Only the note
+  itself moves: pages made from it („/Seite“) stay where they lie. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
   (`SPLIT_QUERY`) one note is always
   open beside it (`PageScreen` `beside`) – the address's, else the one last
   open while on the page, else the last changed; below, list (the tabs under its head) and note take turns.

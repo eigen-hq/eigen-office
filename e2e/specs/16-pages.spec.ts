@@ -886,6 +886,20 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await column.getByRole('button', { name: 'Filter: Mein Bereich' }).click();
   await page.getByRole('menuitemradio', { name: 'Alle' }).click();
   await expect(page).toHaveURL(/\/dateien\/notizen$/);
+  // The area over the open note is a choice: another one picked, the note lies there.
+  const lies = page.locator('.page-head').getByRole('button', { name: /^Bereich: / });
+  for (const name of ['Mein Workspace', 'Mein Bereich']) {
+    await lies.click();
+    const moved = page.waitForResponse(/\/cloud\/nodes\/move$/);
+    await page
+      .getByRole('menu', { name: /^Bereich: / })
+      .getByRole('menuitemradio', { name, exact: true })
+      .click();
+    await expect(lies).toHaveText(name);
+    expect((await (await moved).json()) as unknown).toMatchObject({ skipped: [] });
+    await expect(notes.getByRole('row')).toHaveCount(2);
+    await expect(page.locator('.page-body')).toContainText('Milch und Brot');
+  }
   // „Neue Notiz“ at the list's foot: an empty one, the caret in it – pressed again too.
   for (let press = 0; press < 2; press++) {
     await column.getByRole('row', { name: 'Neue Notiz' }).click();

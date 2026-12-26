@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
+  CLOUD_MAX_DEPTH,
+  CLOUD_NOTES_FOLDER,
   CLOUD_TRASH_DAYS,
   cloudAccessAtLeast,
   cloudExtension,
@@ -9,6 +11,7 @@ import {
   cloudFileType,
   cloudFreeName,
   cloudNameKey,
+  cloudNameSchema,
   isWriterMarkdown,
   strongerCloudAccess,
   type CloudAccess,
@@ -24,7 +27,7 @@ import {
   type CloudScope,
 } from '@slider/shared';
 import { withoutInlineTags } from '@slider/shared/page';
-import type { Executor } from '../../db/client';
+import { advisoryXactLock, type Executor } from '../../db/client';
 import { deleteAttachments } from '../attachments';
 import { attachmentsOn } from '../purge-attachments';
 import {
@@ -77,6 +80,7 @@ import {
   targetName,
   toPeek,
   type Place,
+  type Target,
 } from './tree';
 
 /**
@@ -894,6 +898,43 @@ export async function insertFolder(
   return row;
 }
 
+export const placeKey = (place: Place) =>
+  `cloud:${place.workspaceId}:${place.parentId ?? place.areaId ?? place.ownerId ?? ''}`;
+
+/** The folders of `path` under `target`, made where they are missing; the innermost as target. */
+export async function ensurePath(
+  deps: CloudDeps,
+  ctx: CloudCtx,
+  target: Target,
+  path: string,
+  userId: string,
+  app: CloudApp | null,
+): Promise<Target> {
+  const names = path
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (names.length > CLOUD_MAX_DEPTH) throw badRequest('Der Ordner ist zu tief verschachtelt.');
+  let current = target;
+  for (const raw of names) {
+    const name = cloudNameSchema.parse(raw);
+    assertDepth(current);
+    const folder = await deps.db.transaction(async (tx) => {
+      await advisoryXactLock(tx, placeKey(current.place));
+      const existing = findByName(await siblingsIn(tx, current.place), name);
+      if (existing && existing.kind !== 'folder') throw nameTaken(name);
+      // Never into a folder of an app the new file is not of („Notizen“ of „Seiten“): the files'
+      // lists, their counts and sync hide it, and all in it. A page may go into a plain folder.
+      if (existing?.app && existing.app !== app) throw nameTaken(name);
+      return (
+        existing ?? (await insertFolder(tx, current.place, name, userId, deps.clock.now(), app))
+      );
+    });
+    current = await resolveTarget(deps, ctx, { parentId: folder.id }, 'edit');
+  }
+  return current;
+}
+
 /** `fromText`: a note called by its first heading or line – one named by hand keeps its name. */
 export async function renameNode(
   deps: CloudDeps,
@@ -1033,6 +1074,23 @@ async function assertDecksOwn(
   }
 }
 
+/**
+ * Where a node moved or copied goes. One's own pages are the notes in „Notizen“ (made if missing):
+ * at the top of one's files no list would show them.
+ */
+export async function targetOf(
+  deps: CloudDeps,
+  ctx: CloudCtx,
+  input: { parentId?: string | null; areaId?: string | null },
+  node: Pick<CloudNodeRow, 'app' | 'kind'>,
+  userId: string,
+): Promise<Target> {
+  const target = await resolveTarget(deps, ctx, input, 'edit');
+  return node.app === 'pages' && node.kind === 'file' && !target.folder && !target.place.areaId
+    ? ensurePath(deps, ctx, target, CLOUD_NOTES_FOLDER, userId, 'pages')
+    : target;
+}
+
 export async function moveNodes(
   deps: CloudDeps,
   userId: string,
@@ -1045,7 +1103,7 @@ export async function moveNodes(
     if (node.workspaceId !== workspaceId) {
       throw badRequest('Verschieben geht nur innerhalb eines Workspace.');
     }
-    const target = await resolveTarget(deps, ctx, input, 'edit');
+    const target = await targetOf(deps, ctx, input, node, userId);
     const here = placeOf(node);
     if (
       here.parentId === target.place.parentId &&

@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { cloudListQuery, useCloudList, useProjects } from '@/lib/api';
+import { cloudListQuery, useCloudList, useMoveCloudNodes, useProjects } from '@/lib/api';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
@@ -24,6 +24,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { TabSlide } from '@/components/motion';
 import { useDotsEnd, useDotsStart } from '@/components/page-dots';
 import { SegmentedControl } from '@/components/segmented-control';
+import { TitleChoice } from '@/components/title-choice';
 import { BarHandle } from '@/shell/BarHandle';
 import { CloudPage, LIST_AT_FOOT } from './components/CloudPage';
 import {
@@ -40,13 +41,14 @@ import { FileBrowserSkeleton } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
 import { NoteList } from './components/NoteList';
 import { PlaceFilter } from './components/PlaceTitle';
+import { useAreaChoices } from './hooks/useAreaChoices';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { cn } from '@/lib/utils';
 import { EMPTY_LIST, FILE_LISTS } from './lib/file-lists';
 import { sortNodes } from './lib/kinds';
-import { areaOfNote, isWorkspaceOwn } from './lib/areas';
+import { areaOfNote, isWorkspaceOwn, placeIdOf, withOwnArea } from './lib/areas';
 import {
   isHomePage,
   isPageName,
@@ -71,7 +73,7 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * „Papierkorb“ as tabs in its first row, the search, the notes in two rows each, „Neue Notiz“ at its
  * foot. Which place's notes are listed is the list's filter, beside its order (the user,
  * 2026-12-26). Beside it the head – the picture of the place listed, the open note's area as the
- * title, its tools – and under that one of them, always
+ * title, a click moves the note to another (the user, 2026-12-26), its tools – and under that one of them, always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
  * character makes the file, it goes by its first heading 1, without one by its first line
@@ -237,6 +239,8 @@ interface Draft {
   round: number;
   making: boolean;
   madeId: string | null;
+  /** The area picked for it over the page (its id), while „Alle“ is listed; else the place listed. */
+  into?: string;
 }
 
 export function Component() {
@@ -246,7 +250,15 @@ export function Component() {
   const { workspace } = ui;
   const navigate = useNavigate();
   const all = useNotes();
-  const { listing, notes, place, folder, at } = all;
+  const { listing, folder, at } = all;
+  // Just moved: it stands in its new place at once, until the lists have read it there.
+  const [moved, setMoved] = useState<CloudNode | null>(null);
+  const moveNotes = useMoveCloudNodes(workspace.id);
+  const notes = moved
+    ? [moved, ...all.notes.filter((each) => each.id !== moved.id)].sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt),
+      )
+    : all.notes;
   const cover = useScopeCover(at.current);
   // Wide enough for a note beside the list, as for Post's mails.
   const wide = useMediaQuery(SPLIT_QUERY);
@@ -259,6 +271,14 @@ export function Component() {
   const pageId = asked && !ui.gone.has(asked) ? asked : null;
 
   const [draft, setDraft] = useState<Draft>({ round: 0, making: false, madeId: null });
+  const placeables = withOwnArea(ui.home) ?? [];
+  const into =
+    at.scope === ALL_SCOPE ? placeables.find((each) => each.id === draft.into) : undefined;
+  const place: NotePlace | null = !into
+    ? all.place
+    : into.personal
+      ? { parentId: folder?.id ?? null }
+      : { areaId: into.id };
   // Another note opened, the „Papierkorb“, or the one made deleted: the next new one starts empty.
   const left =
     pageId || inTrash
@@ -330,7 +350,7 @@ export function Component() {
   const opened = notes.find((each) => each.id === openId);
   // The area the open note lies in, or a new one goes to.
   const lies = opened ?? (drafting ? place && { areaId: null, ...place } : null);
-  const heading = lies
+  const words = lies
     ? (areaOfNote(ui.home, lies.areaId)?.name ?? ui.ownFiles.name)
     : inTrash
       ? TRASH.label
@@ -338,11 +358,81 @@ export function Component() {
         wide && listing.isPending
         ? '\u00a0'
         : 'Notizen';
+
+  // Over the note its area is the choice of where it lies, as a to-do's „Ort“ – words alone where
+  // one may not take it away. Alone in a narrow window the note's name stands there: „Verschieben …“
+  // in its row's menu.
+  const areaChoices = useAreaChoices();
+  const options = areaChoices((area) =>
+    area.personal ? all.ownFiles : cloudAccessAtLeast(area.access, 'edit'),
+  );
+  const current = lies && (lies.areaId ?? ui.home?.ownArea?.id);
+  const movable =
+    options.some((each) => each.key === current && each.pickable) &&
+    (!opened || cloudAccessAtLeast(opened.access, 'edit'));
+  const openNow = useRef(openId);
+  useEffect(() => {
+    openNow.current = openId;
+  });
+  const putInto = (key: string) => {
+    const area = placeables.find((each) => each.id === key);
+    if (!area || key === current) return;
+    // The list goes along to the note's new place, unless it shows them all.
+    const scope = area.personal ? OWN_SCOPE : isWorkspaceOwn(area) ? WORKSPACE_SCOPE : area.id;
+    const search =
+      at.scope === ALL_SCOPE ? at.search : `?${SCOPE_PARAM}=${encodeURIComponent(scope)}`;
+    if (!opened) {
+      // Nothing written yet: only where its file will be made (being made, it is listed in a beat).
+      if (draft.making || draft.madeId) return;
+      if (at.scope === ALL_SCOPE) setDraft((now) => ({ ...now, into: area.id }));
+      else
+        void navigate(`${routes.cloudNotes(workspace.id)}${search}&${NEW_PAGE_PARAM}`, {
+          replace: true,
+        });
+      return;
+    }
+    const areaId = placeIdOf(area);
+    if (areaId && isHomePage(opened.name)) {
+      return ui.notify(
+        `„${pageTitle(opened.name)}“ heißt in einem Bereich dessen eigene Seite. Benenne die Notiz erst um.`,
+        'danger',
+      );
+    }
+    const next = { ...opened, areaId, parentId: areaId ? null : (folder?.id ?? null) };
+    const back = hrefOf(opened.id);
+    setMoved(next);
+    void navigate(`${routes.cloudNote(workspace.id, opened.id)}${search}`, { replace: true });
+    const refused = (reason: string) => {
+      ui.notify(reason, 'danger');
+      if (openNow.current === next.id) void navigate(back, { replace: true });
+    };
+    // One's own by no area: the server puts it into „Notizen“.
+    void moveNotes
+      .mutateAsync({ ids: [next.id], areaId })
+      .then(
+        ({ skipped }) => skipped[0] && refused(skipped[0].reason),
+        (error: Error) => refused(error.message),
+      )
+      .finally(() => setMoved((now) => (now === next ? null : now)));
+  };
+  const heading =
+    movable && current ? (
+      <TitleChoice
+        label="Bereich"
+        groupLabel="Bereiche"
+        options={options}
+        current={current}
+        onPick={putInto}
+      />
+    ) : (
+      words
+    );
   const note =
     drafting && place ? (
       <NewNote
         key={`new-${draft.round}`}
         place={place}
+        listed={opened}
         titleFrom={titleFrom}
         namedByHand={opened?.namedByHand}
         screen={screen}
@@ -372,7 +462,7 @@ export function Component() {
     <OpensHere open={openHere}>
       {wide || !note ? (
         <Overview
-          all={all}
+          all={{ ...all, notes, place }}
           home={routes.cloudNotes(workspace.id)}
           cover={cover}
           openId={openId}
@@ -414,8 +504,8 @@ function Overview({
   cover: ReturnType<typeof useScopeCover>;
   openId: string | null;
   inTrash: boolean;
-  /** Over the open note: the area it lies in. */
-  heading: string;
+  /** Over the open note: the area it lies in, the choice of another. */
+  heading: ReactNode;
   title: string;
   note: ReactNode;
   wide: boolean;
@@ -606,6 +696,7 @@ function Overview({
  */
 function NewNote({
   place,
+  listed,
   titleFrom,
   namedByHand,
   screen,
@@ -613,6 +704,8 @@ function NewNote({
   onMade,
 }: {
   place: NotePlace;
+  /** Once made: as the list has it, moved meanwhile or not. */
+  listed: CloudNode | undefined;
   titleFrom: (line: string, self: CloudNode | null) => string | null;
   namedByHand: boolean | undefined;
   screen: Pick<ComponentProps<typeof PageScreen>, 'beside' | 'cover' | 'crumbs' | 'barRow'>;
@@ -658,17 +751,18 @@ function NewNote({
     }
   };
 
+  const lies = made && (listed ?? made);
   return (
     <PageScreen
       pageId={made?.id ?? null}
       place={{
         workspaceId: workspace.id,
-        areaId,
-        parentId: made?.parentId ?? parentId,
+        areaId: lies ? lies.areaId : areaId,
+        parentId: lies ? lies.parentId : parentId,
       }}
       fresh
       onTyped={made ? undefined : (markdown) => void start(UNNAMED, markdown())}
-      titleFrom={(line) => titleFrom(line, made)}
+      titleFrom={(line) => titleFrom(line, lies)}
       namedByHand={namedByHand}
       {...screen}
     />

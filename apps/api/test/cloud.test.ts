@@ -541,6 +541,20 @@ describe('Cloud – the workspace’s files', () => {
       lager.id,
       null,
     ]);
+    // Moved or copied to one's own by no folder, a page goes into „Notizen“, where notes are listed.
+    for (const [way, target] of [
+      ['move', {}],
+      ['copy', {}],
+      ['move', { areaId: lager.id }],
+    ] as const) {
+      const went = await post(`/cloud/nodes/${way}`, { ids: [areaNote.id], ...target });
+      const { nodes } = (await went.json()) as { nodes: CloudNode[] };
+      expect(nodes[0]).toMatchObject(
+        'areaId' in target
+          ? { areaId: lager.id, parentId: null }
+          : { areaId: null, parentId: notes },
+      );
+    }
     // Its first line stands in its name alone: it never goes by the text under it.
     expect(areaNote.namedByHand).toBe(true);
     // Called by its first line it follows it – until someone renames it, then it keeps that name.

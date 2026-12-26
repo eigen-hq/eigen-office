@@ -23,7 +23,7 @@ export function AllMark() {
 
 /**
  * A page's title that is its choice: only the open one – a click lists the others, each with its
- * mark („Aufgaben“'s and „Notizen“'s places, Post's mailboxes, the calendar's sources).
+ * mark („Aufgaben“'s places, the open note's, Post's mailboxes, the calendar's sources).
  */
 export function TitleChoice({
   label,
