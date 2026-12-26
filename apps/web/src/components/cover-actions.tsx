@@ -32,7 +32,7 @@ function BannerPreview({ preset, onGone }: { preset: string; onGone: () => void 
 }
 
 /** What one picked: a banner of ours, a picture from one's files, or none. */
-export type CoverPick = { preset: string } | { file: File } | null;
+type CoverPick = { preset: string } | { file: File } | null;
 
 /**
  * „Bild“ for a head's one menu – a mailbox's (Post), an area's (the user, 2026-12-21): one of our

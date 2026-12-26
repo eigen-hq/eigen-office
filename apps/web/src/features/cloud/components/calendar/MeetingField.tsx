@@ -86,7 +86,7 @@ function openMeetingLink(url: string) {
  * Every conversation one may call in: the areas' channels (not of an area one only
  * views – the server refuses a meeting there), groups, direct ones.
  */
-export function useCallPlaces(workspaceId: string, enabled = true) {
+function useCallPlaces(workspaceId: string, enabled: boolean) {
   const ui = useCloud();
   const home = useChatHome(workspaceId);
   const data = enabled ? home.data : undefined;

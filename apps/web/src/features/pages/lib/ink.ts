@@ -119,7 +119,7 @@ export function parseStroke(line: string): InkStroke | null {
 
 export function parseInk(text: string): Ink {
   const lines = text.split('\n');
-  const height = Number(OPEN.exec(lines[0] ?? '')?.[2]);
+  const height = OPEN.exec(lines[0] ?? '')?.[2];
   const strokes: InkEntry[] = [];
   let transcript: Ink['transcript'] = null;
   let open: InkEntry | null = null;
@@ -147,12 +147,7 @@ export function parseInk(text: string): Ink {
     if (open) strokes.push(open);
   }
   return {
-    height:
-      height === 0 && OPEN.exec(lines[0] ?? '')?.[2] !== undefined
-        ? 0
-        : Number.isFinite(height) && height > 0
-          ? Math.min(height, INK_MAX_HEIGHT)
-          : INK_HEIGHT,
+    height: height === undefined ? INK_HEIGHT : Math.min(Number(height), INK_MAX_HEIGHT),
     strokes,
     transcript,
   };
@@ -225,10 +220,6 @@ export function replaceStrokes(text: string, changes: ReadonlyMap<number, readon
     .join('\n');
 }
 
-/**
- * Ink over the page's text (```ink 0): no room of its own, it never gets any – read from its first
- * line alone.
- */
 /** The block at this height: its first line written anew, the rest as it stands. */
 export function setHeight(text: string, height: number): string {
   const lines = text.split('\n');

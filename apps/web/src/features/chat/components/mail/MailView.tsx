@@ -1,13 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useOutlet } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  ALL_MAILBOXES,
-  MAIL_OUTBOX,
-  mailThreadKind,
-  type MailAccount,
-  type MailFolderRole,
-} from '@slider/shared';
+import { ALL_MAILBOXES, MAIL_OUTBOX, type MailAccount, type MailFolderRole } from '@slider/shared';
 import {
   prefetchMailFolders,
   useMailFolder,
@@ -211,8 +205,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const { folders, folder, setFolder } = view;
   const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
   const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
-  // How many conversations are unread where new mail arrives (Posteingang, Spam – as the side
-  // bar's count, from its list), how many wait in „Postausgang“.
+  // How many conversations in Spam are unread, how many wait in „Postausgang“.
   const scope = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
   const threads = useMailThreads(ui.workspace.id).data ?? [];
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
@@ -225,13 +218,11 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   );
   const countOf = (key: string) => {
     const count =
-      key === 'inbox'
-        ? here.filter((each) => !each.spam && mailThreadKind(each.people) === 'mail').length
-        : key === 'spam'
-          ? here.filter((each) => each.spam).length
-          : key === MAIL_OUTBOX
-            ? outbox.length
-            : 0;
+      key === 'spam'
+        ? here.filter((each) => each.spam).length
+        : key === MAIL_OUTBOX
+          ? outbox.length
+          : 0;
     return count > 0 ? count : undefined;
   };
   const picked = own.find((each) => each.key === folder);
@@ -283,8 +274,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   }, []);
   return (
     // The special folders as shadcn's tabs, the others in shadcn's select beside them.
-    // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
-    <div className="flex max-w-full min-w-0 items-center gap-2" data-mail-folders>
+    <div className="flex max-w-full min-w-0 items-center gap-2">
       <div className="flex max-w-full min-w-0">
         <SegmentedControl
           label="Ordner"
@@ -342,8 +332,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
 
 /**
  * The row under the mailboxes: the folders, on the right the search (⌘F; Esc in it keeps the open
- * mail) and „Neue Mail“ at the end – and wide, at its end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
- * head).
+ * mail) and „Neue Mail“ at the end.
  */
 export function MailToolbar({ view }: { view: MailViewState }) {
   const phone = useMediaQuery(PHONE_QUERY);
@@ -408,10 +397,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
   return (
     <div
       aria-hidden
-      className={cn(
-        'flex shrink-0 items-end justify-center overflow-hidden text-muted-foreground',
-        // Following the finger at once; let go, it goes as the rows come up.
-      )}
+      className="flex shrink-0 items-end justify-center overflow-hidden text-muted-foreground"
       style={{ height: shown }}
     >
       <span
@@ -421,9 +407,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
           transform: busy ? undefined : `rotate(${(pull / PULL_AT) * 270}deg)`,
         }}
       >
-        <ArrowsClockwiseIcon
-          className={cn('size-4 shrink-0', pull >= PULL_AT && 'text-muted-foreground')}
-        />
+        <ArrowsClockwiseIcon className="size-4 shrink-0" />
       </span>
     </div>
   );
@@ -558,61 +542,59 @@ export function MailBody({ view }: { view: MailViewState }) {
   const outlet = useOutlet(pane);
   return (
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
-      <>
+      <div
+        ref={columnRef}
+        style={
+          open
+            ? {
+                width: listWidth ?? half ?? LIST_WIDTH,
+                maxWidth: `calc(100% - ${mailMin}px)`,
+              }
+            : undefined
+        }
+        className={cn(
+          // `@container`: its head and rows drop columns by its width (`MailInbox`).
+          '@container relative flex min-h-0 flex-col',
+          LIST_AT_FOOT,
+          open ? 'shrink-0' : 'min-w-0 flex-1',
+        )}
+      >
+        {/* The column names (one line): they stay, the rows roll away under them. */}
+        <div ref={setHeadSlot} className="shrink-0" />
         <div
-          ref={columnRef}
-          style={
-            open
-              ? {
-                  width: listWidth ?? half ?? LIST_WIDTH,
-                  maxWidth: `calc(100% - ${mailMin}px)`,
-                }
-              : undefined
-          }
+          ref={listRef}
+          data-mail-scroll
+          // As high as the page leaves in both apps: an empty state stands in the middle of
+          // it. A focused row's ring inside the row (`ring-inset`).
           className={cn(
-            // `@container`: its head and rows drop columns by its width (`MailInbox`).
-            '@container relative flex min-h-0 flex-col',
-            LIST_AT_FOOT,
-            open ? 'shrink-0' : 'min-w-0 flex-1',
+            // `relative`: the old folder's list wipes out over it (`MailInbox`). Its top in the
+            // round of a row: one rolled under the column names is cut round (the user,
+            // 2026-12-20) – below it goes on.
+            'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
+            LIST_FOOT_ROOM,
           )}
         >
-          {/* The column names (one line): they stay, the rows roll away under them. */}
-          <div ref={setHeadSlot} className="shrink-0" />
-          <div
-            ref={listRef}
-            data-mail-scroll
-            // As high as the page leaves in both apps: an empty state stands in the middle of
-            // it. A focused row's ring inside the row (`ring-inset`).
-            className={cn(
-              // `relative`: the old folder's list wipes out over it (`MailInbox`). Its top in the
-              // round of a row: one rolled under the column names is cut round (the user,
-              // 2026-12-20) – below it goes on.
-              'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
-              LIST_FOOT_ROOM,
-            )}
-          >
-            {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-            <MailInbox view={view} headSlot={headSlot} />
-          </div>
-          {open && <SelectionBarPlace />}
+          {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
+          <MailInbox view={view} headSlot={headSlot} />
         </div>
-        {open && (
-          // Between list and mail as beside every card (`even`), the grip in its middle.
-          <BarHandle
-            axis="x"
-            before
-            even
-            label="Breite der Mail-Liste"
-            target={columnRef}
-            min={LIST_MIN}
-            max={() =>
-              Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - mailMin)
-            }
-            onSize={setListWidth}
-            onReset={() => setListWidth(null)}
-          />
-        )}
-      </>
+        {open && <SelectionBarPlace />}
+      </div>
+      {open && (
+        // Between list and mail as beside every card (`even`), the grip in its middle.
+        <BarHandle
+          axis="x"
+          before
+          even
+          label="Breite der Mail-Liste"
+          target={columnRef}
+          min={LIST_MIN}
+          max={() =>
+            Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - mailMin)
+          }
+          onSize={setListWidth}
+          onReset={() => setListWidth(null)}
+        />
+      )}
       {open && (
         // Its own: Cloud's page would start a selection box where text is being selected. Opens
         // and closes at once – no slide for now (the user, 2026-12-20).

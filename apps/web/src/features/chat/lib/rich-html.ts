@@ -6,7 +6,6 @@ import {
   $isElementNode,
   $isTextNode,
   type ElementNode,
-  type LexicalNode,
   TextNode,
   type DOMConversionMap,
   type LexicalEditor,
@@ -74,7 +73,7 @@ export function $setHtml(editor: LexicalEditor, html: string): void {
   const root = $getRoot().clear();
   // Words outside a paragraph (HTML without one): into one – the root holds blocks only.
   let loose: ElementNode | null = null;
-  for (const node of $generateNodesFromDOM(editor, dom) as LexicalNode[]) {
+  for (const node of $generateNodesFromDOM(editor, dom)) {
     const block = ($isElementNode(node) && !node.isInline()) || $isDecoratorNode(node);
     if (block) {
       loose = null;

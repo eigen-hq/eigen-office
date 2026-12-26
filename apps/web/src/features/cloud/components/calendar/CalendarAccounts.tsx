@@ -15,20 +15,14 @@ import { useCloud } from '../../hooks/useCloud';
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
  * alone (a mailbox removed while its calendars stayed).
  */
-export interface CalendarAccount {
+interface CalendarAccount {
   id: string;
   /** Its own name, else its address – never a generic one. */
   name: string;
   address: string;
   label: string | null;
-  /** Its calendars alone, no mailbox; else a mailbox too (changed and removed in Post). */
-  connection: boolean;
   signIn: MailAccount['signIn'];
   calendars: Calendar[];
-  /** Its sign-in ended (an old Microsoft/Google one): „Nicht verbunden“. */
-  signedOut: boolean;
-  /** Its calendars only to look at until signed in anew. */
-  readOnly: boolean;
 }
 
 /**
@@ -43,7 +37,6 @@ export function useCalendarAccounts(
   const connections = useCalendarConnections(workspaceId).data;
   if (!mailboxes || !connections || !calendars) return null;
   const of = (id: string) => calendars.filter((each) => each.mailAccountId === id);
-  const readOnly = (list: Calendar[]) => list.some((each) => each.signInToChange);
   return [
     ...mailboxes
       .filter((mailbox) => of(mailbox.id).length > 0)
@@ -52,22 +45,16 @@ export function useCalendarAccounts(
         name: mailbox.label || mailbox.address,
         address: mailbox.address,
         label: mailbox.label,
-        connection: false,
         signIn: mailbox.signIn,
         calendars: of(mailbox.id),
-        signedOut: mailbox.state === 'signin',
-        readOnly: readOnly(of(mailbox.id)),
       })),
     ...connections.map((connection) => ({
       id: connection.accountId,
       name: connection.label || connection.address,
       address: connection.address,
       label: connection.label,
-      connection: true,
       signIn: connection.signIn,
       calendars: of(connection.accountId),
-      signedOut: connection.signedOut,
-      readOnly: readOnly(of(connection.accountId)),
     })),
   ];
 }

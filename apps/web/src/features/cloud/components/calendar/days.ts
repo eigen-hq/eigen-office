@@ -1,6 +1,5 @@
 /** Days as kept and shown: `YYYY-MM-DD` in local time, weeks from Monday (as in Germany). */
 
-/** A day as kept (`YYYY-MM-DD`, local). */
 export const iso = (day: Date) => day.toLocaleDateString('sv-SE');
 /** Noon: no clock change moves it to another day. */
 export const at = (day: string) => new Date(`${day}T12:00:00`);
@@ -39,7 +38,7 @@ export const startOfWeek = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
 /** The ISO week („KW“): the week holding the year's first Thursday is the first. */
 export function weekNumber(day: Date) {
   const thursday = plus(day, 3 - ((day.getDay() + 6) % 7));
-  const firstThursday = plus(noon(thursday.getFullYear(), 0, 4), 0);
+  const firstThursday = noon(thursday.getFullYear(), 0, 4);
   return (
     1 +
     Math.round(

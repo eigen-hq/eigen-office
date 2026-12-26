@@ -10,7 +10,7 @@ import { CheckIcon } from '@phosphor-icons/react';
 interface ColorSwatchesProps {
   value: AccentColor | null | undefined;
   onChange: (color: AccentColor) => void;
-  /** Colours in order; the six reviewer accents by default. */
+  /** Colours in order; the brand's (`BRAND_COLORS`) by default. */
   colors?: readonly AccentColor[];
   /** Id of the visible label of the group. */
   labelledBy?: string;
@@ -33,12 +33,9 @@ interface ColorSwatchesProps {
  * own, read from the page; where there is none (a test's page), one of its own per place.
  */
 function accentKey(color: AccentColor, index: number): string {
-  const token =
-    typeof document === 'undefined'
-      ? ''
-      : getComputedStyle(document.documentElement)
-          .getPropertyValue(`--color-accent-${color}`)
-          .trim();
+  const token = getComputedStyle(document.documentElement)
+    .getPropertyValue(`--color-accent-${color}`)
+    .trim();
   return /^#[0-9a-f]{6}$/i.test(token) ? token : `hsl(${index * 37}, 50%, 50%)`;
 }
 
@@ -46,9 +43,9 @@ function accentKey(color: AccentColor, index: number): string {
 const NONE = '#0000';
 
 /**
- * Accent colour picker (React Aria's swatch picker, in shadcn's manner): preferences, the avatar
- * popover and the sketch tool bar. The arrows move between the colours, Space or Enter picks; a
- * press on the picked one picks it again.
+ * Accent colour picker (React Aria's swatch picker, in shadcn's manner): preferences, a
+ * page's format bar and the sketch tool bar. The arrows move between the colours, Space or Enter
+ * picks; a press on the picked one picks it again.
  */
 export function ColorSwatches({
   value,
@@ -118,10 +115,5 @@ export function ColorSwatches({
   );
 }
 
-const sameKey = (a: string, b: string) => {
-  try {
-    return parseColor(a).toString('hex') === parseColor(b).toString('hex');
-  } catch {
-    return false;
-  }
-};
+const sameKey = (a: string, b: string) =>
+  parseColor(a).toString('hex') === parseColor(b).toString('hex');

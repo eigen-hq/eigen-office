@@ -17,7 +17,7 @@ export interface Draft {
   /** A mail's words with fonts, colours and places (`MailSend.html`); none: `text` alone. */
   html?: string | null;
   at: string;
-  /** None: an older one of this browser, kept before drafts went to the server. */
+  /** None: kept in this browser only (a thread's, or from before drafts went to the server). */
   target?: DraftTarget;
   /** What the server has: nothing of it waits to go there. */
   synced?: true;
@@ -123,7 +123,7 @@ export function setDraft(
   if (!hasWords(next)) {
     if (!before || (!hasWords(before) && !before.synced)) return;
     if (!kept) {
-      // Never on the server (from before it kept drafts): gone at once.
+      // Never on the server (it has no target): gone at once.
       const { [key]: _gone, ...rest } = all;
       drafts.set(rest);
       return;
@@ -140,7 +140,7 @@ export function setDraft(
   )
     return;
   drafts.set({ ...all, [key]: next });
-  // One of this browser from before drafts went to the server stays here (`mergeDrafts`).
+  // One without a target stays in this browser.
   if (kept) schedule(key);
 }
 
@@ -162,12 +162,6 @@ export function useDrafts(): Drafts {
   const drafts = store();
   return useSyncExternalStore(drafts.subscribe, drafts.getSnapshot);
 }
-
-/** One draft's words, following what another device or tab wrote. */
-export const useDraftText = (key: string | undefined): string => {
-  const drafts = useDrafts();
-  return key ? (drafts[key]?.text ?? '') : '';
-};
 
 // ── Being written ───────────────────────────────────────────────────────────
 
@@ -256,13 +250,12 @@ async function push(key: string): Promise<void> {
   try {
     let answer: ChatDraft | undefined;
     if (hasWords(draft)) {
-      answer =
-        (await api.put<ChatDraft | undefined>(draftPath(workspaceId, key), {
-          text: draft.text,
-          html: draft.html ?? null,
-          target: serverTarget(draft.target),
-          at: draft.at,
-        })) ?? undefined;
+      answer = await api.put<ChatDraft | undefined>(draftPath(workspaceId, key), {
+        text: draft.text,
+        html: draft.html ?? null,
+        target: serverTarget(draft.target),
+        at: draft.at,
+      });
     } else {
       await api.delete(`${draftPath(workspaceId, key)}?at=${encodeURIComponent(draft.at)}`);
     }
@@ -352,7 +345,7 @@ function mergeDrafts(
   pushAll(workspaceId);
 }
 
-export const draftsQueryKey = (workspaceId: string) => ['chat', workspaceId, 'drafts'] as const;
+const draftsQueryKey = (workspaceId: string) => ['chat', workspaceId, 'drafts'] as const;
 
 /**
  * Keeps this browser's drafts of the workspace and the server's the same: asks for the list on

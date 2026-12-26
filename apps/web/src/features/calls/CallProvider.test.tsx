@@ -113,7 +113,7 @@ describe('CallProvider', () => {
       },
     } as Partial<MeResponse>);
     fake.snap = snapshot(call);
-    // Opened by another window of one's own to take its call over (`windowForApp`).
+    // Named by the desktop app to take a call over from its other tab (`desktop/tabs.mjs`).
     window.name = 'slider-call:c1';
     // No <Router> on purpose: the provider sits around it in `App.tsx`.
     const app = (page: ReactNode) => (

@@ -5,22 +5,22 @@ import { createStoredStore } from '@/lib/storage';
  * „Bilder von außen“ in an open mail: asked for each mail (as it always was), or loaded at once –
  * through Slider's server either way, but loading tells the sender the mail was opened.
  */
-export const MAIL_PICTURES = ['ask', 'always'] as const;
-export type MailPictures = (typeof MAIL_PICTURES)[number];
+const MAIL_PICTURES = ['ask', 'always'] as const;
+type MailPictures = (typeof MAIL_PICTURES)[number];
 
 /**
  * „Senden verzögern“: seconds a written mail waits in the outbox (on the server) before it really
  * goes – taken back meanwhile („Rückgängig“), it never does.
  */
-export const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
+const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
 export type MailDelay = (typeof MAIL_DELAYS)[number];
 
 /**
  * A conversation's mails as it opens (Post's gear › „Verläufe aufgeklappt öffnen“, the user, 2026-12-21): every one open,
  * or only the one opened.
  */
-export const MAIL_THREADS = ['open', 'latest'] as const;
-export type MailThreads = (typeof MAIL_THREADS)[number];
+const MAIL_THREADS = ['open', 'latest'] as const;
+type MailThreads = (typeof MAIL_THREADS)[number];
 
 interface MailListLook {
   pictures: MailPictures;

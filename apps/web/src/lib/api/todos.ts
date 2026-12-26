@@ -140,7 +140,7 @@ export function useUpdateTodo(workspaceId: string) {
         return withChanged(list, {
           ...each,
           ...rest,
-          project: project ?? null,
+          project,
           ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
           // A place's to-dos wait on each other alone: another place, its links go.
           ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),

@@ -182,7 +182,6 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   if (!fromElement || !words) return true;
   // Measured at once: the joined line is drawn as the change is dispatched.
   const now = editor.state.doc;
-  const root = view.dom as HTMLElement;
   let end = fenceFrom;
   const kept: number[] = [];
   for (let index = 0; index < count; index++) {
@@ -193,7 +192,7 @@ function joinPastInk(editor: Editor, backward: boolean): boolean {
   }
   const joined = view.nodeDOM(end) as HTMLElement | null;
   if (!joined || joinAt > now.content.size) return true;
-  const { unit } = columnOf(root);
+  const { unit } = columnOf(view.dom);
   const after = view.coordsAtPos(joinAt, 1);
   const dx = (after.left - words.left) * unit;
   const dy = (was - joined.getBoundingClientRect().top + (after.top - words.top)) * unit;
@@ -251,8 +250,8 @@ const putBack = new Plugin({
       lost.push({ text, next });
     });
     if (lost.length === 0) return null;
-    // The mapping of only the changes typed here (the others' are not between).
     const tr = after.tr.setMeta(INK_EDIT, true);
+    // Through every change of the round, not only those typed here: `after` has them all.
     const mapped = (pos: number) => {
       let at = pos;
       for (const each of transactions) {

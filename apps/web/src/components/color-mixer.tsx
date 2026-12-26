@@ -54,7 +54,7 @@ interface EyeDropperLike {
   open: () => Promise<EyeDropperResult>;
 }
 const eyeDropper = (): (new () => EyeDropperLike) | null =>
-  typeof window !== 'undefined' && 'EyeDropper' in window
+  'EyeDropper' in window
     ? (window as unknown as { EyeDropper: new () => EyeDropperLike }).EyeDropper
     : null;
 

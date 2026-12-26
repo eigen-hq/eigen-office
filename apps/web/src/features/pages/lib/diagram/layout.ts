@@ -22,7 +22,7 @@ export interface PlacedNode {
   lines: string[];
 }
 
-export interface PlacedEdge {
+interface PlacedEdge {
   edge: DiagramEdge;
   index: number;
   points: Point[];
@@ -30,7 +30,7 @@ export interface PlacedEdge {
   label: { x: number; y: number; width: number; height: number; lines: string[] } | null;
 }
 
-export interface PlacedGroup {
+interface PlacedGroup {
   group: DiagramGroup;
   /** Its frame, top left. */
   x: number;

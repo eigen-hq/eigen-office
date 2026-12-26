@@ -2,7 +2,6 @@ import {
   API_PREFIX,
   type CallEndReason,
   type CallEvent,
-  type CallIceServer,
   type CallJoined,
   type CallSignal,
   type CallState,
@@ -74,7 +73,6 @@ export class CallClient {
   private readonly listeners = new Set<() => void>();
   private source: EventSource | null = null;
   private timer = 0;
-  private iceServers: CallIceServer[] = [];
   /** How sound and pictures travel: to each other tab, or through the server (`CallJoined.sfu`). */
   private transport: Transport | null = null;
   private readonly tracks: Record<Slot, MediaStreamTrack | null> = {
@@ -152,7 +150,6 @@ export class CallClient {
   private onEvent(event: CallEvent) {
     switch (event.type) {
       case 'hello': {
-        this.iceServers = event.iceServers;
         const calls = new Map(event.calls.map((call) => [call.id, call]));
         this.set({ calls });
         for (const call of calls.values()) this.leaveIfLeftBehind(call);
@@ -260,7 +257,6 @@ export class CallClient {
         cam?.stop();
         throw error;
       }
-      this.iceServers = joined.iceServers;
       this.tracks.audio = mic;
       this.tracks.camera = cam;
       const sfu = joined.sfu
@@ -269,7 +265,7 @@ export class CallClient {
       const mesh = sfu
         ? null
         : new Mesh({
-            iceServers: this.iceServers,
+            iceServers: joined.iceServers,
             send: (to, signal) => this.signal(to, signal),
             onChange: () => this.onMedia(),
           });

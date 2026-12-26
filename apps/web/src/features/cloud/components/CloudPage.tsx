@@ -283,11 +283,6 @@ function usePickedBar({
 }
 
 /**
- * One page of Cloud: its header, and around its list everything lists share – picking several
- * (⌘/Shift-click, ⌘A, a dragged box) with their actions in a bar floating at the foot (the user,
- * 2026-12-25), ⌫ to delete, a right click on empty space, and files dragged in from the desktop.
- */
-/**
  * A chat's or a mail's column on a `fill` page: down over the page's bottom room (24px) to 8px
  * above the window's foot, so its field stands as the side bar's and the dock's last button
  * (the user, 2026-12-17).
@@ -449,6 +444,11 @@ export function CoverPicture({
  */
 const COVER_INK = '[--head-ink:var(--foreground)]';
 
+/**
+ * One page of Cloud: its header, and around its list everything lists share – picking several
+ * (⌘/Shift-click, ⌘A, a dragged box) with their actions in a bar floating at the foot (the user,
+ * 2026-12-25), ⌫ to delete, a right click on empty space, and files dragged in from the desktop.
+ */
 export function CloudPage({
   docTitle,
   title,
@@ -595,10 +595,7 @@ export function CloudPage({
   const picked = usePickedBar({
     label: picks?.label ?? 'Ausgewählte Dateien',
     count,
-    actions: picks
-      ? picks.actions(selection.selectedIds)
-      : // „Info“ is the right click's alone (the user, 2026-12-24).
-        ui.actionsFor(selected).filter((action) => action.label !== 'Info'),
+    actions: picks ? picks.actions(selection.selectedIds) : ui.actionsFor(selected),
     clear: selection.clear,
   });
   const items: CloudItems = {
@@ -808,40 +805,36 @@ export function CloudPage({
       )}
     </div>
   );
-  const tools = (
-    <>
-      {/* Its filters level with the side bar's „Aktuell“: the title's row stands on the app's, the
-          path on the fold button's. Without a toolbar the page's own first row (a field, a
-          choice, a list) stands there (the scroll's room above, below). */}
-      {(toolbar || headRow) && (
-        <div
-          {...{ [WITH_KEYBOARD]: '' }}
-          style={giveWay.style}
-          className={cn(
-            // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
-            // bar) and takes no room then.
-            'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
-            // Nor its margin: what is under it stood 4px off the side bar's rows.
-            !toolbar && headRow === 'if-needed' && 'not-has-[[data-head-slot]>:not(:empty)]:mt-0',
-            giveWay.className,
-          )}
-        >
-          {toolbar}
-          {/* As high as a row of controls while its page is still on its way (a chat before
-              its channels came): the head never grows by it a moment later. */}
-          {headRow && (
-            <div
-              ref={setHeadSlot}
-              data-head-slot=""
-              className={cn(
-                'flex min-w-0 flex-col gap-3 pointer-coarse:*:min-h-9',
-                headRow !== 'if-needed' && 'sm:min-h-8 sm:pointer-coarse:min-h-9',
-              )}
-            />
-          )}
-        </div>
+  // Its filters level with the side bar's „Aktuell“: the title's row stands on the app's, the path on
+  // the fold button's. Without a toolbar the page's own first row (a field, a choice, a list) stands
+  // there (the scroll's room above, below).
+  const tools = (toolbar || headRow) && (
+    <div
+      {...{ [WITH_KEYBOARD]: '' }}
+      style={giveWay.style}
+      className={cn(
+        // Not the page's own row: on a phone it may be empty (a chat's actions stand beside the
+        // bar) and takes no room then.
+        'mt-1 flex shrink-0 flex-col gap-3 pointer-coarse:*:not-data-head-slot:min-h-9',
+        // Nor its margin: what is under it stood 4px off the side bar's rows.
+        !toolbar && headRow === 'if-needed' && 'not-has-[[data-head-slot]>:not(:empty)]:mt-0',
+        giveWay.className,
       )}
-    </>
+    >
+      {toolbar}
+      {/* As high as a row of controls while its page is still on its way (a chat before
+              its channels came): the head never grows by it a moment later. */}
+      {headRow && (
+        <div
+          ref={setHeadSlot}
+          data-head-slot=""
+          className={cn(
+            'flex min-w-0 flex-col gap-3 pointer-coarse:*:min-h-9',
+            headRow !== 'if-needed' && 'sm:min-h-8 sm:pointer-coarse:min-h-9',
+          )}
+        />
+      )}
+    </div>
   );
 
   return (
@@ -873,7 +866,6 @@ export function CloudPage({
               </SelectionBarPlaceProvider>
             )}
             <div className={column ? 'flex min-w-0 flex-1 flex-col gap-5' : 'contents'}>
-              {/* The head where it stands on every page. */}
               <div className={cn('page-head flex shrink-0 flex-col', cover && COVER_INK)}>
                 <div className="relative isolate flex flex-col">
                   {/* Its picture (`cover`): one row more above the head's own, running out into the

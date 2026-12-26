@@ -4,7 +4,6 @@ import {
   NavigationTree,
   NavigationTreeItem,
   NavigationTreeItemContent,
-  type Key,
   type LinkProps,
   type NavigationTreeItemContentRenderProps,
   type NavigationTreeItemProps,
@@ -12,20 +11,17 @@ import {
   type NavigationTreeProps,
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
-import { SidebarMenuAction, SidebarMenuBadge } from '@/components/ui/sidebar';
+import { SidebarMenuBadge } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react';
 
 /*
  * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
  * menu look (`components/ui/sidebar.tsx`). One Tab stop; ↑ ↓ walk the rows, → ← open and close one
  * with rows under it, Enter follows its link (⌘-click and „In neuem Tab öffnen“ the real address –
  * `app/AriaRouter`). The row whose `href` is `selectedRoute` is the current one (`aria-current`,
- * `isCurrent`). A row is its `TreeLink` and what stands beside it (`TreeExpandButton`, a count) –
- * drops, a menu and anything else React Aria does not pass go on an element of the row's own.
+ * `isCurrent`). A row is its `TreeLink` and what stands beside it (a count) – drops, a menu and
+ * anything else React Aria does not pass go on an element of the row's own.
  */
-
-export type { Key };
 
 type TreeProps<T extends object> = Omit<NavigationTreeProps<T>, 'className'> & {
   className?: string;
@@ -127,27 +123,6 @@ export function TreeLink({
   ...props
 }: Omit<LinkProps, 'className' | 'href'> & { className?: string }) {
   return <LinkPrimitive {...props} className={cn('outline-none', className)} />;
-}
-
-/**
- * Opens and closes the rows under a row (React Aria's `slot="chevron"`), at the row's end –
- * shadcn's sidebar menu action, as it ships (centred in its 32px row).
- */
-export function TreeExpandButton({
-  isExpanded,
-  label,
-  className,
-}: {
-  isExpanded: boolean;
-  /** Its name, open and closed: what it opens or closes. */
-  label: string;
-  className?: string;
-}) {
-  return (
-    <SidebarMenuAction slot="chevron" aria-label={label} className={className}>
-      {isExpanded ? <CaretDownIcon /> : <CaretRightIcon />}
-    </SidebarMenuAction>
-  );
 }
 
 /** A row's count at its end (what is open, unread) – shadcn's sidebar menu badge. */

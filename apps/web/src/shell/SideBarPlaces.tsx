@@ -22,10 +22,10 @@ import type { SideBarEditing } from './SideBarProfiles';
 import { useSideBarProfiles } from './useSideBarProfiles';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 
-/** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
-/** A row's icon in the bar: Tabler's. */
+/** A row's icon in the bar: Phosphor's, or one of ours (`TodayIcon`). */
 export type BarIcon = ComponentType<{ className?: string }>;
 
+/** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 interface SideBarPlace {
   /** Kept with the account – never renamed. */
   id: string;
@@ -135,7 +135,7 @@ export function SideBarPlaces({
     change((list) => list.map((each) => (each.id === id ? { ...each, shown } : each)));
   const moved = (ids: string[], id: string, to: number) => {
     const from = ids.indexOf(id);
-    if (from < 0 || to < 0 || to >= ids.length || from === to) return ids;
+    if (to < 0 || to >= ids.length) return ids;
     const next = [...ids];
     next.splice(from, 1);
     next.splice(to, 0, id);

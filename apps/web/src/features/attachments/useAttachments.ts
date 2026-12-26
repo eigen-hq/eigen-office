@@ -307,8 +307,6 @@ export function useAttachments({
     ids: ready.map((one) => one.id),
     /** Files still going up: nothing is sent before they are. */
     busy: items.some((one) => one.progress !== null),
-    /** Free to put on more. */
-    room: Math.max(0, MAX_ATTACHMENTS - items.length),
     enabled: !!workspaceId,
     workspaceId: workspaceId ?? null,
     accept,

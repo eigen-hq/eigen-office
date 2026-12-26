@@ -8,7 +8,6 @@ import { installPageMoves } from './page-moves';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
 
-/** Cloud's pages. */
 const cloudPages: RouteObject[] = [
   // No start of its own (the user, 2026-12-18: „Aktuell“ gone): the bar's first place.
   { index: true, lazy: () => import('@/features/cloud/StartRedirect') },

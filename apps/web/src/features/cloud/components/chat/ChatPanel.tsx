@@ -3,10 +3,6 @@ import { useMemo, type ReactNode } from 'react';
 import { AiWords } from '@/lib/links';
 import { RichText } from './rich-text';
 
-/*
- * An AI's answer as an agent's chat shows it: its words, stopped, why it failed.
- */
-
 interface ChatEntry {
   text: string;
   state?: ChatAnswerState;

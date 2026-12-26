@@ -15,7 +15,7 @@ export interface ScopeTab {
   hint?: string;
 }
 
-/** The open tab of „Agenten“ or „Aufgaben“: „alle“, „meine“, „workspace“ or an area's id. */
+/** The open tab of „Dateien“, „Notizen“, „Aufgaben“: „alle“, „meine“, „workspace“, an area's id. */
 export function useScope() {
   const [params] = useSearchParams();
   return params.get(SCOPE_PARAM) ?? DEFAULT_SCOPE;
@@ -67,8 +67,8 @@ export function useAssignedOnly() {
 }
 
 /**
- * The overview's tabs: „Alle“, „Meine“, the workspace's (by its name), then every area one sees –
- * as „Post“ shows every mailbox. An area gone falls back to „Alle“.
+ * The overview's tabs: „Alle“, one's own and the workspace's (by their names), then every area one
+ * sees – as „Post“ shows every mailbox. An area gone falls back to „Alle“.
  */
 export function scopeTabs(
   areas: readonly CloudArea[],

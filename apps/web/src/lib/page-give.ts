@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 /** A side panel came or went (`useSidePanelMoves`): the page's column has a new width. */
-export const SIDE_PANEL_MOVED = 'side-panel-moved';
+const SIDE_PANEL_MOVED = 'side-panel-moved';
 
 /** Fits a toolbar again the moment a side panel comes or goes – its column has a new width. */
 export function onSidePanelMoved(fit: () => void): () => void {

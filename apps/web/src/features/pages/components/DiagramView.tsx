@@ -8,7 +8,7 @@ import {
   type Placed,
   type PlacedNode,
 } from '../lib/diagram/layout';
-import type { Head, Look, Shape } from '../lib/diagram/parse';
+import type { Head, Shape } from '../lib/diagram/parse';
 
 /*
  * A diagram drawn: groups as soft frames with their name on the top line, arrows as quiet curves
@@ -230,14 +230,14 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
       </defs>
 
       {placed.groups.map((frame) => (
-        <g key={frame.group.id} className="page-diagram-group" data-group={frame.group.id}>
+        <g key={frame.group.id} className="page-diagram-group">
           <rect
             x={r(frame.x)}
             y={r(frame.y)}
             width={r(frame.width)}
             height={r(frame.height)}
             rx={12}
-            style={groupStyle(frame.group.look)}
+            style={{ fill: frame.group.look.fill, stroke: frame.group.look.stroke }}
           />
         </g>
       ))}
@@ -250,7 +250,6 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
             key={placedEdge.index}
             className="page-diagram-edge"
             data-stroke={edge.stroke}
-            data-edge={placedEdge.index}
             d={curvePath(placedEdge.points)}
             markerEnd={markerOf(edge.head, prefix, 'end')}
             markerStart={markerOf(edge.tail, prefix, 'start')}
@@ -258,29 +257,13 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
         );
       })}
 
-      {/* Wide, unseen: an arrow is hit where it runs, not only on its hairline. */}
-      {placed.edges.map((placedEdge) =>
-        placedEdge.edge.stroke === 'invisible' ? null : (
-          <path
-            key={placedEdge.index}
-            className="page-diagram-edge-hit"
-            data-edge={placedEdge.index}
-            d={curvePath(placedEdge.points)}
-          />
-        ),
-      )}
-
       {placed.nodes.map((box) => (
         <Box key={box.node.id} box={box} picked={picked === box.node.id} />
       ))}
 
       {placed.edges.map((placedEdge) =>
         placedEdge.label && placedEdge.edge.stroke !== 'invisible' ? (
-          <g
-            key={placedEdge.index}
-            className="page-diagram-edge-label"
-            data-edge-label={placedEdge.index}
-          >
+          <g key={placedEdge.index} className="page-diagram-edge-label">
             <rect
               x={r(placedEdge.label.x - placedEdge.label.width / 2)}
               y={r(placedEdge.label.y - placedEdge.label.height / 2)}
@@ -317,14 +300,6 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
   );
 }
 
-function groupStyle(look: Look) {
-  if (!look.fill && !look.stroke) return undefined;
-  return {
-    ...(look.fill ? { fill: look.fill } : {}),
-    ...(look.stroke ? { stroke: look.stroke } : {}),
-  };
-}
-
 function GroupName({ x, y, width, text }: { x: number; y: number; width: number; text: string }) {
   const height = GROUP_TEXT * LINE_HEIGHT + 6;
   return (
@@ -351,7 +326,6 @@ function Box({ box, picked }: { box: PlacedNode; picked: boolean }) {
   return (
     <g
       className="page-diagram-node"
-      data-node={node.id}
       data-picked={picked || undefined}
       transform={`translate(${r(box.x)},${r(box.y)})`}
     >
@@ -360,9 +334,9 @@ function Box({ box, picked }: { box: PlacedNode; picked: boolean }) {
         className="page-diagram-node-shape"
         d={outline}
         style={{
-          ...(look.fill ? { fill: look.fill } : {}),
-          ...(look.stroke ? { stroke: look.stroke } : {}),
-          ...(look.dashed ? { strokeDasharray: '5 4' } : {}),
+          fill: look.fill,
+          stroke: look.stroke,
+          strokeDasharray: look.dashed ? '5 4' : undefined,
         }}
       />
       {detail && (

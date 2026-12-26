@@ -35,7 +35,7 @@ export function ThemeChoice({ color }: { color: AccentColor }) {
   );
 }
 
-/** The side bar with names or as icons alone – one for both apps, as its own button sets it. */
+/** The side bar with names or as icons alone, as its own button sets it. */
 export function SidebarChoice({ color }: { color: AccentColor }) {
   const [sidebar, setSidebar] = useSidebar();
   const option = (value: (typeof SIDEBAR_STATES)[number], label: string) => ({

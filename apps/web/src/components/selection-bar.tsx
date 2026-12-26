@@ -168,8 +168,7 @@ export function SelectionBar({
         className="px-2 text-sm font-medium whitespace-nowrap text-foreground tabular-nums"
         aria-live="polite"
       >
-        {count}
-        <span> ausgewählt</span>
+        {count} ausgewählt
       </span>
       <ToolbarSeparator />
       <div className="relative flex items-center gap-1">

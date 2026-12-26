@@ -51,7 +51,6 @@ import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
-import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
 import { EmojiPopover } from './reactions/EmojiPopover';
 import { rowSizes } from '@/lib/page-row';
@@ -93,13 +92,6 @@ import {
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
-
-/** The `@…` being typed just before the caret, if any. */
-function mentionAt(text: string, caret: number): { start: number; query: string } | null {
-  const match = /(^|\s)@([\p{L}\p{N}.-]*)$/u.exec(text.slice(0, caret));
-  if (!match) return null;
-  return { start: caret - match[2]!.length - 1, query: match[2]! };
-}
 
 /** An agent to name with @. */
 export interface TagAgent {
@@ -272,7 +264,7 @@ export function Composer({
   const [html, setHtml] = useState<string | null>(() =>
     draftIn(conversationId) ? htmlIn(conversationId) : (prefill?.html ?? null),
   );
-  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+  const [mention, setMention] = useState<{ query: string } | null>(null);
   // „Aa“: the format bar stands in the field.
   const [formatting, setFormatting] = useState(variant === 'page');
   // Where that bar stands: a row of the field's own, under the words and its buttons.
@@ -377,7 +369,7 @@ export function Composer({
   const watchRef = useRef<{ observer: ResizeObserver; words: Element | null } | null>(null);
   useLayoutEffect(() => {
     const form = formRef.current;
-    if (!form || typeof ResizeObserver === 'undefined') return;
+    if (!form) return;
     const observer = new ResizeObserver(() => fitRows());
     observer.observe(form);
     watchRef.current = { observer, words: null };
@@ -411,7 +403,7 @@ export function Composer({
   const fits = (name: string) =>
     searchFold(name)
       .split(/\s+/)
-      .some((part) => part.startsWith(fold)) || searchFold(name).startsWith(fold);
+      .some((part) => part.startsWith(fold));
   const agentsFitting = (here: boolean): Named[] =>
     agents
       .filter((agent) => !!agent.here === here && (fits(agent.name) || fits('Agent')))
@@ -448,30 +440,14 @@ export function Composer({
     setHtml(kept);
     if (keepDraft) setDraft(conversationId, text, target, kept);
   };
-  const look = () => {
-    const field = fieldRef.current;
-    if (!field) return;
-    setMention(mentionAt(field.value, field.selectionStart));
-  };
   const pick = (named: Named) => {
-    if (rich) {
-      setMention(null);
-      richRef.current?.replaceMention(nameOf(named));
-      return;
-    }
-    const field = fieldRef.current;
-    if (!field || !mention) return;
-    const caret = field.selectionStart;
-    const name = nameOf(named);
-    const text = `${body.slice(0, mention.start)}@${name} ${body.slice(caret)}`;
-    change(text);
     setMention(null);
-    caretAfter.current = mention.start + name.length + 2;
+    richRef.current?.replaceMention(nameOf(named));
   };
   const files = attach?.ready ?? [];
   // Words or files – and nothing still on its way up.
   const sendable = (!!markupTrim(body) || files.length > 0) && !attach?.busy && !busy;
-  // The memo going up, sent (or planned) once it is: how many files were up before it.
+  // The memo going up, sent (or planned) once it is.
   const memoGoing = useRef<{ name: string; conversationId: string; at?: Date } | null>(null);
   const canSend = voice ? !!memo && !memoRunning && !busy : sendable;
   const sendMemo = (at?: Date) => {
@@ -523,7 +499,6 @@ export function Composer({
     });
   };
   const send = () => deliver(onSend);
-  // Up (or refused – its error stands at the field): sent with what else is on it.
   // Up: it goes alone – the words and other files stay in the field. Refused, its error stands
   // there; another conversation picked meanwhile, it waits in its own field as a file.
   const memoUp = useEffectEvent(() => {
@@ -569,19 +544,7 @@ export function Composer({
   };
   const pickedAt = picking ? fromInputs(picking.day, picking.time) : null;
   const pickedLate = !!pickedAt && pickedAt.getTime() > pickedNow;
-  const atSign = () => {
-    if (rich) return richRef.current?.insertMentionSign();
-    const field = fieldRef.current;
-    if (!field) return;
-    const caret = field.selectionStart;
-    const before = body.slice(0, caret);
-    const insert = before && !/\s$/.test(before) ? ' @' : '@';
-    const text = before + insert + body.slice(field.selectionEnd);
-    change(text);
-    const at = caret + insert.length;
-    caretAfter.current = at;
-    setMention({ start: at - 1, query: '' });
-  };
+  const atSign = () => richRef.current?.insertMentionSign();
 
   const putEmoji = (emoji: string) => {
     if (rich) return richRef.current?.insert(emoji);
@@ -722,22 +685,18 @@ export function Composer({
     onFiles(files);
   };
   /** Its clip where it stands in a column's head (`headTools`). */
-  const headButtons = (
-    <>
-      {onFiles && !voice && (
-        <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
-          <Button
-            aria-label="Datei anhängen"
-            size="icon"
-            onPointerDown={(event) => event.preventDefault()}
-            variant="outline"
-            title="Datei anhängen"
-          >
-            <PaperclipIcon />
-          </Button>
-        </FileTrigger>
-      )}
-    </>
+  const headButtons = onFiles && !voice && (
+    <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
+      <Button
+        aria-label="Datei anhängen"
+        size="icon"
+        onPointerDown={(event) => event.preventDefault()}
+        variant="outline"
+        title="Datei anhängen"
+      >
+        <PaperclipIcon />
+      </Button>
+    </FileTrigger>
   );
   // Whether „+“ holds anything (`tools`).
   const hasTools = Boolean(attach?.enabled || onFiles || rich || agents.length || people.length);
@@ -809,8 +768,6 @@ export function Composer({
       )}
     </>
   );
-  // On a phone, without the emoji, there may be none.
-  const anyTools = hasTools || canMemo;
   // While a memo or a video is taken, wherever the focus is.
   const toolsKept = recording;
   // A memo leaves none of them: no empty frame over it.
@@ -824,7 +781,8 @@ export function Composer({
         // lower, and the messages over it stay where they are.
         'group/tools col-start-1 flex h-(--row-height) min-w-0 shrink-0 gap-1 starting:opacity-0',
         toolsFade.className,
-        !anyTools && 'pointer-coarse:hidden',
+        // On a phone, without the emoji, there may be none.
+        !hasTools && 'pointer-coarse:hidden',
         // Over a conversation's field, their room kept from the start: the messages stay where they
         // are as the tools come and go (the user, 2026-12-24). Elsewhere under the field, there
         // only while one is in it, so neither the field moves away under the finger nor words are
@@ -855,46 +813,44 @@ export function Composer({
   );
   // The gap to the field is theirs: without any of them the field has the whole width.
   const sending = !headTools && (
-    <div className="col-start-2 flex shrink-0 items-end">
-      <div className="ml-2 flex shrink-0 empty:hidden">
-        {/* One button for both, so its icon changes in place. The memo's bar takes the focus and has
+    <div className="col-start-2 ml-2 flex shrink-0 items-end empty:hidden">
+      {/* One button for both, so its icon changes in place. The memo's bar takes the focus and has
             its own „Löschen“ and „Senden“ while it records – a video's recorder always. */}
-        {(micShown || sendShown) && (
-          <span
-            className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
-            {...(!onSchedule || micShown
-              ? {}
-              : canSend
-                ? laterMenu.props
-                : // Nothing to send later yet: no menu, the browser's neither.
-                  // eslint-disable-next-line no-restricted-syntax -- opens nothing
-                  { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
-          >
-            {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
+      {(micShown || sendShown) && (
+        <span
+          className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
+          {...(!onSchedule || micShown
+            ? {}
+            : canSend
+              ? laterMenu.props
+              : // Nothing to send later yet: no menu, the browser's neither.
+                // eslint-disable-next-line no-restricted-syntax -- opens nothing
+                { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
+        >
+          {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
             empty field sends nothing (`deliver`). */}
-            <Button
-              type={micShown ? 'button' : 'submit'}
-              aria-label={micShown ? 'Sprachnachricht aufnehmen' : 'Senden'}
-              title={
-                micShown
-                  ? 'Sprachnachricht aufnehmen'
-                  : (sendKey === 'mod-enter'
-                      ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                      : 'Senden (Enter)') +
-                    (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
-              }
-              size="icon"
-              onPointerDown={micShown ? (event) => event.preventDefault() : undefined}
-              onPress={micShown ? () => setVoice(true) : undefined}
-              className={cn(circle)}
-            >
-              <IconSwitch at={micShown ? 'mic' : 'send'}>
-                {micShown ? <MicrophoneIcon /> : <PaperPlaneTiltIcon />}
-              </IconSwitch>
-            </Button>
-          </span>
-        )}
-      </div>
+          <Button
+            type={micShown ? 'button' : 'submit'}
+            aria-label={micShown ? 'Sprachnachricht aufnehmen' : 'Senden'}
+            title={
+              micShown
+                ? 'Sprachnachricht aufnehmen'
+                : (sendKey === 'mod-enter'
+                    ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
+                    : 'Senden (Enter)') +
+                  (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+            }
+            size="icon"
+            onPointerDown={micShown ? (event) => event.preventDefault() : undefined}
+            onPress={micShown ? () => setVoice(true) : undefined}
+            className={cn(circle)}
+          >
+            <IconSwitch at={micShown ? 'mic' : 'send'}>
+              {micShown ? <MicrophoneIcon /> : <PaperPlaneTiltIcon />}
+            </IconSwitch>
+          </Button>
+        </span>
+      )}
     </div>
   );
   return (
@@ -1068,172 +1024,162 @@ export function Composer({
                   </div>
                 </Popover>
               )}
-              <div className="flex w-full min-w-0 flex-1">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  {voice && (
-                    // In the words' place, a row high as they are: the chat stays where it is as one
-                    // records (the user, 2026-12-24).
-                    <div className="grid min-h-[calc(var(--row-height)-2px)] items-center px-2.5">
-                      <VoiceMemoBar
-                        onChange={setMemo}
-                        onRecordingChange={setMemoRunning}
-                        onDiscard={() => {
-                          closeVoice();
-                          focusField();
-                        }}
-                        onSend={send}
-                        onSendNow={() => {
-                          sendWhenRecorded.current = true;
-                        }}
-                      />
-                    </div>
-                  )}
-                  {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
-                  <div
-                    className={voice ? 'hidden' : 'contents'}
-                    // The rest of the last row, under the words: a press there is one in the field.
-                    onMouseDown={(event) => {
-                      const words = elementRef.current;
-                      if (pill && touch && words && tapOverKeyboard(event, words)) return;
-                      if (variant === 'page' || !(event.target instanceof Element)) return;
-                      if (words?.contains(event.target) || !event.target.contains(words)) return;
-                      event.preventDefault();
-                      focusField();
-                    }}
-                  >
-                    <Autocomplete>
-                      {/* The people and agents to name: React Aria's ListBox in the Autocomplete
+              <div className="flex w-full min-w-0 flex-1 flex-col">
+                {voice && (
+                  // In the words' place, a row high as they are: the chat stays where it is as one
+                  // records (the user, 2026-12-24).
+                  <div className="grid min-h-[calc(var(--row-height)-2px)] items-center px-2.5">
+                    <VoiceMemoBar
+                      onChange={setMemo}
+                      onRecordingChange={setMemoRunning}
+                      onDiscard={() => {
+                        closeVoice();
+                        focusField();
+                      }}
+                      onSend={send}
+                      onSendNow={() => {
+                        sendWhenRecorded.current = true;
+                      }}
+                    />
+                  </div>
+                )}
+                {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
+                <div
+                  className={voice ? 'hidden' : 'contents'}
+                  // The rest of the last row, under the words: a press there is one in the field.
+                  onMouseDown={(event) => {
+                    const words = elementRef.current;
+                    if (pill && touch && words && tapOverKeyboard(event, words)) return;
+                    if (variant === 'page' || !(event.target instanceof Element)) return;
+                    if (words?.contains(event.target) || !event.target.contains(words)) return;
+                    event.preventDefault();
+                    focusField();
+                  }}
+                >
+                  <Autocomplete>
+                    {/* The people and agents to name: React Aria's ListBox in the Autocomplete
                     around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
                     takes it, the first until then; anew with each letter typed. */}
-                      {/* shadcn's popover over the field, as a combobox's (the focus stays in the field). */}
-                      <Popover triggerRef={formRef} isOpen={open} isNonModal placement="top start">
-                        <ListBox
-                          key={mention?.query}
-                          ref={listRef}
-                          aria-label="Personen und Agenten"
-                          autoFocus="first"
-                          shouldFocusWrap
-                          onAction={(key) => {
-                            const named = suggestions.find((one) => keyOf(one) === key);
-                            if (named) pick(named);
-                          }}
-                          className="max-h-[min(28rem,60vh)] overflow-y-auto"
-                        >
-                          {suggestions.map((named, index) => (
-                            <Fragment key={keyOf(named)}>
-                              {/* The line between the agents and the people. */}
-                              {index === agentRows.length && index > 0 && <ListBoxSeparator />}
-                              <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
-                                {named.kind === 'person' ? (
-                                  <UserAvatar author={named.person} size="sm" />
-                                ) : named.kind === 'everyone' ? (
-                                  <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
-                                    <AvatarFallback>
-                                      <UsersIcon />
-                                    </AvatarFallback>
-                                  </Avatar>
-                                ) : (
-                                  <AgentAvatar id={named.id} />
-                                )}
-                                <span className="truncate">{nameOf(named)}</span>
-                                {named.kind === 'everyone' && (
-                                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                    Alle hier
-                                  </span>
-                                )}
-                                {named.kind === 'agent' && named.name !== 'Agent' && (
-                                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                    Agent
-                                  </span>
-                                )}
-                              </ListBoxItem>
-                            </Fragment>
-                          ))}
-                        </ListBox>
-                      </Popover>
-                      <AutocompleteEditor
-                        open={open}
-                        list={listRef}
-                        onEscape={() => setMention(null)}
+                    {/* shadcn's popover over the field, as a combobox's (the focus stays in the field). */}
+                    <Popover triggerRef={formRef} isOpen={open} isNonModal placement="top start">
+                      <ListBox
+                        key={mention?.query}
+                        ref={listRef}
+                        aria-label="Personen und Agenten"
+                        autoFocus="first"
+                        shouldFocusWrap
+                        onAction={(key) => {
+                          const named = suggestions.find((one) => keyOf(one) === key);
+                          if (named) pick(named);
+                        }}
+                        className="max-h-[min(28rem,60vh)] overflow-y-auto"
                       >
-                        {(suggest) =>
-                          rich ? (
-                            <RichField
-                              ref={richRef}
-                              fieldRef={richElementRef}
-                              label="Nachricht"
-                              placeholder={placeholder}
-                              value={body}
-                              html={html}
-                              styled={styled}
-                              onChange={(text, written) => {
-                                change(text, written);
-                                if (text.trim()) onTyping?.();
-                              }}
-                              onMention={(query) =>
-                                setMention(query === null ? null : { start: -1, query })
-                              }
-                              combobox={{
-                                ref: suggest.ref,
-                                expanded: suggest.aria['aria-expanded'],
-                                controls: suggest.aria['aria-controls'],
-                                activeDescendant: suggest.aria['aria-activedescendant'],
-                              }}
-                              maxLength={maxLength}
-                              maxHeight={maxHeight}
-                              pickedTarget={pickedRow}
-                              pickedStands={formatStands && !voice}
-                              barOpen={formatUnder || variant === 'page'}
-                              barTarget={formatBar ?? barRow}
-                              fill={variant === 'page'}
-                              // A page's field starts three rows high (3 × 36px, the page's row grid) –
-                              // room to write before it grows (the user, 2026-12-21).
-                              className={variant === 'page' ? 'min-h-27' : ONE_ROW}
-                              onKeyDownCapture={(event) => {
-                                suggest.onKeyDownCapture(event);
-                                if (event.isPropagationStopped()) return;
-                                fieldKeys(event);
-                                // Taken here: not the editor's too.
-                                if (event.defaultPrevented) event.stopPropagation();
-                              }}
-                              onKeyDown={pageKeys}
-                              onPasteCapture={paste}
-                              // The list's own moves of the focus (React Aria's virtual focus) keep it open.
-                              onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
-                            />
-                          ) : (
-                            <InputGroupTextarea
-                              rows={1}
-                              className={ONE_ROW}
-                              style={{
-                                maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
-                              }}
-                              ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
-                              aria-label="Nachricht"
-                              role="combobox"
-                              {...suggest.aria}
-                              placeholder={placeholder}
-                              maxLength={maxLength}
-                              value={body}
-                              onChange={(event) => {
-                                change(event.target.value);
-                                if (event.target.value.trim()) onTyping?.();
-                                look();
-                              }}
-                              onSelect={look}
-                              onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
-                              onPaste={paste}
-                              onKeyDownCapture={suggest.onKeyDownCapture}
-                              onKeyDown={(event) => {
-                                pageKeys(event);
-                                fieldKeys(event);
-                              }}
-                            />
-                          )
-                        }
-                      </AutocompleteEditor>
-                    </Autocomplete>
-                  </div>
+                        {suggestions.map((named, index) => (
+                          <Fragment key={keyOf(named)}>
+                            {/* The line between the agents and the people. */}
+                            {index === agentRows.length && index > 0 && <ListBoxSeparator />}
+                            <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
+                              {named.kind === 'person' ? (
+                                <UserAvatar author={named.person} size="sm" />
+                              ) : named.kind === 'everyone' ? (
+                                <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
+                                  <AvatarFallback>
+                                    <UsersIcon />
+                                  </AvatarFallback>
+                                </Avatar>
+                              ) : (
+                                <AgentAvatar id={named.id} />
+                              )}
+                              <span className="truncate">{nameOf(named)}</span>
+                              {named.kind === 'everyone' && (
+                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                  Alle hier
+                                </span>
+                              )}
+                              {named.kind === 'agent' && named.name !== 'Agent' && (
+                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                  Agent
+                                </span>
+                              )}
+                            </ListBoxItem>
+                          </Fragment>
+                        ))}
+                      </ListBox>
+                    </Popover>
+                    <AutocompleteEditor
+                      open={open}
+                      list={listRef}
+                      onEscape={() => setMention(null)}
+                    >
+                      {(suggest) =>
+                        rich ? (
+                          <RichField
+                            ref={richRef}
+                            fieldRef={richElementRef}
+                            label="Nachricht"
+                            placeholder={placeholder}
+                            value={body}
+                            html={html}
+                            styled={styled}
+                            onChange={(text, written) => {
+                              change(text, written);
+                              if (text.trim()) onTyping?.();
+                            }}
+                            onMention={(query) => setMention(query === null ? null : { query })}
+                            combobox={{
+                              ref: suggest.ref,
+                              expanded: suggest.aria['aria-expanded'],
+                              controls: suggest.aria['aria-controls'],
+                              activeDescendant: suggest.aria['aria-activedescendant'],
+                            }}
+                            maxLength={maxLength}
+                            maxHeight={maxHeight}
+                            pickedTarget={pickedRow}
+                            pickedStands={formatStands && !voice}
+                            barOpen={formatUnder || variant === 'page'}
+                            barTarget={formatBar ?? barRow}
+                            fill={variant === 'page'}
+                            // A page's field starts three rows high (3 × 36px, the page's row grid) –
+                            // room to write before it grows (the user, 2026-12-21).
+                            className={variant === 'page' ? 'min-h-27' : ONE_ROW}
+                            onKeyDownCapture={(event) => {
+                              suggest.onKeyDownCapture(event);
+                              if (event.isPropagationStopped()) return;
+                              fieldKeys(event);
+                              // Taken here: not the editor's too.
+                              if (event.defaultPrevented) event.stopPropagation();
+                            }}
+                            onKeyDown={pageKeys}
+                            onPasteCapture={paste}
+                            // The list's own moves of the focus (React Aria's virtual focus) keep it open.
+                            onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
+                          />
+                        ) : (
+                          <InputGroupTextarea
+                            rows={1}
+                            className={ONE_ROW}
+                            style={{
+                              maxHeight: `calc(${FOUR_ROWS} - 1lh + var(--row-height) - 2px)`,
+                            }}
+                            ref={fieldRef}
+                            aria-label="Nachricht"
+                            placeholder={placeholder}
+                            maxLength={maxLength}
+                            value={body}
+                            onChange={(event) => {
+                              change(event.target.value);
+                              if (event.target.value.trim()) onTyping?.();
+                            }}
+                            onPaste={paste}
+                            onKeyDown={(event) => {
+                              pageKeys(event);
+                              fieldKeys(event);
+                            }}
+                          />
+                        )
+                      }
+                    </AutocompleteEditor>
+                  </Autocomplete>
                 </div>
               </div>
               {(signature || signatureChoice) && body.trim() && (

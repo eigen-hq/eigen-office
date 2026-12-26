@@ -80,10 +80,9 @@ export function useFoldLook(folded: boolean, ms: number): boolean {
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
- * ships – 32px (`h-8`), `p-2`, its icon 16px, a mark (a person, an area, an agent, the
- * workspace) shadcn's avatar at `sm` (24px, inside the row's padding box), 4px between rows –
- * the app, each place, area and chat, the foot. Picked: primary; unread, bold. No numbers
- * of our own over it (the user, 2026-12-18: „keine eigenen Zahlen drüber“).
+ * ships – 32px (`h-8`), `p-2`, its icon 16px, 4px between rows – the app, each place, area and
+ * chat, the foot. Picked: primary; unread, bold. No numbers of our own over it (the user,
+ * 2026-12-18: „keine eigenen Zahlen drüber“).
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(

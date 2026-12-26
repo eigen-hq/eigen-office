@@ -3,7 +3,6 @@ import { AI_NAME, DELETED_ACCOUNT_NAME, type ChatMessage } from '@slider/shared'
 import { Fold } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
-import { pluralize } from '@/lib/format';
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -64,7 +63,7 @@ function MessageLines({
             onPress={() => setOpen(!open)}
             className="shrink-0"
           >
-            {pluralize(others.length, 'weitere', 'weitere')}
+            {others.length} weitere
             {open ? (
               <CaretUpIcon data-icon="inline-end" />
             ) : (

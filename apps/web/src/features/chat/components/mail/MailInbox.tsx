@@ -173,10 +173,6 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
     oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
   );
 
-/**
- * A mail in the list (its GridList's item): its menu also at the pointer – right click, long
- * press, Shift+F10 –, on one of several picked their shared one.
- */
 /** A row's key: its mail's (a row per mail), else its conversation's. */
 const rowKey = (row: MailThreadSummary) => row.messageId ?? row.id;
 /** A row lying elsewhere (`withThreadMails`): nothing to tick off or put off from here. */
@@ -247,6 +243,10 @@ interface MailSwipe {
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
+/**
+ * A mail in the list (its GridList's item): its menu also at the pointer – right click, long
+ * press, Shift+F10 –, on one of several picked their shared one.
+ */
 function MailItem({
   id,
   textValue,
@@ -256,21 +256,15 @@ function MailItem({
   several,
   onSelectionMenu,
   onFetch,
-  justClosed,
   appear = false,
   leave = false,
   isOpen,
-  conversation,
-  message,
   onPress,
   className,
   children,
 }: {
   /** Its row's key: the mail's id (a row per mail), else the conversation's. */
   id: string;
-  /** The conversation it is of, and which mail – where ↑/↓ open it (`useMailKeys`). */
-  conversation: string;
-  message: string | undefined;
   /** Open beside the list: where ↑/↓ go on from. */
   isOpen: boolean;
   textValue: string;
@@ -283,8 +277,6 @@ function MailItem({
   onSelectionMenu: ((at: { x: number; y: number }) => void) | undefined;
   /** Fetched ahead under the pointer or the focus: opened, it is there at once. */
   onFetch: () => void;
-  /** The mail just closed: ↑/↓ go on from it (`useMailKeys`). */
-  justClosed?: boolean;
   /** Come in just now (back, new, a mail of the open conversation): it grows into its place. */
   appear?: boolean;
   /** Going (done, put off, its conversation closed): it shrinks away, the rows below closing up. */
@@ -322,10 +314,7 @@ function MailItem({
       {...{
         [SELECT_ID]: id,
         'data-mail-thread': id,
-        'data-mail-conversation': conversation,
-        'data-mail-message': message,
         'data-mail-open': isOpen || undefined,
-        'data-mail-closed': justClosed || undefined,
       }}
       // On the way down: held, React Aria would pick the row itself – and a pick opens the mail.
       {...menu.captureProps}
@@ -375,12 +364,10 @@ const TICK_ROOM = 'pr-9';
 const COLUMNS = {
   person: 'min-w-0 overflow-hidden',
   subject: 'min-w-0 overflow-hidden',
-  text: '',
   label: 'w-36 min-w-0 overflow-hidden',
   files: 'w-16 min-w-0 overflow-hidden',
   /** Room for one file only (`useFileSlots`): as wide as its paperclip, clear of „Datum“'s arrow. */
   filesNarrow: 'mr-2 w-4 shrink-0',
-  date: '',
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
 const FILE_RINGS = {
@@ -413,7 +400,7 @@ function useFileSlots(list: string) {
   const [slots, setSlots] = useState(MAIL_LISTED_FILES);
   useEffect(() => {
     const rows = document.querySelector<HTMLElement>('[data-mail-list]');
-    if (!rows || typeof ResizeObserver === 'undefined') return;
+    if (!rows) return;
     const measure = () => {
       const text = rows.querySelector<HTMLElement>('[data-col=text]');
       const files = rows.querySelector<HTMLElement>('[data-col=files]');
@@ -520,15 +507,15 @@ function useNarrowList(box: HTMLElement | null, head: HTMLElement | undefined) {
   return tablet && narrow;
 }
 
+/** How long asking for older mails runs before the list's end says so. */
+const SAY_ASKING_MS = 600;
+
 /**
  * The list's end: as it comes near, more of the newest kept here (`limit`), and once none are left
  * here, older ones from the server – again and again while it stays in view and there are older
  * ones, as the chats bring older messages („Ältere laden …“). Refused: said so, tried again on a
  * click.
  */
-/** How long asking for older mails runs before the list's end says so. */
-const SAY_ASKING_MS = 600;
-
 function ListEnd({
   accountId,
   folder,
@@ -554,7 +541,7 @@ function ListEnd({
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const end = endRef.current;
-    if (!end || typeof IntersectionObserver === 'undefined') return;
+    if (!end) return;
     const observer = new IntersectionObserver(
       (entries) => setNear(entries.some((entry) => entry.isIntersecting)),
       { rootMargin: `0px 0px ${AHEAD_PX}px 0px` },
@@ -600,11 +587,10 @@ function ListEnd({
 
 /**
  * One folder of one mailbox, the latest first – pinned ones above them, the latest pinned first –
- * who, what about, its latest words; unread ones as the chats' side bar shows them (name semibold
- * in full ink, the count), the subject in ink too, read ones quiet (name muted, subject and words
- * subtle). A click opens it; its menu („…“, right click, long press) pins it, marks it spam (or
- * not) and deletes it. Beside an open mail it is the same list, only narrower (each line cut
- * short where it ends) – the open one picked. Without a mailbox: the way to add one. Each mail
+ * who, what about, its latest words; the name medium, unread ones in full ink with a dot (its count
+ * for screen readers), read ones one step back. A click opens it; its menu (right click, long
+ * press) pins it, marks it spam (or not) and deletes it. Beside an open mail it is the same list,
+ * only narrower (each line cut short where it ends) – the open one picked. Without a mailbox: the way to add one. Each mail
  * one of the page's rows (`pageRowClass`): its picture, sender, subject and words, the time.
  */
 export function MailInbox({
@@ -738,8 +724,6 @@ export function MailInbox({
   } | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const isSpam = folder === 'spam';
-  // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
-  // colleagues only on it stands among the chats, as a group.
   const byDate = {
     on: true,
     reversed: oldestFirst,
@@ -800,7 +784,7 @@ export function MailInbox({
         <ColumnLabel
           label="Inhalt"
           search={typeColumn('text')}
-          className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
+          className="min-w-0 flex-1 overflow-hidden"
         />
       )}
       {tall && !typedColumns.file ? null : narrowFiles && !tall ? (
@@ -820,6 +804,8 @@ export function MailInbox({
       />
     </ListHeader>
   );
+  // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
+  // colleagues only on it stands among the chats, as a group.
   const listedShown = pinnedFirst(
     byDateOf(
       (listed ?? []).filter(
@@ -840,17 +826,19 @@ export function MailInbox({
     ),
   );
   // The open conversation's mails at its row (the user, 2026-12-20): those lying elsewhere
-  // (Archiv, Gesendet) join the ones here as one block, lit as its rows; a click opens that mail.
-  // „Neue Mail“ has none.
+  // (Archiv, Gesendet) join the ones here, each at its time, lit as its rows; a click opens
+  // that mail. „Neue Mail“ has none.
   const threadOpen = !query && isMailThreadOpen(view.threadId);
   const openThread = useMailThread(ui.workspace.id, threadOpen ? (view.threadId ?? '') : '').data;
-  const { rows: shown, mirrors } = useMemo(
-    () => withThreadMails(listedShown, openThread, oldestFirst, ui.me.name),
-    [listedShown, openThread, oldestFirst, ui.me.name],
+  const { rows: shown, mirrors } = withThreadMails(
+    listedShown,
+    openThread,
+    oldestFirst,
+    ui.me.name,
   );
   // A row going from the list – done, put off, deleted, its conversation closed – is kept a moment
-  // where it stood, shrinking away, the rows below closing up; one coming – back by „Rückgängig“,
-  // new, a mail of the opened conversation – grows into its place (the user, 2026-12-21). Only
+  // where it stood, shrinking away, the rows below closing up; one coming – back, new,
+  // a mail of the opened conversation – grows into its place (the user, 2026-12-21). Only
   // within one list: another folder, search or filter is a list anew (its own slide).
   // By its rows' keys: the list is made anew each render.
   const order = shown.map(rowKey).join('\n');
@@ -945,15 +933,14 @@ export function MailInbox({
       return picked.length > 0 ? () => setDeleting({ rows: picked, whole: false }) : undefined;
     },
   });
-  // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
   const navigate = useNavigate();
-  // The open mail leaves the list (done, put off): the next one opens in its place – asked
-  // before it goes, done after.
   // „Zeit wählen …“ in a row's menu: its mail opens with the time line over it (`MailThreadView`).
   const pickTimeFor = (row: MailThreadSummary) => {
     const href = view.threadHref(row.id, row.messageId);
     void navigate(`${href}${href.includes('?') ? '&' : '?'}zeit=waehlen`);
   };
+  // The open mail leaves the list (done, put off): the next one opens in its place – asked
+  // before it goes, done after.
   const goOn = () => {
     const next = mailAfterOpen();
     return () =>
@@ -974,6 +961,7 @@ export function MailInbox({
   });
   const pickOne = selection?.pickOne;
   const pickedCount = selection?.selected.size ?? 0;
+  // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
   useEffect(() => {
     if (openId && pickOne && pickedCount <= 1) pickOne(openId);
     // Only when another one opens: a pick of several stays.
@@ -1462,8 +1450,6 @@ export function MailInbox({
                     <MailItem
                       key={key}
                       id={key}
-                      conversation={thread.id}
-                      message={thread.messageId}
                       isOpen={key === openId}
                       textValue={name}
                       menuLabel={`Aktionen für „${name}“`}
@@ -1471,7 +1457,6 @@ export function MailInbox({
                       swipe={swipe}
                       several={picked && (selection?.selected.size ?? 0) > 1}
                       onSelectionMenu={selection?.onSelectionMenu}
-                      justClosed={!view.threadId && closed?.id === key}
                       appear={!!moving?.entering.has(key)}
                       leave={!!moving?.leaving.has(key)}
                       onPress={(event) => pressRow(key, event)}
@@ -1485,10 +1470,7 @@ export function MailInbox({
                         pageRowClass,
                         'flex cursor-pointer gap-3',
                         tall && twoRowsClass,
-                        picked &&
-                          ((selection?.selected.size ?? 0) > 1
-                            ? selectedRowClass
-                            : closed?.id !== key && highlightedRowClass),
+                        picked && selectedRowClass,
                         !isOpen && closed?.id === key && highlightedRowClass,
                         sibling && !picked && 'bg-muted',
                         isOpen && openRowClass,
@@ -1588,7 +1570,7 @@ export function MailInbox({
                           <span
                             data-col="text"
                             data-part="text"
-                            className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
+                            className={cn('min-w-0 flex-1 truncate text-sm', tone)}
                             title={thread.snippet}
                           >
                             {thread.snippet}
@@ -1626,7 +1608,6 @@ export function MailInbox({
                             className={cn(
                               'relative ml-auto flex items-center gap-2',
                               DATE_COLUMN,
-                              COLUMNS.date,
                               folder === INBOX && !tick && TICK_ROOM,
                             )}
                           >

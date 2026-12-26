@@ -7,11 +7,8 @@ import { readString, writeString } from './storage';
  * switched on the page, it stays so until one leaves it.
  */
 export const VIEW_DEFAULT_KEY = 'slider.view.default';
-export const VIEW_DEFAULTS = ['auto', 'list', 'tiles'] as const;
+const VIEW_DEFAULTS = ['auto', 'list', 'tiles'] as const;
 export type ViewDefault = (typeof VIEW_DEFAULTS)[number];
-
-/** The pages name their tiles either way. */
-const TILES: readonly string[] = ['tiles', 'grid'];
 
 const oneOf = <T extends string>(options: readonly T[], value: string | null): value is T =>
   value !== null && (options as readonly string[]).includes(value);
@@ -35,7 +32,7 @@ export function openingView<T extends string>(
     setting === 'list'
       ? options.find((option) => option === 'list')
       : setting === 'tiles'
-        ? options.find((option) => TILES.includes(option))
+        ? options.find((option) => option === 'tiles')
         : undefined;
   if (fixed) return fixed;
   if (setting === 'auto') {

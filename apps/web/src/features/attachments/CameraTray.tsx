@@ -76,7 +76,7 @@ export function CameraTray({
             variant="secondary"
             className="absolute top-6 left-1/2 -translate-x-1/2 tabular-nums"
           >
-            {filming ? formatDuration(filmedMs ?? 0) : 'Halten für Video'}
+            {filming ? formatDuration(filmedMs) : 'Halten für Video'}
           </Badge>
         )}
         {!filming && (

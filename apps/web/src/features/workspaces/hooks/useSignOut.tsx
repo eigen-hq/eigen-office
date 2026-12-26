@@ -8,19 +8,16 @@ import {
   useCloudStatus,
   useDesktopState,
   useLogout,
-  useMe,
 } from '@/lib/api';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { type MenuAction } from '@/components/action-menu';
 import { SignOutIcon } from '@phosphor-icons/react';
 
 /**
  * Signing out, as the account menu offers it – in the browser, in the desktop app's server pages
- * (the bridge) and in the desktop app itself (its Slider server). `actions` are the menu's
- * sign-out rows, `dialog` its questions – render it.
+ * (the bridge) and in the desktop app itself (its Slider server). `dialog`: its questions –
+ * render it.
  */
 export function useSignOut() {
-  const { data: me } = useMe();
   const logout = useLogout();
   // The desktop app is one person on their own machine, no login of its own: „Anmelden“ and
   // „Abmelden“ there are about its Slider server (BER-201).
@@ -53,21 +50,6 @@ export function useSignOut() {
     setConfirmBridgeSignOut(true);
   };
   const askCloudSignOut = () => setConfirmCloudSignOut(true);
-
-  const actions: MenuAction[] = !me?.user
-    ? []
-    : desktop
-      ? cloudAccount
-        ? [{ key: 'sign-out', label: 'Abmelden', icon: <SignOutIcon />, onSelect: askCloudSignOut }]
-        : []
-      : [
-          {
-            key: 'sign-out',
-            label: 'Abmelden',
-            icon: <SignOutIcon />,
-            onSelect: () => signOutAll(),
-          },
-        ];
 
   const dialog: ReactNode = (
     <>
@@ -124,10 +106,8 @@ export function useSignOut() {
   );
 
   return {
-    actions,
     dialog,
     desktop,
-    bridge,
     cloud,
     cloudAccount,
     signOutAll,

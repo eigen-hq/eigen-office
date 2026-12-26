@@ -15,7 +15,7 @@ const atHour = (from: Date, days: number, hour: number) => {
  */
 export function snoozeChoices(now = new Date()): { label: string; at: Date }[] {
   const weekday = now.getDay();
-  const toSaturday = (6 - weekday + 7) % 7 || 7;
+  const toSaturday = 6 - weekday;
   const toMonday = (8 - weekday) % 7 || 7;
   return [
     { label: 'In 3 Stunden', at: new Date(now.getTime() + 3 * 3_600_000) },

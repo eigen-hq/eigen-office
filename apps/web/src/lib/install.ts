@@ -23,7 +23,7 @@ const PHONE_SIDE = 500;
  * window's size: turning the phone is no way round the gate, a narrow window on an iPad no phone.
  * Asked for the desktop site, a phone calls itself a computer – its small touch screen tells.
  */
-export function phoneOf({ userAgent, maxTouchPoints, screenSide }: Browser): Phone | null {
+function phoneOf({ userAgent, maxTouchPoints, screenSide }: Browser): Phone | null {
   if (/\b(iPhone|iPod)\b/.test(userAgent)) return 'iphone';
   if (/\bAndroid\b.*\bMobile\b/.test(userAgent)) return 'android';
   if (maxTouchPoints < 2 || screenSide >= PHONE_SIDE) return null;

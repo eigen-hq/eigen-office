@@ -1,10 +1,10 @@
 /**
- * What became of sending an edit: taken (or refused for good); to be sent again later – the
+ * What became of an edit that did not go through: refused for good; to be sent again later – the
  * server out of reach (`unreachable`: the editor shows itself offline) or there but not taking
  * it just now (`retry`: tried again quietly); or the session ended – kept until the same account
  * is signed in again.
  */
-type SendOutcome = 'done' | 'refused' | 'unreachable' | 'retry' | 'signedOut';
+type SendOutcome = 'refused' | 'unreachable' | 'retry' | 'signedOut';
 
 /** The HTTP status of a failed request; 0 for none (no connection, a network error). */
 const statusOf = (error: unknown): number =>

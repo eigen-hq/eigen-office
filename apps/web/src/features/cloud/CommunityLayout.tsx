@@ -45,13 +45,13 @@ function Community() {
   const [width, setWidth] = useColumnWidth();
   const menu = useAreaMenu();
   const callLarge = useLargeCall();
-  const { setOn, setBeside } = useCommunityFloat() ?? {};
+  const { setOn, setBeside } = useCommunityFloat()!;
   useEffect(() => {
-    setOn?.(floats);
-    setBeside?.(beside);
+    setOn(floats);
+    setBeside(beside);
     return () => {
-      setOn?.(false);
-      setBeside?.(false);
+      setOn(false);
+      setBeside(false);
     };
   }, [setOn, setBeside, floats, beside]);
   return (

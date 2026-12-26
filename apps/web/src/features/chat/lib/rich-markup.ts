@@ -71,9 +71,8 @@ function $blocks(text: string): LexicalNode[] {
   let list: ListNode | null = null;
   for (const line of markupLines(text)) {
     if (line.kind === 'bullet' || line.kind === 'number') {
-      const type = line.kind === 'number' ? 'number' : 'bullet';
-      if (list?.getListType() !== type) {
-        list = $createListNode(type, line.kind === 'number' ? line.number : 1);
+      if (list?.getListType() !== line.kind) {
+        list = $createListNode(line.kind, line.kind === 'number' ? line.number : 1);
         blocks.push(list);
       }
       list.append($createListItemNode().append(...$words(line.text)));

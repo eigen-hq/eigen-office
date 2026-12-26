@@ -12,14 +12,7 @@ export const HAIRLINE_STRONG_ALPHA = 0.1;
 /** Black alpha of the compositor's shadow. */
 export const FLOAT_SHADOW_ALPHA = 0.5;
 
-/**
- * "Hilfslinien zeigen": PowerPoint's drawing guides (its own cyan) and the boxes that stick out
- * over them, as PowerPoint shows them – deliberately not the reviewer accents or `danger`, so a
- * guide never reads as somebody's mark.
- */
+/** The centre lines while a picture is cut (`crop-panel.tsx`): a cyan that is no accent of ours. */
 export const GUIDE_COLORS = {
   guide: 'rgb(6 182 212)',
-  overflow: 'rgb(239 68 68)',
-  /** A box with a misspelt word – amber, apart from a box over the guides. */
-  spelling: 'rgb(245 158 11)',
 } as const;

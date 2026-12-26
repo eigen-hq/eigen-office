@@ -442,8 +442,7 @@ export function InkBlock({ text }: { text: string }) {
     setMoved(null);
   };
 
-  // A pen's or a mouse's eraser button can come as a stroke of its own – the palm on the screen never
-  // does (touches only scroll), and while a stroke is drawn the page does not scroll under it.
+  // While a stroke is drawn the page does not scroll under it.
   useEffect(() => {
     if (!editable) return;
     const still = (event: TouchEvent) => {
@@ -491,14 +490,14 @@ export function InkBlock({ text }: { text: string }) {
     const pieces = wiped?.get(index);
     if (pieces) {
       return pieces.map((piece, n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: pieces of one stroke, in order, for a moment.
+        // Pieces of one stroke, in order, for a moment.
         <StrokePath key={`${index}-${n}`} shape={inkShape(piece)} stroke={piece} />
       ));
     }
     const isHeld = selection.has(entry.key);
     return (
       <StrokePath
-        // biome-ignore lint/suspicious/noArrayIndexKey: strokes are lines of the file, in order.
+        // Strokes are lines of the file, in order.
         key={index}
         className={cn('page-ink-stroke', isHeld && 'page-ink-held')}
         shape={keptShape(entry)}

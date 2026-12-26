@@ -43,7 +43,7 @@ interface UsePopover {
 }
 
 /**
- * Trigger + popover wiring (header popovers, the open-comments list, colour pickers): open state,
+ * Trigger + popover wiring: open state,
  * ids for aria-controls, and what the panel needs (`popoverProps` for shadcn's `Popover` at the
  * trigger) – React Aria then closes it on Escape or a press
  * outside (not on the trigger, which toggles), takes the focus in, round and back to the trigger.

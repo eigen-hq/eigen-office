@@ -1,7 +1,7 @@
 /*
  * Offline (service worker). What was open once opens again without a connection: the app itself
- * and the files it loaded. Online everything comes from the server as before – the network first,
- * the stored copy only when it cannot be reached.
+ * and the files it loaded. The built assets come from the store first (a changed one has another
+ * name); everything else from the network, the stored copy only when it cannot be reached.
  *
  * Kept per browser profile and dropped with the signed-in account: on logout (the page deletes
  * the caches itself, `forgetOffline`), when the session is gone (`/api/me` answers 401) and when
@@ -70,7 +70,6 @@ self.addEventListener('fetch', (event) => {
 
 /** Whether an answer may be stored: a whole, successful one the server lets be stored. */
 const storable = (response) =>
-  response.ok &&
   response.status === 200 &&
   response.type === 'basic' &&
   !/no-store/i.test(response.headers.get('cache-control') ?? '');
@@ -175,7 +174,7 @@ async function cacheFirst(request, cacheName) {
 
 /** The answers stored are this account's: another one's go first. */
 async function checkOwner(me) {
-  const id = me?.user?.id ?? me?.viewer?.author?.id ?? null;
+  const id = me?.viewer?.author?.id;
   if (!id) return;
   const cache = await caches.open(SHELL);
   const known = await cache.match(OWNER);

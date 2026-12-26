@@ -57,6 +57,7 @@ import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/chat';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
+import { isApplePlatform } from '@/lib/platform';
 import { showToast, type ShowToast as Notify } from '@/lib/toast';
 import type { FetchState } from '../components/Fetching';
 import { FolderColorDialog } from '../components/FolderColorDialog';
@@ -66,15 +67,10 @@ import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
 import { ownAreaName } from '../lib/areas';
-import {
-  cloudBridge,
-  fileManagerName,
-  useComputerChanged,
-  useOnThisComputer,
-} from '../lib/computer';
+import { cloudBridge, useComputerChanged, useOnThisComputer } from '../lib/computer';
 import { carriedNodes, TAB_DROP_EVENT } from '../lib/drag';
 import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload';
-import { useUploads, type Uploads } from './useUploads';
+import { useUploads } from './useUploads';
 import { shownName, useShowExtensions } from './useShowExtensions';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -131,9 +127,7 @@ export interface CloudUi {
   /** One's own files' top – where things go when no folder or area is open – by its area's name. */
   ownFiles: CloudTarget;
   notify: Notify;
-  uploads: Uploads;
   /** Where what is new or pasted goes: the open folder or area, else one's own files. */
-  place: CloudTarget;
   setPlace: (place: CloudTarget | null) => void;
   /**
    * The side bar's row the open page lies under where its address does not say it – an area's
@@ -144,8 +138,6 @@ export interface CloudUi {
   /** What is being dragged inside the page – a folder or an area it is dropped on takes it. */
   dragged: () => readonly CloudNode[];
   setDragged: (nodes: readonly CloudNode[]) => void;
-  /** Where its link leads: into the folder, or to the file's details beside this page. */
-  hrefOf: (node: CloudNode) => string;
   /**
    * Opened where it belongs: a folder here, a page in Cloud, any other file in its app on the
    * computer (Cloud's app) – in the browser it is downloaded.
@@ -169,7 +161,6 @@ export interface CloudUi {
   renaming: { id: string; where: 'list' | 'preview'; fresh?: boolean } | null;
   /** The field is done: with `name` the new one (shown at once, a refusal toasts), else as it was. */
   endRename: (node?: CloudNode, name?: string) => void;
-  moveTo: (nodes: readonly CloudNode[]) => void;
   /** Dropped onto a folder or an area: moved there at once. */
   moveInto: (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) => void;
   /** Dropped here out of another page of the app (`lib/drag.ts`): what that drag carried. */
@@ -371,7 +362,6 @@ export function CloudProvider({
     setDialog(null);
     setConfirmName('');
     // What a confirm dialog said went wrong is not the next one's.
-    purgeNodes.reset();
     emptyTrashNow.reset();
     deleteAreaNow.reset();
   };
@@ -443,13 +433,6 @@ export function CloudProvider({
       ),
     [setSearchParams],
   );
-  const hrefOf = useCallback(
-    (node: CloudNode) =>
-      node.kind === 'folder'
-        ? routes.cloudFolder(workspace.id, node.id)
-        : `?${CLOUD_FILE_PARAM}=${encodeURIComponent(node.id)}`,
-    [workspace.id],
-  );
   // No message for a file on its way: the file itself shows it (`Fetching`).
   const [fetching, setFetching] = useState<ReadonlyMap<string, FetchState>>(new Map());
   const markFetch = useCallback((id: string, state: FetchState | null) => {
@@ -497,7 +480,7 @@ export function CloudProvider({
           });
       }
     },
-    [client, computerChanged, failed, markFetch, fetching, navigate, workspace.id],
+    [computerChanged, markFetch, fetching, navigate, workspace.id],
   );
 
   const cannotOpen = useCallback((node: CloudNode) => {
@@ -752,10 +735,10 @@ export function CloudProvider({
       // Cloud's app on the Mac: everything lies in the Finder already – shown there, never
       // fetched again. Elsewhere the app has no drive (it says `false` to every reveal): the
       // download, as in the browser.
-      if (bridge?.reveal && fileManagerName() === 'Finder') {
+      if (bridge?.reveal && isApplePlatform()) {
         if (nodes.length > 1) return null;
         return {
-          label: `Im ${fileManagerName()} zeigen`,
+          label: 'Im Finder zeigen',
           icon: <FolderOpenIcon />,
           onSelect: () =>
             void bridge.reveal?.(workspace.id, first.id).then((shown) => {
@@ -983,15 +966,12 @@ export function CloudProvider({
       userId: user.id,
       home,
       notify: showToast,
-      uploads,
       ownFiles,
-      place: place ?? ownFiles,
       setPlace,
       barRow,
       setBarRow,
       dragged,
       setDragged,
-      hrefOf,
       open,
       cannotOpen,
       fetching,
@@ -1004,7 +984,6 @@ export function CloudProvider({
         setRenaming(null);
         if (node && name) renameNow({ id: node.id, name }, { onError: failed });
       },
-      moveTo: (nodes) => setDialog({ kind: 'place', nodes: [...nodes], copy: false }),
       moveInto,
       takeFrom,
       sentAway,
@@ -1037,12 +1016,9 @@ export function CloudProvider({
       workspace,
       user.id,
       home,
-      uploads,
-      place,
       barRow,
       dragged,
       setDragged,
-      hrefOf,
       open,
       cannotOpen,
       fetching,

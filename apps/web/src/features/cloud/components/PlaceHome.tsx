@@ -72,8 +72,8 @@ export function PlaceHome({
   const { workspace } = ui;
   const queryClient = useQueryClient();
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
-  // The one being made: typing meanwhile waits for the same file.
-  const making = useRef<Promise<CloudNode | null> | null>(null);
+  // One is being made, or was: typing meanwhile makes no second.
+  const making = useRef(false);
   // Being made from what was typed: the list may know it before it is read – the typing goes on
   // in the page without a file meanwhile.
   const [creating, setCreating] = useState(false);
@@ -89,27 +89,23 @@ export function PlaceHome({
 
   // Typed into: the file made with what stands, read, then the same page goes on with it – what
   // came in meanwhile is sent from there (`PageSync.adopt`). Failed: the next change tries again.
-  const start = (markdown: () => string): Promise<CloudNode | null> => {
-    if (making.current) return making.current;
+  const start = async (markdown: () => string) => {
+    if (making.current) return;
+    making.current = true;
     setCreating(true);
-    making.current = (async () => {
-      try {
-        const node = await make(markdown());
-        queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
-        setMade({ id: node.id, parentId: node.parentId });
-        return node;
-      } catch (error) {
-        making.current = null;
-        setCreating(false);
-        if (error instanceof ApiError && error.status === 409) {
-          onTaken?.();
-          return null;
-        }
-        ui.notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
-        return null;
+    try {
+      const node = await make(markdown());
+      queryClient.setQueryData(writerKeys.document(node.id), await fetchDocument(node.id));
+      setMade({ id: node.id, parentId: node.parentId });
+    } catch (error) {
+      making.current = false;
+      setCreating(false);
+      if (error instanceof ApiError && error.status === 409) {
+        onTaken?.();
+        return;
       }
-    })();
-    return making.current;
+      ui.notify(error instanceof Error ? error.message : 'Seite nicht angelegt', 'danger');
+    }
   };
 
   // Kept while it is made, though the list is read anew meanwhile („Notizen“ made with it).

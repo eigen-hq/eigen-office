@@ -77,7 +77,7 @@ export function TeamColumn({
       ref={ref}
       title="Team"
       width={width}
-      appear={appear ?? false}
+      appear={appear}
       // While a group is drafted its own field to find people stands there (`GroupDraftList`).
       search={
         !draft && (

@@ -15,8 +15,8 @@ import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useChat } from './useChat';
 
 /**
- * From this width an opened mail stands beside the list; below, it takes the page (with back):
- * beside, it has 30 % of the window, at least 300px (the user, 2026-12-20).
+ * From this width an opened mail stands beside the list, from the window's middle on, at least
+ * 300px wide (the user, 2026-12-20); below, it takes the page (with back).
  */
 export const SPLIT_QUERY = '(min-width: 1000px)';
 
@@ -33,8 +33,7 @@ export interface MailViewState {
   labels: Map<string, string>;
   folders: MailFolder[];
   folder: string;
-  /** Only mails of this label (the toolbar's filter, `mail-labels`), kept in this browser – `null`: all. */
-  /** The labels picked in „Filter“ – several at once; none: every mail. */
+  /** The labels picked in „Filter“, kept in this browser – several at once; none: every mail. */
   kinds: readonly string[];
   setKinds: (kinds: readonly string[]) => void;
   /**

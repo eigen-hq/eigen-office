@@ -82,8 +82,6 @@ export function useLinkPreview(url: string | undefined, enabled = true) {
   const preview = query.data ?? null;
   return {
     preview,
-    /** Still being asked: a card's place is not given up yet. */
-    pending: query.isPending && query.fetchStatus === 'fetching',
     image:
       preview?.image && workspaceId
         ? `${API_PREFIX}${linkPreviewPaths.image(workspaceId, preview.url)}`

@@ -38,7 +38,7 @@ export function InkReader({ editor }: { editor: Editor }) {
     const timers = new Map<InkKey, number>();
     const seen = new Map<InkKey, string>();
     /** A drawing being read: asked again, it waits for that first. */
-    const busy = new Map<InkKey, Promise<string | null>>();
+    const busy = new Map<InkKey, Promise<void>>();
     let gone = false;
     let unlisten = () => {};
 
@@ -68,26 +68,23 @@ export function InkReader({ editor }: { editor: Editor }) {
         );
       };
 
-      const readOnce = async (key: InkKey): Promise<string | null> => {
+      const readOnce = async (key: InkKey): Promise<void> => {
         const text = textOf(key);
-        if (text === null) return null;
+        if (text === null) return;
         const ink = parseInk(text);
         const mark = markOf(ink);
-        // Kept as one line (` / ` between its lines): its lines again.
-        if ((ink.transcript?.mark ?? '') === mark)
-          return (ink.transcript?.text ?? '').split(' / ').join('\n');
+        if ((ink.transcript?.mark ?? '') === mark) return;
         const said = mark ? await ask(ink.strokes) : '';
-        if (said === null || gone || editor.isDestroyed) return null;
+        if (said === null || gone || editor.isDestroyed) return;
         const tr = editor.state.tr.setMeta('addToHistory', false).setMeta(INK_READ_TAG, true);
         // Drawn in meanwhile: read again once it rests.
         setInkText(tr, key, (now) =>
           markOf(parseInk(now)) === mark ? setTranscript(now, mark, said) : now,
         );
         if (tr.docChanged) editor.view.dispatch(tr);
-        return said;
       };
 
-      const read = async (key: InkKey): Promise<string | null> => {
+      const read = async (key: InkKey): Promise<void> => {
         window.clearTimeout(timers.get(key));
         timers.delete(key);
         const before = busy.get(key);
@@ -95,7 +92,7 @@ export function InkReader({ editor }: { editor: Editor }) {
         const run = readOnce(key);
         busy.set(key, run);
         try {
-          return await run;
+          await run;
         } finally {
           if (busy.get(key) === run) busy.delete(key);
         }

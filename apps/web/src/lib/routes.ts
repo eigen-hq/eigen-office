@@ -61,7 +61,6 @@ export const routes = {
   /** A file by itself, from elsewhere (an agent's desk): its details over the files' start. */
   cloudFile: (workspaceId: string, nodeId: string) =>
     `${place(workspaceId)}?${CLOUD_FILE_PARAM}=${encodeURIComponent(nodeId)}`,
-  /** „Papierkorb“: a tab of „Dateien“. */
   /** „Entwürfe“: what was written in any conversation and not sent. */
   cloudDrafts: (workspaceId: string) => `${place(workspaceId)}/entwuerfe`,
   cloudTodos: (workspaceId: string) => `${place(workspaceId)}/aufgaben`,

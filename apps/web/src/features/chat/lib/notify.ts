@@ -32,12 +32,8 @@ export function badgeCount(home: ChatHome | undefined): number {
 
 /** The count on the installed web app's icon. */
 export function showBadge(count: number): void {
-  const nav = navigator as Navigator & {
-    setAppBadge?: (count?: number) => Promise<void>;
-    clearAppBadge?: () => Promise<void>;
-  };
-  if (count > 0) void nav.setAppBadge?.(count).catch(() => {});
-  else void nav.clearAppBadge?.().catch(() => {});
+  if (count > 0) void navigator.setAppBadge?.(count).catch(() => {});
+  else void navigator.clearAppBadge?.().catch(() => {});
 }
 
 /**

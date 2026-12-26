@@ -106,7 +106,7 @@ function useAgentView() {
     tabs: agent && (
       <SegmentedControl
         label={`Ansichten von ${name}`}
-        value={view === 'files' ? 'files' : 'chat'}
+        value={view}
         onChange={(to) => {
           if (to !== view) void navigate(href(to));
         }}
@@ -243,16 +243,16 @@ function AgentFullPage() {
       docTitle={name}
       title={naming ?? (agent ? name : ' ')}
       lead={mark}
-      subtitle={tabs ?? undefined}
+      subtitle={tabs}
       cover={PAGE_COVERS.agents}
-      actions={actions ?? undefined}
+      actions={actions}
       crumbs={[
         { label: 'Agenten', to: routes.cloudAgents(ui.workspace.id) },
         ...(agent && order
           ? [{ label: agent.title, to: hrefOf(agent.id) }, { label: order.title }]
           : [{ label: name }]),
       ]}
-      toolbar={search(false) || undefined}
+      toolbar={search(false)}
       nodes={[]}
       tab={tab}
       fill

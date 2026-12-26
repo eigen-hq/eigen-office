@@ -35,7 +35,7 @@ import {
   CLOUD_FILE_PARAM,
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
-import { readString, writeString } from '@/lib/storage';
+import { writeString } from '@/lib/storage';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import {
@@ -51,10 +51,9 @@ import { useHiddenCalendars } from './CalendarList';
 import { CalendarPicker } from './CalendarPicker';
 import { at, clock, iso, midnight, plus } from './days';
 import { byDay, colorOf, toEntries, viewRange } from './entries';
-import { isWorkspaceOwn } from '../../lib/areas';
 import { lastCalendarKey, plainEventCalendar } from '../../lib/event-calendar';
 import { hiddenIn, sourceOf, useCalendarSource } from './sources';
-import { MeetingField, meetingLinkIn, useCallPlaces } from './MeetingField';
+import { MeetingField, meetingLinkIn } from './MeetingField';
 import { RepeatField, ScopeDialog } from './RepeatField';
 import { AiWords, WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
@@ -75,8 +74,6 @@ import { CalendarBlankIcon, MapPinIcon, PlusIcon, TrashIcon } from '@phosphor-ic
 export interface NewEvent {
   day: string;
   minutes?: number;
-  /** „Neues Meeting“: at a time, a call in its area's conversation where its calendar is one's. */
-  meeting?: boolean;
 }
 
 const NEW = 'neu';
@@ -85,7 +82,6 @@ const NEW_AT = 'neu-um';
 /** A day clicked in the calendar: `?termin=tag&am=2026-11-27` – what is in it. */
 const DAY = 'tag';
 const DAY_AT = 'am';
-const NEW_MEETING = 'neu-meeting';
 
 /** The event beside the page (`?termin=`): one panel at a time – a to-do's or file's makes way. */
 export function useShownEvent() {
@@ -99,13 +95,11 @@ export function useShownEvent() {
         else after.delete(CLOUD_EVENT_PARAM);
         after.delete(NEW_DAY);
         after.delete(NEW_AT);
-        after.delete(NEW_MEETING);
         after.delete(DAY_AT);
         if (day) after.set(DAY_AT, day);
         if (draft) {
           after.set(NEW_DAY, draft.day);
           if (draft.minutes !== undefined) after.set(NEW_AT, String(draft.minutes));
-          if (draft.meeting) after.set(NEW_MEETING, '1');
         }
         after.delete(CLOUD_TODO_PARAM);
         after.delete(CLOUD_FILE_PARAM);
@@ -126,7 +120,6 @@ export function useShownEvent() {
         ? {
             day: params.get(NEW_DAY) ?? iso(new Date()),
             minutes: params.has(NEW_AT) ? Number(params.get(NEW_AT)) : undefined,
-            meeting: params.has(NEW_MEETING),
           }
         : null,
     toggle: (eventId: string) => set(id === eventId ? null : eventId),
@@ -237,7 +230,7 @@ export function EventPanel() {
           <DayAgenda day={shown.day} calendars={calendars.data} onClose={shown.close} />
         ) : shown.draft ? (
           <NewEventForm
-            key={`${shown.draft.day}:${shown.draft.minutes ?? ''}:${shown.draft.meeting ? 'm' : ''}`}
+            key={`${shown.draft.day}:${shown.draft.minutes ?? ''}`}
             draft={shown.draft}
             calendars={calendars.data}
             onClose={shown.close}
@@ -406,32 +399,19 @@ function NewEventForm({
   const create = useCreateEvent(ui.workspace.id);
   const source = useCalendarSource(calendars);
   const editable = calendars.filter((each) => each.canEdit);
-  const last = readString(lastCalendarKey(ui.workspace.id));
-  // A meeting goes to an area's calendar (its call is the area's): the last one picked if it is
-  // one, else the workspace's own; a plain event to the last one, else one's private one.
-  const areaCalendars = editable.filter((each) => each.kind === 'area' && !each.parentId);
+  // In one source atop the page (`?quelle=`), one of its calendars: it stays in sight.
   const calendarId =
-    (draft.meeting
-      ? (
-          areaCalendars.find((each) => each.id === last) ??
-          areaCalendars.find((each) => each.areaId === ui.home?.areas.find(isWorkspaceOwn)?.id) ??
-          areaCalendars[0]
-        )?.id
-      : undefined) ??
-    // In one source atop the page (`?quelle=`), one of its calendars: it stays in sight.
-    (plainEventCalendar(
+    plainEventCalendar(
       source ? calendars.filter((each) => sourceOf(each) === source) : calendars,
       ui.workspace.id,
-    ) ||
-      plainEventCalendar(calendars, ui.workspace.id));
-  const startMinutes =
-    draft.minutes ?? (draft.meeting ? Math.min(23, new Date().getHours() + 1) * 60 : 9 * 60);
+    ) || plainEventCalendar(calendars, ui.workspace.id);
+  const startMinutes = draft.minutes ?? 9 * 60;
   const [fields, setFields] = useState<Fields>({
     calendarId,
     title: '',
     location: '',
     notes: '',
-    allDay: draft.minutes === undefined && !draft.meeting,
+    allDay: draft.minutes === undefined,
     startDay: draft.day,
     startTime: hhmm(startMinutes),
     endDay: startMinutes + 60 >= 24 * 60 ? iso(plus(at(draft.day), 1)) : draft.day,
@@ -439,34 +419,6 @@ function NewEventForm({
     meeting: null,
     repeat: null,
   });
-  // „Neues Meeting“: the call in its calendar's area, once the chats' conversations are in – and
-  // along with the calendar while it is still the one set by itself.
-  const places = useCallPlaces(ui.workspace.id, draft.meeting === true);
-  const areaCall = (id: string): EventMeeting | null => {
-    const areaId = editable.find((each) => each.id === id)?.areaId;
-    const channel = places.areas.find(
-      (each) => each.area.id === areaId && each.channel.kind === 'area',
-    )?.channel;
-    return channel ? { kind: 'call', channelId: channel.id } : null;
-  };
-  const [presetFor, setPresetFor] = useState<string | null>(null);
-  // Its meeting picked by hand („Kein Meeting“ too): no area's call comes back with a calendar.
-  const [picked, setPicked] = useState(false);
-  const preset = draft.meeting && !picked ? areaCall(fields.calendarId) : null;
-  if (draft.meeting && preset && !fields.meeting && presetFor !== fields.calendarId) {
-    setPresetFor(fields.calendarId);
-    setFields({ ...fields, meeting: preset });
-  }
-  const onFields = (next: Fields) => {
-    const byHand = picked || JSON.stringify(next.meeting) !== JSON.stringify(fields.meeting);
-    if (byHand) setPicked(true);
-    const followed =
-      draft.meeting &&
-      !byHand &&
-      next.calendarId !== fields.calendarId &&
-      JSON.stringify(fields.meeting) === JSON.stringify(areaCall(fields.calendarId));
-    setFields(followed ? { ...next, meeting: areaCall(next.calendarId) } : next);
-  };
   // Files pasted into the notes or picked with the clip go on it when it is put in – not on a
   // mail calendar's (those live at the provider).
   const mailCalendar = !!editable.find((each) => each.id === fields.calendarId)?.mailAccountId;
@@ -510,13 +462,13 @@ function NewEventForm({
     );
   }
   return (
-    <Shell title={draft.meeting ? 'Neues Meeting' : 'Neuer Termin'} onClose={onClose}>
+    <Shell title="Neuer Termin" onClose={onClose}>
       <Fields
         fields={fields}
         calendars={editable}
         canEdit
         autoFocus
-        onFields={onFields}
+        onFields={setFields}
         onSubmit={put}
         onPaste={attach.onPaste}
         files={
@@ -531,7 +483,7 @@ function NewEventForm({
         }
       />
       <Button onPress={put} size="lg" className="self-start">
-        {draft.meeting ? 'Meeting anlegen' : 'Termin anlegen'}
+        Termin anlegen
         <PlusIcon data-icon="inline-end" />
       </Button>
     </Shell>
@@ -839,8 +791,8 @@ function Fields({
   /** Under the notes: its files and the clip. */
   files?: ReactNode;
 }) {
-  // Notes from outside (a mail calendar's) stay the plain field: nothing in them is fetched.
   const switchId = useId();
+  // Notes from outside (a mail calendar's) stay the plain field: nothing in them is fetched.
   const Notes = previews ? WebTextarea : Textarea;
   const set = (change: Partial<Fields>) => onKeep({ ...fields, ...change });
   // The panel takes the focus as it opens (`SidePanel`); a new one's title takes it after.
@@ -963,7 +915,7 @@ function Fields({
           className="flex-1"
         />
       </div>
-      <AiWords ai={Boolean(plainLinks)}>
+      <AiWords ai={plainLinks}>
         <Notes
           rows={1}
           value={fields.notes}

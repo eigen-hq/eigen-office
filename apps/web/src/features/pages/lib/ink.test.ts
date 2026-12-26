@@ -87,7 +87,7 @@ describe('page ink and pen', () => {
     expect(parseInk(overInk).height).toBe(0);
     expect(parseInk(overInk).strokes[0]?.stroke.points[0]).toEqual([10, -40]);
     expect(setHeight(overInk, 600)).toBe(overInk);
-    // Moved with its words (⌫ joining lines, `$carry`): no further than the sheet's edge – a
+    // Moved with its words (⌫ joining lines, `joinPastInk`): no further than the sheet's edge – a
     // stroke in the margin, not moved sideways, stays out there.
     const margin = '```ink 0\ndraw pen text 4 -56 10 0 300 40 0\n```';
     expect(moveInk(margin, 0, 20, 100)).toBe('```ink 0\ndraw pen text 4 -56 30 0 300 60 0\n```');

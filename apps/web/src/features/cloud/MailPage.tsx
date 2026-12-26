@@ -25,7 +25,6 @@ export function Component() {
   const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
   const [look, setLook] = useMailListLook();
-  // The open mailbox's rules (Einstellungen › Automatisch): ticked while one of them is on.
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage

@@ -91,9 +91,9 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         <h3 className="text-xs font-medium text-muted-foreground">Wer es sieht</h3>
         <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
           {audience.kind === 'owner' ? (
-            <LockSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
+            <LockSimpleIcon className="size-4 shrink-0" />
           ) : (
-            <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+            <UsersIcon className="size-4 shrink-0" />
           )}
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
@@ -107,15 +107,13 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
               <p key={share.id} className="flex items-center gap-2.5 text-sm text-muted-foreground">
                 <UserAvatar author={share.user} size="sm" />
                 <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
-                <span className="text-muted-foreground">
-                  {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
-                </span>
+                <span>{share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}</span>
               </p>
             ),
         )}
         {link && (
           <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
+            <GlobeIcon className="size-4 shrink-0" />
             Jede Person mit dem Link
           </p>
         )}
@@ -139,8 +137,6 @@ function Versions({ detail }: { detail: CloudNodeDetail }) {
 
 /** What stands as an icon at the panel's foot (the user, 2026-12-16); the rest behind „…“. */
 const AT_HAND = ['Umbenennen', 'Verschieben …', 'Löschen'];
-
-// ── The whole view ──────────────────────────────────────────────────────────
 
 /**
  * „Details“: what there is to know about a file or folder, in a panel beside the list – its pages

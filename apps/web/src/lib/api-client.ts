@@ -157,7 +157,7 @@ export const accountKey = (key: string): string => {
 };
 
 /** The account this page is for – or, not known yet, the one this browser was last on. */
-export const currentAccount = (): string | null => pageAccount ?? readString(LAST_ACCOUNT_KEY);
+const currentAccount = (): string | null => pageAccount ?? readString(LAST_ACCOUNT_KEY);
 
 function startOver(): void {
   if (startingOver) return;
@@ -239,7 +239,7 @@ export const api = {
 };
 
 /** A file from the API, named as its answer says (`Content-Disposition`), else `fallbackName`. */
-export async function apiFile(path: string, fallbackName: string): Promise<File> {
+async function apiFile(path: string, fallbackName: string): Promise<File> {
   checkPath(path);
   let response: Response;
   try {

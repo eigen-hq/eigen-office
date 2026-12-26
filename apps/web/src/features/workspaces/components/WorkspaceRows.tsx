@@ -16,11 +16,9 @@ import { WorkspaceHero } from './WorkspaceSections';
  */
 export function WorkspaceRows({
   workspace,
-  host,
   children,
 }: {
   workspace: Workspace;
-  host: string | null;
   /** The panel's own, last: the other workspaces. */
   children?: ReactNode;
 }) {
@@ -37,7 +35,7 @@ export function WorkspaceRows({
       ]}
     >
       <SettingView id="allgemein">
-        <WorkspaceHero workspace={workspace} host={host} onNotify={showToast} />
+        <WorkspaceHero workspace={workspace} onNotify={showToast} />
         <AiSection workspace={workspace} onNotify={showToast} />
         {children}
       </SettingView>

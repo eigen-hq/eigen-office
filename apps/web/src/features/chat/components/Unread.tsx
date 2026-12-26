@@ -4,8 +4,8 @@ import { CountBadge } from '@/components/ui/count-badge';
 import { cn } from '@/lib/utils';
 
 /**
- * What is unread: a count in one's own colour (Einstellungen), „@“ when someone wrote one's name –
- * shadcn's badge as it ships, only its colour ours.
+ * What is unread: a count in one's own colour (Einstellungen), „@“ in its place where someone wrote
+ * one's name and nothing is counted (a muted chat) – shadcn's badge, its colour and mono digits ours.
  */
 export function Unread({ count, mentioned }: { count: number; mentioned?: boolean }) {
   const color = useOwnColor();

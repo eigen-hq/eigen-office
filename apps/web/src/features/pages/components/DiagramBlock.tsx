@@ -32,7 +32,7 @@ function draw(body: string): Drawn {
 function useFontsReady(): number {
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (typeof document === 'undefined' || !document.fonts) return;
+    if (!document.fonts) return;
     let alive = true;
     void document.fonts.ready.then(() => alive && setTick((value) => value + 1));
     return () => {
@@ -46,7 +46,8 @@ export function DiagramBlock({ text }: { text: string }) {
   const { picked, pick } = useBlockPick();
   const fonts = useFontsReady();
   const body = bodyOf(text);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `fonts` re-measures once the face is in.
+  // `fonts` re-measures once the face is in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const drawn = useMemo(() => draw(body), [body, fonts]);
 
   if ('error' in drawn) {

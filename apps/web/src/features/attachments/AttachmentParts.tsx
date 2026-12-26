@@ -366,8 +366,8 @@ async function voiceShape(
 }
 
 /**
- * A voice message, played in the message as a voice comment is (`AudioPlayer`). Its length and
- * bars are read from the sound once it is there; till then the bars are even.
+ * A voice message, played in the message (`AudioPlayer`). Its length and bars are read from the
+ * sound once it is there; till then the bars are even.
  */
 function VoiceMessage({ one }: { one: Attachment }) {
   const src = attachmentUrl(one.id);

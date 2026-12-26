@@ -111,7 +111,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * third of the time set. The one before (0.32, 0.72, 0, 1) was half there after a sixth and stood
  * nearly still for the rest – a long time set looked as short as a small one (the user, 2026-12-23).
  */
-export const MOTION_EASE = [0.4, 0, 0.2, 1] as const;
+const MOTION_EASE = [0.4, 0, 0.2, 1] as const;
 
 /** More rows than this coming or going at once (a list made anew): they just stand there. */
 export const MOVING_AT_MOST = 20;
@@ -549,8 +549,7 @@ export function takeOut(folder: string) {
   const files = new Map<string, Lay>();
   for (const sheet of tile?.querySelectorAll<HTMLElement>('[data-peek]') ?? []) {
     const box = sheet.getBoundingClientRect();
-    const { transform } = getComputedStyle(sheet);
-    const { a, b } = new DOMMatrix(transform === 'none' ? undefined : transform);
+    const { a, b } = new DOMMatrix(getComputedStyle(sheet).transform);
     const angle = Math.atan2(b, a);
     const up = sheet.offsetHeight / 2;
     files.set(sheet.dataset.peek ?? '', {
@@ -658,8 +657,7 @@ export function usePutBack() {
           if (!left || performance.now() - left.at > TAKEN_OUT_MS) continue;
           const { box } = left;
           const now = sheet.getBoundingClientRect();
-          const { transform } = getComputedStyle(sheet);
-          const { e, f } = new DOMMatrix(transform === 'none' ? undefined : transform);
+          const { e, f } = new DOMMatrix(getComputedStyle(sheet).transform);
           // The middle of its upper edge as laid out, before it is turned.
           const x = now.left + now.width / 2 - e;
           const y = now.top + now.height / 2 - f - sheet.offsetHeight / 2;
@@ -1163,7 +1161,7 @@ export function useReflow() {
  * Wischen: a part comes in from the right (`in`) or goes out to the left (`out`, and stays gone),
  * as long as the side bar glides; `rest` – no wipe (it has not turned yet).
  */
-export function useWipe() {
+function useWipe() {
   const { ms } = useGlide();
   const style = { '--tw-animation-duration': `${ms}ms` } as CSSProperties;
   return (state: 'in' | 'out' | 'rest') => ({
@@ -1180,7 +1178,7 @@ export function useWipe() {
 type WipeState = 'in' | 'out' | 'rest';
 
 /** How the rows in it wipe: each in its own frame (`useFrameWipe`), all at once. */
-export const WipeInFrames = createContext<WipeState>('rest');
+const WipeInFrames = createContext<WipeState>('rest');
 
 /**
  * Wischen in a row that stands still (the user, 2026-12-22: „der Rahmen bleibt, nur die Icons
@@ -1871,7 +1869,7 @@ export function useSlideFromBar() {
     className:
       'translate-x-[calc(var(--panel-out)*(var(--bar-width)-100%))] opacity-[calc((1-var(--panel-out))*5)] transition-[--panel-out] data-entering:[--panel-out:1] data-exiting:[--panel-out:1]',
     inside: '[--panel-out:inherit] [clip-path:inset(0_0_0_calc(var(--panel-out)*100%))]',
-    style: { ...usePanelTiming(), animation: 'none' } as CSSProperties,
+    style: { ...usePanelTiming(), animation: 'none' },
   };
 }
 
@@ -2440,7 +2438,7 @@ export function useRowSwipe(
       if (to === 0) setSide(null);
     };
     const way = to - x.get();
-    if (still || !ms || !way) return arrive();
+    if (still || !way) return arrive();
     // Apple's spring without a bounce, as a swiped panel's (`usePanelSwipe`).
     const pace = (2 * Math.PI) / ((ms * 1.5) / 1000);
     const kick = Math.max(0, Math.min(pace * Math.abs(way), speed * Math.sign(way)));
@@ -3046,7 +3044,7 @@ export function useFade() {
   const { ms, still } = useMotionTiming();
   return {
     className: 'transition-opacity',
-    style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
+    style: { transitionDuration: `${still ? 0 : ms}ms` },
   };
 }
 

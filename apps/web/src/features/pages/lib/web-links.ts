@@ -41,9 +41,9 @@ export function webTargetOf(state: EditorState): WebTarget | null {
   }
   if (!selection.empty) return null;
   const $at = selection.$from;
-  const link = ($at.marks().find((mark) => mark.type === marks.link) ??
-    $at.nodeAfter?.marks.find((mark) => mark.type === marks.link)) as
-    { attrs: { href?: string } } | undefined;
+  const link =
+    $at.marks().find((mark) => mark.type === marks.link) ??
+    $at.nodeAfter?.marks.find((mark) => mark.type === marks.link);
   const href = String(link?.attrs.href ?? '');
   if (!link || !WEB.test(href)) return null;
   const range = getMarkRange($at, marks.link!, link.attrs);

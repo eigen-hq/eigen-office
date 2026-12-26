@@ -93,7 +93,7 @@ import {
  * What the columns beside the name say: in a folder, in a list across folders, in „Zuletzt“ (as
  * across, its time when opened or changed), in „Papierkorb“.
  */
-export type BrowserMode = 'folder' | 'across' | 'recent' | 'trash';
+type BrowserMode = 'folder' | 'across' | 'recent' | 'trash';
 
 /** Where each thing lies stands beside it. */
 const saysWhere = (mode: BrowserMode) => mode === 'across' || mode === 'recent';
@@ -363,7 +363,7 @@ export function useItem(node: CloudNode, selection: CloudItems) {
     onMouseEnter: ahead,
     onFocus: ahead,
   };
-  return { ...item, ui, editable, props };
+  return { ...item, ui, props };
 }
 
 /** The name – a field while it is renamed, its keys and presses its own. */
@@ -433,13 +433,9 @@ export function RowIcon({ node, size = 32 }: { node: CloudNode; size?: 20 | 32 }
   return state ? (
     <Fetching state={state} size={size} />
   ) : node.kind === 'folder' ? (
-    // In a list's 20px row a folder is the folder icon alone (the side bar's „Dateien“'s), in
-    // its colour where it has one – no files peeking out.
-    size === 20 ? (
-      <FolderGlyph node={node} />
-    ) : (
-      <FolderMini node={node} size={size} />
-    )
+    // In a row a folder is the folder icon alone (the side bar's „Dateien“'s), in its colour where
+    // it has one – no files peeking out.
+    <FolderGlyph node={node} />
   ) : (
     <FileIcon kind={node.kind} type={node.fileType} size={size} />
   );
@@ -547,107 +543,9 @@ const FLAP_GROUND = (tinted: boolean) =>
     ? 'color-mix(in srgb, var(--folder) 62%, var(--background))'
     : 'color-mix(in srgb, var(--background), var(--foreground) 10%)';
 
-/** A plain small folder's back – darker than its flap (`FLAP_GROUND`), so its front shows. */
-const MINI_BACK = 'color-mix(in srgb, var(--background), var(--foreground) 26%)';
-
-/** Where the two sheets of a small folder lie, back to front, and where they go on hover. */
-const MINI_SHEETS = [
-  'left-[12%] right-[22%] top-[6%]',
-  'left-[22%] right-[10%] top-[18%]',
-] as const;
-
 /** The folder's colour as drawn: its own – areas have none (the user, 2026-12-21); `null` plain. */
 function useFolderTint(node: CloudNode): string | null {
   return node.color ? areaColor(node.color) : null;
-}
-
-/**
- * The folder of the tiles (`FolderBack`), small, for a row and beside a tile's name: its back – plain or in its colour
- * (its area's by default) –
- * its newest files peeking out and the frosted flap in front, which tips on the row's hover.
- */
-function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
-  const peek = (node.peek ?? []).slice(0, MINI_SHEETS.length).reverse();
-  const tint = useFolderTint(node);
-  const radius = size === 32 ? 7 : 5;
-  return (
-    <span
-      aria-hidden
-      className="flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-    >
-      <span
-        className="relative isolate block w-full [perspective:160px]"
-        style={
-          {
-            height: Math.round(size * 0.82),
-            ...(tint ? { '--folder': tint } : {}),
-          } as CSSProperties
-        }
-      >
-        <span
-          className={cn(
-            'absolute inset-0',
-            tint ? 'bg-(--folder)' : 'inset-ring inset-ring-border',
-          )}
-          // Plain, a step darker than its flap: else the two were one tone and the folder an
-          // empty square in a row.
-          style={{ borderRadius: radius, ...(tint ? {} : { background: MINI_BACK }) }}
-        />
-        {peek.map((file, at) => (
-          <MiniSheet key={file.id} file={file} className={MINI_SHEETS[at] ?? MINI_SHEETS[0]} />
-        ))}
-        <span
-          className={cn(
-            'absolute inset-x-0 bottom-0 h-[70%] origin-bottom inset-ring inset-ring-white/20 backdrop-blur-[1.5px] backdrop-saturate-150',
-          )}
-          style={{
-            background: `color-mix(in srgb, ${FLAP_GROUND(!!tint)} 78%, transparent)`,
-            clipPath: flapShape({
-              radius: `${radius}px`,
-              slope: size === 32 ? 6 : 4,
-              drop: '22%',
-              tab: '36%',
-            }),
-          }}
-        />
-      </span>
-    </span>
-  );
-}
-
-function MiniSheet({
-  file,
-  className,
-}: {
-  file: NonNullable<CloudNode['peek']>[number];
-  className: string;
-}) {
-  const picture = usePictureRetry(`${API_PREFIX}${cloudPaths.thumbnail(file.id, file.versionId)}`);
-  const look = FILE_KINDS[file.fileType];
-  const pictured =
-    (file.thumbnail || file.fileType === 'image' || file.fileType === 'pdf') && !picture.failed;
-  return (
-    <span
-      data-peek={file.id}
-      className={cn(
-        'absolute h-[80%] overflow-hidden rounded-[2px] bg-muted ring-1 ring-black/10',
-        !pictured && look.tile,
-        className,
-      )}
-    >
-      {pictured && (
-        <img
-          src={picture.src}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          onError={picture.onError}
-          className="size-full object-cover object-top"
-        />
-      )}
-    </span>
-  );
 }
 
 /** Cloud's app: the file's content is on this computer. */
@@ -735,12 +633,7 @@ export function ItemControls({
   const ui = useCloud();
   if (!menu && !node.deleted) return null;
   return (
-    // `cn` does not merge: a tile's `absolute` would lose to `relative`, and the menu sat under
-    // the picture, cut off.
-    <span
-      {...OWN_PRESSES}
-      className={cn('z-10 flex items-center justify-end', className ?? 'relative')}
-    >
+    <span {...OWN_PRESSES} className={cn('relative z-10 flex items-center justify-end', className)}>
       {node.deleted && (
         <Button
           aria-label={`„${node.name}“ wiederherstellen`}
@@ -825,7 +718,7 @@ function Person({ node }: { node: CloudNode }) {
 
 // ── Rows ────────────────────────────────────────────────────────────────────
 
-/** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
+/** The columns of a row, by where it stands. */
 const ACROSS_GRID =
   'grid-cols-[minmax(0,1fr)] @xl:grid-cols-[minmax(0,1fr)_112px] @4xl:grid-cols-[minmax(0,1fr)_112px_minmax(0,220px)_80px]';
 const ROW_GRID: Record<BrowserMode, string> = {
@@ -1079,10 +972,10 @@ function Sheet({
 }
 
 /**
- * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour (its
- * area's by default) – the newest files peeking out, and a frosted flap in front that blurs them –
- * one guesses what is inside. Under the pointer the flap goes down a row and the sheets rise and fan
- * (`FolderPart`); picked, or a file dragged over, it stays open.
+ * A folder as a folder, as a tile's picture: a round back – plain, or in the folder's colour – the
+ * newest files peeking out, and a frosted flap in front that blurs them – one guesses what is
+ * inside. Under the pointer the flap goes down a row and the sheets rise and fan (`FolderPart`);
+ * picked, or a file dragged over, it stays open.
  */
 function FolderBack({
   of,
@@ -1113,7 +1006,6 @@ function FolderBack({
     >
       <span
         ref={back}
-        data-folder-back
         className={cn(
           'absolute inset-0 rounded-lg',
           tint ? 'bg-(--folder)' : 'bg-muted inset-ring inset-ring-border',
@@ -1332,7 +1224,6 @@ export function PictureTile({
               tileFrame(selected),
             )}
           >
-            {/* Among several picked: marked. */}
             {selected && !alone && <SelectedMark />}
             {picture}
           </div>
@@ -1379,7 +1270,6 @@ export function FolderTile({
               tileFrame(selected),
             )}
           >
-            {/* Among several picked: marked (`SelectedMark`). */}
             {selected && !alone && <SelectedMark />}
             <FolderBack of={of} peek={peek} tint={tint} picked={selected} over={!!isDropTarget} />
             <div className={cn(TILE_CAPTION, mark ? 'gap-1.5 pr-2.5 pl-1' : PLAIN_ROW_INSET)}>

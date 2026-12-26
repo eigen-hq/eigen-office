@@ -7,12 +7,11 @@ interface Px {
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /**
- * SVG path through the polyline with rounded corners – the comment connectors' corners, and the
- * dashboard lines drawn like them. A corner's radius shrinks on short
- * segments: inner segments are shared by two corners (half each), the first and last segment
- * belong to one corner only (a 4px stub gets r=4, as in Figma).
+ * SVG path through the polyline with rounded corners (the to-do timeline's links). A corner's radius
+ * shrinks on short segments: inner segments are shared by two corners (half each), the first and
+ * last segment belong to one corner only (a 4px stub gets r=4, as in Figma).
  */
-export function roundedPath(points: readonly Px[], radius = 8): string {
+export function roundedPath(points: readonly Px[], radius: number): string {
   const [first] = points;
   if (!first) return '';
   let d = `M${round(first.x)} ${round(first.y)}`;

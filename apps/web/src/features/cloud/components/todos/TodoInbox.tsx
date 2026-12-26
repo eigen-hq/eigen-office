@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import {
   isOpenTodo,
   TODO_STATUS_LABELS,
@@ -111,14 +111,13 @@ import {
   useTodoPlace,
   useTodoScope,
   WhoPicker,
-  type TodosArrival,
 } from './TodoList';
 
 /**
  * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
  * tabs – „Liste“, „Board“, „Zeitleiste“, a project's „Übersicht“ before them –, on its right the search, „Mir zugeteilt“, the filter (the
  * „Eingang“ and the statuses shown) and „Neue Aufgabe“. The list under it by status, its column names standing
- * still; the board a column per status, dragged between them. Opening one comes later.
+ * still; the board a column per status, dragged between them.
  */
 
 /** The views as tabs (the user, 2026-12-21): what is shown, not which part of it. */
@@ -235,25 +234,6 @@ export function useTodoInbox(area: CloudArea | null = null) {
     );
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
-  // „Neu › Neue Aufgabe“ comes here with `newTodo`: the row to type it in opens – once.
-  const location = useLocation();
-  const navigate = useNavigate();
-  const arrival = (location.state as TodosArrival | null)?.newTodo ? location.key : null;
-  const [arrived, setArrived] = useState<string | null>(null);
-  if (arrival && arrival !== arrived) {
-    setArrived(arrival);
-    setAdding(true);
-  }
-  useEffect(() => {
-    if (!arrival) return;
-    // Typed in over the to-dos, not over the project's page.
-    if (chosen === 'overview') setView('list');
-    void navigate(
-      { pathname: location.pathname, search: location.search },
-      { replace: true, state: null },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
-  }, [arrival]);
   // A new one is „Zu tun“: filtered away, „Zu tun“ is shown again, else it would leave as made.
   const add = () => {
     if (!statuses.includes(FIRST)) setStatuses([...statuses, FIRST]);
@@ -603,7 +583,6 @@ export function TodoToolbar({
   );
 }
 
-/** The view under it – list, board or timeline – of the to-dos the filter and search leave. */
 interface NewTodoStart {
   status: TodoStatus;
   areaId: string | null;
@@ -614,7 +593,7 @@ interface NewTodoStart {
 /**
  * „Neue Aufgabe“: its status, place, project and who does it picked in front of its title, as on
  * a to-do's own (the same pickers) – the place and project one is in, picked already (the user,
- * 2026-12-21). Another place: its „Standard“ project.
+ * 2026-12-21). Another place: no project.
  */
 function NewTodoFields({
   start,
@@ -691,6 +670,7 @@ function NewTodoFields({
   );
 }
 
+/** The view under it – list, board or timeline – of the to-dos the filter and search leave. */
 export function TodoInbox({
   inbox,
   area = null,
@@ -836,7 +816,7 @@ export function TodoInbox({
     return (
       <div className={cn('flex min-h-0 flex-1 flex-col', LIST_AT_FOOT)}>
         {newRow}
-        {list.length === 0 && !inbox.adding && empty && inbox.query.trim() ? (
+        {!inbox.adding && empty && inbox.query.trim() ? (
           empty
         ) : (
           <TodoBoard
@@ -1224,7 +1204,7 @@ function BoardCard({ todo }: { todo: Todo }) {
   );
 }
 
-/** One to-do as Post's row: its state as the mark, then its columns – it opens nothing yet. */
+/** One to-do as Post's row: its state as the mark, then its columns. */
 function TodoInboxRow({
   todo,
   open: shownBeside,

@@ -399,12 +399,7 @@ export function VideoEditor({
 
       {progress !== null ? (
         <div className="flex items-center gap-3">
-          <Progress
-            aria-label="Wird geschnitten"
-            value={progress === null ? undefined : progress * 100}
-            isIndeterminate={progress === null}
-            className="flex-1"
-          />
+          <Progress aria-label="Wird geschnitten" value={progress * 100} className="flex-1" />
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {Math.round(progress * 100)} %
           </span>

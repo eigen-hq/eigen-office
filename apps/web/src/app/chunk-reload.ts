@@ -29,9 +29,7 @@ export function reloadForNewBuild(
  */
 export const isModuleLoadError = (error: unknown): boolean =>
   error instanceof TypeError &&
-  /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
-    error.message,
-  );
+  /dynamically imported module|Importing a module script failed/i.test(error.message);
 
 /**
  * A tab left open across an update still asks for the old build's hashed route chunks, which the

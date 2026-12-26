@@ -137,11 +137,6 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 
-/** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
-export interface TodosArrival {
-  newTodo?: boolean;
-}
-
 /** The to-dos a page's search finds: every word in the title, the description or whose it is. */
 export function todosSaying(todos: readonly Todo[], query: string) {
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
@@ -701,7 +696,7 @@ export function PickItem({
   );
 }
 
-/** The choice of none in a `PickList` („Kein Meilenstein“, „Standard“) – no id of a thing. */
+/** The choice of none in a `PickList` („Kein Meilenstein“, „Kein Projekt“) – no id of a thing. */
 const NONE = ':keiner';
 
 /** A choice of one: the panel closes, the property changes only to another. */
@@ -973,7 +968,7 @@ export function WhoPicker({
   );
 }
 
-/** A date picked with the system's own calendar; „Kein Datum“ takes it back. */
+/** A date picked from the likely days or the calendar (`DueCalendar`); „Kein Datum“ takes it back. */
 function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
   return (
@@ -1386,7 +1381,7 @@ export function ProjectNameField({
 }
 
 /**
- * Its project in its place: „Standard“ or one of the area's – or a new one typed where it stands
+ * Its project in its place: „Kein Projekt“ or one of the area's – or a new one typed where it stands
  * at the foot of the choice, made and given at once (as a milestone).
  */
 export function ProjectPicker({
@@ -1541,7 +1536,6 @@ export function PlacePicker({
  * – the agent given it, the person (not oneself). The panel stays open where one lands
  * (`?aufgabe=` goes along); a way to where one already is is not offered.
  */
-/** A face as an icon button: 32px square, the picture its icon. */
 function TodoJumps({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const navigate = useNavigate();

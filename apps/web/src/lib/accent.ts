@@ -66,7 +66,7 @@ export const ACCENT_COLOR_NAMES: Record<AccentColor, string> = {
 const LIGHT: ReadonlySet<AuthorColor> = new Set(['yellow', 'cyan']);
 
 /** Bright accents need black text/icons on top; the rest take white. */
-export const isLightAccent = (color: AuthorColor): boolean => LIGHT.has(color);
+const isLightAccent = (color: AuthorColor): boolean => LIGHT.has(color);
 
 /**
  * Text/icon colour class on top of an accent fill (check marks, cursor labels). Spelled out so

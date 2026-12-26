@@ -146,7 +146,7 @@ export function useCalendarGroups(calendars: readonly Calendar[], source: string
       calendars: account.calendars,
     })),
   ];
-  return { shared, mine, accounts, groups, todos };
+  return { shared, mine, groups, todos };
 }
 
 /**
@@ -337,7 +337,6 @@ function Group({
     <section className="flex flex-col gap-1">
       <div className={cn('group flex items-center gap-1', rowHeightClass, PLAIN_ROW_INSET)}>
         <h3 className="min-w-0 truncate text-xs text-muted-foreground">{title}</h3>
-        {/* As a calendar's „…“: there on pointing or focus. */}
         {action && (
           <span className="ml-auto flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
             {action}
@@ -395,7 +394,7 @@ function Check({
           {label}
         </span>
       </label>
-      {trailing && <span className="flex shrink-0 items-center">{trailing}</span>}
+      {trailing}
     </li>
   );
 }
@@ -477,7 +476,7 @@ function Row({
           menuProps={actions.length > 0 ? menu.captureProps : undefined}
           trailing={
             (canAdd || actions.length > 0) && (
-              <span className="flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+              <span className="flex shrink-0 items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
                 {canAdd && (
                   <Button
                     aria-label={`Neuer Kalender in ${calendar.name}`}

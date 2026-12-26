@@ -25,7 +25,7 @@ import { GearSixIcon } from '@phosphor-icons/react';
  * at its foot the settings, the workspace and one's profile.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
- * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
+ * profile's name, its toolbar with „Aktuell“ (`CloudPage`).
  */
 
 /**

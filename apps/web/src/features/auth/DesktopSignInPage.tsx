@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { handCodeToDesktop, useMe } from '@/lib/api';
+import { handCodeToDesktop } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { APP_NAME } from '@/lib/app';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
 import { CheckCircleIcon, DesktopIcon, DeviceTabletIcon } from '@phosphor-icons/react';
+import { useAccount } from './hooks/useAccount';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
@@ -38,7 +39,7 @@ export function Component() {
   const name = app === 'cloud' ? APP_NAME : PRODUCT_COMPOUND;
   const device = tablet ? 'Tablet' : 'Computer';
   const docTitle = tablet ? `${PRODUCT_NAME} App | ${PRODUCT_NAME}` : `${name} Desktop | ${name}`;
-  const { data: me } = useMe();
+  const { user } = useAccount();
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,11 +101,9 @@ export function Component() {
         icon={tablet ? <DeviceTabletIcon /> : <DesktopIcon />}
         title={add ? `Konto zur ${name}-App hinzufügen` : `In der ${name}-App anmelden`}
         message={`${
-          me?.user
-            ? add
-              ? `Das Konto ${me.user.name} (${me.user.email}) kommt in der App zu deinen anderen dazu.`
-              : `Die App auf deinem ${device} bekommt Zugriff auf das Konto ${me.user.name}.`
-            : `Die App auf deinem ${device} bekommt Zugriff auf dein Konto.`
+          add
+            ? `Das Konto ${user.name} (${user.email}) kommt in der App zu deinen anderen dazu.`
+            : `Die App auf deinem ${device} bekommt Zugriff auf das Konto ${user.name}.`
         } ${ONLY_FROM_THE_APP}`}
       >
         <div className="flex w-full flex-col gap-3">

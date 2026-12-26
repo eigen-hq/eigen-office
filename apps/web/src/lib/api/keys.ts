@@ -1,4 +1,3 @@
-/** Central query keys, so invalidation stays consistent across features. */
 export const queryKeys = {
   me: ['me'] as const,
 };
@@ -14,8 +13,6 @@ export const workspaceKeys = {
   people: (workspaceId: string) => ['workspaces', workspaceId, 'people'] as const,
   person: (workspaceId: string, userId: string) =>
     ['workspaces', workspaceId, 'people', userId] as const,
-  /** Members, presentations and storage of one workspace – the "Nutzung" page (BER-151). */
-  usage: (workspaceId: string) => ['workspaces', workspaceId, 'usage'] as const,
   /** The other members online right now (the header's avatars). */
   online: (workspaceId: string) => ['workspaces', workspaceId, 'online'] as const,
 };

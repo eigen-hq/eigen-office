@@ -5,7 +5,7 @@ import { rowSizes } from '@/lib/page-row';
  * (j/k, the next mail once the open one goes). The list is virtualized: a row out of sight is not
  * in the page, so its order is read here and not from the DOM.
  */
-export interface MailRow {
+interface MailRow {
   /** The row's key (`data-mail-thread`): its mail, or its conversation. */
   key: string;
   conversation: string;

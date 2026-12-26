@@ -38,7 +38,7 @@ const OWN_ARROWS = [
   'dialog',
 ]
   .map((role) => `[role="${role}"]`)
-  .concat('[data-popover-panel]', '[data-row-arrows]', 'select')
+  .concat('[data-popover-panel]', 'select')
   .join(', ');
 
 /**

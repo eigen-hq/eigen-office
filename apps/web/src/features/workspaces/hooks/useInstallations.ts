@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { useKept, useMe } from '@/lib/api';
 
 /*
- * „Installationen“ in the account menu: the other Eigen Offices one goes to – kept per account on
+ * „Andere Workspaces“ in the workspace's panel: the other Eigen Offices one goes to – kept per account on
  * each installation (`/me/kept/installations`). Going from A to B hands A along (`?von-installation=`), and B
  * keeps it for whoever is signed in there: the way back is there without typing it. Only the
  * address is kept and shown – a name would be the other side's say.
@@ -100,7 +100,7 @@ export function useInstallations() {
     return true;
   };
 
-  return { others, add, remove, goTo, join };
+  return { others, remove, goTo, join };
 }
 
 /**

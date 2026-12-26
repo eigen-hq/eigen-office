@@ -72,9 +72,9 @@ export function DestinationDialog({
 }: {
   workspaceId: string;
   nodes: readonly CloudNode[];
-  /** For what is no file here yet (a presentation getting its place): its name. */
+  /** For what is no file here yet (a chat's attachment): its name. */
   heading?: string;
-  /** „verschieben“, „kopieren“, or „ablegen“ (something new filed there: an export). */
+  /** „verschieben“, „kopieren“, or „ablegen“ (something new filed there: a chat's attachment). */
   verb: 'verschieben' | 'kopieren' | 'ablegen';
   /** No longer: it goes as shadcn's dialog does, still here until it is gone. */
   open?: boolean;
@@ -147,10 +147,8 @@ export function DestinationDialog({
     nodes.length > 0 &&
     nodes.every(
       (node) =>
-        (node.parentId ?? null) === (here.parentId ?? null) &&
-        (here.parentId
-          ? true
-          : (node.areaId ?? null) === (here.areaId ?? null) && node.parentId === null),
+        node.parentId === (here.parentId ?? null) &&
+        (here.parentId || node.areaId === (here.areaId ?? null)),
     );
   const mayPut = cloudAccessAtLeast(listings[trail.length]?.data?.access ?? null, 'edit');
 

@@ -133,12 +133,12 @@ export function toEntries(
   hidden: ReadonlySet<string>,
 ): Entry[] {
   const byId = new Map(calendars.map((each) => [each.id, each]));
-  /** Hidden by its own box (the list stands them side by side: one's own does not hide those made in it). */
-  const isHidden = (id: string | null): boolean => id !== null && hidden.has(id);
   const entries: Entry[] = [];
   for (const event of events) {
     const calendar = byId.get(event.calendarId);
-    if (!calendar || isHidden(calendar.id)) continue;
+    // Hidden by its own box (the list stands them side by side: one's own does not hide those
+    // made in it).
+    if (!calendar || hidden.has(calendar.id)) continue;
     entries.push({
       key: `e:${event.id}`,
       title: event.title,

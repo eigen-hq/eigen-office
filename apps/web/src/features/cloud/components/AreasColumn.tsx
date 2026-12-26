@@ -299,7 +299,6 @@ export function AreasList({
   const keyOf = (area: CloudArea | null) => area?.id ?? DRAFT_AREA;
   // To what grows in, one made from the new one's row is that row (`made`).
   const cameKey = (area: CloudArea | null) => (area && !made(area.id) ? area.id : DRAFT_AREA);
-  // The rows in runs: a new run where an area follows the Unterbereiche of one opened.
   // Each top area with those under it: a section that stays (its rows never built anew), with a
   // line on top while the one before shows its Unterbereiche.
   const areaGroups = shownAreas.reduce<(typeof shownAreas)[]>((groups, row) => {
@@ -391,7 +390,6 @@ export function AreasList({
         id={area.id}
         textValue={area.name}
         {...menuProps(area)}
-        // Under its area, never a step in (the user, 2026-12-21): its place says it.
         // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
         // its mark and name in the second row, on the grid's rows.
         className={cn(

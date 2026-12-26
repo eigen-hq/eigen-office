@@ -70,8 +70,8 @@ export function placeBlock(tr: Transaction, pos: number, node: PMNode, pick = fa
 }
 
 /**
- * A place in the page kept through what changes meanwhile (others typing while a page or a
- * diagram is made) – held in the Yjs document, where the others' changes do not move it.
+ * A place in the page kept through what changes meanwhile (others typing while a page is
+ * made) – held in the Yjs document, where the others' changes do not move it.
  */
 export function keepPos(editor: Editor, pos: number): () => number {
   const sync = ySyncPluginKey.getState(editor.state);

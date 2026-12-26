@@ -86,7 +86,7 @@ const IDLE_ICONS = {
 } as const satisfies Record<VideoSource, PhosphorIcon>;
 
 /**
- * Records a voice or video comment (BER-116): record → stop → listen/watch → send or record
+ * Records a voice or video message (BER-116): record → stop → listen/watch → send or record
  * again. Five minutes at most; compressed while recording. Keyboard: Space starts, pauses and
  * resumes (afterwards: plays and pauses the recording), ↵ stops.
  *
@@ -219,11 +219,6 @@ function RecorderBody({
       ref={rootRef}
       role="group"
       tabIndex={-1}
-      // The composer's Tab goes on from here to the next kind while nothing is recorded.
-      data-recorder
-      // In a reply <Dialog> its own focus effect runs while the dialog is still closed: the
-      // dialog focuses it once open.
-      data-autofocus={autoFocus || undefined}
       aria-label={
         kind === 'audio'
           ? 'Sprachkommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden'
@@ -311,7 +306,6 @@ function RecorderBody({
               ...recording,
               blob: file,
               url: URL.createObjectURL(file),
-              mimeType: file.type,
               durationMs: kept.durationMs,
               peaks: kept.peaks,
             });
@@ -349,8 +343,8 @@ function RecorderBody({
           </span>
           <LiveLevels levels={levels} paused={paused} />
           {onSend ? (
-            // As the composer's own: ✨ sends and asks the AI, the plane only sends. With the
-            // editor, the take can end first, to be cut before it goes.
+            // The plane sends, as the composer's own. With the editor, the take can end first, to
+            // be cut before it goes.
             <span className="flex shrink-0 items-center gap-1">
               {editor && (
                 <Button

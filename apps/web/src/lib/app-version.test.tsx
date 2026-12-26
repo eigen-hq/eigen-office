@@ -62,6 +62,9 @@ describe('app-version', () => {
     vi.useFakeTimers({ now: Date.now() + 3 * 60_000 });
     expect(reloadIfQuiet(reload)).toBe(false);
     vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(reloadIfQuiet(reload)).toBe(false);
+    vi.setSystemTime(Date.now() + 3 * 60_000);
 
     // A call, text half typed, an edit on its way: it waits too.
     const release = holdReload();

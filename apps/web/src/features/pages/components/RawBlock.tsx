@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
 import type { RawKind } from '@slider/shared/page';
 import { useBlockPick } from './useBlockPick';
 import { Textarea } from '@/components/ui/textarea';
@@ -63,7 +62,7 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
   const rows = raw === 'table' ? tableRows(text) : null;
   return (
     <div
-      className={cn('page-raw', picked && 'page-picked')}
+      className={picked ? 'page-picked' : undefined}
       onClick={pick}
       onDoubleClick={() => editable && setTyping(text)}
       title={editable ? 'Doppelklick: als Markdown bearbeiten' : undefined}

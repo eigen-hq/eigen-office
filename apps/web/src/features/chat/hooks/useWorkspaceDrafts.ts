@@ -5,7 +5,7 @@ import { allChannels, useChatOrNull } from './useChat';
 /** Where a draft of the list goes – what its row shows and opens. */
 export type DraftPlace =
   | { kind: 'conversation'; channel: ChatChannel }
-  | { kind: 'agent'; agentId: string; chatId: string; agent: ChatAgent | undefined }
+  | { kind: 'agent'; agentId: string; chatId: string; agent: ChatAgent }
   | { kind: 'mail'; threadId: string }
   | { kind: 'agent-new'; areaId: string | null }
   | { kind: 'mail-new' };

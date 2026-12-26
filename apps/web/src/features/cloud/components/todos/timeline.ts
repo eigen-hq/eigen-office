@@ -133,12 +133,12 @@ export function heldUpBy(todos: readonly Linked[], id: string): Set<string> {
  * whole days). Done or dropped, neither counts; one without dates neither. `spanFor`: as it stands
  * – while dragged, where it is being dragged to.
  */
-export function startingTooEarly(
-  todos: readonly Linked[],
+export function startingTooEarly<T extends Linked>(
+  todos: readonly T[],
   spanFor: (id: string) => [string, string] | null,
-): Map<string, Linked[]> {
+): Map<string, T[]> {
   const byId = new Map(todos.map((todo) => [todo.id, todo]));
-  const late = new Map<string, Linked[]>();
+  const late = new Map<string, T[]>();
   for (const todo of todos) {
     const own = isOpenTodo(todo.status) ? spanFor(todo.id) : null;
     if (!own) continue;

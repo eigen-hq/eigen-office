@@ -369,7 +369,6 @@ function placeMessage(
 const PENDING = 'pending:';
 export const isPending = (message: ChatMessage) => message.id.startsWith(PENDING);
 
-/** What one writes stands at once; refused, it goes again and the text comes back. */
 /**
  * One's messages that could not be sent, by their `pending:` id: they stay in the list with why
  * („Nicht gesendet“) – „Erneut senden“ or „Löschen“ – instead of vanishing. This tab's alone.
@@ -613,7 +612,10 @@ export function useEditChatMessage(workspaceId: string, channelId: string, place
   });
 }
 
-/** 👍 / 👎 / egal on a message, or taken back (`null`): shown at once, put back if refused. */
+/**
+ * An emoji on a message (`:name:`: the workspace's own), or taken back (`null`): shown at once, put
+ * back if refused.
+ */
 export function useReactChatMessage(
   workspaceId: string,
   channelId: string,
@@ -1163,7 +1165,7 @@ export function useChatLive(
       window.clearTimeout(timer);
       source?.close();
     };
-    // `openChannel` and `onTyping` are read when an event comes, not when it opens.
+    // The callbacks (`me`, `onMessage` …) are read when an event comes, not when it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, queryClient]);
 }

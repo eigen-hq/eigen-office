@@ -31,8 +31,7 @@ interface ChatUi {
   me: AccountAuthor;
   home: ChatHome | undefined;
   notify: ShowToast;
-  /** Who writes in a conversation right now, the caller left out. */
-  /** Who writes there now – people, and the workspace's AI while it answers (⌘↵). */
+  /** Who writes in a conversation right now – people, and the workspace's AI while it answers (⌘↵). */
   typingIn: (channelId: string) => Author[];
   /** The conversation on screen tells the live stream so (new messages there are read). */
   setOpenChannel: (channelId: string | null) => void;
@@ -44,8 +43,6 @@ interface ChatUi {
   agentPath: (agentId: string) => string;
   /** Where one lands once the open conversation is gone (deleted, left). */
   homePath: string;
-  /** „Entwürfe“ – Cloud's page. */
-  draftsPath: string;
   /** „Bereiche“ beside the workspace's own chat: the areas' people – Cloud's page. */
   areasPath: string;
   /** „Post“, a mail conversation, „Postfächer“ – Cloud's page. */
@@ -87,7 +84,6 @@ export function ChatProvider({
   const pathOf = (channel: ChannelPlace) => routes.cloudChatOf(workspace.id, channel);
   const agentPath = (agentId: string) => routes.cloudAgent(workspace.id, agentId);
   const homePath = routes.cloud(workspace.id);
-  const draftsPath = routes.cloudDrafts(workspace.id);
   const areasPath = routes.cloudAreas(workspace.id);
   const mailPath = routes.cloudMail(workspace.id);
   const mailThreadPath = (threadId: string) => routes.cloudMailThread(workspace.id, threadId);
@@ -191,7 +187,6 @@ export function ChatProvider({
         pathOf,
         agentPath,
         homePath,
-        draftsPath,
         areasPath,
         mailPath,
         mailThreadPath,

@@ -15,8 +15,6 @@ export const INK_READ_TAG = 'ink-read';
 interface HandwritingPoint {
   x: number;
   y: number;
-  /** Milliseconds into the stroke – not kept in the file, so left out. */
-  t?: number;
 }
 /** One line of writing: its strokes as drawn, each its points (1000-wide frame). */
 type InkLine = HandwritingPoint[][];
@@ -92,7 +90,7 @@ let found: Promise<Recognize | null> | undefined;
 /** How this device reads handwriting – `null`: it does not. */
 export function inkRecognizer(): Promise<Recognize | null> {
   found ??= (async () => {
-    const bridge = typeof window === 'undefined' ? undefined : window.sliderInk;
+    const bridge = window.sliderInk;
     if (bridge) return (lines) => bridge.recognize(lines, languages());
     return browserRecognizer();
   })();

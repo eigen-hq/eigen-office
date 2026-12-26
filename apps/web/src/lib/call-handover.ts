@@ -16,7 +16,6 @@ let current: string | null = null;
 export function setCallToHandOver(callId: string | null): void {
   current = callId;
   // Where the desktop app reads it (a script run in the page).
-  if (typeof document === 'undefined') return;
   if (callId) document.documentElement.dataset.call = callId;
   else delete document.documentElement.dataset.call;
 }
@@ -27,7 +26,6 @@ export function setCallToHandOver(callId: string | null): void {
  * still hands it on; `muted`: never – it would come back unmuted.
  */
 export function setCallStays(stays: 'sharing' | 'muted' | null): void {
-  if (typeof document === 'undefined') return;
   if (stays) document.documentElement.dataset.callStays = stays;
   else delete document.documentElement.dataset.callStays;
 }

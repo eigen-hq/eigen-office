@@ -70,7 +70,7 @@ function useDayClicks(onDay: ViewProps['onDay'], onNew: ViewProps['onNew']) {
 const tint = (color: string, percent: number) =>
   `color-mix(in srgb, ${color} ${percent}%, var(--background))`;
 
-/** An entry's look: its calendar's colour as a bar and a tint, as Apple's. */
+/** Whether an entry is open beside the page, and a click on it: opened, or closed again. */
 function useOpenEntry() {
   const shownEvent = useShownEvent();
   const shownTodo = useShownTodo();
@@ -109,7 +109,8 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
         !entry.allDay && <span className="size-2 shrink-0 rounded-full bg-(--entry)" aria-hidden />
       )}
       {showTime && !entry.allDay && (
-        // Only where the day is wide enough for its title too (beside the AI's column it is not).
+        // Only where the day is wide enough for its title too (not beside the side panel, not on a
+        // phone).
         <span className="hidden shrink-0 text-muted-foreground tabular-nums @[8.5rem]:inline">
           {clock(entry.start)}
         </span>

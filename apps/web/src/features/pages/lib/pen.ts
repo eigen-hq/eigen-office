@@ -69,7 +69,8 @@ let drawing = 0;
 
 /**
  * The pen busy on the page – begun outside (`start`, `PenCatcher`) or in a drawing (`holdPen`): the
- * others' changes wait (`PageSync`), read anew every block would get a new key and lose it.
+ * others' changes wait (`penHeld`, `collab.ts`), read anew every block would get a new key and lose
+ * it.
  */
 export const penBusy = () => drawing > 0 || state.start !== null;
 
@@ -181,7 +182,7 @@ export function claimPenStart(key: InkKey): PenStart | null {
 export function pencilTap(action: string) {
   if (action === 'eraser')
     setPen({
-      tool: state.tool === 'eraser' ? (before === 'eraser' ? 'view' : before) : 'eraser',
+      tool: state.tool === 'eraser' ? before : 'eraser',
     });
   else if (action === 'previous') setPen({ tool: before });
 }

@@ -25,11 +25,7 @@ export function CalendarSettings() {
         LIST_FOOT_ROOM,
       )}
     >
-      <CalendarList
-        calendars={calendars.filter((calendar) => calendar.kind !== 'mail')}
-        hidden={hidden}
-        onToggle={toggle}
-      />
+      <CalendarList calendars={calendars} hidden={hidden} onToggle={toggle} />
       {/* The desktop app's server is this computer's: no calendar app elsewhere reaches it. */}
       {!desktopBridge() && (
         <div className={PLAIN_ROW_INSET}>

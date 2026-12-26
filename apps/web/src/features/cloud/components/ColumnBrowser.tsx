@@ -60,13 +60,7 @@ function ColumnRow({
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
-        <CaretRightIcon
-          className={cn(
-            'size-4 shrink-0',
-            'shrink-0',
-            open ? 'text-muted-foreground' : 'text-muted-foreground',
-          )}
-        />
+        <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
       )}
       {menu}
     </GridListItem>

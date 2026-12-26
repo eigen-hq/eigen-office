@@ -6,7 +6,7 @@ const person = (one: MailPerson) => (one.name ? `${one.name} <${one.address}>` :
 /** „WG: …“ – once, as mail apps do (not „WG: WG: …“, nor over a „Fwd:“). */
 export function forwardSubject(subject: string) {
   const bare = subject.trim();
-  return /^(wg|fwd?|fw)\s*:/i.test(bare) ? bare : `WG: ${bare}`;
+  return /^(wg|fwd?)\s*:/i.test(bare) ? bare : `WG: ${bare}`;
 }
 
 /** „Re: …“ – once, as the server writes it (not over an „AW:“). */

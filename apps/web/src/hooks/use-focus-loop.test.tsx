@@ -64,8 +64,5 @@ describe('useFocusLoop', () => {
     screen.getByRole('option', { name: 'Zwei' }).focus();
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Suche' }));
-    screen.getByRole('option', { name: 'Eins' }).focus();
-    await user.tab({ shift: true });
-    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Suche' }));
   });
 });

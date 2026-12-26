@@ -46,7 +46,7 @@ export function Component() {
         channel ? (
           <SegmentedControl
             label={`Ansichten von ${name}`}
-            value={view === 'files' ? 'files' : 'chat'}
+            value={view}
             onChange={(to) => {
               if (to !== view) void navigate(href(to));
             }}

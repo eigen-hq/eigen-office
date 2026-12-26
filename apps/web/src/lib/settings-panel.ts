@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
  * stand in the side bar's foot (`SideBarFoot`) or the header (`AppHeader`), whichever there is.
  */
 
-export type SettingsPanel = 'preferences' | 'account' | 'workspace';
+type SettingsPanel = 'preferences' | 'account' | 'workspace';
 
 interface Open {
   panel: SettingsPanel;
@@ -26,7 +26,7 @@ function set(next: Open | null) {
 export const openSettings = (panel: SettingsPanel, section?: string) => set({ panel, section });
 
 /** Its own only: closed because another took its place, that one stays. */
-export const closeSettings = (panel: SettingsPanel) => {
+const closeSettings = (panel: SettingsPanel) => {
   if (current?.panel === panel) set(null);
 };
 

@@ -55,4 +55,4 @@ function InlineButton({ className, title, ...props }: InlineButtonProps) {
   );
 }
 
-export { InlineButton, Link, linkClass, type InlineButtonProps, type LinkProps };
+export { InlineButton, Link, linkClass };

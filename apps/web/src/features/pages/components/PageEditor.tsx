@@ -248,8 +248,8 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
       editor.setEditable(writing);
       // Back to „Ansehen“: what was typed goes now.
       if (!writing) collab.flush();
-      // „Schreiben“ from „Ansehen“: the caret in the page at once, as the old Bearbeiten – not
-      // for a drawing tool.
+      // „Schreiben“ from „Ansehen“: the caret in the page at once – not for a
+      // drawing tool.
       else if (penState().tool === 'select') editor.commands.focus();
     };
     const off = subscribePen(follow);
@@ -325,8 +325,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   }, [editor, navigate]);
 
   // The keys with the caret outside the text (reading, the Pencil drew, a tool was picked): V and T
-  // take „Ansehen“ and „Schreiben“ (as Reader's „Auswählen (V)“ and „Text (T)“), Tab steps through
-  // the tools (as the viewer's „Werkzeuge (Tab wechselt)“), ⌘Z and ⇧⌘Z go back and forth on a
+  // take „Ansehen“ and „Schreiben“, Tab steps through the tools, ⌘Z and ⇧⌘Z go back and forth on a
   // typable page, Esc puts the tool down – „Ansehen“ again, once nothing is held (the lasso lets go
   // first, `PenCatcher`) and no panel beside the page took it.
   useEffect(() => {

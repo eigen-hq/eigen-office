@@ -1,4 +1,4 @@
-/** „12. März 2024“ – a whole day, as the server stored it (UTC, so no day slips). */
+/** „12. März 2024“ – the day of a moment the server stored, in UTC. */
 export const longDay = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',

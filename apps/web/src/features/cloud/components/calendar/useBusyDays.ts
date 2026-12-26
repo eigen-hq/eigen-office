@@ -1,7 +1,7 @@
 import { isOpenTodo } from '@slider/shared';
 import { useCalendarEvents, useCalendars, useTodos } from '@/lib/api';
 import { useHiddenCalendars } from './CalendarList';
-import { addMonths, midnight, startOfMonth } from './days';
+import { addMonths, midnight } from './days';
 import { byDay, toEntries } from './entries';
 import { hiddenIn } from './sources';
 
@@ -16,8 +16,8 @@ export function useBusyDays(
   enabled = true,
   source: string | null = null,
 ) {
-  const from = midnight(startOfMonth(addMonths(startOfMonth(center), -1))).toISOString();
-  const to = midnight(startOfMonth(addMonths(startOfMonth(center), 2))).toISOString();
+  const from = midnight(addMonths(center, -1)).toISOString();
+  const to = midnight(addMonths(center, 2)).toISOString();
   const calendars = useCalendars(workspaceId, enabled);
   const events = useCalendarEvents(workspaceId, from, to, enabled);
   const todos = useTodos(workspaceId, null, enabled);

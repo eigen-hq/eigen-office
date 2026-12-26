@@ -92,9 +92,8 @@ function contactCell(contact: MailContact, column: PeopleColumn): string {
 }
 
 /**
- * „Kontakte“ – everyone of the workspace, in the chats (a place of its side bar, on at first) and in
- * Cloud (off at first, „Anpassen“): as tiles with their picture or as a list, found by name,
- * mail, phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
+ * „Kontakte“ – everyone of the workspace (a place of Cloud's side bar, `ContactsPage`): as tiles
+ * with their picture or as a list, found by name, mail, phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
  * birthdays or one area; by name, by who came last or by the next birthday. Laid out as „Dateien“
  * (`ListToolbar`, rows under heads that sort and search, tiles). What one sees of each is the server's (`workspacePeople`: guests no phone, birthday, whole address). A click
  * opens the chat with them, their profile beside it (`ProfilePanel`) – oneself: the account.

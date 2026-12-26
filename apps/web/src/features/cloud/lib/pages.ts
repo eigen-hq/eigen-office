@@ -35,7 +35,7 @@ export const NEW_PAGE_PARAM = 'neu';
  * A new page, its Markdown sent as a file: beside the others of its name (`keepBoth`: „Neue Seite
  * 2.md“), in a folder, at an area's top or in one's own files – `path` makes folders on the way.
  */
-export interface NewPage {
+interface NewPage {
   title: string;
   parentId?: string | null;
   areaId?: string | null;

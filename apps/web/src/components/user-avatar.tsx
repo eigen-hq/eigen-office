@@ -44,8 +44,8 @@ const initials = (name: string) =>
 
 /**
  * A person's avatar on shadcn's avatar (`components/ui/avatar.tsx`) – the person's own picture, else a
- * DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too); its
- * initials if a picture fails. One's own in the header has the person's pastel ring (`ring`). A
+ * DiceBear avatar seeded by the name, so everyone has one; its initials if a
+ * picture fails. One's own in the header has the person's pastel ring (`ring`). A
  * deleted account shows a plain person icon – no avatar that could still point to who it was
  * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey square.
  */
@@ -100,7 +100,7 @@ interface AvatarStackProps {
   authors: readonly Author[];
   max?: number;
   size?: AvatarSize;
-  /** Hovering an avatar lifts it and shows the name (the "+n" chip lists the rest). */
+  /** Hovering an avatar shows the name (the "+n" chip lists the rest). */
   interactive?: boolean;
   className?: string;
 }
@@ -130,12 +130,7 @@ export function AvatarStack({
     >
       {visible.map((author) => (
         <StackItem key={author.id} label={author.name} interactive={interactive}>
-          <UserAvatar
-            author={author}
-            size={size}
-            nativeTitle={!interactive}
-            className="ring-2 ring-background"
-          />
+          <UserAvatar author={author} size={size} nativeTitle={!interactive} />
         </StackItem>
       ))}
       {hidden.length > 0 && (

@@ -4,8 +4,8 @@ import { AvatarBadge } from '@/components/ui/avatar';
 import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
 
 /**
- * Someone one writes with, and whether they are in Slider right now: shadcn's avatar badge on the
- * face (the header's heartbeat, `useOnlineMembers` – nothing asked twice).
+ * Someone one writes with, and whether they are in the workspace right now: shadcn's avatar badge
+ * on the face (the header's heartbeat, `useOnlineMembers` – nothing asked twice).
  */
 export function PersonFace({
   person,

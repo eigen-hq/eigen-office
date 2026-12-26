@@ -309,8 +309,8 @@ function SignatureDetails({
 }
 
 /**
- * Einstellungen › Signaturen (the user, 2026-12-20): one's signatures as rows, two lines high,
- * as the mailboxes in theirs – as many as one likes; one opened, its details in the right half.
+ * Einstellungen › Signaturen (the user, 2026-12-20): one's signatures as rows, as
+ * the mailboxes in theirs – as many as one likes; one opened, its details in the right half.
  * Each mailbox has one as its own (`MailAccount.signatureId`).
  */
 export function MailSignatures() {

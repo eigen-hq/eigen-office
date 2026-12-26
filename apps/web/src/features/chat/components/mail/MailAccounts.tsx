@@ -288,10 +288,7 @@ function AccountForm({
       smtpPort: String(proposal.smtpPort),
       smtpSecure: proposal.smtpSecure,
     }));
-    const preset = mailProviderOf(proposal.address);
-    setOwn(
-      !!preset && (preset.imapHost !== proposal.imapHost || preset.smtpHost !== proposal.smtpHost),
-    );
+    setOwn(false);
     setError(null);
   }
   // Then the password is what is left to type: its field focused.
@@ -851,14 +848,14 @@ function MailboxBody({
     name: account.name === account.address ? '' : account.name,
     label: account.label ?? '',
     address: account.address,
-    username: account.username === account.address ? '' : (account.username ?? ''),
+    username: account.username === account.address ? '' : account.username,
     password: '',
-    imapHost: account.imapHost ?? '',
-    imapPort: String(account.imapPort ?? 993),
-    imapSecure: account.imapSecure ?? true,
-    smtpHost: account.smtpHost ?? '',
-    smtpPort: String(account.smtpPort ?? 465),
-    smtpSecure: account.smtpSecure ?? true,
+    imapHost: account.imapHost,
+    imapPort: String(account.imapPort),
+    imapSecure: account.imapSecure,
+    smtpHost: account.smtpHost,
+    smtpPort: String(account.smtpPort),
+    smtpSecure: account.smtpSecure,
     signatureId: account.signatureId,
   }));
   const [error, setError] = useState<FormError | null>(null);
@@ -1083,7 +1080,7 @@ function MailboxBody({
               {field(
                 'username',
                 'Benutzername',
-                account.username === account.address ? '' : (account.username ?? ''),
+                account.username === account.address ? '' : account.username,
                 address,
               )}
             </DetailRow>
@@ -1195,8 +1192,8 @@ function ConnectionDetails({
 
 /**
  * One mailbox's details beside the list (the user, 2026-12-20): how it does, what it sends
- * under, how it gets in, its folders, the AI and its calendars – „Bearbeiten“ turns it into its
- * form, in its place.
+ * under, how it gets in, its folders and its calendars – „Bearbeiten“ turns it into its form,
+ * in its place.
  */
 function MailboxDetails({
   account,
@@ -1230,18 +1227,16 @@ function MailboxDetails({
         <Avatar className={SQUARE_AVATAR}>
           <AvatarFallback>{initialsOf(label)}</AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="flex min-w-0 items-center gap-2 font-semibold">
-            <span className="truncate">{label}</span>
-            {account.state === 'error' ? (
-              <Badge variant="destructive">Fehler</Badge>
-            ) : account.state === 'signin' ? (
-              <Badge variant="outline">Nicht verbunden</Badge>
-            ) : (
-              <Badge variant="secondary">Verbunden</Badge>
-            )}
-          </h2>
-        </div>
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+          <span className="truncate">{label}</span>
+          {account.state === 'error' ? (
+            <Badge variant="destructive">Fehler</Badge>
+          ) : account.state === 'signin' ? (
+            <Badge variant="outline">Nicht verbunden</Badge>
+          ) : (
+            <Badge variant="secondary">Verbunden</Badge>
+          )}
+        </h2>
         {editing ? (
           // Changing it: given up or kept, plain icons as the others, where Abrufen and Bearbeiten stood
           // (the user, 2026-12-20); Speichern sends its form (`MailboxBody`).
@@ -1483,112 +1478,109 @@ export function MailAccounts() {
               </Empty>
             ) : (
               // Right under the tabs, no row free over them (the user, 2026-12-21).
-              <div className="flex flex-col">
-                <div
+              <div
+                className={pageRowsClass}
+                // Esc closes the open one, as a mail's.
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && open) setOpen(null);
+                }}
+              >
+                <GridList
+                  aria-label="Postfächer"
                   className={pageRowsClass}
-                  // Esc closes the open one, as a mail's.
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && open) setOpen(null);
-                  }}
+                  onAction={(key) => setOpen(openId === key ? null : String(key))}
                 >
-                  <GridList
-                    aria-label="Postfächer"
-                    className={pageRowsClass}
-                    onAction={(key) => setOpen(openId === key ? null : String(key))}
-                  >
-                    {list.map((account) => {
-                      const isOpen = account.id === open?.id;
-                      const label = labels.get(account.id) ?? account.address;
-                      return (
-                        <MailboxRow
-                          key={account.id}
-                          account={account}
-                          label={label}
-                          isOpen={isOpen}
-                          renaming={renaming === account.id}
-                          onRenamed={() => setRenaming(null)}
-                          actions={actionsFor(account)}
-                          // Its own, else the one its head shows too (`DEFAULT_COVER`); none while they load.
-                          cover={covers ? (covers[account.id] ?? DEFAULT_COVER) : null}
-                          line={
-                            account.state === 'error' || account.state === 'signin'
-                              ? (account.error ?? 'Nicht erreichbar')
-                              : [
-                                  account.address,
-                                  account.lastSyncAt
-                                    ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
-                                    : null,
-                                  hasCalendars(account) ? 'Auch Kalender' : null,
-                                  signatureOf(account)
-                                    ? `Signatur „${signatureOf(account)}“`
-                                    : 'Keine Signatur',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' | ')
-                          }
-                        />
-                      );
-                    })}
-                    {connections.map((connection) => {
-                      const isOpen = connection.accountId === openId;
-                      return (
-                        <GridListItem
-                          key={connection.accountId}
-                          id={connection.accountId}
-                          textValue={connection.label || connection.address}
-                          className={cn(
-                            pageRowClass,
-                            twoRowsClass,
-                            'flex cursor-pointer gap-3',
-                            isOpen && openRowClass,
-                          )}
-                        >
-                          <Avatar className={cn(SQUARE_AVATAR, !isOpen && 'opacity-50')}>
-                            <AvatarFallback>
-                              {initialsOf(connection.label || connection.address)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div
-                            className={cn(
-                              'flex min-w-0 flex-1 flex-col',
-                              !isOpen && 'text-muted-foreground',
-                            )}
-                          >
-                            <span className="truncate text-sm font-medium">
-                              {connection.label || connection.address}
-                            </span>
-                            <span className="truncate text-xs">
-                              {[
-                                connection.label ? connection.address : null,
-                                'Postfach nicht verbunden',
-                                'Auch Kalender',
+                  {list.map((account) => {
+                    const isOpen = account.id === open?.id;
+                    const label = labels.get(account.id) ?? account.address;
+                    return (
+                      <MailboxRow
+                        key={account.id}
+                        account={account}
+                        label={label}
+                        isOpen={isOpen}
+                        renaming={renaming === account.id}
+                        onRenamed={() => setRenaming(null)}
+                        actions={actionsFor(account)}
+                        // Its own, else the one its head shows too (`DEFAULT_COVER`); none while they load.
+                        cover={covers ? (covers[account.id] ?? DEFAULT_COVER) : null}
+                        line={
+                          account.state === 'error' || account.state === 'signin'
+                            ? (account.error ?? 'Nicht erreichbar')
+                            : [
+                                account.address,
+                                account.lastSyncAt
+                                  ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
+                                  : null,
+                                hasCalendars(account) ? 'Auch Kalender' : null,
+                                signatureOf(account)
+                                  ? `Signatur „${signatureOf(account)}“`
+                                  : 'Keine Signatur',
                               ]
                                 .filter(Boolean)
-                                .join(' | ')}
-                            </span>
-                          </div>
-                          {/* Its mailbox can be added here by its password alone. */}
-                          {connection.signIn === 'password' && (
-                            <Button
-                              variant={isOpen ? 'ghost' : 'outline'}
-                              isPending={
-                                addMailbox.isPending &&
-                                addMailbox.variables === connection.accountId
-                              }
-                              onPress={() => addMailboxOf(connection)}
-                            >
-                              {addMailbox.isPending &&
-                                addMailbox.variables === connection.accountId && (
-                                  <Spinner data-icon="inline-start" />
-                                )}
-                              Verbinden
-                            </Button>
+                                .join(' | ')
+                        }
+                      />
+                    );
+                  })}
+                  {connections.map((connection) => {
+                    const isOpen = connection.accountId === openId;
+                    return (
+                      <GridListItem
+                        key={connection.accountId}
+                        id={connection.accountId}
+                        textValue={connection.label || connection.address}
+                        className={cn(
+                          pageRowClass,
+                          twoRowsClass,
+                          'flex cursor-pointer gap-3',
+                          isOpen && openRowClass,
+                        )}
+                      >
+                        <Avatar className={cn(SQUARE_AVATAR, !isOpen && 'opacity-50')}>
+                          <AvatarFallback>
+                            {initialsOf(connection.label || connection.address)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div
+                          className={cn(
+                            'flex min-w-0 flex-1 flex-col',
+                            !isOpen && 'text-muted-foreground',
                           )}
-                        </GridListItem>
-                      );
-                    })}
-                  </GridList>
-                </div>
+                        >
+                          <span className="truncate text-sm font-medium">
+                            {connection.label || connection.address}
+                          </span>
+                          <span className="truncate text-xs">
+                            {[
+                              connection.label ? connection.address : null,
+                              'Postfach nicht verbunden',
+                              'Auch Kalender',
+                            ]
+                              .filter(Boolean)
+                              .join(' | ')}
+                          </span>
+                        </div>
+                        {/* Its mailbox can be added here by its password alone. */}
+                        {connection.signIn === 'password' && (
+                          <Button
+                            variant={isOpen ? 'ghost' : 'outline'}
+                            isPending={
+                              addMailbox.isPending && addMailbox.variables === connection.accountId
+                            }
+                            onPress={() => addMailboxOf(connection)}
+                          >
+                            {addMailbox.isPending &&
+                              addMailbox.variables === connection.accountId && (
+                                <Spinner data-icon="inline-start" />
+                              )}
+                            Verbinden
+                          </Button>
+                        )}
+                      </GridListItem>
+                    );
+                  })}
+                </GridList>
               </div>
             )}
             {list.length > 0 && <MailRules />}

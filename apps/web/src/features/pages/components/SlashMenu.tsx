@@ -35,8 +35,8 @@ import {
 /*
  * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
  * what is typed after it (Notion's slash menu). Picked, the line becomes that block – or the block
- * goes in under it (a divider, a live block); „Seite“ makes a page beside this one and links it,
- * „Diagramm“ a diagram beside it, shown on the page and opened to be drawn. The list is React Aria's
+ * goes in under it (a divider, a live block); „Seite“ makes a page beside this one, links it and
+ * opens it to be written. The list is React Aria's
  * ListBox in an Autocomplete whose field is the page itself (`AutocompleteEditor`): ↑ ↓ move the pick
  * while the caret stays in the text, ↵ or ⇥ takes it, Esc closes it.
  */
@@ -46,7 +46,7 @@ interface Ctx {
   host: PageHost;
   /** Where the menu was opened (the line it stood in). */
   at: number;
-  /** Goes to a place of the app (a diagram just made, to draw it). */
+  /** Goes to a place of the app (a page just made, to write it). */
   open: (href: string) => void;
 }
 
@@ -65,7 +65,7 @@ const block =
     editor.view.focus();
   };
 
-/** A block made after a wait (a page, a diagram), at the menu's line however the page changed. */
+/** A block made after a wait (a page), at the menu's line however the page changed. */
 function placeLater(editor: Editor, at: () => number, node: PMNode) {
   if (editor.isDestroyed) return;
   editor.view.dispatch(placeBlock(editor.state.tr, at(), node, true));

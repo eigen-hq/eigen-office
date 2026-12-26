@@ -658,7 +658,7 @@ export function MessageList({
   // list itself (the field grows, pinned ones unfold) keep a list that stood at its end there.
   useEffect(() => {
     const list = listRef.current;
-    if (!list || inline || typeof ResizeObserver === 'undefined') return;
+    if (!list || inline) return;
     const observer = new ResizeObserver(() => {
       seen.current = `${list.scrollHeight} ${list.clientHeight}`;
       if (pinned.current && !roomOf(list)) list.scrollTop = list.scrollHeight;
@@ -906,7 +906,7 @@ export function MessageList({
                       ? cn(
                           'rounded-xl px-3 py-2',
                           (picked === undefined ? own : message.id === picked)
-                            ? // The other scheme within (as dark as `bg-primary` was): every part in it –
+                            ? // The other scheme within: every part in it –
                               // links, files, badges – takes its colours from there, none is lost.
                               'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
                             : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
@@ -965,9 +965,7 @@ export function MessageList({
                   custom
                 ) : message.call && callHref ? (
                   // A call here, over: one entry that opens its page.
-                  <div>
-                    <CallEntry call={message.call} to={callHref(message.call.id)} />
-                  </div>
+                  <CallEntry call={message.call} to={callHref(message.call.id)} />
                 ) : (
                   <>
                     {(message.text || !message.attachments?.length) && (

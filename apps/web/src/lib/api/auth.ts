@@ -4,16 +4,12 @@ import { api, onAccountChanged } from '../api-client';
 import { forgetOffline } from '../offline';
 import { workspaceKeys } from './keys';
 
-// ── Login ───────────────────────────────────────────────────────────────────
-
 export const useAuthProviders = () =>
   useQuery({
     queryKey: workspaceKeys.providers,
     queryFn: () => api.get<AuthProviders>('/auth/providers'),
     staleTime: Infinity,
   });
-
-// ── Account changes in other tabs ───────────────────────────────────────────
 
 /**
  * Tabs of this browser hear here that another tab changed the account. One object per tab: what

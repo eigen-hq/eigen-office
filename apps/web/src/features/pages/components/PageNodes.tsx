@@ -231,9 +231,8 @@ const PageInputRules = Extension.create({
 export const PAGE_DONE = 'page-done';
 
 /**
- * The page's own keys and clicks: Esc and ⌘↵ put the tool down (after the slash menu's, which
- * stands first), ⌘V of a web address makes a link, card or chip, a link in the text opens – in
- * „Ansehen“ by a click, while typing by ⌘-click –, a ```mermaid flowchart typed is drawn.
+ * The page's own keys: Esc and ⌘↵ put the tool down (after the slash menu's, which stands
+ * first), ⌘V of a web address makes a link, card or chip, a ```mermaid flowchart typed is drawn.
  */
 const PageKeys = Extension.create({
   name: 'pageKeys',
@@ -275,8 +274,8 @@ interface PageEditorSetup {
 }
 
 /** Carets of the others: their colour (a theme's, `accentColor`), their name over it. */
-function caret(user: { name?: string; tone?: string }) {
-  const color = accentColor((user.tone ?? 'blue') as Parameters<typeof accentColor>[0]);
+function caret(user: Partial<PageUser>) {
+  const color = accentColor(user.tone ?? 'blue');
   const element = document.createElement('span');
   element.className = 'page-caret';
   element.style.setProperty('--caret', color);
@@ -299,9 +298,9 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
       provider: { awareness: setup.awareness },
       user: setup.user ?? {},
       render: caret,
-      selectionRender: (user: { tone?: string }) => ({
+      selectionRender: (user: Partial<PageUser>) => ({
         class: 'page-caret-selection',
-        style: `--caret: ${accentColor((user.tone ?? 'blue') as Parameters<typeof accentColor>[0])}`,
+        style: `--caret: ${accentColor(user.tone ?? 'blue')}`,
       }),
     }),
     Placeholder.configure({ placeholder: setup.placeholder, showOnlyCurrent: false }),

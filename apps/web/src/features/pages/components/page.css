@@ -78,9 +78,6 @@
 .page-body {
   padding-top: 40px;
   padding-inline: 40px;
-}
-
-.page-body {
   outline: none;
   min-height: 3em;
   caret-color: var(--foreground);
@@ -575,12 +572,7 @@
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--background);
-  color: inherit;
-  text-decoration: none;
   cursor: default;
-}
-.page-diagram-embed-read:hover {
-  border-color: var(--border);
 }
 .page-diagram-embed-foot {
   display: flex;
@@ -656,8 +648,7 @@
 }
 .page-diagram-svg {
   display: block;
-  margin-inline: auto;
-  max-width: 100%;
+  width: 100%;
   height: auto;
   overflow: visible;
   font-family: inherit;
@@ -695,7 +686,6 @@
 }
 .page-diagram-edge[data-stroke='thick'] {
   stroke-width: 3;
-  stroke: var(--muted-foreground);
 }
 .page-diagram-edge[data-stroke='dotted'] {
   stroke-dasharray: 2 5;
@@ -746,6 +736,9 @@
 
 /* What cannot be drawn: the text as written, and why. */
 .page-diagram-problem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 0 8px;
   color: var(--muted-foreground);
   font-size: 13px;
@@ -756,22 +749,6 @@
   position: relative;
   max-width: 100%;
   margin-inline: auto;
-}
-.page-diagram-canvas .page-diagram-svg {
-  width: 100%;
-  max-width: none;
-}
-.page-diagram-edge-hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 14;
-  pointer-events: stroke;
-}
-
-.page-diagram-problem {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* A drawing by hand (```ink, `InkBlock`): as wide as the page, its strokes scale with it. */
@@ -865,7 +842,6 @@
 /* The tools (`InkPalette`): one row under the title; narrower than they are, they scroll sideways
    – never cut, never two rows. */
 .page-palette {
-  overflow-x: auto;
   scrollbar-width: none;
 }
 .page-palette::-webkit-scrollbar {

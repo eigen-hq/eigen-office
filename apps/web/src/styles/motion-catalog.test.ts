@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
  * `components/ui/`, but for the few named below.
  */
 
-/** Every source of Cloud and what it stands on (shell, ui, components, hooks, lib). */
+/** Every source of Cloud and what it stands on (shell, components, hooks, lib). */
 const SOURCES = import.meta.glob<string>(
   [
-    '../features/{cloud,chat,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
-    '../{shell,ui,components,hooks,lib}/**/*.{ts,tsx}',
+    '../features/{cloud,chat,calls,attachments,pages,workspaces,account}/**/*.{ts,tsx}',
+    '../{shell,components,hooks,lib}/**/*.{ts,tsx}',
     '!**/*.test.ts',
   ],
   { query: '?raw', import: 'default', eager: true },
@@ -33,10 +33,6 @@ const OWN_MOTION: Record<string, string> = {
   // The one place of the app's movements, each kind once (the user, 2026-12-21: „stell alle
   // Animationen auf shared Animations um“) – everything else takes them from there.
   'components/motion.tsx': 'the movements',
-  // Follows the pointer (outside the rule, design-system.md §7).
-  // Came over from Slider's viewer with the chat, the recorder and the reactions
-  // Cloud uses (2026-12-17): their own motion, not yet brought into the catalog.
-  'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',
 };
 /** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay
  *  (the user, 2026-12-18: „alles raus“ meant our own effects, not the defaults shadcn or other

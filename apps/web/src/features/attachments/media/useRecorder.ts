@@ -22,7 +22,6 @@ export interface Recording {
   blob: Blob;
   /** Object URL of `blob` for the preview; revoked when the recorder resets or unmounts. */
   url: string;
-  mimeType: string;
   durationMs: number;
   peaks: number[];
 }
@@ -288,7 +287,6 @@ export function useRecorder(
               kind,
               blob,
               url,
-              mimeType: blob.type,
               durationMs,
               peaks: downsamplePeaks(allLevels),
             },

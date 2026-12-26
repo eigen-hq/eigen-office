@@ -7,7 +7,7 @@ import { api } from './api-client';
  * page was loaded with is held against the one the server runs (`/api/health`, asked every few
  * minutes and whenever the window comes back or goes). A new one is taken over by reloading,
  * quietly, once that costs nothing: the window not in front, nobody typing or clicking for a
- * while, no call going on, nothing a `beforeunload` holds back (edits or uploads on their way)
+ * while, no call going on, nothing a `beforeunload` holds back (uploads on their way)
  * and nothing half typed. Till then Einstellungen → Version offers „Neu laden“.
  *
  * The same quiet reload, in a background tab only, gives Safari the tab icon of the system's new
@@ -83,7 +83,7 @@ const halfTyped = () =>
         '',
   );
 
-/** What guards leaving the page (unsent edits, uploads) would hold a reload back too. */
+/** What guards leaving the page (uploads) would hold a reload back too. */
 const heldBack = () => {
   const leaving = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(leaving);

@@ -20,7 +20,7 @@ import { useTeam } from './useTeam';
 
 /**
  * The row of the page one is on among `hrefs` (a tree's `selectedRoute`): the longest whose
- * address the page's starts with – as the router's links lit before.
+ * address the page's starts with.
  */
 export function currentOf(hrefs: readonly string[], pathname: string) {
   let current: string | null = null;

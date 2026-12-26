@@ -31,7 +31,7 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Accessible name of the group, e.g. "Kommentare filtern". */
   label: string;
-  /** Full width, the segments grow to share it (the composer's kinds, flush with its field). */
+  /** Full width, the segments grow to share it (a file's details). */
   fill?: boolean;
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
   iconOnly?: boolean;

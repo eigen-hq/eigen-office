@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '../storage';
 
 /** The choices for how long the app's own movements take, in ms – none without (the user, 2026-12-21). */
-export const MOTION_MS = [150, 300, 500, 750, 1000] as const;
+const MOTION_MS = [150, 300, 500, 750, 1000] as const;
 export type MotionMs = (typeof MOTION_MS)[number];
 
 /**

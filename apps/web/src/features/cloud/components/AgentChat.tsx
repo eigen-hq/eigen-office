@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import type {
-  AccountAuthor,
-  Attachment,
-  CloudAgentChat,
-  CloudAgentDetail,
-  ChatMessage,
-} from '@slider/shared';
+import type { Attachment, CloudAgentChat, CloudAgentDetail, ChatMessage } from '@slider/shared';
 import {
   tellTypingInCloudAgent,
   useDeleteChatMessage,
@@ -30,10 +24,9 @@ import {
   quoteOf,
   ReplyQuote,
   TypingLine,
-  useChatOrNull,
 } from '@/features/chat';
 import { cn } from '@/lib/utils';
-import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
+import { useCloud, type CloudUi } from '../hooks/useCloud';
 import { withoutChoices } from '../lib/choices';
 import { plainNamed, type Named } from '../lib/named';
 import { useAgentAttachments } from '../hooks/useAgentAttachments';
@@ -45,9 +38,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ArrowUUpLeftIcon, XIcon } from '@phosphor-icons/react';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
-function useOpenNamed(cloud: CloudUi | null) {
+function useOpenNamed(cloud: CloudUi) {
   const navigate = useNavigate();
-  if (!cloud) return undefined;
   return (named: Named) => {
     if (named.kind === 'file') cloud.openFile(named.id);
     else if (named.kind === 'folder')
@@ -59,35 +51,17 @@ function useOpenNamed(cloud: CloudUi | null) {
   };
 }
 
-/**
- * What the chat needs of the app it stands in – one chat in both: in Cloud a named file opens
- * beside and a call over the page; in the chats (an agent as a conversation) what it names opens in
- * its app (`WithNamed`'s own way) and a call on the chats' page of it.
- */
-function useChatPlace(agentId: string) {
-  const cloud = useCloudOrNull();
-  const chatUi = useChatOrNull();
+/** What the chat needs of Cloud: a named file opens beside, a call over the page. */
+function useChatPlace() {
+  const cloud = useCloud();
   const shownCall = useShownCall();
   const openNamed = useOpenNamed(cloud);
   const me = useMe().data?.viewer.author ?? null;
-  if (cloud) {
-    return {
-      workspaceId: cloud.workspace.id,
-      me,
-      people: [] as AccountAuthor[],
-      notify: cloud.notify,
-      callHref: shownCall.href,
-      openNamed,
-    };
-  }
-  if (!chatUi) throw new Error('AgentChat must be used in Cloud');
-  const workspaceId = chatUi.workspace.id;
   return {
-    workspaceId,
-    me: chatUi.me,
-    people: chatUi.home?.people ?? [],
-    notify: chatUi.notify,
-    callHref: (callId: string) => routes.cloudAgentCall(workspaceId, agentId, callId),
+    workspaceId: cloud.workspace.id,
+    me,
+    notify: cloud.notify,
+    callHref: shownCall.href,
     openNamed,
   };
 }
@@ -103,6 +77,8 @@ function scrollParent(element: HTMLElement) {
   return null;
 }
 
+/** An agent's chat names nobody. */
+const NO_PEOPLE: [] = [];
 const NO_OLDER = { more: false, loading: false, load: () => {} };
 
 /**
@@ -141,7 +117,7 @@ export function AgentChat({
   /** Its own page: a phone's bar has the camera for it (`CameraAction`). */
   camera?: boolean;
 }) {
-  const ui = useChatPlace(agent.id);
+  const ui = useChatPlace();
   const chatId = chat?.id ?? agent.id;
   const message = useMessageCloudAgent(ui.workspaceId, agent.id);
   const place = usePlaceAgentMessage(ui.workspaceId, agent.id);
@@ -327,7 +303,7 @@ export function AgentChat({
           messages={messages}
           readSeq={readSeq}
           me={ui.me}
-          people={ui.people}
+          people={NO_PEOPLE}
           editing={editing}
           older={NO_OLDER}
           inline={inline}

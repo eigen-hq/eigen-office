@@ -64,8 +64,8 @@ function ChatItem({ chat }: { chat: ChatChannel }) {
 }
 
 /**
- * „Team“ (the user, 2026-12-22: a page of its own, no longer a tab beside the areas): the chats with
- * the workspace's people and groups. Wide, the column beside the page lists them (`TeamColumn`) and
+ * „Team“ (the user, 2026-12-22: a page of its own): the chats with the workspace's people
+ * and groups. Wide, the column beside the page lists them (`TeamColumn`) and
  * one is always open – where one was last, at first the latest. Narrow: this list alone.
  */
 export function Component() {

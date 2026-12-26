@@ -69,12 +69,10 @@ export class Mesh implements Transport {
     },
   ) {}
 
-  /** What arrives from each other tab right now. */
   media(): Map<string, RemoteMedia> {
     return new Map([...this.remotes].map(([peerId, remote]) => [peerId, remote.media]));
   }
 
-  /** What this tab sends in a slot (`null`: nothing, e.g. the camera off). */
   setTrack(slot: Slot, track: MediaStreamTrack | null) {
     this.local[slot] = track;
     for (const remote of this.remotes.values()) {
@@ -131,7 +129,6 @@ export class Mesh implements Transport {
     }
   }
 
-  /** A tab left the call. */
   drop(peerId: string) {
     const remote = this.remotes.get(peerId);
     if (!remote) return;

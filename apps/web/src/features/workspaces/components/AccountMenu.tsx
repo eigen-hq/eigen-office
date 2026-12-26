@@ -47,8 +47,7 @@ export function AccountButton({
   onPress: () => void;
 }) {
   const { data: me } = useMe();
-  if (!me) return null;
-  if (!me.user) return <UserAvatar author={me.viewer.author} size="default" ring nativeTitle />;
+  if (!me?.user) return null;
   return (
     <Button
       variant={row && open ? 'default' : 'ghost'}

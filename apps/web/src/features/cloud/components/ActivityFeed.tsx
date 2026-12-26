@@ -1,5 +1,8 @@
 import type { CloudEvent } from '@slider/shared';
+import { useNavigate } from 'react-router';
+import { takeOut } from '@/components/motion';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
+import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
@@ -82,7 +85,12 @@ export function ActivityFeed({
   empty?: string;
 }) {
   const ui = useCloud();
+  const navigate = useNavigate();
   const extensions = useShowExtensions();
+  const openFolder = (id: string) => {
+    takeOut(id);
+    void navigate(routes.cloudFolder(ui.workspace.id, id));
+  };
   if (events.length === 0) return <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
   const now = new Date();
   const days = events.map((event) => dayOf(event.at, now));
@@ -122,7 +130,7 @@ export function ActivityFeed({
                       onPress={() =>
                         event.nodeId &&
                         (event.nodeKind === 'folder'
-                          ? ui.open({ id: event.nodeId, kind: 'folder' } as never)
+                          ? openFolder(event.nodeId)
                           : ui.openFile(event.nodeId))
                       }
                       className="font-medium text-foreground"

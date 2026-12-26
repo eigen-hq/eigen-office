@@ -54,7 +54,7 @@ export function ChatLines({
   const ui = useCloud();
   const me = ui.userId;
   const { last } = chat;
-  const mine = Boolean(last?.userId) && last?.userId === me;
+  const mine = last?.userId === me;
   const toOneself = mine && chat.person?.id === me;
   const who = toOneself
     ? null

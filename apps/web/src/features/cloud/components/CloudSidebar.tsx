@@ -137,9 +137,6 @@ const barItemClass =
 // both sides alike, as it does top and bottom.
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
-/** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
-const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
-
 /**
  * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
  * Aria passes no drag events on), its name for the pointer when folded, a menu's handlers.
@@ -164,8 +161,7 @@ function BarRow({
       {...drop?.handlers}
       title={folded ? title : undefined}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit]',
-        barPadClass,
+        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] p-2',
         drop?.over && overClass,
       )}
     >
@@ -392,8 +388,8 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
 }
 
 /**
- * Cloud's side bar: the lists across folders, the areas with their
- * colours, and at its foot how full the workspace is.
+ * Cloud's side bar: its places, what is pinned, the mails a colleague is on, and at its foot one's
+ * profile, the workspace and the settings.
  */
 export function CloudSidebar({
   className,
@@ -475,7 +471,7 @@ export function CloudSidebar({
         ) : (
           profileName
         )}
-        {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
+        {/* Under its head one list that scrolls as a whole – places, pins, mails, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). The ground
           of the open one glides through all of it, under the rows (`isolate`). */}
         <SharedElementTransition>
@@ -525,7 +521,7 @@ export function CloudSidebar({
                   },
                   {
                     // The chats with people and groups, and how much in them is unread – a row of
-                    // its own, no longer a tab beside the areas (the user, 2026-12-22).
+                    // its own (the user, 2026-12-22).
                     id: 'team',
                     route: routes.cloudTeam(workspace.id),
                     count: team.unread,
@@ -683,10 +679,8 @@ export function CloudSidebar({
                     <SidebarGroupLabel>Angepinnt</SidebarGroupLabel>
                   </div>
                   {look && (
-                    <div className="hidden shrink-0 bar-beside:block">
-                      <div className="mx-2 flex h-8 pointer-coarse:h-9 items-center">
-                        <div className="flex-1 border-t border-border" />
-                      </div>
+                    <div className="mx-2 hidden h-8 shrink-0 items-center pointer-coarse:h-9 bar-beside:flex">
+                      <div className="flex-1 border-t border-border" />
                     </div>
                   )}
                   <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
@@ -697,7 +691,7 @@ export function CloudSidebar({
                 </>
               )}
             </div>
-            {/* Mails a colleague is on, set apart by a free row as the areas are from the places; the
+            {/* Mails a colleague is on, set apart by a free row; the
               chats with people are „Team“'s, the agents on „Agenten“. */}
             {chatUi && chats.length > 0 && (
               <>

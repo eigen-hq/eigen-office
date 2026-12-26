@@ -117,53 +117,51 @@ export function VersionList({
             <li
               key={version.id}
               className={cn(
-                'flex flex-col gap-2 rounded-lg p-3',
+                'flex items-start gap-3 rounded-lg p-3',
                 active ? 'bg-muted ring-1 ring-border' : '',
               )}
             >
-              <div className="flex items-start gap-3">
-                {version.label ? (
-                  <Avatar className={SQUARE_AVATAR}>
-                    <AvatarFallback>
-                      <StarIcon />
-                    </AvatarFallback>
-                  </Avatar>
-                ) : (
-                  <UserAvatar author={version.createdBy} size="default" />
-                )}
-                <InlineButton
-                  title="Diese Fassung herunterladen"
-                  onPress={() => (onDownload ?? download)(version)}
-                  className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
+              {version.label ? (
+                <Avatar className={SQUARE_AVATAR}>
+                  <AvatarFallback>
+                    <StarIcon />
+                  </AvatarFallback>
+                </Avatar>
+              ) : (
+                <UserAvatar author={version.createdBy} size="default" />
+              )}
+              <InlineButton
+                title="Diese Fassung herunterladen"
+                onPress={() => (onDownload ?? download)(version)}
+                className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
+              >
+                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <span className="truncate">
+                    {version.label
+                      ? `„${version.label}“`
+                      : `${version.current ? 'Jetzt | ' : ''}Fassung ${version.number}`}
+                  </span>
+                  {version.label && version.current && <Badge variant="secondary">Jetzt</Badge>}
+                </span>
+                <span
+                  className="truncate text-xs text-muted-foreground"
+                  title={formatDateTime(version.createdAt)}
                 >
-                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <span className="truncate">
-                      {version.label
-                        ? `„${version.label}“`
-                        : `${version.current ? 'Jetzt | ' : ''}Fassung ${version.number}`}
-                    </span>
-                    {version.label && version.current && <Badge variant="secondary">Jetzt</Badge>}
+                  {version.label ? `Fassung ${version.number} | ` : ''}
+                  {version.createdBy.name} | {formatRelativeTime(version.createdAt)} |{' '}
+                  {formatFileSize(version.sizeBytes)}
+                </span>
+                {version.restoredFrom !== null && (
+                  <span className="text-xs text-muted-foreground">
+                    Wiederhergestellt aus Fassung {version.restoredFrom}
                   </span>
-                  <span
-                    className="truncate text-xs text-muted-foreground"
-                    title={formatDateTime(version.createdAt)}
-                  >
-                    {version.label ? `Fassung ${version.number} | ` : ''}
-                    {version.createdBy.name} | {formatRelativeTime(version.createdAt)} |{' '}
-                    {formatFileSize(version.sizeBytes)}
-                  </span>
-                  {version.restoredFrom !== null && (
-                    <span className="text-xs text-muted-foreground">
-                      Wiederhergestellt aus Fassung {version.restoredFrom}
-                    </span>
-                  )}
-                </InlineButton>
-                <ActionMenu
-                  label={`Aktionen für Fassung ${version.number}`}
-                  actions={actions}
-                  triggerSize="icon-sm"
-                />
-              </div>
+                )}
+              </InlineButton>
+              <ActionMenu
+                label={`Aktionen für Fassung ${version.number}`}
+                actions={actions}
+                triggerSize="icon-sm"
+              />
             </li>
           );
         })}

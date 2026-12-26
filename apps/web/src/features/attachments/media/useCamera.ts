@@ -6,7 +6,7 @@ import { AUDIO_CONSTRAINTS } from './lib/recording';
 import { recordingFile } from './lib/recording-file';
 import { collect, recorderFor, withDuration } from './useRecorder';
 
-export type Facing = 'environment' | 'user';
+type Facing = 'environment' | 'user';
 
 /** What is taken shows things, not only a face: finer than a video message, still under 200 MB in 5 min. */
 const PICTURE: MediaTrackConstraints = { width: { ideal: 1920 }, height: { ideal: 1440 } };

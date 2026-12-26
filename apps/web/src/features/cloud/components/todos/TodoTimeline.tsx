@@ -620,7 +620,6 @@ export function TodoTimeline({
       className={cn('pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-foreground', edge)}
     />
   );
-  /** Both panes' part of a line: lit together, faint while lifted. */
   const lineProps = (todo: Todo) => ({
     onPointerEnter: () => setHovered(todo.id),
     onPointerLeave: () => setHovered((now) => (now === todo.id ? null : now)),
@@ -637,6 +636,7 @@ export function TodoTimeline({
       },
     };
   };
+  /** Both panes' part of a line: lit together, faint while lifted. */
   const lineClass = (todo: Todo) =>
     cn(
       hovered === todo.id && !drag && !lift && 'bg-muted',
@@ -811,9 +811,7 @@ export function TodoTimeline({
                               todo={todo}
                               open={openId === todo.id}
                               marked={linked.has(todo.id)}
-                              tooEarly={late
-                                .get(todo.id)
-                                ?.map((one) => byId.get(one.id)?.number ?? 0)}
+                              tooEarly={late.get(todo.id)?.map((one) => one.number)}
                               press={press(todo)}
                               className={cn(lineClass(todo), openId === todo.id && openRowClass)}
                               {...lineProps(todo)}
@@ -1044,7 +1042,7 @@ export function TodoTimeline({
                             const tooEarly = late.get(todo.id);
                             const marked = linked.has(todo.id);
                             const waitWords = tooEarly
-                              ? ` | beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`
+                              ? ` | beginnt, bevor ${tooEarly.map((one) => `#${one.number}`).join(', ')} fertig ist`
                               : '';
                             const barWidth = span
                               ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
@@ -1126,7 +1124,6 @@ export function TodoTimeline({
                                     className={cn(
                                       // shadcn's xs button, in the middle of its line (`BAR_INSET`).
                                       'absolute inset-y-0 z-10 my-auto justify-start select-none',
-                                      // Starts before what it waits on is done: red all over.
                                       // Its line under the pointer: a step stronger.
                                       hovered === todo.id
                                         ? '[--mix:42%] dark:[--mix:60%]'

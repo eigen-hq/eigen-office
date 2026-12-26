@@ -156,7 +156,7 @@ function MemoryFile({
   }
   return (
     <li className="flex flex-col gap-1.5">
-      <div className="group flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Item size="xs" aria-expanded={open} onPress={onToggle} className="min-w-0 flex-1">
           <ItemMedia variant="icon">
             <FilesIcon />

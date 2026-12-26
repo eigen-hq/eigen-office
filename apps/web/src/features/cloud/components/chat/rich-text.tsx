@@ -26,9 +26,7 @@ type Serialized = {
 const BOLD = 1;
 const ITALIC = 2;
 const STRIKE = 4;
-const UNDERLINE = 8;
 
-/** A sticker's rich text shown (no editor): its state walked into elements, safe by construction. */
 export function RichText({
   rich,
   className,
@@ -49,7 +47,7 @@ const WEB = /^https?:\/\//i;
 
 /** A link whose words are its own address – written bare, not named. */
 function bareUrl(node: Serialized | undefined): string | null {
-  if (!node || (node.type !== 'link' && node.type !== 'autolink')) return null;
+  if (node?.type !== 'link') return null;
   const url = node.url ?? '';
   if (!WEB.test(url)) return null;
   const words = (node.children ?? []).map((child) => child.text ?? '').join('');
@@ -70,9 +68,7 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
           className={cn(
             bits & BOLD && THEME.text.bold,
             bits & ITALIC && THEME.text.italic,
-            bits & UNDERLINE && !(bits & STRIKE) && THEME.text.underline,
-            bits & STRIKE && !(bits & UNDERLINE) && THEME.text.strikethrough,
-            bits & UNDERLINE && bits & STRIKE && THEME.text.underlineStrikethrough,
+            bits & STRIKE && THEME.text.strikethrough,
           )}
         >
           {text(node.text ?? '')}
@@ -81,17 +77,11 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
     }
     case 'linebreak':
       return <br />;
-    case 'link':
-    case 'autolink': {
+    case 'link': {
       const bare = bareUrl(node);
-      if (bare) return <LinkChip url={bare} className="nodrag" />;
+      if (bare) return <LinkChip url={bare} />;
       return WEB.test(node.url ?? '') ? (
-        <a
-          href={node.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(THEME.link, 'nodrag')}
-        >
+        <a href={node.url} target="_blank" rel="noopener noreferrer" className={THEME.link}>
           {children}
         </a>
       ) : (
@@ -150,7 +140,7 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
       if (lone) {
         return (
           <div className={cn(THEME.paragraph, 'py-0.5')}>
-            <LinkCard url={lone} className="nodrag" fallback={<LinkChip url={lone} />} />
+            <LinkCard url={lone} fallback={<LinkChip url={lone} />} />
           </div>
         );
       }

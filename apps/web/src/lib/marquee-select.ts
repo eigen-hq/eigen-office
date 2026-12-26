@@ -130,7 +130,7 @@ export function useMarqueeSelect(
     const scroller = latest.current.scroller?.current ?? null;
     const container = containerRef.current;
     if (!container) return;
-    // No text selection while dragging – and on a row, no drag of the row.
+    // No text selection while dragging.
     event.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
 
@@ -239,7 +239,7 @@ export function useMarqueeSelect(
         };
         window.addEventListener('click', swallow, { capture: true, once: true });
         setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
-      } else if (!item) latest.current.onClick(additive);
+      } else latest.current.onClick(additive);
     };
 
     window.addEventListener('mousemove', onMove);

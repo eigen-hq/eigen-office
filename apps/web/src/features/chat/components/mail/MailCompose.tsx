@@ -183,11 +183,9 @@ export function MailCompose() {
   const from =
     accounts?.find((each) => each.id === picked) ?? view.account ?? accounts?.[0] ?? null;
   const ids = {
-    from: useId(),
     to: useId(),
     cc: useId(),
     bcc: useId(),
-    subject: useId(),
     error: useId(),
   };
   const split = useMailSplit();
@@ -394,9 +392,7 @@ export function MailCompose() {
       <span className={rowMarkClass}>
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
-      </div>
+      <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{subject.trim() || 'Neue Mail'}</h1>
       {/* Its clip and delete in the head (the user, 2026-12-20); a phone has them in the bar beside
           the folded one. „Senden“ stays up here: over the keyboard that bar is gone. */}
       {from && (
@@ -478,7 +474,7 @@ export function MailCompose() {
           event.preventDefault();
           submit();
         }}
-        // Its fields as shadcn ships them, one under the other; files held over it: where they go.
+        // `relative`: files held over it, where they go (`FileDropHint`).
         className="relative flex min-h-0 flex-1 flex-col gap-3"
       >
         {dropping && <FileDropHint />}
@@ -502,7 +498,7 @@ export function MailCompose() {
                   keep({ accountId: id, signatureId: undefined });
                 }}
               >
-                <SelectTrigger id={ids.from} onKeyDown={onFieldKey} size="sm">
+                <SelectTrigger onKeyDown={onFieldKey} size="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -516,9 +512,7 @@ export function MailCompose() {
                 </SelectContent>
               </Select>
             ) : (
-              <output id={ids.from} className="truncate text-sm text-muted-foreground">
-                {from.address}
-              </output>
+              <output className="truncate text-sm text-muted-foreground">{from.address}</output>
             )}
           </div>
           <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
@@ -580,7 +574,6 @@ export function MailCompose() {
         {/* The subject as the mail's title, typed where it stands (the user, 2026-12-20): no
             frame, its word as placeholder. */}
         <Input
-          id={ids.subject}
           aria-label="Betreff"
           placeholder="Betreff"
           value={subject}
@@ -595,12 +588,12 @@ export function MailCompose() {
             'h-auto w-full rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
-        {((forward && forwarded && forwarded.attachments.length > 0) ||
+        {((forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
           <Field>
             <FieldTitle>Anhänge</FieldTitle>
             <div className="flex min-w-0 flex-wrap items-center gap-1">
-              {forward && forwarded && forwarded.attachments.length > 0 && (
+              {forwarded && forwarded.attachments.length > 0 && (
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
                     <Badge key={attachment.id} variant="secondary" className="max-w-full min-w-0">
@@ -662,28 +655,26 @@ export function MailCompose() {
               fill
             />
           </InputGroup>
-          {from && (
-            <div className="flex flex-col items-start gap-1 pt-3">
-              <SignatureChoice
-                workspaceId={workspaceId}
-                mailboxDefault={from.signatureId}
-                value={signatureId}
-                onChange={(next) => {
-                  setSignatureId(next);
-                  keep({ signatureId: next });
-                }}
-              />
-              {signatureText(signatures, signatureId, from.signature) && (
-                // Added on sending (`withSignature`) – shown where it will stand, not typed into.
-                <p
-                  aria-label="Signatur"
-                  className="text-sm whitespace-pre-wrap text-muted-foreground select-none"
-                >
-                  {signatureText(signatures, signatureId, from.signature)}
-                </p>
-              )}
-            </div>
-          )}
+          <div className="flex flex-col items-start gap-1 pt-3">
+            <SignatureChoice
+              workspaceId={workspaceId}
+              mailboxDefault={from.signatureId}
+              value={signatureId}
+              onChange={(next) => {
+                setSignatureId(next);
+                keep({ signatureId: next });
+              }}
+            />
+            {signatureText(signatures, signatureId, from.signature) && (
+              // Added on sending (`withSignature`) – shown where it will stand, not typed into.
+              <p
+                aria-label="Signatur"
+                className="text-sm whitespace-pre-wrap text-muted-foreground select-none"
+              >
+                {signatureText(signatures, signatureId, from.signature)}
+              </p>
+            )}
+          </div>
         </div>
         {/* Sent by the page's „Senden“ (`MailView`), ⌘↵ here; why not, under the words. */}
         {refusal && (

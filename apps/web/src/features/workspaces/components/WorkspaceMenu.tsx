@@ -1,8 +1,5 @@
-import { useLocation } from 'react-router';
 import { useAuthProviders, useCloudOverview, useMe, useMembers } from '@/lib/api';
-import { routes } from '@/lib/routes';
 import { useSettingsPanel } from '@/lib/settings-panel';
-import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -62,7 +59,6 @@ export function WorkspaceButton({
 }
 
 export function WorkspacePanel({
-  row = null,
   open,
   onClose,
 }: {
@@ -70,7 +66,6 @@ export function WorkspacePanel({
   open: boolean;
   onClose: () => void;
 }) {
-  const { pathname } = useLocation();
   const current = useActiveWorkspace();
   const desktop = useAuthProviders().data?.desktop ?? false;
   const platform = useMe().data?.limits?.platform ?? false;
@@ -87,10 +82,6 @@ export function WorkspacePanel({
     !(asksMembers && awaited(members)) && !(asksFiles && awaited(files)),
   );
   if (!current) return null;
-  // Cloud names the workspace alone – in its side bar and in its header on a phone
-  // or tablet (the user, 2026-12-16: „Adresse weg“). A blocked one's page
-  // keeps it.
-  const showHost = !row && !pathname.startsWith(routes.cloud(current.id));
 
   const others = desktop ? null : <InstallationRows close={onClose} />;
 
@@ -106,10 +97,7 @@ export function WorkspacePanel({
         <div className="flex flex-col gap-1 px-2 pb-2">{others}</div>
       ) : (
         Content && (
-          <Content
-            workspace={current}
-            host={showHost ? installationHost(window.location.origin) : null}
-          >
+          <Content workspace={current}>
             {others && (
               <SettingGroup id="andere" title="Andere Workspaces">
                 {others}

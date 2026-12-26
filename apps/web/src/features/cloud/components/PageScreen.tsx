@@ -162,8 +162,6 @@ export function PageScreen({
   const [writing, setWriting] = useState(fresh || pageId === null);
   // Written in here since it opened.
   const wrote = useRef(false);
-  // Esc in the title: a new field from the name, the typed text gone.
-  const [titleRound, setTitleRound] = useState(0);
 
   const document = opened.data?.document;
   const name = named ?? (document ? pageTitle(document.fileName) : '');
@@ -236,7 +234,7 @@ export function PageScreen({
     title ??
     (writing && canEdit && !titleFrom ? (
       <TitleInput
-        key={`${name} ${titleRound}`}
+        key={name}
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
@@ -244,11 +242,8 @@ export function PageScreen({
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
             event.preventDefault();
-            if (event.key === 'Escape') {
-              event.currentTarget.value = name;
-              // Its typed text is dropped: the field starts again from the name.
-              setTitleRound((round) => round + 1);
-            }
+            // Its typed text is dropped.
+            if (event.key === 'Escape') event.currentTarget.value = name;
             event.currentTarget.blur();
             // Named, on to its text (as Notion's title).
             if (event.key === 'Enter') {

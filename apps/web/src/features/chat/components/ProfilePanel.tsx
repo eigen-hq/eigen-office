@@ -46,9 +46,7 @@ function useShownProfile() {
   const value = params.get(CLOUD_PROFILE_PARAM);
   const [kind, id] = value?.split(':') ?? [];
   const shown =
-    (kind === 'person' || kind === 'agent' || kind === 'contact') && id
-      ? { kind: kind as ProfileKind, id }
-      : null;
+    (kind === 'person' || kind === 'agent' || kind === 'contact') && id ? { kind, id } : null;
   const set = (next: string | null) =>
     setParams((current) => new URLSearchParams(withProfile(`?${current}`, next)), {
       replace: true,
@@ -228,8 +226,8 @@ function AgentBody({
 
 /**
  * A person's or an agent's profile in the side panel beside the page (`?profil=`), opened from
- * their picture in a chat's head: the picture, the details under it – where the column
- * beside the chat had them. Esc or ✕ closes it.
+ * their picture in a chat's head: the picture, the details under it. Esc or the caret closes
+ * it.
  */
 export function ProfilePanel() {
   const ui = useChat();

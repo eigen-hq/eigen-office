@@ -29,7 +29,7 @@ export function MailAvatar({
   const author = mailAuthor(person, ui.home?.people ?? []);
   const domain = emailDomain(person.address);
   const firm = vouched && domain.includes('.') && !FREEMAIL_DOMAINS.has(domain) ? domain : null;
-  // Kept per firm (`key`): another sender in the same row starts from that firm's own state.
+  // Kept per firm: another sender in the same row starts from that firm's own state.
   const [logo, setLogo] = useState(() => (firm ? (logos.get(firm) ?? 'loading') : 'none'));
   const [logoOf, setLogoOf] = useState(firm);
   if (logoOf !== firm) {

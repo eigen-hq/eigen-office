@@ -21,7 +21,7 @@ import {
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
  * left, send on the right (or stop, which leaves the memo to listen to; then the bin drops it). It takes the field's place – the memo is the reply – and
  * the field's send button sends it, no dialog. Keyboard on the bar: Space pauses and resumes
- * (afterwards plays), ↵ stops, then sends (⌘↵ to the AI as well).
+ * (afterwards plays), ↵ stops, then sends.
  */
 export function VoiceMemoBar({
   onChange,

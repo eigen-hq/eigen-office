@@ -7,8 +7,8 @@ export type FetchState = 'loading' | 'done';
 const RING = 2 * Math.PI * 10;
 
 /**
- * Shown on the file itself while „Öffnen“ fetches it: a ring running round an arrow that falls
- * into it again and again; once it is there the ring closes and a tick pops in.
+ * Shown on the file itself while „Öffnen“ fetches it: an arrow in an open ring; once it is there,
+ * a tick in a closed one.
  */
 export function Fetching({
   state,
@@ -41,26 +41,23 @@ export function Fetching({
           strokeLinecap="round"
           strokeDasharray={RING}
           strokeDashoffset={done ? 0 : RING * 0.72}
-          className={cn('origin-center')}
         />
       </svg>
       {done ? (
         <CheckIcon size={size * 0.5} />
       ) : (
-        <span className="flex overflow-hidden" style={{ height: size * 0.5 }}>
-          <svg
-            viewBox="0 0 24 24"
-            width={size * 0.5}
-            height={size * 0.5}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 4v15M6 13l6 6 6-6" />
-          </svg>
-        </span>
+        <svg
+          viewBox="0 0 24 24"
+          width={size * 0.5}
+          height={size * 0.5}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 4v15M6 13l6 6 6-6" />
+        </svg>
       )}
     </span>
   );

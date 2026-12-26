@@ -1,4 +1,3 @@
-import type * as React from 'react';
 import {
   composeRenderProps,
   DateField as DateFieldPrimitive,
@@ -100,6 +99,4 @@ function DateSegment({ className, ...props }: DateSegmentProps) {
   );
 }
 
-type DateFieldGroupProps = React.ComponentProps<typeof DateFieldGroup>;
-
-export { DateField, DateFieldGroup, DateInput, TimeField, type DateFieldGroupProps };
+export { DateField, DateFieldGroup, DateInput, TimeField };

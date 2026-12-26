@@ -160,7 +160,7 @@ export function inkKeyAt(editor: Editor, pos: number): InkKey | null {
 export const isOverInkNode = (node: PMNode | null | undefined): node is PMNode =>
   !!node && node.type.name === 'rawBlock' && node.attrs.raw === 'ink' && isOverInk(textOf(node));
 
-/** The class the element of such ink has (`RawBlockNode.createDOM`). */
+/** The class the element of such ink has (set in `PageNodes.tsx`). */
 export const OVER_INK = 'page-ink-over';
 
 /**

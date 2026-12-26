@@ -64,7 +64,6 @@ const EXPIRIES = [
   { value: 'never', label: 'Läuft nicht ab' },
   { value: '7', label: 'Läuft in 7 Tagen ab' },
   { value: '30', label: 'Läuft in 30 Tagen ab' },
-  { value: 'kept', label: 'Ablauf beibehalten' },
 ] as const;
 type Expiry = (typeof EXPIRIES)[number]['value'];
 
@@ -192,7 +191,6 @@ export function ShareDialog({
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-5">
-        {/* A person and what they may do. */}
         {/* React Aria's Autocomplete around the field and its names (as `PeoplePicker`): ↑ ↓ move
           the pick while the focus stays in the field, ↵ takes it; Escape or leaving the field
           closes the names first. */}
@@ -398,7 +396,7 @@ export function ShareDialog({
                   aria-label="Wie lange der Link gilt"
                   value={link.expiresAt ? 'kept' : 'never'}
                   onChange={(key) => {
-                    const value = key as Expiry;
+                    const value = key as Expiry | 'kept';
                     if (value !== 'kept') {
                       update.mutate(
                         { id: link.id, expiresAt: expiryOf(value) },
@@ -412,14 +410,15 @@ export function ShareDialog({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {EXPIRIES.filter((option) => option.value !== 'kept' || link.expiresAt).map(
-                        (option) => (
-                          <SelectItem key={option.value} id={option.value}>
-                            {option.value === 'kept' && link.expiresAt
-                              ? `Läuft am ${formatDay(link.expiresAt)} ab`
-                              : option.label}
-                          </SelectItem>
-                        ),
+                      {EXPIRIES.map((option) => (
+                        <SelectItem key={option.value} id={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                      {link.expiresAt && (
+                        <SelectItem id="kept">
+                          {`Läuft am ${formatDay(link.expiresAt)} ab`}
+                        </SelectItem>
                       )}
                     </SelectGroup>
                   </SelectContent>

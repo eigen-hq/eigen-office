@@ -104,7 +104,7 @@ const forAll = (agent: Used) =>
   agent.standing === 'workspace' || (agent.shared && !agent.areaId && !agent.conversation);
 
 /** Who else can use an agent (`null`: one's own, not made yet) – not where it stands. */
-export function userWords(agent: Used | null): string {
+function userWords(agent: Used | null): string {
   if (agent && forAll(agent)) return 'Alle im Workspace';
   if (!agent || agent.others.count === 0) return 'Nur du';
   const { people, count } = agent.others;
@@ -278,7 +278,7 @@ export function useAgentHeads(query: string) {
           : Number(!a.at) - Number(!b.at),
   };
 }
-export type AgentHeads = ReturnType<typeof useAgentHeads>;
+type AgentHeads = ReturnType<typeof useAgentHeads>;
 
 /** An agent's row in words. */
 export const agentCells = (agent: CloudAgentSummary): AgentCells => ({

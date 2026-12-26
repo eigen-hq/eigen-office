@@ -6,8 +6,8 @@ import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
 
 /**
- * "Deine Farbe": pins, lines and drawings of your comments. Saved to the account (also the
- * comments you already wrote), the same as the picker on your avatar in the viewer.
+ * „Deine Farbe“: the ring of your avatar, your own calendar, your caret in pages. Saved to the
+ * account.
  */
 export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify: ShowToast }) {
   const updateMe = useUpdateMe();

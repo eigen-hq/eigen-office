@@ -1,4 +1,3 @@
-import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection } from '@tiptap/pm/state';
 import type { NodeViewProps } from '@tiptap/react';
 import { createContext, useContext } from 'react';
@@ -49,22 +48,12 @@ export function useBlockPick() {
   };
   /** Its attributes changed (the text kept as written, typed in its own field). */
   const setAttrs = (attrs: Record<string, unknown>) => props.updateAttributes(attrs);
-  /** Something else in its place, picked as it. */
-  const replace = (node: PMNode) => {
-    const pos = at();
-    if (pos === null) return;
-    const tr = editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, node);
-    tr.setSelection(NodeSelection.create(tr.doc, pos));
-    editor.view.dispatch(tr);
-  };
   return {
     editable,
     picked: editable && selected,
     pick,
     editor,
-    node: props.node,
     setAttrs,
-    replace,
     remove: () => props.deleteNode(),
   };
 }

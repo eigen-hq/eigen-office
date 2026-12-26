@@ -61,7 +61,6 @@ export const mailKeys = {
   /** How many mails lie in the Posteingang (or „Archiv“) – under `threads`, told as the list is. */
   inboxCount: (workspaceId: string, accountId: string, folder: 'inbox' | 'archive' = 'inbox') =>
     ['chat', workspaceId, 'mail', 'threads', 'inbox-count', accountId, folder] as const,
-  /** The AI panel beside it – under its conversation: what tells that (a new mail) tells this. */
   /** Whom one wrote with, offered as an address is typed. */
   addresses: (workspaceId: string) => ['chat', workspaceId, 'mail', 'addresses'] as const,
   /** What an agent got ready for „Neues Postfach“ (`prepare_mailbox`). */
@@ -135,9 +134,8 @@ export const useMailInboxCount = (
       if (folder === 'archive') asked.set('folder', 'archive');
       // Without one's own sent mails: as the list shows it (they stand in „Gesendet“).
       asked.set('own', '0');
-      const search = asked.toString();
       return api.get<{ count: number; unread: number }>(
-        `/workspaces/${workspaceId}/mail/inbox-count${search ? `?${search}` : ''}`,
+        `/workspaces/${workspaceId}/mail/inbox-count?${asked.toString()}`,
       );
     },
     enabled: accountId !== '',
@@ -231,7 +229,7 @@ export const MAIL_LISTED = 200;
 export const MAIL_LISTED_MAX = 5000;
 
 /** What Post's column heads were typed into: whom it is with, its subject, what it says. */
-export interface MailColumns {
+interface MailColumns {
   person: string;
   subject: string;
   text: string;
@@ -631,7 +629,7 @@ export const useMailAddressBook = (workspaceId: string, enabled = true) =>
   });
 
 /** A conversation, or one mail of it (a row per mail: `messageId`). */
-export type MailTarget = string | { threadId: string; messageId?: string | undefined };
+type MailTarget = string | { threadId: string; messageId?: string | undefined };
 const targetOf = (target: MailTarget) =>
   typeof target === 'string' ? { threadId: target, messageId: undefined } : target;
 /** Whether a list's row is the target – the mail's row, or every row of the conversation. */
@@ -828,10 +826,6 @@ export function useDeleteMailThreads(workspaceId: string) {
 const PENDING = 'pending:';
 export const isPendingMail = (message: MailMessage) => message.id.startsWith(PENDING);
 
-/**
- * An answer stands in the conversation at once (faint until the mail server took it); refused, it
- * goes again and the caller says why.
- */
 /** Whom a written mail goes to, as set in its fields. */
 // Types, not interfaces: a request's body takes them as they are (`JsonBody`).
 export type MailRecipients = {
@@ -862,6 +856,10 @@ const withUploadIds = <T extends { uploads?: MailUpload[] }>({ uploads, ...rest 
 const peopleOf = (addresses: string[] | undefined) =>
   (addresses ?? []).map((address) => ({ address: address.toLowerCase(), name: '' }));
 
+/**
+ * An answer stands in the conversation at once (faint until the mail server took it); refused, it
+ * goes again and the caller says why.
+ */
 export function useReplyMail(
   workspaceId: string,
   threadId: string,

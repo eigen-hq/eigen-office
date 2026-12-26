@@ -26,7 +26,7 @@ const isDraftKey = (key: string) =>
  * Drops the unsent text kept in this browser (the chats' drafts, Folie 1's prompt) of whoever
  * {@link SignedOut} says, and always the older ones kept for nobody in particular.
  */
-export function forgetDrafts(signedOut: SignedOut): void {
+function forgetDrafts(signedOut: SignedOut): void {
   try {
     const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     for (const key of keys) {

@@ -134,7 +134,6 @@ import {
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
-/** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
 /** A closed mail's sender: as the list's (`MailInbox`), plain words. */
 const CLOSED_NAME = 'block truncate text-sm font-medium text-foreground';
 
@@ -151,6 +150,7 @@ const knownIn = (thread: MailThread) => (person: MailMessage['to'][number]) => (
   userId: person.userId ?? thread.people.find((each) => each.address === person.address)?.userId,
 });
 
+/** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
 const signedPerson = (thread: MailThread, message: MailMessage) => ({
   ...message.from,
   userId:
@@ -282,10 +282,6 @@ function MailText({ text }: { text: string }) {
   );
 }
 
-/** Only people from outside on it: each mail as a mail – who, to whom, when, its words, its files. */
-
-/** Whether a mail of people from outside shows as cards or as a chat, kept in this browser. */
-
 /**
  * A mail's words or sheet, as high as whole rows (the user, 2026-12-20): its height rounded up
  * so that what comes after it stands on the rows again.
@@ -376,10 +372,10 @@ function MailCards({
   const last = thread.messages.at(-1);
   const several = thread.messages.length > 1;
   const known = knownIn(thread);
-  // Who a mail's pill names: one's own with one's name.
+  // Whom a mail's head names: one's own with one's name.
   const personOf = (message: MailMessage) =>
     message.outgoing ? { ...message.from, name: ui.me.name } : signedPerson(thread, message);
-  // Every name of it once: the pills' column is as wide as the longest.
+  // Every name of it once: the names' column is as wide as the longest.
   const chipPeople = [
     ...new Map(thread.messages.map((one) => [personOf(one).address, personOf(one)])).values(),
   ];
@@ -500,244 +496,235 @@ function MailCards({
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
   // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
   // that stands still; the lowest fills the rest of it, a mail's own sheet (its HTML) to its foot.
-  // Its reply is drafted in a column beside (the user, 2026-12-20). Its head in the list's rows, each level with one of them (32px, 4px apart): who
-  // wrote and when, Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
+  // Its head in the list's rows, each level with one of them (32px, 4px apart): who wrote and when,
+  // Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div
-        ref={scrollRef}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-      >
-        <ol aria-label="Mails" ref={listRef} className="flex grow flex-col gap-1">
-          {thread.messages.map((_, at) => {
-            // The latest first; `index` counts in time, so „before“ is the mail one answered.
-            const index = thread.messages.length - 1 - at;
-            const message = thread.messages[index]!;
-            // A conversation of several mails lists each one's head – who and when; to whom at
-            // its start and wherever that changes; its subject where it is another one (the
-            // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
-            const before = index > 0 ? thread.messages[index - 1] : undefined;
-            const open = !several || opened.has(message.id);
-            // The newer one over it (the list is latest first), open or not.
-            const recipientsShown = !before || otherRecipients(message, before);
-            const subject = message.subject.trim();
-            const subjectShown =
-              several &&
-              subject !== '' &&
-              bareSubject(subject) !== bareSubject(before?.subject ?? thread.subject);
-            return (
-              <li
-                key={message.id}
-                data-mail={message.id}
-                // A right click anywhere in it; held only its head – in the mail a finger marks words.
-                {...(!isPendingMail(message) && menu.propsFor(message).clickProps)}
-                className={cn(
-                  'flex flex-col',
-                  // Closed ones a list's rows; an open one ends in a row with a line in it (the
-                  // user, 2026-12-20), its head staying where it was when opened.
-                  'gap-1',
-                  // The oldest, at the foot, fills the rest of the column.
-                  index === 0 && 'grow',
-                  isPendingMail(message) && 'opacity-60',
-                )}
+    <div
+      ref={scrollRef}
+      className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+    >
+      <ol aria-label="Mails" ref={listRef} className="flex grow flex-col gap-1">
+        {thread.messages.map((_, at) => {
+          // The latest first; `index` counts in time, so „before“ is the mail one answered.
+          const index = thread.messages.length - 1 - at;
+          const message = thread.messages[index]!;
+          // A conversation of several mails lists each one's head – who and when; to whom at
+          // its start and wherever that changes; its subject where it is another one (the
+          // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
+          const before = index > 0 ? thread.messages[index - 1] : undefined;
+          const open = !several || opened.has(message.id);
+          const recipientsShown = !before || otherRecipients(message, before);
+          const subject = message.subject.trim();
+          const subjectShown =
+            several &&
+            subject !== '' &&
+            bareSubject(subject) !== bareSubject(before?.subject ?? thread.subject);
+          return (
+            <li
+              key={message.id}
+              data-mail={message.id}
+              // A right click anywhere in it; held only its head – in the mail a finger marks words.
+              {...(!isPendingMail(message) && menu.propsFor(message).clickProps)}
+              className={cn(
+                'flex flex-col',
+                // Closed ones a list's rows; an open one ends in a row with a line in it (the
+                // user, 2026-12-20), its head staying where it was when opened.
+                'gap-1',
+                // The oldest, at the foot, fills the rest of the column.
+                index === 0 && 'grow',
+                isPendingMail(message) && 'opacity-60',
+              )}
+            >
+              <Collapsible
+                isExpanded={open}
+                onExpandedChange={(next) => toggle(message.id, next)}
+                // Closed, its words fold away with their gap (`Fold`), so the closed ones are 4px
+                // apart as the list's rows, level with them.
+                className="flex grow flex-col gap-1"
               >
-                <Collapsible
-                  isExpanded={open}
-                  onExpandedChange={(next) => toggle(message.id, next)}
-                  // Closed, its words fold away with their gap (`Fold`), so the closed ones are 4px
-                  // apart as the list's rows, level with them.
-                  className="flex grow flex-col gap-1"
+                {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
+                {/* Closed: two lines – who and when, under it its words (the user, 2026-12-21). */}
+                <div
+                  {...(!isPendingMail(message) && menu.propsFor(message).captureProps)}
+                  className={cn('relative flex flex-col', ROW_MENU_TOUCH_CLASS)}
                 >
-                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
-                  {/* Closed: two lines – who and when, under it its words (the user, 2026-12-21). */}
-                  <div
-                    {...(!isPendingMail(message) && menu.propsFor(message).captureProps)}
-                    className={cn('relative flex flex-col', ROW_MENU_TOUCH_CLASS)}
-                  >
-                    {/* The whole head opens and closes it; the sender's pill above stays a link. */}
-                    {several && (
-                      <CollapsibleTrigger
-                        aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
-                        className="absolute inset-0"
-                      />
-                    )}
-                    <div className="flex h-8 pointer-coarse:h-9 items-center gap-3">
-                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                      <span className={rowMarkClass}>
-                        {message.outgoing ? (
-                          <UserAvatar author={ui.me} size="sm" />
-                        ) : (
-                          // Its picture: the sender's menu on a click, open or closed (the user,
-                          // 2026-12-21) – over the head's own trigger.
-                          <span className="relative flex">
-                            <MailPersonChip
-                              person={personOf(message)}
-                              plain="flex"
-                              face={
-                                <MailAvatar
-                                  person={signedPerson(thread, message)}
-                                  vouched={message.auth === 'pass'}
-                                  size="sm"
-                                />
-                              }
-                            />
-                          </span>
-                        )}
-                      </span>
-                      {/* Who and from where a row, as a mail in the list; closed, its words after. */}
-                      <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
-                        {/* The name as it is open and closed alike, so opening moves nothing. */}
-                        {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
-                        {/* Several: every name of it laid unseen in the same cell, so the cell is as
+                  {/* The whole head opens and closes it; the sender's picture over it has its own menu. */}
+                  {several && (
+                    <CollapsibleTrigger
+                      aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
+                      className="absolute inset-0"
+                    />
+                  )}
+                  <div className="flex h-8 pointer-coarse:h-9 items-center gap-3">
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                    <span className={rowMarkClass}>
+                      {message.outgoing ? (
+                        <UserAvatar author={ui.me} size="sm" />
+                      ) : (
+                        // Its picture: the sender's menu on a click, open or closed (the user,
+                        // 2026-12-21) – over the head's own trigger.
+                        <span className="relative flex">
+                          <MailPersonChip
+                            person={personOf(message)}
+                            plain="flex"
+                            face={
+                              <MailAvatar
+                                person={signedPerson(thread, message)}
+                                vouched={message.auth === 'pass'}
+                                size="sm"
+                              />
+                            }
+                          />
+                        </span>
+                      )}
+                    </span>
+                    {/* Who and from where a row, as a mail in the list; closed, its words after. */}
+                    <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
+                      {/* The name as it is open and closed alike, so opening moves nothing. */}
+                      {/* One's own mails too, under one's own name (the user, 2026-12-20). */}
+                      {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                        <span className="relative grid h-8 pointer-coarse:h-9 shrink-0 items-center justify-items-start">
-                          {several &&
-                            chipPeople.map((person) => (
-                              <span
-                                key={person.address}
-                                aria-hidden
-                                inert
-                                className="invisible col-start-1 row-start-1"
-                              >
-                                {/* Only its width – as its name stands here. */}
-                                <span className={CLOSED_NAME}>{mailName(person)}</span>
-                              </span>
-                            ))}
-                          <span className="col-start-1 row-start-1">
-                            {/* The sender as the list's, plain words: a click opens and closes the mail, its
+                      <span className="relative grid h-8 pointer-coarse:h-9 shrink-0 items-center justify-items-start">
+                        {several &&
+                          chipPeople.map((person) => (
+                            <span
+                              key={person.address}
+                              aria-hidden
+                              inert
+                              className="invisible col-start-1 row-start-1"
+                            >
+                              {/* Only its width – as its name stands here. */}
+                              <span className={CLOSED_NAME}>{mailName(person)}</span>
+                            </span>
+                          ))}
+                        <span className="col-start-1 row-start-1">
+                          {/* The sender as the list's, plain words: a click opens and closes the mail, its
                                 picture brings the person's menu (the user, 2026-12-21). */}
-                            <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
-                          </span>
+                          <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
                         </span>
-                        {!open && (
-                          // Closed: to whom beside the name – An, Cc, Bcc (the user, 2026-12-21).
-                          // Only their pictures – the names when it is open (the user, 2026-12-21).
-                          // As the reply field's (`ReplyPeople`): each kind's sign, its people's
-                          // pictures overlapping as a group.
-                          <span className="flex min-w-0 items-center gap-3 overflow-hidden text-xs text-muted-foreground">
-                            {recipientGroups(message).map(({ kind, people }) => (
-                              <span
-                                key={kind.key}
-                                className="pointer-events-auto flex shrink-0 items-center gap-1.5"
-                              >
-                                {/* Each kind its sign, as everywhere (the user, 2026-12-21). */}
-                                <RecipientSign kind={kind} />
-                                <MailPeopleAvatars people={people.map(known)} />
-                              </span>
-                            ))}
-                          </span>
-                        )}
                       </span>
-                      {unverifiedMail(message, thread) && (
-                        <span
-                          title={UNVERIFIED}
-                          className="flex h-8 pointer-coarse:h-9 items-center"
-                        >
-                          <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
+                      {!open && (
+                        // Closed: to whom beside the name – An, Cc, Bcc (the user, 2026-12-21).
+                        // Only their pictures – the names when it is open (the user, 2026-12-21).
+                        // As the reply field's (`ReplyPeople`): each kind's sign, its people's
+                        // pictures overlapping as a group.
+                        <span className="flex min-w-0 items-center gap-3 overflow-hidden text-xs text-muted-foreground">
+                          {recipientGroups(message).map(({ kind, people }) => (
+                            <span
+                              key={kind.key}
+                              className="pointer-events-auto flex shrink-0 items-center gap-1.5"
+                            >
+                              {/* Each kind its sign, as everywhere (the user, 2026-12-21). */}
+                              <RecipientSign kind={kind} />
+                              <MailPeopleAvatars people={people.map(known)} />
+                            </span>
+                          ))}
                         </span>
                       )}
-                      {/* Whole, the time first as in the list: „20:16 16. Dez 26“ on the name's line. */}
-                      <time
-                        dateTime={message.sentAt}
-                        title={formatDateTime(message.sentAt)}
-                        className="flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                      >
-                        {isPendingMail(message) ? (
-                          'Wird gesendet …'
-                        ) : message.outbox ? null : (
-                          <>
-                            <span>{dateAndTimeOf(message.sentAt).time}</span>
-                            <span>{dateAndTimeOf(message.sentAt).day}</span>
-                          </>
-                        )}
-                      </time>
-                    </div>
-                    {!open && (
-                      // Its words under the name, where the name starts (past the picture's mark).
-                      <div className="pointer-events-none flex gap-3">
-                        <span aria-hidden className="w-6 shrink-0" />
-                        <span className="min-w-0 truncate text-sm text-muted-foreground">
-                          {splitQuote(message.text).fresh.replace(/\s+/g, ' ')}
-                        </span>
-                      </div>
+                    </span>
+                    {unverifiedMail(message, thread) && (
+                      <span title={UNVERIFIED} className="flex h-8 pointer-coarse:h-9 items-center">
+                        <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
+                      </span>
                     )}
+                    {/* Whole, the time first as in the list: „20:16 16. Dez 26“ on the name's line. */}
+                    <time
+                      dateTime={message.sentAt}
+                      title={formatDateTime(message.sentAt)}
+                      className="flex h-8 pointer-coarse:h-9 shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                    >
+                      {isPendingMail(message) ? (
+                        'Wird gesendet …'
+                      ) : message.outbox ? null : (
+                        <>
+                          <span>{dateAndTimeOf(message.sentAt).time}</span>
+                          <span>{dateAndTimeOf(message.sentAt).day}</span>
+                        </>
+                      )}
+                    </time>
                   </div>
-                  {/* Its words: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – not React
+                  {!open && (
+                    // Its words under the name, where the name starts (past the picture's mark).
+                    <div className="pointer-events-none flex gap-3">
+                      <span aria-hidden className="w-6 shrink-0" />
+                      <span className="min-w-0 truncate text-sm text-muted-foreground">
+                        {splitQuote(message.text).fresh.replace(/\s+/g, ' ')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {/* Its words: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – not React
                       Aria's panel, which hides at once as it closes. */}
-                  <Fold open={open} className={cn('flex flex-col gap-1', open && 'grow')}>
-                    <>
-                      {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                      {recipientsShown && (
-                        <MailRecipientLines
-                          to={message.to.map(known)}
-                          cc={message.cc.map(known)}
-                          bcc={(message.bcc ?? []).map(known)}
+                <Fold open={open} className={cn('flex flex-col gap-1', open && 'grow')}>
+                  {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
+                  {recipientsShown && (
+                    <MailRecipientLines
+                      to={message.to.map(known)}
+                      cc={message.cc.map(known)}
+                      bcc={(message.bcc ?? []).map(known)}
+                    />
+                  )}
+                  {subjectShown && (
+                    <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
+                      <span
+                        className={rowMarkClass}
+                        role="img"
+                        aria-label="Betreff"
+                        title="Betreff"
+                      >
+                        <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
+                      </span>
+                      <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
+                    </div>
+                  )}
+                  {message.outbox && (
+                    <div className="flex items-center gap-3">
+                      <span className={rowMarkClass} />
+                      <div className="min-w-0 flex-1">
+                        <MailOutboxLine
+                          outbox={message.outbox}
+                          onTakeBack={() => onTakeBack(message)}
+                          onSendAgain={() => onSendAgain(message)}
                         />
-                      )}
-                      {subjectShown && (
-                        <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
-                          <span
-                            className={rowMarkClass}
-                            role="img"
-                            aria-label="Betreff"
-                            title="Betreff"
-                          >
-                            <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
-                          </span>
-                          <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
-                        </div>
-                      )}
-                      {message.outbox && (
-                        <div className="flex items-center gap-3">
-                          <span className={rowMarkClass} />
-                          <div className="min-w-0 flex-1">
-                            <MailOutboxLine
-                              outbox={message.outbox}
-                              onTakeBack={() => onTakeBack(message)}
-                              onSendAgain={() => onSendAgain(message)}
-                            />
-                          </div>
-                        </div>
-                      )}
-                      <Attachments threadId={thread.id} attachments={message.attachments} marked />
-                      {message.html ? (
-                        // Its sheet the column's width.
-                        <OnRows className="flex min-w-0 grow flex-col">
-                          <MailHtml threadId={thread.id} message={message} />
-                        </OnRows>
-                      ) : (
-                        // The words from the left edge, flush with the picture above them.
-                        <MailText text={message.text} />
-                      )}
-                    </>
-                  </Fold>
-                </Collapsible>
-                {/* Between every two mails a row with the line in it, open or closed (the user,
+                      </div>
+                    </div>
+                  )}
+                  <Attachments threadId={thread.id} attachments={message.attachments} marked />
+                  {message.html ? (
+                    // Its sheet the column's width.
+                    <OnRows className="flex min-w-0 grow flex-col">
+                      <MailHtml threadId={thread.id} message={message} />
+                    </OnRows>
+                  ) : (
+                    // The words from the left edge, flush with the picture above them.
+                    <MailText text={message.text} />
+                  )}
+                </Fold>
+              </Collapsible>
+              {/* Between every two mails a row with the line in it, open or closed (the user,
                     2026-12-21). */}
-                {several && index > 0 && (
-                  <div className="flex h-8 pointer-coarse:h-9 items-center">
-                    <Separator />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        {menu.of && menu.at && (
-          <ActionContextMenu
-            label={`Aktionen für die Mail von ${nameOf(menu.of)}`}
-            actions={actionsFor(menu.of)}
-            at={menu.at}
-            onClose={menu.close}
-          />
-        )}
-      </div>
+              {several && index > 0 && (
+                <div className="flex h-8 pointer-coarse:h-9 items-center">
+                  <Separator />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {menu.of && menu.at && (
+        <ActionContextMenu
+          label={`Aktionen für die Mail von ${nameOf(menu.of)}`}
+          actions={actionsFor(menu.of)}
+          at={menu.at}
+          onClose={menu.close}
+        />
+      )}
     </div>
   );
 }
 
-/** Colleagues only: its mails as a group chat's messages. */
 /**
  * Whom a mail chat's reply goes to, as its field's placeholder (the user, 2026-12-20): „An 2
  * Personen (+1 in Cc | +1 in Bcc)“ – each part only where someone is.
@@ -948,15 +935,7 @@ function MailChat({
                 <>
                   {/* To whom and in Cc on the line under the sender (the user, 2026-12-20). */}
                   {mail && <MailChatRecipients mail={mail} />}
-                  <MailChatWords
-                    split={
-                      splits.get(message.id) ?? {
-                        body: message.text,
-                        signature: '',
-                        source: null,
-                      }
-                    }
-                  />
+                  <MailChatWords split={splits.get(message.id)!} />
                 </>
               );
             }
@@ -997,10 +976,8 @@ function MailChat({
 
 /**
  * A mail conversation: colleagues only, as a group chat; anyone from outside on it (colleagues
- * with them or not), as mail. Answered below (to everyone on it, or its sender), what the AI makes of
- * it beside it. Opened, it is read.
+ * with them or not), as mail. Answered below (to everyone on it, or its sender). Opened, it is read.
  */
-
 export function MailThreadView({ threadId }: { threadId: string }) {
   const giveWay = useGiveWayToPanel();
   const ui = useChat();
@@ -1048,7 +1025,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
   const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
-  // To the chat: an open draft beside goes into its field under it.
+  // To the chat: an open draft goes into its field under it.
   useEffect(() => {
     if (asChat) setReplying(false);
     // Only as the view changes.
@@ -1366,7 +1343,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       setRecipients({ to, cc, bcc: [] });
     }
     setFocusDraft(true);
-    // As a chat its field is under it already: no draft beside.
+    // As a chat its field is under it already: no draft over the mails.
     if (!asChat) setReplying(true);
     focusReply();
   };
@@ -1544,8 +1521,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     const rest = params.toString();
     return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
   };
-  // Done (inbox zero): that mail (several: the opened one) to the archive – the next one in the
-  // list opens in its place (the user, 2026-12-20), none left: it closes.
   // The opened mail a row of the list's folder (not one shown from Archiv or Gesendet at its row,
   // `withThreadMails`): only then is it that folder's to move or put off alone.
   const listFolder = mailViewOf(new URLSearchParams(search)).folder;
@@ -1570,6 +1545,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       replace: !!next,
     });
   };
+  // Done (inbox zero): that mail (several: the opened one) to the archive – the next one in the
+  // list opens in its place (the user, 2026-12-20), none left: it closes.
   const done = () => {
     archiving.run(archived, archiveFolder);
     goOn();
@@ -1859,9 +1836,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className)}>
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
         {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className={MAIL_SUBJECT}>{title}</h1>
-        </div>
+        <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{title}</h1>
         {/* What Slider moved, to be checked; else plain spam as the provider put it. */}
         {spamMarkOf(thread) ? (
           <SpamMark thread={thread} />
@@ -1953,74 +1928,72 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       )}
       {/* 4px under the head, as the list's rows under its column names (`ListHeader`): beside
           the list, the first mail's row stands level with the list's first (the user, 2026-12-19). */}
-      <div className="relative mt-1 flex min-h-0 flex-1">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give">
-          {dropping && <FileDropHint />}
-          {group ? (
-            <MailChat
+      <div className="relative mt-1 flex min-h-0 flex-1 flex-col gap-3">
+        {dropping && <FileDropHint />}
+        {group ? (
+          <MailChat
+            thread={thread}
+            foot={
+              <>
+                <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+                {composer}
+              </>
+            }
+          />
+        ) : asChat ? (
+          <MailChat
+            thread={thread}
+            asMail
+            focus={pickedMail}
+            answering={answered?.id}
+            signature={signature}
+            keys={replyKeys}
+            // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
+            onReplyTo={(message) => replyTo(message, true)}
+            onTakeBack={(message) => restore(message.id)}
+            onSendAgain={sendMailAgain}
+            foot={
+              <>
+                {/* As a chat, answered under it (the user, 2026-12-20). */}
+                {answered && (
+                  <MailAnswering
+                    message={answered}
+                    name={answered.outgoing ? ui.me.name : mailName(answered.from)}
+                    // Back to the latest, and to whom it picks.
+                    onClear={() => {
+                      setAnswering(null);
+                      pick();
+                    }}
+                  />
+                )}
+                <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+                {composer}
+              </>
+            }
+          />
+        ) : (
+          <>
+            {/* Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the
+                  mails below moving down and up, its gap to them growing and going with it. */}
+            <Fold open={replying} className="shrink-0">
+              {draft}
+            </Fold>
+            <MailCards
+              // Each conversation its own: what was opened in one is not carried to the next.
+              key={thread.id}
+              onOpened={(messageId) => markRead({ threadId, messageId })}
+              allControl={allControl}
+              onAllOpen={setAllOpen}
+              startOpen={look.threads === 'open'}
               thread={thread}
-              foot={
-                <>
-                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-                  {composer}
-                </>
-              }
-            />
-          ) : asChat ? (
-            <MailChat
-              thread={thread}
-              asMail
-              focus={pickedMail}
-              answering={answered?.id}
-              signature={signature}
+              focusId={new URLSearchParams(search).get('mail') ?? undefined}
+              actionsFor={actionsFor}
               keys={replyKeys}
-              // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
-              onReplyTo={(message) => replyTo(message, true)}
               onTakeBack={(message) => restore(message.id)}
               onSendAgain={sendMailAgain}
-              foot={
-                <>
-                  {/* As a chat, answered under it (the user, 2026-12-20). */}
-                  {answered && (
-                    <MailAnswering
-                      message={answered}
-                      name={answered.outgoing ? ui.me.name : mailName(answered.from)}
-                      // Back to the latest, and to whom it picks.
-                      onClear={() => {
-                        setAnswering(null);
-                        pick();
-                      }}
-                    />
-                  )}
-                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-                  {composer}
-                </>
-              }
             />
-          ) : (
-            <>
-              {/* Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the
-                  mails below moving down and up, its gap to them growing and going with it. */}
-              <Fold open={replying} className="shrink-0">
-                {draft}
-              </Fold>
-              <MailCards
-                // Each conversation its own: what was opened in one is not carried to the next.
-                key={thread.id}
-                onOpened={(messageId) => markRead({ threadId, messageId })}
-                allControl={allControl}
-                onAllOpen={setAllOpen}
-                startOpen={look.threads === 'open'}
-                thread={thread}
-                focusId={new URLSearchParams(search).get('mail') ?? undefined}
-                actionsFor={actionsFor}
-                keys={replyKeys}
-                onTakeBack={(message) => restore(message.id)}
-                onSendAgain={sendMailAgain}
-              />
-            </>
-          )}
-        </div>
+          </>
+        )}
       </div>
       {replacing && (
         <ConfirmDialog

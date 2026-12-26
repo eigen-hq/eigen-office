@@ -262,7 +262,7 @@ const byLabel = new Intl.Collator('de');
 
 /**
  * The icons for a search, best first: every word typed is in one of an icon's words (its start
- * will do), in German or English. Its own name first, then its label, then its keywords; the
+ * will do), in German or English. Its own name first, then its label and keywords alike; the
  * sets' order else. Empty search: all, A–Z by label.
  */
 export function searchIcons(icons: readonly LibraryIcon[], query: string): LibraryIcon[] {

@@ -91,11 +91,6 @@ export function useUploads(workspaceId: string) {
           );
         })
         .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === 'AbortError') {
-            jobs.current.delete(id);
-            dispatch({ type: 'remove', ids: [id] });
-            return;
-          }
           dispatch({
             type: 'patch',
             id,
@@ -139,7 +134,7 @@ export function useUploads(workspaceId: string) {
     const job = jobs.current.get(id);
     waiting.current = waiting.current.filter((each) => each !== id);
     if (job) job.controller.abort();
-    // Not started yet (or failed): nothing answers the abort, so it goes here.
+    // Sent or not: it goes here, what the abort answers finds nothing left.
     jobs.current.delete(id);
     dispatch({ type: 'remove', ids: [id] });
   }, []);

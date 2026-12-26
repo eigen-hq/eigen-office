@@ -258,7 +258,7 @@ export function Component() {
               onStay={() => (sliding.current = null)}
               pages={
                 ([-1, 0, 1] as const).map((by) => {
-                  const day = by ? stepped(view, anchor, by as 1 | -1) : anchor;
+                  const day = by ? stepped(view, anchor, by) : anchor;
                   return {
                     key: pageKey(view, day),
                     node: (

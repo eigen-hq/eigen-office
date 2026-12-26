@@ -13,7 +13,6 @@ const SLOTS: Record<OverlayKind, readonly string[]> = {
     'context-menu-content',
     'context-menu-sub-content',
     'select-content',
-    'combobox-content',
   ],
 };
 

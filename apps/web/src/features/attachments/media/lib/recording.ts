@@ -1,7 +1,7 @@
 import { MAX_MEDIA_PEAKS, type MediaKind } from '@slider/shared';
 
 /*
- * Recording settings for voice and video comments (BER-116). Everything is compressed on the
+ * Recording settings for voice and video messages (BER-116). Everything is compressed on the
  * device while recording – the server stores the bytes as they are – so the bitrates here decide
  * how much of the workspace's storage a recording costs.
  */
@@ -40,7 +40,7 @@ export const AUDIO_CONSTRAINTS: MediaTrackConstraints = {
   autoGainControl: true,
 };
 
-/** A face in a comment card: 720p at 30 fps looks sharp without huge files. */
+/** A face in a message: 720p at 30 fps looks sharp without huge files. */
 export const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
   width: { ideal: 1280 },
   height: { ideal: 720 },
@@ -48,7 +48,7 @@ export const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
   facingMode: 'user',
 };
 
-/** Where a video comment's picture comes from: the camera, the shared screen, or both. */
+/** Where a video message's picture comes from: the camera, the shared screen, or both. */
 export type VideoSource = 'camera' | 'screen' | 'both';
 
 /**

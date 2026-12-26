@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
-import { boundsOf, inkShape, keptShape, parseInk, type InkStroke } from '../lib/ink';
+import { boundsOf, inkShape, keptShape, parseInk } from '../lib/ink';
 import { columnOf, originOf, useInkPreviewOf } from '../lib/ink-edit';
 import { penState, subscribePen } from '../lib/pen';
 import { StrokePath } from './InkBlock';
@@ -31,10 +31,10 @@ export function InkOver({ text }: { text: string }) {
 
   useLayoutEffect(() => {
     const element = anchor.current;
-    const root = editor.view.dom as HTMLElement;
+    const root = editor.view.dom;
     // The node view's element, a child of the page's root (the wrapper's parent).
     const fence = element?.closest('.page-ink-over');
-    if (!element || !root || !fence) return;
+    if (!element || !fence) return;
     const measure = () => {
       const { scale } = columnOf(root);
       const offset = (originOf(fence) - element.getBoundingClientRect().top) / scale;
@@ -55,10 +55,10 @@ export function InkOver({ text }: { text: string }) {
   }, [editor]);
 
   const shown = ink.strokes.flatMap((entry, index) => wiped?.get(index) ?? [entry.stroke]);
-  const bounds = boundsOf(shown as InkStroke[]);
+  const bounds = boundsOf(shown);
   const k = place.width / 1000;
   if (!bounds || k === 0) return <div ref={anchor} className="page-ink-anchor" />;
-  const widest = Math.max(...shown.map((stroke) => stroke.width), 0);
+  const widest = Math.max(...shown.map((stroke) => stroke.width));
   const pad = PAD + widest;
   const [x0, y0, x1, y1] = [bounds[0] - pad, bounds[1] - pad, bounds[2] + pad, bounds[3] + pad];
   // Moved by the lasso: room for where it goes, too.
@@ -77,14 +77,14 @@ export function InkOver({ text }: { text: string }) {
     const pieces = wiped?.get(index);
     if (pieces) {
       return pieces.map((piece, n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: pieces of one stroke, in order, for a moment.
+        // Pieces of one stroke, in order, for a moment.
         <StrokePath key={`${index}-${n}`} shape={inkShape(piece)} stroke={piece} />
       ));
     }
     const isHeld = held?.has(entry.key) ?? false;
     const path = (
       <StrokePath
-        // biome-ignore lint/suspicious/noArrayIndexKey: strokes are lines of the file, in order.
+        // Strokes are lines of the file, in order.
         key={index}
         className={cn('page-ink-stroke', isHeld && 'page-ink-held')}
         shape={keptShape(entry)}
@@ -92,7 +92,6 @@ export function InkOver({ text }: { text: string }) {
       />
     );
     return isHeld && by ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: as above.
       <g key={index} transform={`translate(${by[0]} ${by[1]})`}>
         {path}
       </g>

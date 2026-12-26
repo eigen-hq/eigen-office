@@ -14,7 +14,7 @@ import { ColorMixer } from '@/components/color-mixer';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
 
 /** The colours on offer: the brand's (`BRAND_COLORS`), then one's own. */
-export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
+const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
   (color) => ({ color, name: ACCENT_COLOR_NAMES[color] }),
 );
 
@@ -37,13 +37,13 @@ const SWATCH_FACE = 'flex size-full items-center justify-center';
 const NONE = 'none';
 const OWN = 'own';
 
-/**
- * An area's colour: one of the colours on offer, or – the last swatch – any colour of one's own,
- * picked in the system's colour dialog. A radio group: one Tab stop, the arrow keys step.
- */
 /** Where one's own colour starts – none of the ones on offer. */
 const START = '#3b82f7';
 
+/**
+ * An area's colour: one of the colours on offer, or – the last swatch – any colour of one's own,
+ * mixed under the row (`ColorMixer`). A radio group: one Tab stop, the arrow keys step.
+ */
 export function AreaColorPicker({
   value,
   onChange,
@@ -146,14 +146,14 @@ export function AreaColorPicker({
             aria-label="Eigene Farbe"
             className={SWATCH}
             style={{
-              // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
+              // An accent no longer on offer (cyan) shows as one's own, in its own tone.
               background: own
                 ? areaColor(value)
                 : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
             }}
           >
             <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
-              {own && value ? (
+              {own ? (
                 <CheckIcon className={onFill(value)} />
               ) : (
                 <PlusIcon className="size-4 shrink-0 text-white" />
@@ -166,7 +166,7 @@ export function AreaColorPicker({
         <div className="w-64 max-w-full">
           <ColorMixer
             value={own && value.startsWith('#') ? value : START}
-            onChange={(color) => onChange(color.toLowerCase() as `#${string}`)}
+            onChange={(color) => onChange(color as `#${string}`)}
             trailing={
               onDone && (
                 <Button

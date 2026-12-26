@@ -94,7 +94,6 @@ function sendWhole(
         }
       } else reject(apiErrorFromText(xhr.status, xhr.responseText));
     };
-    if (signal.aborted) return xhr.abort();
     signal.addEventListener('abort', () => xhr.abort(), { once: true });
     xhr.send(request.file);
   });
@@ -139,7 +138,6 @@ async function sendInParts(
       void upload.abort(true);
       reject(new DOMException('Upload abgebrochen', 'AbortError'));
     };
-    if (signal.aborted) return aborted();
     signal.addEventListener('abort', aborted, { once: true });
     void upload.findPreviousUploads().then((previous) => {
       if (signal.aborted) return;
@@ -205,11 +203,11 @@ async function walk(entry: FileSystemEntry, path: string, into: PickedFile[]): P
   for (const child of inside) await walk(child, here, into);
 }
 
-/** Everything of a drop – folders are walked through, each file keeps the path it lay at. */
 /** Said when what was dropped could not be read (`droppedFiles` rejects). */
 export const DROP_FAILED =
   'Das ließ sich nicht lesen. Versuch es über „Hinzufügen“ und „Dateien hochladen“.';
 
+/** Everything of a drop – folders are walked through, each file keeps the path it lay at. */
 export async function droppedFiles(transfer: DataTransfer): Promise<PickedFile[]> {
   // Read at once: the list is empty after the first `await`.
   const entries = [...transfer.items]

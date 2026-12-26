@@ -200,7 +200,7 @@ export function ColorForm({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className="w-64 max-w-full">
-        <ColorMixer value={value} onChange={(next) => setValue(next.toLowerCase())} />
+        <ColorMixer value={value} onChange={setValue} />
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span

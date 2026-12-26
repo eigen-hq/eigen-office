@@ -74,11 +74,9 @@ export function ScheduledLines({
             >
               <span className="flex max-w-full min-w-0 items-center gap-1">
                 {failed ? (
-                  <WarningCircleIcon
-                    className={failed ? 'shrink-0' : 'shrink-0 text-muted-foreground'}
-                  />
+                  <WarningCircleIcon className="shrink-0" />
                 ) : (
-                  <ClockIcon className={failed ? 'shrink-0' : 'shrink-0 text-muted-foreground'} />
+                  <ClockIcon className="shrink-0 text-muted-foreground" />
                 )}
                 <span className="shrink-0 tabular-nums">
                   {failed

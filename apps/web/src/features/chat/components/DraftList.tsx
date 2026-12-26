@@ -41,7 +41,7 @@ function DraftArea({ place }: { place: DraftPlace }) {
     place.kind === 'conversation'
       ? place.channel.areaId
       : place.kind === 'agent'
-        ? place.agent?.areaId
+        ? place.agent.areaId
         : place.kind === 'agent-new'
           ? place.areaId
           : null;
@@ -82,7 +82,7 @@ export function DraftList({
     actions: (keys) => [
       { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(keys) },
     ],
-    remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
+    remove: (keys) => () => setDeleting(keys),
   });
   const navigate = useNavigate();
   const isPicked = (key: string) => selection?.selected.has(key) ?? false;
@@ -216,7 +216,7 @@ export function DraftList({
           ))}
         </GridList>
       </div>
-      {deleting && deleting.length > 0 && (
+      {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
           title={

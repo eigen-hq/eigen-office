@@ -43,9 +43,7 @@ function usesLine(row: Linked, severalWorkspaces: boolean) {
   return [
     ...row.mailboxes.filter((one) => one.mail).map((one) => `Post${where(one)}`),
     ...row.mailboxes.filter((one) => one.calendars).map((one) => `Kalender${where(one)}`),
-  ]
-    .filter(Boolean)
-    .join(' | ');
+  ].join(' | ');
 }
 
 export function LinkedAccountsSection() {

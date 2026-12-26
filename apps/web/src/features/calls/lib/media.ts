@@ -21,7 +21,7 @@ function refusal(error: unknown, what: 'mic' | 'camera' | 'screen'): MediaRefuse
   return new MediaRefused(`${thing} ließ sich nicht starten.`);
 }
 
-const supported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices;
+const supported = () => !!navigator.mediaDevices;
 
 /** The microphone, cleaned of echo and noise. */
 export async function microphone(): Promise<MediaStreamTrack> {

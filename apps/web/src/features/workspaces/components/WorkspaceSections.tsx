@@ -32,12 +32,9 @@ const LOGO_SIDE = 512;
  */
 export function WorkspaceHero({
   workspace,
-  host,
   onNotify,
 }: {
   workspace: Workspace;
-  /** Its address, where the page beside it does not say it. */
-  host: string | null;
   onNotify: ShowToast;
 }) {
   const { mutateAsync: rename } = useRenameWorkspace(workspace.id);
@@ -89,11 +86,7 @@ export function WorkspaceHero({
   const hero = {
     words: `Logo Bild Name Deine Rolle ${workspace.name} ${ROLE_LABELS[workspace.role]}`,
     src,
-    line: (
-      <span title={roleHint(workspace.role)}>
-        {[host, `Du bist ${ROLE_LABELS[workspace.role]}`].filter(Boolean).join(' | ')}
-      </span>
-    ),
+    line: <span title={roleHint(workspace.role)}>{`Du bist ${ROLE_LABELS[workspace.role]}`}</span>,
   };
   if (!editable)
     return <SettingHero {...hero} name={<span className="truncate">{workspace.name}</span>} />;

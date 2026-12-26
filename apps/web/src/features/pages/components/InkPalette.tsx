@@ -152,16 +152,10 @@ export function InkPalette({
       if (!isFocusVisible) requestAnimationFrame(() => editor.isDestroyed || editor.view.focus());
       return;
     }
-    setPen((now) => {
-      const forTool = inkToolOf(now.tool);
-      return {
-        [forTool]: { ...now[forTool], color: next },
-        tool: now.tool === 'pen' || now.tool === 'marker' ? now.tool : forTool,
-      };
-    });
+    setPen((now) => ({ [inkTool]: { ...now[inkTool], color: next } }));
   };
   const pickSize = (next: number) =>
-    setPen((now) => ({ [inkToolOf(now.tool)]: { ...now[inkToolOf(now.tool)], size: next } }));
+    setPen((now) => ({ [inkTool]: { ...now[inkTool], size: next } }));
 
   // ── What the lasso's handwriting says: copied, or turned into its text (as Notes does).
 

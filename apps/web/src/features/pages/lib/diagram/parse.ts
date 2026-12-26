@@ -2,16 +2,14 @@
  * A flow diagram as a page writes it: a ```mermaid block in Mermaid's flowchart language, which
  * the agents write fluently and a person can type. Only flowcharts are read here (`flowchart` /
  * `graph`): boxes in their shapes, arrows with words on them, groups (`subgraph … end`), a
- * direction, and the colours `classDef`/`class`/`style`/`:::` give. Everything is read with where
- * it is written (`Span`), so a click on the drawing changes the one place in the text it came
- * from (`edit.ts`) and the rest of the block stays as it was typed.
+ * direction, and the colours `classDef`/`class`/`style`/`:::` give.
  */
 
 import { isFlowchart } from '@slider/shared/page';
 
 export { isFlowchart };
 
-export type Direction = 'TB' | 'BT' | 'LR' | 'RL';
+type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
 export type Shape =
   | 'rect'
@@ -29,15 +27,8 @@ export type Shape =
   | 'trapezoid'
   | 'trapezoid-alt';
 
-/** A place in the diagram's text: its line (0 = the first line inside the fence), columns [from, to). */
-export interface Span {
-  line: number;
-  from: number;
-  to: number;
-}
-
 /** Colours a box or group is given in the text (`fill:#…,stroke:#…,color:#…`). */
-export interface Look {
+interface Look {
   fill?: string;
   stroke?: string;
   color?: string;
@@ -51,12 +42,6 @@ export interface DiagramNode {
   shape: Shape;
   /** The innermost group it stands in. */
   group: string | null;
-  /** Its shape and words as written (`[Text]`, `{"Ja?"}`) – none where only its id is written. */
-  labelAt: Span | null;
-  /** Its id where it is first written. */
-  idAt: Span;
-  /** Every line it is named on, in order. */
-  mentions: number[];
   classes: string[];
   look: Look;
 }
@@ -73,11 +58,6 @@ export interface DiagramEdge {
   tail: Head;
   /** How many steps it spans at least (`--->` two). */
   length: number;
-  /** The arrow as written, without words on it (`-->`). */
-  linkAt: Span;
-  /** Its words as written: `|…|` with the bars, or the words inside `-- … -->`. */
-  labelAt: Span | null;
-  labelKind: 'pipe' | 'inline' | null;
 }
 
 export interface DiagramGroup {
@@ -85,10 +65,6 @@ export interface DiagramGroup {
   label: string;
   parent: string | null;
   direction: Direction | null;
-  /** The `subgraph` line. */
-  line: number;
-  /** The `end` line (the last line where it is never closed). */
-  endLine: number;
   look: Look;
 }
 
@@ -98,10 +74,6 @@ export interface Diagram {
   nodes: Map<string, DiagramNode>;
   edges: DiagramEdge[];
   groups: Map<string, DiagramGroup>;
-  /** The diagram's lines, as written. */
-  lines: string[];
-  /** The `flowchart …` line. */
-  headerLine: number;
 }
 
 type Parsed = { diagram: Diagram } | { error: string; line: number | null };
@@ -234,7 +206,7 @@ function lookOf(spec: string): Look {
   return look;
 }
 
-const isIdChar = (char: string | undefined) => !!char && /[\p{L}\p{N}_$!?'*+./\\#]/u.test(char);
+const isIdChar = (char: string) => /[\p{L}\p{N}_$!?'*+./\\#]/u.test(char);
 
 class Failure extends Error {
   constructor(
@@ -261,9 +233,6 @@ interface Link {
   tail: Head;
   length: number;
   label: string;
-  linkAt: Span;
-  labelAt: Span | null;
-  labelKind: 'pipe' | 'inline' | null;
 }
 
 class Reader {
@@ -328,8 +297,6 @@ class Reader {
     if (this.headerLine < 0) {
       throw new Failure('Die erste Zeile ist „flowchart LR“ oder „flowchart TD“.', null);
     }
-    const last = this.lines.length - 1;
-    for (const group of this.open) group.endLine = last;
     return this.finish();
   }
 
@@ -383,9 +350,7 @@ class Reader {
       }
       case 'end': {
         if (!/^end\s*(;|$)/.test(rest)) return false;
-        const group = this.open.pop();
-        if (!group) throw this.fail('„end“ ohne „subgraph“ davor.');
-        group.endLine = this.line;
+        if (!this.open.pop()) throw this.fail('„end“ ohne „subgraph“ davor.');
         this.at += 3;
         return true;
       }
@@ -453,8 +418,6 @@ class Reader {
       label,
       parent: this.open.at(-1)?.id ?? null,
       direction: null,
-      line: this.line,
-      endLine: this.line,
       look: {},
     };
     this.groups.set(id, group);
@@ -519,8 +482,7 @@ class Reader {
     }
     if (id === 'end' || id === 'subgraph')
       throw this.fail(`„${id}“ geht nicht als Name eines Kastens.`);
-    const idAt: Span = { line: this.line, from: start, to: this.at };
-    const node = this.touch(id, idAt);
+    const node = this.touch(id);
     // `A@{ shape: diam, label: "Ja?" }`
     if (this.text.startsWith('@{', this.at)) {
       const close = this.text.indexOf('}', this.at);
@@ -530,7 +492,6 @@ class Reader {
       const label = /\blabel\s*:\s*(?:"([^"]*)"|([^,}]+))/.exec(body);
       if (shape) node.shape = NAMED_SHAPES[shape.toLowerCase()] ?? 'rect';
       if (label) node.label = shownText(label[1] ?? label[2] ?? '');
-      node.labelAt = { line: this.line, from: this.at, to: close + 1 };
       this.at = close + 1;
     } else {
       this.shape(node);
@@ -546,7 +507,6 @@ class Reader {
   }
 
   private shape(node: DiagramNode) {
-    const begin = this.at;
     for (const each of SHAPES) {
       if (!this.text.startsWith(each.open, this.at)) continue;
       // `>` only opens a flag directly after an id and when it is closed.
@@ -588,14 +548,13 @@ class Reader {
       }
       node.shape = shape;
       node.label = shownText(content) || node.id;
-      node.labelAt = { line: this.line, from: begin, to: end };
       this.at = end;
       return;
     }
   }
 
   /** A box by its id: made where it is first named, put in the group it is first named in. */
-  private touch(id: string, idAt: Span): DiagramNode {
+  private touch(id: string): DiagramNode {
     const group = this.open.at(-1)?.id ?? null;
     let node = this.nodes.get(id);
     if (!node) {
@@ -604,9 +563,6 @@ class Reader {
         label: id,
         shape: 'rect',
         group,
-        labelAt: null,
-        idAt,
-        mentions: [],
         classes: [],
         look: {},
       };
@@ -614,7 +570,6 @@ class Reader {
     } else if (node.group === null && group !== null) {
       node.group = group;
     }
-    if (node.mentions.at(-1) !== this.line) node.mentions.push(this.line);
     return node;
   }
 
@@ -636,12 +591,9 @@ class Reader {
       const end = ends[kind]!.exec(tail);
       if (end && end.index > 0) {
         const words = tail.slice(0, end.index);
-        const wordsStart = afterOpen + (words.length - words.trimStart().length);
-        const wordsEnd = afterOpen + words.trimEnd().length;
         const closer = end[2] ?? end[5] ?? '';
         const head = end[3] ?? '';
-        const linkEnd = afterOpen + end.index + end[0].length;
-        this.at = linkEnd;
+        this.at = afterOpen + end.index + end[0].length;
         const stroke: Stroke = kind === '==' ? 'thick' : kind === '-.' ? 'dotted' : 'solid';
         const length =
           kind === '-.'
@@ -652,10 +604,7 @@ class Reader {
           head: headOf(head),
           tail: headOf(inline[1]!),
           length,
-          label: shownText(this.text.slice(wordsStart, wordsEnd).replace(/^"|"$/g, '')),
-          linkAt: { line: this.line, from: begin, to: linkEnd },
-          labelAt: { line: this.line, from: wordsStart, to: wordsEnd },
-          labelKind: 'inline',
+          label: shownText(words.trim().replace(/^"|"$/g, '')),
         };
       }
     }
@@ -667,7 +616,6 @@ class Reader {
     // `-` or `=` alone would be read as part of the next id; a plain `--`/`==` needs a head.
     if (!head && (body === '--' || body === '==') && !tailHead) return null;
     this.at = begin + plain[0].length;
-    const linkAt: Span = { line: this.line, from: begin, to: this.at };
     let stroke: Stroke = 'solid';
     let length = Math.max(1, body.length - (head ? 1 : 2));
     if (body.startsWith('~')) {
@@ -679,8 +627,6 @@ class Reader {
       length = Math.max(1, body.length - 2);
     }
     let label = '';
-    let labelAt: Span | null = null;
-    let labelKind: 'pipe' | null = null;
     const save = this.at;
     this.space();
     if (this.text[this.at] === '|') {
@@ -692,8 +638,6 @@ class Reader {
           .trim()
           .replace(/^"|"$/g, ''),
       );
-      labelAt = { line: this.line, from: this.at, to: close + 1 };
-      labelKind = 'pipe';
       this.at = close + 1;
     } else {
       this.at = save;
@@ -704,9 +648,6 @@ class Reader {
       tail: headOf(tailHead),
       length,
       label,
-      linkAt,
-      labelAt,
-      labelKind,
     };
   }
 
@@ -735,8 +676,6 @@ class Reader {
       nodes: this.nodes,
       edges: this.edges,
       groups: this.groups,
-      lines: this.lines,
-      headerLine: this.headerLine,
     };
   }
 }

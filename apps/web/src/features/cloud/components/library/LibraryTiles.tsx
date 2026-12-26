@@ -14,7 +14,7 @@ import {
   type CloudItems,
 } from '../FileBrowser';
 
-export interface LibraryTile {
+interface LibraryTile {
   id: string;
   /** Alone under the picture, no line under it, as a file's. */
   name: string;

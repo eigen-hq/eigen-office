@@ -22,7 +22,7 @@ export function askAt(item: Element) {
   window.addEventListener('keydown', forget, true);
 }
 
-export interface AskedPlace {
+interface AskedPlace {
   left: number;
   top: number;
   width: number;

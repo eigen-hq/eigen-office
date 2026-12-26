@@ -19,8 +19,8 @@ interface CenteredLayoutProps {
 }
 
 /**
- * Shell of the standalone pages outside the app (login, join): logo header and a narrow column
- * that sits a little above the middle of the dot grid.
+ * Shell of the standalone pages outside the app (login, desktop sign-in): logo header and a
+ * narrow column that sits a little above the middle of the dot grid.
  */
 export function CenteredLayout({
   docTitle,
@@ -61,7 +61,7 @@ interface CenteredCardProps {
   eyebrow?: ReactNode;
   title: ReactNode;
   message: ReactNode;
-  /** 1 when the card is the page (login, join), 2 inside a page (no access). */
+  /** 1 when the card is the page (login, desktop sign-in), 2 inside a page (no access). */
   headingLevel?: 1 | 2;
   /** `compact`: shadcn's small card. */
   density?: 'default' | 'compact';

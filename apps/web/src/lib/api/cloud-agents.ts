@@ -89,7 +89,7 @@ export function useCloudAgentFile(workspaceId: string, agentId: string, fileId: 
 }
 
 /** What one writes to an agent: words, and the files put on them. */
-export interface AgentInput {
+interface AgentInput {
   text: string;
   attachments?: Attachment[];
 }

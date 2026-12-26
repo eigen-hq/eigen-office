@@ -66,15 +66,13 @@ export function UploadTray({
     >
       <CardHeader>
         <CardTitle className="min-w-0 truncate" aria-live="polite">
-          <span className="min-w-0 truncate">
-            {title}
-            {uploads.busy && total > 0 && (
-              <span className="font-normal text-muted-foreground tabular-nums">
-                {' '}
-                | {Math.floor((sent / total) * 100)} %
-              </span>
-            )}
-          </span>
+          {title}
+          {uploads.busy && total > 0 && (
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {' '}
+              | {Math.floor((sent / total) * 100)} %
+            </span>
+          )}
         </CardTitle>
         <CardAction className="flex">
           <Button
@@ -104,7 +102,7 @@ export function UploadTray({
         {!folded && (
           <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto">
             {items.map((item) => (
-              <li key={item.id} className="group flex items-center gap-3 py-1.5">
+              <li key={item.id} className="flex items-center gap-3 py-1.5">
                 <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   {item.node ? (

@@ -8,8 +8,8 @@ import { useScopeCover } from './hooks/useScopeCover';
  * Cloud's „Aufgaben“: the overview, laid out as Post (the user, 2026-12-21) – its picture over
  * the head, the place open as the title, its project beside it (each a choice), the
  * statuses as Post's folders under it, one flat list. An area open (the workspace's and one's
- * own – „Meine“ – too): its picture as on its own page, changed only there; „Alle“ none (the
- * user, 2026-12-21).
+ * own – „Meine“ – too): its picture as on its own page, changed only there; „Alle“ has the
+ * page's (the user, 2026-12-22).
  */
 export function Component() {
   const inbox = useTodoInbox();

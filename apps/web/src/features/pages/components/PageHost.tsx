@@ -13,7 +13,7 @@ import type { ShowToast } from '@/lib/toast';
 /**
  * What a page needs from where it is shown (Cloud): where a named file, folder, area or
  * presentation opens, what a live block shows now, a page made under this one, the toast for
- * a refusal, and the AI that rewrites a diagram. The editor itself knows none of them.
+ * a refusal. The editor itself knows none of them.
  */
 export interface PageHost {
   linkTo: (kind: PageLinkKind, id: string, name: string) => string;

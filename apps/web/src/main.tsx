@@ -15,7 +15,7 @@ watchInstall();
 // A new release while the app stays open: taken over quietly (app-version.ts).
 installAppUpdates();
 installTheme();
-// From the start: a click in the Projekte already counts in the (lazy) viewer – see useViewerShortcuts.
+// From the start: a click before a lazy page is loaded already counts (`tabStep` in lib/dom.ts).
 watchPointer();
 watchEscapeFocus();
 

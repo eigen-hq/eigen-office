@@ -98,7 +98,7 @@ function DeskFileDialog({
     >
       <DialogHeader className="min-w-0">
         <DialogTitle className="truncate pr-8">{file.name}</DialogTitle>
-        {deskLine(file) && <DialogDescription>{deskLine(file)}</DialogDescription>}
+        <DialogDescription>{deskLine(file)}</DialogDescription>
       </DialogHeader>
       {original !== null && (
         <SegmentedControl

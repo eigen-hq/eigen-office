@@ -256,15 +256,13 @@ export function Component() {
         ) : tab.value === 'emojis' ? (
           <>
             {emoji && (
-              <div>
-                <NewEmoji
-                  key={emoji.preview}
-                  workspaceId={ui.workspace.id}
-                  {...emoji}
-                  onClose={closeEmoji}
-                  onNotify={ui.notify}
-                />
-              </div>
+              <NewEmoji
+                key={emoji.preview}
+                workspaceId={ui.workspace.id}
+                {...emoji}
+                onClose={closeEmoji}
+                onNotify={ui.notify}
+              />
             )}
             <LibraryEmoji query={query} adding={emoji !== null} action={action(false, 'lg')} />
           </>

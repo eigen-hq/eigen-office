@@ -25,7 +25,7 @@ export function MailLabel({
   const [cut, setCut] = useState(false);
   useEffect(() => {
     const shown = text.current;
-    if (!shown || typeof ResizeObserver === 'undefined') return;
+    if (!shown) return;
     const measure = () =>
       setCut(shown.offsetParent === null || shown.scrollWidth > shown.clientWidth);
     const observer = new ResizeObserver(measure);

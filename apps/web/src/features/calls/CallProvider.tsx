@@ -74,11 +74,11 @@ interface HandOver {
 
 const toHandOver = (callId: string | null): HandOver | null => (callId ? { callId } : null);
 
-/** A window opened by a page (presenting): it neither rings nor calls – its opener does. */
+/** A window opened by a page: it neither rings nor calls – its opener does. */
 const isPopup = () => typeof window !== 'undefined' && !!window.opener;
 
 /**
- * Calls everywhere: around the whole app (all routes, every app of the family), so a call rings
+ * Calls everywhere: around the whole app (all routes), so a call rings
  * on whatever page is open and goes on while one moves through Cloud.
  * It reads who is signed in from the `/me` already asked for by the page – it asks for nothing
  * itself, so pages without a login stay without a stream.
@@ -121,11 +121,11 @@ export function CallProvider({
     window.addEventListener('pagehide', away);
     return () => window.removeEventListener('pagehide', away);
   }, [client]);
-  // A new call opens small.
   const callId = snap.active?.callId ?? null;
   // A new release waits for the call to end – a reload would leave it.
   useEffect(() => (callId ? holdReload() : undefined), [callId]);
-  // A window opened for another app from here takes this call over (`windowForApp`).
+  // The desktop app reads here which call this page is in, to hand it to another of its tabs
+  // (`desktop/tabs.mjs`).
   useEffect(() => {
     setCallToHandOver(callId);
     return () => setCallToHandOver(null);
@@ -169,6 +169,7 @@ export function CallProvider({
     window.addEventListener('pointerdown', wake, { capture: true, once: true });
     window.addEventListener('keydown', wake, { capture: true, once: true });
   }, [client, toTake, handOver]);
+  // A new call opens small.
   const [shownCall, setShownCall] = useState(callId);
   if (shownCall !== callId) {
     setShownCall(callId);

@@ -5,7 +5,7 @@ import { BellSlashIcon, PushPinIcon } from '@phosphor-icons/react';
 export function PinnedMark({ className }: { className?: string }) {
   return (
     <PushPinIcon
-      className={cn('size-3.5 shrink-0', 'shrink-0 rotate-45 text-muted-foreground', className)}
+      className={cn('size-3.5 shrink-0 rotate-45 text-muted-foreground', className)}
       aria-label="Angepinnt"
       role="img"
     />

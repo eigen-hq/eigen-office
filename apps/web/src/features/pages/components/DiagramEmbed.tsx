@@ -77,11 +77,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
 
   return (
     <div
-      className={cn(
-        'page-diagram-embed',
-        !editable && 'page-diagram-embed-read',
-        picked && 'page-picked',
-      )}
+      className={cn('page-diagram-embed', picked && 'page-picked')}
       onClick={editable ? pick : undefined}
       onDoubleClick={editable ? () => void navigate(href) : undefined}
       {...menu.props}

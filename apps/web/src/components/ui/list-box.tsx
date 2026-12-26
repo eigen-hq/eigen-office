@@ -91,4 +91,3 @@ function ListBoxSeparator({ className, ...props }: SeparatorProps) {
 }
 
 export { ListBox, ListBoxItem, ListBoxSection, ListBoxHeader, ListBoxSeparator };
-export type { ListBoxItemProps, ListBoxProps };

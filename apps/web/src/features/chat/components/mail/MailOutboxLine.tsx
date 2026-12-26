@@ -45,7 +45,7 @@ export function MailOutboxLine({
   }
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-      <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
+      <ClockIcon className="size-4 shrink-0" />
       {outbox.state === 'sending' ? (
         <span>Wird gesendet …</span>
       ) : (

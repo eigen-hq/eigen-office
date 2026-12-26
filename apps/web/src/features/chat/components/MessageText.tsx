@@ -19,7 +19,7 @@ const AgentLinks = createContext<ReadonlyMap<string, string>>(new Map());
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The pattern of @ with someone's name; addresses, mails and phones are `LinkedText`'s. */
-function patternFor(people: readonly AccountAuthor[], agents: Iterable<string>): RegExp | null {
+function patternFor(people: readonly AccountAuthor[], agents: Iterable<string>): RegExp {
   const names = [
     ...new Set([
       EVERYONE_TAG,
@@ -30,7 +30,6 @@ function patternFor(people: readonly AccountAuthor[], agents: Iterable<string>):
     .filter((name) => name.length > 1)
     .sort((a, b) => b.length - a.length)
     .map(escape);
-  if (names.length === 0) return null;
   // Not in a mail address („info@anna.de“): the same rule as `mentionsIn`.
   return new RegExp(`(?<![${MENTION_NOT_AFTER}])@(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 }
@@ -48,19 +47,11 @@ const means = (token: string, person: AccountAuthor) => {
  * @-names marked (one's own more strongly) in a run of plain words – an agent's a link to its page;
  * the rest `LinkedText`'s.
  */
-function Mentioned({
-  text,
-  pattern,
-  me,
-}: {
-  text: string;
-  pattern: RegExp | null;
-  me: AccountAuthor;
-}) {
+function Mentioned({ text, pattern, me }: { text: string; pattern: RegExp; me: AccountAuthor }) {
   const agents = useContext(AgentLinks);
   const parts: ReactNode[] = [];
   let at = 0;
-  for (const match of pattern ? text.matchAll(pattern) : []) {
+  for (const match of text.matchAll(pattern)) {
     const token = match[0];
     const index = match.index;
     if (index > at) parts.push(<LinkedText key={`t${at}`} text={text.slice(at, index)} chips />);
@@ -97,7 +88,7 @@ function Runs({
   linked = true,
 }: {
   runs: MarkupRun[];
-  pattern: RegExp | null;
+  pattern: RegExp;
   me: AccountAuthor;
   /** Off inside a link: no link in a link. */
   linked?: boolean;
@@ -152,15 +143,7 @@ function Runs({
   );
 }
 
-function Inline({
-  text,
-  pattern,
-  me,
-}: {
-  text: string;
-  pattern: RegExp | null;
-  me: AccountAuthor;
-}) {
+function Inline({ text, pattern, me }: { text: string; pattern: RegExp; me: AccountAuthor }) {
   const runs = useMemo(() => markupRuns(text), [text]);
   return <Runs runs={runs} pattern={pattern} me={me} />;
 }
@@ -193,6 +176,7 @@ function blocksOf(text: string): Block[] {
       } else code?.push(line.text);
       continue;
     }
+    const lone = loneUrl(line.text);
     if (line.kind === 'bullet' || line.kind === 'number') {
       const ordered = line.kind === 'number';
       if (last?.kind === 'list' && last.ordered === ordered) last.items.push(line.text);
@@ -207,8 +191,8 @@ function blocksOf(text: string): Block[] {
     else if (line.kind === 'quote') {
       if (last?.kind === 'quote') last.text += `\n${line.text}`;
       else blocks.push({ kind: 'quote', text: line.text });
-    } else if (loneUrl(line.text) && !loneUrl(line.text)!.pointy) {
-      blocks.push({ kind: 'card', url: loneUrl(line.text)!.url });
+    } else if (lone && !lone.pointy) {
+      blocks.push({ kind: 'card', url: lone.url });
     } else if (last?.kind === 'lines') last.text += `\n${line.text}`;
     else blocks.push({ kind: 'lines', text: line.text });
   }
@@ -262,7 +246,7 @@ export function MessageText({
     [people, agents, links],
   );
   const blocks = useMemo(() => blocksOf(text), [text]);
-  // Only lines: as before, nothing around them.
+  // Only lines: nothing around them.
   if (blocks.length === 1 && blocks[0]?.kind === 'lines')
     return (
       <AgentLinks.Provider value={links}>

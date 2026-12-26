@@ -18,11 +18,6 @@ interface DesktopState {
 interface DesktopBridge {
   state(): Promise<DesktopState | null>;
   signOut(): Promise<boolean>;
-  /**
-   * „Weiteres Konto hinzufügen“ on the server's pages: the browser signs in and hands the
-   * account to the app's pages, which then load anew as it. Missing in older apps.
-   */
-  addAccount?(): Promise<boolean>;
 }
 
 declare global {

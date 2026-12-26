@@ -70,11 +70,6 @@ import {
 /** The columns' folders last open in each place. */
 const lastTrails = new Map<string, readonly string[]>();
 
-/**
- * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
- * tiles (its folders then as cards) or as columns one steps through. What happened is told on
- * „Aktuell“ alone.
- */
 /** A place of its own each: the filter picked in one does not follow into the next. */
 export function Component() {
   const { areaId, folderId } = useParams();
@@ -124,6 +119,11 @@ function Overview() {
   );
 }
 
+/**
+ * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
+ * tiles (its folders then as cards) or as columns one steps through. What happened is told on
+ * „Aktuell“ alone.
+ */
 function Place({
   areaId,
   folderId,
@@ -226,15 +226,7 @@ function Place({
   // Not loaded (yet, or the server is away): an area's page is still called by its name, a
   // folder's by none – never „Mein Bereich“, which it is not.
   const name =
-    folder?.name ??
-    area?.name ??
-    (areaId
-      ? (areas.find((each) => each.id === areaId)?.name ?? '')
-      : folderId && !data
-        ? ''
-        : data?.sharedBy
-          ? 'Geteilt'
-          : ui.ownFiles.name);
+    folder?.name ?? area?.name ?? (areaId || (folderId && !data) ? '' : ui.ownFiles.name);
   const target: CloudTarget | null = listed
     ? // What comes in lies in a folder, not in a list of what is there already.
       null
@@ -389,14 +381,7 @@ function Place({
   // As columns an area opens beside at a click, as a folder there.
   const areaKeys = asColumns ? undefined : areasShown.map((each) => `${AREA_KEY}${each.id}`);
 
-  // Only what nothing else on the page says: who sees an area by its people beside the title (and the lock in the side bar).
-  const subtitle = !data
-    ? null
-    : atAreaTop && area
-      ? area.description || null
-      : data.sharedBy
-        ? `Geteilt von ${data.sharedBy.name}`
-        : null;
+  const subtitle = data?.sharedBy ? `Geteilt von ${data.sharedBy.name}` : null;
 
   // Without any files to show: they load, could not, or nothing lies here.
   const instead = pending ? (

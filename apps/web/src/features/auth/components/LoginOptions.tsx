@@ -37,8 +37,7 @@ function ProviderButton({ provider, returnTo }: { provider: LoginProvider; retur
       isPending={leaving}
       onPress={() => {
         setLeaving(true);
-        const login = `${provider.loginUrl}${provider.loginUrl.includes('?') ? '&' : '?'}intent=login`;
-        window.location.assign(providerLoginUrl(login, returnTo));
+        window.location.assign(providerLoginUrl(provider.loginUrl, returnTo));
       }}
       className="w-full"
     >

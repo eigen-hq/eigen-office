@@ -31,7 +31,7 @@ export function Component() {
   const signedIn = Boolean(me.data?.user);
   useEffect(() => {
     if (!platformLogin || signedIn || me.isPending) return;
-    window.location.replace(providerLoginUrl(`${platformLogin.loginUrl}?intent=login`, returnTo));
+    window.location.replace(providerLoginUrl(platformLogin.loginUrl, returnTo));
   }, [platformLogin, signedIn, me.isPending, returnTo]);
   // Already signed in (or the dev login is on): straight on.
   if (signedIn) return <Navigate to={returnTo} replace />;

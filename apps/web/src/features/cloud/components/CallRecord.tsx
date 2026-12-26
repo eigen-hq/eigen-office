@@ -295,7 +295,6 @@ export function CallRecordView({
   agentHref: (agentId: string) => string;
   fill: boolean;
 }) {
-  // Between talk and notes the same handle as between an agent's chat and its cards.
   const asideRef = useRef<HTMLDivElement>(null);
   const aside = useAgentAside(fill, 360, asideRef);
   return (

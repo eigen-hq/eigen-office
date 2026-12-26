@@ -79,8 +79,7 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * list: then it keeps that name (`namedByHand`) –, and it lies in the place
  * open – from „Alle“ in one's own „Notizen“. A click on a note opens it. In a narrow
  * window the list, the tabs under its head, and a note take turns (`/notizen/:pageId`). They are pages (`app: 'pages'`). An
- * area's pages stay in the area, under its Startseite – one's own place was „Seiten“, then „Privat“;
- * the user wants notes (2026-12-15).
+ * area's pages stay in the area, under its Startseite.
  */
 
 const NOTE_SORTS = [

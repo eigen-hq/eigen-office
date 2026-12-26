@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
  * asking. Filled by `WorkspaceEmojiSync` while a workspace is open.
  */
 
-export interface OwnEmoji {
+interface OwnEmoji {
   /** Its picture by its name (without the colons), in the list's order. */
   urls: ReadonlyMap<string, string>;
   /** Whether one may add another („Bibliothek“ › „Emojis“). */

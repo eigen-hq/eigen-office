@@ -127,8 +127,8 @@ function SortButton({ label, sort }: { label: string; sort: ColumnSort }) {
 }
 
 /**
- * A column head's search: its name as a ghost button until clicked, then shadcn's input group in
- * its place, focused – open while it holds words or the focus. Escape clears it, then closes it.
+ * A column head's search: its name as a ghost button until clicked, then a bare field in its
+ * place, focused – open while it holds words or the focus. Escape clears it, then closes it.
  */
 function ColumnSearchField({ label, search }: { label: string; search: ColumnSearch }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -136,49 +136,45 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
   // Clicked open: the field that takes the name's place gets the focus as it comes.
   const focusNext = useRef(false);
   const open = focused || search.value !== '';
-  return (
-    <>
-      {open ? (
-        // As the name it stands for (the user, 2026-12-19): no frame, no icon, the name's size and
-        // place – „Betreff durchsuchen …“ greyed until typed into.
-        <Input
-          ref={(input) => {
-            inputRef.current = input;
-            if (input && focusNext.current) {
-              focusNext.current = false;
-              input.focus();
-            }
-          }}
-          type="search"
-          aria-label={`${label} durchsuchen`}
-          placeholder={`${label} durchsuchen …`}
-          value={search.value}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onChange={(event) => search.onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (search.value !== '') search.onChange('');
-            else inputRef.current?.blur();
-          }}
-          className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
-        />
-      ) : (
-        <Button
-          variant="ghost"
-          size="xs"
-          title={`${label} durchsuchen`}
-          onPress={() => {
-            focusNext.current = true;
-            setFocused(true);
-          }}
-          className="-mx-2 min-w-0 justify-start"
-        >
-          <span className="truncate">{label}</span>
-        </Button>
-      )}
-    </>
+  return open ? (
+    // As the name it stands for (the user, 2026-12-19): no frame, no icon, the name's size and
+    // place – „Betreff durchsuchen …“ greyed until typed into.
+    <Input
+      ref={(input) => {
+        inputRef.current = input;
+        if (input && focusNext.current) {
+          focusNext.current = false;
+          input.focus();
+        }
+      }}
+      type="search"
+      aria-label={`${label} durchsuchen`}
+      placeholder={`${label} durchsuchen …`}
+      value={search.value}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(event) => search.onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (search.value !== '') search.onChange('');
+        else inputRef.current?.blur();
+      }}
+      className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      size="xs"
+      title={`${label} durchsuchen`}
+      onPress={() => {
+        focusNext.current = true;
+        setFocused(true);
+      }}
+      className="-mx-2 min-w-0 justify-start"
+    >
+      <span className="truncate">{label}</span>
+    </Button>
   );
 }

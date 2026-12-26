@@ -30,8 +30,7 @@ export function Component() {
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
   const areas = withOwnArea(ui.home) ?? [];
-  // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
-  // the tree the areas named so.
+  // Typed where it stands, in the bar: leaves the tree the areas named so.
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
   const fold = searchFold(query.trim());
@@ -70,7 +69,7 @@ export function Component() {
       crumbs={[{ label: 'Bereiche' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}
-      // The list scrolls in itself, as Post's (the user, 2026-12-21); the net takes the room too.
+      // The list scrolls in itself, as Post's (the user, 2026-12-21).
       fill
       // The search, the order and what is made here on the right; a new one's name is typed in the
       // list, where it will stand, as in the column.

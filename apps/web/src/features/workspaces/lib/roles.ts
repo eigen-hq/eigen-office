@@ -1,8 +1,8 @@
 import { WORKSPACE_ROLES, type Workspace, type WorkspaceRole } from '@slider/shared';
 
 /**
- * Workspace role rules on the client – mirrors `apps/api/src/services/workspaces.ts`, only to
- * show or hide controls. The API stays the authority; its errors are shown as toasts.
+ * Workspace role rules on the client – mirrors `apps/api/src/services/workspaces/roles.ts`,
+ * only to show or hide controls. The API stays the authority; its errors are shown as toasts.
  */
 
 export const ROLE_LABELS: Record<WorkspaceRole, string> = {

@@ -392,7 +392,7 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
             onPress={() => void client.toggleScreen()}
             title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
           >
-            {snap.local.screen ? <ScreencastIcon /> : <ScreencastIcon />}
+            <ScreencastIcon />
           </Button>
           {/* Its menu opens in the page, not in the call's own window. */}
           {look !== 'window' && <AddToCall call={call} me={snap.me} size={buttonSize} />}

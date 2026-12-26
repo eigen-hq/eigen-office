@@ -60,7 +60,7 @@ import { quoteOf } from './lib/quote';
 import { readByLine } from './lib/read-by';
 import { ChatFiles } from './components/ChatFiles';
 import { ProfileButton } from './components/ProfilePanel';
-import { ChatTitle, useChatView } from './components/ChatTitle';
+import { useChatView } from './components/ChatTitle';
 import { TypingLine } from './components/TypingLine';
 import { useMuteAction } from './hooks/useMuteAction';
 import { useUnreadAction } from './hooks/useUnreadAction';
@@ -247,7 +247,6 @@ export function Conversation({
   const channel = page
     ? { ...page.channel, ...ui.channel(channelId), members: page.channel.members }
     : undefined;
-  const isRootArea = !!ui.home?.areas.some((area) => area.root && area.id === channel?.areaId);
   const { agentPath } = ui;
   // Named with @ in a message, a link to its page: those here first, then all one sees.
   const named = useMemo(
@@ -263,7 +262,7 @@ export function Conversation({
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
   // The chat or its „Dateien“, beside its name (in the address). Under an area's title none: its
   // files lie in the area's „Chat-Dateien“ in Cloud.
-  const { view: tab, href: viewHref } = useChatView(!compact || files);
+  const { view: tab } = useChatView(!compact || files);
   const reads = tab !== 'files';
   // Another conversation: nothing of the last one stays open.
   const [shown, setShown] = useState(channelId);
@@ -495,7 +494,7 @@ export function Conversation({
           {!compact && <ChatMark channel={channel} />}
           {(!compact || renaming !== null || channel.topic) && (
             <div className="flex min-w-0 flex-1 flex-col">
-              {compact && renaming !== 'name' ? null : renaming === 'name' ? (
+              {renaming === 'name' ? (
                 <InlineField
                   label="Name"
                   value={channel.name}
@@ -506,15 +505,7 @@ export function Conversation({
                     if (value !== null) update.mutate({ name: value }, { onError: fail });
                   }}
                 />
-              ) : (
-                <ChatTitle
-                  name={shownName}
-                  view={tab}
-                  href={viewHref}
-                  // The workspace's own chat: „Bereiche“ beside it, its people.
-                  areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
-                />
-              )}
+              ) : null}
               {/* The topic, typed where it stands – under an area's title too (`compact`). */}
               {renaming === 'topic' ? (
                 <InlineField
@@ -562,141 +553,136 @@ export function Conversation({
       {adding && channel.kind === 'group' && (
         <AddPeople channel={channel} onDone={() => setAdding(false)} />
       )}
-      <div className="flex min-h-0 flex-1">
-        <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          {drop.over && <FileDropHint />}
-          {reads && channel.canWrite && <CameraAction files={attach} />}
-          {tab === 'files' ? (
-            <ChatFiles
-              channelId={channelId}
-              workspaceId={workspaceId}
-              search={search}
-              notify={ui.notify}
+      <div {...drop.props} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        {drop.over && <FileDropHint />}
+        {reads && channel.canWrite && <CameraAction files={attach} />}
+        {tab === 'files' ? (
+          <ChatFiles
+            channelId={channelId}
+            workspaceId={workspaceId}
+            search={search}
+            notify={ui.notify}
+          />
+        ) : (
+          <>
+            <PinnedLines
+              pins={page?.pins ?? []}
+              onShow={(message) => {
+                setSearch('');
+                setGoingTo({ id: message.id });
+              }}
+              onUnpin={
+                channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
+              }
             />
-          ) : (
-            <>
-              <PinnedLines
-                pins={page?.pins ?? []}
-                onShow={(message) => {
-                  setSearch('');
-                  setGoingTo({ id: message.id });
+            <NewThreadLines
+              threads={page?.newThreads ?? []}
+              onShow={(message) => thread.open(message.id)}
+              onSeen={(message) => seenThread(channelId, message.id)}
+            />
+            <div className={cn('flex min-h-0 flex-1 flex-col', LOG_UNDER_TABS)}>
+              <MessageList
+                show={missing ? null : goingTo}
+                conversationId={channelId}
+                messages={messages}
+                readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
+                me={ui.me}
+                people={ui.home?.people ?? []}
+                agents={named}
+                editing={editing}
+                older={{
+                  more: query.hasNextPage,
+                  loading: query.isFetchingNextPage,
+                  load: () => void query.fetchNextPage(),
                 }}
-                onUnpin={
+                onEditing={setEditing}
+                onSave={(message, text) =>
+                  edit.mutate({ id: message.id, text, before: message }, { onError: fail })
+                }
+                onDelete={(message) => setAsking({ kind: 'message', message })}
+                moderate={channel.canManage}
+                onReact={
+                  channel.canWrite
+                    ? (message, kind) => react.mutate({ before: message, kind }, { onError: fail })
+                    : undefined
+                }
+                failed={(message) => failedOf(message.id)?.reason}
+                onRetry={(message) => {
+                  const again = failedOf(message.id);
+                  if (again) post.mutate({ ...again, pendingId: message.id });
+                }}
+                onDiscard={(message) => discard(message.id)}
+                onReply={channel.canWrite ? reply : undefined}
+                onThread={(message) => thread.open(message.id)}
+                onForward={(message, text) => setForwarding({ message, text })}
+                onPin={
                   channel.canWrite ? (message) => pin.mutate(message, { onError: fail }) : undefined
                 }
+                readBy={(message) =>
+                  readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')
+                }
+                callHref={callHref}
+                search={{ query: search, clear: () => setSearch('') }}
+                after={<TypingLine people={typing} />}
+                foot={
+                  channel.canWrite ? (
+                    <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
+                      <ScheduledLines
+                        planned={planned.data ?? []}
+                        // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
+                        onSendNow={(one) =>
+                          void sendNow
+                            .mutateAsync(one)
+                            .catch((error: Error) => ui.notify(error.message, 'danger'))
+                        }
+                        onEdit={editPlanned}
+                        onDelete={(one) =>
+                          void unplan
+                            .mutateAsync(one)
+                            .catch((error: Error) => ui.notify(error.message, 'danger'))
+                        }
+                      />
+                      {replying && (
+                        <div className="flex items-center gap-2 rounded-lg bg-background px-1">
+                          <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
+                          <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
+                          <Button
+                            aria-label="Nicht antworten"
+                            size="icon-xs"
+                            variant="ghost"
+                            onPress={() => setReplyingTo(null)}
+                            title="Nicht antworten"
+                          >
+                            <XIcon />
+                          </Button>
+                        </div>
+                      )}
+                      <Composer
+                        conversationId={channelId}
+                        ownEmoji
+                        target={{ kind: 'conversation', workspaceId }}
+                        placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
+                        people={people}
+                        agents={agentsToTag(channel, callable, ui.me.id)}
+                        onSend={(text, attachments) => send(text, attachments)}
+                        onSchedule={sendLater}
+                        prefill={refill}
+                        everyone
+                        attach={attach}
+                        onTyping={() => tellTypingInChat(channelId)}
+                        onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
+                      />
+                    </div>
+                  ) : (
+                    <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
+                      Du liest in diesem Bereich mit.
+                    </p>
+                  )
+                }
               />
-              <NewThreadLines
-                threads={page?.newThreads ?? []}
-                onShow={(message) => thread.open(message.id)}
-                onSeen={(message) => seenThread(channelId, message.id)}
-              />
-              <div className={cn('flex min-h-0 flex-1 flex-col', LOG_UNDER_TABS)}>
-                <MessageList
-                  show={missing ? null : goingTo}
-                  conversationId={channelId}
-                  messages={messages}
-                  readSeq={readAt?.id === channelId ? readAt.seq : (page?.readSeq ?? 0)}
-                  me={ui.me}
-                  people={ui.home?.people ?? []}
-                  agents={named}
-                  editing={editing}
-                  older={{
-                    more: query.hasNextPage,
-                    loading: query.isFetchingNextPage,
-                    load: () => void query.fetchNextPage(),
-                  }}
-                  onEditing={setEditing}
-                  onSave={(message, text) =>
-                    edit.mutate({ id: message.id, text, before: message }, { onError: fail })
-                  }
-                  onDelete={(message) => setAsking({ kind: 'message', message })}
-                  moderate={channel.canManage}
-                  onReact={
-                    channel.canWrite
-                      ? (message, kind) =>
-                          react.mutate({ before: message, kind }, { onError: fail })
-                      : undefined
-                  }
-                  failed={(message) => failedOf(message.id)?.reason}
-                  onRetry={(message) => {
-                    const again = failedOf(message.id);
-                    if (again) post.mutate({ ...again, pendingId: message.id });
-                  }}
-                  onDiscard={(message) => discard(message.id)}
-                  onReply={channel.canWrite ? reply : undefined}
-                  onThread={(message) => thread.open(message.id)}
-                  onForward={(message, text) => setForwarding({ message, text })}
-                  onPin={
-                    channel.canWrite
-                      ? (message) => pin.mutate(message, { onError: fail })
-                      : undefined
-                  }
-                  readBy={(message) =>
-                    readByLine(page?.reads ?? {}, message.seq, people, channel.kind === 'direct')
-                  }
-                  callHref={callHref}
-                  search={{ query: search, clear: () => setSearch('') }}
-                  after={<TypingLine people={typing} />}
-                  foot={
-                    channel.canWrite ? (
-                      <div ref={composerRef} className="flex shrink-0 flex-col gap-1.5">
-                        <ScheduledLines
-                          planned={planned.data ?? []}
-                          // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
-                          onSendNow={(one) =>
-                            void sendNow
-                              .mutateAsync(one)
-                              .catch((error: Error) => ui.notify(error.message, 'danger'))
-                          }
-                          onEdit={editPlanned}
-                          onDelete={(one) =>
-                            void unplan
-                              .mutateAsync(one)
-                              .catch((error: Error) => ui.notify(error.message, 'danger'))
-                          }
-                        />
-                        {replying && (
-                          <div className="flex items-center gap-2 rounded-lg bg-background px-1">
-                            <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
-                            <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-                            <Button
-                              aria-label="Nicht antworten"
-                              size="icon-xs"
-                              variant="ghost"
-                              onPress={() => setReplyingTo(null)}
-                              title="Nicht antworten"
-                            >
-                              <XIcon />
-                            </Button>
-                          </div>
-                        )}
-                        <Composer
-                          conversationId={channelId}
-                          ownEmoji
-                          target={{ kind: 'conversation', workspaceId }}
-                          placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
-                          people={people}
-                          agents={agentsToTag(channel, callable, ui.me.id)}
-                          onSend={(text, attachments) => send(text, attachments)}
-                          onSchedule={sendLater}
-                          prefill={refill}
-                          everyone
-                          attach={attach}
-                          onTyping={() => tellTypingInChat(channelId)}
-                          onEditLast={lastOwn ? () => setEditing(lastOwn.id) : undefined}
-                        />
-                      </div>
-                    ) : (
-                      <p className="shrink-0 rounded-lg bg-background text-xs text-muted-foreground">
-                        Du liest in diesem Bereich mit.
-                      </p>
-                    )
-                  }
-                />
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
       {forwarding && <ForwardDialog {...forwarding} onClose={() => setForwarding(null)} />}
       {asking?.kind === 'message' && (
@@ -765,11 +751,9 @@ function agentsToTag(
 ): TagAgent[] {
   const hasOwn = channel.kind !== 'direct' || channel.person?.id !== me;
   const may = new Set(callable.map((agent) => agent.id));
-  const here: TagAgent[] = [
-    ...channel.agents
-      .filter((agent) => agent.own || may.has(agent.id))
-      .map((agent) => ({ id: agent.id, name: agent.title, here: true })),
-  ];
+  const here: TagAgent[] = channel.agents
+    .filter((agent) => agent.own || may.has(agent.id))
+    .map((agent) => ({ id: agent.id, name: agent.title, here: true }));
   const named = new Set(here.map((agent) => agent.id));
   return [
     ...here,
