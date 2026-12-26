@@ -373,47 +373,29 @@ function tage({ dark, ink, sky, edge }: Light) {
   );
 }
 
-/** Mail: to and fro, all at once – every letter on its own lane. */
-function bahnen({ ink, run, edge, sky }: Light) {
-  const [w, h] = [72, 32];
-  const lanes: [head: number, way: 1 | -1, length: number, ink: InkName][][] = [
-    [
-      [470, 1, 430, 'orange'],
-      [1010, 1, 420, 'red'],
-      [1290, -1, 380, 'blue'],
-    ],
-    [
-      [250, -1, 420, 'sky'],
-      [800, -1, 470, 'blue'],
-      [1730, 1, 420, 'orange'],
-    ],
-    [
-      [700, 1, 520, 'pink'],
-      [1080, -1, 420, 'violet'],
-    ],
-    [
-      [380, -1, 330, 'blue'],
-      [1240, 1, 440, 'red'],
-      [1500, -1, 260, 'sky'],
-    ],
-  ];
-  return lanes
-    .map((lane, i) =>
-      lane
-        .map(([head, way, length, name]) => {
-          const steps = Math.round(length / 9);
-          return count(steps + 1, (k) => {
-            const t = k / steps;
-            const x = head - way * (1 - t) * length;
-            const color = along([sunk(sky(x), ink(name), 0), ...run(name)], t);
-            return bar([x, 24 + i * 40], [w, h], css(color), edge(color), {
-              more: k === steps ? FALL : '',
-            });
-          }).join('');
-        })
-        .join(''),
-    )
-    .join('');
+/**
+ * Mail: folded and sent – one fold behind the other, as many envelopes' flaps, from the hour's sky a few
+ * tones down and a little of its hue on. The bars going to and fro before were too loud (the user,
+ * 2026-12-26).
+ */
+function falten({ dark, sky, edge }: Light) {
+  const folds = 11;
+  const half = 300;
+  return count(folds, (i) => {
+    const t = i / (folds - 1);
+    const color = (x: number): Ink => {
+      const [l, c, h] = sky(x);
+      return [l + (dark ? 0.04 + 0.2 * t : -0.01 - 0.1 * t), c + 0.01 + 0.055 * t, h - 26 * t];
+    };
+    const top = -150 + i * 26;
+    // A flap's tip in the middle: what a phone shows.
+    const line = count(9, (k) => `${MIDDLE + (k - 4) * half},${k % 2 ? top : top + 120}`).join(' ');
+    const stops = count(
+      13,
+      (k) => `<stop offset="${(k / 12).toFixed(3)}" stop-color="${css(color((k / 12) * W))}"/>`,
+    ).join('');
+    return `<linearGradient id="b${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${stops}</linearGradient><polygon points="${line} ${W + 400},400 -400,400" fill="url(#b${i})" stroke="${edge(color(MIDDLE))}"/>`;
+  }).join('');
 }
 
 /** Drafts: not settled yet – many tries, loose at the edges, falling into place in the middle. */
@@ -580,7 +562,7 @@ const PAGES: Record<string, { draw: (light: Light) => string; paper: [number, nu
   schachteln: { draw: schachteln, paper: [250, 255] },
   faecher: { draw: faecher, paper: [60, 300] },
   tage: { draw: tage, paper: [85, 268] },
-  bahnen: { draw: bahnen, paper: [35, 25] },
+  falten: { draw: falten, paper: [250, 262] },
   anlauf: { draw: anlauf, paper: [310, 305] },
   kette: { draw: kette, paper: [5, 345] },
   straenge: { draw: straenge, paper: [20, 330] },
