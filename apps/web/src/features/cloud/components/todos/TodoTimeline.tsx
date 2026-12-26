@@ -34,7 +34,7 @@ import {
   rowHeightClass,
   rowSizes,
 } from '@/lib/page-row';
-import { highlightedRowClass } from '@/lib/selection-classes';
+import { highlightedRowClass, openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -815,7 +815,7 @@ export function TodoTimeline({
                                 .get(todo.id)
                                 ?.map((one) => byId.get(one.id)?.number ?? 0)}
                               press={press(todo)}
-                              className={lineClass(todo)}
+                              className={cn(lineClass(todo), openId === todo.id && openRowClass)}
                               {...lineProps(todo)}
                               {...(todo.canEdit && nameMenu(todo))}
                             >
@@ -1286,21 +1286,31 @@ function NameLine({
             ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
             : undefined
         }
-        className={cn(ROW_MENU_CLASS, 'min-w-0 flex-1 justify-start gap-3 text-left')}
+        className={cn(
+          ROW_MENU_CLASS,
+          'min-w-0 flex-1 justify-start gap-3 text-left',
+          // On the open row too, whose buttons tint under the pointer (`openRowClass`).
+          open && '[&&&&]:hover:bg-transparent!',
+        )}
       >
-        <span className="w-10 shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
+        <span
+          className={cn(
+            'w-10 shrink-0 text-xs font-normal tabular-nums',
+            !open && 'text-muted-foreground',
+          )}
+        >
           #{todo.number}
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span
             className={cn(
               'truncate font-medium',
-              isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground',
+              !open && (isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground'),
             )}
           >
             {todo.title}
           </span>
-          <SubtaskProgress todo={todo} />
+          <SubtaskProgress todo={todo} lit={open} />
         </span>
         {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
         {todo.triage && (

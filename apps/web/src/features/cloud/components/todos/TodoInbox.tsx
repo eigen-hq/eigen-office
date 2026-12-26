@@ -75,7 +75,7 @@ import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
-import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { openRowClass, selectedCardClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
@@ -1114,12 +1114,13 @@ function BoardColumn({
 }
 
 /**
- * One to-do on the board: its status and number, its title, where it stands, who has it. No mark
- * while it is open beside the page (the user, 2026-12-22).
+ * One to-do on the board: its status and number, its title, where it stands, who has it. Open
+ * beside the page it has a picked tile's line (the user, 2026-12-26).
  */
 function BoardCard({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const change = useChange(todo);
+  const shownBeside = useShownTodo().id === todo.id;
   const { menuProps, ...contextMenu } = useContextMenuAt();
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
@@ -1140,7 +1141,10 @@ function BoardCard({ todo }: { todo: Todo }) {
         size="xs"
         // Its three rows level with the side bar's (the user, 2026-12-21): each a row high, 4px apart,
         // nothing above or below them – Item's own room and its clear 1px line would shift them off the grid.
-        className="h-full content-start gap-y-1 border-0 py-0 text-foreground"
+        className={cn(
+          'relative h-full content-start gap-y-1 border-0 py-0 text-foreground',
+          shownBeside && selectedCardClass,
+        )}
       >
         <ItemHeader className="h-8 pointer-coarse:h-9">
           <span className="flex min-w-0 items-center gap-1">
@@ -1212,7 +1216,11 @@ function TodoInboxRow({
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
   const overdue = todo.dueOn !== null && open && todo.dueOn < today();
-  const tone = open ? 'text-foreground' : 'text-muted-foreground';
+  // Open beside the page or picked alone it stands on the row's black as an open mail, all its words
+  // light (the user, 2026-12-26).
+  const lit = shownBeside || alone;
+  const quiet = !lit && 'text-muted-foreground';
+  const tone = !lit && (open ? 'text-foreground' : 'text-muted-foreground');
   // By a finger, out of the „Eingang“ as a mail out of the Posteingang (the user, 2026-12-24):
   // to the right taken in, to the left declined.
   const touch = useMediaQuery('(pointer: coarse)');
@@ -1223,28 +1231,22 @@ function TodoInboxRow({
       <span {...itemControlProps} className={rowMarkClass}>
         <StatusPicker todo={todo} onChange={change} />
       </span>
-      <span className={cn('text-xs text-muted-foreground tabular-nums', COLUMNS.number)}>
-        #{todo.number}
-      </span>
+      <span className={cn('text-xs tabular-nums', quiet, COLUMNS.number)}>#{todo.number}</span>
       <span className={cn('flex items-center gap-2', COLUMNS.title)}>
         <span className={cn('truncate text-sm font-medium', tone)} title={todo.title}>
           {todo.title}
         </span>
-        <SubtaskProgress todo={todo} />
+        <SubtaskProgress todo={todo} lit={lit} />
       </span>
-      <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.text)}>
+      <span className={cn('truncate text-sm', quiet, COLUMNS.text)}>
         {todo.description.replace(/\s+/g, ' ').trim()}
       </span>
-      <span
-        className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.place)}
-      >
+      <span className={cn('flex items-center gap-1.5 text-sm', quiet, COLUMNS.place)}>
         {area ? <AreaMark area={area} /> : <MeAvatar />}
         <span className="truncate">{area ? area.name : ui.ownFiles.name}</span>
       </span>
-      <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.project)}>
-        {todo.project?.name}
-      </span>
-      <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>
+      <span className={cn('truncate text-sm', quiet, COLUMNS.project)}>{todo.project?.name}</span>
+      <span className={cn('flex items-center gap-1.5 text-sm', quiet, COLUMNS.who)}>
         {todo.assignee ? (
           <>
             <UserAvatar author={todo.assignee} size="sm" />
@@ -1260,11 +1262,7 @@ function TodoInboxRow({
         )}
       </span>
       <span
-        className={cn(
-          'text-xs tabular-nums',
-          overdue ? 'text-destructive' : 'text-muted-foreground',
-          COLUMNS.due,
-        )}
+        className={cn('text-xs tabular-nums', overdue ? 'text-destructive' : quiet, COLUMNS.due)}
       >
         {todo.dueOn && dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
       </span>
@@ -1272,7 +1270,9 @@ function TodoInboxRow({
         {...itemControlProps}
         className={cn('relative ml-auto flex items-center gap-2', DATE_COLUMN)}
       >
-        <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
+        <span
+          className={cn('mr-auto text-xs whitespace-nowrap tabular-nums @max-lg:hidden', quiet)}
+        >
           {dateTimeOf(todo.updatedAt)}
         </span>
         <span className={cn('flex w-8 shrink-0 justify-center', rowDotsClass)}>
@@ -1289,8 +1289,8 @@ function TodoInboxRow({
         pageRowClass,
         'flex gap-3',
         ROW_MENU_CLASS,
-        shownBeside && highlightedRowClass,
-        selected && (alone ? highlightedRowClass : selectedRowClass),
+        selected && !lit && selectedRowClass,
+        lit && openRowClass,
       )}
     >
       <TodoActions todo={todo} {...contextMenu} />

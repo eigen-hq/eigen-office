@@ -27,15 +27,18 @@ function progressIn(todos: readonly Todo[]) {
   return found;
 }
 
-/** „2/5“ beside a to-do's title: of its sub-tasks, how many are done. Nothing without any. */
-export function SubtaskProgress({ todo }: { todo: Todo }) {
+/**
+ * „2/5“ beside a to-do's title: of its sub-tasks, how many are done. Nothing without any.
+ * `lit`: on the open row's black, in its light words' colour.
+ */
+export function SubtaskProgress({ todo, lit = false }: { todo: Todo; lit?: boolean }) {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null).data;
   const progress = todos && progressIn(todos).get(todo.id);
   if (!progress) return null;
   return (
     <span
-      className="shrink-0 text-xs text-muted-foreground tabular-nums"
+      className={cn('shrink-0 text-xs tabular-nums', !lit && 'text-muted-foreground')}
       title={`${progress.done} von ${progress.total} Unteraufgaben erledigt`}
     >
       {progress.done}/{progress.total}
