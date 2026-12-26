@@ -37,7 +37,7 @@ export function IconDot({
       )}
       style={{ '--dot': color ? accentColor(color) : 'var(--color-logo)' } as CSSProperties}
     >
-      {count === undefined ? undefined : count > 99 ? '99+' : count}
+      {count === undefined ? undefined : count > 9 ? '9+' : count}
     </DotGrow>
   );
 }
