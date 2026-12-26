@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { FileDropHint } from '@/features/attachments';
 import { useMailListLook } from '../../hooks/useMailListLook';
-import { useMailUploads } from '../../hooks/useMailUploads';
+import { STILL_UPLOADING, useMailUploads } from '../../hooks/useMailUploads';
 import { useMailView, useMailSplit } from '../../hooks/useMailView';
 import { useChat } from '../../hooks/useChat';
 import { NEW_MAIL } from '../../lib/mail';
@@ -327,6 +327,10 @@ export function MailCompose() {
     if (refused) {
       if (refused.field === 'to') toRef.current?.focus();
       else textRef.current?.focus();
+      return;
+    }
+    if (files.pending.length > 0) {
+      ui.notify(STILL_UPLOADING, 'danger');
       return;
     }
     const delay = look.delay;

@@ -7,6 +7,10 @@ import {
 } from '@slider/shared';
 import { dropMailUpload, uploadMailFile } from '@/lib/api';
 
+/** Sent now, the mail would go without the files still on their way. */
+export const STILL_UPLOADING =
+  'Nicht gesendet: Die Anhänge werden noch hochgeladen. Sende noch einmal, sobald sie da sind.';
+
 /** A file on its way up: shown at once, with how far it is. */
 export interface PendingUpload {
   key: string;

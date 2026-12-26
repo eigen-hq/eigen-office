@@ -45,7 +45,7 @@ import { cn } from '@/lib/utils';
 import { rowMarkClass, rowSizes } from '@/lib/page-row';
 import { useGiveWayToPanel } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
-import { useMailUploads } from '../../hooks/useMailUploads';
+import { STILL_UPLOADING, useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
@@ -1442,6 +1442,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         chosen.to.length === 0
           ? 'Gib an, an wen sie geht.'
           : wrong
+    if (files.pending.length > 0) {
+      setDraft(conversationId, text, draftTarget, html);
+      setRound((now) => now + 1);
+      ui.notify(STILL_UPLOADING, 'danger');
+      return;
+    }
             ? `„${wrong}“ ist keine E-Mail-Adresse.`
             : null;
       if (refusal) {
