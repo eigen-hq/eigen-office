@@ -86,10 +86,9 @@ function openMeetingLink(url: string) {
  * Every conversation one may call in: the areas' channels (not of an area one only
  * views – the server refuses a meeting there), groups, direct ones.
  */
-function useCallPlaces(workspaceId: string, enabled: boolean) {
+function useCallPlaces(workspaceId: string) {
   const ui = useCloud();
-  const home = useChatHome(workspaceId);
-  const data = enabled ? home.data : undefined;
+  const { data } = useChatHome(workspaceId);
   const viewOnly = (areaId: string) =>
     ui.home?.areas.find((each) => each.id === areaId)?.access === 'view';
   const areas = (data?.areas ?? []).flatMap((area) =>
@@ -126,19 +125,11 @@ function PlaceMark({ channel }: { channel: ChatChannel }) {
  * „Beitreten“ for a meeting: a call in the chats joined where one is (while one is in it: „Im
  * Anruf“, which brings the call up), a link opened outside.
  */
-function JoinMeeting({
-  meeting,
-  size = 'default',
-  variant = 'default',
-}: {
-  meeting: EventMeeting;
-  size?: 'xs' | 'default';
-  variant?: 'default' | 'secondary';
-}) {
+function JoinMeeting({ meeting }: { meeting: EventMeeting }) {
   const calls = useCallsOrNull();
   if (meeting.kind === 'link') {
     return (
-      <Button size={size} variant={variant} onPress={() => openMeetingLink(meeting.url)}>
+      <Button onPress={() => openMeetingLink(meeting.url)}>
         <VideoCameraIcon data-icon="inline-start" />
         Beitreten
       </Button>
@@ -148,7 +139,7 @@ function JoinMeeting({
   const { snap, client, setExpanded } = calls;
   if (snap.active?.channelId === meeting.channelId) {
     return (
-      <Button size={size} variant="secondary" onPress={() => setExpanded(true)}>
+      <Button variant="secondary" onPress={() => setExpanded(true)}>
         <PhoneIcon data-icon="inline-start" />
         Im Anruf
       </Button>
@@ -156,8 +147,6 @@ function JoinMeeting({
   }
   return (
     <Button
-      size={size}
-      variant={variant}
       isDisabled={snap.joining !== null}
       onPress={() => void client.join(meeting.channelId, { video: true })}
     >
@@ -187,7 +176,7 @@ export function MeetingField({
   onChange: (meeting: EventMeeting | null) => void;
 }) {
   const ui = useCloud();
-  const places = useCallPlaces(ui.workspace.id, canEdit || meeting?.kind === 'call');
+  const places = useCallPlaces(ui.workspace.id);
   const openDirect = useOpenChatDirect(ui.workspace.id);
   // The link being changed, kept on leaving the field (emptied: the meeting goes).
   const [typing, setTyping] = useState<string | null>(null);

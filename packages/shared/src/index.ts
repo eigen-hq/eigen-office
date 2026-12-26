@@ -4,7 +4,6 @@ export * from './api';
 export * from './link';
 export * from './sync';
 export * from './workspaces';
-export * from './storage';
 export * from './deck-access';
 export * from './instance-admin';
 export * from './ai-usage';
@@ -17,7 +16,6 @@ export * from './cloud-chat';
 export * from './cloud-agents';
 export * from './cloud-connections';
 export * from './markdown-rich';
-export * from './mcp';
 
 export * from './show-runs';
 export * from './desktop';

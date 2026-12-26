@@ -1,6 +1,10 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
+  bareSubject,
+  escapeHtml,
+  forwardSubject,
   mailAutoRuleCoveredBy,
+  mailPersonLine,
   markupHtml,
   withSignature,
   type MailAutoRule,
@@ -18,8 +22,10 @@ import {
 import type { AppDeps } from '../deps';
 import { ApiError, notFound } from '../http/errors';
 import { cloudContext } from './cloud/context';
-import { bareSubject, loginFor, mailServersOf, ownAccount } from './mail';
+import { loginFor, mailServersOf, ownAccount } from './mail';
+import { DAY_MS } from './retention-rules';
 import { MailSignInNeeded } from '../mail/sign-in-needed';
+import { turnsByKey } from '../turns';
 
 /**
  * What a mailbox does by itself with a mail that comes in (Einstellungen › Automatisch, the user,
@@ -196,7 +202,6 @@ interface AutoIncoming {
   sentAt: Date;
 }
 
-const DAY_MS = 86_400_000;
 /** A mail sent this long before its rule went on: from before it, not touched. */
 const BEFORE_SLACK_MS = 10 * 60_000;
 /** Older than this, a mail newly read is no news (a folder read anew, a late delivery). */
@@ -267,18 +272,6 @@ function answerHtml(html: string | null, signature: string | null): { html: stri
   return body === null ? null : { html: body + (signature ? markupHtml(signature) : '') };
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (one) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[one]!,
-  );
-
-const personLine = (one: MailPerson) => (one.name ? `${one.name} <${one.address}>` : one.address);
-
-/** „WG: …“ once, as one passes a mail on by hand (`forwardSubject` on the web). */
-const forwardSubject = (subject: string) =>
-  /^(wg|fwd?)\s*:/i.test(subject.trim()) ? subject.trim() : `WG: ${subject.trim()}`;
-
 /** Who wrote it, when, about what, to whom – over what it said, as one passes a mail on by hand. */
 function forwardHead(mail: AutoIncoming): string[] {
   const when = new Intl.DateTimeFormat('de-DE', {
@@ -288,11 +281,11 @@ function forwardHead(mail: AutoIncoming): string[] {
   }).format(mail.sentAt);
   return [
     '---------- Weitergeleitete Nachricht ----------',
-    `Von: ${personLine(mail.from)}`,
+    `Von: ${mailPersonLine(mail.from)}`,
     `Datum: ${when}`,
     `Betreff: ${mail.subject}`,
-    ...(mail.to.length > 0 ? [`An: ${mail.to.map(personLine).join(', ')}`] : []),
-    ...(mail.cc.length > 0 ? [`Cc: ${mail.cc.map(personLine).join(', ')}`] : []),
+    ...(mail.to.length > 0 ? [`An: ${mail.to.map(mailPersonLine).join(', ')}`] : []),
+    ...(mail.cc.length > 0 ? [`Cc: ${mail.cc.map(mailPersonLine).join(', ')}`] : []),
   ];
 }
 
@@ -307,17 +300,9 @@ export function runMailAutoRules(
 ): Promise<void> {
   // One mail of a mailbox after the other: whom a rule answered is read, then written – two at
   // once would answer the same sender twice.
-  const turn = (turns.get(account.id) ?? Promise.resolve()).then(() =>
-    runRules(deps, account, mail),
-  );
-  const settled = turn.catch(() => undefined);
-  turns.set(account.id, settled);
-  void settled.then(() => {
-    if (turns.get(account.id) === settled) turns.delete(account.id);
-  });
-  return turn;
+  return inTurn(account.id, () => runRules(deps, account, mail));
 }
-const turns = new Map<string, Promise<void>>();
+const inTurn = turnsByKey();
 
 async function runRules(deps: AppDeps, account: MailAccountRow, mail: AutoIncoming): Promise<void> {
   const nowDate = deps.clock.now();

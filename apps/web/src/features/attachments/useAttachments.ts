@@ -32,6 +32,17 @@ export interface FieldAttachment {
   attachment: Attachment | null;
 }
 
+/** One that is up already, as the field shows it. */
+const asField = (attachment: Attachment): FieldAttachment => ({
+  key: attachment.id,
+  name: attachment.name,
+  type: attachment.type,
+  size: attachment.size,
+  progress: null,
+  preview: null,
+  attachment,
+});
+
 /**
  * The files on a field when one comes back to it (another conversation picked and back), by the
  * field's key – for this tab's life; never sent, the server sweeps them after a week.
@@ -60,19 +71,16 @@ function filesFromClipboard(data: DataTransfer | null): File[] {
  * The files put on a field being written – pasted into it or picked with the clip, several at
  * once: each shows at once and goes up into the workspace (`POST …/attachments`); sent, their
  * ids go along (`ids`) and the field is cleared (`clear`). Too big, too many or refused: said
- * (`error`, or `onError` where the page has toasts), not put on. `accept: 'pictures'` takes
- * pictures only (where only a picture means something). `keep`: kept by this key when the field
- * goes and comes back.
+ * (`error`, or `onError` where the page has toasts), not put on. `keep`: kept by this key when
+ * the field goes and comes back.
  */
 export function useAttachments({
   workspaceId,
   keep,
-  accept = 'files',
   onError,
 }: {
   workspaceId: string | null | undefined;
   keep?: string;
-  accept?: 'files' | 'pictures';
   /** `again`: puts the refused file on once more – a recording is nowhere else. */
   onError?: (text: string, again?: () => void) => void;
 }) {
@@ -134,11 +142,8 @@ export function useAttachments({
     (files: readonly File[]) => {
       if (files.length === 0 || !workspaceId) return;
       setError(null);
-      const taken =
-        accept === 'pictures' ? files.filter((file) => isPictureAttachment(file.type)) : [...files];
-      if (taken.length < files.length) say('Hier gehen nur Bilder (PNG, JPEG, GIF, WebP).');
       let count = current.current.length;
-      for (const file of taken) {
+      for (const file of files) {
         // An iPhone's film goes up as MP4 (`lib/quicktime.ts`).
         const film = isQuickTime(file.type);
         const type = film ? 'video/mp4' : file.type || 'application/octet-stream';
@@ -207,7 +212,7 @@ export function useAttachments({
           );
       }
     },
-    [accept, say, update, workspaceId],
+    [say, update, workspaceId],
   );
   useEffect(() => {
     addAgain.current = add;
@@ -221,25 +226,13 @@ export function useAttachments({
     (refs: readonly Attachment[]) => {
       if (refs.length === 0 || !workspaceId) return;
       setError(null);
-      if (accept === 'pictures') {
-        say('Hier gehen nur Bilder von deinem Gerät.');
-        return;
-      }
       const fresh = refs.filter((ref) => !current.current.some((one) => one.key === ref.id));
       const room = MAX_ATTACHMENTS - current.current.length;
       if (fresh.length > room) say(`Höchstens ${MAX_ATTACHMENTS} Dateien auf einmal.`);
-      const added = fresh.slice(0, Math.max(0, room)).map((ref): FieldAttachment => ({
-        key: ref.id,
-        name: ref.name,
-        type: ref.type,
-        size: ref.size,
-        progress: null,
-        preview: null,
-        attachment: ref,
-      }));
+      const added = fresh.slice(0, Math.max(0, room)).map(asField);
       if (added.length > 0) update([...current.current, ...added]);
     },
-    [accept, say, update, workspaceId],
+    [say, update, workspaceId],
   );
 
   /** A file taken off – or one still on its way, stopped. */
@@ -275,16 +268,7 @@ export function useAttachments({
   const restore = useCallback(
     (list: readonly Attachment[]) => {
       if (list.length === 0) return;
-      const back = list.map((attachment): FieldAttachment => ({
-        key: attachment.id,
-        name: attachment.name,
-        type: attachment.type,
-        size: attachment.size,
-        progress: null,
-        preview: null,
-        attachment,
-      }));
-      update([...back, ...current.current]);
+      update([...list.map(asField), ...current.current]);
     },
     [update],
   );
@@ -309,7 +293,6 @@ export function useAttachments({
     busy: items.some((one) => one.progress !== null),
     enabled: !!workspaceId,
     workspaceId: workspaceId ?? null,
-    accept,
     error,
     add,
     point,

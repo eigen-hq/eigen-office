@@ -19,14 +19,13 @@ import {
   mailAutoRuleInputSchema,
   mailAutoRulePatchSchema,
   MAX_MAIL_UPLOAD_BYTES,
-  type AccountAuthor,
   type MailboxCover,
   type MailboxCovers,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
+import { ApiError, badRequest, notFound } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
@@ -103,22 +102,24 @@ import {
   setMailboxPreset,
   setOwnCover,
 } from '../services/mailbox-covers';
-import { MAX_PICTURE_BYTES } from '../services/user-pictures';
+import { sentCover, sizedPicture } from './user-pictures';
+
+/** `&from=&subject=&text=&file=`: Post's column heads typed into – in the folder shown. */
+const columnsOf = (c: Context) => ({
+  person: (c.req.query('from') ?? '').trim().slice(0, 200),
+  subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
+  text: (c.req.query('text') ?? '').trim().slice(0, 200),
+  file: (c.req.query('file') ?? '').trim().slice(0, 200),
+});
 
 /**
  * Mail (`services/mail.ts`): one's mailboxes in a workspace, the mail conversations,
  * answering and writing, an attachment's bytes. Account members only, each their own mailboxes
  * alone.
  */
-/** A mailbox's picture and the form around it, as one's own picture (`user-pictures`). */
-export const coverSized = bodyLimit({
-  maxSize: MAX_PICTURE_BYTES + 64 * 1024,
-  onError: (c) => c.json(fileTooLarge(MAX_PICTURE_BYTES).toBody(), 413),
-});
-
 export function mailRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
   // Each try reaches out to a server someone typed in: not without end.
   const tries = fixedWindow({ limit: 20, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const tried = (c: Context, userId: string) =>
@@ -227,26 +228,14 @@ export function mailRoutes(deps: AppDeps) {
       .get('/workspaces/:workspaceId/mail/covers', viewer, async (c) =>
         c.json<MailboxCovers>(await listMailboxCovers(deps, me(c), c.req.param('workspaceId'))),
       )
-      .put('/mail/accounts/:accountId/cover', viewer, coverSized, async (c) => {
+      .put('/mail/accounts/:accountId/cover', viewer, sizedPicture, async (c) => {
         const userId = me(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).pictureUploads.hit(userId),
-          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-        );
-        const body = await c.req.parseBody().catch(() => {
-          throw badRequest('Das Bild konnte nicht gelesen werden.');
-        });
-        // One of the app's own banners by its name, or a picture of one's own.
-        if (typeof body['preset'] === 'string')
-          return c.json<MailboxCover>(
-            await setMailboxPreset(deps, userId, c.req.param('accountId'), body['preset']),
-          );
-        const file = body['file'];
-        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
-        const bytes = new Uint8Array(await file.arrayBuffer());
+        const accountId = c.req.param('accountId');
+        const cover = await sentCover(c, deps, userId);
         return c.json<MailboxCover>(
-          await setMailboxCover(deps, userId, c.req.param('accountId'), bytes),
+          'preset' in cover
+            ? await setMailboxPreset(deps, userId, accountId, cover.preset)
+            : await setMailboxCover(deps, userId, accountId, cover.bytes),
         );
       })
       .delete('/mail/accounts/:accountId/cover', viewer, async (c) => {
@@ -257,25 +246,12 @@ export function mailRoutes(deps: AppDeps) {
       .get('/workspaces/:workspaceId/member-covers', viewer, async (c) =>
         c.json<MailboxCovers>(await listPeopleCovers(deps, me(c), c.req.param('workspaceId'))),
       )
-      .put('/workspaces/:workspaceId/me/cover', viewer, coverSized, async (c) => {
+      .put('/workspaces/:workspaceId/me/cover', viewer, sizedPicture, async (c) => {
         const userId = me(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).pictureUploads.hit(userId),
-          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        const cover = await sentCover(c, deps, userId);
+        return c.json<MailboxCover>(
+          await setOwnCover(deps, userId, c.req.param('workspaceId'), cover),
         );
-        const body = await c.req.parseBody().catch(() => {
-          throw badRequest('Das Bild konnte nicht gelesen werden.');
-        });
-        const workspaceId = c.req.param('workspaceId');
-        if (typeof body['preset'] === 'string')
-          return c.json<MailboxCover>(
-            await setOwnCover(deps, userId, workspaceId, { preset: body['preset'] }),
-          );
-        const file = body['file'];
-        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        return c.json<MailboxCover>(await setOwnCover(deps, userId, workspaceId, { bytes }));
       })
       .delete('/workspaces/:workspaceId/me/cover', viewer, async (c) => {
         await deleteOwnCover(deps, me(c), c.req.param('workspaceId'));
@@ -291,14 +267,15 @@ export function mailRoutes(deps: AppDeps) {
         await dropMailboxCover(deps, userId, row.workspaceId, accountId);
         return c.body(null, 204);
       })
-      // Its calendars removed or on again (`signIn`: the provider must be asked first).
+      // Its calendars removed or on again.
       .delete('/mail/accounts/:accountId/calendars', viewer, async (c) => {
         await removeMailCalendars(deps, me(c), c.req.param('accountId'));
         return c.body(null, 204);
       })
-      .post('/mail/accounts/:accountId/calendars', viewer, async (c) =>
-        c.json(await addMailCalendars(deps, me(c), c.req.param('accountId'))),
-      )
+      .post('/mail/accounts/:accountId/calendars', viewer, async (c) => {
+        await addMailCalendars(deps, me(c), c.req.param('accountId'));
+        return c.body(null, 204);
+      })
       // Calendars alone with a password become a mailbox again – tried on its servers.
       .post('/mail/accounts/:accountId/mailbox', viewer, async (c) => {
         const userId = me(c);
@@ -338,7 +315,6 @@ export function mailRoutes(deps: AppDeps) {
             me(c),
             c.req.param('workspaceId'),
             c.req.query('account') || undefined,
-            c.req.query('own') !== '0',
             c.req.query('folder') === 'archive' ? 'archive' : 'inbox',
           ),
         ),
@@ -347,23 +323,13 @@ export function mailRoutes(deps: AppDeps) {
         const userId = me(c);
         // `?q=`: those that hold the words, in any folder – Post's search and the side bar's.
         const query = (c.req.query('q') ?? '').trim().slice(0, 200);
-        // `&from=&subject=&text=&file=`: Post's column heads typed into – in the folder shown.
-        const columns = {
-          person: (c.req.query('from') ?? '').trim().slice(0, 200),
-          subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
-          text: (c.req.query('text') ?? '').trim().slice(0, 200),
-          file: (c.req.query('file') ?? '').trim().slice(0, 200),
-        };
+        const columns = columnsOf(c);
         if (query || columns.person || columns.subject || columns.text || columns.file) {
-          const searched = aiLimits(deps).mailSearches.hit(userId);
-          if (!searched.allowed) {
-            c.header('Retry-After', String(searched.retryAfterS));
-            throw new ApiError(
-              429,
-              'rate_limited',
-              'Zu viele Suchen auf einmal – gleich noch einmal.',
-            );
-          }
+          assertWithinLimit(
+            c,
+            aiLimits(deps).mailSearches.hit(userId),
+            'Zu viele Suchen auf einmal – gleich noch einmal.',
+          );
         }
         const threads = await listMailThreads(deps, userId, c.req.param('workspaceId'), {
           // One mailbox's, one folder's (`?account=<id>&folder=<key>`); else the side bar's.
@@ -420,27 +386,17 @@ export function mailRoutes(deps: AppDeps) {
       .post('/workspaces/:workspaceId/mail/search', viewer, async (c) => {
         const userId = me(c);
         const query = (c.req.query('q') ?? '').trim().slice(0, 200);
-        const searched = aiLimits(deps).mailSearches.hit(userId);
-        if (!searched.allowed) {
-          c.header('Retry-After', String(searched.retryAfterS));
-          throw new ApiError(
-            429,
-            'rate_limited',
-            'Zu viele Suchen auf einmal – gleich noch einmal.',
-          );
-        }
+        assertWithinLimit(
+          c,
+          aiLimits(deps).mailSearches.hit(userId),
+          'Zu viele Suchen auf einmal – gleich noch einmal.',
+        );
         await searchMailOnServer(deps, userId, c.req.param('workspaceId'), {
           query,
           accountId: c.req.query('account') || undefined,
           inText: c.req.query('in') === 'all',
-          // `&folder=&from=&subject=&text=`: the column heads, in the folder shown.
           folder: c.req.query('folder') || undefined,
-          columns: {
-            person: (c.req.query('from') ?? '').trim().slice(0, 200),
-            subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
-            text: (c.req.query('text') ?? '').trim().slice(0, 200),
-            file: (c.req.query('file') ?? '').trim().slice(0, 200),
-          },
+          columns: columnsOf(c),
         });
         return c.body(null, 204);
       })
@@ -458,7 +414,6 @@ export function mailRoutes(deps: AppDeps) {
         if (!logo) return c.body(null, 204);
         c.header('Content-Type', 'image/png');
         c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-        c.header('X-Content-Type-Options', 'nosniff');
         return c.body(new Uint8Array(logo));
       })
       .post('/workspaces/:workspaceId/mail/send', viewer, async (c) => {
@@ -649,8 +604,6 @@ export function mailRoutes(deps: AppDeps) {
         );
         c.header('Content-Type', 'text/html; charset=utf-8');
         c.header('Content-Security-Policy', MAIL_HTML_CSP);
-        c.header('X-Content-Type-Options', 'nosniff');
-        c.header('Referrer-Policy', 'no-referrer');
         c.header('Cache-Control', 'private, max-age=300');
         return c.body(page);
       })
@@ -674,7 +627,6 @@ export function mailRoutes(deps: AppDeps) {
         if (!picture) return c.body(null, 404);
         c.header('Content-Type', picture.type);
         c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-        c.header('X-Content-Type-Options', 'nosniff');
         c.header('Cache-Control', 'private, max-age=86400');
         return c.body(new Uint8Array(picture.bytes));
       })
@@ -704,7 +656,6 @@ export function mailRoutes(deps: AppDeps) {
           `${c.req.query('download') ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(found.name)}`,
         );
         c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-        c.header('X-Content-Type-Options', 'nosniff');
         // A file under its id never changes: the list's previews (`MailFiles`) load it once.
         c.header('Cache-Control', 'private, max-age=86400');
         return c.body(found.bytes);

@@ -49,9 +49,15 @@ const agentStyles: Record<
 };
 
 const cache = new Map<string, string>();
-const agentCache = new Map<string, string>();
-const landscapeCache = new Map<string, string>();
-const initialsCache = new Map<string, string>();
+/** The picture written out, drawn once for each `key`. */
+function cached(key: string, draw: () => Avatar): string {
+  let uri = cache.get(key);
+  if (!uri) {
+    uri = draw().toDataUri();
+    cache.set(key, uri);
+  }
+  return uri;
+}
 
 /** {@link generatedAvatar} before it is written out: the server takes its SVG. */
 export const personAvatar = (name: string): Avatar =>
@@ -61,15 +67,8 @@ export const personAvatar = (name: string): Avatar =>
   });
 
 /** Avatar for someone without a photo, seeded by their name so it is the same everywhere. */
-export function generatedAvatar(name: string): string {
-  const seed = name.trim().toLowerCase();
-  let uri = cache.get(seed);
-  if (!uri) {
-    uri = personAvatar(name).toDataUri();
-    cache.set(seed, uri);
-  }
-  return uri;
-}
+export const generatedAvatar = (name: string): string =>
+  cached(`person:${name.trim().toLowerCase()}`, () => personAvatar(name));
 
 /**
  * Picture of someone from outside who writes mail – no one of the workspace, no agent: their
@@ -80,23 +79,16 @@ export function generatedAvatar(name: string): string {
  */
 export function generatedInitials(name: string, address: string): string {
   const seed = (/\p{L}/u.test(name) ? name : address).trim();
-  let uri = initialsCache.get(seed);
-  if (!uri) {
-    uri = new Avatar(initialsStyle, { seed, fontWeight: 600, scale: 0.8 }).toDataUri();
-    initialsCache.set(seed, uri);
-  }
-  return uri;
+  return cached(
+    `initials:${seed}`,
+    () => new Avatar(initialsStyle, { seed, fontWeight: 600, scale: 0.8 }),
+  );
 }
 
 /** Picture of a workspace without a logo, seeded by its name like `generatedAvatar`. */
 export function generatedLandscape(name: string): string {
   const seed = name.trim().toLowerCase();
-  let uri = landscapeCache.get(seed);
-  if (!uri) {
-    uri = new Avatar(landscapeStyle, { seed }).toDataUri();
-    landscapeCache.set(seed, uri);
-  }
-  return uri;
+  return cached(`landscape:${seed}`, () => new Avatar(landscapeStyle, { seed }));
 }
 
 /** {@link generatedAgentAvatar} before it is written out: the server takes its SVG. */
@@ -113,11 +105,5 @@ export function generatedAgentAvatar(
   id: string,
   style: AgentAvatarStyle = DEFAULT_AGENT_AVATARS,
 ): string {
-  const key = `${style}:${id}`;
-  let uri = agentCache.get(key);
-  if (!uri) {
-    uri = agentAvatar(id, style).toDataUri();
-    agentCache.set(key, uri);
-  }
-  return uri;
+  return cached(`agent:${style}:${id}`, () => agentAvatar(id, style));
 }

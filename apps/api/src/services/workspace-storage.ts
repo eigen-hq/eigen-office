@@ -1,14 +1,7 @@
 import { eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { StorageBreakdown } from '@slider/shared';
 import type { Executor } from '../db/client';
-import {
-  attachments,
-  decks,
-  mailAccounts,
-  mailMessages,
-  media,
-  type DeckFilesBytes,
-} from '../db/schema';
+import { attachments, decks, mailAccounts, mailMessages, media } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { measureDeckFiles } from './deck-storage';
 import { cloudBytes } from './cloud/overview';
@@ -140,20 +133,18 @@ export async function workspaceStorageUsage(
 export async function remeasureDeck(
   deps: Pick<AppDeps, 'db' | 'storage' | 'log'>,
   deckId: string,
-): Promise<DeckFilesBytes | null> {
+): Promise<void> {
   try {
-    return await measureDeckFiles(deps, deckId);
+    await measureDeckFiles(deps, deckId);
   } catch (error) {
     deps.log.error(`Could not measure the files of deck ${deckId}`, error);
-    return null;
   }
 }
 
 /** At start, one after the other, in the background: decks never measured (from before BER-151). */
 export async function backfillDeckFilesBytes(
   deps: Pick<AppDeps, 'db' | 'storage' | 'log'>,
-): Promise<number> {
+): Promise<void> {
   const rows = await deps.db.select({ id: decks.id }).from(decks).where(isNull(decks.filesBytes));
   for (const row of rows) await remeasureDeck(deps, row.id);
-  return rows.length;
 }

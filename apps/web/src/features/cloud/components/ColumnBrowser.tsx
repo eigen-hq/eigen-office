@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { readString, writeString } from '@/lib/storage';
+import { readJson, writeJson } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
 import type { CloudArea, CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
-import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowHeightClass } from '@/lib/page-row';
 import type { CloudTarget } from '../hooks/useCloud';
 import { AreaMark } from './AreaMark';
@@ -42,7 +42,7 @@ function ColumnRow({
   open: boolean;
   selection: CloudItems;
 }) {
-  const { selected, alone, props, menu, pick } = useItem(node, selection);
+  const { selected, props, menu, pick } = useItem(node, selection);
   return (
     <GridListItem
       {...props}
@@ -50,11 +50,11 @@ function ColumnRow({
         pageRowClass,
         'flex shrink-0 gap-2',
         open && 'bg-muted!',
-        selected && (alone ? highlightedRowClass : selectedRowClass),
+        selected && selectedRowClass,
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
     >
-      <RowIcon node={node} size={20} />
+      <RowIcon node={node} />
       <span className="flex min-w-0 flex-1">
         <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
       </span>
@@ -255,23 +255,17 @@ const MIN_WIDTH = 160;
 const MAX_WIDTH = 640;
 const WIDTHS_KEY = 'slider.cloud.columnWidths';
 
+const parseWidths = (stored: unknown): readonly (number | null)[] =>
+  Array.isArray(stored) ? stored.map((width) => (typeof width === 'number' ? width : null)) : [];
+
 /** One width per column (by its place from the left), remembered in this browser. */
 function useColumnWidths() {
-  const [widths, setWidths] = useState<readonly (number | null)[]>(() => {
-    try {
-      const stored: unknown = JSON.parse(readString(WIDTHS_KEY) ?? '[]');
-      return Array.isArray(stored)
-        ? stored.map((width) => (typeof width === 'number' ? width : null))
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [widths, setWidths] = useState(() => readJson(WIDTHS_KEY, parseWidths, []));
   const setWidth = (depth: number, width: number) => {
     const next = [...widths];
     next[depth] = width;
     setWidths(next);
-    writeString(WIDTHS_KEY, JSON.stringify(next));
+    writeJson(WIDTHS_KEY, next);
   };
   return [widths, setWidth] as const;
 }
@@ -293,7 +287,6 @@ function Column({
       </div>
       <BarHandle
         label="Spaltenbreite"
-        axis="x"
         before
         line
         target={list}

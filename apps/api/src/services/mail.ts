@@ -19,6 +19,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
+  bareSubject,
   MAIL_LISTED_FILES,
   cloudFileType,
   MAIL_OUTBOX,
@@ -65,6 +66,7 @@ import {
   type MailSyncState,
   type MailThreadRow,
 } from '../db/schema';
+import { runInBackground as later } from '../background-work';
 import type { AppDeps } from '../deps';
 import { CELL_MAIL_AWAY, cellMailToken } from '../mail/cell-mailbox';
 import { alignedWith, dkimDomains, topField } from '../mail/dkim';
@@ -84,7 +86,7 @@ import {
   type SeenMark,
 } from '../mail/servers';
 import { MailSignInNeeded, OAUTH_MAILBOX_GONE } from '../mail/sign-in-needed';
-import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calendars';
+import { dropAccountCalendars, syncMailCalendars, tellOwner } from './calendar/mail-calendars';
 import { cloudContext } from './cloud/context';
 import { filePreview } from './cloud/pictures';
 import { assertClean } from './malware-scan';
@@ -100,6 +102,7 @@ import { pushPlaces } from './mail-snooze';
 import { markedSignature } from '@eigen/mail-parts';
 import { postFromMail, chatLive } from './chat';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
+import { fileName } from './attachments';
 import {
   fetchMailImage,
   INLINE_IMAGE_TYPES,
@@ -518,19 +521,13 @@ export async function checkMailAccount(deps: AppDeps, userId: string, accountId:
   await checked(deps, await loginFor(deps, row));
 }
 
-/** One's calendars changed in a workspace: its views fetch them anew. */
-function tellCalendars(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
-  if (chatLive.open(row.workspaceId))
-    chatLive.publish(row.workspaceId, new Set([row.userId]), { type: 'calendar' });
-}
-
 /** Neither mail nor calendars left: the account goes – its token, its calendars, its mails. */
 async function dropAccount(deps: AppDeps, row: MailAccountRow) {
   await deps.db.delete(mailAccounts).where(eq(mailAccounts.id, row.id));
   dropAccountCalendars(row.id);
   await deps.storage.deletePrefix(`mail/${row.id}/`);
   if (!row.calendarOnly) tell(row, null);
-  tellCalendars(row);
+  tellOwner(row);
 }
 
 /**
@@ -576,7 +573,7 @@ export async function deleteMailAccount(deps: AppDeps, userId: string, accountId
   });
   await deps.storage.deletePrefix(`mail/${row.id}/`);
   tell(row, null);
-  tellCalendars(row);
+  tellOwner(row);
 }
 
 /**
@@ -594,20 +591,17 @@ export async function removeMailCalendars(deps: AppDeps, userId: string, account
   await deps.db.delete(calendars).where(eq(calendars.mailAccountId, row.id));
   dropAccountCalendars(row.id);
   tell(row, null);
-  tellCalendars(row);
+  tellOwner(row);
 }
 
-/**
- * A mailbox's calendars on again: read with its password (CalDAV). `signIn` is always `false`
- * now – no provider is asked any more.
- */
+/** A mailbox's calendars on again: read with its password (CalDAV). */
 export async function addMailCalendars(
   deps: AppDeps,
   userId: string,
   accountId: string,
-): Promise<{ signIn: boolean }> {
+): Promise<void> {
   const row = await ownAccount(deps, userId, accountId);
-  if (row.withCalendars) return { signIn: false };
+  if (row.withCalendars) return;
   if (row.auth === 'cell')
     throw badRequest(
       `Das Postfach der Firma bringt keinen Kalender mit, den ${PRODUCT_NAME} liest.`,
@@ -619,10 +613,9 @@ export async function addMailCalendars(
     .where(eq(mailAccounts.id, row.id));
   later(deps, async () => {
     await syncMailCalendars(deps, row.workspaceId, row.userId);
-    tellCalendars(row);
+    tellOwner(row);
   });
   tell(row, null);
-  return { signIn: false };
 }
 
 /**
@@ -642,7 +635,7 @@ export async function addMailboxToCalendars(deps: AppDeps, userId: string, accou
   if (!saved) throw notFound('Dieses Postfach gibt es nicht.');
   later(deps, () => syncMailAccount(deps, saved.id));
   tell(saved, null);
-  tellCalendars(saved);
+  tellOwner(saved);
   return accountDto(saved);
 }
 
@@ -684,11 +677,9 @@ export async function linkedMailAccounts(
 
 const working = new Set<string>();
 
-/** In the background (tests wait for it); without a worker as a loose promise. */
-export function later(deps: AppDeps, work: () => Promise<void>) {
-  if (deps.background) deps.background.run(work);
-  else void work();
-}
+/** Where a mailbox's folders lie on its server, by their key – the inbox always. */
+export const folderPaths = (row: Pick<MailAccountRow, 'folders'>) =>
+  new Map([['inbox', 'INBOX'], ...row.folders.map((one) => [one.key, one.path] as const)]);
 
 /** Reads what came to a mailbox since the last time; a failure is kept on it, not thrown. */
 export async function syncMailAccount(deps: AppDeps, accountId: string): Promise<void> {
@@ -859,8 +850,7 @@ async function pushSeen(deps: AppDeps, accountId: string): Promise<void> {
       )
       .limit(500);
     if (pending.length === 0) return;
-    const pathOf = new Map(row.folders.map((one) => [one.key, one.path]));
-    if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
+    const pathOf = folderPaths(row);
     const keyOf = (one: SeenMark) => `${one.path}\n${one.uid}\n${one.seen}`;
     const marks = pending.flatMap((one) => {
       const path = pathOf.get(one.folder);
@@ -916,8 +906,7 @@ export async function pushMoves(deps: AppDeps, accountId: string): Promise<void>
   try {
     const [row] = await deps.db.select().from(mailAccounts).where(eq(mailAccounts.id, accountId));
     if (!row || row.state === 'signin' || row.calendarOnly) return;
-    const pathOf = new Map(row.folders.map((one) => [one.key, one.path]));
-    if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
+    const pathOf = folderPaths(row);
     // A mailbox without a spam folder: nothing to move to.
     if (!pathOf.has('spam')) return;
     const misplaced = await deps.db
@@ -1197,14 +1186,14 @@ export async function searchMailOnServer(
     columns?: MailColumnSearch | undefined;
   },
 ): Promise<void> {
+  const serverWords = (text: string | undefined) =>
+    (text ?? '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((word) => word.length > 1)
+      .slice(0, 8);
   if (searchesColumns(ask.columns)) {
     const columns = ask.columns!;
-    const serverWords = (text: string | undefined) =>
-      (text ?? '')
-        .toLowerCase()
-        .split(/\s+/)
-        .filter((word) => word.length > 1)
-        .slice(0, 8);
     const terms = [
       { fields: ['from', 'to', 'cc'] as ImapSearchField[], words: serverWords(columns.person) },
       { fields: ['subject'] as ImapSearchField[], words: serverWords(columns.subject) },
@@ -1222,11 +1211,7 @@ export async function searchMailOnServer(
       }
     return;
   }
-  const words = ask.query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((word) => word.length > 1)
-    .slice(0, 8);
+  const words = serverWords(ask.query);
   if (words.length === 0) return;
   const until = Date.now() + SEARCH_ON_SERVER_MS;
   for (const row of await readMailboxes(deps, userId, workspaceId, ask.accountId))
@@ -1382,11 +1367,6 @@ export function freshPart(text: string): string {
         (line.startsWith('>') && index >= quotedFrom)),
   );
   return (cut >= 0 ? lines.slice(0, cut) : lines).join('\n').trim();
-}
-
-/** The subject without „Re:“, „AW:“, „Fwd:“ in front – what a conversation is called. */
-export function bareSubject(subject: string): string {
-  return subject.replace(/^(\s*(re|aw|wg|fwd?|antw)\s*(\[\d+\])?\s*:\s*)+/i, '').trim();
 }
 
 /** The workspace's people with these addresses (lower case) – address → their id. */
@@ -1636,13 +1616,7 @@ export async function ingestMail(
         : null;
   const spam = rule ? rule === 'block' : spamBy !== null;
   const spamSymbols = spamBy === 'filter' ? (filter?.symbols ?? null) : null;
-  const references = [
-    ...(Array.isArray(parsed.references)
-      ? parsed.references
-      : parsed.references
-        ? [parsed.references]
-        : []),
-  ];
+  const references = [parsed.references ?? []].flat();
   const inReplyTo = parsed.inReplyTo ?? null;
   const attachments = await keepAttachments(deps, account, parsed);
   const html = parsed.html ? keptMailHtml(parsed.html) : null;
@@ -2010,6 +1984,36 @@ function excerptOf(text: string, words: string[]) {
   return (at > 0 ? '… ' : '') + flat.slice(at, at + SNIPPET).trim();
 }
 
+/** Who is on each mail of `mine`. */
+const peopleOfMails = (deps: AppDeps, mine: SQL | undefined) =>
+  deps.db
+    .select({
+      threadId: mailMessages.threadId,
+      from: mailMessages.from,
+      to: mailMessages.to,
+      cc: mailMessages.cc,
+    })
+    .from(mailMessages)
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+    .where(and(mine, isNotNull(mailMessages.threadId)));
+
+/** What the mails of `mine` say: the newest `TEXT_SEARCH_MAILS`, within `TEXT_SEARCH_MS`. */
+async function* textsOfMails(deps: AppDeps, mine: SQL | undefined) {
+  const until = Date.now() + TEXT_SEARCH_MS;
+  for (let part = 0; part < TEXT_SEARCH_MAILS && Date.now() < until; part += TEXT_SEARCH_PART) {
+    const rows = await deps.db
+      .select({ threadId: mailMessages.threadId, text: mailMessages.text })
+      .from(mailMessages)
+      .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+      .where(and(mine, isNotNull(mailMessages.threadId)))
+      .orderBy(desc(mailMessages.sentAt), mailMessages.id)
+      .limit(TEXT_SEARCH_PART)
+      .offset(part);
+    yield* rows;
+    if (rows.length < TEXT_SEARCH_PART) return;
+  }
+}
+
 /**
  * The conversations of `mine` whose subject or people hold every word, newest first – read
  * through all of them, not only the newest. `inText`: what the mails say counts too (the newest
@@ -2029,17 +2033,7 @@ async function threadsHolding(
     .where(mine)
     .orderBy(desc(mailThreads.lastAt));
   const hay = new Map(threads.map((thread) => [thread.id, [thread.subject]]));
-  const people = await deps.db
-    .select({
-      threadId: mailMessages.threadId,
-      from: mailMessages.from,
-      to: mailMessages.to,
-      cc: mailMessages.cc,
-    })
-    .from(mailMessages)
-    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-    .where(and(mine, isNotNull(mailMessages.threadId)));
-  for (const row of people)
+  for (const row of await peopleOfMails(deps, mine))
     hay
       .get(row.threadId ?? '')
       ?.push(...[row.from, ...row.to, ...row.cc].map((each) => `${each.name} ${each.address}`));
@@ -2051,34 +2045,22 @@ async function threadsHolding(
   if (inText) {
     // Words the subject and people do not hold, looked for in what the mails say.
     const said = new Map<string, string>();
-    const until = Date.now() + TEXT_SEARCH_MS;
-    for (let part = 0; part < TEXT_SEARCH_MAILS && Date.now() < until; part += TEXT_SEARCH_PART) {
-      const rows = await deps.db
-        .select({ threadId: mailMessages.threadId, text: mailMessages.text })
-        .from(mailMessages)
-        .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-        .where(and(mine, isNotNull(mailMessages.threadId)))
-        .orderBy(desc(mailMessages.sentAt), mailMessages.id)
-        .limit(TEXT_SEARCH_PART)
-        .offset(part);
-      for (const row of rows) {
-        const id = row.threadId ?? '';
-        const key = keys.get(id);
-        if (key === undefined || holds(key)) continue;
-        const text = searchFold(row.text);
-        const known = `${said.get(id) ?? ''} ${text}`;
-        said.set(id, known);
-        if (!excerpts.has(id) && words.some((word) => !key.includes(word) && text.includes(word)))
-          excerpts.set(
-            id,
-            excerptOf(
-              row.text,
-              words.filter((word) => !key.includes(word)),
-            ),
-          );
-        if (holds(`${key} ${known}`)) keys.set(id, `${key} ${known}`);
-      }
-      if (rows.length < TEXT_SEARCH_PART) break;
+    for await (const row of textsOfMails(deps, mine)) {
+      const id = row.threadId ?? '';
+      const key = keys.get(id);
+      if (key === undefined || holds(key)) continue;
+      const text = searchFold(row.text);
+      const known = `${said.get(id) ?? ''} ${text}`;
+      said.set(id, known);
+      if (!excerpts.has(id) && words.some((word) => !key.includes(word) && text.includes(word)))
+        excerpts.set(
+          id,
+          excerptOf(
+            row.text,
+            words.filter((word) => !key.includes(word)),
+          ),
+        );
+      if (holds(`${key} ${known}`)) keys.set(id, `${key} ${known}`);
     }
   }
   const found = threads
@@ -2119,17 +2101,7 @@ async function threadsByColumns(
   );
   if (person.length > 0 && left.size > 0) {
     const people = new Map<string, string>();
-    const rows = await deps.db
-      .select({
-        threadId: mailMessages.threadId,
-        from: mailMessages.from,
-        to: mailMessages.to,
-        cc: mailMessages.cc,
-      })
-      .from(mailMessages)
-      .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-      .where(and(mine, isNotNull(mailMessages.threadId)));
-    for (const row of rows) {
+    for (const row of await peopleOfMails(deps, mine)) {
       const id = row.threadId ?? '';
       if (!left.has(id)) continue;
       const names = [row.from, ...row.to, ...row.cc].map((each) => `${each.name} ${each.address}`);
@@ -2156,27 +2128,15 @@ async function threadsByColumns(
   if (text.length > 0 && left.size > 0) {
     const said = new Map<string, string>();
     const hit = new Set<string>();
-    const until = Date.now() + TEXT_SEARCH_MS;
-    for (let part = 0; part < TEXT_SEARCH_MAILS && Date.now() < until; part += TEXT_SEARCH_PART) {
-      const rows = await deps.db
-        .select({ threadId: mailMessages.threadId, text: mailMessages.text })
-        .from(mailMessages)
-        .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-        .where(and(mine, isNotNull(mailMessages.threadId)))
-        .orderBy(desc(mailMessages.sentAt), mailMessages.id)
-        .limit(TEXT_SEARCH_PART)
-        .offset(part);
-      for (const row of rows) {
-        const id = row.threadId ?? '';
-        if (!left.has(id) || hit.has(id)) continue;
-        const folded = searchFold(row.text);
-        if (!excerpts.has(id) && text.some((word) => folded.includes(word)))
-          excerpts.set(id, excerptOf(row.text, text));
-        const known = `${said.get(id) ?? ''} ${folded}`;
-        said.set(id, known);
-        if (holds(known, text)) hit.add(id);
-      }
-      if (rows.length < TEXT_SEARCH_PART) break;
+    for await (const row of textsOfMails(deps, mine)) {
+      const id = row.threadId ?? '';
+      if (!left.has(id) || hit.has(id)) continue;
+      const folded = searchFold(row.text);
+      if (!excerpts.has(id) && text.some((word) => folded.includes(word)))
+        excerpts.set(id, excerptOf(row.text, text));
+      const known = `${said.get(id) ?? ''} ${folded}`;
+      said.set(id, known);
+      if (holds(known, text)) hit.add(id);
     }
     left = hit;
   }
@@ -2200,7 +2160,6 @@ export async function countMailInbox(
   userId: string,
   workspaceId: string,
   accountId?: string,
-  own = true,
   /** „Archiv“: how many lie there (the user, 2026-12-20) – what came in, as its list shows. */
   folder: 'inbox' | 'archive' = 'inbox',
 ): Promise<{ count: number; unread: number }> {
@@ -2218,10 +2177,10 @@ export async function countMailInbox(
         eq(mailAccounts.workspaceId, workspaceId),
         eq(mailAccounts.userId, userId),
         accountId ? eq(mailAccounts.id, accountId) : undefined,
-        // Without one's own replies (the user's „Filter“): what came in only.
+        // Without one's own replies: what came in only.
         folder === 'archive'
           ? sql`(not ${mailThreads.spam} and ${mailMessages.folder} = 'archive' and not ${mailMessages.outgoing})`
-          : sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded})`})`,
+          : sql`(not ${mailThreads.spam} and (${mailMessages.folder} in ('inbox', 'spam') or ${reminded}))`,
       ),
     );
   return row ?? { count: 0, unread: 0 };
@@ -2246,9 +2205,7 @@ export async function listMailThreads(
     eq(mailAccounts.userId, userId),
     filter.accountId ? eq(mailAccounts.id, filter.accountId) : undefined,
   );
-  const words = searchFold(filter.query ?? '')
-    .split(/\s+/)
-    .filter(Boolean);
+  const words = wordsOf(filter.query);
   const searched =
     words.length > 0 ? await threadsHolding(deps, mine, words, filter.inText ?? false) : null;
   const found = searched?.found ?? null;
@@ -2256,20 +2213,25 @@ export async function listMailThreads(
   const has = (condition: ReturnType<typeof sql>) =>
     sql`exists (select 1 from ${mailMessages} where ${mailMessages.threadId} = ${mailThreads.id} and ${condition})`;
   const { folder } = filter;
+  // Whether a mail lies in the folder (but the side bar's and spam: their conversation says).
+  const mailIn =
+    folder === MAIL_OUTBOX
+      ? sql`${mailMessages.sendState} is not null`
+      : folder === 'inbox'
+        ? inInbox
+        : folder === 'later'
+          ? inLater
+          : folder === 'archive'
+            ? inArchive
+            : sql`(${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
+  const butSpam = (condition: SQL) =>
+    folder === MAIL_OUTBOX ? condition : sql`(not ${mailThreads.spam} and ${condition})`;
   const inFolder =
     folder === undefined
       ? sql`(${mailThreads.spam} or ${has(arrivedHere)})`
       : folder === 'spam'
         ? sql`${mailThreads.spam}`
-        : folder === MAIL_OUTBOX
-          ? has(sql`${mailMessages.sendState} is not null`)
-          : folder === 'inbox'
-            ? sql`(not ${mailThreads.spam} and ${has(inInbox)})`
-            : folder === 'later'
-              ? sql`(not ${mailThreads.spam} and ${has(inLater)})`
-              : folder === 'archive'
-                ? sql`(not ${mailThreads.spam} and ${has(inArchive)})`
-                : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
+        : butSpam(has(mailIn));
   // The column heads: within the folder shown (with words in the toolbar's field as well: those
   // of its hits that lie there).
   const byColumns = searchesColumns(filter.columns)
@@ -2285,15 +2247,7 @@ export async function listMailThreads(
       ? sql`(case when ${mailThreads.spam} then not ${mailMessages.outgoing} else ${arrivedHere} end)`
       : folder === 'spam'
         ? sql`(${mailThreads.spam} and not ${mailMessages.outgoing})`
-        : folder === MAIL_OUTBOX
-          ? sql`${mailMessages.sendState} is not null`
-          : folder === 'inbox'
-            ? sql`(not ${mailThreads.spam} and ${inInbox})`
-            : folder === 'later'
-              ? sql`(not ${mailThreads.spam} and ${inLater})`
-              : folder === 'archive'
-                ? sql`(not ${mailThreads.spam} and ${inArchive})`
-                : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
+        : butSpam(mailIn);
   const pickedMails =
     filter.perMail && !found && !byColumns
       ? await deps.db
@@ -2401,16 +2355,13 @@ export async function listMailThreads(
         eq(mailAccounts.calendarOnly, false),
       ),
     );
-  const peopleOf = await peopleOn(
-    deps,
-    { workspaceId, userId, own: new Set(own.map((row) => row.address.toLowerCase())) },
-    everyone,
-  );
   const ownAddresses = new Set(own.map((row) => row.address.trim().toLowerCase()));
+  const peopleOf = await peopleOn(deps, { workspaceId, userId, own: ownAddresses }, everyone);
   const bySender = await senderLabels(deps, userId);
   const summaries = threads.flatMap(({ thread }) => {
     const last = byThread.get(thread.id);
     if (!last) return [];
+    const sender = ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses);
     return [
       {
         id: thread.id,
@@ -2422,24 +2373,18 @@ export async function listMailThreads(
         snippet:
           searched?.excerpts.get(thread.id) ??
           byColumns?.excerpts.get(thread.id) ??
-          // One's own written with marks: its words without them.
-          ((words) => (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET))(
-            last.outgoing && last.html ? markupPlain(last.text) : last.text,
-          ),
+          snippetOf(last),
         unread: unread.get(thread.id) ?? 0,
         spam: thread.spam,
         spamBy: thread.spamBy,
         spamSymbols: thread.spamSymbols ?? null,
-        ruleSender: ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses),
+        ruleSender: sender,
         // One's own label for the sender first („Label“ in the row's menu), else the rules'.
         ...((set) =>
           set
             ? { label: set, labelSet: true }
             : { label: threadLabel(mailsOf.get(thread.id) ?? [], thread.subject) })(
-          senderLabelOf(
-            bySender,
-            ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses)?.address,
-          ),
+          senderLabelOf(bySender, sender?.address),
         ),
         attachments: (mailsOf.get(thread.id) ?? []).reduce(
           (sum, mail) => sum + mail.attachments.length,
@@ -2460,6 +2405,12 @@ export async function listMailThreads(
     searched: !!found,
     only: pickedMails ? new Set(pickedMails.map((one) => one.id)) : null,
   });
+}
+
+/** A mail's words in its row: what is new in it – one's own written with marks without them. */
+function snippetOf(mail: { outgoing: boolean; html: boolean; text: string }): string {
+  const words = mail.outgoing && mail.html ? markupPlain(mail.text) : mail.text;
+  return (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET);
 }
 
 /**
@@ -2546,7 +2497,6 @@ async function mailRowsOf(
   const rows = mails.flatMap((mail) => {
     const summary = mail.threadId ? byId.get(mail.threadId) : undefined;
     if (!summary || (only ? !only.has(mail.id) : !lies(mail, summary.spam))) return [];
-    const words = mail.outgoing && mail.html ? markupPlain(mail.text) : mail.text;
     const set = mail.outgoing ? undefined : senderLabelOf(bySender, mail.from.address);
     return [
       {
@@ -2554,7 +2504,7 @@ async function mailRowsOf(
         messageId: mail.id,
         subject: mail.subject.trim() || summary.subject,
         person: otherSide(mail),
-        snippet: (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET),
+        snippet: snippetOf(mail),
         unread: !mail.outgoing && ARRIVES.includes(mail.folder) && !mail.seen ? 1 : 0,
         // Its sender's label one set, else its own, else the conversation's.
         label: mail.outgoing
@@ -2686,18 +2636,7 @@ export async function readMailThread(
   const { thread, account } = await ownThread(deps, userId, threadId);
   const now = deps.clock.now();
   if (messageId) {
-    const marked = await deps.db
-      .update(mailMessages)
-      .set({ seen: true, seenPending: sql`${mailMessages.uid} is not null` })
-      .where(
-        and(
-          eq(mailMessages.threadId, thread.id),
-          eq(mailMessages.id, messageId),
-          eq(mailMessages.seen, false),
-        ),
-      )
-      .returning({ uid: mailMessages.uid });
-    if (marked.some((one) => one.uid !== null)) later(deps, () => pushSeen(deps, account.id));
+    await markThreadSeen(deps, account, thread.id, messageId);
     const [left] = await deps.db
       .select({ id: mailMessages.id })
       .from(mailMessages)
@@ -2754,12 +2693,23 @@ export async function unreadMailThread(
   tell(account, thread.id);
 }
 
-/** Its mails read; those from the server set read there too (`pushSeen`, in the background). */
-async function markThreadSeen(deps: AppDeps, account: MailAccountRow, threadId: string) {
+/** Its mails (or `messageId` alone) read – on the server too (`pushSeen`, in the background). */
+async function markThreadSeen(
+  deps: AppDeps,
+  account: MailAccountRow,
+  threadId: string,
+  messageId?: string,
+) {
   const marked = await deps.db
     .update(mailMessages)
     .set({ seen: true, seenPending: sql`${mailMessages.uid} is not null` })
-    .where(and(eq(mailMessages.threadId, threadId), eq(mailMessages.seen, false)))
+    .where(
+      and(
+        eq(mailMessages.threadId, threadId),
+        messageId ? eq(mailMessages.id, messageId) : undefined,
+        eq(mailMessages.seen, false),
+      ),
+    )
     .returning({ uid: mailMessages.uid });
   if (marked.some((one) => one.uid !== null)) later(deps, () => pushSeen(deps, account.id));
 }
@@ -2886,7 +2836,7 @@ export async function markMailSpam(
         .update(mailMessages)
         .set({ threadId: own.id })
         .where(eq(mailMessages.id, row.id));
-      const lastAt = rest.reduce((at, one) => (one.sentAt > at ? one.sentAt : at), rest[0]!.sentAt);
+      const lastAt = rest.at(-1)!.sentAt;
       await deps.db.update(mailThreads).set({ lastAt }).where(eq(mailThreads.id, thread.id));
       tell(account, thread.id);
       thread = { ...thread, ...own };
@@ -2903,17 +2853,20 @@ export async function markMailSpam(
   filterLearn(deps, await threadMessages(deps, thread.id), spam);
 }
 
+/** The files kept of mails, each with its small picture in the list (`mailAttachmentPreview`). */
+const filesOf = (rows: readonly Pick<MailMessageRow, 'attachments' | 'inlineImages'>[]) =>
+  storageBlobs(
+    rows
+      .flatMap((row) => [...row.attachments, ...row.inlineImages])
+      .flatMap(({ key }) => [key, `${key}.preview`]),
+  );
+
 /** Deletes a mail conversation here (on the server it stays) – fetched again never (`keepGone`). */
 export async function deleteMailThread(deps: AppDeps, userId: string, threadId: string) {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const rows = await threadMessages(deps, thread.id);
   await deps.db.delete(mailThreads).where(eq(mailThreads.id, thread.id));
-  for (const row of rows)
-    for (const one of [...row.attachments, ...row.inlineImages]) {
-      await deps.storage.delete(one.key);
-      // Its small picture in the list, if one was drawn (`mailAttachmentPreview`).
-      await deps.storage.delete(`${one.key}.preview`);
-    }
+  await deleteBlobs(deps, filesOf(rows));
   tell(account, null);
   // Not awaited: a round reading the mailbox may hold its turn a while – the answer does not wait.
   void keepGone(deps, account.id, rows).catch((error: unknown) =>
@@ -2939,13 +2892,10 @@ export async function deleteMailMessage(
   if (rest.length === 0) await deps.db.delete(mailThreads).where(eq(mailThreads.id, thread.id));
   else {
     await deps.db.delete(mailMessages).where(eq(mailMessages.id, row.id));
-    const lastAt = rest.reduce((at, one) => (one.sentAt > at ? one.sentAt : at), rest[0]!.sentAt);
+    const lastAt = rest.at(-1)!.sentAt;
     await deps.db.update(mailThreads).set({ lastAt }).where(eq(mailThreads.id, thread.id));
   }
-  for (const one of [...row.attachments, ...row.inlineImages]) {
-    await deps.storage.delete(one.key);
-    await deps.storage.delete(`${one.key}.preview`);
-  }
+  await deleteBlobs(deps, filesOf([row]));
   tell(account, rest.length === 0 ? null : thread.id);
   void keepGone(deps, account.id, [row]).catch((error: unknown) =>
     deps.log.warn('Mail: deleted mails not kept as gone', { accountId: account.id, error }),
@@ -3418,18 +3368,6 @@ async function copiedAttachments(
 
 // ── Files put on a mail being written ───────────────────────────────────────────────────────
 
-/** A file's name as it may stand in a mail: no path, no control characters, not too long. */
-function uploadName(name: string) {
-  const bare = name.split(/[\\/]/).pop() ?? '';
-  return (
-    bare
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001f\u007f]/g, '')
-      .trim()
-      .slice(0, 200) || 'Datei'
-  );
-}
-
 /** Puts a file on a mail being written from this mailbox – it waits there until the mail goes. */
 export async function uploadMailFile(
   deps: AppDeps,
@@ -3445,7 +3383,7 @@ export async function uploadMailFile(
   const id = crypto.randomUUID();
   const key = `mail/${account.id}/${id}`;
   const type = /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream';
-  const name = uploadName(file.name);
+  const name = fileName(file.name);
   await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
   await deps.db.insert(mailUploads).values({
@@ -3469,7 +3407,7 @@ export async function dropMailUpload(deps: AppDeps, userId: string, uploadId: st
     .where(eq(mailUploads.id, uploadId));
   if (!found || found.account.userId !== userId) return;
   await deps.db.delete(mailUploads).where(eq(mailUploads.id, uploadId));
-  await deps.storage.delete(found.upload.key);
+  await deleteBlobs(deps, storageBlobs([found.upload.key]));
 }
 
 /**
@@ -3540,7 +3478,7 @@ export async function sweepMailUploads(deps: AppDeps): Promise<void> {
     .delete(mailUploads)
     .where(lt(mailUploads.createdAt, before))
     .returning({ key: mailUploads.key });
-  for (const one of old) await deps.storage.delete(one.key);
+  await deleteBlobs(deps, storageBlobs(old.map((one) => one.key)));
 }
 
 /** A new mail from one of one's mailboxes – a conversation of its own (passed on: with its attachments). */
@@ -3581,7 +3519,7 @@ export async function sendNewMail(
   const attachments = [...forwarded, ...uploaded];
   if (attachments.reduce((sum, one) => sum + one.size, 0) > MAX_MAIL_ATTACHED_BYTES) {
     await backToUploads(deps, account, uploaded);
-    for (const one of forwarded) await deps.storage.delete(one.key);
+    await deleteBlobs(deps, storageBlobs(forwarded.map((one) => one.key)));
     throw badRequest('Die Anhänge sind zusammen zu groß – höchstens 25 MB.');
   }
   const now = deps.clock.now();
@@ -3621,7 +3559,7 @@ export async function sendNewMail(
     // Not queued (refused is handled there): the files wait on the mail being written again.
     if (!(error instanceof ApiError)) {
       await backToUploads(deps, account, uploaded);
-      for (const one of forwarded) await deps.storage.delete(one.key);
+      await deleteBlobs(deps, storageBlobs(forwarded.map((one) => one.key)));
     }
     throw error;
   }

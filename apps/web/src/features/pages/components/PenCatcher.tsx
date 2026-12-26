@@ -2,6 +2,7 @@ import type { Schema } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/core';
 import { useEffect, useEffectEvent } from 'react';
 import { isTextTarget } from '@/lib/dom';
+import { overflowingBoxOf, swallowClick } from '@/lib/press';
 import {
   addStrokes,
   boundsOf,
@@ -71,15 +72,6 @@ const isStylus = (event: TouchEvent) =>
     (touch) => (touch as Touch & { touchType?: string }).touchType === 'stylus',
   );
 
-function scrollerOf(element: HTMLElement): HTMLElement {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight > at.clientHeight)
-      return at;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
-}
-
 /** The block a stroke at y lies on: the first whose bottom is below y, else the last. */
 function blockAt(root: HTMLElement, y: number): HTMLElement | null {
   const blocks = (Array.from(root.children) as HTMLElement[]).filter(
@@ -106,7 +98,7 @@ function fencesOf(root: HTMLElement): { key: InkKey; ink: Ink; origin: number }[
 
 /** Ink over the text, new: its fence (```ink 0) with these strokes. */
 const overInk = (schema: Schema, strokes: InkStroke[]) =>
-  schema.nodes.rawBlock!.create({ text: addStrokes(newInk(0), strokes), raw: 'ink' });
+  schema.nodes.rawBlock!.create({ text: addStrokes(newInk(), strokes), raw: 'ink' });
 
 /** The page's layer for what is being drawn: the live stroke, the lasso's loop, what it holds. */
 function layerIn(sheet: HTMLElement) {
@@ -641,7 +633,10 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
               if (!begun) return;
               const drift = topOf() - top0;
               if (Math.abs(drift) > 0.5)
-                scrollerOf(root).scrollBy({ top: drift, behavior: 'instant' });
+                (overflowingBoxOf(root) ?? document.documentElement).scrollBy({
+                  top: drift,
+                  behavior: 'instant',
+                });
               go();
             });
           });
@@ -791,14 +786,4 @@ export function PenCatcher({ editor, onEdit }: { editor: Editor; onEdit?: () => 
   }, [editor, canEdit]);
 
   return null;
-}
-
-/** The click a mouse would make where a stroke ended (a link under it): not made. */
-function swallowClick() {
-  const swallow = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  window.addEventListener('click', swallow, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }));
 }

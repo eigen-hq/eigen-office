@@ -10,7 +10,6 @@ import {
   todoCommentInputSchema,
   todoDeclineSchema,
   todoInputSchema,
-  type AccountAuthor,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -49,7 +48,7 @@ const MAX_PAGE_BYTES = 8 * 1024 * 1024;
  */
 export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/todos', viewer, async (c) =>
       c.json(

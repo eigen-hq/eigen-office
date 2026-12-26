@@ -1,4 +1,4 @@
-import type { CloudAgentDetail } from '@slider/shared';
+import { isWriterMarkdown, type CloudAgentDetail } from '@slider/shared';
 import { routes } from '@/lib/routes';
 
 /** What an answer names with a link: `[[file:id|Name]]`, folders, areas and presentations alike. */
@@ -37,7 +37,7 @@ export function namedBy(agent: CloudAgentDetail): Named[] {
  * other file as its details in Cloud.
  */
 export const fileHref = (workspaceId: string, file: { id: string; name: string }) =>
-  /\.(md|markdown)$/i.test(file.name)
+  isWriterMarkdown(file.name)
     ? routes.cloudPage(workspaceId, file.id)
     : routes.cloudFile(workspaceId, file.id);
 

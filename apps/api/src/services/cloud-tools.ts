@@ -13,6 +13,7 @@ import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import {
   ancestorsOf,
+  byName,
   cloudContext,
   createFolder,
   listAreas,
@@ -30,7 +31,7 @@ import {
   versionToServe,
 } from './cloud';
 import { descendantsOf } from './cloud/tree';
-import { ToolChatError } from './tool-error';
+import { ToolChatError as ToolError } from './tool-error';
 import { atLeast } from './workspaces/roles';
 
 /*
@@ -252,8 +253,6 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-const ToolError = ToolChatError;
-
 const size = (bytes: number) =>
   bytes < 1024
     ? `${bytes} B`
@@ -265,11 +264,6 @@ const line = (node: CloudNode) =>
   node.kind === 'folder'
     ? `folder ${node.id} „${node.name}“ (${node.fileCount ?? 0} files)`
     : `file ${node.id} „${node.name}“ ${size(node.sizeBytes)}, changed ${node.updatedAt.slice(0, 10)}`;
-
-const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
-/** As a listing reads: folders first, then by name („Datei 2“ before „Datei 10“). */
-const treeOrder = (a: Pick<CloudNode, 'kind' | 'name'>, b: Pick<CloudNode, 'kind' | 'name'>) =>
-  a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1;
 
 const lines = (nodes: readonly CloudNode[]) =>
   nodes.length === 0
@@ -357,8 +351,17 @@ export async function runTool(
     if (loaded.node.workspaceId !== workspaceId) throw new ToolError(`Nothing with id ${nodeId}.`);
     return loaded;
   };
-  const allHere = async (ids: readonly string[]) => {
-    for (const each of ids) await here(each);
+  /** A folder's or area's top level, and what the answer calls that place. */
+  const listed = async (input: { folder?: string; area?: string }) => {
+    if (input.folder) await here(input.folder);
+    const listing = await listNodes(deps, userId, workspaceId, {
+      scope: 'folder',
+      ...(input.folder ? { folder: input.folder } : {}),
+      ...(input.area && !input.folder ? { area: input.area } : {}),
+    });
+    const path = listing.path.map((each) => each.name).join(' › ');
+    const where = `${listing.area ? `Area „${listing.area.name}“` : await ownName()}${path ? ` › ${path}` : ''}`;
+    return { nodes: listing.nodes, where };
   };
   if (CHANGING.has(tool) && !(await mayChange(deps, workspaceId, userId))) {
     throw new ToolError(LOOKING);
@@ -366,15 +369,8 @@ export async function runTool(
   switch (tool) {
     case 'list_folder': {
       const input = INPUTS.list_folder.parse(raw);
-      if (input.folder) await here(input.folder);
-      const listing = await listNodes(deps, userId, workspaceId, {
-        scope: 'folder',
-        ...(input.folder ? { folder: input.folder } : {}),
-        ...(input.area && !input.folder ? { area: input.area } : {}),
-      });
-      const path = listing.path.map((each) => each.name).join(' › ');
-      const where = `${listing.area ? `Area „${listing.area.name}“` : await ownName()}${path ? ` › ${path}` : ''}`;
-      let content = `${where}:\n${lines(listing.nodes)}`;
+      const { nodes, where } = await listed(input);
+      let content = `${where}:\n${lines(nodes)}`;
       if (!input.folder && !input.area) {
         const ctx = await cloudContext(deps.db, workspaceId, userId);
         const areas = await listAreas(deps, ctx);
@@ -505,26 +501,21 @@ export async function runTool(
     }
     case 'delete': {
       const input = INPUTS.delete.parse(raw);
-      await allHere(input.items);
+      for (const each of input.items) await here(each);
       const result = await trashNodes(deps, userId, input.items);
       return { content: batchText('Deleted', result) };
     }
     case 'list_tree': {
       const input = INPUTS.list_tree.parse(raw);
-      if (input.folder) await here(input.folder);
       // The top through the listing, with its rights; what lies in a folder one sees is seen too.
-      const listing = await listNodes(deps, userId, workspaceId, {
-        scope: 'folder',
-        ...(input.folder ? { folder: input.folder } : {}),
-        ...(input.area && !input.folder ? { area: input.area } : {}),
-      });
+      const { nodes, where } = await listed(input);
       const withFiles = input.files !== false;
       type Entry = Pick<CloudNode, 'id' | 'kind' | 'name'>;
       const TOP = '';
-      const inside = new Map<string, Entry[]>([[TOP, listing.nodes]]);
+      const inside = new Map<string, Entry[]>([[TOP, nodes]]);
       const below = await descendantsOf(
         deps.db,
-        listing.nodes.flatMap((node) => (node.kind === 'folder' ? [node.id] : [])),
+        nodes.flatMap((node) => (node.kind === 'folder' ? [node.id] : [])),
         { filesOnly: true },
       );
       for (const row of below) {
@@ -535,7 +526,7 @@ export async function runTool(
       for (const [at, entries] of inside) {
         filesIn.set(at, entries.filter((each) => each.kind === 'file').length);
         const shown = withFiles ? entries : entries.filter((each) => each.kind === 'folder');
-        if (at !== TOP) shown.sort(treeOrder);
+        if (at !== TOP) shown.sort(byName);
         inside.set(at, shown);
       }
       // Level by level up to the limit: the upper levels are whole, the cut lies deep.
@@ -570,8 +561,6 @@ export async function runTool(
         if (cut > 0) out.push(`${indent}… and ${cut} more here: look into this folder on its own.`);
       };
       walk(TOP, 0);
-      const path = listing.path.map((each) => each.name).join(' › ');
-      const where = `${listing.area ? `Area „${listing.area.name}“` : await ownName()}${path ? ` › ${path}` : ''}`;
       const count = `${all.length} ${withFiles ? 'folders and files' : 'folders'}`;
       const topFiles = withFiles ? '' : `, ${filesIn.get(TOP) ?? 0} files at its top`;
       return {

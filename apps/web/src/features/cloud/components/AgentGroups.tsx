@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { isOpenTodo, type CloudAgentSummary, type Todo } from '@slider/shared';
 import { useCloudAgents, useTodos } from '@/lib/api';
 import { dateTimeOf } from '@/features/chat';
@@ -10,7 +10,6 @@ import { GridList, GridListItem, itemFieldProps } from '@/components/ui/grid-lis
 import { NoColumnHits } from '@/components/list-header';
 import { formatDay, pluralize } from '@/lib/format';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
-import { CLOUD_TODO_PARAM } from '@/lib/routes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
@@ -35,6 +34,7 @@ import {
 import { Empty, LoadFailed } from './Empty';
 import type { CloudItems } from './FileBrowser';
 import { ORDER_STATES, orderFrom, OrderMark } from './OrderMark';
+import { useShownTodo } from './todos/TodoList';
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -241,7 +241,7 @@ export function AgentGroups({
         ))}
         {found.length > 0 && (
           <OtherAgents agents={others} searching={heads.searching}>
-            <AgentList label="Weitere Agenten" agents={found} selection={selection} />
+            <AgentList agents={found} selection={selection} />
           </OtherAgents>
         )}
       </div>
@@ -285,7 +285,7 @@ function KeptGroup({
   opened: boolean;
 }) {
   const navigate = useNavigate();
-  const [, setParams] = useSearchParams();
+  const shownTodo = useShownTodo();
   const openKept = useOpenKept();
   const { chatId } = useOpenedAgent();
   const { agent } = kept;
@@ -370,12 +370,7 @@ function KeptGroup({
             const line = lines.find((each) => each.id === key);
             if (line?.to) return void navigate(line.to);
             const todo = line?.todo;
-            if (todo)
-              setParams((params) => {
-                const after = new URLSearchParams(params);
-                after.set(CLOUD_TODO_PARAM, todo.id);
-                return after;
-              });
+            if (todo) shownTodo.close(todo.id);
           }}
           className={pageRowsClass}
         >

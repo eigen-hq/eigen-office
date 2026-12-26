@@ -160,7 +160,8 @@ export const inkToolOf = (tool: PenTool): InkTool => (tool === 'marker' ? 'marke
  * What a pointer does with the tool in hand: the Pencil always draws (the pen while „Ansehen“ or
  * „Schreiben“ is the mouse's), a mouse draws only with a drawing tool, a finger never (it scrolls).
  */
-export function toolFor(pointerType: string, tool: PenTool = state.tool): PenTool | null {
+export function toolFor(pointerType: string): PenTool | null {
+  const { tool } = state;
   if (pointerType === 'touch') return null;
   if (tool === 'view' || tool === 'select') return pointerType === 'pen' ? 'pen' : null;
   return tool;

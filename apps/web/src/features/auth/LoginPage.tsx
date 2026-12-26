@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
+import { providerLoginUrl, safeReturnTo } from '@/lib/return-to';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { LoginErrorBanner } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
-import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
+import { isLoginError } from './lib/return-to';
 import { Spinner } from '@/components/ui/spinner';
 
 /** The title over the login: the app's slogan (the website's line for it). */

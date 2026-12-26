@@ -11,27 +11,14 @@ import { PhoneIcon } from '@phosphor-icons/react';
  * user, 2026-12-22): it starts with sound, the camera goes on in the call.
  */
 function StartCall({ isDisabled, onPress }: { isDisabled: boolean; onPress: () => void }) {
-  if (useInBar())
-    return (
-      <PageAction
-        icon={<PhoneIcon />}
-        label="Anrufen"
-        word="Anrufen"
-        isDisabled={isDisabled}
-        onPress={onPress}
-      />
-    );
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Anrufen"
+    <PageAction
+      icon={<PhoneIcon />}
+      label="Anrufen"
+      word="Anrufen"
       isDisabled={isDisabled}
       onPress={onPress}
-      title="Anrufen"
-    >
-      <PhoneIcon />
-    </Button>
+    />
   );
 }
 

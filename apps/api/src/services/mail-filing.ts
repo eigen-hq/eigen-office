@@ -1,5 +1,5 @@
 import type { AppDeps } from '../deps';
-import { storeUpload } from './cloud/files';
+import { storeUpload, uploadSource } from './cloud/files';
 import { mailAttachment, ownThread } from './mail';
 
 /**
@@ -20,13 +20,7 @@ export async function fileMailAttachment(
     userId,
     account.workspaceId,
     { name, keepBoth: true, ...(parentId ? { parentId } : areaId ? { areaId } : {}) },
-    {
-      data: (async function* () {
-        yield bytes;
-      })(),
-      size: bytes.byteLength,
-      mimeType: type,
-    },
+    uploadSource(bytes, type),
   );
   return { nodeId: node.id, name: node.name };
 }

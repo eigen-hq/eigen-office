@@ -12,11 +12,8 @@ import { cn } from '@/lib/utils';
  */
 
 type ToolbarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
-  /**
-   * `toolbar` (default) for a set of tools, `group` for a small related set (view switch),
-   * `false` for a plain pill without a role (e.g. session or revision controls).
-   */
-  role?: 'toolbar' | 'group' | false;
+  /** `toolbar` (default) for a set of tools, `group` for a small related set (view switch). */
+  role?: 'toolbar' | 'group';
   /** Without the pill: its tools stand on the page's ground (a page's, `InkPalette`). */
   bare?: boolean;
 };
@@ -46,7 +43,7 @@ const OWN_ARROWS = [
  * `role="toolbar"` is React Aria's Toolbar: ← → (↑ ↓ in a `flex-col` one) step through its
  * buttons. Only there: not in a field or a control that steps by itself, not with a modifier
  * (shortcuts), and Tab goes on through every control as before (React Aria's Tab would jump past
- * the bar; the editor's „Tab wechselt“ tool bars). `group`/`false` stay a plain pill. Other props
+ * the bar; the editor's „Tab wechselt“ tool bars). `group` stays a plain pill. Other props
  * (e.g. an `onMouseDown` that keeps the focus off the tools) pass through.
  */
 function Toolbar({ role = 'toolbar', bare = false, className, ref, ...props }: ToolbarProps) {
@@ -59,15 +56,7 @@ function Toolbar({ role = 'toolbar', bare = false, className, ref, ...props }: T
     className,
   );
   if (role !== 'toolbar') {
-    return (
-      <Box
-        ref={ref}
-        data-slot="toolbar"
-        role={role === false ? undefined : role}
-        className={classes}
-        {...props}
-      />
-    );
+    return <Box ref={ref} data-slot="toolbar" role={role} className={classes} {...props} />;
   }
   return (
     <ToolbarPrimitive

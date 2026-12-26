@@ -41,6 +41,7 @@ import type {
 import {
   MAIL_OUTBOX,
   MAX_DRAFT_TEXT,
+  bareSubject,
   callableHere,
   newAgentTitle,
   mailHostOfDomain,
@@ -114,7 +115,6 @@ import {
 } from '../src/mail/servers';
 import {
   authOf,
-  bareSubject,
   freshPart,
   ingestMail,
   placePending,
@@ -126,7 +126,8 @@ import {
 import { workspaceStorage } from '../src/services/workspace-storage';
 import { unsubscribeLink } from '../src/services/mail-unsubscribe';
 import { ruleDomain } from '../src/services/mail-domains';
-import { isPublicIp, senderHop } from '../src/services/mail-filter';
+import { senderHop } from '../src/services/mail-filter';
+import { isPublicAddress } from '../src/sources/safe-fetch';
 import { sweepMailInsights } from '../src/services/retention';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
@@ -647,9 +648,9 @@ describe('Chat – the workspace’s messages', () => {
     expect(channelOf(await home(), 'Vertrieb').pinnedAt).toBeNull();
     // The chats' start: what is unread where one reads, with its latest line – never a closed
     // area's or a group one left.
-    const startOf = <T>(what: 'unread', cookie?: string) =>
-      ok<T>(send('GET', `/workspaces/${ctx.workspaceId}/chat/${what}`, undefined, cookie));
-    const annaStart = await startOf<ChatUnread>('unread', anna.cookie);
+    const startOf = (cookie: string) =>
+      ok<ChatUnread>(send('GET', `/workspaces/${ctx.workspaceId}/chat/unread`, undefined, cookie));
+    const annaStart = await startOf(anna.cookie);
     expect(
       annaStart.items.map((each) => [each.id, each.unread, each.last?.who, each.last?.text]),
     ).toEqual(
@@ -659,10 +660,7 @@ describe('Chat – the workspace’s messages', () => {
       ]),
     );
     expect(annaStart.items).toHaveLength(2);
-    const bensStart = (await startOf<ChatUnread>('unread', ben.cookie)).items.map(
-      (each) => each.id,
-    );
-    expect(bensStart).toEqual([]);
+    expect((await startOf(ben.cookie)).items).toEqual([]);
 
     // Typing goes to the others who see it.
     await ok(send('POST', `/chat/channels/${toAnna.id}/typing`, {}, anna.cookie), 204);
@@ -1798,12 +1796,11 @@ describe('Chat – the workspace’s messages', () => {
     await setSync(beforeMiss);
     // A row per mail (`?rows=mail`): each its own subject and read state, the newest first; read
     // and new again a mail alone; deleted, that mail alone goes (fetched again never).
-    const offerRows = async () =>
-      (
-        await ok<MailThreadSummary[]>(
-          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox`),
-        )
-      ).filter((row) => row.id === offer.id);
+    const rowsIn = (folder: string) =>
+      ok<MailThreadSummary[]>(
+        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=${folder}&rows=mail`),
+      );
+    const offerRows = async () => (await rowsIn('inbox')).filter((row) => row.id === offer.id);
     const rows = await offerRows();
     expect(rows.map((row) => row.subject).toSorted()).toEqual([
       'AW: Angebot Messestand',
@@ -1954,14 +1951,14 @@ describe('Chat – the workspace’s messages', () => {
     });
     expect(sent).toHaveLength(1);
     // „Postausgang“: the conversations with a mail not yet gone – empty once it is taken back.
-    const outboxList = () =>
+    const folderList = (folder: string) =>
       ok<MailThreadSummary[]>(
         send(
           'GET',
-          `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=${encodeURIComponent(MAIL_OUTBOX)}`,
+          `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=${encodeURIComponent(folder)}`,
         ),
       );
-    expect((await outboxList()).map((one) => one.id)).toEqual([offer.id]);
+    expect((await folderList(MAIL_OUTBOX)).map((one) => one.id)).toEqual([offer.id]);
     expect(
       await ok(send('DELETE', `/mail/threads/${offer.id}/messages/${waiting.id}/outbox`)),
     ).toMatchObject({ text: 'Doch noch etwas.', bcc: ['archiv@firma.de'], threadGone: false });
@@ -2057,7 +2054,7 @@ describe('Chat – the workspace’s messages', () => {
     expect(await mailboxNow()).toMatchObject({ signature: null, signatureId: null });
     expect(await signatures()).toEqual([]);
     expect((await outboxThread()).messages.some((one) => one.id === waiting.id)).toBe(false);
-    expect(await outboxList()).toEqual([]);
+    expect(await folderList(MAIL_OUTBOX)).toEqual([]);
     // Left in the outbox it goes once due – with its blind copy and its own Message-ID; taken back
     // after that, it refuses.
     const due = await ok<MailThread['messages'][number]>(
@@ -2198,13 +2195,7 @@ describe('Chat – the workspace’s messages', () => {
       html: expect.stringContaining('<em>Hallo</em>'),
     });
     // Nobody answered it: in Gesendet, not in the Posteingang.
-    expect(
-      (
-        await ok<MailThreadSummary[]>(
-          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox`),
-        )
-      ).some((row) => row.id === newMarked.threadId),
-    ).toBe(false);
+    expect((await rowsIn('inbox')).some((row) => row.id === newMarked.threadId)).toBe(false);
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.threadId, newMarked.threadId));
     await ctx.deps.db.delete(mailThreads).where(eq(mailThreads.id, newMarked.threadId));
     // Written with fonts, colours and places: its HTML as written, cleaned (no script), the plain
@@ -2454,13 +2445,6 @@ describe('Chat – the workspace’s messages', () => {
     expect((await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).messages).toHaveLength(
       3,
     );
-    const folderList = (folder: string) =>
-      ok<MailThreadSummary[]>(
-        send(
-          'GET',
-          `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=${encodeURIComponent(folder)}`,
-        ),
-      );
     expect((await folderList('sent')).map((t) => t.subject)).toEqual(['Angebot Messestand']);
     // Post's „Alle“: a special folder of every mailbox – no `account`.
     expect(
@@ -2496,12 +2480,7 @@ describe('Chat – the workspace’s messages', () => {
       ).map((t) => t.subject),
     ).toEqual(['Angebot Messestand', 'Gefälscht?']);
     // Searched: in any folder, every word, without accents – the side bar's list does not hold it.
-    const found = async (q: string) =>
-      (
-        await ok<MailThreadSummary[]>(
-          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?q=${encodeURIComponent(q)}`),
-        )
-      ).map((t) => t.subject);
+    const found = (q: string) => subjects(`?q=${encodeURIComponent(q)}`);
     expect(await found('RAHMEN')).toEqual(['Rahmenvertrag']);
     expect(await found('gefalscht')).toEqual(['Gefälscht?']);
     expect(await found('rahmen gefälscht')).toEqual([]);
@@ -2761,11 +2740,7 @@ describe('Chat – the workspace’s messages', () => {
     movedOnServer.splice(0);
     // Archived (inbox zero): out of the inbox here at once, on the server into its archive; back
     // again into the inbox; a mailbox without an archive refuses.
-    const archived = (
-      await ok<MailThreadSummary[]>(
-        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
-      )
-    ).find((one) => !one.spam && !one.outgoing)!;
+    const archived = (await rowsIn('inbox')).find((one) => !one.spam && !one.outgoing)!;
     const archiveUrl = `/mail/threads/${archived.id}/archive?mail=${archived.messageId}`;
     const inboxCount = async () =>
       (await ok<{ count: number }>(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`)))
@@ -2782,13 +2757,9 @@ describe('Chat – the workspace’s messages', () => {
     await ok(send('POST', archiveUrl, { archive: true }));
     expect(await inboxCount()).toBe(inboxBefore - 1);
     expect(await archiveCount()).toBe(archiveBefore + 1);
-    expect(
-      (
-        await ok<MailThreadSummary[]>(
-          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=archive&rows=mail`),
-        )
-      ).some((one) => one.messageId === archived.messageId),
-    ).toBe(true);
+    expect((await rowsIn('archive')).some((one) => one.messageId === archived.messageId)).toBe(
+      true,
+    );
     await ctx.deps.background?.idle();
     expect(movedOnServer.splice(0)).toEqual([
       expect.objectContaining({ path: 'INBOX', to: 'Archiv' }),
@@ -2862,17 +2833,13 @@ describe('Chat – the workspace’s messages', () => {
     // the inbox, unread, on top (its date still when sent) and on the server again – the server
     // away meanwhile, it follows a round later; a time gone by is refused.
     const snoozeUrl = `/mail/threads/${archived.id}/snooze?mail=${archived.messageId}`;
-    const inLater = () =>
-      ok<MailThreadSummary[]>(
-        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
-      );
     await ok(
       send('POST', snoozeUrl, {
         until: new Date(ctx.deps.clock.now().getTime() + 60_000).toISOString(),
       }),
     );
     await ok(send('POST', snoozeUrl, { until: null }));
-    const takenBack = (await inLater()).find((one) => one.messageId === archived.messageId);
+    const takenBack = (await rowsIn('inbox')).find((one) => one.messageId === archived.messageId);
     expect(takenBack).toBeDefined();
     expect(takenBack?.sentAt).toBeUndefined();
     await ctx.deps.background?.idle();
@@ -2880,11 +2847,7 @@ describe('Chat – the workspace’s messages', () => {
     const soon = new Date(ctx.deps.clock.now().getTime() + 3_600_000).toISOString();
     await ok(send('POST', snoozeUrl, { until: soon }));
     expect(await inboxCount()).toBe(inboxBefore - 1);
-    const putOff = (
-      await ok<MailThreadSummary[]>(
-        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=later&rows=mail`),
-      )
-    ).find((one) => one.messageId === archived.messageId);
+    const putOff = (await rowsIn('later')).find((one) => one.messageId === archived.messageId);
     expect(putOff?.snoozedUntil).toBe(soon);
     await ctx.deps.background?.idle();
     expect(movedOnServer.splice(0)).toEqual([
@@ -2906,7 +2869,7 @@ describe('Chat – the workspace’s messages', () => {
     await wakeSnoozedMail(ctx.deps);
     serverAway.on = false;
     expect(await inboxCount()).toBe(inboxBefore);
-    const wokeList = await inLater();
+    const wokeList = await rowsIn('inbox');
     expect([wokeList[0]?.messageId, wokeList[0]?.unread, !!wokeList[0]?.sentAt]).toEqual([
       archived.messageId,
       1,
@@ -2941,40 +2904,31 @@ describe('Chat – the workspace’s messages', () => {
       await ok(
         send('POST', `/mail/threads/${mail.threadId}/snooze?mail=${mail.id}`, { until: remindIn }),
       );
-    const laterRows = await ok<MailThreadSummary[]>(
-      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=later&rows=mail`),
-    );
+    const laterRows = await rowsIn('later');
     expect(laterRows.find((one) => one.messageId === unanswered.id)?.snoozedUntil).toBe(remindIn);
-    // As the Posteingang shows it: own replies left out (`own=0`).
-    const shownCount = async () =>
-      (
-        await ok<{ count: number }>(
-          send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count?own=0`),
-        )
-      ).count;
-    const withoutReminder = await shownCount();
+    const withoutReminder = await inboxCount();
     ctx.clock.advance(600_001);
     await wakeSnoozedMail(ctx.deps);
-    const reminders = (await inLater()).filter((one) => one.reminded);
+    const reminders = (await rowsIn('inbox')).filter((one) => one.reminded);
     expect(reminders.map((one) => one.messageId)).toEqual([unanswered.id]);
     // Counted as the Posteingang shows it: one more.
-    const withReminder = await shownCount();
+    const withReminder = await inboxCount();
     expect(withReminder).toBe(withoutReminder + 1);
     // The whole conversation done: it says what went.
     const { moved: doneMails } = await ok<{ moved: string[] }>(
       send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: true }),
     );
     expect(doneMails).toContain(unanswered.id);
-    expect(await shownCount()).toBeLessThan(withReminder);
-    expect((await inLater()).some((one) => one.reminded)).toBe(false);
+    expect(await inboxCount()).toBeLessThan(withReminder);
+    expect((await rowsIn('inbox')).some((one) => one.reminded)).toBe(false);
     // Back one by one: one's own stands in the Posteingang again, reminded.
     for (const id of doneMails)
       await ok(
         send('POST', `/mail/threads/${unanswered.threadId}/archive?mail=${id}`, { archive: false }),
       );
-    expect((await inLater()).filter((one) => one.reminded).map((one) => one.messageId)).toEqual([
-      unanswered.id,
-    ]);
+    expect(
+      (await rowsIn('inbox')).filter((one) => one.reminded).map((one) => one.messageId),
+    ).toEqual([unanswered.id]);
     await ctx.deps.background?.idle();
     // The whole conversation put off: the reminder goes along (gone from the Posteingang) – and
     // is taken away with the mail named.
@@ -2984,12 +2938,14 @@ describe('Chat – the workspace’s messages', () => {
       }),
     );
     expect(putOffAll).toContain(unanswered.id);
-    expect((await inLater()).find((one) => one.messageId === unanswered.id)?.reminded).toBeFalsy();
+    expect(
+      (await rowsIn('inbox')).find((one) => one.messageId === unanswered.id)?.reminded,
+    ).toBeFalsy();
     for (const id of putOffAll)
       await ok(
         send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${id}`, { until: null }),
       );
-    expect((await inLater()).some((one) => one.reminded)).toBe(false);
+    expect((await rowsIn('inbox')).some((one) => one.reminded)).toBe(false);
     await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     // An answer before its time: the reminder goes at once (not „Später“ until then).
@@ -3382,7 +3338,7 @@ describe('Chat – the workspace’s messages', () => {
     const newsThread = await ingestMail(ctx.deps, mailbox!, newsMail);
     // ── A newsletter (its List-Unsubscribe) is left in one click (RFC 8058: a POST, no page).
     const [newsRow] = await ctx.deps.db
-      .select({ unsubscribe: mailMessages.unsubscribe })
+      .select({ unsubscribe: mailMessages.unsubscribe, label: mailMessages.label })
       .from(mailMessages)
       .where(eq(mailMessages.threadId, newsThread!));
     expect(newsRow?.unsubscribe).toEqual({
@@ -3405,12 +3361,8 @@ describe('Chat – the workspace’s messages', () => {
       leaveByMail('mailto:niemand'),
     ]).toEqual([null, null, null]);
     // Its label (`mail-labels`) from its raw headers – and on its row in the list.
-    const [newsLabel] = await ctx.deps.db
-      .select({ label: mailMessages.label })
-      .from(mailMessages)
-      .where(eq(mailMessages.threadId, newsThread!));
     // Sent to a list and nothing says news: an offer (`promotion`).
-    expect(newsLabel?.label).toBe('promotion');
+    expect(newsRow?.label).toBe('promotion');
     const newsListed = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
     );
@@ -3439,10 +3391,15 @@ describe('Chat – the workspace’s messages', () => {
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
     );
     expect(handedBack.find((one) => one.id === newsThread)?.label).toBe('promotion');
-    // The Posteingang's tab counts every mail in it, read or not – as its list's rows.
-    const perMail = await ok<MailThreadSummary[]>(
-      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail&limit=5000`),
-    );
+    // The Posteingang's tab counts every mail in it, read or not – own replies only once reminded.
+    const perMail = (
+      await ok<MailThreadSummary[]>(
+        send(
+          'GET',
+          `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail&limit=5000`,
+        ),
+      )
+    ).filter((one) => !one.outgoing || one.reminded);
     expect(await ok(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`))).toEqual({
       count: perMail.length,
       // The folded side bar's number: those not read yet.
@@ -3922,7 +3879,9 @@ describe('Chat – the workspace’s messages', () => {
       null,
     ]);
     expect(
-      ['::ffff:192.168.1.5', '224.0.0.1', '198.18.0.1', '::ffff:209.85.220.41'].map(isPublicIp),
+      ['::ffff:192.168.1.5', '224.0.0.1', '198.18.0.1', '::ffff:209.85.220.41'].map(
+        isPublicAddress,
+      ),
     ).toEqual([false, false, false, true]);
     ctx.deps.config.rspamdUrl = 'http://rspamd.test:11333';
     ctx.deps.config.rspamdPassword = 'rspamd-passwort';
@@ -4359,7 +4318,6 @@ describe('Chat – the workspace’s messages', () => {
     const searched: unknown[] = [];
     const olderImap = {
       ...fakeImap,
-      mailbox: { exists: uids.length, uidNext: 77_001, uidValidity: 7n },
       search: async (query: { uid: string; or?: unknown[] }) => {
         searched.push(query);
         const high = Number(query.uid.split(':')[1]);
@@ -4912,10 +4870,7 @@ describe('Chat – the workspace’s messages', () => {
       text: 'Wer reagiert noch?',
       deleted: false,
     });
-    const replyElsewhere = await ok<ChatMessage>(
-      send('POST', `/chat/channels/${pushChat.id}/messages`, { text: 'x' }, anna.cookie),
-      201,
-    );
+    const replyElsewhere = await write(pushChat.id, 'x', anna.cookie);
     const replyOtherChat = await group('Antwort', [ben.user.id], anna.cookie);
     expect(
       (
@@ -4941,9 +4896,9 @@ describe('Chat – the workspace’s messages', () => {
     const findNew = await write(pushChat.id, 'Noch eine KIWI für dich', anna.cookie);
     const findGone = await write(pushChat.id, 'Kiwi weg', anna.cookie);
     await ok(send('DELETE', `/chat/messages/${findGone.id}`, undefined, anna.cookie));
-    const findHits = await ok<
-      { messageId: string; channelId: string; name: string; text: string }[]
-    >(send('GET', `/workspaces/${ctx.workspaceId}/chat/search?q=kiwi`, undefined, ben.cookie));
+    const findHits = await ok<ChatMessageHit[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/chat/search?q=kiwi`, undefined, ben.cookie),
+    );
     expect(findHits.map((each) => each.messageId)).toEqual([findNew.id, findOld.id]);
     expect(findHits[0]).toMatchObject({
       channelId: pushChat.id,

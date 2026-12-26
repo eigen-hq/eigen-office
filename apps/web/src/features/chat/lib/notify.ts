@@ -2,6 +2,7 @@ import {
   AI_NAME,
   mentionsAll,
   mentionsIn,
+  messageLine,
   type AccountAuthor,
   type AgentAvatarStyle,
   type ChatChannel,
@@ -10,7 +11,6 @@ import {
 } from '@slider/shared';
 import { agentIcon, personIcon } from '@/lib/notification-icon';
 import { mayNotify } from '@/lib/notify-prefs';
-import { markupPlain } from './markup';
 
 /**
  * What counts on the app's icon: what was written to one in a group or directly, a channel
@@ -70,16 +70,7 @@ export async function tell(
   { agentAvatars }: { agentAvatars?: AgentAvatarStyle | undefined } = {},
 ): Promise<void> {
   if (!mayNotify()) return;
-  const files = message.attachments ?? [];
-  // Files alone: their names stand for the words.
-  const text = (
-    markupPlain(message.text) ||
-    (files.length
-      ? `${files.length === 1 ? 'Datei' : 'Dateien'}: ${files.map((one) => one.name).join(', ')}`
-      : '')
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = messageLine({ text: message.text, attachments: message.attachments });
   const icon = message.agent
     ? await agentIcon(message.agent.id, agentAvatars)
     : await personIcon(message.ai ? null : message.author);

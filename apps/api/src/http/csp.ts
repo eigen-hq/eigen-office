@@ -53,8 +53,6 @@ export function contentSecurityPolicy(connect: readonly string[] = []): string {
   );
 }
 
-const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
-
 /** The origins a LiveKit address (`wss://call.firma.de`) needs in `connect-src`. */
 export function sfuOrigins(url: string | null | undefined): string[] {
   if (!url) return [];
@@ -71,7 +69,7 @@ export function sfuOrigins(url: string | null | undefined): string[] {
 const ALWAYS_ENFORCED = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
 
 export function cspHeaders(connect: readonly string[] = []): Record<string, string> {
-  const policy = connect.length > 0 ? contentSecurityPolicy(connect) : CONTENT_SECURITY_POLICY;
+  const policy = contentSecurityPolicy(connect);
   if (ENFORCE_CSP) {
     return {
       'Content-Security-Policy': policy,

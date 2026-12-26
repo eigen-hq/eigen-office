@@ -7,6 +7,7 @@ import { ViewSearch } from '@/features/workspaces';
 import {
   agentFiles,
   ChatFiles,
+  ChatViewTabs,
   MAIL_SUBJECT,
   PAGE_HEADER,
   ProfileButton,
@@ -31,10 +32,9 @@ import { BarActions } from '@/components/bar-actions';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { TabSlide } from '@/components/motion';
-import { SegmentedControl } from '@/components/segmented-control';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChatCircleIcon, FoldersIcon, SparkleIcon, XIcon } from '@phosphor-icons/react';
+import { SparkleIcon, XIcon } from '@phosphor-icons/react';
 
 /** What the list hands to the agent open beside it (`AgentsPage`). */
 export interface AgentOutlet {
@@ -80,7 +80,7 @@ function useAgentView() {
   const at = opened.chatId;
   const [searched, setSearched] = useState({ at, query: '' });
   const query = searched.at === at ? searched.query : '';
-  const { view, href } = useChatView();
+  const { view } = useChatView();
   // Just made (`useNewAgent`) or „Umbenennen“: its name typed where it stands.
   const [renaming, setRenaming] = useState(false);
   const made = isNaming(location.state);
@@ -103,19 +103,7 @@ function useAgentView() {
           }}
         />
       ) : null,
-    tabs: agent && (
-      <SegmentedControl
-        label={`Ansichten von ${name}`}
-        value={view}
-        onChange={(to) => {
-          if (to !== view) void navigate(href(to));
-        }}
-        segments={[
-          { value: 'chat', label: 'Chat', icon: ChatCircleIcon },
-          { value: 'files', label: 'Dateien', icon: FoldersIcon },
-        ]}
-      />
-    ),
+    tabs: agent && <ChatViewTabs name={name} />,
     /** Which of them shows (`TabSlide`). */
     tab: { of: `agent/${order?.id ?? agentId}`, at: [view === 'files' ? 1 : 0] },
     /** Its picture: a click opens its profile – what it does by itself, how it works, its desk. */
@@ -172,7 +160,6 @@ function useAgentView() {
         agent={agent}
         chat={agent.chats.find((each) => each.id === (order?.id ?? agent.id)) ?? null}
         search={{ query, clear: () => setSearched({ at, query: '' }) }}
-        camera
         // Its name is typed first.
         {...(made && { autoFocus: false })}
       />

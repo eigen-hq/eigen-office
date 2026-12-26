@@ -18,7 +18,6 @@ import {
   type RemoteEvent,
 } from '../src/services/calendar/remote';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
-import { runCalendarTool } from '../src/services/calendar/agent-tools';
 import { getEvent } from '../src/services/calendars';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { chatLive } from '../src/services/chat';
@@ -745,7 +744,7 @@ describe('Calendars', () => {
     expect(exported.events.some((one) => one.title === 'Hannover Messe')).toBe(true);
     expect(exported.events.some((one) => one.title.startsWith('Jour fixe'))).toBe(false);
     // The AI's tools (the chat, agents, apps): calendars, events in Berlin time, made, moved,
-    // found, deleted – a mailbox's read only; a shared agent keeps to areas' calendars.
+    // found, deleted – a mailbox's read only.
     const app = async (name: string, args: Record<string, unknown>) => {
       const ran = await runAppTool(
         ctx.deps,
@@ -754,7 +753,6 @@ describe('Calendars', () => {
             kind: 'owner',
             author: { type: 'owner', id: ctx.ownerId, name: 'Owner', color: 'blue' },
           },
-          workspaceId: ctx.workspaceId,
         },
         name,
         args,
@@ -817,28 +815,6 @@ describe('Calendars', () => {
     expect(await app('update_event', { event: jourFixe.id, start: '2027-04-12T12:00' })).toMatch(
       /^Changed: .*2027-04-12 12:00–13:00 · Jour fixe \(neu\)/,
     );
-    const shared = { areasOnly: 'this agent is shared' };
-    const forShared = await runCalendarTool(
-      ctx.deps,
-      ctx.ownerId,
-      ctx.workspaceId,
-      'list_calendars',
-      {},
-      shared,
-    );
-    expect(forShared).toContain('„Vertrieb“');
-    expect(forShared).not.toContain('Privat');
-    expect(forShared).not.toContain('Arbeit');
-    await expect(
-      runCalendarTool(
-        ctx.deps,
-        ctx.ownerId,
-        ctx.workspaceId,
-        'delete_event',
-        { event: dentist },
-        shared,
-      ),
-    ).rejects.toThrow("Not here: that is the person's own calendar, and this agent is shared.");
     expect(await app('delete_event', { event: dentist })).toMatch(/^Deleted: .*Zahnarzt/);
     // Calendars themselves: made under one, renamed, and deleted.
     const privat = /\[([^\]]+)\] „Privat“/.exec(await app('list_calendars', {}))?.[1] ?? '';
@@ -849,27 +825,6 @@ describe('Calendars', () => {
     expect(await app('update_calendar', { calendar: sport, name: 'Laufen' })).toBe(
       `Changed: [${sport}] „Laufen“.`,
     );
-    await expect(
-      runCalendarTool(
-        ctx.deps,
-        ctx.ownerId,
-        ctx.workspaceId,
-        'create_calendar',
-        { name: 'X' },
-        shared,
-      ),
-    ).rejects.toThrow('Not here');
-    // Nor does a mailbox calendar get past keeping to areas.
-    await expect(
-      runCalendarTool(
-        ctx.deps,
-        ctx.ownerId,
-        ctx.workspaceId,
-        'create_calendar',
-        { name: 'X', under: sport, mailbox: crypto.randomUUID() },
-        shared,
-      ),
-    ).rejects.toThrow("Not here: a calendar in the person's mailbox");
     expect(await app('delete_calendar', { calendar: sport })).toBe('Deleted: „Laufen“.');
     // A mailbox signed in through Google (gone with its sign-in): its calendars are not read.
     const gmail = crypto.randomUUID();

@@ -8,11 +8,10 @@ type Node = {
   format?: number;
   [key: string]: unknown;
 };
-const blocks = (markdown: string, spaced = false) =>
-  (markdownToRich(markdown, { spaced }) as { root: Node }).root.children!;
+const blocks = (markdown: string) => (markdownToRich(markdown) as { root: Node }).root.children!;
 
-describe('Markdown as a sticker', () => {
-  it('turns headings, lists, emphasis and links into Lexical nodes – spaced for stickers', () => {
+describe('Markdown as rich text', () => {
+  it('turns headings, lists, emphasis and links into Lexical nodes', () => {
     const [heading, para, bullets, numbers] = blocks(
       '# Ergebnis\n\nUmsatz **4,2 Mio.** und *kursiv*, siehe [Quelle](https://example.org).\n\n- eins\n  - darin\n- zwei\n1. erstens\n2. zweitens',
     );
@@ -36,11 +35,10 @@ describe('Markdown as a sticker', () => {
     expect(numbers).toMatchObject({ type: 'list', listType: 'number' });
     expect(numbers!.children).toHaveLength(2);
 
-    // Words with underscores stay words; a bare address is a link; spaced: empty lines between.
+    // Words with underscores stay words; a bare address is a link.
     const [snake] = blocks('file_name_v2 auf https://slider.app/x');
     expect(snake!.children!.map((child) => child.type)).toEqual(['text', 'link']);
     expect(snake!.children![0]!.text).toBe('file_name_v2 auf ');
-    expect(blocks('a\n\nb', true).map((block) => block.children?.length ?? 0)).toEqual([1, 0, 1]);
     // A task list's box is the item's `checked`, its words without the box; others have none.
     const [tasks] = blocks('- [x] fertig\n- [ ] offen\n- normal');
     expect(tasks!.children!.map((item) => [item.checked, item.children![0]!.text])).toEqual([

@@ -1,6 +1,5 @@
 import { Text } from 'react-aria-components';
 import type { Workspace, WorkspaceMember, WorkspaceRole } from '@slider/shared';
-import { WORKSPACE_ROLES } from '@slider/shared';
 import { useMembers, useUpdateMemberRole } from '@/lib/api';
 import {
   Select,
@@ -78,11 +77,7 @@ function MemberRow({
   // One mutation per row: a shared one only calls back for its latest `mutate`, so a quick
   // second role change would swallow the first one's error.
   const updateRole = useUpdateMemberRole(workspace.id);
-  // Admin is the company login's admin group: nobody is made or unmade admin by hand.
-  const roles: WorkspaceRole[] =
-    member.role === 'admin'
-      ? []
-      : assignableRoles(workspace.role).filter((role) => role !== 'admin');
+  const roles = member.role === 'admin' ? [] : assignableRoles(workspace.role);
 
   const pickRole = (role: WorkspaceRole) => {
     if (role === member.role) return;
@@ -128,7 +123,7 @@ function MemberRow({
             {/* What each may do is read where it is picked. */}
             <SelectContent placement="bottom end" className="w-80">
               <SelectGroup>
-                {WORKSPACE_ROLES.filter((role) => roles.includes(role)).map((role) => (
+                {roles.map((role) => (
                   <SelectItem key={role} id={role} textValue={ROLE_LABELS[role]}>
                     <span className="flex flex-col whitespace-normal">
                       <Text slot="label">{ROLE_LABELS[role]}</Text>

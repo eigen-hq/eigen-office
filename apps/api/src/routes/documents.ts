@@ -18,7 +18,7 @@ import { ApiError } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import { PageLive } from '../services/page-live';
-import { documentOf, DocumentLive, openDocument } from '../services/documents';
+import { documentOf, openDocument, type DocumentLive } from '../services/documents';
 
 /** What a document's stream sends its events as. */
 const DOCUMENT_EVENT = 'document';
@@ -34,7 +34,7 @@ export const closeOpenPages = () =>
  * Writer – text documents (`services/documents`). A document is a file in Cloud: renaming,
  * moving, deleting, restoring and its versions go through Cloud's own routes with its id.
  */
-export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
+export function documentsRoutes(deps: AppDeps, live: DocumentLive) {
   const viewer = viewerMiddleware(deps);
   const user = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
 

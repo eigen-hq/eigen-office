@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import {
   curvePath,
   GROUP_TEXT,
@@ -180,22 +180,17 @@ interface DiagramViewProps {
   placed: Placed;
   /** Read out for who cannot see it. */
   label: string;
-  /** A box drawn as picked. */
-  picked?: string | null;
-  /** Drawn over the boxes (handles, a field to type in). */
-  children?: ReactNode;
-  className?: string;
 }
 
 /** How far a drawing is shrunk to its column at most; wider still, it scrolls sideways. */
 export const MIN_SCALE = 0.75;
 
 /** The drawing at its natural size; the block around it scales it down to the column. */
-export function DiagramView({ placed, label, picked, children, className }: DiagramViewProps) {
+export function DiagramView({ placed, label }: DiagramViewProps) {
   const prefix = `dg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <svg
-      className={className ?? 'page-diagram-svg'}
+      className="page-diagram-svg"
       viewBox={`0 0 ${placed.width} ${placed.height}`}
       width={placed.width}
       height={placed.height}
@@ -258,7 +253,7 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
       })}
 
       {placed.nodes.map((box) => (
-        <Box key={box.node.id} box={box} picked={picked === box.node.id} />
+        <Box key={box.node.id} box={box} />
       ))}
 
       {placed.edges.map((placedEdge) =>
@@ -294,8 +289,6 @@ export function DiagramView({ placed, label, picked, children, className }: Diag
           />
         ) : null,
       )}
-
-      {children}
     </svg>
   );
 }
@@ -318,17 +311,13 @@ function GroupName({ x, y, width, text }: { x: number; y: number; width: number;
   );
 }
 
-function Box({ box, picked }: { box: PlacedNode; picked: boolean }) {
+function Box({ box }: { box: PlacedNode }) {
   const { node, width, height } = box;
   const outline = shapePath(node.shape, width, height);
   const detail = shapeDetail(node.shape, width, height);
   const look = node.look;
   return (
-    <g
-      className="page-diagram-node"
-      data-picked={picked || undefined}
-      transform={`translate(${r(box.x)},${r(box.y)})`}
-    >
+    <g className="page-diagram-node" transform={`translate(${r(box.x)},${r(box.y)})`}>
       <path className="page-diagram-node-ground" d={outline} />
       <path
         className="page-diagram-node-shape"

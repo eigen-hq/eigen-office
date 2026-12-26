@@ -207,7 +207,7 @@ export const updateWorkspaceInputSchema = z.object({ name: workspaceNameSchema }
  * logo, no company name guessed from them. Only the most common ones – enough for the web app; the
  * API checks against a maintained list of all of them (`isCompanyMailDomain`).
  */
-export const FREEMAIL_DOMAINS: ReadonlySet<string> = new Set([
+const FREEMAIL_DOMAINS: ReadonlySet<string> = new Set([
   'gmail.com',
   'googlemail.com',
   'outlook.com',

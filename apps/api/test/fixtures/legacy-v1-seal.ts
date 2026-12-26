@@ -13,7 +13,8 @@ export function sealTextV1(plaintext: string, key: DataKey): string {
   return 'slenc1:' + Buffer.concat([iv, ciphertext, cipher.getAuthTag()]).toString('base64url');
 }
 
-export function sealBlobV1(data: Uint8Array, key: DataKey, chunkBytes = 64 * 1024): Uint8Array {
+export function sealBlobV1(data: Uint8Array, key: DataKey): Uint8Array {
+  const chunkBytes = 64 * 1024;
   const fileKey = randomBytes(32);
   const noncePrefix = randomBytes(8);
   const aad = Buffer.alloc(24);

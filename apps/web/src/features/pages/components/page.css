@@ -729,10 +729,6 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
-.page-diagram-node[data-picked] .page-diagram-node-shape {
-  stroke: var(--ring);
-  stroke-width: 2;
-}
 
 /* What cannot be drawn: the text as written, and why. */
 .page-diagram-problem {

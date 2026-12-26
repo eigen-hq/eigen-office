@@ -77,9 +77,9 @@ export function SelectionBar({
     if (!root || !box || !measure) return;
     // What stands before the actions: close, the count, the line.
     const before = [...root.children].slice(0, -1);
-    const px = (element: Element, ...sides: ('paddingLeft' | 'paddingRight')[]) => {
-      const style = getComputedStyle(element);
-      return sides.reduce((sum, side) => sum + parseFloat(style[side]), 0);
+    const paddings = (element: Element) => {
+      const { paddingLeft, paddingRight } = getComputedStyle(element);
+      return parseFloat(paddingLeft) + parseFloat(paddingRight);
     };
     const fit = () => {
       // Layout widths, not what a transform draws at the moment.
@@ -92,12 +92,10 @@ export function SelectionBar({
       // would never get back what went behind „…“.
       const style = getComputedStyle(root);
       const frame =
-        px(root, 'paddingLeft', 'paddingRight') +
-        parseFloat(style.borderLeftWidth) +
-        parseFloat(style.borderRightWidth);
+        paddings(root) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
       const room =
         box.clientWidth -
-        px(box, 'paddingLeft', 'paddingRight') -
+        paddings(box) -
         frame -
         before.reduce((sum, each) => sum + width(each) + GAP, 0);
       const all = measure.querySelectorAll('[data-measure^="action-"]').length;

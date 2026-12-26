@@ -19,6 +19,7 @@ import {
   MAX_CHAT_THREAD,
   CHAT_PAGE,
   channelName,
+  groupName,
   mentionsAll,
   mentionsIn,
   messageLine,
@@ -84,7 +85,7 @@ import {
   type CloudCtx,
 } from './cloud/context';
 import { audienceShrank } from './call-audience';
-import { atLeast } from './workspaces/roles';
+import { atLeast, stillMembers } from './workspaces/roles';
 import { callBriefs } from './call-records';
 import {
   agentFor,
@@ -571,12 +572,10 @@ function channelDto(ctx: CloudCtx, userId: string, row: ChatChannelRow, look: Lo
             ? `${other.name} (Du)`
             : other.name
           : 'Nicht mehr da'
-        : row.name ||
-          members
-            .filter((each) => each.id !== userId)
-            .map((each) => each.name.split(' ')[0])
-            .join(', ') ||
-          'Gruppe';
+        : groupName(
+            row.name,
+            members.filter((each) => each.id !== userId),
+          );
   const unread = look.unread.get(row.id);
   return {
     id: row.id,
@@ -848,17 +847,16 @@ export async function chatHome(
     });
 
   const agents = await listCloudAgents(deps, userId, workspaceId);
-  const agentUnreads = await agentUnread(
-    deps.db,
-    userId,
-    agents.filter((agent) => agent.mine).map((agent) => agent.id),
-  );
+  // Others' agents count only once opened.
   const opened = await openedAgents(
     deps.db,
     userId,
     agents.filter((agent) => !agent.mine).map((agent) => agent.id),
   );
-  const othersUnread = await agentUnread(deps.db, userId, opened);
+  const agentUnreads = await agentUnread(deps.db, userId, [
+    ...agents.filter((agent) => agent.mine).map((agent) => agent.id),
+    ...opened,
+  ]);
   const agentPins = await pinnedAtOf(
     deps.db,
     userId,
@@ -878,7 +876,7 @@ export async function chatHome(
     owner: agent.owner,
     areaId: agent.areaId,
     shared: agent.shared,
-    unread: agentUnreads.get(agent.id) ?? othersUnread.get(agent.id) ?? 0,
+    unread: agentUnreads.get(agent.id) ?? 0,
     updatedAt: agent.updatedAt,
     pinnedAt: agentPins.get(agent.id) ?? null,
     canDelete: agent.canDelete,
@@ -1029,11 +1027,10 @@ async function quotesOf(
           ? (people.get(each.userId)?.name ?? null)
           : null;
     const deleted = Boolean(each.deletedAt);
-    const text = deleted ? '' : each.text.replace(/\s+/g, ' ').trim();
     result.set(each.id, {
       id: each.id,
       name,
-      text: text.length > 200 ? `${text.slice(0, 199)}…` : text,
+      text: deleted ? '' : messageLine({ text: each.text }),
       deleted,
     });
   }
@@ -1272,11 +1269,11 @@ async function mentionsHere(
   row: ChatChannelRow,
   text: string,
   people: ReadonlyMap<string, AccountAuthor>,
-  writer: string | null,
+  writer: string,
 ): Promise<string[]> {
   const named = new Set(mentionsIn(text, people.values()));
   if (mentionsAll(text)) for (const id of await audienceOf(db, row)) named.add(id);
-  if (writer) named.delete(writer);
+  named.delete(writer);
   return [...named];
 }
 
@@ -1285,7 +1282,7 @@ async function append(
   deps: Deps,
   row: ChatChannelRow,
   /** `plainLinks`: a person's name on words an AI wrote (`services/plain-links.ts`). */
-  author: { userId: string | null; agentId: string | null; ai?: boolean; plainLinks?: boolean },
+  author: { userId: string; plainLinks?: boolean },
   text: string,
   mail: ChatMessageMail | null = null,
   callId: string | null = null,
@@ -1300,9 +1297,7 @@ async function append(
   threadId: string | null = null,
 ): Promise<{ message: ChatMessageRow; people: Map<string, AccountAuthor> }> {
   const people = await peopleOf(deps.db, row.workspaceId);
-  // The AI's words name no one: an „@alle“ it was talked into pings nobody.
-  const mentions =
-    author.ai || forwarded ? [] : await mentionsHere(deps.db, row, text, people, author.userId);
+  const mentions = forwarded ? [] : await mentionsHere(deps.db, row, text, people, author.userId);
   const now = deps.clock.now();
   const message = await deps.db.transaction(async (tx) => {
     const [bumped] = await tx
@@ -1313,7 +1308,7 @@ async function append(
     if (!bumped) throw channelNotFound();
     const files = forwarded
       ? [...forwarded]
-      : author.userId && attachmentIds.length > 0
+      : attachmentIds.length > 0
         ? await claimAttachments(tx, now, author.userId, row.workspaceId, attachmentIds)
         : [];
     const [inserted] = await tx
@@ -1323,10 +1318,8 @@ async function append(
         channelId: row.id,
         seq: bumped.seq,
         userId: author.userId,
-        agentId: author.agentId,
-        ai: author.ai ?? false,
         text,
-        plainLinks: Boolean(author.agentId || author.ai || author.plainLinks || mail),
+        plainLinks: Boolean(author.plainLinks || mail),
         attachments: files,
         mail,
         mentions,
@@ -1338,28 +1331,26 @@ async function append(
       })
       .returning();
     if (!inserted) throw new Error('Message insert returned nothing');
-    if (author.userId) {
-      // What one writes oneself is read. Being in a group or a direct chat is this row alone: one
-      // taken out of it is not put back by a call of theirs that ends later.
-      if (row.kind === 'group' || row.kind === 'direct')
-        await tx
-          .update(chatMembers)
-          .set({ readSeq: inserted.seq })
-          .where(and(eq(chatMembers.channelId, row.id), eq(chatMembers.userId, author.userId)));
-      else
-        await tx
-          .insert(chatMembers)
-          .values({
-            channelId: row.id,
-            userId: author.userId,
-            readSeq: inserted.seq,
-            createdAt: now,
-          })
-          .onConflictDoUpdate({
-            target: [chatMembers.channelId, chatMembers.userId],
-            set: { readSeq: inserted.seq },
-          });
-    }
+    // What one writes oneself is read. Being in a group or a direct chat is this row alone: one
+    // taken out of it is not put back by a call of theirs that ends later.
+    if (row.kind === 'group' || row.kind === 'direct')
+      await tx
+        .update(chatMembers)
+        .set({ readSeq: inserted.seq })
+        .where(and(eq(chatMembers.channelId, row.id), eq(chatMembers.userId, author.userId)));
+    else
+      await tx
+        .insert(chatMembers)
+        .values({
+          channelId: row.id,
+          userId: author.userId,
+          readSeq: inserted.seq,
+          createdAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [chatMembers.channelId, chatMembers.userId],
+          set: { readSeq: inserted.seq },
+        });
     return inserted;
   });
   return { message, people };
@@ -1417,15 +1408,7 @@ async function pushNew(
       .where(eq(cloudAreas.id, row.areaId));
     where = area?.name ?? where;
   }
-  const files = message.attachments ?? [];
-  const text = (
-    message.text ||
-    (files.length
-      ? `${files.length === 1 ? 'Datei' : 'Dateien'}: ${files.map((one) => one.name).join(', ')}`
-      : '')
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = messageLine(message);
   pushTo(
     deps,
     told,
@@ -1572,7 +1555,7 @@ export async function postMessage(
   const { message, people } = await append(
     deps,
     row,
-    { userId, agentId: null, plainLinks },
+    { userId, plainLinks },
     text,
     null,
     null,
@@ -1618,11 +1601,7 @@ export async function forwardMessage(
     deps,
     row,
     // Passed on, an AI's words stay an AI's.
-    {
-      userId,
-      agentId: null,
-      plainLinks: source.plainLinks || source.ai || source.agentId !== null,
-    },
+    { userId, plainLinks: source.plainLinks || source.ai || source.agentId !== null },
     text,
     null,
     null,
@@ -1805,7 +1784,7 @@ export async function keepCallInConversation(
   const { message, people } = await append(
     deps,
     row,
-    { userId: call.startedBy, agentId: null },
+    { userId: call.startedBy },
     call.text,
     null,
     call.id,
@@ -1832,13 +1811,9 @@ export async function postFromMail(
   const [row] = await deps.db.select().from(chatChannels).where(eq(chatChannels.id, channel.id));
   if (!row) throw channelNotFound();
   const text = mail.text.slice(0, MAX_MESSAGE_LENGTH) || mail.subject || '(leer)';
-  const { message, people } = await append(
-    deps,
-    row,
-    { userId: mail.fromUserId, agentId: null },
-    text,
-    { subject: mail.subject },
-  );
+  const { message, people } = await append(deps, row, { userId: mail.fromUserId }, text, {
+    subject: mail.subject,
+  });
   const dto = messageDto(message, people, new Map());
   await announce(deps, row, { type: 'message', channelId: row.id, message: dto });
   await channelsChanged(deps, row);
@@ -1882,7 +1857,19 @@ export async function editMessage(
     // Deleted meanwhile: its words do not come back.
     .where(and(eq(chatMessages.id, message.id), isNull(chatMessages.deletedAt)))
     .returning();
-  const [dto] = updated ? await fullDtos(deps.db, people, new Map(), new Map(), [updated]) : [];
+  if (!updated) throw messageNotFound();
+  return tellChanged(deps, row, updated, people);
+}
+
+/** A changed message as everyone in its conversation sees it now – told them, and given back. */
+async function tellChanged(
+  deps: Deps,
+  row: ChatChannelRow,
+  message: ChatMessageRow,
+  people: ReadonlyMap<string, AccountAuthor>,
+): Promise<ChatMessage> {
+  const agents = await agentTitles(deps.db, [message]);
+  const [dto] = await fullDtos(deps.db, people, agents, new Map(), [message]);
   if (!dto) throw messageNotFound();
   await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
   return dto;
@@ -1925,13 +1912,7 @@ export async function pinMessage(
           .where(and(eq(chatMessages.id, message.id), isNull(chatMessages.deletedAt)))
           .returning();
   if (!updated) throw messageNotFound();
-  const people = await peopleOf(deps.db, row.workspaceId);
-  const [dto] = await fullDtos(deps.db, people, await agentTitles(deps.db, [updated]), new Map(), [
-    updated,
-  ]);
-  if (!dto) throw messageNotFound();
-  await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
-  return dto;
+  return tellChanged(deps, row, updated, await peopleOf(deps.db, row.workspaceId));
 }
 
 /**
@@ -1966,13 +1947,7 @@ export async function reactToMessage(
       .delete(chatReactions)
       .where(and(eq(chatReactions.messageId, messageId), eq(chatReactions.userId, userId)));
   }
-  const people = await peopleOf(deps.db, row.workspaceId);
-  const [dto] = await fullDtos(deps.db, people, await agentTitles(deps.db, [message]), new Map(), [
-    message,
-  ]);
-  if (!dto) throw messageNotFound();
-  await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
-  return dto;
+  return tellChanged(deps, row, message, await peopleOf(deps.db, row.workspaceId));
 }
 
 export async function deleteMessage(
@@ -1998,11 +1973,8 @@ export async function deleteMessage(
   await deps.db.delete(chatFiles).where(eq(chatFiles.messageId, message.id));
   await deleteAttachments(deps, message.attachments);
   const people = await peopleOf(deps.db, row.workspaceId);
-  const [dto] = await fullDtos(deps.db, people, new Map(), new Map(), [updated]);
-  if (!dto) throw messageNotFound();
   await announceThread(deps, row, updated, people);
-  await announce(deps, row, { type: 'changed', channelId: row.id, message: dto });
-  return dto;
+  return tellChanged(deps, row, updated, people);
 }
 
 /**
@@ -2145,20 +2117,6 @@ async function uniqueName(
   if (taken) throw badRequest(`Einen Kanal „${name}“ gibt es hier schon.`);
 }
 
-async function workspacePeople(db: Executor, workspaceId: string, ids: readonly string[]) {
-  if (ids.length === 0) return new Set<string>();
-  const rows = await db
-    .select({ userId: workspaceMembers.userId })
-    .from(workspaceMembers)
-    .where(
-      and(
-        eq(workspaceMembers.workspaceId, workspaceId),
-        inArray(workspaceMembers.userId, [...ids]),
-      ),
-    );
-  return new Set(rows.map((row) => row.userId));
-}
-
 /** A group of a few people of the workspace, the caller among them. */
 export async function createGroup(
   deps: AppDeps,
@@ -2170,7 +2128,7 @@ export async function createGroup(
   const wanted = [...new Set([userId, ...input.userIds])];
   if (wanted.length > MAX_CHAT_GROUP)
     throw badRequest(`Eine Gruppe hat höchstens ${MAX_CHAT_GROUP} Personen.`);
-  const inIt = await workspacePeople(deps.db, workspaceId, wanted);
+  const inIt = await stillMembers(deps.db, workspaceId, wanted);
   const ids = wanted.filter((id) => inIt.has(id));
   if (ids.length < 2) throw badRequest('Wähle mindestens eine Person.');
   const now = deps.clock.now();
@@ -2211,7 +2169,7 @@ export async function openDirect(
   otherId: string,
 ): Promise<ChatChannel> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const inIt = await workspacePeople(deps.db, workspaceId, [otherId]);
+  const inIt = await stillMembers(deps.db, workspaceId, [otherId]);
   if (!inIt.has(otherId)) throw notFound('Diese Person ist nicht im Workspace.');
   const directKey = [userId, otherId].sort().join(':');
   const now = deps.clock.now();
@@ -2383,7 +2341,7 @@ export async function addToGroup(
   const { row, ctx } = await seen(deps, userId, channelId);
   if (row.kind !== 'group') throw badRequest('Personen kommen nur in eine Gruppe dazu.');
   const present = new Set(await memberIds(deps.db, row.id));
-  const inIt = await workspacePeople(deps.db, row.workspaceId, userIds);
+  const inIt = await stillMembers(deps.db, row.workspaceId, userIds);
   const fresh = userIds.filter((id) => inIt.has(id) && !present.has(id));
   if (present.size + fresh.length > MAX_CHAT_GROUP)
     throw badRequest(`Eine Gruppe hat höchstens ${MAX_CHAT_GROUP} Personen.`);

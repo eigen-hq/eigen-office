@@ -2,13 +2,11 @@ import type { WorkspaceEmoji } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api-client';
 import { dropReactions } from './chat';
+import { PICTURES_REFRESH_MS } from './pictures';
 
 const workspaceEmojiKeys = {
   list: (workspaceId: string) => ['workspaces', workspaceId, 'emoji'] as const,
 };
-
-/** The pictures' links run out after hours (`/files/…`): asked again well before. */
-const REFRESH_MS = 60 * 60_000;
 
 /** One came or went (here, or by someone else): the list anew. */
 export const emojiChanged = (queryClient: QueryClient, workspaceId: string) =>
@@ -19,8 +17,8 @@ export const useWorkspaceEmoji = (workspaceId: string) =>
   useQuery({
     queryKey: workspaceEmojiKeys.list(workspaceId),
     queryFn: () => apiRequest<WorkspaceEmoji[]>(`/workspaces/${workspaceId}/emoji`),
-    staleTime: REFRESH_MS,
-    refetchInterval: REFRESH_MS,
+    staleTime: PICTURES_REFRESH_MS,
+    refetchInterval: PICTURES_REFRESH_MS,
   });
 
 const pathOf = (workspaceId: string, name: string) =>

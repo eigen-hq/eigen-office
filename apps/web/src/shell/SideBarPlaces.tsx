@@ -26,7 +26,7 @@ import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 export type BarIcon = ComponentType<{ className?: string }>;
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
-interface SideBarPlace {
+export interface SideBarPlace {
   /** Kept with the account – never renamed. */
   id: string;
   label: string;

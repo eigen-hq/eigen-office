@@ -4,12 +4,10 @@ import { and, eq, isNull, like } from 'drizzle-orm';
 import { headCovers } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
-import { imageSize } from '../import/any-file';
-import { loadImage } from '../import/load-image';
 import { fileUrl } from '../storage/file-urls';
 import { ownAccount } from './mail';
 import decodeHeic from 'heic-decode';
-import { checkUpload, MAX_PICTURE_BYTES, MAX_PICTURE_PIXELS } from './user-pictures';
+import { checkUpload, MAX_PICTURE_BYTES, MAX_PICTURE_PIXELS, readPicture } from './user-pictures';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -137,14 +135,7 @@ async function fromHeif(bytes: Uint8Array): Promise<Uint8Array> {
  * is dark – refused when no picture.
  */
 async function wideJpeg(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; dark: boolean }> {
-  const refusal = 'Das Bild ließ sich nicht lesen.';
-  const size = imageSize(bytes);
-  if (size && size.width * size.height > MAX_PICTURE_PIXELS)
-    throw badRequest('Das Bild hat zu viele Pixel – höchstens 40 Megapixel.');
-  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => {
-    throw badRequest(refusal);
-  });
-  if (image.width < 1 || image.height < 1) throw badRequest(refusal);
+  const image = await readPicture(bytes);
   const band = Math.min(image.height, Math.round(image.width * TALLEST));
   const scale = Math.min(1, WIDE / image.width);
   const width = Math.max(1, Math.round(image.width * scale));

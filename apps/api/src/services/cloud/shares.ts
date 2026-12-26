@@ -36,8 +36,8 @@ import {
 } from './context';
 import { nodeEvents, recordEvent } from './events';
 import { versionToServe, versionsOf } from './files';
-import { nodeDto, touchRecent } from './nodes';
-import { folderStats, isFileRow, live, siblingsIn } from './tree';
+import { byName, nodeDto, touchRecent } from './nodes';
+import { folderStats, isFileRow, live, placeOf, siblingsIn } from './tree';
 
 /**
  * Sharing a file or folder beyond where it lies: with someone of the workspace („Kann
@@ -484,14 +484,7 @@ export async function publicView(
   }
   const children =
     node.kind === 'folder'
-      ? (
-          await siblingsIn(deps.db, {
-            workspaceId: node.workspaceId,
-            areaId: node.areaId,
-            ownerId: node.ownerId,
-            parentId: node.id,
-          })
-        ).filter(isFileRow)
+      ? (await siblingsIn(deps.db, { ...placeOf(node), parentId: node.id })).filter(isFileRow)
       : [];
   const stats = await folderStats(
     deps.db,
@@ -502,7 +495,6 @@ export async function publicView(
     .from(workspaces)
     .where(eq(workspaces.id, root.workspaceId));
   const authors = await authorsOf(deps.db, [share.createdBy]);
-  const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
   return {
     workspaceName: workspace?.name ?? '',
     sharedBy: authorIn(authors, share.createdBy).name,
@@ -513,11 +505,7 @@ export async function publicView(
       id: each.id,
       name: each.name,
     })),
-    children: children
-      .sort((a, b) =>
-        a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1,
-      )
-      .map((child) => publicNode(child, stats.get(child.id))),
+    children: children.sort(byName).map((child) => publicNode(child, stats.get(child.id))),
   };
 }
 

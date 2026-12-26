@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { isOverInkNode } from '../lib/ink-edit';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { Button } from '@/components/ui/button';
+import { scrollerOf } from '@/lib/press';
 import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 
 /*
@@ -94,15 +95,6 @@ const overInk = (node: PMNode): boolean => isOverInkNode(node);
 
 const isRow = (spot: Spot) => spot.node.type.name === 'columns';
 
-/** The box the page scrolls in. */
-function scrollBoxOf(element: HTMLElement): HTMLElement | null {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if (overflowY === 'auto' || overflowY === 'scroll') return at;
-  }
-  return null;
-}
-
 /** Among `spots` (one holder's, top to bottom), the one at height `y` – or the last. */
 const atHeight = (spots: Spot[], y: number) =>
   spots.find((spot) => spot.element.getBoundingClientRect().bottom > y) ?? spots.at(-1);
@@ -143,13 +135,8 @@ function columnAt(row: Spot, x: number): number | null {
 
 /** A row's column's element, by its offset in the row. */
 function rowColumnElement(row: Spot, offset: number): HTMLElement | null {
-  let index = 0;
-  let found: HTMLElement | null = null;
-  row.node.forEach((_col, at) => {
-    if (at === offset) found = (row.element.children[index] as HTMLElement | undefined) ?? null;
-    index += 1;
-  });
-  return found;
+  const { index } = row.node.childAfter(offset);
+  return (row.element.children[index] as HTMLElement | undefined) ?? null;
 }
 
 /** The block's content as a column. */
@@ -306,7 +293,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       const alone =
         own?.column != null &&
         own.column === target.column &&
-        (docOf(editor).nodeAt(own.column)?.childCount ?? 0) === 1;
+        (editor.state.doc.nodeAt(own.column)?.childCount ?? 0) === 1;
       if (side && !full && !alone) {
         const area = row
           ? (rowColumnElement(row, target.column! - row.at - 1) ?? target.element)
@@ -318,7 +305,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
           height: box.height,
         };
         if (!row) return { kind: 'beside', at: target.at, side, line };
-        const column = docOf(editor).nodeAt(target.column!)!;
+        const column = editor.state.doc.nodeAt(target.column!)!;
         const pos = side === 'left' ? target.column! : target.column! + column.nodeSize;
         return { kind: 'column', pos, line };
       }
@@ -363,8 +350,8 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     const last = inHolder.at(-1);
     const end =
       holder === null
-        ? docOf(editor).content.size
-        : holder + docOf(editor).nodeAt(holder)!.nodeSize - 1;
+        ? editor.state.doc.content.size
+        : holder + editor.state.doc.nodeAt(holder)!.nodeSize - 1;
     const bottom = last ? localRect(last.element.getBoundingClientRect()).bottom : 0;
     return { kind: 'between', pos: end, line: { left, width, top: bottom + 1 } };
   };
@@ -377,7 +364,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     handle.setPointerCapture(event.pointerId);
     const startX = event.clientX;
     const startY = event.clientY;
-    const box = scrollBoxOf(sheet!);
+    const box = scrollerOf(sheet!);
     let target: Drop | null = null;
     let lastX = startX;
     let lastY = startY;
@@ -484,6 +471,3 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     </>
   );
 }
-
-/** The page's document now. */
-const docOf = (editor: Editor) => editor.state.doc;

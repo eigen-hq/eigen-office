@@ -34,6 +34,7 @@ import {
 } from '../db/schema';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
+import { turnsByKey } from '../turns';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { isDeckKey } from './cloud/blobs';
 import {
@@ -148,9 +149,8 @@ async function loadDocument(
   userId: string,
   documentId: string,
   min: CloudAccess = 'view',
-  options: { deleted?: boolean } = {},
 ): Promise<LoadedNode> {
-  const loaded = await loadNode(deps, userId, documentId, min, options).catch((error: unknown) => {
+  const loaded = await loadNode(deps, userId, documentId, min).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) throw documentNotFound();
     throw error;
   });
@@ -212,7 +212,6 @@ const placeOf = (ctx: CloudCtx, node: CloudNode): string => {
 };
 
 function toDocument(ctx: CloudCtx, node: CloudNode): WriterDocument {
-  const trashed = node.deleted !== null;
   return {
     id: node.id,
     workspaceId: node.workspaceId,
@@ -225,10 +224,10 @@ function toDocument(ctx: CloudCtx, node: CloudNode): WriterDocument {
     updatedBy: node.updatedBy,
     createdAt: node.createdAt,
     updatedAt: node.updatedAt,
-    deletedAt: node.deleted?.at ?? null,
+    deletedAt: null,
     permissions: {
-      canEdit: !trashed && cloudAccessAtLeast(node.access, 'edit'),
-      canComment: !trashed && atLeast(ctx.role, 'reviewer'),
+      canEdit: cloudAccessAtLeast(node.access, 'edit'),
+      canComment: atLeast(ctx.role, 'reviewer'),
       canManage: cloudAccessAtLeast(node.access, 'manage'),
     },
   };
@@ -243,7 +242,6 @@ async function documentDto(
   const [withPlace] = await toNodeDtos(deps, ctx, [row], {
     access: () => access ?? 'view',
     location: true,
-    trashed: Boolean(row.deletedAt),
   });
   const node = withPlace ?? (await nodeDto(deps, ctx, row, access));
   return toDocument(ctx, node);
@@ -273,7 +271,7 @@ export async function openDocument(
   };
 }
 
-/** A deleted document's card still needs its name. */
+/** A document's card, without its text. */
 export async function documentOf(
   deps: DocumentDeps,
   userId: string,
@@ -316,17 +314,7 @@ export async function pageFileVersion(
 // ── Writing ─────────────────────────────────────────────────────────────────
 
 /** One step at a time per document in this process; the database lock covers other processes. */
-const queues = new Map<string, Promise<unknown>>();
-function inLine<T>(documentId: string, work: () => Promise<T>): Promise<T> {
-  const before = queues.get(documentId) ?? Promise.resolve();
-  const run = before.then(work, work);
-  const tail = run.catch(() => {});
-  queues.set(documentId, tail);
-  void tail.then(() => {
-    if (queues.get(documentId) === tail) queues.delete(documentId);
-  });
-  return run;
-}
+const inLine = turnsByKey();
 
 const paragraphsOf = (blocks: readonly WriterBlock[]): WriterParagraphBlock[] =>
   blocks.flatMap((block) =>

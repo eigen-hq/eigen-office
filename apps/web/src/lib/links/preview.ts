@@ -65,9 +65,9 @@ export function withoutPointy<P extends { kind: string; text: string }>(parts: P
 }
 
 /** The card of an address, kept by address across the app; `null` when there is none. */
-export function useLinkPreview(url: string | undefined, enabled = true) {
+export function useLinkPreview(url: string, enabled: boolean) {
   const workspaceId = useLinkScope();
-  const https = url && /^https:\/\//i.test(url) ? url : undefined;
+  const https = /^https:\/\//i.test(url) ? url : undefined;
   const query = useQuery({
     queryKey: ['link-preview', workspaceId, https],
     queryFn: () =>

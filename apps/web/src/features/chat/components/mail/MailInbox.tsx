@@ -101,7 +101,8 @@ import { Empty, usePagePicks } from '@/features/cloud';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
-import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { pluralize } from '@/lib/format';
+import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { TABLET_QUERY } from '@/lib/narrow-query';
 import {
   pageRowClass,
@@ -117,6 +118,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { rowLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
+import { unreadAction } from '../../hooks/useUnreadAction';
 import { useMailSnoozeActions } from '../../hooks/useMailSnoozeActions';
 import { whenPlanned } from '../../lib/later';
 import { usePinAction } from '../../hooks/usePinAction';
@@ -161,7 +163,6 @@ import {
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  EnvelopeIcon,
   TrashIcon,
   UsersIcon,
   WarningOctagonIcon,
@@ -675,9 +676,7 @@ export function MailInbox({
   const query = useDebounced(view.query.trim(), 150);
   const found = useMailSearch(ui.workspace.id, query, {
     accountId: scope,
-    inText: true,
     enabled: scope !== '',
-    perMail: true,
   });
   const listed = query ? found.data : threads.data;
   // Settled a while: older mails on the server it finds come in too (once per search, words of
@@ -692,10 +691,7 @@ export function MailInbox({
     if (Date.now() - (searchedOnServer.get(key) ?? 0) < SEARCHED_MS) return;
     searchedOnServer.set(key, Date.now());
     // Not asked (refused, offline): asked again the next time those words settle.
-    askServer(
-      { query: settled, accountId, inText: true },
-      { onError: () => searchedOnServer.delete(key) },
-    );
+    askServer({ query: settled, accountId }, { onError: () => searchedOnServer.delete(key) });
   }, [settled, accountId, askServer]);
   const searchingServer =
     (!!query &&
@@ -905,21 +901,10 @@ export function MailInbox({
       const picked = pickedOf(ids);
       const unreadOnes = picked.filter((each) => each.unread > 0);
       return [
-        unreadOnes.length > 0
-          ? {
-              label: 'Als gelesen markieren',
-              icon: <EnvelopeSimpleIcon />,
-              onSelect: () => {
-                for (const each of unreadOnes) read.mutate(targetOf(each), { onError: fail });
-              },
-            }
-          : {
-              label: 'Als ungelesen markieren',
-              icon: <EnvelopeIcon />,
-              onSelect: () => {
-                for (const each of picked) unreadAgain.mutate(targetOf(each), { onError: fail });
-              },
-            },
+        unreadAction(unreadOnes.length > 0, (again) => {
+          for (const each of again ? picked : unreadOnes)
+            (again ? unreadAgain : read).mutate(targetOf(each), { onError: fail });
+        }),
         {
           label: 'Löschen',
           icon: <TrashIcon />,
@@ -1210,22 +1195,11 @@ export function MailInbox({
                   // it first.
                   // Out of the inbox (inbox zero): the conversation by its entry.
                   // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
-                  const moves = (isMirror(key) ? NO_MOVES : archiving).actions(
-                    {
-                      threadId: thread.id,
-                      messageId: thread.messageId,
-                      outgoing: thread.outgoing,
-                    },
-                    folder,
-                  );
+                  const target = targetOf(thread);
+                  const moves = (isMirror(key) ? NO_MOVES : archiving).actions(target, folder);
                   // „Später“: until a time back in the Posteingang; open, the next mail opens.
                   const later = (isMirror(key) ? NO_MOVES : snoozing).actions(
-                    {
-                      threadId: thread.id,
-                      messageId: thread.messageId,
-                      outgoing: thread.outgoing,
-                      until: thread.snoozedUntil,
-                    },
+                    { ...target, outgoing: thread.outgoing, until: thread.snoozedUntil },
                     folder,
                     {
                       // The whole conversation goes: open, any of its rows – the next opens.
@@ -1239,7 +1213,7 @@ export function MailInbox({
                   );
                   // That mail alone; the whole conversation by its own entry.
                   const spamOrNot = spamActions(thread, (isSpam) =>
-                    spam.mutate({ ...targetOf(thread), spam: isSpam }, { onError: fail }),
+                    spam.mutate({ ...target, spam: isSpam }, { onError: fail }),
                   );
                   const removal: MenuAction = {
                     label: 'Löschen',
@@ -1261,17 +1235,9 @@ export function MailInbox({
                         ]
                       : []),
                     // As a mail program: read or new again, its row bold at once.
-                    unread
-                      ? {
-                          label: 'Als gelesen markieren',
-                          icon: <EnvelopeSimpleIcon />,
-                          onSelect: () => read.mutate(targetOf(thread), { onError: fail }),
-                        }
-                      : {
-                          label: 'Als ungelesen markieren',
-                          icon: <EnvelopeIcon />,
-                          onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
-                        },
+                    unreadAction(unread, (again) =>
+                      (again ? unreadAgain : read).mutate(target, { onError: fail }),
+                    ),
                     // „Erledigt“ has its tick in the row, so not again here (the user, 2026-12-20).
                     ...moves.filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
                     ...later,
@@ -1383,14 +1349,7 @@ export function MailInbox({
                   const tickOff = () => {
                     // The whole conversation goes: open, any of its rows – the next opens.
                     const then = thread.id === view.threadId ? goOn() : undefined;
-                    archiving.run(
-                      {
-                        threadId: thread.id,
-                        messageId: thread.messageId,
-                        outgoing: thread.outgoing,
-                      },
-                      folder,
-                    );
+                    archiving.run(target, folder);
                     then?.();
                   };
                   const tick = folder === INBOX && !isMirror(key) && (
@@ -1471,7 +1430,7 @@ export function MailInbox({
                         'flex cursor-pointer gap-3',
                         tall && twoRowsClass,
                         picked && selectedRowClass,
-                        !isOpen && closed?.id === key && highlightedRowClass,
+                        !isOpen && closed?.id === key && selectedRowClass,
                         sibling && !picked && 'bg-muted',
                         isOpen && openRowClass,
                       )}
@@ -1595,7 +1554,11 @@ export function MailInbox({
                               (thread.attachments ?? 0) > 0 && (
                                 <PaperclipIcon
                                   role="img"
-                                  aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
+                                  aria-label={pluralize(
+                                    thread.attachments ?? 0,
+                                    'Anhang',
+                                    'Anhänge',
+                                  )}
                                   className="size-4 shrink-0"
                                 />
                               )

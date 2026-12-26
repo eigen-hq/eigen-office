@@ -1,7 +1,7 @@
 import type { PageCardSize } from '@slider/shared/page';
 import { FileTextIcon } from '@phosphor-icons/react';
 import { Link } from 'react-router';
-import { ActionContextMenu } from '@/components/action-menu';
+import { ActionContextMenu, asGroup } from '@/components/action-menu';
 import { usePageCard } from '@/lib/api';
 import { pageRowClass, rowHeightClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -62,12 +62,7 @@ export function LinkedPage({ id, name, size, frame, actions, at, onClose }: Link
       {at && (
         <ActionContextMenu
           label={`Aktionen für „${title}“`}
-          actions={[
-            ...actions,
-            ...picture.actions.map((action, index) =>
-              index === 0 ? { ...action, divider: true } : action,
-            ),
-          ]}
+          actions={[...actions, ...asGroup(picture.actions)]}
           at={at}
           onClose={onClose}
         />

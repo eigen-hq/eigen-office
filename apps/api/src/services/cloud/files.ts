@@ -34,7 +34,7 @@ import {
 } from './context';
 import { isDeckKey } from './blobs';
 import { recordEvent } from './events';
-import { ensurePath, insertFolder, nodeDto, placeKey, targetOf } from './nodes';
+import { batch, ensurePath, insertFolder, nodeDto, placeKey, targetOf } from './nodes';
 import { scheduleThumbnail } from './pictures';
 import {
   assertDepth,
@@ -114,6 +114,15 @@ interface UploadSource {
    */
   checked?: boolean;
 }
+
+/** Bytes held whole, as an upload. */
+export const uploadSource = (bytes: Uint8Array, mimeType: string | null) => ({
+  data: (async function* () {
+    yield bytes;
+  })(),
+  size: bytes.byteLength,
+  mimeType,
+});
 
 interface UploadInput {
   name: string;
@@ -365,13 +374,13 @@ export async function versionsOf(
   return toVersionDtos(deps, node, rows);
 }
 
-async function loadVersion(deps: CloudDeps, userId: string, versionId: string, edit = true) {
+async function loadVersion(deps: CloudDeps, userId: string, versionId: string) {
   const [version] = await deps.db
     .select()
     .from(cloudVersions)
     .where(eq(cloudVersions.id, versionId));
   if (!version) throw nodeNotFound();
-  const loaded = await loadNode(deps, userId, version.nodeId, edit ? 'edit' : 'view');
+  const loaded = await loadNode(deps, userId, version.nodeId, 'edit');
   return { version, ...loaded };
 }
 
@@ -512,17 +521,9 @@ export async function removeVersions(
   }
   await deps.db
     .update(cloudNodes)
-    .set({ versionCount: await versionCount(deps, node.id) })
+    .set({ versionCount: await deps.db.$count(cloudVersions, eq(cloudVersions.nodeId, node.id)) })
     .where(eq(cloudNodes.id, node.id));
   await deleteBlobs(deps, storageBlobs(keys));
-}
-
-async function versionCount(deps: Pick<CloudDeps, 'db'>, nodeId: string): Promise<number> {
-  const rows = await deps.db
-    .select({ id: cloudVersions.id })
-    .from(cloudVersions)
-    .where(eq(cloudVersions.nodeId, nodeId));
-  return rows.length;
 }
 
 // ── A presentation's file ───────────────────────────────────────────────────
@@ -622,7 +623,7 @@ export async function versionToServe(
 
 // ── Copies ──────────────────────────────────────────────────────────────────
 
-async function* webStream(stream: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
+export async function* webStream(stream: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
   const reader = stream.getReader();
   try {
     for (;;) {
@@ -703,56 +704,48 @@ export async function copyNodes(
   userId: string,
   input: { ids: string[]; parentId?: string | null; areaId?: string | null },
 ): Promise<CloudBatchResult> {
-  const nodes: CloudNode[] = [];
-  const skipped: CloudBatchResult['skipped'] = [];
-  for (const id of [...new Set(input.ids)]) {
-    try {
-      const { node, ctx } = await loadNode(deps, userId, id);
-      const target = await targetOf(deps, ctx, input, node, userId);
-      assertDepth(target);
-      const inside = node.kind === 'folder' ? await descendantsOf(deps.db, [node.id]) : [];
-      const siblings = await siblingsIn(deps.db, target.place);
-      const name = cloudFreeName(node.name, nameKeys(siblings));
-      let copy: CloudNodeRow;
-      if (node.kind === 'file') {
-        copy = await copyFile(deps, node, target.place, name, userId);
-        scheduleThumbnail(deps, copy.id);
-      } else {
-        copy = await insertFolder(deps.db, target.place, name, userId, deps.clock.now(), node.app);
-        // Folder by folder, outermost first: each copy's children find their new parent.
-        const copies = new Map([[node.id, copy]]);
-        for (const child of inside) {
-          const parent = copies.get(child.parentId ?? '');
-          if (!parent) continue;
-          const place = { ...placeOf(parent), parentId: parent.id };
-          if (child.kind === 'folder') {
-            copies.set(
-              child.id,
-              await insertFolder(deps.db, place, child.name, userId, deps.clock.now(), child.app),
-            );
-          } else {
-            const made = await copyFile(deps, child, place, child.name, userId);
-            scheduleThumbnail(deps, made.id);
-          }
+  return batch(input.ids, async (id) => {
+    const { node, ctx } = await loadNode(deps, userId, id);
+    const target = await targetOf(deps, ctx, input, node, userId);
+    assertDepth(target);
+    const inside = node.kind === 'folder' ? await descendantsOf(deps.db, [node.id]) : [];
+    const siblings = await siblingsIn(deps.db, target.place);
+    const name = cloudFreeName(node.name, nameKeys(siblings));
+    let copy: CloudNodeRow;
+    if (node.kind === 'file') {
+      copy = await copyFile(deps, node, target.place, name, userId);
+      scheduleThumbnail(deps, copy.id);
+    } else {
+      copy = await insertFolder(deps.db, target.place, name, userId, deps.clock.now(), node.app);
+      // Folder by folder, outermost first: each copy's children find their new parent.
+      const copies = new Map([[node.id, copy]]);
+      for (const child of inside) {
+        const parent = copies.get(child.parentId ?? '');
+        if (!parent) continue;
+        const place = { ...placeOf(parent), parentId: parent.id };
+        if (child.kind === 'folder') {
+          copies.set(
+            child.id,
+            await insertFolder(deps.db, place, child.name, userId, deps.clock.now(), child.app),
+          );
+        } else {
+          const made = await copyFile(deps, child, place, child.name, userId);
+          scheduleThumbnail(deps, made.id);
         }
       }
-      await recordEvent(
-        deps.db,
-        {
-          kind: 'copied',
-          actorId: userId,
-          node: copy,
-          workspaceId: copy.workspaceId,
-          name: copy.name,
-          detail: targetName(ctx, target),
-        },
-        deps.clock.now(),
-      );
-      nodes.push(await nodeDto(deps, ctx, copy, target.access));
-    } catch (error) {
-      if (!(error instanceof Error) || !('status' in error)) throw error;
-      skipped.push({ id, name: '', reason: error.message });
     }
-  }
-  return { nodes, skipped };
+    await recordEvent(
+      deps.db,
+      {
+        kind: 'copied',
+        actorId: userId,
+        node: copy,
+        workspaceId: copy.workspaceId,
+        name: copy.name,
+        detail: targetName(ctx, target),
+      },
+      deps.clock.now(),
+    );
+    return nodeDto(deps, ctx, copy, target.access);
+  });
 }

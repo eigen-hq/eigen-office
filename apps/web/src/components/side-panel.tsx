@@ -19,19 +19,12 @@ import { cn } from '@/lib/utils';
  */
 export function SidePanel({
   className,
-  side = 'right',
   onClose,
   style,
   ref,
   children,
   ...props
 }: ComponentPropsWithRef<'aside'> & {
-  /**
-   * `left`: a card at the left edge, at every width (a menu that slides in). `bottom`: the
-   * phone's sheet at every width, half as high (centred, at most 720 px) – where the page needs its
-   * whole width and the upper half stays the page's.
-   */
-  side?: 'left' | 'right' | 'bottom';
   /** Swiped out: what its caret does. */
   onClose: () => void;
 }) {
@@ -39,48 +32,34 @@ export function SidePanel({
   const own = useRef<HTMLElement>(null);
   const refs = useMemo(() => mergeRefs(own, ref), [ref]);
   const there = usePanelStay(own);
-  const from = side === 'right' ? 'sheet' : side;
-  const slide = usePanelSlide(from);
-  usePanelSwipe(own, { side: from, there, onClose });
+  const slide = usePanelSlide('sheet');
+  usePanelSwipe(own, { side: 'sheet', there, onClose });
   useSidePanelMoves(there);
   return (
     <aside
       data-side-panel
-      data-side={side}
-      data-cloud-panel={side === 'right' && there ? '' : undefined}
+      data-side="right"
+      data-cloud-panel={there ? '' : undefined}
       data-exiting={there ? undefined : ''}
       inert={!there}
-      {...(side !== 'left' && { [WITH_KEYBOARD]: '' })}
+      {...{ [WITH_KEYBOARD]: '' }}
       tabIndex={-1}
       {...props}
       ref={refs}
       style={{ ...slide.style, ...style }}
       className={cn(
         'panel-glass fixed z-40 flex flex-col overflow-hidden text-foreground outline-none',
-        side !== 'left' && 'max-md:panel-sheet',
-        side === 'left'
-          ? 'top-[max(0.5rem,var(--page-top))] bottom-2 left-2 w-3/4 rounded-3xl sm:max-w-sm'
-          : side === 'bottom'
-            ? 'inset-x-0 bottom-0 mx-auto max-h-[min(calc(50dvh+var(--keyboard)),calc(100dvh-var(--page-top)))] w-full pb-(--keyboard) max-w-[720px] rounded-t-3xl'
-            : cn(
-                // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[min(calc(85dvh+var(--keyboard)),calc(100dvh-var(--page-top)))] rounded-t-3xl pb-[max(var(--keyboard),env(safe-area-inset-bottom))] md:pb-0',
-                // Tablet and up: flush with the window's right edge and its whole height, round only
-                // at the left (the user, 2026-12-22); as wide as the page's head gives way
-                // (`mr-panel`). Its first row level with the page's (`--page-top`).
-                'md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-panel md:rounded-l-3xl md:rounded-r-none md:pt-(--page-top)',
-              ),
+        // Phone: bottom sheet.
+        'max-md:panel-sheet inset-x-0 bottom-0 max-h-[min(calc(85dvh+var(--keyboard)),calc(100dvh-var(--page-top)))] rounded-t-3xl pb-[max(var(--keyboard),env(safe-area-inset-bottom))] md:pb-0',
+        // Tablet and up: flush with the window's right edge and its whole height, round only
+        // at the left (the user, 2026-12-22); as wide as the page's head gives way
+        // (`mr-panel`). Its first row level with the page's (`--page-top`).
+        'md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-panel md:rounded-l-3xl md:rounded-r-none md:pt-(--page-top)',
         slide.className,
         className,
       )}
     >
-      {side !== 'left' && (
-        <DrawerHandle
-          aria-label="Schließen"
-          className={cn(side === 'right' && 'md:hidden')}
-          onPress={onClose}
-        />
-      )}
+      <DrawerHandle aria-label="Schließen" className="md:hidden" onPress={onClose} />
       {children}
     </aside>
   );

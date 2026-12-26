@@ -16,12 +16,10 @@ export function AreaDialog({
   workspaceId,
   area,
   onClose,
-  onSaved,
 }: {
   workspaceId: string;
   area: CloudArea;
   onClose: () => void;
-  onSaved: (area: CloudArea) => void;
 }) {
   const switchId = useId();
   const formId = useId();
@@ -33,7 +31,7 @@ export function AreaDialog({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
-    update.mutate({ id: area.id, visibility }, { onSuccess: onSaved });
+    update.mutate({ id: area.id, visibility }, { onSuccess: onClose });
   };
 
   return (

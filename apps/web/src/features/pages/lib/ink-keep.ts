@@ -9,7 +9,6 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { canJoin } from '@tiptap/pm/transform';
-import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import {
   boundsOf,
   INK_WIDTH,
@@ -21,6 +20,7 @@ import {
 } from './ink';
 import { blockDepth } from './blocks';
 import { columnOf, INK_EDIT, INK_FOLLOWS, isOverInkNode } from './ink-edit';
+import { typedHere } from './steps';
 
 /*
  * Typing never takes ink over the text (```ink 0) away from its words, and never deletes it:
@@ -223,8 +223,7 @@ function fencesIn(doc: PMNode): Map<string, number> {
 /** A change typed here that may take ink away: not the others', not undo, not the ink tools', not cut. */
 function mayLoseInk(tr: Transaction): boolean {
   if (!tr.docChanged || tr.getMeta(INK_EDIT) || tr.getMeta('uiEvent') === 'cut') return false;
-  const sync = tr.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined;
-  return !sync?.isChangeOrigin;
+  return typedHere(tr);
 }
 
 /** Ink taken out by typing: put back, before the block it lay on – or the caret's, or the last. */

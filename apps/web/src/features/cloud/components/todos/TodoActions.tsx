@@ -19,7 +19,7 @@ import { withCount } from '@/lib/format';
 import { useCloud } from '../../hooks/useCloud';
 import { NO_PROJECT } from '../../lib/scopes';
 import type { CloudPicks } from '../CloudPage';
-import { iso, plus, todayNoon } from '../calendar/days';
+import { iso, quickDays } from '../calendar/days';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
@@ -183,12 +183,8 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
         const [place] = places;
         const placeProjects =
           places.size === 1 ? projects.filter((each) => each.areaId === (place ?? null)) : null;
-        const today = todayNoon();
         const days: [string, string | null][] = [
-          ['Heute', iso(today)],
-          ['Morgen', iso(plus(today, 1))],
-          ['Nächsten Montag', iso(plus(today, (8 - today.getDay()) % 7 || 7))],
-          ['In einer Woche', iso(plus(today, 7))],
+          ...quickDays().map(([label, day]): [string, string] => [label, iso(day)]),
           ['Kein Datum', null],
         ];
         // In the „Eingang“: taken in or declined together.

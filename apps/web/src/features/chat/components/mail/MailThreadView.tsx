@@ -6,11 +6,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Fold } from '@/components/motion';
 import {
   API_PREFIX,
+  bareSubject,
+  forwardSubject,
+  mailPersonLine,
   mailThreadKind,
   type MailAttachment,
   type MailMessage,
   type MailThread,
   type MailThreadSummary,
+  type MailUpload,
   type ChatMessage,
 } from '@slider/shared';
 import {
@@ -40,7 +44,7 @@ import {
   useDrafts,
   type DraftTarget,
 } from '@/lib/drafts';
-import { formatDateTime, formatFileSize } from '@/lib/format';
+import { formatDateTime, formatFileSize, pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass, rowSizes } from '@/lib/page-row';
 import { useGiveWayToPanel } from '@/features/cloud';
@@ -49,6 +53,7 @@ import { STILL_UPLOADING, useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
+import { unreadAction } from '../../hooks/useUnreadAction';
 import { useMailSnoozeActions, type Snoozable } from '../../hooks/useMailSnoozeActions';
 import { MailTimeLine } from './MailTimeLine';
 import { usePinAction } from '../../hooks/usePinAction';
@@ -56,7 +61,6 @@ import { useMailPane } from '../../hooks/useMailView';
 import { mailAfterOpen } from '../../lib/next-mail';
 import { useChat } from '../../hooks/useChat';
 import {
-  bareSubject,
   mailAuthor,
   mailGroupName,
   otherRecipients,
@@ -67,14 +71,9 @@ import {
   spamMarkOf,
   unverifiedMail,
 } from '../../lib/mail';
-import { MAIL_ADDRESS } from '../../lib/mail-address';
+import { addressRefusal } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
-import {
-  forwardedText,
-  forwardSubject,
-  mailPersonLine,
-  replySubject as reSubject,
-} from '../../lib/mail-forward';
+import { forwardedText, replySubject as reSubject } from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
 import { MessageList } from '../MessageList';
@@ -125,7 +124,6 @@ import {
   SignatureIcon,
   QuotesIcon,
   PencilSimpleIcon,
-  EnvelopeIcon,
   TrashIcon,
   UsersIcon,
   WarningOctagonIcon,
@@ -159,8 +157,8 @@ const signedPerson = (thread: MailThread, message: MailMessage) => ({
       : null,
 });
 
-const attachmentHref = (threadId: string, attachment: MailAttachment, download = false) =>
-  `${API_PREFIX}/mail/threads/${threadId}/attachments/${attachment.id}${download ? '?download=1' : ''}`;
+const attachmentHref = (threadId: string, attachment: MailAttachment) =>
+  `${API_PREFIX}/mail/threads/${threadId}/attachments/${attachment.id}`;
 
 /**
  * A file's name cut in its middle where it is too long: its end stays – the last letters before
@@ -730,12 +728,14 @@ function MailCards({
  * Personen (+1 in Cc | +1 in Bcc)“ – each part only where someone is.
  */
 const replyCount = (recipients: MailRecipients) => {
-  const people = (count: number) => (count === 1 ? '1 Person' : `${count} Personen`);
   const more = [
     recipients.cc.length > 0 && `+${recipients.cc.length} in Cc`,
     recipients.bcc.length > 0 && `+${recipients.bcc.length} in Bcc`,
   ].filter(Boolean);
-  const to = recipients.to.length > 0 ? `An ${people(recipients.to.length)}` : 'Antwort';
+  const to =
+    recipients.to.length > 0
+      ? `An ${pluralize(recipients.to.length, 'Person', 'Personen')}`
+      : 'Antwort';
   return more.length > 0 ? `${to} (${more.join(' | ')})` : to;
 };
 
@@ -984,7 +984,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const navigate = useNavigate();
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
   const pane = useMailPane();
-  const split = pane?.split ?? false;
+  const split = !!pane;
   // R or „Antworten“: its draft in a box over the mails (the user, 2026-12-20).
   const [replyingHere, setReplyingHere] = useState(false);
   const replying = pane ? pane.replying : replyingHere;
@@ -1103,6 +1103,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     signatureId?: string | null | undefined;
     recipients?: MailRecipients | undefined;
     all?: false | undefined;
+    uploads?: MailUpload[];
   }) => {
     const draft = draftFor(replyKey);
     const target = draft?.target;
@@ -1129,25 +1130,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const files = useMailUploads({
     accountId: thread?.account.id ?? '',
     uploads,
-    onChange: (next) => {
-      const target = draftFor(replyKey)?.target;
-      if (target?.kind === 'mail')
-        setDraft(
-          replyKey,
-          draftFor(replyKey)?.text ?? '',
-          { ...target, uploads: next },
-          draftFor(replyKey)?.html,
-        );
-      else if (thread)
-        setDraft(replyKey, draftFor(replyKey)?.text ?? '', {
-          kind: 'mail',
-          workspaceId,
-          threadId: thread.id,
-          name: thread.subject,
-          uploads: next,
-          ...(!all && { all }),
-        });
-    },
+    onChange: (next) => keepReply({ uploads: next }),
     notify: ui.notify,
   });
   // Files dragged over the mail: put on the reply where they are let go.
@@ -1184,10 +1167,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
   const allRead = look.threads === 'open';
+  // The mail picked in the list – as a chat, the chat stands there (`MessageList` `focusId`).
+  const pickedMail = new URLSearchParams(search).get('mail');
   // Read is the mail opened (`?mail=`, else the newest) – and each one opened in it after
   // (`MailCards`); the others stay new (the user, 2026-12-20: a row per mail).
-  const openedMail =
-    new URLSearchParams(search).get('mail') ?? thread?.messages.at(-1)?.id ?? undefined;
+  const openedMail = pickedMail ?? thread?.messages.at(-1)?.id;
   useEffect(() => {
     // As a chat each mail of it is there to read: all of them read.
     // All of them open (`look.threads`): all of them read too.
@@ -1200,8 +1184,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       ? { threadId, messageId: openedMail }
       : threadId;
   const isNew = useIsMailUnread(workspaceId, markTarget);
-  // As a chat, the mail picked in the list: the chat stands there (`MessageList` `focusId`).
-  const pickedMail = new URLSearchParams(search).get('mail');
 
   if (query.isError && !thread) {
     return (
@@ -1426,15 +1408,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       return;
     }
     if (!group) {
-      const wrong = [...chosen.to, ...chosen.cc, ...chosen.bcc].find(
-        (one) => !MAIL_ADDRESS.test(one),
-      );
-      const refusal =
-        chosen.to.length === 0
-          ? 'Gib an, an wen sie geht.'
-          : wrong
-            ? `„${wrong}“ ist keine E-Mail-Adresse.`
-            : null;
+      const refusal = addressRefusal(chosen);
       if (refusal) {
         setDraft(conversationId, text, draftTarget, html);
         setRound((now) => now + 1);
@@ -1506,14 +1480,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     signatureId,
   };
   const several = thread.messages.length > 1;
-  // The conversation without a mail named (the one deleted): its newest open.
-  const threadHrefOf = (id: string) => {
-    const params = new URLSearchParams(search);
-    params.delete('mail');
-    const rest = params.toString();
-    return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
-  };
-  // Another conversation's mail (the next in the list), the list beside it as it is.
+  // Another conversation's mail (the next in the list), the list beside it as it is; without a
+  // mail named (the one deleted), its newest open.
   const threadHrefAt = (id: string, mail: string | undefined) => {
     const params = new URLSearchParams(search);
     if (mail) params.set('mail', mail);
@@ -1536,7 +1504,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const archived = {
     threadId,
     messageId: several && openedListed ? openedMail : undefined,
-    outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
   };
   // Gone from the list (done, put off): the next one in its place – asked before the list changes.
   const goOn = () => {
@@ -1586,17 +1553,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         }
       : pinAction('mail', thread.id, thread.pinnedAt),
     // New again: it stays open and new, as a chat (the user, 2026-12-26), its row bold in the list.
-    isNew
-      ? {
-          label: 'Als gelesen markieren',
-          icon: <EnvelopeSimpleIcon />,
-          onSelect: () => markRead(markTarget, { onError: fail }),
-        }
-      : {
-          label: 'Als ungelesen markieren',
-          icon: <EnvelopeIcon />,
-          onSelect: () => unreadAgain.mutate(markTarget, { onError: fail }),
-        },
+    unreadAction(isNew, (again) =>
+      (again ? unreadAgain : read).mutate(markTarget, { onError: fail }),
+    ),
     // Out of the inbox (inbox zero) – gone from the list, the next one opens.
     ...(latestMail && !latestMail.outgoing
       ? snoozing.actions(snoozed, listFolder, {
@@ -1607,11 +1566,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     ...archiving.actions(archived, archiveFolder).map((action) => ({
       ...action,
       onSelect: () => {
-        const next = mailAfterOpen();
         action.onSelect();
-        void navigate(next ? threadHrefAt(next.conversation, next.message) : closeHref, {
-          replace: !!next,
-        });
+        goOn();
       },
     })),
     ...spamActions(thread, (isSpam) =>
@@ -1750,26 +1706,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     />
   );
 
-  // Whom the reply goes to: Cc and Bcc under „An“ when open – the draft's column, and above the
-  // field of a mail shown as a chat.
-  const recipientsLine = (
-    <ReplyRecipients
-      recipients={recipients}
-      onChange={setRecipients}
-      open={recipientsOpen}
-      onOpenChange={setRecipientsOpen}
-      names={names}
-      book={book.data}
-    />
-  );
-  // The reply's draft, a column of its own: whom it goes to, its files, its words.
-  const replyFields = (
-    <>
-      {recipientsLine}
-      <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-      {composer}
-    </>
-  );
   // Over the mails, the one answered right under it (the user, 2026-12-20) – no box around it, its
   // rows on the page's row grid as the mails' (the user, 2026-12-21).
   const draft = (
@@ -1799,7 +1735,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         <ButtonGroup ref={setHeadTools} />
         {!split && <SendMailButton />}
       </header>
-      <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
+      <div className="mt-1 flex min-w-0 flex-col gap-0.5">
+        <ReplyRecipients
+          recipients={recipients}
+          onChange={setRecipients}
+          open={recipientsOpen}
+          onOpenChange={setRecipientsOpen}
+          names={names}
+          book={book.data}
+        />
+        <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+        {composer}
+      </div>
       {/* The format bar's rows: under its field (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
       {/* Parted from the first mail below by a row with the line, as the mails from each other
@@ -1809,7 +1756,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       </div>
     </section>
   );
-  const mailColumn = (
+  return (
     <section
       aria-label={title}
       onDragOver={(event) => {
@@ -1986,7 +1933,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               onAllOpen={setAllOpen}
               startOpen={look.threads === 'open'}
               thread={thread}
-              focusId={new URLSearchParams(search).get('mail') ?? undefined}
+              focusId={pickedMail ?? undefined}
               actionsFor={actionsFor}
               keys={replyKeys}
               onTakeBack={(message) => restore(message.id)}
@@ -2035,11 +1982,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             const one = deleting === 'mail' && several && openedMail;
             setDeleting(false);
             remove.mutate([one ? { threadId, messageId: one } : threadId], { onError: fail });
-            void navigate(one ? threadHrefOf(threadId) : closeHref, { replace: true });
+            void navigate(one ? threadHrefAt(threadId, undefined) : closeHref, { replace: true });
           }}
         />
       )}
     </section>
   );
-  return mailColumn;
 }

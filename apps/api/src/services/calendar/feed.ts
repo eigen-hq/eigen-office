@@ -17,7 +17,7 @@ import type { AppDeps } from '../../deps';
 import { notFound } from '../../http/errors';
 import { seenWhere } from '../calendars';
 import { cloudContext } from '../cloud/context';
-import { wallOf } from './ical';
+import { fold, utcStamp, wallOf, WEEKDAYS } from './ical';
 import { zoneOr } from './recurrence';
 
 const DAY = 86_400_000;
@@ -102,8 +102,6 @@ export async function calendarFeed(deps: AppDeps, token: string): Promise<string
   return icsOf(workspace?.name ?? 'Kalender', [...series, ...single.reverse()]);
 }
 
-/** `20261116T080000Z` – an instant in UTC. */
-const utc = (at: Date) => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
 /** `20261116` – an all-day one's day (stored as its UTC midnight). */
 const date = (at: Date) => at.toISOString().slice(0, 10).replace(/-/g, '');
 /** `20261116T090000` – an instant as the wall clock in `zone` shows it. */
@@ -122,23 +120,6 @@ const escape = (text: string) =>
     .replace(/,/g, '\\,')
     .replace(/\n/g, '\\n');
 
-/** A content line folded at 75 octets (RFC 5545 3.1), never inside a character. */
-function fold(line: string): string {
-  const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
-  if (bytes(line) <= 75) return line;
-  const parts: string[] = [];
-  let part = '';
-  for (const char of line) {
-    if (bytes(part + char) > (parts.length ? 74 : 75)) {
-      parts.push(part);
-      part = '';
-    }
-    part += char;
-  }
-  parts.push(part);
-  return parts.join('\r\n ');
-}
-
 function vevent(row: CalendarEventRow): string[] {
   const zone = zoneOr(row.timeZone);
   const series = Boolean(row.recurrence);
@@ -150,7 +131,7 @@ function vevent(row: CalendarEventRow): string[] {
           `DTSTART;TZID=${zone}:${wall(row.startsAt.getTime(), zone)}`,
           `DTEND;TZID=${zone}:${wall(row.endsAt.getTime(), zone)}`,
         ]
-      : [`DTSTART:${utc(row.startsAt)}`, `DTEND:${utc(row.endsAt)}`];
+      : [`DTSTART:${utcStamp(row.startsAt)}`, `DTEND:${utcStamp(row.endsAt)}`];
   const left = row.exdates.length
     ? row.allDay
       ? [`EXDATE;VALUE=DATE:${row.exdates.map((day) => day.replace(/-/g, '')).join(',')}`]
@@ -160,8 +141,8 @@ function vevent(row: CalendarEventRow): string[] {
   return [
     'BEGIN:VEVENT',
     `UID:${row.id}`,
-    `DTSTAMP:${utc(row.updatedAt)}`,
-    `LAST-MODIFIED:${utc(row.updatedAt)}`,
+    `DTSTAMP:${utcStamp(row.updatedAt)}`,
+    `LAST-MODIFIED:${utcStamp(row.updatedAt)}`,
     ...times,
     ...(series ? [`RRULE:${row.recurrence}`, ...left] : []),
     `SUMMARY:${escape(row.title || 'Termin')}`,
@@ -172,12 +153,11 @@ function vevent(row: CalendarEventRow): string[] {
   ];
 }
 
-const ICS_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /** `+0100` – an offset as iCalendar writes it. */
 function offsetText(ms: number): string {
   const minutes = Math.round(Math.abs(ms) / 60_000);
-  const pad = (n: number) => String(n).padStart(2, '0');
   return `${ms < 0 ? '-' : '+'}${pad(Math.floor(minutes / 60))}${pad(minutes % 60)}`;
 }
 
@@ -225,10 +205,9 @@ function vtimezone(zone: string, year: number): string[] {
         const last = new Date(Date.UTC(1970, month + 1, 0)).getUTCDate();
         const day1970 =
           nth > 0 ? firstDay + (nth - 1) * 7 : firstDay + Math.floor((last - firstDay) / 7) * 7;
-        const pad = (n: number) => String(n).padStart(2, '0');
         return observance(to > from ? 'DAYLIGHT' : 'STANDARD', from, to, [
           `DTSTART:1970${pad(month + 1)}${pad(day1970)}T${pad(wallTime.getUTCHours())}${pad(wallTime.getUTCMinutes())}00`,
-          `RRULE:FREQ=YEARLY;BYMONTH=${month + 1};BYDAY=${nth}${ICS_DAYS[weekday]}`,
+          `RRULE:FREQ=YEARLY;BYMONTH=${month + 1};BYDAY=${nth}${WEEKDAYS[weekday]}`,
         ]);
       })
     : observance('STANDARD', before, before, ['DTSTART:19700101T000000']);

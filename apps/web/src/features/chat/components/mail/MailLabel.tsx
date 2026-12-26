@@ -6,20 +6,17 @@ import { cn } from '@/lib/utils';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 
 /**
- * A conversation's label in its row („Label“) – none where it is not sure; or one by its key.
+ * A conversation's label in its row („Label“) – none where it is not sure.
  * `plain`: its icon and name, no pill – at the end of a row's second line, as quiet as the date.
  */
 export function MailLabel({
   thread,
-  label: key,
   plain = false,
 }: {
-  thread?: MailThreadSummary;
-  label?: string;
+  thread: MailThreadSummary;
   plain?: boolean;
 }) {
-  const name = key ?? thread?.label;
-  const label = name ? MAIL_LABELS[name] : undefined;
+  const label = thread.label ? MAIL_LABELS[thread.label] : undefined;
   const text = useRef<HTMLSpanElement>(null);
   // Its name cut („…“ or the icon alone): then its name on hover and focus (the user).
   const [cut, setCut] = useState(false);

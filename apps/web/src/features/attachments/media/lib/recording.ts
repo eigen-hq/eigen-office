@@ -79,23 +79,23 @@ export const SCREEN_CONSTRAINTS: DisplayMediaStreamOptions = {
 };
 
 /** The first format this browser can record, or `null` (then the browser picks). */
-export function pickRecorderFormat(
-  kind: MediaKind,
-  isTypeSupported: (type: string) => boolean,
-): string | null {
-  return RECORDER_FORMATS[kind].find((type) => isTypeSupported(type)) ?? null;
+export function pickRecorderFormat(kind: MediaKind): string | null {
+  return RECORDER_FORMATS[kind].find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
+}
+
+/** `levels` (at least one) in `count` buckets, the loudest of each. */
+export function loudestOf(levels: readonly number[], count: number): number[] {
+  return Array.from({ length: count }, (_, index) => {
+    const from = Math.floor((index * levels.length) / count);
+    const to = Math.max(from + 1, Math.floor(((index + 1) * levels.length) / count));
+    return Math.max(...levels.slice(from, to));
+  });
 }
 
 /** Peak bars for the waveform: the loudest level per bucket, scaled so the loudest bar is 1. */
-export function downsamplePeaks(levels: readonly number[], bars = MAX_MEDIA_PEAKS): number[] {
+export function downsamplePeaks(levels: readonly number[]): number[] {
   if (levels.length === 0) return [];
-  const count = Math.min(bars, levels.length);
-  const result: number[] = [];
-  for (let bar = 0; bar < count; bar += 1) {
-    const from = Math.floor((bar * levels.length) / count);
-    const to = Math.max(from + 1, Math.floor(((bar + 1) * levels.length) / count));
-    result.push(Math.max(...levels.slice(from, to)));
-  }
+  const result = loudestOf(levels, Math.min(MAX_MEDIA_PEAKS, levels.length));
   const loudest = Math.max(...result);
   if (loudest <= 0) return result.map(() => 0);
   return result.map((peak) => Math.round((peak / loudest) * 100) / 100);

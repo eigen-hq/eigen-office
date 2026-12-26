@@ -29,6 +29,7 @@ import {
   type CloudCtx,
   type CloudDeps,
 } from './context';
+import { descendantsOf } from './tree';
 
 /*
  * Cloud on a computer (the drive in the Finder or Explorer): what changed since it last asked.
@@ -82,23 +83,11 @@ function decode(raw: string | undefined): Cursor | null {
   }
 }
 
-/** Everything live below these folders, level by level. */
+/** Everything live below these folders, each once, the folders themselves left out. */
 async function below(db: Executor, folderIds: readonly string[]): Promise<CloudNodeRow[]> {
-  const found: CloudNodeRow[] = [];
-  const seen = new Set(folderIds);
-  let level = [...folderIds];
-  // A loop in the tree cannot be made (`moveNodes` refuses it); the bound is the second line.
-  for (let depth = 0; level.length && depth < 64; depth++) {
-    const rows = await db
-      .select()
-      .from(cloudNodes)
-      .where(and(inArray(cloudNodes.parentId, level), isNull(cloudNodes.deletedAt)));
-    const fresh = rows.filter((row) => !seen.has(row.id));
-    for (const row of fresh) seen.add(row.id);
-    found.push(...fresh);
-    level = fresh.filter((row) => row.kind === 'folder').map((row) => row.id);
-  }
-  return found;
+  const found = new Map((await descendantsOf(db, folderIds)).map((row) => [row.id, row]));
+  for (const id of folderIds) found.delete(id);
+  return [...found.values()];
 }
 
 /** What the caller's shares give: every shared file and folder and all in them, by id. */

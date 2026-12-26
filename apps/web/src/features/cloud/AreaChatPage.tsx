@@ -5,12 +5,11 @@ import { routes } from '@/lib/routes';
 import { Conversation, useChatOrNull } from '@/features/chat';
 import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/segmented-control';
-import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
-import { areaTabTrail, withOwnArea } from './lib/areas';
+import { withOwnArea } from './lib/areas';
 import { ChatCircleIcon } from '@phosphor-icons/react';
 
 /**
@@ -52,8 +51,6 @@ export function Component() {
     <CloudPage
       docTitle={area ? `${area.name} | Team` : 'Team'}
       {...head}
-      lead={area ? <AreaMark area={area} size="head" /> : null}
-      crumbs={area ? areaTabTrail(workspace.id, areas ?? [], area, 'chat') : undefined}
       toolbar={
         channels && open && channels.length > 1 ? (
           <SegmentedControl
@@ -91,7 +88,7 @@ export function Component() {
             className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <Conversation channelId={open.id} compact callHref={shownCall.href} />
+            <Conversation channelId={open.id} callHref={shownCall.href} />
           </div>
         ) : null
       }

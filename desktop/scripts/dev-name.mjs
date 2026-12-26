@@ -14,19 +14,14 @@ const electron = createRequire(import.meta.url)('electron');
  * `--cloud` first: the clone is Cloud.app (`cloud/main.mjs`), with an id of its own so its
  * links (`eigen-cloud://`) do not land in Eigen Office's clone.
  */
-const OTHER = {
-  '--cloud': { name: 'Cloud', id: 'eigen.office.cloud.dev', folder: '../cloud/' },
-};
-const other = OTHER[process.argv[2]] ?? null;
-const NAME = other?.name ?? 'Eigen Office';
+const cloud = process.argv[2] === '--cloud';
+const NAME = cloud ? 'Cloud' : 'Eigen Office';
 /** Where the app's `main.mjs` and `icon.png` lie. */
-const FOLDER = other?.folder ?? '../';
-/** What the app starts with: Eigen Office's `start.mjs` (package.json's `main`), the others' main. */
-const ENTRY = other ? 'main.mjs' : 'start.mjs';
-const args = process.argv.slice(other ? 3 : 2);
+const FOLDER = cloud ? '../cloud/' : '../';
+const args = process.argv.slice(cloud ? 3 : 2);
 
-/** Made anew when Electron changes – or how the clone is made (`+entry`) or its icon. */
-const stampOf = (version) => `${version}+entry+eigen-icon`;
+/** Made anew when Electron changes – or how the clone is made (`+main`) or its icon. */
+const stampOf = (version) => `${version}+main+eigen-icon`;
 
 function devApp() {
   const dist = fileURLToPath(new URL('../node_modules/electron/dist/', import.meta.url));
@@ -45,8 +40,9 @@ function devApp() {
     for (const key of ['CFBundleName', 'CFBundleDisplayName']) {
       execFileSync('plutil', ['-replace', key, '-string', NAME, plist]);
     }
-    if (other) {
-      execFileSync('plutil', ['-replace', 'CFBundleIdentifier', '-string', other.id, plist]);
+    if (cloud) {
+      const id = 'eigen.office.cloud.dev';
+      execFileSync('plutil', ['-replace', 'CFBundleIdentifier', '-string', id, plist]);
     }
     // The bundle's own icon too: Mission Control and the app switcher show that one, not the
     // Dock icon the app sets while running.
@@ -81,7 +77,7 @@ function devApp() {
       `const main = ${JSON.stringify(main)};
 // The repo's main reads its own path from the arguments (how it registers its links).
 if (!process.argv[1] || process.argv[1].startsWith('-')) process.argv.splice(1, 0, main);
-await import(${JSON.stringify(new URL(`${FOLDER}${ENTRY}`, import.meta.url).href)});
+await import(${JSON.stringify(new URL(`${FOLDER}main.mjs`, import.meta.url).href)});
 `,
     );
     // LaunchServices learns the name when the bundle is registered.

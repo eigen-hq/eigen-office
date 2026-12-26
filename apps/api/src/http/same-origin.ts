@@ -13,7 +13,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * pass – the session cookie still has to authorize them. `exemptPaths` (exact) take writes from
  * anywhere: endpoints browsers post to on their own, like CSP reports, that change nothing.
  */
-export function sameOriginWrites(webOrigin: string, exemptPaths: readonly string[] = []) {
+export function sameOriginWrites(webOrigin: string, exemptPaths: readonly string[]) {
   return createMiddleware(async (c, next) => {
     if (SAFE_METHODS.has(c.req.method) || exemptPaths.includes(c.req.path)) return next();
     const site = c.req.header('sec-fetch-site');

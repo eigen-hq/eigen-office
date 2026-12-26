@@ -37,14 +37,16 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
   }
 }
 
+/** Whether two spellings of an issuer are the same but for slashes at the end. */
+export const sameIssuer = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+
 /** Allowed clock difference between us and the provider. */
 const CLOCK_SKEW_S = 120;
 
 export function validateIdToken(
   token: string,
   expected: {
-    /** Exact issuer, or a check for multi-tenant issuers (Microsoft `common`). */
-    issuer: string | ((iss: string, claims: Record<string, unknown>) => boolean);
+    issuer: string;
     clientId: string;
     /** `null`: a refreshed ID token, which carries the login's nonce or none (OIDC Core 12.2). */
     nonce: string | null;
@@ -56,11 +58,7 @@ export function validateIdToken(
   if (typeof iss !== 'string' || typeof sub !== 'string' || !sub) {
     throw new IdTokenError('ID token without iss/sub');
   }
-  const issuerOk =
-    typeof expected.issuer === 'string'
-      ? iss.replace(/\/+$/, '') === expected.issuer.replace(/\/+$/, '')
-      : expected.issuer(iss, claims);
-  if (!issuerOk) throw new IdTokenError(`Unexpected issuer ${iss}`);
+  if (!sameIssuer(iss, expected.issuer)) throw new IdTokenError(`Unexpected issuer ${iss}`);
   const audiences = Array.isArray(aud) ? aud : [aud];
   if (!audiences.includes(expected.clientId)) throw new IdTokenError('ID token for another client');
   if (typeof exp !== 'number' || exp + CLOCK_SKEW_S < expected.now.getTime() / 1000) {

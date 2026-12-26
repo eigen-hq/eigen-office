@@ -28,7 +28,8 @@ import type { AppDeps } from '../deps';
 import { claimAttachments, deleteAttachments } from './attachments';
 import { plainLinksAfter } from './plain-links';
 import { badRequest, forbidden, notFound } from '../http/errors';
-import { authorsOf, cloudContext, placeAreas, type CloudCtx } from './cloud/context';
+import { turnsByKey } from '../turns';
+import { accessTo, authorsOf, cloudContext, placeAreas, type CloudCtx } from './cloud/context';
 import {
   calendarConnections,
   createMailCalendar,
@@ -42,6 +43,7 @@ import {
   updateMailCalendar,
   updateMailEvent,
 } from './calendar/mail-calendars';
+import { READ_ONLY } from './calendar/remote';
 import { areaAudience, seenChannel, chatLive } from './chat';
 import { wallOf, zonedToUtc } from './calendar/ical';
 import {
@@ -56,6 +58,7 @@ import {
   seriesRef,
   zoneOr,
 } from './calendar/recurrence';
+import { DAY_MS } from './retention-rules';
 
 /*
  * Calendars (`@slider/shared` calendar). Every area has its own – made the first time its
@@ -69,7 +72,6 @@ import {
 
 const calendarNotFound = () => notFound('Diesen Kalender gibt es nicht (mehr).');
 const eventNotFound = () => notFound('Diesen Termin gibt es nicht (mehr).');
-const READ_ONLY = 'In diesem Kalender darfst du nur ansehen, nichts ändern.';
 
 /** As many events as one look holds – a year of a busy team, not an archive. */
 const MAX_LISTED = 5000;
@@ -77,18 +79,13 @@ const MAX_LISTED = 5000;
 const MAX_DEPTH = 4;
 
 /** Whether the caller sees it, and may put events in it. */
-function accessTo(
+function calendarAccess(
   ctx: CloudCtx,
   row: Pick<CalendarRow, 'areaId' | 'ownerId' | 'mailAccountId' | 'remoteRights'>,
 ) {
-  if (row.mailAccountId) {
-    if (row.ownerId !== ctx.userId) return null;
-    return (row.remoteRights?.events ?? true) ? 'edit' : 'view';
-  }
-  if (!row.areaId) return row.ownerId === ctx.userId ? 'edit' : null;
-  const access = ctx.areas.get(row.areaId)?.access;
-  if (!access) return null;
-  return access === 'view' ? 'view' : 'edit';
+  if (!row.mailAccountId) return accessTo(ctx, row);
+  if (row.ownerId !== ctx.userId) return null;
+  return (row.remoteRights?.events ?? true) ? 'edit' : 'view';
 }
 
 /** The area's own calendars and the caller's private one, made where they are missing. */
@@ -145,7 +142,7 @@ async function ownColorOf(deps: AppDeps, userId: string): Promise<AccentColor> {
 function toCalendar(ctx: CloudCtx, row: CalendarRow, ownColor: AccentColor): Calendar {
   const area = row.areaId ? ctx.areas.get(row.areaId)?.row : undefined;
   const root = !row.parentId && !row.mailAccountId;
-  const access = accessTo(ctx, row);
+  const access = calendarAccess(ctx, row);
   const rights = row.mailAccountId ? row.remoteRights : null;
   const canManage = row.mailAccountId ? true : access === 'edit' && Boolean(row.parentId);
   return {
@@ -204,7 +201,7 @@ async function calendarToEdit(deps: AppDeps, userId: string, calendarId: string)
   const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(() => {
     throw calendarNotFound();
   });
-  const access = accessTo(ctx, row);
+  const access = calendarAccess(ctx, row);
   if (!access) throw calendarNotFound();
   if (access !== 'edit') throw forbidden(READ_ONLY);
   return { ctx, row };
@@ -382,7 +379,6 @@ const MAIL_SERIES = 'Wiederholungen gehen nur in Kalendern des Workspace.';
 const ONE_REPEAT = 'Die Wiederholung ändert sich nur für alle oder die folgenden Termine.';
 const SERIES_FILES = 'Dateien gehören zur ganzen Serie.';
 
-const DAY_MS = 86_400_000;
 /** An all-day event's days as UTC midnights, so they compare with instants in one range. */
 const dayStart = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const dayOf = (at: Date) => at.toISOString().slice(0, 10);
@@ -643,7 +639,7 @@ export async function listEvents(
     to,
   );
   if (!own.length) return fromMail;
-  const access = new Map(own.map((row) => [row.id, accessTo(ctx, row)]));
+  const access = new Map(own.map((row) => [row.id, calendarAccess(ctx, row)]));
   const rows = await deps.db
     .select()
     .from(calendarEvents)
@@ -679,7 +675,8 @@ export async function listEvents(
   ];
 }
 
-async function eventToEdit(deps: AppDeps, userId: string, eventId: string) {
+/** One's event with its calendar, and what the caller may do with it – not found unless seen. */
+async function seenEvent(deps: AppDeps, userId: string, eventId: string) {
   const [event] = await deps.db.select().from(calendarEvents).where(eq(calendarEvents.id, eventId));
   if (!event) throw eventNotFound();
   const [calendar] = await deps.db
@@ -688,10 +685,15 @@ async function eventToEdit(deps: AppDeps, userId: string, eventId: string) {
     .where(eq(calendars.id, event.calendarId));
   const ctx =
     calendar && (await cloudContext(deps.db, calendar.workspaceId, userId).catch(() => null));
-  const access = ctx && accessTo(ctx, calendar);
+  const access = ctx && calendarAccess(ctx, calendar);
   if (!access) throw eventNotFound();
-  if (access !== 'edit') throw forbidden(READ_ONLY);
-  return { event, calendar, ctx };
+  return { event, calendar, ctx, access };
+}
+
+async function eventToEdit(deps: AppDeps, userId: string, eventId: string) {
+  const found = await seenEvent(deps, userId, eventId);
+  if (found.access !== 'edit') throw forbidden(READ_ONLY);
+  return found;
 }
 
 /**
@@ -702,7 +704,7 @@ async function mailEventToEdit(deps: AppDeps, userId: string, eventId: string, e
   const ids = mailEventId(eventId);
   const mail = ids && (await mailCalendarOf(deps, userId, ids.calendarId));
   if (!ids || !mail) throw eventNotFound();
-  if (edit && accessTo(mail.ctx, mail.row) !== 'edit') throw forbidden(READ_ONLY);
+  if (edit && calendarAccess(mail.ctx, mail.row) !== 'edit') throw forbidden(READ_ONLY);
   return { row: mail.row, remoteId: ids.remoteId };
 }
 
@@ -718,19 +720,7 @@ export async function getEvent(
     return event;
   }
   const ref = seriesRef(eventId);
-  const [event] = await deps.db
-    .select()
-    .from(calendarEvents)
-    .where(eq(calendarEvents.id, ref?.seriesId ?? eventId));
-  if (!event) throw eventNotFound();
-  const [calendar] = await deps.db
-    .select()
-    .from(calendars)
-    .where(eq(calendars.id, event.calendarId));
-  const ctx =
-    calendar && (await cloudContext(deps.db, calendar.workspaceId, userId).catch(() => null));
-  const access = ctx && accessTo(ctx, calendar);
-  if (!access) throw eventNotFound();
+  const { event, access } = await seenEvent(deps, userId, ref?.seriesId ?? eventId);
   const one = ref ? event.recurrence && occurrenceAt(event, ref.at) : null;
   if (ref && !one) throw eventNotFound();
   const row = one ? asOccurrence(event, one.startsAt) : shown(event);
@@ -917,17 +907,7 @@ export async function updateEvent(
  * whole (`endBefore`, the shift of all of it) – another change between would be lost (a day
  * deleted alone back again). The server is one process, as its runs and calls are.
  */
-const turns = new Map<string, Promise<unknown>>();
-
-function inTurn<T>(eventId: string, work: () => Promise<T>): Promise<T> {
-  const next = (turns.get(eventId) ?? Promise.resolve()).catch(() => undefined).then(work);
-  const tail = next.catch(() => undefined);
-  turns.set(eventId, tail);
-  void tail.then(() => {
-    if (turns.get(eventId) === tail) turns.delete(eventId);
-  });
-  return next;
-}
+const inTurn = turnsByKey();
 
 type OwnChange = Omit<CalendarEventChange, 'scope'> & { plainLinks?: boolean };
 
@@ -963,14 +943,13 @@ async function updateOwn(
     }
   }
   const allDay = change.allDay ?? event.allDay;
-  const asked: { startsAt?: Date; endsAt?: Date } =
-    change.start !== undefined || change.end !== undefined || change.allDay !== undefined
-      ? bounds({
-          allDay,
-          start: change.start ?? (allDay ? dayOf(event.startsAt) : event.startsAt.toISOString()),
-          end: change.end ?? (allDay ? dayOf(event.endsAt) : event.endsAt.toISOString()),
-        })
-      : {};
+  const asked: { startsAt?: Date; endsAt?: Date } = changesTiming(change)
+    ? bounds({
+        allDay,
+        start: change.start ?? (allDay ? dayOf(event.startsAt) : event.startsAt.toISOString()),
+        end: change.end ?? (allDay ? dayOf(event.endsAt) : event.endsAt.toISOString()),
+      })
+    : {};
   const timing = repeat
     ? onItsDay(
         repeat,
@@ -1235,7 +1214,7 @@ async function deleteFamily(
   const near = [...new Set(family.map((row) => row.calendarId))];
   const changeable = near.length
     ? (await deps.db.select().from(calendars).where(inArray(calendars.id, near))).filter(
-        (row) => accessTo(ctx, row) === 'edit',
+        (row) => calendarAccess(ctx, row) === 'edit',
       )
     : [];
   const gone = family.filter(

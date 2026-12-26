@@ -90,7 +90,7 @@ function usableConnection(
 /** The key as a connection – told to write down what each request used, for whom it runs. */
 function connectionOf(
   row: IntegrationKeyRow,
-  usage?: { deps: AppDeps; workspaceId: string },
+  usage: { deps: AppDeps; workspaceId: string },
 ): WorkspaceConnection {
   return {
     connection: {
@@ -104,13 +104,11 @@ function connectionOf(
       // platform hands on).
       ...((row.kind === 'ai' || isSpeechKind(row.kind)) &&
         row.id.startsWith(PLATFORM_KEY_PREFIX) && { gateway: true }),
-      ...(usage && {
-        meter: usageMeter(usage.deps, {
-          workspaceId: usage.workspaceId,
-          keyId: row.id,
-          instanceKey: row.workspaceId === null,
-          provider: row.provider,
-        }),
+      meter: usageMeter(usage.deps, {
+        workspaceId: usage.workspaceId,
+        keyId: row.id,
+        instanceKey: row.workspaceId === null,
+        provider: row.provider,
       }),
     },
     keyId: row.id,
@@ -255,9 +253,9 @@ const ENV_KEY_NAME = 'Umgebung des Servers (.env)';
  * environment named before (active where that one was), and the `live` key taken over from it
  * follows – an old key the service refuses never stays in the way of the new one.
  */
-async function importEnvKeys(deps: AppDeps, kind?: IntegrationKind): Promise<void> {
+async function importEnvKeys(deps: AppDeps, kind: IntegrationKind): Promise<void> {
   for (const env of ENV_KEYS) {
-    if (kind && env.kind !== kind) continue;
+    if (env.kind !== kind) continue;
     const named = env.value(deps);
     if (!named) continue;
     const { apiKey, baseUrl, model } = named;

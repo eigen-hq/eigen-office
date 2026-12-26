@@ -9,7 +9,7 @@ const pictureKeys = {
 };
 
 /** The links run out after hours (`/files/…`): asked again well before. */
-const PEOPLE_REFRESH_MS = 60 * 60_000;
+export const PICTURES_REFRESH_MS = 60 * 60_000;
 
 /** The own pictures of the people and agents one sees, by id – for avatars (`PeoplePicturesSync`). */
 export const usePeoplePictures = (enabled: boolean) =>
@@ -17,8 +17,8 @@ export const usePeoplePictures = (enabled: boolean) =>
     queryKey: pictureKeys.people,
     queryFn: () => apiRequest<PeoplePictures>('/people/pictures'),
     enabled,
-    staleTime: PEOPLE_REFRESH_MS,
-    refetchInterval: PEOPLE_REFRESH_MS,
+    staleTime: PICTURES_REFRESH_MS,
+    refetchInterval: PICTURES_REFRESH_MS,
   });
 
 /** One's own picture. */

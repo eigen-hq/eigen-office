@@ -1,9 +1,7 @@
-import type { JSX } from 'react';
-import type { Segment } from '@/components/segmented-control';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ValueChoiceProps<T extends string> {
-  segments: readonly Pick<Segment<T>, 'value' | 'label' | 'icon' | 'lead' | 'title' | 'shortcut'>[];
+  segments: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
   /** Accessible name of the group, e.g. "Animationsdauer". */
@@ -33,18 +31,7 @@ export function ValueChoice<T extends string>({
     >
       <TabsList variant="button" aria-label={label}>
         {segments.map((segment) => (
-          <TabsTrigger
-            key={segment.value}
-            id={segment.value}
-            render={(props) => (
-              <div
-                {...(props as JSX.IntrinsicElements['div'])}
-                title={segment.title}
-                aria-keyshortcuts={segment.shortcut}
-              />
-            )}
-          >
-            {segment.lead ?? (segment.icon && <segment.icon data-icon="inline-start" />)}
+          <TabsTrigger key={segment.value} id={segment.value}>
             {segment.label}
           </TabsTrigger>
         ))}

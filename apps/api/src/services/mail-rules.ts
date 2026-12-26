@@ -15,11 +15,13 @@ import {
   type MailAccountRow,
   type MailRuleRow,
 } from '../db/schema';
+import { runInBackground } from '../background-work';
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
-import { later, ownThread, pushMoves, tell, threadMessages } from './mail';
+import { ownThread, pushMoves, tell, threadMessages } from './mail';
 import { filterLearn } from './mail-filter';
 import { ruleDomain } from './mail-domains';
+import { latestSender } from './mail-sender-labels';
 import { requireRole } from './workspaces/roles';
 
 const ruleDto = (row: MailRuleRow): MailRule => ({
@@ -36,7 +38,7 @@ const ruleDto = (row: MailRuleRow): MailRule => ({
  */
 export async function senderRule(
   deps: AppDeps,
-  account: Pick<MailAccountRow, 'workspaceId' | 'userId'>,
+  account: RuleOwner,
   address: string,
   auth: MailAuth,
 ): Promise<MailRuleKind | null> {
@@ -85,16 +87,7 @@ export async function addMailRule(
   input: { kind: MailRuleKind; match: MailRuleMatch },
 ): Promise<MailRuleAdded> {
   const { thread, account } = await ownThread(deps, userId, threadId);
-  const [latest] = await deps.db
-    .select({ from: mailMessages.from })
-    .from(mailMessages)
-    .where(and(eq(mailMessages.threadId, thread.id), eq(mailMessages.outgoing, false)))
-    .orderBy(mailMessages.sentAt)
-    .then((rows) => rows.slice(-1));
-  const address = latest?.from.address.trim().toLowerCase() ?? '';
-  if (!address) throw badRequest('In dieser Unterhaltung hat dir niemand geschrieben.');
-  if (address === account.address.trim().toLowerCase())
-    throw badRequest('Das ist deine eigene Adresse.');
+  const address = await latestSender(deps, thread.id, account);
   const value = input.match === 'address' ? address : ruleDomain(address);
   if (!value)
     throw badRequest(
@@ -253,6 +246,6 @@ async function applyRule(deps: AppDeps, owner: RuleOwner, rule: MailRuleRow): Pr
   }
   // Its person's say: on the server too, as a mail program's rule moves it.
   for (const accountId of new Set(threads.map((one) => one.accountId)))
-    later(deps, () => pushMoves(deps, accountId));
+    runInBackground(deps, () => pushMoves(deps, accountId));
   return moved;
 }

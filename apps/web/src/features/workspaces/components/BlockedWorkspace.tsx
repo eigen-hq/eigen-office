@@ -22,7 +22,6 @@ export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
             title={workspace.name}
             leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />}
             back={APP_START}
-            truncate
           />
           <Alert>
             <LockSimpleIcon />

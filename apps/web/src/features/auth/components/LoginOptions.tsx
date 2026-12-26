@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
 import { useOnPageRestore } from '@/lib/page-restore';
-import { providerLoginUrl } from '../lib/return-to';
+import { providerLoginUrl } from '@/lib/return-to';
 import { PRODUCT_COMPOUND } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

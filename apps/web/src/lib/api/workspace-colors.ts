@@ -7,11 +7,10 @@ const pathOf = (workspaceId: string, color: string) =>
   `/workspaces/${workspaceId}/colors/${color.slice(1)}`;
 
 /** The workspace's brand colours, in the order they were added. */
-export const useWorkspaceColors = (workspaceId: string, enabled = true) =>
+export const useWorkspaceColors = (workspaceId: string) =>
   useQuery({
     queryKey: listKey(workspaceId),
     queryFn: () => apiRequest<WorkspaceColor[]>(`/workspaces/${workspaceId}/colors`),
-    enabled,
   });
 
 /** The list changed at once by `change`, back as the server has it on a refusal. */

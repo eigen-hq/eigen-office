@@ -9,25 +9,19 @@ import { useSyncExternalStore } from 'react';
 
 type SettingsPanel = 'preferences' | 'account' | 'workspace';
 
-interface Open {
-  panel: SettingsPanel;
-  /** The group it opens at (`SettingGroup`'s `id`); else its top. */
-  section?: string | undefined;
-}
-
-let current: Open | null = null;
+let current: SettingsPanel | null = null;
 const listeners = new Set<() => void>();
 
-function set(next: Open | null) {
+function set(next: SettingsPanel | null) {
   current = next;
   for (const listener of listeners) listener();
 }
 
-export const openSettings = (panel: SettingsPanel, section?: string) => set({ panel, section });
+export const openSettings = (panel: SettingsPanel) => set(panel);
 
 /** Its own only: closed because another took its place, that one stays. */
 const closeSettings = (panel: SettingsPanel) => {
-  if (current?.panel === panel) set(null);
+  if (current === panel) set(null);
 };
 
 const subscribe = (listener: () => void) => {
@@ -35,17 +29,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** The panel open – a new object each time one is asked for, also for the one already open. */
-export const useOpenSettings = (): Open | null =>
-  useSyncExternalStore(
-    subscribe,
-    () => current,
-    () => current,
-  );
-
 /** A panel's button and the panel itself, each what it takes. */
 export function useSettingsPanel(panel: SettingsPanel) {
-  const open = useOpenSettings()?.panel === panel;
+  const open = useSyncExternalStore(subscribe, () => current) === panel;
   return {
     button: { open, onPress: () => (open ? closeSettings(panel) : openSettings(panel)) },
     panel: { open, onClose: () => closeSettings(panel) },

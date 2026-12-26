@@ -3,7 +3,7 @@ import type { webcrypto } from 'node:crypto';
 type JsonWebKey = webcrypto.JsonWebKey;
 import type { Clock } from '../clock';
 import type { OidcConfig } from '../config';
-import { decodeJwtPayload, validateIdToken, type IdTokenClaims } from './id-token';
+import { decodeJwtPayload, sameIssuer, validateIdToken, type IdTokenClaims } from './id-token';
 
 /**
  * Generic OpenID Connect login (BER-129) – Authentik, Keycloak, Zitadel, …
@@ -115,16 +115,8 @@ export class OidcClient {
     if (!doc.issuer || !doc.authorization_endpoint || !doc.token_endpoint) {
       throw new OidcError('OIDC discovery document is incomplete');
     }
-    if (doc.issuer.replace(/\/+$/, '') !== this.config.issuer) {
+    if (!sameIssuer(doc.issuer, this.config.issuer)) {
       throw new OidcError(`OIDC issuer mismatch: ${doc.issuer} ≠ ${this.config.issuer}`);
-    }
-    if (
-      this.config.authorizeOnIssuerHost &&
-      !onHostOf(doc.authorization_endpoint, this.config.issuer)
-    ) {
-      throw new OidcError(
-        `OIDC authorization endpoint ${doc.authorization_endpoint} is not https on the issuer's host`,
-      );
     }
     const value: Discovery = {
       issuer: doc.issuer,
@@ -151,7 +143,6 @@ export class OidcClient {
       nonce: input.nonce,
       code_challenge: input.challenge,
       code_challenge_method: 'S256',
-      ...this.config.authorizeParams,
     })) {
       url.searchParams.set(key, value);
     }
@@ -286,11 +277,8 @@ export class OidcClient {
 
   private async validate(idToken: string, nonce: string | null): Promise<IdTokenClaims> {
     const discovery = await this.discover();
-    const aliases = this.config.issuerAliases ?? [];
     return validateIdToken(idToken, {
-      issuer: aliases.length
-        ? (iss) => [discovery.issuer, ...aliases].some((known) => sameIssuer(iss, known))
-        : discovery.issuer,
+      issuer: discovery.issuer,
       clientId: this.config.clientId,
       nonce,
       now: this.clock.now(),
@@ -331,15 +319,3 @@ export class OidcClient {
     return body;
   }
 }
-
-/** Whether `url` is https on the same host (and port) as `issuer`. */
-function onHostOf(url: string, issuer: string): boolean {
-  try {
-    const target = new URL(url);
-    return target.protocol === 'https:' && target.host === new URL(issuer).host;
-  } catch {
-    return false;
-  }
-}
-
-const sameIssuer = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');

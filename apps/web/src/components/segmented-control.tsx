@@ -16,8 +16,6 @@ export interface Segment<T extends string> {
   lead?: ReactNode;
   /** Only its icon or picture shows; the label names it for screen readers and on hover. */
   iconOnly?: boolean;
-  /** Not selectable here, e.g. a feature this browser lacks; `title` says why. */
-  disabled?: boolean;
   title?: string;
   /** Its key, told to screen readers (`aria-keyshortcuts`), as „V“. */
   shortcut?: string;
@@ -54,8 +52,7 @@ const fromKey = (key: Key) => String(key).slice(1);
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild):
  * shadcn's tabs as they come – one look for every row of choices, nothing of its own. One Tab
- * stop; the arrow keys and Home/End (React Aria's) pick and focus the next segment, disabled ones
- * skipped. Picking the picked segment again calls `onChange` again (React Aria's tabs report it,
+ * stop; the arrow keys and Home/End (React Aria's) pick and focus the next segment. Picking the picked segment again calls `onChange` again (React Aria's tabs report it,
  * pressed or ↵: the viewer's „Text“ starts typing).
  */
 export function SegmentedControl<T extends string>({
@@ -72,9 +69,8 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   // As state: React Aria puts the row in only after the first effects ran.
   const [row, setRow] = useState<HTMLDivElement | null>(null);
-  // Wider than its room the row scrolls: the picked one stays in sight, also when picked from
-  // elsewhere (`openSettings`), and as the row or the tab changes its width (a panel opening
-  // beside it, the font coming in). Only the row itself moves – `scrollIntoView` would take the
+  // Wider than its room the row scrolls: the picked one stays in sight, also as the row or
+  // the tab changes its width (a panel opening beside it, the font coming in). Only the row itself moves – `scrollIntoView` would take the
   // page along.
   useLayoutEffect(() => {
     const picked = row?.querySelector('[data-selected]');
@@ -97,7 +93,6 @@ export function SegmentedControl<T extends string>({
       className="contents"
       selectedKey={toKey(value)}
       onSelectionChange={(key) => onChange(fromKey(key) as T)}
-      disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
     >
       <TabsList
         ref={setRow}
@@ -128,10 +123,6 @@ export function SegmentedControl<T extends string>({
                 'cursor-pointer',
                 !reselect && 'data-selected:cursor-default',
                 !fill && 'flex-none',
-                // A disabled segment with a reason keeps its hover for the reason (`title`).
-                segment.disabled &&
-                  segment.title &&
-                  'disabled:pointer-events-auto data-[disabled]:pointer-events-auto',
               )}
               render={(props) => (
                 <div

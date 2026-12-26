@@ -169,7 +169,9 @@ const ESCAPES: Record<string, string> = {
   '"': '&quot;',
   "'": '&#39;',
 };
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
+/** Text as HTML or XML shows it, in quotes too. */
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 
 /** A line's words as HTML: their marks as tags, everything else escaped. */
 function runsHtml(runs: MarkupRun[]): string {

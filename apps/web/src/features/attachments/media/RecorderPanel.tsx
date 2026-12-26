@@ -1,4 +1,4 @@
-import { MAX_MEDIA_DURATION_MS, type MediaKind } from '@slider/shared';
+import { MAX_MEDIA_DURATION_MS } from '@slider/shared';
 import {
   useCallback,
   useEffect,
@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import { AudioPlayer, VideoPlayer } from './MediaPlayer';
 import { formatDuration } from '@/lib/format';
 import { canShareScreen, PICTURE_BOX, type VideoSource } from './lib/recording';
 import { useRecorder, type Recording } from './useRecorder';
@@ -22,32 +21,25 @@ import { PopoverTitle } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import {
   ArrowCounterClockwiseIcon,
-  MicrophoneIcon,
   PaperPlaneTiltIcon,
   PauseIcon,
   PictureInPictureIcon,
   PlayIcon,
   ScreencastIcon,
   SquareIcon,
-  TrashIcon,
   VideoCameraIcon,
   XIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
 interface RecorderPanelProps {
-  kind: MediaKind;
   /** The finished recording, or `null` while there is none (again). */
   onChange: (recording: Recording | null) => void;
   /** Whether a recording is running or paused – it isn't finished (`onChange`) until stopped. */
   onRecordingChange?: (recording: boolean) => void;
-  /** Start recording right away (audio), e.g. after a click on the reply bar's mic. */
-  autoStart?: boolean;
-  /** Take the keyboard on opening: Space and ↵ work right away. */
-  autoFocus?: boolean;
   /**
-   * Closes the recorder, a take (running or finished) goes with it: for video the ✕ at the top
-   * right, there all the time, for audio the bin beside the finished take.
+   * Closes the recorder, a take (running or finished) goes with it: the ✕ at the top right, there
+   * all the time.
    */
   onDiscard?: () => void;
   /**
@@ -57,13 +49,9 @@ interface RecorderPanelProps {
   onSend?: () => void;
   /**
    * A finished video is cut before it goes (`VideoEditor`): its main button (`doneLabel`) hands
-   * the file over as kept (`onDone`) – without `onDone` the cut take replaces the recorded one
-   * (reported by `onChange`, sent as the panel's take is).
+   * the file over as kept (`onDone`).
    */
-  editor?: {
-    doneLabel: string;
-    onDone?: (file: Blob, recording: Recording) => void;
-  };
+  editor: { doneLabel: string; onDone: (file: Blob) => void };
 }
 
 /** The camera first, as the button that opens it shows one; then the screen, then both. */
@@ -86,26 +74,22 @@ const IDLE_ICONS = {
 } as const satisfies Record<VideoSource, PhosphorIcon>;
 
 /**
- * Records a voice or video message (BER-116): record → stop → listen/watch → send or record
- * again. Five minutes at most; compressed while recording. Keyboard: Space starts, pauses and
- * resumes (afterwards: plays and pauses the recording), ↵ stops.
+ * Records a video message (BER-116): record → stop → watch, cut → send or record again. Five
+ * minutes at most; compressed while recording. Keyboard: Space starts, pauses and resumes
+ * (afterwards: plays and pauses the recording), ↵ stops.
  *
- * Video picks its picture first: the camera (the default), the shared screen or both (camera
+ * It picks its picture first: the camera (the default), the shared screen or both (camera
  * bubble in the corner).
  */
 export function RecorderPanel(props: RecorderPanelProps) {
   const [source, setSource] = useState<VideoSource>('camera');
-  if (props.kind !== 'video') return <RecorderBody {...props} source="camera" />;
   // Remount per source: the previous camera or screen goes off.
   return <RecorderBody key={source} {...props} source={source} onSourceChange={setSource} />;
 }
 
 function RecorderBody({
-  kind,
   onChange,
   onRecordingChange,
-  autoStart = false,
-  autoFocus = false,
   onDiscard,
   onSend,
   editor,
@@ -113,10 +97,12 @@ function RecorderBody({
   onSourceChange,
 }: RecorderPanelProps & {
   source: VideoSource;
-  onSourceChange?: (source: VideoSource) => void;
+  onSourceChange: (source: VideoSource) => void;
 }) {
-  const { state, stream, levels, elapsedMs, start, stop, pause, resume, reset, replace } =
-    useRecorder(kind, { autoStart: autoStart && kind === 'audio', source });
+  const { state, stream, levels, elapsedMs, start, stop, pause, resume, reset } = useRecorder(
+    'video',
+    { source },
+  );
   const [screenSupported] = useState(canShareScreen);
   const rootRef = useRef<HTMLDivElement>(null);
   const recordButtonRef = useRef<HTMLButtonElement>(null);
@@ -125,9 +111,10 @@ function RecorderBody({
   const recordingNow = state.status === 'recording' || paused;
   const hasTake = !!recording || recordingNow;
 
+  // Takes the keyboard on opening: Space and ↵ work right away.
   useEffect(() => {
-    if (autoFocus) rootRef.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
 
   // Starting and stopping swap the buttons: the one that had the focus is disabled, then gone,
   // and the focus would drop to <body> – where Space and ↵ no longer reach the panel. So it moves
@@ -175,17 +162,6 @@ function RecorderBody({
   useEffect(() => reportRecording(recordingNow), [recordingNow]);
 
   const remaining = MAX_MEDIA_DURATION_MS - elapsedMs;
-  const discard = kind === 'audio' && onDiscard && (
-    <Button
-      aria-label="Aufnahme löschen"
-      title="Löschen"
-      variant="ghost"
-      size="icon-sm"
-      onPress={onDiscard}
-    >
-      <TrashIcon />
-    </Button>
-  );
   // Recording again keeps the place: the take goes, the start comes back.
   const again = (
     <Button
@@ -199,8 +175,8 @@ function RecorderBody({
     </Button>
   );
 
-  // A bar of its own, as wide as the panel – under the preview for video, as the panels' buttons.
-  const IdleIcon = kind === 'audio' ? MicrophoneIcon : IDLE_ICONS[source];
+  // A bar of its own, as wide as the panel – under the preview, as the panels' buttons.
+  const IdleIcon = IDLE_ICONS[source];
   const startButton = (
     <Button
       ref={recordButtonRef}
@@ -210,7 +186,7 @@ function RecorderBody({
       className="w-full"
     >
       {state.status === 'requesting' ? <Spinner /> : <IdleIcon />}
-      {state.status === 'requesting' ? requestingLabel(kind, source) : 'Aufnahme starten'}
+      {state.status === 'requesting' ? requestingLabel(source) : 'Aufnahme starten'}
     </Button>
   );
 
@@ -219,11 +195,7 @@ function RecorderBody({
       ref={rootRef}
       role="group"
       tabIndex={-1}
-      aria-label={
-        kind === 'audio'
-          ? 'Sprachkommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden'
-          : 'Videokommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden'
-      }
+      aria-label="Videokommentar – Leertaste: Aufnahme starten/pausieren, ↵: beenden"
       onKeyDown={onKeyDown}
       onFocus={() => {
         holdsFocus.current = true;
@@ -237,37 +209,35 @@ function RecorderBody({
     >
       {/* The head, one row in every state: what is filmed, then what it is – and the way out. No
           choice where there is only the camera (phones and tablets share no screen). */}
-      {onSourceChange && (
-        <div className="flex items-center gap-2">
-          {hasTake || !screenSupported ? (
-            <PopoverTitle>Videonachricht</PopoverTitle>
-          ) : (
-            <SegmentedControl
-              label="Bildquelle"
-              segments={VIDEO_SOURCES}
-              value={source}
-              onChange={onSourceChange}
-            />
-          )}
-          {onDiscard && (
-            <Button
-              aria-label={hasTake ? 'Videonachricht löschen' : 'Videoaufnahme schließen'}
-              title={hasTake ? 'Löschen und schließen' : 'Schließen'}
-              variant="ghost"
-              size="icon"
-              className="ml-auto"
-              onPress={onDiscard}
-            >
-              <XIcon />
-            </Button>
-          )}
-        </div>
-      )}
+      <div className="flex items-center gap-2">
+        {hasTake || !screenSupported ? (
+          <PopoverTitle>Videonachricht</PopoverTitle>
+        ) : (
+          <SegmentedControl
+            label="Bildquelle"
+            segments={VIDEO_SOURCES}
+            value={source}
+            onChange={onSourceChange}
+          />
+        )}
+        {onDiscard && (
+          <Button
+            aria-label={hasTake ? 'Videonachricht löschen' : 'Videoaufnahme schließen'}
+            title={hasTake ? 'Löschen und schließen' : 'Schließen'}
+            variant="ghost"
+            size="icon"
+            className="ml-auto"
+            onPress={onDiscard}
+          >
+            <XIcon />
+          </Button>
+        )}
+      </div>
 
-      {kind === 'video' && !recording && state.status !== 'error' && (
+      {!recording && state.status !== 'error' && (
         <CameraPreview stream={stream} source={source} recording={recordingNow} />
       )}
-      {kind === 'video' && !recording && !recordingNow && state.status !== 'error' && startButton}
+      {!recording && !recordingNow && state.status !== 'error' && startButton}
 
       {state.status === 'error' ? (
         <div className="flex items-start gap-2">
@@ -275,48 +245,17 @@ function RecorderBody({
           <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>
-          {discard}
         </div>
-      ) : recording?.kind === 'audio' ? (
-        // One block: the take to listen to (its length in the player), again, the bin.
-        <div className="flex items-center gap-1">
-          <AudioPlayer
-            src={recording.url}
-            durationMs={recording.durationMs}
-            peaks={recording.peaks}
-            className="mr-1 min-w-0 flex-1"
-          />
-          {again}
-          {discard}
-        </div>
-      ) : recording && editor ? (
+      ) : recording ? (
         <VideoEditor
-          // A cut take is a take of its own: the editor starts over on it.
-          key={recording.url}
           blob={recording.blob}
           url={recording.url}
           durationMs={recording.durationMs}
           peaks={recording.peaks}
           doneLabel={editor.doneLabel}
-          onlyWhenCut={!editor.onDone}
-          onDone={(file, kept) => {
-            if (editor.onDone) return editor.onDone(file, recording);
-            if (file === recording.blob) return;
-            replace({
-              ...recording,
-              blob: file,
-              url: URL.createObjectURL(file),
-              durationMs: kept.durationMs,
-              peaks: kept.peaks,
-            });
-          }}
+          onDone={editor.onDone}
           actions={again}
         />
-      ) : recording ? (
-        <div className="flex flex-col gap-1.5">
-          <VideoPlayer src={recording.url} />
-          <div className="flex justify-end">{again}</div>
-        </div>
       ) : recordingNow ? (
         // As the voice memo's bar (`VoiceMemoBar`): pause on the left, send (or stop) on the right,
         // no box of its own in the panel's.
@@ -343,20 +282,18 @@ function RecorderBody({
           </span>
           <LiveLevels levels={levels} paused={paused} />
           {onSend ? (
-            // The plane sends, as the composer's own. With the editor, the take can end first, to
-            // be cut before it goes.
+            // The plane sends, as the composer's own. The take can end first, to be cut before it
+            // goes.
             <span className="flex shrink-0 items-center gap-1">
-              {editor && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Aufnahme beenden"
-                  title="Beenden und schneiden"
-                  onPress={stop}
-                >
-                  <SquareIcon />
-                </Button>
-              )}
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Aufnahme beenden"
+                title="Beenden und schneiden"
+                onPress={stop}
+              >
+                <SquareIcon />
+              </Button>
               <Button
                 size="icon"
                 aria-label="Senden"
@@ -381,15 +318,12 @@ function RecorderBody({
             </Button>
           )}
         </div>
-      ) : (
-        kind === 'audio' && startButton
-      )}
+      ) : null}
     </div>
   );
 }
 
-function requestingLabel(kind: MediaKind, source: VideoSource) {
-  if (kind === 'audio') return 'Zugriff auf Mikrofon …';
+function requestingLabel(source: VideoSource) {
   return source === 'camera' ? 'Zugriff auf Kamera …' : 'Bildschirm auswählen …';
 }
 

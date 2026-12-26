@@ -390,7 +390,7 @@ export function drawArt({
     const b = at(0, 1) * (1 - u) + at(1, 1) * u;
     return clamp(0.5 + (a * (1 - v) + b * v) * 0.75);
   };
-  const fbm = (x: number, y: number, octaves = 5) => {
+  const fbm = (x: number, y: number, octaves: number) => {
     let sum = 0;
     let amp = 0.5;
     let total = 0;
@@ -403,8 +403,8 @@ export function drawArt({
     }
     return sum / total;
   };
-  /** Rounded heaps (clouds) – `ridged` turned over: sharp crests. */
-  const billow = (x: number, y: number, octaves = 5) => {
+  /** Sharp crests. */
+  const ridged = (x: number, y: number, octaves: number) => {
     let sum = 0;
     let amp = 0.5;
     let total = 0;
@@ -415,9 +415,8 @@ export function drawArt({
       x *= 2.1;
       y *= 2.1;
     }
-    return sum / total;
+    return 1 - (sum / total) * 1.6;
   };
-  const ridged = (x: number, y: number, octaves = 5) => 1 - billow(x, y, octaves) * 1.6;
 
   const rgb = (c: string): C => [1, 3, 5].map((at) => parseInt(c.slice(at, at + 2), 16));
   const mix = (a: C, b: C, t: number): C => {
@@ -495,9 +494,9 @@ export function drawArt({
    */
   const oil = (
     angleAt: (x: number, y: number) => number,
-    sizes = [22, 11, 5],
-    unrest = 16,
-    long = 9,
+    sizes: number[],
+    unrest: number,
+    long: number,
   ) => {
     const src = ctx.getImageData(0, 0, W, H).data;
     const at = (d: Uint8ClampedArray, x: number, y: number): C => {
@@ -1745,13 +1744,9 @@ export function drawArt({
     );
     spray(body, pale, [60, 30, 590, 80], (_, y) => step(26, 76, y) * 0.35, 0.6);
     fill(path('M-300,-31 C-318,-44 -334,-50 -352,-50 C-346,-40 -346,-32 -346,-25 Z'), near);
-    fill(path('M250,48 C226,92 176,128 104,142 C118,108 142,72 164,50 Z'), mid);
-    spray(
-      path('M250,48 C226,92 176,128 104,142 C118,108 142,72 164,50 Z'),
-      deep,
-      [100, 48, 252, 142],
-      (x) => step(230, 110, x) * 0.6,
-    );
+    const flipper = path('M250,48 C226,92 176,128 104,142 C118,108 142,72 164,50 Z');
+    fill(flipper, mid);
+    spray(flipper, deep, [100, 48, 252, 142], (x) => step(230, 110, x) * 0.6);
     fill(oval(366, 6, 5.5, 4.5), deep);
     fill(oval(368, 4.6, 1.7), pale);
     for (let i = 0; i < 16; i++)
@@ -1761,7 +1756,7 @@ export function drawArt({
   posters.zug = () => {
     // Three cars with a head at each end – short enough to leave the page's name free.
     wind(-1900, -900, -60, 50, 16);
-    const back = -W / 2 / 0.94 - 40;
+    const back = -W / 2 / places.zug![0] - 40;
     /** Drawn at the front and, turned round, at the back. */
     const ends = (drawing: () => void) => {
       drawing();
@@ -2185,7 +2180,7 @@ export function drawArt({
   };
 
   posters.bruecke = () => {
-    const end = W / 2 / 0.92 + 40;
+    const end = W / 2 / places.bruecke![0] + 40;
     const deck = 46;
     const at = 520;
     const head = -136;
@@ -2267,7 +2262,6 @@ export function drawArt({
       eyeW?: number;
       eyeH?: number;
       eyeL?: number;
-      eyeR?: number;
       eyeY?: number;
       smile?: number;
       mouth?: number;
@@ -2276,7 +2270,7 @@ export function drawArt({
     }
     /** A face in 160 × 160, its middle at 0/0. */
     const face = (look: Look, ink: C) => {
-      const { eyeW = 1, eyeH = 1, eyeL = 1, eyeR = 1, eyeY = 0 } = look;
+      const { eyeW = 1, eyeH = 1, eyeL = 1, eyeY = 0 } = look;
       const { smile = 30, mouth = 0, x: gx = 0, y: gy = 0 } = look;
       const ex = 9 * gx;
       const ey = 6 * gy + eyeY;
@@ -2284,25 +2278,18 @@ export function drawArt({
       ctx.translate(-80, -80);
       for (const [x, one] of [
         [52, eyeL],
-        [108, eyeR],
+        [108, 1],
       ] as const) {
         const w = 26 * eyeW;
         const h = 58 * eyeH * one;
         fill(box(x + ex - w / 2, 56 + ey - h / 2, w, h, Math.min(13, w / 2, h / 2)), ink);
       }
-      grin(80 + ex * 0.6, 128 + ey * 0.5, 30 + mouth, 15, [smile, -smile], 7.5, ink);
+      grin(80 + ex * 0.6, 128 + ey * 0.5, 30 + mouth, [smile, -smile], ink);
       ctx.restore();
     };
     /** The L: two arms from their joint, the left and the right one turned. */
-    const grin = (
-      x: number,
-      y: number,
-      long: number,
-      thick: number,
-      [left, right]: [number, number],
-      round: number,
-      ink: C,
-    ) => {
+    const grin = (x: number, y: number, long: number, [left, right]: [number, number], ink: C) => {
+      const thick = 15;
       ctx.save();
       ctx.translate(x, y);
       for (const [turn, x0] of [
@@ -2311,7 +2298,7 @@ export function drawArt({
       ] as const) {
         ctx.save();
         ctx.rotate((turn * Math.PI) / 180);
-        fill(box(x0, -thick / 2, long + thick, thick, round), ink);
+        fill(box(x0, -thick / 2, long + thick, thick, 7.5), ink);
         ctx.restore();
       }
       ctx.restore();
@@ -2539,7 +2526,7 @@ export function drawArt({
 
   posters.zettel = () => {
     // Notes: sheets on a washing line, a breeze in them.
-    const end = W / 2 / 0.95 + 40;
+    const end = W / 2 / places.zettel![0] + 40;
     const rope = (x: number) => -112 + Math.sin(x / 210) * 3 + (x / 900) ** 2 * -14;
     const cord = new Path2D();
     for (let x = -end; x <= end; x += 10) cord.lineTo(x, rope(x));
@@ -2924,7 +2911,6 @@ export function drawArt({
         short: number,
         wide: number,
         c: C,
-        edge: C,
       ) => {
         for (let i = count - 1; i >= 0; i--) {
           const t = i / (count - 1);
@@ -2936,21 +2922,15 @@ export function drawArt({
             `M0,${-wide * 0.4} C${l * 0.4},${-wide * 0.75} ${l * 0.86},${-wide * 0.62} ${l},0 C${l * 0.9},${wide * 0.55} ${l * 0.4},${wide * 0.6} 0,${wide * 0.4} Z`,
           );
           fill(f, c);
-          spray(
-            f,
-            edge,
-            [0, -wide, l, wide],
-            (_, y) => step(-wide * 0.2, wide * 0.6, y) * 0.7,
-            0.7,
-          );
+          spray(f, mid, [0, -wide, l, wide], (_, y) => step(-wide * 0.2, wide * 0.6, y) * 0.7, 0.7);
           line(f, deep, 1.6, 0.4);
           line(path(`M${l * 0.12},0 L${l * 0.92},0`), deep, 1.3, 0.25);
           ctx.restore();
         }
       };
-      row(9, -0.2, 0.72, 490, 140, 40, pale, mid);
-      row(7, -0.24, 0.62, 330, 112, 38, far, mid);
-      row(5, -0.28, 0.5, 200, 92, 36, pale, mid);
+      row(9, -0.2, 0.72, 490, 140, 40, pale);
+      row(7, -0.24, 0.62, 330, 112, 38, far);
+      row(5, -0.28, 0.5, 200, 92, 36, pale);
     };
     wing();
     ctx.save();
@@ -3006,11 +2986,11 @@ export function drawArt({
       fill(path(d), deep, 0.16);
       ctx.restore();
     };
-    const words = (y: number, x0: number, x1: number, c = deep) => {
+    const words = (y: number, x0: number, x1: number) => {
       const p = new Path2D();
       for (let x = x0; x <= x1; x += 3)
         p.lineTo(x, y + Math.sin(x * 0.55 + y) * 3.2 + Math.sin(x * 0.21 + y * 2) * 2);
-      line(p, c, 2.8, 0.75);
+      line(p, deep, 2.8, 0.75);
     };
     sheet(-490, -4, -0.06, () => {
       const d = 'M-60,-78 L60,-78 L60,78 L-60,78 Z';
@@ -3195,12 +3175,12 @@ export function drawArt({
       {
         door,
         trim = pale,
-        rows = 2,
         lit = [],
         shop,
         boxes,
-      }: { door: C; trim?: C; rows?: number; lit?: number[]; shop?: C; boxes?: boolean },
+      }: { door: C; trim?: C; lit?: number[]; shop?: C; boxes?: boolean },
     ) => {
+      const rows = 2;
       const [l, r, eaves] = [x - w / 2, x + w / 2, street - h];
       const up = w * 0.42;
       const outline = {

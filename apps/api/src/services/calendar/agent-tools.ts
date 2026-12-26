@@ -1,6 +1,7 @@
 import { cloudAreaColorSchema, type Calendar, type CalendarEvent } from '@slider/shared';
 import type { AppDeps } from '../../deps';
 import { promptName } from '../ai-prompt-parts';
+import { DAY_MS } from '../retention-rules';
 import {
   createCalendar,
   createEvent,
@@ -15,7 +16,6 @@ import {
 import { ToolChatError } from '../tool-error';
 import {
   CALENDAR_INPUTS,
-  DAY_MS,
   LIST_DAYS,
   MAX_LISTED,
   MAX_LIST_DAYS,
@@ -23,6 +23,7 @@ import {
   type CalendarToolName,
 } from './agent-tool-defs';
 import { zonedToUtc } from './ical';
+import { addDays } from './recurrence';
 
 /*
  * The calendars as tools for connected apps (MCP):
@@ -30,7 +31,8 @@ import { zonedToUtc } from './ical';
  * rights (`services/calendars.ts`). Times as the app's people read them (Europe/Berlin).
  */
 
-const BERLIN = new Intl.DateTimeFormat('sv-SE', {
+/** `YYYY-MM-DD HH:MM` in Berlin. */
+export const BERLIN = new Intl.DateTimeFormat('sv-SE', {
   timeZone: ZONE,
   year: 'numeric',
   month: '2-digit',
@@ -41,8 +43,6 @@ const BERLIN = new Intl.DateTimeFormat('sv-SE', {
 });
 const berlin = (instant: string) => BERLIN.format(new Date(instant));
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
-const dayAfter = (day: string, by = 1) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY_MS).toISOString().slice(0, 10);
 
 /** A time as the server keeps it: an instant; local times are Berlin's. */
 function toInstant(text: string): string {
@@ -66,7 +66,7 @@ function span(start: string, end: string | undefined) {
       throw new ToolChatError('A whole-day event ends on a day (YYYY-MM-DD), not at a time.');
     const last = end ?? start;
     if (last < start) throw new ToolChatError('It ends before it starts.');
-    return { allDay: true, start, end: dayAfter(last) };
+    return { allDay: true, start, end: addDays(last, 1) };
   }
   if (end && isDay(end))
     throw new ToolChatError('An event at a time ends at a time (YYYY-MM-DDTHH:MM).');
@@ -86,7 +86,7 @@ function whereOf(calendar: Calendar, byId: Map<string, Calendar>) {
 
 function whenOf(event: CalendarEvent) {
   if (event.allDay) {
-    const last = dayAfter(event.end, -1);
+    const last = addDays(event.end, -1);
     return last === event.start ? `${event.start} (all day)` : `${event.start} – ${last} (all day)`;
   }
   const [startDay, startClock] = berlin(event.start).split(' ');
@@ -108,28 +108,19 @@ function eventLine(event: CalendarEvent, byId: Map<string, Calendar>) {
   ].join('');
 }
 
-/**
- * Runs a calendar tool as the person (`userId`). `areasOnly`: why only areas' calendars are
- * open (a shared agent, one working by itself) – the private and mail ones are left out.
- */
+/** Runs a calendar tool as the person (`userId`). */
 export async function runCalendarTool(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
   name: CalendarToolName,
   raw: unknown,
-  { areasOnly }: { areasOnly?: string | null } = {},
 ): Promise<string> {
   const all = await listCalendars(deps, userId, workspaceId);
   const byId = new Map(all.map((each) => [each.id, each]));
-  /** It, or the one it stands under, is an area's. */
-  const isArea = (calendar: Calendar | undefined) => !!calendar?.areaId;
-  const open = (calendar: Calendar | undefined) => !areasOnly || isArea(calendar);
   const calendarOf = (calendarId: string) => {
     const calendar = byId.get(calendarId);
     if (!calendar) throw new ToolChatError(`No calendar ${calendarId}: see list_calendars.`);
-    if (!open(calendar))
-      throw new ToolChatError(`Not here: that is the person's own calendar, and ${areasOnly}.`);
     return calendar;
   };
   const eventOf = async (eventId: string) => {
@@ -140,21 +131,19 @@ export async function runCalendarTool(
   switch (name) {
     case 'list_calendars': {
       CALENDAR_INPUTS.list_calendars.parse(raw ?? {});
-      const shown = all.filter(open);
       return (
-        (shown
+        all
           .map(
             (calendar) =>
               `[${calendar.id}] „${promptName(calendar.name)}“ – ${whereOf(calendar, byId)}${calendar.canEdit ? '; takes events' : '; read only'}`,
           )
-          .join('\n') || 'No calendars.') +
-        (areasOnly ? `\nThe person's own calendars are not open to you: ${areasOnly}.` : '')
+          .join('\n') || 'No calendars.'
       );
     }
     case 'list_events': {
       const input = CALENDAR_INPUTS.list_events.parse(raw ?? {});
       const from = input.from ?? BERLIN.format(deps.clock.now()).slice(0, 10);
-      const to = input.to ?? dayAfter(from, LIST_DAYS - 1);
+      const to = input.to ?? addDays(from, LIST_DAYS - 1);
       if (to < from) throw new ToolChatError('to is before from.');
       if (Date.parse(to) - Date.parse(from) > MAX_LIST_DAYS * DAY_MS)
         throw new ToolChatError(`At most ${MAX_LIST_DAYS} days at once.`);
@@ -170,10 +159,9 @@ export async function runCalendarTool(
       const events = (
         await listEvents(deps, userId, workspaceId, {
           from: toInstant(from),
-          to: toInstant(dayAfter(to)),
+          to: toInstant(addDays(to, 1)),
         })
       )
-        .filter((event) => open(byId.get(event.calendarId)))
         .filter((event) => !within || under(event.calendarId))
         .filter(
           (event) =>
@@ -224,7 +212,7 @@ export async function runCalendarTool(
         if (!end && input.start && event.allDay === isDay(input.start)) {
           const length = Date.parse(event.end) - Date.parse(event.start);
           end = event.allDay
-            ? dayAfter(input.start, length / DAY_MS - 1)
+            ? addDays(input.start, length / DAY_MS - 1)
             : new Date(Date.parse(toInstant(input.start)) + length).toISOString();
         }
         times = span(input.start ?? event.start, end);
@@ -254,11 +242,7 @@ export async function runCalendarTool(
     }
     case 'create_calendar': {
       const input = CALENDAR_INPUTS.create_calendar.parse(raw);
-      if (input.mailbox && areasOnly)
-        throw new ToolChatError(`Not here: a calendar in the person's mailbox, and ${areasOnly}.`);
       if (input.under) calendarOf(input.under);
-      else if (areasOnly)
-        throw new ToolChatError(`Not here: only under an area's calendar, and ${areasOnly}.`);
       const made = await createCalendar(deps, userId, {
         name: input.name,
         parentId: input.under,

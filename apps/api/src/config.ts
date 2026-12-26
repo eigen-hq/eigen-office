@@ -247,16 +247,6 @@ export interface OidcConfig {
   label: string;
   scopes: string;
   redirectUri: string;
-  /** Further spellings of the issuer in ID tokens. */
-  issuerAliases?: string[];
-  /** Extra authorize parameters, e.g. `prompt=select_account`. */
-  authorizeParams?: Record<string, string>;
-  /**
-   * The browser is only sent to an https authorization endpoint on the issuer's host – for
-   * issuers someone other than the operator typed (a workspace's company login), so Slider's
-   * login link can't be turned into a redirect anywhere.
-   */
-  authorizeOnIssuerHost?: boolean;
 }
 
 function aiGatewayFrom(parsed: {
@@ -299,8 +289,6 @@ export interface SmtpConfig {
   from: string;
 }
 
-/** The hosted Slider: where the desktop app signs in unless told otherwise. */
-const DEFAULT_CLOUD_URL = HOSTED_URL;
 const DEV_SECRET = 'slider-dev-secret-do-not-use-in-production';
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../.data', import.meta.url));
 /** `.env` lives in the repo root, so relative paths in it are meant from there – not from `apps/api`. */
@@ -329,8 +317,8 @@ const envSchema = z.object({
   /** The public address. */
   OFFICE_URL: z.url().optional(),
   CLOUD_MAX_FILE_BYTES: z.coerce.number().int().positive().optional(),
-  CLOUD_PUBLIC_LINKS: z.enum(['true', 'false']).optional(),
-  CLOUD_SHARING: z.enum(['true', 'false']).optional(),
+  CLOUD_PUBLIC_LINKS: booleanEnv.optional(),
+  CLOUD_SHARING: booleanEnv.optional(),
   DEV_OWNER_NAME: z.string().min(1).default('Robert Hofmann'),
   DEV_OWNER_EMAIL: z.email().default('robert@eigen-platform.com'),
   AUTH_DEV_LOGIN: booleanEnv.optional(),
@@ -529,15 +517,15 @@ export function loadConfig(
     port: parsed.PORT,
     host,
     desktop,
-    cloudUrl: desktop ? (parsed.OFFICE_CLOUD_URL ?? DEFAULT_CLOUD_URL).replace(/\/+$/, '') : null,
+    cloudUrl: desktop ? (parsed.OFFICE_CLOUD_URL ?? HOSTED_URL).replace(/\/+$/, '') : null,
     version: parsed.OFFICE_VERSION?.replace(/^v/, '') ?? null,
     dataDir,
     secret: secret ?? DEV_SECRET,
     webOrigin,
     cloud: {
       ...(parsed.CLOUD_MAX_FILE_BYTES ? { maxFileBytes: parsed.CLOUD_MAX_FILE_BYTES } : {}),
-      publicLinks: parsed.CLOUD_PUBLIC_LINKS === 'true',
-      sharing: parsed.CLOUD_SHARING === 'true',
+      publicLinks: parsed.CLOUD_PUBLIC_LINKS ?? false,
+      sharing: parsed.CLOUD_SHARING ?? false,
     },
     devOwner: { name: parsed.DEV_OWNER_NAME, email: parsed.DEV_OWNER_EMAIL },
     auth: {

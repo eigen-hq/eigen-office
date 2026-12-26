@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -11,20 +11,11 @@ import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor
  * hidden where its column is. Tiles have none and leave no
  * room for it: they start right under the page's head (the user, 2026-12-24).
  */
-export function ListHeader({
-  className,
-  inset = PAGE_ROW_INSET,
-  children,
-}: {
-  className?: string;
-  /** Its inset, as its rows' (`PAGE_ROW_INSET`). */
-  inset?: string;
-  children: ReactNode;
-}) {
+export function ListHeader({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       role="row"
-      className={cn('mb-1 items-center select-none', rowHeightClass, inset, className)}
+      className={cn('mb-1 items-center select-none', rowHeightClass, PAGE_ROW_INSET, className)}
     >
       {children}
     </div>
@@ -131,22 +122,14 @@ function SortButton({ label, sort }: { label: string; sort: ColumnSort }) {
  * place, focused – open while it holds words or the focus. Escape clears it, then closes it.
  */
 function ColumnSearchField({ label, search }: { label: string; search: ColumnSearch }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  // Clicked open: the field that takes the name's place gets the focus as it comes.
-  const focusNext = useRef(false);
   const open = focused || search.value !== '';
   return open ? (
     // As the name it stands for (the user, 2026-12-19): no frame, no icon, the name's size and
     // place – „Betreff durchsuchen …“ greyed until typed into.
     <Input
-      ref={(input) => {
-        inputRef.current = input;
-        if (input && focusNext.current) {
-          focusNext.current = false;
-          input.focus();
-        }
-      }}
+      // Clicked open, not open for its words: it gets the focus as it comes.
+      autoFocus={focused}
       type="search"
       aria-label={`${label} durchsuchen`}
       placeholder={`${label} durchsuchen …`}
@@ -159,7 +142,7 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
         event.preventDefault();
         event.stopPropagation();
         if (search.value !== '') search.onChange('');
-        else inputRef.current?.blur();
+        else event.currentTarget.blur();
       }}
       className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
     />
@@ -168,10 +151,7 @@ function ColumnSearchField({ label, search }: { label: string; search: ColumnSea
       variant="ghost"
       size="xs"
       title={`${label} durchsuchen`}
-      onPress={() => {
-        focusNext.current = true;
-        setFocused(true);
-      }}
+      onPress={() => setFocused(true)}
       className="-mx-2 min-w-0 justify-start"
     >
       <span className="truncate">{label}</span>

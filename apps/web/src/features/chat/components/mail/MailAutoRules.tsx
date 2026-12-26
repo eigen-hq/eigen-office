@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import {
   ArrowBendUpLeftIcon,
   ArrowBendUpRightIcon,
@@ -42,6 +41,7 @@ import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowMinHeightClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { dayValue } from '@/lib/date-values';
+import { longDate } from '@/lib/format';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -73,6 +73,8 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { useChat } from '../../hooks/useChat';
+import { useOpenRow } from '../../hooks/useOpenRow';
+import { oneLine } from '../../lib/mail-signature';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
@@ -80,6 +82,7 @@ import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
 import { RichField } from '../LazyRichField';
 import type { RichFieldHandle } from '../RichField';
+import { Mark } from './ReplyRecipients';
 
 /** How soon the same sender is answered again (`againDays`), as segments. */
 const AGAIN_LABEL: Record<(typeof MAIL_AUTO_AGAIN_DAYS)[number], string> = {
@@ -92,9 +95,6 @@ const AGAIN_SEGMENTS = MAIL_AUTO_AGAIN_DAYS.map((days) => ({
   value: String(days),
   label: AGAIN_LABEL[days],
 }));
-
-/** Which rule stands open beside the list (`?offen=`), as a signature in its tab. */
-const OPEN_PARAM = 'offen';
 
 const ACTIONS: Record<MailAutoAction, { label: string; icon: typeof ArrowBendUpLeftIcon }> = {
   reply: { label: 'Automatische Antwort', icon: ArrowBendUpLeftIcon },
@@ -114,20 +114,14 @@ const MATCH_PLACEHOLDER: Record<Exclude<MailAutoMatch, 'all'>, string> = {
   subject: 'Rechnung',
 };
 
-/** Its words in one line, for its row. */
-const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' | ').trim();
-
 const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 
 /** On, off, waiting for its time or past it – as its row says. */
-function stateOf(
-  rule: MailAutoRule,
-  covered = false,
-  now = Date.now(),
-): { line: string; active: boolean } {
+function stateOf(rule: MailAutoRule, covered: boolean): { line: string; active: boolean } {
   // Another rule of its mailbox does the same: this one does nothing (`mailAutoRuleCoveredBy`).
   if (covered) return { line: 'Abgedeckt', active: false };
   if (!rule.on) return { line: 'Aus', active: false };
+  const now = Date.now();
   const starts = rule.startsAt ? new Date(rule.startsAt) : null;
   const ends = rule.endsAt ? new Date(rule.endsAt) : null;
   if (ends && ends.getTime() < now) return { line: 'Vorbei', active: false };
@@ -145,23 +139,6 @@ const doesLine = (rule: MailAutoRule) =>
       ? `An ${rule.to}`
       : 'Noch ohne Adresse';
 
-/** The open rule, set from anywhere on the tab (its row, „Neue Regel“). */
-function useOpenRule() {
-  const [params, setParams] = useSearchParams();
-  const openId = params.get(OPEN_PARAM);
-  const setOpen = (id: string | null) =>
-    setParams(
-      (now) => {
-        const next = new URLSearchParams(now);
-        if (id) next.set(OPEN_PARAM, id);
-        else next.delete(OPEN_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
-  return [openId, setOpen] as const;
-}
-
 /**
  * „Neue Regel“ at the head of Einstellungen › Automatisch: an answer or a forward for the
  * mailbox open in Post (else the first), opened at once to be filled in – it shows in the list.
@@ -170,7 +147,7 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
   const ui = useChat();
   const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const add = useAddMailAutoRule(ui.workspace.id);
-  const [, setOpen] = useOpenRule();
+  const [, setOpen] = useOpenRow();
   const target = (accountId && mailboxes.find((one) => one.id === accountId)) || mailboxes[0];
   if (!target) return null;
   const make = (action: MailAutoAction) =>
@@ -267,15 +244,6 @@ function AutoRuleRow({
   );
 }
 
-/** A row's sign in the column of marks (`rowMarkClass`), as the reply's (`ReplyRecipients`). */
-function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
-  return (
-    <span className={rowMarkClass} role="img" aria-label={label} title={label}>
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-    </span>
-  );
-}
-
 /** A row of the open rule: its mark, then what it holds – 32px, 4px to the next (the row grid). */
 const ROW = cn('flex min-w-0 items-center gap-3', rowMinHeightClass);
 
@@ -291,12 +259,6 @@ const MATCH_ICON: Record<Exclude<MailAutoMatch, 'all'>, PhosphorIcon> = {
 
 /** „Ab jetzt“ / „Für immer“'s key in a period's list – no day. */
 const NO_DAY = ':kein';
-
-const periodDay = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
 
 /**
  * One end of a rule's period (the user, 2026-12-21): never empty – „Ab jetzt“ / „Für immer“ or a
@@ -316,7 +278,7 @@ function PeriodPicker({
   onPick: (day: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const shown = value ? periodDay.format(new Date(`${value}T12:00:00`)) : none;
+  const shown = value ? longDate.format(new Date(`${value}T12:00:00`)) : none;
   const pick = (day: string | null) => {
     setOpen(false);
     if (day !== value) onPick(day);
@@ -658,7 +620,7 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
   const rules = useMailAutoRules(ui.workspace.id);
   const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const remove = useDeleteMailAutoRule(ui.workspace.id);
-  const [openId, setOpen] = useOpenRule();
+  const [openId, setOpen] = useOpenRow();
   const [deleting, setDeleting] = useState<MailAutoRule | null>(null);
   if (!rules.data) return null;
   // On one mailbox (`?postfach=`, the head's „Postfach“ or its details' „Automatisch“): its own.

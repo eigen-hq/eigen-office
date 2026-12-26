@@ -7,7 +7,7 @@ import {
   rowMarkClass,
   twoRowsClass,
 } from '@/lib/page-row';
-import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
@@ -104,7 +104,7 @@ function NoteRow({
         twoRowsClass,
         'isolate flex items-end gap-3 overflow-hidden',
         ROW_MENU_CLASS,
-        selected && (alone ? (open ? openRowClass : highlightedRowClass) : selectedRowClass),
+        selected && (alone && open ? openRowClass : selectedRowClass),
       )}
     >
       {/* Its page's words behind it, running out above the title as an area's picture does. */}

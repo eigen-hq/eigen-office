@@ -18,7 +18,7 @@ import {
 } from '@slider/shared';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
-import { type MenuAction } from '@/components/action-menu';
+import { asGroup, type MenuAction } from '@/components/action-menu';
 import {
   ArrowUUpLeftIcon,
   EnvelopeSimpleIcon,
@@ -97,10 +97,6 @@ export function mailViewSearch(view: MailView & { accountId: string }, isDefault
   const query = params.toString();
   return query ? `?${query}` : '';
 }
-
-/** The subject without „Re:“, „AW:“, „WG:“, „Fwd:“ in front (as the server's `bareSubject`). */
-export const bareSubject = (subject: string) =>
-  subject.replace(/^(\s*(re|aw|wg|fwd?|antw)\s*(\[\d+\])?\s*:\s*)+/i, '').trim();
 
 const addresses = (people: readonly { address: string }[]) =>
   people
@@ -270,7 +266,7 @@ export function ruleActions(
     { match: 'address', value: own },
     ...(firm ? [{ match: 'domain' as const, value: firm }] : []),
   ];
-  return [
+  return asGroup([
     ...(counts
       ? [
           {
@@ -300,5 +296,5 @@ export function ruleActions(
           : 'Landet nie mehr in Spam, wenn die Absender-Domain bestätigt ist',
       onSelect: () => add(kind, one.match, one.value),
     })),
-  ].map((action, index) => (index === 0 ? { ...action, divider: true } : action));
+  ]);
 }

@@ -2,7 +2,8 @@
  * „Später“ (inbox zero): the times a mail can be put off to – local time, as the clock on the wall.
  */
 
-const atHour = (from: Date, days: number, hour: number) => {
+/** The hour on the day `days` after `from`. */
+export const atHour = (from: Date, days: number, hour: number) => {
   const day = new Date(from);
   day.setDate(day.getDate() + days);
   day.setHours(hour, 0, 0, 0);

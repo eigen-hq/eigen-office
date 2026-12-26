@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { DeckPermissions, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { users, workspaceMembers, workspaces } from '../../db/schema';
@@ -101,6 +101,25 @@ export async function membership(
 ): Promise<{ role: WorkspaceRole; blocked: boolean } | null> {
   const row = await memberRow(db, workspaceId, userId);
   return row && !row.retiredAt ? { role: row.role, blocked: row.blockedAt !== null } : null;
+}
+
+/** Of these people those who are in the workspace (still). */
+export async function stillMembers(
+  db: Executor,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ userId: workspaceMembers.userId })
+    .from(workspaceMembers)
+    .where(
+      and(
+        eq(workspaceMembers.workspaceId, workspaceId),
+        inArray(workspaceMembers.userId, [...ids]),
+      ),
+    );
+  return new Set(rows.map((row) => row.userId));
 }
 
 async function memberRow(db: Executor, workspaceId: string, userId: string) {

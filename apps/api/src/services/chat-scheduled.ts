@@ -11,6 +11,7 @@ import {
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
 import { claimAttachments } from './attachments';
+import { BERLIN } from './calendar/agent-tools';
 import { checkPost, postMessage, seenChannel, chatLive } from './chat';
 
 /*
@@ -145,12 +146,6 @@ export async function scheduleMessage(
   tell(row!);
   return (await toScheduled(deps, [row!]))[0]!;
 }
-
-const BERLIN = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Berlin',
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
 
 /**
  * An app's `post_message` with `send_at`: planned, answered with the time it goes and

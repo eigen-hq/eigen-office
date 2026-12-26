@@ -18,7 +18,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   existing DB has: copy `apps/api/.data/db` to scratch, open the copy with PGlite (never the live one).
 - The demo mailbox „Demo“ (247 mails, `.invalid` servers, nothing syncs) is in the repo:
   `apps/api/seed/demo-mailbox/` (`mails.json`, attachments in `files/`), put in by
-  `bun run --cwd apps/api seed:mail [-- --workspace <id>]` – API stopped, again on a filled one adds
+  `bun run --cwd apps/api seed:mail [-- --workspace <id|name>]` – API stopped, again on a filled one adds
   nothing. Failed sends are left out. New test mails: add them to `mails.json`, not only to the DB.
 - Demo to-dos (area „Website-Relaunch“ – sub-tasks, two in the „Eingang“ from Lena and Max,
   comments, history, days for the timeline – and a few of one's own, dates from today):
@@ -727,8 +727,8 @@ the messages part of Workspace.
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
 
 Every page with a rows/tiles switch keeps its own choice in this browser (localStorage, never the
-account – user 2026-11-26: each device its own) through `useViewChoice(key, options, fallback,
-inherit?)`: Cloud's files (one
+account – user 2026-11-26: each device its own) through `useViewChoice(key, options,
+fallback)`: Cloud's files (one
 `slider.cloud.view` for every folder, area, „Alle“, „Geteilt“, „Gelöscht“ – user 2026-12-16:
 stepping through folders keeps the view, no flip to what a folder had last), Entwürfe,
 Aufgaben, Agenten. „Einstellungen“ → Darstellung „Seiten öffnen als“
@@ -1026,7 +1026,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`AgentAvatar`, calls, menus) – never `generatedAgentAvatar` alone, or it ignores the choice.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
   a full window button (Esc leaves).
-- `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
+- `SidePanel` lives in `components/side-panel.tsx`, always on the right. Cloud's
   file details and, on a phone, its places (`PlacesBar`) are that panel. The account,
   the workspace and „Einstellungen“ from the side bar are one too (`components/menu-panel.tsx`, 2026-12-22:
   the page beside them stays in use): open is the button's own state, not the address – one takes the
@@ -1044,7 +1044,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“): the general
   ones (`shell/PreferencesPanel.tsx`, lazily `PreferenceRows`), one's account (`AccountPanel`), the workspace's
   (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
-  (`/mail/postfaecher`). From anywhere: `openSettings(panel, section?)` (`lib/settings-panel.ts`), never an address.
+  (`/mail/postfaecher`). From anywhere: `openSettings(panel)` (`lib/settings-panel.ts`), never an address.
   A new setting goes into one of the panels, in a group of its own where needed. The three were redone
   on 2026-12-22 (the user: forget all rules but the row grid): `shell/layouts/SettingPanel.tsx` with the parts in
   `components/settings.tsx`. No cards or lines (tried, the user did not like them), no folding, no ⓘ, no icons:
@@ -2093,7 +2093,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `Composer` `rich` (default; off in `MailThreadView`): keys it takes go in `onKeyDownCapture`
   (stopped before Lexical), the page-key `stopPropagation` in bubble; Enter in a list is Lexical's
   (new point), ⇧↵ a new paragraph. The format bar is `lib/rich-format.tsx`. Previews (`markupPlain`): quote, search hits, planned, drafts, „Aktuell“, browser
-  notifications – server pushes still show the marks. Italic is written `*…*` inside a word or on
+  notifications, server pushes. Italic is written `*…*` inside a word or on
   an @-name (`_` there is read as snake_case / hides the mention – `MENTION_NOT_AFTER` has `_`),
   else `_…_` – also `*…*` on a word with `_` in it; beside a piece carrying marks of its own `_`
   (`**a**_b_`); adjacent italic pieces with different other marks inside a word cannot be
@@ -2182,7 +2182,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   The web side patches the TanStack caches (`lib/api/chat.ts`); sending is optimistic with
   `pending:` ids, the stream's copy and the POST's answer are merged by id. Agents in both side
   bars come from `ChatHome.agents`: creating puts the new one into that cache at once, deleting
-  takes it out (`useOrderCloudAgent`, `useDeleteCloudAgent`); the server says `{type: 'agent'}`
+  takes it out (`useOrderCloudAgent`, `useDeleteCloudAgents`); the server says `{type: 'agent'}`
   (`announceAgent`: who sees it before and after – owner, the area's people, everyone when shared
   without area) on a message to it, an area's agent made,
   share/move, rename, delete and an area's release – it was defined but never sent, so
@@ -2208,7 +2208,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `agent_id` goes null.
 - In Cloud (the user's call 2026-11-19, Sender to live in Cloud): `CloudLayout` wraps
   `ChatProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
-  `agentPath`, `homePath` and `newBase` – every link, notification click and „Neu“ form stays in
+  `agentPath` and `homePath` – every link, notification click and „Neu“ form stays in
   Cloud (`?neu=` renders `NewConversation` in the page). An area's views are its name · „Chat“
   · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills; the
   workspace's own area has files · Chat). The chats outside the areas (people, groups, agents)
@@ -2229,13 +2229,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - A page without a search of its own leaves ⌘F to the browser (`isSearchKey`, `searchKeyLabel`). A page's
   own field is one component, `ViewSearch`, on ⌘F (its tooltip says so), always on the right in the
   page's own row (the user's call). It is folded to its magnifier until wanted (the user's call
-  2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
-  when they narrow it – callers give no width), a query or the focus keeps it open, Esc clears,
+  2026-12-14): click, Tab or ⌘F open it to 352px (callers give no width), a query or the focus keeps it open, Esc clears,
   then folds; on a phone in the path's row (`PageTools`) or its own (`useSearchRow`); on a line of its own always open, shadcn's field as it is. The input lies over the folded field (opacity 0), so e2e
   `fill()` still works. `ListToolbar` fits its row to it open or folded
   (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
-  they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
-  before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Bereiche's tree and
+  they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`), Post, Agenten and Aufgaben (beside the view toggle). Not on Bereiche's tree and
   net and on short lists (Verbindungen, Postfächer). Post's field (`?in=all`) finds by what the
   mails say too (sealed, so read per search: the newest 20 000 within 3 s, ~1 s for 20 000 of 3 KB;
   the hit's preview is where it says so). „Neu“: „Neue Gruppe“, no „Direktnachricht“.
@@ -3306,7 +3304,8 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
 - Desktop app's sign-in (Cloud): the session/server code is one shared
   `desktop/session.mjs` (`readSession`, `keepSession`, `keepServer`, `lastServer`, `serverOf`,
-  cookie helpers), listed in each app's `builder.json` `files` like `hosted.mjs`/`tabs.mjs` – a new
+  cookie helpers), listed in each app's `files` (Cloud's `builder.json`, Eigen Office's
+  `package.json`) like `tabs.mjs` – a new
   shared module must be added there or the packaged app misses it. Paths are read on call, after
   the app has set `userData`.
 - Start screen of the apps without a local server (Cloud `start.html`,

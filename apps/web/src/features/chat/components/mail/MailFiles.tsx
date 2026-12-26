@@ -1,9 +1,4 @@
-import {
-  API_PREFIX,
-  cloudFileType,
-  MAIL_LISTED_FILES,
-  type MailThreadSummary,
-} from '@slider/shared';
+import { API_PREFIX, cloudFileType, type MailThreadSummary } from '@slider/shared';
 import {
   Avatar,
   AvatarFallback,
@@ -14,6 +9,7 @@ import {
 import { FILE_KINDS } from '@/features/cloud';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import { pluralize } from '@/lib/format';
 
 /**
  * A mail conversation's files in Post's list („Anhang“, the user 2026-12-19): shadcn's avatar
@@ -22,11 +18,11 @@ import { SQUARE_AVATAR } from '@/lib/avatar-shape';
  */
 export function MailFiles({
   thread,
-  max = MAIL_LISTED_FILES,
+  max,
 }: {
   thread: MailThreadSummary;
   /** Avatars at most, the count („+2“) among them. */
-  max?: number;
+  max: number;
 }) {
   const count = thread.attachments ?? 0;
   const files = thread.files ?? [];
@@ -37,16 +33,16 @@ export function MailFiles({
   const next = files[shown.length];
   const moreWords =
     next && more > 1
-      ? `${next.name} und ${more - 1} ${more - 1 === 1 ? 'weiterer' : 'weitere'}`
+      ? `${next.name} und ${pluralize(more - 1, 'weiterer', 'weitere')}`
       : next
         ? next.name
-        : `${more} ${more === 1 ? 'weiterer Anhang' : 'weitere Anhänge'}`;
+        : pluralize(more, 'weiterer Anhang', 'weitere Anhänge');
   return (
     // shadcn's avatar group as it ships (the user, 2026-12-19): grey, overlapping, `sm` – square
     // as the senders' (`SQUARE_AVATAR`).
     // Each file's kind by its symbol, at the size shadcn gives a symbol in a `sm` group
     // (`AvatarGroupCount`'s `size-3`).
-    <AvatarGroup aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}>
+    <AvatarGroup aria-label={pluralize(count, 'Anhang', 'Anhänge')}>
       {shown.map((file) => {
         const type = cloudFileType(file.name, file.type);
         const kind = FILE_KINDS[type];

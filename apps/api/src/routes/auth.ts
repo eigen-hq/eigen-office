@@ -43,10 +43,7 @@ type OAuthState = z.infer<typeof oauthStateSchema>;
  * Only same-origin paths – `//evil.com` or absolute URLs would make this an open redirect. URL
  * parsing drops tabs and newlines (`/\t/evil.com` → `//evil.com`), so control characters are out.
  */
-export const safeReturnTo = (
-  value: string | undefined,
-  fallback = DEFAULT_LOGIN_RETURN_TO,
-): string =>
+const safeReturnTo = (value: string | undefined): string =>
   value &&
   value.startsWith('/') &&
   !value.startsWith('//') &&
@@ -54,7 +51,7 @@ export const safeReturnTo = (
   // eslint-disable-next-line no-control-regex
   !/[\u0000-\u001f\u007f]/.test(value)
     ? value
-    : fallback;
+    : DEFAULT_LOGIN_RETURN_TO;
 
 /**
  * Login: the platform's OIDC provider runs the accounts (`OIDC_MANAGED`) – `/auth/oidc/login` →
@@ -153,7 +150,7 @@ export function authRoutes(deps: AppDeps) {
       .get('/auth/oidc/login', async (c) => {
         const client = deps.oidc;
         if (!client) throw notFound('Die Anmeldung per SSO ist nicht eingerichtet.');
-        const returnTo = safeReturnTo(c.req.query('returnTo'), DEFAULT_LOGIN_RETURN_TO);
+        const returnTo = safeReturnTo(c.req.query('returnTo'));
         const pkce = await createPkce();
         let url: string;
         try {

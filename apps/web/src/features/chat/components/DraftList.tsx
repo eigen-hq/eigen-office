@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
-import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { selectedRowClass } from '@/lib/selection-classes';
 import { useChat } from '../hooks/useChat';
 import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { DRAFT_KINDS, draftsOf, kindOf, summary, type DraftKind } from '../lib/draft-kinds';
@@ -64,12 +64,12 @@ function DraftArea({ place }: { place: DraftPlace }) {
  * the same on every device. A click goes on writing there; „Löschen“ throws a draft away.
  */
 export function DraftList({
-  query = '',
-  kind = 'all',
+  query,
+  kind,
 }: {
   /** The page's search: only drafts with every word in their name or text. */
-  query?: string;
-  kind?: DraftKind;
+  query: string;
+  kind: DraftKind;
 }) {
   const ui = useChat();
   const all = useWorkspaceDrafts();
@@ -170,11 +170,7 @@ export function DraftList({
               menuLabel={labelOf(title)}
               actions={actionsOf(key)}
               instead={isPicked(key) && !alone(key) && selection?.onSelectionMenu}
-              className={cn(
-                pageRowClass,
-                'flex gap-3',
-                isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
-              )}
+              className={cn(pageRowClass, 'flex gap-3', isPicked(key) && selectedRowClass)}
             >
               <span className={cn('flex items-center gap-3', COLUMNS.text)}>
                 <span className={rowMarkClass}>

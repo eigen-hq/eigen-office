@@ -1,12 +1,11 @@
 import { Navigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
-import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { ProjectOverview } from './components/todos/ProjectOverview';
 import { TodoInbox, TodoTitle, TodoToolbar, useTodoInbox } from './components/todos/TodoInbox';
 import { useCloud } from './hooks/useCloud';
-import { areaTabTrail, withOwnArea } from './lib/areas';
+import { withOwnArea } from './lib/areas';
 
 /**
  * An area's to-dos: „Aufgaben“ as on its own page (the user, 2026-12-22) – the same views, search,
@@ -29,8 +28,6 @@ export function Component() {
     ...(area && { title: <TodoTitle area={area} /> }),
     // Its views are tabs within the area's.
     tab: head.tab && { ...head.tab, at: [...head.tab.at, inbox.viewAt] },
-    lead: area ? <AreaMark area={area} size="head" /> : null,
-    crumbs: area ? areaTabTrail(workspace.id, areas ?? [], area, 'todos') : [],
   };
   if (area && inbox.view === 'overview') return <ProjectOverview inbox={inbox} chrome={page} />;
   return (

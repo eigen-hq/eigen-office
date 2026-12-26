@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   MAIL_CHECK_STEPS,
   MAIL_OAUTH_LABELS,
@@ -45,6 +45,7 @@ import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import type { MailboxCover } from '@slider/shared';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useChat } from '../../hooks/useChat';
+import { useOpenRow } from '../../hooks/useOpenRow';
 import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
@@ -118,8 +119,6 @@ interface Draft {
   name: string;
   /** Its own name; empty: its default. */
   label: string;
-  /** Under every mail it sends: one of one's signatures (`MailSignature`); `null`: none. */
-  signatureId: string | null;
   username: string;
   imapHost: string;
   imapPort: string;
@@ -134,7 +133,6 @@ const EMPTY: Draft = {
   password: '',
   name: '',
   label: '',
-  signatureId: null,
   username: '',
   imapHost: '',
   imapPort: '993',
@@ -143,21 +141,6 @@ const EMPTY: Draft = {
   smtpPort: '465',
   smtpSecure: true,
 };
-
-const draftOf = (account: MailAccount): Draft => ({
-  address: account.address,
-  password: '',
-  name: account.name === account.address ? '' : account.name,
-  label: account.label ?? '',
-  signatureId: account.signatureId,
-  username: account.username,
-  imapHost: account.imapHost,
-  imapPort: String(account.imapPort),
-  imapSecure: account.imapSecure,
-  smtpHost: account.smtpHost,
-  smtpPort: String(account.smtpPort),
-  smtpSecure: account.smtpSecure,
-});
 
 interface CheckRow {
   label: string;
@@ -225,50 +208,52 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
   );
 }
 
+/** Why a mailbox was not kept, and where checking it stopped. */
+function Refusal({ error }: { error: FormError }) {
+  return (
+    <Alert role="alert" variant="destructive">
+      <WarningCircleIcon />
+      <AlertDescription>{error.text}</AlertDescription>
+      {error.check && (
+        <div className="col-span-full mt-2">
+          <CheckSteps check={error.check} />
+        </div>
+      )}
+    </Alert>
+  );
+}
+
 /**
- * A mailbox's form, in the page: the address and the password – the servers of the big providers
+ * A new mailbox's form, in the page: the address and the password – the servers of the big providers
  * fill in by themselves; any other mail server is typed in („Server selbst eintragen“). Kept only
  * once both servers let it in – the server says why not.
  */
 function AccountForm({
-  account,
   onDone,
-  canCancel = true,
-  focus = false,
-  focusKey,
-  titled = true,
+  canCancel,
   proposal,
 }: {
-  /** Changing this one; else a new one. */
-  account?: MailAccount;
   /** Kept (`added`: the new one) or given up. */
   onDone: (added?: MailAccount) => void;
   /** Without any mailbox the form is all there is: nothing to go back to. */
-  canCancel?: boolean;
-  /** Its first choice focused (the page „Neues Postfach“). */
-  focus?: boolean;
-  /** Asked for again: focused again. */
-  focusKey?: string;
-  /** Its own heading – not where the page's title says it already. */
-  titled?: boolean;
+  canCancel: boolean;
   /** What an agent got ready (`prepare_mailbox`): into the fields, each one once. */
-  proposal?: MailPrepared | null;
+  proposal: MailPrepared | null;
 }) {
   const switchId = useId();
   const ui = useChat();
   const add = useAddMailAccount(ui.workspace.id);
-  const update = useUpdateMailAccount(ui.workspace.id);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const form = formRef.current;
-    if (!focus || !form) return;
+    if (!form) return;
     form.scrollIntoView({ block: 'nearest' });
     form.querySelector<HTMLElement>('button, input')?.focus();
-  }, [focus, focusKey]);
-  const [draft, setDraft] = useState<Draft>(() => (account ? draftOf(account) : EMPTY));
+  }, []);
+  const [draft, setDraft] = useState(EMPTY);
   const [error, setError] = useState<FormError | null>(null);
   const provider = mailProviderOf(draft.address);
-  const [own, setOwn] = useState(!!account && !mailProviderOf(account.address));
+  const [own, setOwn] = useState(false);
   // The agent's: everything but the password, which stays as typed. Servers other than a known
   // provider's are its own („Server selbst eintragen“).
   const [taken, setTaken] = useState<MailPrepared | null>(null);
@@ -309,7 +294,6 @@ function AccountForm({
     : [];
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((now) => ({ ...now, [key]: value }));
-  const pending = add.isPending || update.isPending;
   const servers = manual
     ? {
         imapHost: draft.imapHost.trim(),
@@ -328,13 +312,6 @@ function AccountForm({
         smtpPort: microsoftSmtp(provider?.smtpHost) ? 587 : 465,
         smtpSecure: !microsoftSmtp(provider?.smtpHost),
       };
-  // Another server: the kept password does not go there – it is typed again. As the server
-  // compares: trimmed, whatever the case.
-  const moves =
-    !!account &&
-    (['imapHost', 'imapPort', 'smtpHost', 'smtpPort'] as const).some(
-      (key) => String(servers[key]).toLowerCase() !== String(account[key]).toLowerCase(),
-    );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -342,30 +319,18 @@ function AccountForm({
       address: draft.address.trim(),
       name: draft.name.trim(),
       label: draft.label.trim(),
-      // Changed only.
-      ...(account && draft.signatureId !== account.signatureId
-        ? { signatureId: draft.signatureId }
-        : {}),
       username: (manual && draft.username.trim()) || draft.address.trim(),
       password: draft.password,
       ...servers,
     };
-    const refused = (failure: Error) =>
-      setError({
-        text: failure.message,
-        check: failure instanceof ApiError ? failure.mailCheck : undefined,
-      });
-    if (account) {
-      const { password, ...rest } = input;
-      update.mutate(
-        { id: account.id, ...rest, ...(password ? { password } : {}) },
-        { onSuccess: () => onDone(), onError: refused },
-      );
-    } else
-      add.mutate(input, {
-        onSuccess: (added) => onDone(added),
-        onError: refused,
-      });
+    add.mutate(input, {
+      onSuccess: (added) => onDone(added),
+      onError: (failure) =>
+        setError({
+          text: failure.message,
+          check: failure instanceof ApiError ? failure.mailCheck : undefined,
+        }),
+    });
   };
   // A provider that lets no password in (Outlook): said at once, not after a try (then the
   // refusal says it, once).
@@ -375,7 +340,7 @@ function AccountForm({
     <form
       ref={formRef}
       onSubmit={submit}
-      aria-label={account ? `${account.address} ändern` : 'Postfach hinzufügen'}
+      aria-label="Postfach hinzufügen"
       className="@container flex w-full flex-col gap-5"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented && canCancel) {
@@ -384,11 +349,6 @@ function AccountForm({
         }
       }}
     >
-      {titled && (
-        <h2 className="text-base font-semibold text-foreground">
-          {account ? account.address : 'Postfach hinzufügen'}
-        </h2>
-      )}
       {/* What the agent put in: said first, above what it filled – servers not of the address's
           domain as a warning, before the password field. */}
       {foreign.length > 0 ? (
@@ -421,7 +381,7 @@ function AccountForm({
           }}
         >
           <Label>E-Mail-Adresse</Label>
-          <Input type="email" autoComplete="email" autoFocus={!account} />
+          <Input type="email" autoComplete="email" autoFocus />
           <FieldDescription>
             {provider && !own && !noPassword
               ? `${provider.name} – die Server tragen sich selbst ein.`
@@ -429,12 +389,8 @@ function AccountForm({
           </FieldDescription>
           <FieldError />
         </TextField>
-        <TextField
-          isRequired={!account || moves}
-          value={draft.password}
-          onChange={(text) => set('password', text)}
-        >
-          <Label>{account && !moves ? 'Passwort (nur wenn es sich ändert)' : 'Passwort'}</Label>
+        <TextField isRequired value={draft.password} onChange={(text) => set('password', text)}>
+          <Label>Passwort</Label>
           <Input type="password" autoComplete="current-password" />
           <FieldDescription>
             {noPassword
@@ -451,11 +407,7 @@ function AccountForm({
           value={draft.label}
           onChange={(label) => set('label', label)}
           address={draft.address}
-          signIn={account?.signIn}
         />
-        {account && (
-          <SignaturePicker value={draft.signatureId} onChange={(id) => set('signatureId', id)} />
-        )}
         {noPassword && error?.text !== noPassword && (
           <Alert className="@xl:col-span-2 @4xl:col-span-3">
             <WarningIcon />
@@ -523,26 +475,16 @@ function AccountForm({
           ))}
         </div>
       )}
-      {error && (
-        <Alert role="alert" variant="destructive">
-          <WarningCircleIcon />
-          <AlertDescription>{error.text}</AlertDescription>
-          {error.check && (
-            <div className="col-span-full mt-2">
-              <CheckSteps check={error.check} />
-            </div>
-          )}
-        </Alert>
-      )}
+      {error && <Refusal error={error} />}
       <div className="flex justify-end gap-2">
         {canCancel && (
           <Button variant="ghost" onPress={() => onDone()} size="lg">
             Abbrechen
           </Button>
         )}
-        <Button type="submit" isPending={pending} size="lg">
-          {pending && <Spinner data-icon="inline-start" />}
-          {account ? 'Speichern' : 'Hinzufügen'}
+        <Button type="submit" isPending={add.isPending} size="lg">
+          {add.isPending && <Spinner data-icon="inline-start" />}
+          Hinzufügen
         </Button>
       </div>
     </form>
@@ -560,14 +502,12 @@ function MailboxLabelField({
   value,
   onChange,
   address,
-  signIn,
 }: {
   value: string;
   onChange: (label: string) => void;
   address: string;
-  signIn?: MailAccount['signIn'] | undefined;
 }) {
-  const fallback = address.includes('@') ? mailboxDefaultLabel({ address, signIn }) : undefined;
+  const fallback = address.includes('@') ? mailboxDefaultLabel({ address }) : undefined;
   return (
     <TextField value={value} onChange={onChange}>
       <Label>Name des Postfachs</Label>
@@ -586,12 +526,9 @@ const NO_SIGNATURE = 'keine';
 function SignaturePicker({
   value,
   onChange,
-  labelled = true,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
-  /** Its own label over it – without, it stands in a details row that names it. */
-  labelled?: boolean;
 }) {
   const ui = useChat();
   const signatures = useMailSignatures(ui.workspace.id).data ?? [];
@@ -599,10 +536,9 @@ function SignaturePicker({
     <Select
       value={value ?? NO_SIGNATURE}
       onChange={(key) => onChange(key === NO_SIGNATURE || key === null ? null : String(key))}
-      {...(!labelled && { 'aria-label': 'Signatur' })}
+      aria-label="Signatur"
     >
-      {labelled && <Label>Signatur</Label>}
-      <SelectTrigger className={labelled ? 'w-full' : undefined}>
+      <SelectTrigger>
         <SelectValue />
       </SelectTrigger>
       {/* Wider than its trigger: flush with its left edge, not centred under it (the user). */}
@@ -655,18 +591,9 @@ export function NewMailbox() {
   const done = (account?: MailAccount) =>
     account ? added(account) : void navigate(ui.mailAccountsPath);
   return (
-    <AccountForm
-      onDone={done}
-      canCancel={(accounts.data?.length ?? 0) > 0}
-      focus
-      titled={false}
-      proposal={proposal}
-    />
+    <AccountForm onDone={done} canCancel={(accounts.data?.length ?? 0) > 0} proposal={proposal} />
   );
 }
-
-/** Which mailbox stands open beside the list (`?offen=`): its details in the right half. */
-const OPEN_PARAM = 'offen';
 
 /** How a mailbox signs in, said in its details. */
 const signInText = (account: MailAccount) =>
@@ -987,17 +914,7 @@ function MailboxBody({
         }
       }}
     >
-      {error && (
-        <Alert role="alert" variant="destructive">
-          <WarningCircleIcon />
-          <AlertDescription>{error.text}</AlertDescription>
-          {error.check && (
-            <div className="col-span-full mt-2">
-              <CheckSteps check={error.check} />
-            </div>
-          )}
-        </Alert>
-      )}
+      {error && <Refusal error={error} />}
       <dl className={DETAIL_ROWS}>
         <DetailRow label="Postfach">
           {field(
@@ -1029,7 +946,6 @@ function MailboxBody({
         {/* In view picked at once – the words under it change with it. */}
         <DetailRow label="Signatur">
           <SignaturePicker
-            labelled={false}
             value={signatureId}
             onChange={(id) =>
               editing
@@ -1385,24 +1301,14 @@ export function MailAccounts() {
   const hasCalendars = (account: MailAccount) =>
     account.calendars && calendars.some((each) => each.mailAccountId === account.id);
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  // Which mailbox stands open beside the list: its details in the right half.
+  const [openId, setOpen] = useOpenRow();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MailAccount | null>(null);
   /** Whose calendars go, once asked. */
   const [dropping, setDropping] = useState<
     ComponentProps<typeof RemoveCalendarsDialog>['account'] | null
   >(null);
-  const openId = params.get(OPEN_PARAM);
-  const setOpen = (id: string | null) =>
-    setParams(
-      (now) => {
-        const next = new URLSearchParams(now);
-        if (id) next.set(OPEN_PARAM, id);
-        else next.delete(OPEN_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
   const actionsFor = (account: MailAccount): MenuAction[] => [
     // Opening it first, under Post's own sign: its mails in Post, not its details (the user,
     // 2026-12-20) – those open by its row.

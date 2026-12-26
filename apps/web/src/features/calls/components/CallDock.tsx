@@ -222,18 +222,6 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
   const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
   // Small with one other: them, and oneself in the corner.
   const other = !expanded && entries.length === 2 && self ? entries[1] : undefined;
-  const count = (className: string) => (
-    <Button
-      variant="secondary"
-      size="xs"
-      onPress={() => setExpanded(true)}
-      title="Alle zeigen"
-      className={className}
-    >
-      <UsersIcon data-icon="inline-start" />
-      {entries.length} im Anruf
-    </Button>
-  );
 
   return (
     <Card
@@ -316,7 +304,16 @@ export function CallDock({ call, look }: { call: CallState; look: CallLook }) {
           ) : many ? (
             <div className="relative flex min-h-40 flex-1 flex-col">
               {tiles}
-              {count('absolute right-1 bottom-1')}
+              <Button
+                variant="secondary"
+                size="xs"
+                onPress={() => setExpanded(true)}
+                title="Alle zeigen"
+                className="absolute right-1 bottom-1"
+              >
+                <UsersIcon data-icon="inline-start" />
+                {entries.length} im Anruf
+              </Button>
             </div>
           ) : other ? (
             <div className="relative flex min-h-40 flex-1 flex-col">

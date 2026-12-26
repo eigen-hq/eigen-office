@@ -22,16 +22,21 @@ export const MAX_PICTURE_PIXELS = 40_000_000;
 
 const pictureKey = (userId: string) => `users/${userId}/pictures/${crypto.randomUUID()}.jpg`;
 
-/** The middle square of `bytes`, `SIDE` wide, as a JPEG – refused when it is no picture. */
-async function squareJpeg(bytes: Uint8Array, refusal: string): Promise<Uint8Array> {
+/** An upload's picture (`checkUpload` first) – refused when it is too large to draw or none. */
+export async function readPicture(bytes: Uint8Array) {
   const size = imageSize(bytes);
   if (size && size.width * size.height > MAX_PICTURE_PIXELS)
     throw badRequest('Das Bild hat zu viele Pixel – höchstens 40 Megapixel.');
-  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => {
-    throw badRequest(refusal);
-  });
+  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => null);
+  if (!image || image.width < 1 || image.height < 1)
+    throw badRequest('Das Bild ließ sich nicht lesen.');
+  return image;
+}
+
+/** The middle square of `bytes`, `SIDE` wide, as a JPEG – refused when it is no picture. */
+async function squareJpeg(bytes: Uint8Array): Promise<Uint8Array> {
+  const image = await readPicture(bytes);
   const side = Math.min(image.width, image.height);
-  if (side < 1) throw badRequest(refusal);
   const canvas = createCanvas(SIDE, SIDE);
   const context = canvas.getContext('2d');
   context.imageSmoothingQuality = 'high';
@@ -60,7 +65,7 @@ export function checkUpload(bytes: Uint8Array): void {
 /** An upload as it is kept: its middle square, drawn anew – refused when it is no picture. */
 export async function squarePicture(bytes: Uint8Array): Promise<Uint8Array> {
   checkUpload(bytes);
-  return squareJpeg(bytes, 'Das Bild ließ sich nicht lesen.');
+  return squareJpeg(bytes);
 }
 
 /** The person's picture as a link, `null` without one. */

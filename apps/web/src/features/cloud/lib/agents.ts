@@ -26,7 +26,7 @@ export interface KeptAgent {
   orders: boolean;
 }
 
-/** One's own, made the first time it is wanted (`useStandingAgent('own')`). */
+/** One's own, made the first time it is wanted (`useStandingAgent`). */
 export const OWN_AGENT = 'own';
 
 /** What an agent is called: a conversation's own nobody named (`@Agent` there) as its place. */

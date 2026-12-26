@@ -38,7 +38,7 @@ export function PageLinkChip({
 }) {
   const { linkTo, nameOf } = usePageHost();
   const page = kind === 'file' && PAGE.test(name);
-  const shown = (kind === 'file' && nameOf?.(target)) || name;
+  const shown = (kind === 'file' && nameOf(target)) || name;
   const Glyph = page ? FileTextIcon : ICONS[kind];
   const href = linkTo(kind, target, name);
   const link = (menu?: ReturnType<typeof useRowMenu>['props']) => (
@@ -82,9 +82,7 @@ function WithPageMenu({
   return (
     <>
       {children(props)}
-      {LinkedPage && (
-        <LinkedPage id={id} name={name} size={null} actions={actions} at={at} onClose={close} />
-      )}
+      <LinkedPage id={id} name={name} size={null} actions={actions} at={at} onClose={close} />
     </>
   );
 }

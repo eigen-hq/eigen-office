@@ -114,7 +114,6 @@ export function useSignOut() {
     askCloudSignOut,
     /** Signing out. */
     busy: logout.isPending,
-    logoutFailed: logout.isError,
     /** Signing out failed where no question stands to say it. */
     failed: logout.isError ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.' : null,
   };

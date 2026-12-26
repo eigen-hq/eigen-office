@@ -44,9 +44,9 @@ export interface GridSelection {
  */
 export function useGridSelection(
   ids: readonly string[],
-  container?: RefObject<HTMLElement | null>,
-  /** What scrolls under the items, when it isn't the window. */
-  scroller?: RefObject<HTMLElement | null>,
+  container: RefObject<HTMLElement | null>,
+  /** What scrolls under the items. */
+  scroller: RefObject<HTMLElement | null>,
   /** Among them, but picked one at a time only (an area among the files): never with others. */
   alone: readonly string[] = NO_IDS,
 ) {
@@ -129,8 +129,7 @@ export function useGridSelection(
   // The box: what it touches is picked, with what was picked before when ⌘/⇧ is held.
   const boxRef = useRef<HTMLDivElement>(null);
   const base = useRef<ReadonlySet<string>>(NONE);
-  const fallback = useRef<HTMLElement | null>(null);
-  const marquee = useMarqueeSelect(container ?? fallback, boxRef, {
+  const marquee = useMarqueeSelect(container, boxRef, {
     attribute: SELECT_ID,
     onStart: (additive) => {
       base.current = additive ? selected : NONE;
@@ -139,7 +138,7 @@ export function useGridSelection(
     onClick: (additive) => {
       if (!additive) clear();
     },
-    ...(scroller ? { scroller } : {}),
+    scroller,
   });
 
   return {
@@ -149,7 +148,7 @@ export function useGridSelection(
     pickOne,
     clear,
     // Nothing to pick on the page: no box drawn over nothing.
-    onMouseDown: container && ids.length + alone.length > 0 ? marquee.onMouseDown : undefined,
+    onMouseDown: ids.length + alone.length > 0 ? marquee.onMouseDown : undefined,
     box: marquee.active ? <SelectionBox ref={boxRef} /> : null,
   };
 }

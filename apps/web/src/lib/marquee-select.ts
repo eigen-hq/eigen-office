@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { isModKey } from '@/lib/keyboard';
+import { swallowClick } from '@/lib/press';
 
 interface MarqueeBox {
   left: number;
@@ -24,8 +25,6 @@ interface MarqueeOptions {
   onChange: (ids: string[]) => void;
   /** Plain click on empty space, no drag. */
   onClick: (additive: boolean) => void;
-  /** Presses inside these never start a box (on top of controls and items). */
-  ignore?: string;
   /**
    * The element that scrolls under the items, when it isn't the window (both ways then): the
    * drag scrolls it near its edges and follows its scrolling.
@@ -111,7 +110,7 @@ export function useMarqueeSelect(
 
   const onMouseDown = (event: MouseEvent) => {
     if (event.button !== 0 || event.defaultPrevented) return;
-    const { attribute, ignore } = latest.current;
+    const { attribute } = latest.current;
     const target = event.target as Element;
     // An item (a GridList's row or tile) is its list's to pick and drag: the box starts beside.
     const item = target.closest(`[${attribute}]`);
@@ -126,7 +125,6 @@ export function useMarqueeSelect(
       // only from the empty space between.
       return;
     }
-    if (ignore && target.closest(ignore)) return;
     const scroller = latest.current.scroller?.current ?? null;
     const container = containerRef.current;
     if (!container) return;
@@ -233,12 +231,7 @@ export function useMarqueeSelect(
       setActive(false);
       if (wasDragging) {
         // Let go over an item: the click that follows is the drag's end, not a pick of that item.
-        const swallow = (click: globalThis.MouseEvent) => {
-          click.stopPropagation();
-          click.preventDefault();
-        };
-        window.addEventListener('click', swallow, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+        swallowClick();
       } else latest.current.onClick(additive);
     };
 

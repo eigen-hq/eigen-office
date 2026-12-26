@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { sha256Hex, signV4 } from '../src/storage/s3-client';
+import { sha256Hex } from '../src/import/common';
+import { signV4 } from '../src/storage/s3-client';
 
 /**
  * An S3 server in the test's process, as much of the API as `S3BlobStorage` uses: objects with

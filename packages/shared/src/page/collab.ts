@@ -7,7 +7,7 @@ import {
 import * as Y from 'yjs';
 import { z } from 'zod';
 import { backgroundOf, pageBackground, withBackground, type PageBackground } from './background';
-import { PAGE_SCHEMA_VERSION, pageSchema } from './schema';
+import { pageSchema } from './schema';
 import type { Line } from './units';
 import { mergeFile, readPage, writePage } from './write';
 
@@ -20,9 +20,6 @@ import { mergeFile, readPage, writePage } from './write';
 /** The fragment the page's nodes lie in (Tiptap's Collaboration `field`). */
 export const PAGE_FIELD = 'default';
 
-/** Sent along: a browser on another schema reloads instead of writing nodes the server lacks. */
-export { PAGE_SCHEMA_VERSION };
-
 const pageFragment = (doc: Y.Doc) => doc.getXmlFragment(PAGE_FIELD);
 
 /** The page as nodes, read from its Yjs document. */
@@ -30,7 +27,7 @@ export const pageOfY = (doc: Y.Doc): PMNode =>
   yXmlFragmentToProseMirrorRootNode(pageFragment(doc), pageSchema);
 
 /** An empty Yjs document filled with the page (the server's first, once per page). */
-export function seedY(page: PMNode, origin: unknown = 'seed'): Y.Doc {
+function seedY(page: PMNode, origin: unknown): Y.Doc {
   const doc = new Y.Doc();
   doc.transact(() => prosemirrorToYXmlFragment(page, pageFragment(doc)), origin);
   return doc;

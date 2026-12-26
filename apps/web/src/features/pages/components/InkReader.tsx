@@ -6,7 +6,7 @@ import { parseInk, setTranscript, strokesMark, type Ink, type InkEntry } from '.
 import { inkOf, inksOf, setInkText } from '../lib/ink-edit';
 import { INK_READ_TAG, inkLines, inkRecognizer, readers } from '../lib/ink-read';
 import type { InkKey } from '../lib/pen';
-import { typedHere } from './PageNodes';
+import { typedHere } from '../lib/steps';
 
 /*
  * What the handwriting says, kept in its drawing (as Apple's Notes reads it): on a device that

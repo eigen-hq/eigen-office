@@ -13,7 +13,6 @@ import {
  */
 
 export const ZONE = 'Europe/Berlin';
-export const DAY_MS = 86_400_000;
 /** What one listing spans unless asked otherwise, and at most. */
 export const LIST_DAYS = 14;
 export const MAX_LIST_DAYS = 366;

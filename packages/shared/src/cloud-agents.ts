@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { MAX_CHAT_MESSAGE, type ChatAnswerState } from './cloud-chat';
+import type { ChatAnswerState } from './cloud-chat';
 import type { Author } from './model';
 import { attachmentIdsSchema } from './attachments';
-import type { ChatMessage } from './chat';
+import { MAX_MESSAGE_LENGTH, type ChatMessage } from './chat';
 
 /*
  * „Agenten“ in Cloud: named, with a picture, „Anweisungen“, a memory („Gedächtnis“) and chats, kept
@@ -15,7 +15,7 @@ import type { ChatMessage } from './chat';
 
 export const cloudAgentInputSchema = z.object({
   /** May stay empty where files are put on it. */
-  text: z.string().trim().max(MAX_CHAT_MESSAGE, 'Die Nachricht ist zu lang.'),
+  text: z.string().trim().max(MAX_MESSAGE_LENGTH, 'Die Nachricht ist zu lang.'),
   /** Files put on it (`@slider/shared` attachments). */
   attachments: attachmentIdsSchema,
   /** Which of the agent's chats; left out: its first. */

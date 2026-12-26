@@ -1,22 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ChatScheduled } from '@slider/shared';
 import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
+import { useMinute } from '@/hooks/use-minute';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ClockIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
-
-const LINK = 'shrink-0';
-
-/** Now, anew each minute – „heute“ turns into „morgen“ while the page stands. */
-function useMinute() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
 
 /**
  * One's planned messages of a conversation, above its field („Später senden“) – seen by oneself
@@ -92,15 +81,15 @@ export function ScheduledLines({
               </span>
               {one.state !== 'sending' && (
                 <span className="flex shrink-0 items-center gap-3">
-                  <InlineButton onPress={() => onSendNow(one)} className={LINK}>
+                  <InlineButton onPress={() => onSendNow(one)} className="shrink-0">
                     {failed ? 'Erneut senden' : 'Jetzt senden'}
                   </InlineButton>
                   {own && (
-                    <InlineButton onPress={() => onEdit(one)} className={LINK}>
+                    <InlineButton onPress={() => onEdit(one)} className="shrink-0">
                       Bearbeiten
                     </InlineButton>
                   )}
-                  <InlineButton onPress={() => setDeleting(one)} className={LINK}>
+                  <InlineButton onPress={() => setDeleting(one)} className="shrink-0">
                     Löschen
                   </InlineButton>
                 </span>

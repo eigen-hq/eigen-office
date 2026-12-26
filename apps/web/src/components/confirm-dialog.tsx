@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Dialog } from 'react-aria-components';
 import { IN_ITS_PLACE } from '@/components/motion';
 import { askedAt } from '@/lib/asked-at';
-import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -42,14 +41,6 @@ interface ConfirmDialogProps {
   error?: ReactNode;
   /** Extra content between header and footer (a list, a select, a type-to-confirm field). */
   children?: ReactNode;
-  className?: string;
-  /**
-   * Where it opens. Defaults to `here` – shadcn's popover right where it was asked for (`askedAt`:
-   * in the menu's place, at the button, the picked row) – for a question confirmed by a danger action
-   * („X löschen?“, „verlassen?“, „abmelden?“), else `center`: shadcn's alert dialog (forms and
-   * `primary` questions: rename, colour, save) – also where nothing says where it was asked.
-   */
-  placement?: 'center' | 'here';
 }
 
 /**
@@ -71,9 +62,14 @@ export function ConfirmDialog({
   confirmDisabled = false,
   error,
   children,
-  className,
-  placement = tone === 'danger' && form === undefined ? 'here' : 'center',
 }: ConfirmDialogProps) {
+  /**
+   * Where it opens: here – shadcn's popover right where it was asked for (`askedAt`:
+   * in the menu's place, at the button, the picked row) – for a question confirmed by a danger action
+   * („X löschen?“, „verlassen?“, „abmelden?“), else in the centre: shadcn's alert dialog (forms and
+   * `primary` questions: rename, colour, save) – also where nothing says where it was asked.
+   */
+  const here = tone === 'danger' && form === undefined;
   const hasError = error !== undefined && error !== null && error !== false && error !== '';
   // Where it was asked, as it opens – what stood there may be gone from the page after.
   const [place, setPlace] = useState(() => (open ? askedAt() : null));
@@ -122,7 +118,7 @@ export function ConfirmDialog({
     </>
   );
 
-  if (placement === 'here' && place)
+  if (here && place)
     return (
       <>
         {open &&
@@ -138,7 +134,7 @@ export function ConfirmDialog({
           placement="bottom start"
           // In a menu's place: from its very corner, and there at once.
           {...(place.height === 0 && { offset: 0 })}
-          className={cn(place.height === 0 && IN_ITS_PLACE, className)}
+          className={place.height === 0 ? IN_ITS_PLACE : undefined}
         >
           <Dialog role="alertdialog" className="flex min-h-0 flex-col gap-2.5 outline-hidden">
             <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto">
@@ -155,7 +151,7 @@ export function ConfirmDialog({
     );
 
   return (
-    <AlertDialog {...modal} className={className}>
+    <AlertDialog {...modal}>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         {description && <AlertDialogDescription>{description}</AlertDialogDescription>}

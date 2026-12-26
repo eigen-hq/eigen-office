@@ -24,28 +24,13 @@ const isModal = (element: Element) =>
   !element.matches('[data-slot$="popover-content"]') ||
   !!element.parentElement?.parentElement?.querySelector(':scope > [data-testid="underlay"]');
 
-/** The overlay's name: its dialog's label. */
-function nameOf(element: Element): string | undefined {
-  const dialog = element.querySelector('[role=dialog], [role=alertdialog]') ?? element;
-  const label = dialog.getAttribute('aria-label');
-  if (label) return label;
-  const by = dialog.getAttribute('aria-labelledby');
-  return by ? (document.getElementById(by)?.textContent ?? undefined) : undefined;
-}
-
-/** Something open over the page – of `kinds` (default: any), other than the one named `except`. */
+/** Something open over the page – of `kinds` (default: any). */
 export function overlayOpen({
   kinds = ['dialog', 'menu'],
-  except,
-}: { kinds?: readonly OverlayKind[]; except?: string } = {}): boolean {
+}: { kinds?: readonly OverlayKind[] } = {}): boolean {
   const selector = kinds
     .flatMap((kind) => SLOTS[kind])
     .map((slot) => `[data-slot="${slot}"]:not([data-exiting])`)
     .join(', ');
-  for (const element of document.querySelectorAll(selector)) {
-    if (except !== undefined && nameOf(element) === except) continue;
-    if (!isModal(element)) continue;
-    return true;
-  }
-  return false;
+  return [...document.querySelectorAll(selector)].some(isModal);
 }

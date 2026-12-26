@@ -24,7 +24,6 @@ import {
   type CloudAgentOrdered,
   type CloudAgentSummary,
   type CloudListing,
-  type CloudHome,
   type CloudNode,
   type CloudSearchResult,
   type CloudNodeDetail,
@@ -119,6 +118,14 @@ const list = async (query: Record<string, string> = {}, cookie?: string) => {
   expect(res.status, await res.clone().text()).toBe(200);
   return cloudListingSchema.parse(await res.json());
 };
+const homeOf = async (cookie?: string) =>
+  cloudHomeSchema.parse(
+    await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie })).json(),
+  );
+const searchWith = async (params: string) =>
+  (await (
+    await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?${params}`)
+  ).json()) as CloudSearchResult;
 const names = (listing: CloudListing) => listing.nodes.map((node) => node.name);
 const folder = async (name: string, target: Record<string, string> = {}, cookie?: string) => {
   const res = await post(
@@ -263,9 +270,7 @@ describe('Cloud – the workspace’s files', () => {
     // A folder is pinned to the side bar – each person's own – until it is let go; a file is not.
     const pin = (id: string, pinned: boolean) =>
       ctx.request(`/api/cloud/nodes/${id}/pin`, { method: 'PUT', json: { pinned } });
-    const pins = async () =>
-      ((await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome)
-        .pins;
+    const pins = async () => (await homeOf()).pins;
     expect(((await (await pin(offers.id, true)).json()) as CloudNode).pinned).toBe(true);
     expect(await pins()).toEqual([{ id: offers.id, name: offers.name, color: null }]);
     expect((await pin(deep.node.id, true)).status).toBe(400);
@@ -326,29 +331,18 @@ describe('Cloud – the workspace’s files', () => {
     expect(copied.nodes[0]).toMatchObject({ name: 'Angebote 2', fileCount: 2 });
 
     // The search (every word, any case), what was opened last.
-    const found = await ctx.request(
-      `/api/workspaces/${ctx.workspaceId}/cloud/search?q=${encodeURIComponent('BERICHT quartal')}`,
-    );
-    const hits = (await found.json()) as { nodes: CloudNode[] };
+    const hits = await searchWith(`q=${encodeURIComponent('BERICHT quartal')}`);
     expect(hits.nodes.map((node) => node.name)).toEqual([
       'Quartalsbericht.txt',
       'Quartalsbericht.txt',
     ]);
     expect(hits.nodes[0]?.location?.folders.map((each) => each.name)).toContain('Kunden');
     // In what files say: found by a word that is in no name, with the place it stands at.
-    const said = (await (
-      await ctx.request(
-        `/api/workspaces/${ctx.workspaceId}/cloud/search?in=text&q=${encodeURIComponent('daneben')}`,
-      )
-    ).json()) as CloudSearchResult;
+    const said = await searchWith(`in=text&q=${encodeURIComponent('daneben')}`);
     expect(said.pending).toBe(false);
     expect(said.nodes.length).toBeGreaterThan(0);
     expect(said.snippets?.[said.nodes[0]?.id ?? '']?.toLowerCase()).toContain('daneben');
     // Both at once (the search page): what is called so first, then what says so, each once.
-    const searchWith = async (params: string) =>
-      (await (
-        await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?${params}`)
-      ).json()) as CloudSearchResult;
     const allHits = await searchWith(`in=all&q=${encodeURIComponent('daneben')}`);
     expect(allHits.nodes.map((node) => node.id)).toEqual(said.nodes.map((node) => node.id));
     const namedFirst = await searchWith(`in=all&q=${encodeURIComponent('BERICHT quartal')}`);
@@ -422,21 +416,13 @@ describe('Cloud – the workspace’s files', () => {
     const lately = (await list({ scope: 'recent' })).nodes.map((node) => node.id);
     expect(lately).not.toContain(home.node.id);
     expect(lately).not.toContain(sketch.id);
-    const searched = await ctx.request(
-      `/api/workspaces/${ctx.workspaceId}/cloud/search?q=${encodeURIComponent('Startseite')}`,
-    );
-    const hitIds = ((await searched.json()) as { nodes: CloudNode[] }).nodes.map((n) => n.id);
+    const searched = await searchWith(`q=${encodeURIComponent('Startseite')}`);
+    const hitIds = searched.nodes.map((n) => n.id);
     expect(hitIds).toContain(home.node.id);
-    const saying = (await (
-      await ctx.request(
-        `/api/workspaces/${ctx.workspaceId}/cloud/search?in=all&q=${encodeURIComponent('meine seite')}`,
-      )
-    ).json()) as CloudSearchResult;
+    const saying = await searchWith(`in=all&q=${encodeURIComponent('meine seite')}`);
     expect(saying.nodes.map((n) => n.id)).toEqual([home.node.id]);
     expect(saying.snippets?.[home.node.id]).toContain('Meine Seite');
-    const drawn = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=skizze`)
-    ).json()) as CloudSearchResult;
+    const drawn = await searchWith('q=skizze');
     expect(drawn.nodes.map((n) => n.id)).not.toContain(sketch.id);
     const held = await changes();
     expect([...held.nodes.keys()]).not.toContain(home.node.id);
@@ -626,14 +612,12 @@ describe('Cloud – the workspace’s files', () => {
     ).toBe(403);
     // The workspace itself is an area too: called as it is, everyone in it its people; not
     // deleted, not renamed, nobody named for it – and an area under it lies under it, as under any.
-    const cloudNow = async () =>
-      (await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome;
-    const rootArea = (await cloudNow()).areas.find((area) => area.root);
+    const rootArea = (await homeOf()).areas.find((area) => area.root);
     const [workspaceRow] = await ctx.deps.db
       .select({ name: workspaces.name })
       .from(workspaces)
       .where(eq(workspaces.id, ctx.workspaceId));
-    expect([rootArea?.name, rootArea?.visibility, (await cloudNow()).areas[0]?.id]).toEqual([
+    expect([rootArea?.name, rootArea?.visibility, (await homeOf()).areas[0]?.id]).toEqual([
       workspaceRow?.name,
       'workspace',
       rootArea?.id,
@@ -677,7 +661,7 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'DELETE' });
     // Files in no area: a place of the workspace's for them alone, seen by all, no area anywhere –
     // nothing under it, no to-dos, not renamed, coloured or deleted.
-    const topHome = await cloudNow();
+    const topHome = await homeOf();
     const top = topHome.top!;
     expect([top.top, top.root, topHome.areas.some((each) => each.id === top.id)]).toEqual([
       true,
@@ -714,7 +698,7 @@ describe('Cloud – the workspace’s files', () => {
       .update(workspaces)
       .set({ name: 'Umbenannt' })
       .where(eq(workspaces.id, ctx.workspaceId));
-    expect((await cloudNow()).areas.find((area) => area.root)?.name).toBe('Umbenannt');
+    expect((await homeOf()).areas.find((area) => area.root)?.name).toBe('Umbenannt');
     await ctx.deps.db
       .update(workspaces)
       .set({ name: workspaceRow?.name ?? '' })
@@ -723,11 +707,7 @@ describe('Cloud – the workspace’s files', () => {
     // An area only for its people: the others don't even learn it exists.
     const board = await area('Geschäftsführung', { visibility: 'members', color: 'yellow' });
     const secret = await uploaded('Gehälter.ods', 'PK', { areaId: board.id });
-    const home = cloudHomeSchema.parse(
-      await (
-        await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: anna.cookie })
-      ).json(),
-    );
+    const home = await homeOf(anna.cookie);
     expect(home.areas.map((each) => each.name).slice(1)).toEqual(['Vertrieb']);
     expect((await content(secret.node.id, { cookie: anna.cookie })).status).toBe(404);
     expect(
@@ -754,11 +734,8 @@ describe('Cloud – the workspace’s files', () => {
       json: { members: [{ userId: vera.user.id, title: null }] },
     });
     const seenAreas = async (cookie: string) =>
-      cloudHomeSchema
-        .parse(
-          await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie })).json(),
-        )
-        .areas.filter((each) => [board.id, minutes.id, visit.id].includes(each.id))
+      (await homeOf(cookie)).areas
+        .filter((each) => [board.id, minutes.id, visit.id].includes(each.id))
         .map((each) => `${each.name}:${each.parentId === board.id ? 'unter' : 'oben'}`);
     expect([
       minutes.visibility,
@@ -787,17 +764,10 @@ describe('Cloud – the workspace’s files', () => {
     expect(names(await list())).toEqual([]);
     expect((await content(diary.node.id)).status).toBe(404);
     expect((await ctx.request(`/api/cloud/nodes/${diary.node.id}`)).status).toBe(404);
-    const search = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=Notizen`)
-    ).json()) as { nodes: CloudNode[] };
-    expect(search.nodes).toEqual([]);
+    expect((await searchWith('q=Notizen')).nodes).toEqual([]);
     // One's own area („Mein Bereich“): there from the start, hers alone – not the admin's; she
     // may rename it (then her files are called so), never open or delete it; its files are her own files. An area under it is seen
     // as it („wie darüber“) and by whom she names – the admin only once named.
-    const homeOf = async (cookie?: string) =>
-      cloudHomeSchema.parse(
-        await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie })).json(),
-      );
     const annaOwn = (await homeOf(anna.cookie)).ownArea;
     const plans = await area('Pläne', { parentId: annaOwn?.id }, anna.cookie);
     const inOwnArea = await uploaded('Liste.txt', 'x', { areaId: annaOwn?.id ?? '' }, anna.cookie);
@@ -965,11 +935,7 @@ describe('Cloud – the workspace’s files', () => {
       204,
       null,
     ]);
-    const verasHome = cloudHomeSchema.parse(
-      await (
-        await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: vera.cookie })
-      ).json(),
-    );
+    const verasHome = await homeOf(vera.cookie);
     const reached = await list({ folder: drafts.id }, vera.cookie);
     expect(reached).toMatchObject({ access: 'view', sharedBy: { name: 'Anna' }, area: null });
     const shared = await list({ scope: 'shared' }, vera.cookie);
@@ -2047,10 +2013,7 @@ describe('Cloud – the workspace’s files', () => {
     ]);
     // Deleted things don't count as taken names, and don't show in the search.
     await folder('Angebote', { areaId: sales.id });
-    const search = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=alt`)
-    ).json()) as { nodes: CloudNode[] };
-    expect(search.nodes).toEqual([]);
+    expect((await searchWith('q=alt')).nodes).toEqual([]);
 
     // Back: its name is taken meanwhile, so it comes back beside it, with everything in it.
     const restored = (await (
@@ -2180,9 +2143,7 @@ describe('Cloud – the workspace’s files', () => {
     // A link stands for whom it made: left with looking only (or gone from the workspace), theirs
     // opens nothing – until someone who may share it asks for it again and stands for it.
     const lena = await member('Lena', 'member');
-    const rootAreaId = (
-      (await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome
-    ).areas.find((each) => each.root)?.id;
+    const rootAreaId = (await homeOf()).areas.find((each) => each.root)?.id;
     const flyer = await uploaded('Flyer.txt', 'f', { areaId: rootAreaId ?? '' }, lena.cookie);
     const lenas = (await (
       await post(`/cloud/nodes/${flyer.node.id}/shares`, { link: true }, lena.cookie)
@@ -2347,9 +2308,7 @@ describe('Cloud – the workspace’s files', () => {
 
       // What every page shows: the storage bar counts everything, split as cloud storage is –
       // no presentations of its own.
-      const home = cloudHomeSchema.parse(
-        await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json(),
-      );
+      const home = await homeOf();
       expect(home.storage).toEqual({
         usedBytes: 90,
         fileBytes: 90,

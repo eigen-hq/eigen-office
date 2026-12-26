@@ -29,7 +29,7 @@ import {
 import { withoutInlineTags } from '@slider/shared/page';
 import { advisoryXactLock, type Executor } from '../../db/client';
 import { deleteAttachments } from '../attachments';
-import { attachmentsOn } from '../purge-attachments';
+import { attachmentsOf } from '../purge-attachments';
 import {
   cloudNodes,
   cloudRecents,
@@ -307,7 +307,7 @@ export async function nodeDto(
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 /** Folders first, then by name as people read them („Datei 2“ before „Datei 10“). */
-const byName = (a: CloudNodeRow, b: CloudNodeRow) =>
+export const byName = (a: Pick<CloudNode, 'kind' | 'name'>, b: Pick<CloudNode, 'kind' | 'name'>) =>
   a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1;
 
 // ── Lists ───────────────────────────────────────────────────────────────────
@@ -704,19 +704,22 @@ async function trashRights(
   return rights;
 }
 
-/** „Gelöscht“: what was deleted (not what went along inside it), newest first. */
-async function listTrash(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
-  const rows = await deps.db
+/** What was deleted in the workspace – not what went along inside it. */
+const trashedRoots = (db: Executor, workspaceId: string) =>
+  db
     .select()
     .from(cloudNodes)
     .where(
       and(
-        eq(cloudNodes.workspaceId, ctx.workspaceId),
+        eq(cloudNodes.workspaceId, workspaceId),
         isNotNull(cloudNodes.deletedAt),
         eq(cloudNodes.deletedRootId, cloudNodes.id),
       ),
-    )
-    .orderBy(desc(cloudNodes.deletedAt));
+    );
+
+/** „Gelöscht“, newest first. */
+async function listTrash(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
+  const rows = await trashedRoots(deps.db, ctx.workspaceId).orderBy(desc(cloudNodes.deletedAt));
   const rights = await trashRights(deps.db, ctx, rows, deps.clock.now());
   const mine = rows.filter((row) => rights.has(row.id));
   return toNodeDtos(deps, ctx, mine, {
@@ -955,15 +958,13 @@ export async function setNodeTemplate(
 
 // ── Several at once ─────────────────────────────────────────────────────────
 
-type Skipped = CloudBatchResult['skipped'][number];
-
 /** Runs `each` for every id; what it throws becomes a line in `skipped`. */
-async function batch(
+export async function batch(
   ids: readonly string[],
   each: (id: string) => Promise<CloudNode | null>,
 ): Promise<CloudBatchResult> {
   const nodes: CloudNode[] = [];
-  const skipped: Skipped[] = [];
+  const skipped: CloudBatchResult['skipped'] = [];
   for (const id of [...new Set(ids)]) {
     try {
       const node = await each(id);
@@ -1286,7 +1287,7 @@ export async function purgeRow(
     files.map((file) => file.id),
   );
   // The files on their comments and AI chats: nothing points at them once the rows are gone.
-  const attached = await attachmentsOn(deps.db, { nodeIds: files.map((file) => file.id) });
+  const attached = await attachmentsOf(deps.db, { nodeIds: files.map((file) => file.id) });
   // A presentation is its file: gone for good here, it is gone in Slider.
   const gone: string[] = [];
   for (let at = 0; at < files.length; at += 500) {
@@ -1319,16 +1320,7 @@ export async function emptyTrash(
   workspaceId: string,
 ): Promise<{ purged: number; skipped: CloudBatchResult['skipped'] }> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const rows = await deps.db
-    .select()
-    .from(cloudNodes)
-    .where(
-      and(
-        eq(cloudNodes.workspaceId, workspaceId),
-        isNotNull(cloudNodes.deletedAt),
-        eq(cloudNodes.deletedRootId, cloudNodes.id),
-      ),
-    );
+  const rows = await trashedRoots(deps.db, workspaceId);
   let purged = 0;
   const skipped: CloudBatchResult['skipped'] = [];
   const rights = await trashRights(deps.db, ctx, rows, deps.clock.now());

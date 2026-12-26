@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cloudFileType } from '@slider/shared';
-import { formatFileSize } from '@/lib/format';
+import { formatFileSize, pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import type { Uploads } from '../hooks/useUploads';
@@ -41,17 +41,13 @@ export function UploadTray({
     ? uploads.busy
       ? `${done} von ${items.length} PDFs abgelegt`
       : failed > 0
-        ? `${failed} ${failed === 1 ? 'PDF' : 'PDFs'} nicht abgelegt`
-        : items.length === 1
-          ? '1 PDF abgelegt'
-          : `${items.length} PDFs abgelegt`
+        ? `${pluralize(failed, 'PDF', 'PDFs')} nicht abgelegt`
+        : `${pluralize(items.length, 'PDF', 'PDFs')} abgelegt`
     : uploads.busy
       ? `${done} von ${items.length} hochgeladen`
       : failed > 0
-        ? `${failed} ${failed === 1 ? 'Upload' : 'Uploads'} fehlgeschlagen`
-        : items.length === 1
-          ? '1 Datei hochgeladen'
-          : `${items.length} Dateien hochgeladen`;
+        ? `${pluralize(failed, 'Upload', 'Uploads')} fehlgeschlagen`
+        : `${pluralize(items.length, 'Datei', 'Dateien')} hochgeladen`;
   // What goes up can be stopped; what the server makes cannot.
   const stoppable = items.some(
     (item) => !item.made && (item.status === 'waiting' || item.status === 'sending'),

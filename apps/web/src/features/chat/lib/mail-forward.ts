@@ -1,13 +1,5 @@
-import type { MailMessage, MailPerson } from '@slider/shared';
+import { mailPersonLine, type MailMessage } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
-
-const person = (one: MailPerson) => (one.name ? `${one.name} <${one.address}>` : one.address);
-
-/** „WG: …“ – once, as mail apps do (not „WG: WG: …“, nor over a „Fwd:“). */
-export function forwardSubject(subject: string) {
-  const bare = subject.trim();
-  return /^(wg|fwd?)\s*:/i.test(bare) ? bare : `WG: ${bare}`;
-}
 
 /** „Re: …“ – once, as the server writes it (not over an „AW:“). */
 export function replySubject(subject: string) {
@@ -25,10 +17,8 @@ export function forwardedText(message: MailMessage, from: string) {
     `Von: ${from}`,
     `Datum: ${formatDateTime(message.sentAt)}`,
     `Betreff: ${message.subject}`,
-    message.to.length > 0 ? `An: ${message.to.map(person).join(', ')}` : null,
-    message.cc.length > 0 ? `Cc: ${message.cc.map(person).join(', ')}` : null,
+    message.to.length > 0 ? `An: ${message.to.map(mailPersonLine).join(', ')}` : null,
+    message.cc.length > 0 ? `Cc: ${message.cc.map(mailPersonLine).join(', ')}` : null,
   ].filter((line) => line !== null);
   return `\n\n${head.join('\n')}\n\n${message.text}`;
 }
-
-export { person as mailPersonLine };

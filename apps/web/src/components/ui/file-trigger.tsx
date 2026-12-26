@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { useRef, type ReactNode, type Ref } from 'react';
 import { FileTrigger as FileTriggerPrimitive } from 'react-aria-components';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePress } from 'react-aria/usePress';
@@ -11,8 +11,6 @@ interface FileTriggerProps {
   camera?: boolean;
   /** The files picked – never called with none. The same file can be picked again. */
   onFiles: (files: File[]) => void;
-  /** Opens no picker – for a trigger that stays focusable (`aria-disabled`). */
-  disabled?: boolean;
   /**
    * The button that opens it (`Button`). None: opened through `ref` – a menu's
    * item or a shortcut, which are gone or not pressable when the files come.
@@ -37,14 +35,10 @@ export function FileTrigger({
   multiple = false,
   camera = false,
   onFiles,
-  disabled = false,
   children,
   ref,
 }: FileTriggerProps) {
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (input.current) input.current.disabled = disabled;
-  }, [disabled]);
   return (
     <FileTriggerPrimitive
       ref={mergeRefs(input, ref ?? null)}

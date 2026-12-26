@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
+  cloudAccessAtLeast,
   isOpenTodo,
   TODO_STATUS_LABELS,
+  TODO_STATUSES,
   waitsFor,
   type CloudArea,
   type Todo,
@@ -101,6 +103,7 @@ import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { SubtaskFold, SubtaskProgress, subtasksOf, useOpenSubtasks } from './TodoSubtasks';
 import {
+  dueLabel,
   Group,
   MeAvatar,
   NewProjectField,
@@ -110,10 +113,11 @@ import {
   ProjectNameField,
   ProjectPicker,
   StatusPicker,
+  today,
   todosSaying,
   useChange,
+  useListItem,
   useShownTodo,
-  useTodoItem,
   useTodoPlace,
   useTodoScope,
   WhoPicker,
@@ -137,8 +141,6 @@ const VIEW_SEGMENTS = [
   { value: 'timeline', label: 'Zeitleiste', icon: ChartBarHorizontalIcon },
 ] as const;
 
-/** The statuses as they follow each other – the board's columns, the filter's choices. */
-const FLOW = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
 /** The list's groups: what is under way first, the finished last. */
 const LIST_ORDER = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as const;
 
@@ -159,7 +161,7 @@ function todoColumnText(
   return todo.assignee?.name ?? todo.assigneeAgent?.title ?? '';
 }
 /** Shown until the filter says otherwise: the open ones. */
-const OPEN: readonly TodoStatus[] = FLOW.filter((status) => isOpenTodo(status));
+const OPEN: readonly TodoStatus[] = TODO_STATUSES.filter((status) => isOpenTodo(status));
 /** Where „Neue Aufgabe“ puts one. */
 const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
@@ -179,9 +181,6 @@ const COLUMNS = {
   who: 'w-36 min-w-0 overflow-hidden @max-3xl:hidden',
   due: 'w-16 shrink-0 @max-lg:hidden',
 };
-
-const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const today = () => new Date().toLocaleDateString('sv-SE');
 
 /**
  * What the page's head row and its view share: the view, the statuses shown, the search, a new
@@ -222,7 +221,7 @@ export function useTodoInbox(area: CloudArea | null = null) {
   const [params, setParams] = useSearchParams();
   const said = params.get(STATUS_PARAM);
   const statuses: readonly TodoStatus[] =
-    said === null ? OPEN : FLOW.filter((status) => said.split(',').includes(status));
+    said === null ? OPEN : TODO_STATUSES.filter((status) => said.split(',').includes(status));
   // The „Eingang“ in the filter beside the statuses (the user, 2026-12-21): its column shown or not.
   const triage = params.get(TRIAGE_PARAM) === null;
   const setStatuses = (next: readonly TodoStatus[], nextTriage = triage) =>
@@ -231,7 +230,11 @@ export function useTodoInbox(area: CloudArea | null = null) {
         const after = new URLSearchParams(current);
         const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
         if (same) after.delete(STATUS_PARAM);
-        else after.set(STATUS_PARAM, FLOW.filter((status) => next.includes(status)).join(','));
+        else
+          after.set(
+            STATUS_PARAM,
+            TODO_STATUSES.filter((status) => next.includes(status)).join(','),
+          );
         if (nextTriage) after.delete(TRIAGE_PARAM);
         else after.set(TRIAGE_PARAM, 'aus');
         return after;
@@ -291,7 +294,7 @@ function usePlaced(area: CloudArea | null) {
               (!projectPlace || allProjects || (todo.project?.id ?? null) === projectId),
           );
   const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
-  const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
+  const canAdd = !lost && (!target || cloudAccessAtLeast(target.access, 'edit'));
   return { todos: shown, target, assignedOnly, projectId, milestones, everywhere, canAdd };
 }
 
@@ -329,12 +332,11 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
   const trigger = useRef<HTMLButtonElement>(null);
   // A new project needs its place: not on „Alle“.
   const canMake =
-    !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
+    !everywhere && !lost && (own || cloudAccessAtLeast(target?.access ?? null, 'edit'));
   // None picked: every to-do of the place (on „Alle“ of every place), in a project or none.
   const projectName = project?.name ?? 'Alle Projekte';
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
   const pickedPlace = everywhere && project ? (project.areaId ?? OWN_SCOPE) : null;
-  const NEW = ':neu';
   return (
     <span className="flex min-w-0 items-baseline gap-5">
       {area ? (
@@ -377,7 +379,7 @@ export function TodoTitle({ area = null }: { area?: CloudArea | null }) {
                 <>
                   <DropdownMenuGroup aria-label="Neu">
                     <DropdownMenuItem
-                      id={NEW}
+                      id=":neu"
                       textValue="Neues Projekt"
                       onAction={() => setNaming('new')}
                     >
@@ -502,9 +504,9 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
           selectedKeys={[...(inbox.triage ? [TRIAGE_PARAM] : []), ...inbox.statuses]}
           onSelectionChange={(keys) =>
             keys === 'all'
-              ? inbox.setStatuses(FLOW, true)
+              ? inbox.setStatuses(TODO_STATUSES, true)
               : inbox.setStatuses(
-                  FLOW.filter((status) => keys.has(status)),
+                  TODO_STATUSES.filter((status) => keys.has(status)),
                   keys.has(TRIAGE_PARAM),
                 )
           }
@@ -513,7 +515,7 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
             <TicketIcon className="text-accent-violet" />
             <span>Eingang</span>
           </DropdownMenuItem>
-          {FLOW.map((status) => (
+          {TODO_STATUSES.map((status) => (
             <DropdownMenuItem key={status} id={status} textValue={TODO_STATUS_LABELS[status]}>
               <StatusMark status={status} />
               <span>{TODO_STATUS_LABELS[status]}</span>
@@ -790,7 +792,7 @@ export function TodoInbox({
         }}
         placeFixed={!!area}
         onClose={() => inbox.setAdding(false)}
-        onAdd={(title, fields) => addTodo(title, fields)}
+        onAdd={addTodo}
       />
     </div>
   );
@@ -1028,7 +1030,7 @@ function TodoBoard({
           add={undefined}
         />
       )}
-      {FLOW.filter((status) => statuses.includes(status)).map((status) => (
+      {TODO_STATUSES.filter((status) => statuses.includes(status)).map((status) => (
         <BoardColumn
           key={status}
           column={status}
@@ -1175,7 +1177,7 @@ function BoardCard({ todo }: { todo: Todo }) {
           </span>
           {todo.dueOn && (
             <span className={cn('text-xs tabular-nums', overdue ? 'text-destructive' : quiet)}>
-              {dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
+              {dueLabel(todo.dueOn)}
             </span>
           )}
         </ItemHeader>
@@ -1231,7 +1233,7 @@ function TodoInboxRow({
 }) {
   const ui = useCloud();
   const change = useChange(todo);
-  const { props, contextMenu, selected, alone } = useTodoItem(todo, selection);
+  const { props, contextMenu, selected, alone } = useListItem(todo, todo.canEdit, selection);
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
   const overdue = todo.dueOn !== null && open && todo.dueOn < today();
@@ -1289,7 +1291,7 @@ function TodoInboxRow({
       <span
         className={cn('text-xs tabular-nums', overdue ? 'text-destructive' : quiet, COLUMNS.due)}
       >
-        {todo.dueOn && dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
+        {todo.dueOn && dueLabel(todo.dueOn)}
       </span>
       <span
         {...itemControlProps}

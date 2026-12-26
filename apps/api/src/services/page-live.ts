@@ -64,8 +64,6 @@ const IDLE_MS = 3 * 60_000;
 const RIGHTS_MS = 30_000;
 /** Looked at whether the file changed elsewhere without an event (an upload). */
 const WATCH_MS = 10_000;
-/** The largest update taken (a drawing's strokes are long lines). */
-const MAX_PAGE_UPDATE_BYTES = 8 * 1024 ** 2;
 
 /** Why an update changed the page: a person typing, or the file read into it. */
 interface Typed {
@@ -133,7 +131,7 @@ export class PageLive {
 
   /** A browser (re)connects: what it lacks of the page, in its lineage or the server's whole. */
   async sync(userId: string, documentId: string, input: PageSyncRequest): Promise<PageSyncAnswer> {
-    await this.mayRead(userId, documentId);
+    await documentOf(this.deps, userId, documentId);
     const session = await this.session(documentId);
     session.usedAt = Date.now();
     // Changed meanwhile without an event: read in before it is handed out.
@@ -170,7 +168,6 @@ export class PageLive {
     session.usedAt = Date.now();
     if (input.lineage !== session.lineage) throw pageReset();
     const bytes = fromBase64(input.update);
-    if (bytes.byteLength > MAX_PAGE_UPDATE_BYTES) throw badRequest('Diese Änderung ist zu groß.');
     try {
       Y.applyUpdate(session.doc, bytes, { user: userId, client: input.client } satisfies Typed);
     } catch {
@@ -259,10 +256,6 @@ export class PageLive {
   }
 
   // ── Rights ───────────────────────────────────────────────────────────────
-
-  private async mayRead(userId: string, documentId: string): Promise<void> {
-    await documentOf(this.deps, userId, documentId);
-  }
 
   private async mayWrite(userId: string, documentId: string): Promise<void> {
     const key = `${documentId}:${userId}`;

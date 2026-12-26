@@ -1,69 +1,35 @@
 import { rowDotsClass } from '@/lib/page-row';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   CLOUD_AGENT_TITLE_MAX,
   cloudAgentTitleSchema,
   type CloudAgentSummary,
 } from '@slider/shared';
-import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
+import { useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
+import { useRenameField } from '@/hooks/use-rename-field';
 import { useAgentPicture } from '../hooks/useAgentPicture';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import type { ShowToast } from '@/lib/toast';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
 
-/**
- * „Agent löschen?“ – asked the same on its page, in a list and on its chat in a side bar (Cloud's
- * and the chats', hence no `useCloud` here).
- */
-export function DeleteAgentDialog({
-  agent,
-  workspaceId,
-  notify,
-  onClose,
-  onDeleted,
-}: {
-  agent: Pick<CloudAgentSummary, 'id'>;
-  workspaceId: string;
-  notify: ShowToast;
-  onClose: () => void;
-  /** It is gone from the lists already: the page leaves here. */
-  onDeleted?: () => void;
-}) {
-  const remove = useDeleteCloudAgent(workspaceId);
-  return (
-    <ConfirmDialog
-      onClose={onClose}
-      title="Agent löschen?"
-      description="Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt."
-      confirmLabel="Löschen"
-      confirmIcon={TrashIcon}
-      onConfirm={() => {
-        onClose();
-        // Its tile is gone at once, and this dialog with it: the promise still says a refusal
-        // (`mutate`'s own callbacks are dropped once their component is gone).
-        remove.mutateAsync(agent.id).catch((error: Error) => notify(error.message, 'danger'));
-        onDeleted?.();
-      }}
-    />
-  );
-}
-
-/** „3 Agenten löschen?“ – the same question as for one, asked once for all those picked. */
+/** „Agent löschen?“, „3 Agenten löschen?“ – the same question for one and for all those picked. */
 function DeleteAgentsDialog({
   agents,
   onClose,
+  onDeleted,
 }: {
   agents: readonly CloudAgentSummary[];
   onClose: () => void;
+  /** They are gone from the lists already: the page leaves here. */
+  onDeleted?: (() => void) | undefined;
 }) {
   const ui = useCloud();
   const remove = useDeleteCloudAgents(ui.workspace.id);
@@ -95,10 +61,12 @@ function DeleteAgentsDialog({
       confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
-        // Their tiles are gone at once: a refusal toasts, as for one.
+        // Their tiles are gone at once, and this dialog with them: the promise still says a refusal
+        // (`mutate`'s own callbacks are dropped once their component is gone).
         remove
           .mutateAsync(agents.map((agent) => agent.id))
           .catch((error: Error) => ui.notify(error.message, 'danger'));
+        onDeleted?.();
       }}
     />
   );
@@ -154,49 +122,24 @@ export function AgentTitleInput({
   onDone,
 }: {
   agent: Pick<CloudAgentSummary, 'id' | 'title'>;
-  /** The edit ended; `hadFocus`: by Enter or Escape, not by leaving the field. */
-  onDone: (hadFocus: boolean) => void;
+  onDone: () => void;
 }) {
   const ui = useCloud();
   const rename = useRenameCloudAgent(ui.workspace.id);
   const [title, setTitle] = useState(agent.title);
-  const ref = useRef<HTMLInputElement>(null);
-  // Enter and the blur that follows must not save twice.
-  const settled = useRef(false);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
-  const finish = () => {
-    settled.current = true;
-    onDone(document.activeElement === ref.current);
-  };
-  const save = () => {
-    if (settled.current) return;
+  const field = useRenameField(() => {
     const parsed = cloudAgentTitleSchema.safeParse({ title });
-    if (!parsed.success || parsed.data.title === agent.title) return finish();
+    if (!parsed.success || parsed.data.title === agent.title) return;
     rename.mutate(
       { agentId: agent.id, title: parsed.data.title },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
-    finish();
-  };
+  }, onDone);
   return (
     <Input
-      ref={ref}
+      {...field}
       value={title}
       onChange={(event) => setTitle(event.target.value)}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          save();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          finish();
-        }
-      }}
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"
@@ -273,12 +216,10 @@ export function AgentActions({
         />
       )}
       {deleting && (
-        <DeleteAgentDialog
-          agent={agent}
-          workspaceId={ui.workspace.id}
-          notify={ui.notify}
+        <DeleteAgentsDialog
+          agents={[agent]}
           onClose={() => setDeleting(false)}
-          {...(onDeleted && { onDeleted })}
+          onDeleted={onDeleted}
         />
       )}
       {share.dialog}

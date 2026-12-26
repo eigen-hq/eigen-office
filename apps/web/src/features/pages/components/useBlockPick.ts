@@ -40,7 +40,7 @@ export function useBlockPick() {
     const pos = getPos();
     return typeof pos === 'number' ? pos : null;
   };
-  const pick = (_event?: { shiftKey: boolean }) => {
+  const pick = () => {
     const pos = at();
     if (!editable || pos === null) return;
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));

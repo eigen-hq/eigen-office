@@ -244,20 +244,19 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
   // No „Ungelesen“ (the user, 2026-12-20: inbox zero): the Posteingang holds what is still to do,
   // read or not – done is archived.
-  const shown = folder;
   // A click or a key: the list wipes out and the next folder's in (`MailInbox`).
   // The picked tab pressed again: its mailboxes read from their servers now, as the list pulled
   // down – no „Aktualisieren“ button of its own (the user, 2026-12-20).
   const fetching = useFetchMailboxes(view);
   const go = (key: string) => {
-    if (key === shown) return fetching.fetch();
+    if (key === folder) return fetching.fetch();
     setFolder(key);
   };
   const tabKeys = folders.map((each) => each.key);
 
-  const latest = useRef({ tabKeys, shown, go });
+  const latest = useRef({ tabKeys, folder, go });
   useEffect(() => {
-    latest.current = { tabKeys, shown, go };
+    latest.current = { tabKeys, folder, go };
   });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -265,7 +264,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
       const now = latest.current;
       if (!step || now.tabKeys.length < 2) return;
       event.preventDefault();
-      const at = now.tabKeys.indexOf(now.shown);
+      const at = now.tabKeys.indexOf(now.folder);
       const next = now.tabKeys[(at + step + now.tabKeys.length) % now.tabKeys.length];
       if (next) now.go(next);
     };
@@ -278,7 +277,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
       <div className="flex max-w-full min-w-0">
         <SegmentedControl
           label="Ordner"
-          value={shown}
+          value={folder}
           onChange={go}
           // The picked tab pressed again reads the mailboxes now, its icon turning meanwhile.
           reselect={fetching.can}
@@ -297,7 +296,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               // „Postausgang“: its sign and count are enough (the user, 2026-12-20). „Papierkorb“
               // with its name, as in „Dateien“ (the user, 2026-12-24).
               iconOnly: each.key === MAIL_OUTBOX,
-              busy: fetching.busy && shown === each.key,
+              busy: fetching.busy && folder === each.key,
             })),
           ]}
         />
@@ -533,12 +532,10 @@ export function MailBody({ view }: { view: MailViewState }) {
   useDotsEnd(mailRef, open);
   // R or „Antworten“: the reply's draft in a box over the mail's mails (`useMailView`).
   const { replying, setReplying } = view;
-  // What the open mail keeps at least beside the list.
-  const mailMin = MAIL_MIN;
   const half = useListToMiddle(columnRef, open && listWidth === null, LIST_MIN);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
-  const pane: MailOutlet = { split: true, replying, setReplying };
+  const pane: MailOutlet = { replying, setReplying };
   const outlet = useOutlet(pane);
   return (
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
@@ -548,7 +545,7 @@ export function MailBody({ view }: { view: MailViewState }) {
           open
             ? {
                 width: listWidth ?? half ?? LIST_WIDTH,
-                maxWidth: `calc(100% - ${mailMin}px)`,
+                maxWidth: `calc(100% - ${MAIL_MIN}px)`,
               }
             : undefined
         }
@@ -582,14 +579,13 @@ export function MailBody({ view }: { view: MailViewState }) {
       {open && (
         // Between list and mail as beside every card (`even`), the grip in its middle.
         <BarHandle
-          axis="x"
           before
           even
           label="Breite der Mail-Liste"
           target={columnRef}
           min={LIST_MIN}
           max={() =>
-            Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - mailMin)
+            Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
           }
           onSize={setListWidth}
           onReset={() => setListWidth(null)}

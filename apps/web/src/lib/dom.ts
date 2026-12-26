@@ -1,3 +1,9 @@
+import type { MouseEvent } from 'react';
+
+/** A plain click – not one that asks for a new tab or a copy of the link. */
+export const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
 /** True when keyboard shortcuts must not fire because the user is typing. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -29,6 +35,17 @@ export function isTextTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLInputElement && !TEXTLESS_INPUTS.has(target.type);
+}
+
+/** Esc in a panel's field keeps what was typed (its blur saves) and closes the panel. */
+export function closeOnFieldEscape(
+  event: Pick<KeyboardEvent, 'key' | 'target' | 'stopPropagation'>,
+  close: () => void,
+) {
+  if (event.key !== 'Escape' || !isTextTarget(event.target)) return;
+  event.stopPropagation();
+  (event.target as HTMLElement).blur();
+  close();
 }
 
 let pointerWasUsed = false;

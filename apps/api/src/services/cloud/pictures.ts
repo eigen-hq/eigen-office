@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { createCanvas } from '@napi-rs/canvas';
 import { and, eq } from 'drizzle-orm';
 import {
   CLOUD_INLINE_IMAGES,
@@ -15,7 +15,7 @@ import {
   type CloudNodeRow,
   type CloudVersionRow,
 } from '../../db/schema';
-import { imageSize } from '../../import/any-file';
+import { loadImage } from '../../import/load-image';
 import { runPdfTask } from '../../import/pdf-jobs';
 import { blobKeys } from '../../storage/blob-storage';
 import type { CloudDeps } from './context';
@@ -30,18 +30,14 @@ const THUMBNAIL_WIDTH = 480;
 /** Larger files get no small picture: they would have to be held whole to draw one. */
 const MAX_IMAGE_BYTES = 48 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 96 * 1024 * 1024;
-/** A picture claiming more pixels than this is not decoded (a small file can unpack to GBs). */
-const MAX_PIXELS = 120_000_000;
 
 async function imageThumbnail(
   bytes: Uint8Array,
   most = THUMBNAIL_WIDTH,
 ): Promise<Uint8Array | null> {
-  const size = imageSize(bytes);
-  if (size && size.width * size.height > MAX_PIXELS) return null;
   try {
-    const image = await loadImage(Buffer.from(bytes));
-    if (!image.width || !image.height || image.width * image.height > MAX_PIXELS) return null;
+    const image = await loadImage(bytes);
+    if (!image.width || !image.height) return null;
     const scale = Math.min(1, most / image.width);
     const width = Math.max(1, Math.round(image.width * scale));
     const height = Math.max(1, Math.round(image.height * scale));
@@ -88,10 +84,6 @@ async function stillKept(deps: CloudDeps, versionId: string): Promise<boolean> {
 
 /** Versions remembered per run, forgotten all at once past this many (looked at again then). */
 const MAX_REMEMBERED = 5000;
-function remember(versions: Set<string>, version: string): void {
-  if (versions.size >= MAX_REMEMBERED) versions.clear();
-  versions.add(version);
-}
 
 // ── Pages ───────────────────────────────────────────────────────────────────
 
@@ -301,14 +293,17 @@ const MAX_HEALS = 2;
 const SETTLED_MS = 60_000;
 
 /** After an upload, when nobody waits for it. Its failures are logged, never thrown. */
-export function scheduleThumbnail(deps: CloudDeps, nodeId: string): void {
+export function scheduleThumbnail(deps: CloudDeps, nodeId: string, done?: () => void): void {
   drawing.add(nodeId);
   runInBackground(deps, async () => {
     await makeThumbnail(deps, nodeId)
       .catch((error: unknown) =>
         deps.log.warn(`Small picture of cloud file ${nodeId} failed`, error),
       )
-      .finally(() => drawing.delete(nodeId));
+      .finally(() => {
+        drawing.delete(nodeId);
+        done?.();
+      });
   });
 }
 
@@ -323,19 +318,10 @@ export function healThumbnails(deps: CloudDeps, rows: readonly CloudNodeRow[]): 
     if (row.thumbnail !== 'none' || drawing.has(row.id) || healed.has(version)) continue;
     if (healing >= MAX_HEALS) continue;
     if (deps.clock.now().getTime() - row.updatedAt.getTime() < SETTLED_MS) continue;
-    remember(healed, version);
+    if (healed.size >= MAX_REMEMBERED) healed.clear();
+    healed.add(version);
     healing++;
-    drawing.add(row.id);
-    runInBackground(deps, async () => {
-      await makeThumbnail(deps, row.id)
-        .catch((error: unknown) =>
-          deps.log.warn(`Small picture of cloud file ${row.id} failed`, error),
-        )
-        .finally(() => {
-          drawing.delete(row.id);
-          healing--;
-        });
-    });
+    scheduleThumbnail(deps, row.id, () => healing--);
   }
 }
 

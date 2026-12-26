@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { Attachment, ChatMessage, ChatThread } from '@slider/shared';
 import {
@@ -14,19 +14,18 @@ import {
   useSeenChatThread,
   useChatThread,
 } from '@/lib/api';
-import { isTextTarget } from '@/lib/dom';
 import { pluralize } from '@/lib/format';
-import { overlayOpen } from '@/lib/overlays';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { useChat } from '../hooks/useChat';
 import { useShownThread } from '../hooks/useShownThread';
 import { Composer } from './Composer';
 import { ForwardDialog } from './ForwardDialog';
 import { MessageList } from './MessageList';
+import { NotFound } from './NotFound';
 
 /** The thread: its message, the answers under it, the field – as the conversation beside it. */
 function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => void }) {
@@ -156,16 +155,7 @@ export function ThreadPanel() {
   const ui = useChat();
   const { id, close } = useShownThread();
   const thread = useChatThread(ui.workspace.id, id);
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(!!id, close);
   if (!id) return <PanelPresence />;
   const answers = thread.data?.root.thread?.count ?? 0;
   return (
@@ -186,14 +176,7 @@ export function ThreadPanel() {
         {thread.data ? (
           <ThreadBody key={thread.data.root.id} thread={thread.data} onClose={close} />
         ) : thread.isError ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Thread nicht gefunden
-              </EmptyTitle>
-              <EmptyDescription>{thread.error.message}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <NotFound title="Thread nicht gefunden" message={thread.error.message} />
         ) : null}
       </SidePanel>
     </PanelPresence>

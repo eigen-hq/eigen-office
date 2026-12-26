@@ -3,20 +3,15 @@
  * („Zeit wählen …“) – local time, as the clock on the wall.
  */
 
-const at9 = (from: Date, days: number) => {
-  const day = new Date(from);
-  day.setDate(day.getDate() + days);
-  day.setHours(9, 0, 0, 0);
-  return day;
-};
+import { atHour } from './snooze';
 
 /** „In 1 Stunde“, „Morgen um 9:00“, „Montag um 9:00“ (not on a Sunday: that is tomorrow). */
 export function laterChoices(now = new Date()): { label: string; at: Date }[] {
   const toMonday = (8 - now.getDay()) % 7 || 7;
   return [
     { label: 'In 1 Stunde', at: new Date(now.getTime() + 3_600_000) },
-    { label: 'Morgen um 9:00', at: at9(now, 1) },
-    ...(toMonday > 1 ? [{ label: 'Montag um 9:00', at: at9(now, toMonday) }] : []),
+    { label: 'Morgen um 9:00', at: atHour(now, 1, 9) },
+    ...(toMonday > 1 ? [{ label: 'Montag um 9:00', at: atHour(now, toMonday, 9) }] : []),
   ];
 }
 

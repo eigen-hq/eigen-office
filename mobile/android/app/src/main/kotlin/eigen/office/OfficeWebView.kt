@@ -115,10 +115,9 @@ class OfficeWebView(
   private val account: SignedIn,
   private val signedOut: () -> Unit,
   /** The page's colour (its `theme-color`), each time it changes. */
-  private val painted: (Int) -> Unit = {},
+  private val painted: (Int) -> Unit,
 ) {
   private val origin: Uri = Uri.parse(account.server)
-  private val originRule = account.server
   private var filePick: ValueCallback<Array<Uri>>? = null
   private var mediaAsk: PermissionRequest? = null
   val view: WebView = WebView(activity)
@@ -158,7 +157,7 @@ class OfficeWebView(
       Log.w(TAG, "This WebView cannot carry window.sliderInk – handwriting stays unread.")
       return
     }
-    WebViewCompat.addWebMessageListener(view, "sliderInkNative", setOf(originRule)) {
+    WebViewCompat.addWebMessageListener(view, "sliderInkNative", setOf(account.server)) {
       _,
       message,
       source,
@@ -166,7 +165,7 @@ class OfficeWebView(
       reply ->
       if (isMainFrame && isOwn(source)) answer(message, reply)
     }
-    WebViewCompat.addDocumentStartJavaScript(view, INK_SCRIPT, setOf(originRule))
+    WebViewCompat.addDocumentStartJavaScript(view, INK_SCRIPT, setOf(account.server))
   }
 
   private fun answer(message: WebMessageCompat, reply: JavaScriptReplyProxy) {

@@ -36,12 +36,13 @@ import { STILL_UPLOADING, useMailUploads } from '../../hooks/useMailUploads';
 import { useMailView, useMailSplit } from '../../hooks/useMailView';
 import { useChat } from '../../hooks/useChat';
 import { NEW_MAIL } from '../../lib/mail';
-import { addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
+import { addressesIn, addressRefusal } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
 import { takeHandedFiles } from '../../lib/mail-handoff';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
+import { Mark } from './ReplyRecipients';
 import { SendMailButton } from './SendMailButton';
 import { BarActions } from '@/components/bar-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -73,7 +74,6 @@ import {
   PlusIcon,
   TrashIcon,
   XIcon,
-  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import {
   Empty,
@@ -94,9 +94,8 @@ function mailRefusal(
   { to, cc, bcc }: Addresses,
   text: string,
 ): { field: 'to' | 'text'; text: string } | null {
-  if (to.length === 0) return { field: 'to', text: 'Gib an, an wen sie geht.' };
-  const wrong = [...to, ...cc, ...bcc].find((one) => !MAIL_ADDRESS.test(one));
-  if (wrong) return { field: 'to', text: `„${wrong}“ ist keine E-Mail-Adresse.` };
+  const wrong = addressRefusal({ to, cc, bcc });
+  if (wrong) return { field: 'to', text: wrong };
   if (Math.max(to.length, cc.length, bcc.length) > 50)
     return { field: 'to', text: 'An höchstens 50 Adressen auf einmal.' };
   if (!text.trim()) return { field: 'text', text: 'Schreib etwas.' };
@@ -115,15 +114,6 @@ export function NewMailButton() {
       label="Neue Mail"
       icon={PencilSimpleLineIcon}
     />
-  );
-}
-
-/** A head line's sign where a picture stands, as on a mail and its reply (`ReplyRecipients`). */
-function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
-  return (
-    <span className={rowMarkClass} role="img" aria-label={label} title={label}>
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-    </span>
   );
 }
 

@@ -10,14 +10,13 @@ import { HIGHLIGHT_OPEN, isBareWebUrl, TEXT_COLOR_OPEN, WEB_URL } from './fences
 import {
   columnParts,
   DIAGRAM_LINE,
+  LIVE_LINE,
   PAGE_CARD_LINE,
   splitUnits,
   unitText,
   type Line,
   type Unit,
 } from './units';
-
-export { isBareWebUrl, WEB_URL };
 
 /*
  * One block of a page's file as the page's node, and a node as Markdown – the dialect the agents
@@ -39,10 +38,6 @@ export const PAGE_LINK = /\[\[(file|folder|area|presentation):([0-9a-f-]{36})\|(
 /** What a link's name may not hold (it ends the link): kept out, as Cloud never names so. */
 export const linkName = (name: string) => name.replace(/[\]}\n]/g, ' ').trim();
 
-/** A diagram's link alone on its line: the diagram, drawn. */
-const DIAGRAM_EMBED = DIAGRAM_LINE;
-/** A live block alone on its line. */
-const LIVE = /^\{\{\s*([a-zäöü]+)\s*\}\}\s*$/;
 const CALLOUT_HEAD = /^\s{0,3}>\s*\[!([A-Z]+)\]\s*$/;
 const TASK = /^\[([ xX])\] /;
 
@@ -278,7 +273,7 @@ function readUnit(unit: Unit, text: string): PMNode {
     case 'rule':
       return nodes.horizontalRule!.create();
     case 'live': {
-      const kind = LIVE.exec(text)?.[1] ?? '';
+      const kind = LIVE_LINE.exec(text)?.[1] ?? '';
       return isLiveKind(kind) ? nodes.liveBlock!.create({ live: kind }) : raw(text);
     }
     case 'quote': {
@@ -290,7 +285,7 @@ function readUnit(unit: Unit, text: string): PMNode {
     case 'paragraph': {
       if (unit.lines.length === 1) {
         const line = unit.lines[0]!.text.trim();
-        const diagram = DIAGRAM_EMBED.exec(line);
+        const diagram = DIAGRAM_LINE.exec(line);
         if (diagram) return nodes.diagramEmbed!.create({ target: diagram[1], name: diagram[2] });
         const card = PAGE_CARD_LINE.exec(line);
         if (card)

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { API_PREFIX, emailDomain, FREEMAIL_DOMAINS, type MailPerson } from '@slider/shared';
+import { API_PREFIX, emailDomain, isCompanyDomain, type MailPerson } from '@slider/shared';
 import { generatedInitials } from '@slider/shared/avatars';
 import { useChat } from '../../hooks/useChat';
 import { mailAuthor } from '../../lib/mail';
@@ -28,7 +28,7 @@ export function MailAvatar({
   const ui = useChat();
   const author = mailAuthor(person, ui.home?.people ?? []);
   const domain = emailDomain(person.address);
-  const firm = vouched && domain.includes('.') && !FREEMAIL_DOMAINS.has(domain) ? domain : null;
+  const firm = vouched && isCompanyDomain(domain) ? domain : null;
   // Kept per firm: another sender in the same row starts from that firm's own state.
   const [logo, setLogo] = useState(() => (firm ? (logos.get(firm) ?? 'loading') : 'none'));
   const [logoOf, setLogoOf] = useState(firm);

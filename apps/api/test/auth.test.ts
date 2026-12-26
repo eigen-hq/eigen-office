@@ -51,6 +51,7 @@ import {
   fakeJwt,
   sessionCookieFrom,
   signedInUser,
+  signingKey,
   testConfig,
   type TestContext,
 } from './helpers';
@@ -128,14 +129,12 @@ function fakeOidc(claims: Record<string, unknown> = {}): FakeIdp {
 
 /** Runs a redirect login: `/login` → (fake provider) → `/callback`. */
 async function redirectLogin(
-  provider: 'oidc',
   idp: FakeIdp,
   { returnTo = '/', cookie = '', tamper = {} as Record<string, string> } = {},
 ) {
-  const start = await ctx.request(
-    `/api/auth/${provider}/login?returnTo=${encodeURIComponent(returnTo)}`,
-    { cookie },
-  );
+  const start = await ctx.request(`/api/auth/oidc/login?returnTo=${encodeURIComponent(returnTo)}`, {
+    cookie,
+  });
   expect(start.status).toBe(302);
   const authorize = location(start);
   idp.nonce = authorize.searchParams.get('nonce') ?? '';
@@ -145,7 +144,7 @@ async function redirectLogin(
     code: 'the-code',
     ...tamper,
   });
-  return ctx.request(`/api/auth/${provider}/callback?${params.toString()}`, {
+  return ctx.request(`/api/auth/oidc/callback?${params.toString()}`, {
     cookie: [stateCookie, cookie].filter(Boolean).join('; '),
   });
 }
@@ -313,7 +312,6 @@ describe('sessions', () => {
       await cloud.deps.db
         .insert(workspaceMembers)
         .values({ workspaceId: cloud.workspaceId, userId: desktop.user.id, role: 'member' });
-      const teamSpace = { id: cloud.workspaceId };
       const askCode = async (challenge: string, cookie?: string) =>
         cloud.request('/api/auth/desktop/code', { method: 'POST', cookie, json: { challenge } });
       const first = await start();
@@ -369,7 +367,7 @@ describe('sessions', () => {
       await pass();
       expect(await status()).toMatchObject({ sync: { state: 'idle' } });
       const ids = await session();
-      expect(Object.values(ids.workspaces)).toEqual([teamSpace.id]);
+      expect(Object.values(ids.workspaces)).toEqual([cloud.workspaceId]);
       // Offline it says so; with the connection back it goes on.
       offline = true;
       await pass();
@@ -427,7 +425,7 @@ describe('sessions', () => {
         json: { code: againCode, state: again.state },
       });
       await pass();
-      expect(Object.values((await session()).workspaces)).toEqual([teamSpace.id]);
+      expect(Object.values((await session()).workspaces)).toEqual([cloud.workspaceId]);
       // A copy only looked into holds nothing of its own: it goes when one signs out.
       await cloud.deps.db.insert(workspaces).values({ id: 'zweiter', name: 'Zweiter' });
       await cloud.deps.db
@@ -538,7 +536,7 @@ describe('OIDC login', () => {
       redirect_uri: OIDC.redirectUri,
     });
 
-    const res = await redirectLogin('oidc', idp, { returnTo: '/decks' });
+    const res = await redirectLogin(idp, { returnTo: '/decks' });
     expect(res.headers.get('location')).toBe('http://localhost:5173/decks');
     const cookie = sessionCookieFrom(res);
     expect(cookie).toBeTruthy();
@@ -548,12 +546,12 @@ describe('OIDC login', () => {
     // The same identity signs into the same account again – over its own session, which ends:
     // one account per browser. Not the desktop app's: its token is only copied into its pages'
     // cookie, signing in there must not end it.
-    const again = await redirectLogin('oidc', idp, { cookie: cookie ?? '' });
+    const again = await redirectLogin(idp, { cookie: cookie ?? '' });
     expect((await me(sessionCookieFrom(again) ?? '')).body.user?.id).toBe(body.user?.id);
     expect((await me(cookie ?? '')).status).toBe(401);
     const app = await createSession(ctx.deps, body.user?.id ?? '', DESKTOP_USER_AGENT);
     const appCookie = `slider_session=${app.token}`;
-    await redirectLogin('oidc', idp, { cookie: appCookie });
+    await redirectLogin(idp, { cookie: appCookie });
     expect((await me(appCookie)).body.user?.id).toBe(body.user?.id);
 
     const cases: [Record<string, unknown>, Record<string, string>, string][] = [
@@ -568,7 +566,7 @@ describe('OIDC login', () => {
     const base = idp.claims;
     for (const [claims, tamper, error] of cases) {
       idp.claims = { ...base, ...claims };
-      const failed = await redirectLogin('oidc', idp, { tamper });
+      const failed = await redirectLogin(idp, { tamper });
       expect(failed.headers.get('location')).toBe(`http://localhost:5173/login?error=${error}`);
       expect(sessionCookieFrom(failed)).toBeNull();
     }
@@ -598,7 +596,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
     expect(providers.providers.map((p) => p.id)).toEqual(['oidc']);
 
-    const anna = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const anna = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     const annaMe = (await me(anna)).body;
     expect(annaMe.user).toMatchObject({ name: 'Anna Becker', email: 'anna@firma.de' });
     const annaId = annaMe.user?.id ?? '';
@@ -618,7 +616,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       name: 'Ben',
       groups: ['vertrieb'],
     };
-    const ben = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const ben = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     const benMe = (await me(ben)).body;
     expect(benMe.workspaces?.map((w) => w.id)).toEqual(annaMe.workspaces?.map((w) => w.id));
     expect(await role(benMe.user?.id ?? '')).toEqual(['member']);
@@ -632,10 +630,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       name: 'Anna B.',
     };
     delete idp.claims['groups'];
-    await redirectLogin('oidc', idp);
+    await redirectLogin(idp);
     expect(await role(annaId)).toEqual(['admin']);
     idp.claims = { ...idp.claims, groups: ['vertrieb'] };
-    await redirectLogin('oidc', idp);
+    await redirectLogin(idp);
     const [demoted] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
     expect(demoted).toMatchObject({
       isInstanceAdmin: false,
@@ -646,21 +644,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
   });
 
   it("binds a session to the provider's: checked every few minutes, signed out there too, ended by its back-channel logout", async () => {
-    const keys = await crypto.subtle.generateKey(
-      {
-        name: 'RSASSA-PKCS1-v1_5',
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: 'SHA-256',
-      },
-      true,
-      ['sign', 'verify'],
-    );
-    const jwk = {
-      ...(await crypto.subtle.exportKey('jwk', keys.publicKey)),
-      kid: 'k1',
-      use: 'sig',
-    };
+    const key = await signingKey();
     const idp = fakeOidc({
       groups: ['cell-admins'],
       sid: 'kc-session-1',
@@ -735,7 +719,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       }
       if (url === 'https://sso.example.com/jwks') {
         jwksReads += 1;
-        return Response.json({ keys: [jwk] });
+        return Response.json({ keys: [key.jwk] });
       }
       const params = new URLSearchParams(String(init?.body ?? ''));
       if (url === 'https://sso.example.com/token' && params.get('grant_type') === 'refresh_token') {
@@ -767,27 +751,18 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       });
     };
     await managedContext(idp);
-    const signLogout = async (claims: Record<string, unknown>, alg = 'RS256') => {
-      const head = Buffer.from(JSON.stringify({ alg, kid: 'k1', typ: 'logout+jwt' })).toString(
-        'base64url',
-      );
-      const body = Buffer.from(
-        JSON.stringify({
+    const signLogout = (claims: Record<string, unknown>) =>
+      key.sign(
+        {
           iss: ISSUER,
           aud: 'slider',
           iat: Math.floor(ctx.clock.now().getTime() / 1000),
           jti: crypto.randomUUID(),
           events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
           ...claims,
-        }),
-      ).toString('base64url');
-      const signature = await crypto.subtle.sign(
-        'RSASSA-PKCS1-v1_5',
-        keys.privateKey,
-        new TextEncoder().encode(`${head}.${body}`),
+        },
+        { typ: 'logout+jwt' },
       );
-      return `${head}.${body}.${Buffer.from(signature).toString('base64url')}`;
-    };
     const backchannel = (token: string) =>
       ctx.request('/api/auth/oidc/backchannel-logout', {
         method: 'POST',
@@ -795,7 +770,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
         body: new URLSearchParams({ logout_token: token }).toString(),
       });
 
-    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const cookie = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     const [session] = await ctx.deps.db.select().from(sessions);
     expect(session).toMatchObject({ oidcSid: 'kc-session-1' });
     expect(session?.oidcTokens).not.toContain('refresh-0');
@@ -819,7 +794,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
 
     // Signing out here sends the browser to the provider's sign-out, naming its session.
     denyRefresh = false;
-    const again = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const again = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     const out = (await (
       await ctx.request('/api/auth/logout', { method: 'POST', cookie: again })
     ).json()) as {
@@ -835,7 +810,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
 
     // The provider's back-channel logout ends the session it names at once; unsigned, forged or
     // stale tokens change nothing.
-    const third = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const third = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     const forged = (await signLogout({ sid: 'kc-session-1' })).replace(/\.[^.]+$/, '.AAAA');
     const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ iss: ISSUER, aud: 'slider', sid: 'kc-session-1' })).toString('base64url')}.`;
     const stale = await signLogout({
@@ -908,7 +883,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     // Each asked anew, as each piece of work is: a kept talk would go on with its token.
     const reach = () => appToolsReach(ctx.deps, annaId);
     await expect(reach().tools()).rejects.toMatchObject({ code: 'not_signed_in' });
-    await redirectLogin('oidc', idp);
+    await redirectLogin(idp);
     const tools = await reach().tools();
     expect(tools.map((tool) => tool.name)).toEqual(['forgejo_list_issues', 'forgejo_create_issue']);
     expect(exchanges).toEqual([`access-${refreshes} cell-app-tools false`]);
@@ -952,7 +927,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       fetch: () => Promise.reject(new Error('offline')),
       sharedOf: async () => (sharedAsked++, sharedWithAnna),
     } as unknown as MailServers;
-    await redirectLogin('oidc', idp);
+    await redirectLogin(idp);
     const company = (await companyWorkspaceOf(ctx.deps.db)) ?? '';
     expect(await listMailAccounts(ctx.deps, annaId, company)).toEqual([]);
     // The chats' hint that an admin makes it: only what a token tells – an opaque one tells nothing,
@@ -1079,7 +1054,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     ).toBe(409);
 
     // Their first login signs into that account.
-    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const cookie = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     expect((await me(cookie)).body.user?.id).toBe(anna.id);
 
     // Retired: every way in ends at once, and logging in is refused; active again lets them in.
@@ -1110,11 +1085,9 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect(await getRole(ctx.deps.db, home!.workspaceId, anna.id)).toBe('member');
     expect(await ctx.deps.db.select().from(pushSubscriptions)).toEqual([]);
     expect((await me(cookie)).status).toBe(401);
-    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
-      /error=account_blocked/,
-    );
+    expect((await redirectLogin(idp)).headers.get('location')).toMatch(/error=account_blocked/);
     await patchActive(true);
-    expect(sessionCookieFrom(await redirectLogin('oidc', idp))).toBeTruthy();
+    expect(sessionCookieFrom(await redirectLogin(idp))).toBeTruthy();
 
     // A name changed there follows here.
     const replaced = await scim(`/Users/${anna.id}`, {
@@ -1151,7 +1124,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     // A freemail address names no company: the company workspace is „Firma“, not „Gmail“.
     const idp = fakeOidc({ groups: ['cell-admins'], email: 'anna@gmail.com' });
     await managedContext(idp);
-    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const cookie = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     // The company workspace is the company's: no creator, nobody leaves it, nobody deletes it.
     const annaMe = (await me(cookie)).body;
     const company = annaMe.workspaces?.[0]?.id ?? '';
@@ -1160,16 +1133,11 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
       .from(workspaces)
       .where(eq(workspaces.id, company));
     expect(companyRow?.createdBy).toBeNull();
-    const refused: [string, string, string?][] = [
-      ['DELETE', `/api/workspaces/${company}`, cookie],
-      ['DELETE', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, cookie],
-    ];
-    for (const [method, url, auth] of refused) {
-      const res = await ctx.request(url, {
-        method,
-        cookie: auth,
-        ...(method === 'GET' || method === 'DELETE' ? {} : { json: {} }),
-      });
+    for (const url of [
+      `/api/workspaces/${company}`,
+      `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`,
+    ]) {
+      const res = await ctx.request(url, { method: 'DELETE', cookie });
       expect([
         url,
         res.status,
@@ -1197,7 +1165,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     // login, and it is no longer renamed here.
     const managed = ctx.deps.config.auth.managed;
     if (managed) managed.companyName = 'Becker & Söhne';
-    const again = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
+    const again = sessionCookieFrom(await redirectLogin(idp)) ?? '';
     expect((await me(again)).body.workspaces?.map((w) => w.name)).toEqual(['Becker & Söhne']);
     const refusedRename = await rename('Anders');
     expect([
@@ -1224,7 +1192,7 @@ describe('retired connections', () => {
       id: 'm1',
       userId: ctx.ownerId,
       subject: 'oid-1',
-      refreshToken: await encryptToken(secret, 'ms-refresh'),
+      refreshToken: await encryptToken(secret, 'ms-refresh', 'microsoft-refresh-token'),
     });
     await ctx.deps.db.insert(nextcloudConnections).values({
       id: 'n1',
@@ -1328,22 +1296,6 @@ describe('retired connections', () => {
 });
 
 describe('first logins', () => {
-  let instanceDir: string | null = null;
-  afterEach(async () => {
-    if (instanceDir) await rm(instanceDir, { recursive: true, force: true });
-    instanceDir = null;
-  });
-  const oidcInstance = async (idp: FakeIdp, config: Partial<Config> = {}) => {
-    instanceDir = await mkdtemp(path.join(tmpdir(), 'slider-auth-unclaimed-'));
-    ctx = await createTestContext({
-      config: {
-        dataDir: instanceDir,
-        ...config,
-        ...authConfig({ oidc: OIDC, managed: MANAGED }),
-      },
-      fetch: idp.fetch,
-    });
-  };
   const identities = () => ctx.deps.db.select().from(userIdentities);
   const admins = () => ctx.deps.db.select().from(users).where(eq(users.isInstanceAdmin, true));
 
@@ -1405,7 +1357,14 @@ describe('first logins', () => {
 
   it('production on https: __Host- cookies, so a sibling subdomain cannot plant state or sessions', async () => {
     const idp = fakeOidc();
-    await oidcInstance(idp, { env: 'production', webOrigin: 'https://slider.firma.de' });
+    ctx = await createTestContext({
+      config: {
+        env: 'production',
+        webOrigin: 'https://slider.firma.de',
+        ...authConfig({ oidc: OIDC, managed: MANAGED }),
+      },
+      fetch: idp.fetch,
+    });
     const start = await ctx.request('/api/auth/oidc/login?returnTo=%2F');
     const stateHeader = start.headers.get('set-cookie') ?? '';
     expect(stateHeader).toMatch(/^__Host-slider_oidc=/);

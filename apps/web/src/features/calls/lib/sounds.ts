@@ -6,18 +6,16 @@
 
 let context: AudioContext | null = null;
 
-function audio(): AudioContext | null {
+/** The shared context – also for hearing who speaks (`levels.ts`). */
+export function audioContext(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null;
   context ??= new AudioContext();
   if (context.state === 'suspended') void context.resume().catch(() => {});
   return context;
 }
 
-/** The shared context – also for hearing who speaks (`levels.ts`). */
-export const audioContext = audio;
-
 function tone(at: number, frequencies: number[], length: number, volume: number) {
-  const ctx = audio();
+  const ctx = audioContext();
   if (!ctx) return;
   const gain = ctx.createGain();
   gain.connect(ctx.destination);
@@ -37,7 +35,7 @@ function tone(at: number, frequencies: number[], length: number, volume: number)
 
 /** Plays a pattern again and again until the returned function stops it. */
 function repeat(pattern: (at: number) => void, every: number): () => void {
-  const ctx = audio();
+  const ctx = audioContext();
   if (!ctx) return () => {};
   pattern(ctx.currentTime + 0.05);
   const timer = window.setInterval(() => pattern(ctx.currentTime + 0.05), every);
@@ -60,7 +58,7 @@ export const ringBack = () =>
 
 /** Someone came into the call (up) or left it (down). */
 export function chime(up: boolean) {
-  const ctx = audio();
+  const ctx = audioContext();
   if (!ctx) return;
   const at = ctx.currentTime + 0.02;
   tone(at, [up ? 587 : 784], 0.12, 0.06);

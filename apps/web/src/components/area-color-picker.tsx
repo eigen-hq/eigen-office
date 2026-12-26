@@ -1,11 +1,6 @@
 import { useRef, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
-import {
-  BRAND_COLORS,
-  freeBrandColor,
-  type AccentColor,
-  type CloudAreaColor,
-} from '@slider/shared';
+import { BRAND_COLORS, type AccentColor, type CloudAreaColor } from '@slider/shared';
 import { ACCENT_COLOR_NAMES, areaColor, onAccentClass } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { usePickAgain } from '@/hooks/use-pick-again';
@@ -17,10 +12,6 @@ import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
 const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
   (color) => ({ color, name: ACCENT_COLOR_NAMES[color] }),
 );
-
-/** A colour for a new area: the brand colour fewest areas wear. */
-export const freeAreaColor = (taken: readonly CloudAreaColor[]): CloudAreaColor =>
-  freeBrandColor(taken);
 
 /** Dark fills take a white check, bright ones a black one. */
 function onFill(color: CloudAreaColor): string {
@@ -49,7 +40,6 @@ export function AreaColorPicker({
   onChange,
   labelledBy,
   none = false,
-  noneColor = null,
   onDone,
 }: {
   value: CloudAreaColor | null;
@@ -57,8 +47,6 @@ export function AreaColorPicker({
   labelledBy: string;
   /** A first swatch for no colour of its own (folders): `null`. */
   none?: boolean;
-  /** What that one takes instead – a folder its area's – drawn in it; else the plain one. */
-  noneColor?: CloudAreaColor | null;
   /**
    * Where a pick closes its panel: called on a colour on offer, and by the check beside the hex
    * once one's own is mixed – not by the own swatch, which only opens the mixer.
@@ -111,17 +99,11 @@ export function AreaColorPicker({
             <Radio
               value={NONE}
               data-swatch={NONE}
-              aria-label={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
-              className={cn(
-                SWATCH,
-                !noneColor && 'bg-muted text-foreground inset-ring inset-ring-border',
-              )}
-              style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}
+              aria-label="Ohne Farbe"
+              className={cn(SWATCH, 'bg-muted text-foreground inset-ring inset-ring-border')}
             >
-              <span title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'} className={SWATCH_FACE}>
-                {value === null && (
-                  <CheckIcon className={noneColor ? onFill(noneColor) : undefined} />
-                )}
+              <span title="Ohne Farbe" className={SWATCH_FACE}>
+                {value === null && <CheckIcon />}
               </span>
             </Radio>
           )}

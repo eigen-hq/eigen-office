@@ -87,7 +87,6 @@ export function ChatProvider({
   const mailThreadPath = (threadId: string) => routes.cloudMailThread(workspace.id, threadId);
   const mailAccountsPath = routes.cloudMailAccounts(workspace.id);
   const newMailboxPath = routes.cloudNewMailbox(workspace.id);
-  const newBase = routes.cloud(workspace.id);
   const me = useMe().data?.viewer.author ?? null;
   const home = useChatHome(workspace.id);
   const open = useRef<string | null>(null);
@@ -189,7 +188,7 @@ export function ChatProvider({
         mailThreadPath,
         mailAccountsPath,
         newMailboxPath,
-        newPath: (kind, areaId) => newPath(newBase, kind, areaId),
+        newPath: (kind, areaId) => newPath(homePath, kind, areaId),
       }
     : null;
   return <Context value={ui}>{children}</Context>;

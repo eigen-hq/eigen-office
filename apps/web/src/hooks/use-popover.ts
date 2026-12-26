@@ -1,18 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useCallback, useId, useRef, useState, type RefObject } from 'react';
 
 interface UsePopoverOptions {
   /** `aria-haspopup` of the trigger; omitted by default (a plain disclosure). */
   hasPopup?: 'menu' | 'dialog' | 'listbox' | true;
-  /** Called with the open state after every change (and once on mount). */
-  onOpenChange?: (open: boolean) => void;
 }
 
 interface UsePopover {
@@ -20,9 +10,6 @@ interface UsePopover {
   close: () => void;
   /** Around the trigger: the panel opens at it (else at the trigger), a press in it doesn't close. */
   wrapperRef: RefObject<HTMLDivElement | null>;
-  triggerRef: RefObject<HTMLButtonElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  panelId: string;
   /** Spread onto the trigger `Button`: ref, aria-expanded/-controls/-haspopup, onPress. */
   triggerProps: {
     ref: RefObject<HTMLButtonElement | null>;
@@ -51,7 +38,7 @@ interface UsePopover {
  * Destructure the result (`const { open, triggerProps, … } = usePopover()`): the React
  * compiler lint treats a whole object that holds refs as a ref and rejects reading it in render.
  */
-export function usePopover({ hasPopup, onOpenChange }: UsePopoverOptions = {}): UsePopover {
+export function usePopover({ hasPopup }: UsePopoverOptions = {}): UsePopover {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -66,17 +53,10 @@ export function usePopover({ hasPopup, onOpenChange }: UsePopoverOptions = {}): 
   const close = useCallback(() => setOpen(false), []);
   const toggle = useCallback(() => setOpen((value) => !value), []);
 
-  // An effect event: an inline `onOpenChange` doesn't re-fire on every render.
-  const reportOpen = useEffectEvent((value: boolean) => onOpenChange?.(value));
-  useEffect(() => reportOpen(open), [open]);
-
   return {
     open,
     close,
     wrapperRef,
-    triggerRef,
-    panelRef,
-    panelId,
     triggerProps: {
       ref: triggerRef,
       'aria-expanded': open,

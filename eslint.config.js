@@ -66,7 +66,7 @@ export default tseslint.config(
   },
   // Import boundaries of the web app (apps/web/design-system.md, „File structure“).
   {
-    files: ['apps/web/src/features/**/*.{ts,tsx}'],
+    files: ['apps/web/src/features/**/*.{ts,tsx}', 'apps/web/src/shell/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [DEEP_FEATURE_IMPORT, APP_IMPORT] }],
     },
@@ -77,12 +77,6 @@ export default tseslint.config(
     ignores: ['apps/web/src/app/router.tsx'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [DEEP_FEATURE_IMPORT] }],
-    },
-  },
-  {
-    files: ['apps/web/src/shell/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: [DEEP_FEATURE_IMPORT, APP_IMPORT] }],
     },
   },
   {

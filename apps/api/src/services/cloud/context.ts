@@ -471,6 +471,14 @@ export function baseAccess(
 const ownAccess = (ctx: CloudCtx, node: Pick<CloudNodeRow, 'ownerId'>): CloudAccess | null =>
   node.ownerId === ctx.userId && !looksOnly(ctx.role) ? 'manage' : null;
 
+/** Whether the caller sees a to-do or a calendar, and may change it. */
+export function accessTo(ctx: CloudCtx, row: { areaId: string | null; ownerId?: string | null }) {
+  if (!row.areaId) return row.ownerId === ctx.userId ? 'edit' : null;
+  const access = ctx.areas.get(row.areaId)?.access;
+  if (!access) return null;
+  return access === 'view' ? 'view' : 'edit';
+}
+
 /** Whether all of {@link amongAll} see a file: where it lies, or shared with them there or above. */
 async function allSee(
   db: Executor,

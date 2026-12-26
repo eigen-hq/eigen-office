@@ -1,13 +1,9 @@
-import type { ChatMessage, ChatReplyQuote } from '@slider/shared';
-import { markupPlain } from './markup';
+import { messageLine, type ChatMessage, type ChatReplyQuote } from '@slider/shared';
 
 /** The quote of a message one answers, as the server would give it. */
-export const quoteOf = (message: ChatMessage): ChatReplyQuote => {
-  const text = markupPlain(message.text).replace(/\s+/g, ' ').trim();
-  return {
-    id: message.id,
-    name: message.agent?.title ?? message.author?.name ?? null,
-    text: text.length > 200 ? `${text.slice(0, 199)}…` : text,
-    deleted: message.deleted,
-  };
-};
+export const quoteOf = (message: ChatMessage): ChatReplyQuote => ({
+  id: message.id,
+  name: message.agent?.title ?? message.author?.name ?? null,
+  text: messageLine({ text: message.text }),
+  deleted: message.deleted,
+});

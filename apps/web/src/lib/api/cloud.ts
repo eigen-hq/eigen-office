@@ -18,6 +18,7 @@ import {
   type CloudShareInput,
   type CloudShareUpdate,
   type CloudVersion,
+  type MailboxCover,
   type WriterOpened,
 } from '@slider/shared';
 import {
@@ -124,11 +125,10 @@ export const useCloudNode = (workspaceId: string, nodeId: string | null) =>
 export const prefetchCloudNode = (queryClient: QueryClient, workspaceId: string, nodeId: string) =>
   void queryClient.prefetchQuery({ ...nodeQuery(workspaceId, nodeId), staleTime: 30_000 });
 
-export const useCloudPeople = (workspaceId: string, enabled = true) =>
+export const useCloudPeople = (workspaceId: string) =>
   useQuery({
     queryKey: cloudKeys.people(workspaceId),
     queryFn: () => api.get<CloudPerson[]>(`${base(workspaceId)}/people`),
-    enabled,
     staleTime: 60_000,
   });
 
@@ -166,7 +166,6 @@ function useListPatch(workspaceId: string) {
           list ? { ...list, nodes: list.nodes.flatMap((node) => change(node) ?? []) } : list,
       ),
     refresh: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
-    refreshTrash: () => queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) }),
   };
 }
 
@@ -333,42 +332,42 @@ export function useCopyCloudNodes(workspaceId: string) {
 
 /** Into „Gelöscht“ – the rows leave their lists at once. */
 export function useTrashCloudNodes(workspaceId: string) {
-  const { patch, refreshTrash } = useListPatch(workspaceId);
+  const { patch, refresh } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: (ids: string[]) => api.post<CloudBatchResult>('/cloud/nodes/trash', { ids }),
     onMutate: (ids) => patch((node) => (ids.includes(node.id) ? null : node)),
-    onSettled: refreshTrash,
+    onSettled: refresh,
   });
 }
 
 export function useRestoreCloudNodes(workspaceId: string) {
-  const { patch, refreshTrash } = useListPatch(workspaceId);
+  const { patch, refresh } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: (ids: string[]) => api.post<CloudBatchResult>('/cloud/nodes/restore', { ids }),
     onMutate: (ids) => patch((node) => (ids.includes(node.id) && node.deleted ? null : node)),
-    onSettled: refreshTrash,
+    onSettled: refresh,
   });
 }
 
 export function usePurgeCloudNodes(workspaceId: string) {
-  const { patch, refreshTrash } = useListPatch(workspaceId);
+  const { patch, refresh } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: (ids: string[]) =>
       api.post<CloudBatchResult & { purged: string[] }>('/cloud/nodes/purge', { ids }),
     onMutate: (ids) => patch((node) => (ids.includes(node.id) && node.deleted ? null : node)),
-    onSettled: refreshTrash,
+    onSettled: refresh,
   });
 }
 
 export function useEmptyCloudTrash(workspaceId: string) {
-  const { refreshTrash } = useListPatch(workspaceId);
+  const { refresh } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: () =>
       api.post<{ purged: number; skipped: CloudBatchResult['skipped'] }>(
         `${base(workspaceId)}/trash/empty`,
         {},
       ),
-    onSettled: refreshTrash,
+    onSettled: refresh,
   });
 }
 
@@ -389,8 +388,7 @@ export function useCreateCloudArea(workspaceId: string) {
 }
 
 export function useUpdateCloudArea(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const { refresh } = useListPatch(workspaceId);
+  const { refresh, queryClient } = useListPatch(workspaceId);
   return useMutation({
     mutationFn: ({ id, ...input }: CloudAreaUpdate & { id: string }) =>
       api.patch<CloudArea>(`/cloud/areas/${id}`, input),
@@ -417,12 +415,12 @@ interface CoverInput {
 }
 
 /** A picture kept at `path`: one of the app's banners, an upload, or none. */
-function sendCover(path: string, { file, preset }: Omit<CoverInput, 'id'>) {
-  if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
+export function sendCover(path: string, { file, preset }: Omit<CoverInput, 'id'>) {
+  if (!preset && !file) return api.delete(path).then(() => null);
   const form = new FormData();
   if (preset) form.append('preset', preset);
   else if (file) form.append('file', file);
-  return apiRequest<NonNullable<CloudArea['cover']>>(path, { method: 'PUT', body: form });
+  return apiRequest<MailboxCover>(path, { method: 'PUT', body: form });
 }
 
 /** A banner of ours or none, as shown before the server answers. */

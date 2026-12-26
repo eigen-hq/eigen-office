@@ -20,12 +20,12 @@ import { deckBlobs, deleteBlobs } from '../blob-deletions';
 export async function departDecks(
   db: Executor,
   { workspaceId, leaverId }: { workspaceId: string; leaverId: string },
-): Promise<{ deleted: string[]; transferred: string[] }> {
+): Promise<string[]> {
   const owned = await db
     .select({ id: decks.id, source: decks.source })
     .from(decks)
     .where(and(eq(decks.workspaceId, workspaceId), eq(decks.ownerId, leaverId)));
-  if (owned.length === 0) return { deleted: [], transferred: [] };
+  if (owned.length === 0) return [];
   const heirId = await heirOf(db, workspaceId, leaverId);
   const deleted: string[] = [];
   const transferred: string[] = [];
@@ -39,7 +39,7 @@ export async function departDecks(
       .set({ ownerId: heirId })
       .where(and(inArray(media.deckId, transferred), eq(media.ownerId, leaverId)));
   }
-  return { deleted, transferred };
+  return deleted;
 }
 
 /** The files of decks {@link departDecks} deleted; what fails is retried by the hourly sweep. */

@@ -12,7 +12,7 @@ import {
 } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { userViewer } from '../auth/viewer';
-import { cloudContext, createFolder, createShare, storeUpload } from './cloud';
+import { cloudContext, createFolder, createShare, storeUpload, uploadSource } from './cloud';
 import { findByName, siblingsIn } from './cloud/tree';
 import { sha256Hex } from '../import/common';
 import { getDeckAccess } from './deck-access';
@@ -73,14 +73,7 @@ async function placeDeck(
       ...(target.parentId ? { parentId: target.parentId } : {}),
       ...(target.areaId ? { areaId: target.areaId } : {}),
     },
-    {
-      data: (async function* () {
-        yield bytes;
-      })(),
-      size: bytes.byteLength,
-      mimeType,
-      held: { key, sha256: sha256Hex(bytes) },
-    },
+    { ...uploadSource(bytes, mimeType), held: { key, sha256: sha256Hex(bytes) } },
   );
   await deps.db.update(decks).set({ cloudNodeId: node.id }).where(eq(decks.id, deck.id));
 }

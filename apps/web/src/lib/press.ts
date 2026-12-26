@@ -27,6 +27,16 @@ export function dropClick() {
     window.addEventListener(type, () => till.abort(), options);
 }
 
+/** The click a mouse makes where a drag ends (on a link or an item under it): not made. */
+export function swallowClick() {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }));
+}
+
 /**
  * The press going on ends without a click – what is under the finger is swiped, not pressed: React
  * Aria's by a `pointercancel` (its `useLongPress`'s way), a held row's menu with it. By no finger's
@@ -107,6 +117,13 @@ export function seenOf(element: HTMLElement) {
 export function scrollerOf(element: HTMLElement) {
   for (let box = element.parentElement; box; box = box.parentElement)
     if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box;
+  return null;
+}
+
+/** The box around `element` that scrolls and holds more than it shows. */
+export function overflowingBoxOf(element: HTMLElement) {
+  for (let box = scrollerOf(element); box; box = scrollerOf(box))
+    if (box.scrollHeight > box.clientHeight) return box;
   return null;
 }
 

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { canMark, matchRanges } from '@/lib/chat-search';
 import { ViewSearch } from '@/features/workspaces';
-import { scrollerOf, usePageChanges } from '../lib/page-watch';
+import { scrollerOf } from '@/lib/press';
+import { usePageChanges } from '../lib/page-watch';
 
 /*
  * The row under a page's title (`PageScreen`, a place's Startseite): on the right its own search,

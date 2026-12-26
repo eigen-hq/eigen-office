@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Dialog } from 'react-aria-components';
 import {
   CalendarBlankIcon,
@@ -20,6 +20,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { PageTools } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useTightRow } from '@/hooks/use-tight-row';
 import { dayValue } from '@/lib/date-values';
 import { cn } from '@/lib/utils';
 import { rowMinHeightClass } from '@/lib/page-row';
@@ -88,17 +89,7 @@ export function CalendarToolbar({
 }) {
   const phone = useMediaQuery(PHONE_QUERY);
   const today = iso(anchor) === iso(todayNoon());
-  const row = useRef<HTMLDivElement>(null);
-  const [tight, setTight] = useState(false);
-  useLayoutEffect(() => {
-    const element = row.current;
-    if (!element) return;
-    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAME);
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, []);
+  const { row, tight } = useTightRow(ROOM_FOR_NAME);
   return (
     <div
       ref={row}

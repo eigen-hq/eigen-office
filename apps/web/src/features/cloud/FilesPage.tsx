@@ -36,13 +36,11 @@ import {
 } from './lib/areas';
 import { filesInto } from './hooks/useNewActions';
 import { useScopeCover } from './hooks/useScopeCover';
-import { useStoredChoice } from './hooks/useStoredChoice';
+import { useStoredSort } from './hooks/useStoredChoice';
 import { EMPTY_LIST, FILE_LISTS, joined, useFileList } from './lib/file-lists';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import {
   CLOUD_SORTS,
-  SORT_TURNS,
-  type CloudSort,
   CLOUD_VIEW_KEY,
   CLOUD_VIEWS,
   filterNodes,
@@ -186,23 +184,12 @@ function Place({
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
   // The lists across folders keep an order of their own each, newest first unless changed.
-  const kept = listed ? `:${listed}` : '';
-  const [sort, setSort] = useStoredChoice(
-    `slider.cloud.sort${kept}`,
+  const { sort, turn, sortBy, pickSort } = useStoredSort(
+    'slider.cloud.sort',
     CLOUD_SORTS,
     listed ? 'changed' : 'name',
+    listed ? `:${listed}` : '',
   );
-  const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn${kept}`, SORT_TURNS, 'as-is');
-  // The list's header: a column's button sorts by it, pressed again the other way round.
-  const sortBy = (next: CloudSort) => {
-    setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-    setSort(next);
-  };
-  // The row of choices' order: as it reads, from the start.
-  const pickSort = (next: CloudSort) => {
-    setTurn('as-is');
-    setSort(next);
-  };
   // One view for every place: stepping through folders keeps the one picked, no flip to what a
   // folder had last (the user, 2026-12-16).
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
@@ -591,7 +578,7 @@ function FileListTabs({
       value={list}
       onChange={setList}
       // „Papierkorb“ with its name too, as in Post (the user, 2026-12-24).
-      segments={lists.map(({ value, label, icon }) => ({ value, label, icon }))}
+      segments={lists}
     />
   );
 }

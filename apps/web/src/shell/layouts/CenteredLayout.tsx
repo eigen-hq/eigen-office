@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { APP_START, appTitle } from '@/lib/app';
+import { appTitle } from '@/lib/app';
 import { LogoHeader } from './LogoHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyMedia } from '@/components/ui/empty';
@@ -8,47 +7,22 @@ import { EmptyMedia } from '@/components/ui/empty';
 interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */
   docTitle: string;
-  /** Makes the header logo a link to the app's start. */
-  logoHome?: boolean;
-  /** Right end of the header, e.g. the account menu when signed in. */
-  headerEnd?: ReactNode;
   /** Stacked with 16px gaps in a 440px column (banner, card, hint). */
   children: ReactNode;
-  /** A 720px column for reading (privacy policy, imprint). */
-  wide?: boolean;
 }
 
 /**
  * Shell of the standalone pages outside the app (login, desktop sign-in): logo header and a
  * narrow column that sits a little above the middle of the dot grid.
  */
-export function CenteredLayout({
-  docTitle,
-  logoHome = false,
-  headerEnd,
-  children,
-  wide = false,
-}: CenteredLayoutProps) {
+export function CenteredLayout({ docTitle, children }: CenteredLayoutProps) {
   return (
     <div className="flex min-h-full flex-col pt-[env(safe-area-inset-top)]">
       <title>{appTitle(docTitle)}</title>
-      <LogoHeader logoLink={logoHome ? APP_START : undefined} end={headerEnd} />
-      <main
-        className={cn(
-          'flex flex-1 flex-col items-center px-4',
-          // Narrow column: centred in the space left after a taller bottom padding, so it
-          // sits a little above the middle. Reading column: starts near the top.
-          wide ? 'pt-[clamp(8px,12vh,140px)] pb-16' : 'pt-6 pb-[clamp(24px,18vh,220px)]',
-        )}
-      >
-        <div
-          className={cn(
-            'flex w-full flex-col gap-4',
-            wide ? 'max-w-[720px]' : 'my-auto max-w-[440px]',
-          )}
-        >
-          {children}
-        </div>
+      <LogoHeader />
+      {/* Centred in the space left after a taller bottom padding: a little above the middle. */}
+      <main className="flex flex-1 flex-col items-center px-4 pt-6 pb-[clamp(24px,18vh,220px)]">
+        <div className="my-auto flex w-full max-w-[440px] flex-col gap-4">{children}</div>
       </main>
     </div>
   );
@@ -57,45 +31,21 @@ export function CenteredLayout({
 interface CenteredCardProps {
   /** Shown in shadcn's media tile above the title. */
   icon: ReactNode;
-  /** Small line above the title, e.g. "Einladung von …". */
-  eyebrow?: ReactNode;
   title: ReactNode;
   message: ReactNode;
-  /** 1 when the card is the page (login, desktop sign-in), 2 inside a page (no access). */
-  headingLevel?: 1 | 2;
-  /** `compact`: shadcn's small card. */
-  density?: 'default' | 'compact';
-  /** Stable id for the heading (defaults to a generated one). */
-  titleId?: string;
   /** Below the text: options, buttons, links. */
   children?: ReactNode;
 }
 
 /** Hero card of a standalone page: icon tile, title, message, then the actions. */
-export function CenteredCard({
-  icon,
-  eyebrow,
-  title,
-  message,
-  headingLevel = 1,
-  density = 'default',
-  titleId,
-  children,
-}: CenteredCardProps) {
-  const generatedId = useId();
-  const headingId = titleId ?? generatedId;
-  // shadcn's Card as it ships; `compact` its small size. Centred: layout only.
+export function CenteredCard({ icon, title, message, children }: CenteredCardProps) {
+  const headingId = useId();
+  // shadcn's Card as it ships. Centred: layout only.
   return (
-    <Card
-      role="region"
-      aria-labelledby={headingId}
-      size={density === 'compact' ? 'sm' : 'default'}
-      className="items-center text-center"
-    >
+    <Card role="region" aria-labelledby={headingId} className="items-center text-center">
       <CardHeader className="w-full justify-items-center">
         <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        {eyebrow && <p className="text-xs text-muted-foreground">{eyebrow}</p>}
-        <CardTitle id={headingId} role="heading" aria-level={headingLevel}>
+        <CardTitle id={headingId} role="heading" aria-level={1}>
           {title}
         </CardTitle>
         <CardDescription>{message}</CardDescription>

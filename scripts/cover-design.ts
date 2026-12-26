@@ -145,7 +145,7 @@ i,svg{position:absolute;inset:0}i{background:${glow};opacity:${dark ? 0.68 : 0.8
 <svg width="${W}" height="${H}"><g transform="scale(${scale}) translate(${left} -5)" fill="none" stroke="#fff" stroke-width=".06">${grid}${blocks.join('')}</g></svg>`;
 }
 
-const mix = (a: string, b: string, t: number) =>
+export const mix = (a: string, b: string, t: number) =>
   `#${[1, 3, 5]
     .map((at) => {
       const [x, y] = [a, b].map((c) => parseInt(c.slice(at, at + 2), 16)) as [number, number];

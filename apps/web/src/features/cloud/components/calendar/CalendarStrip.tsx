@@ -7,9 +7,9 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { useStripGlide } from '@/components/motion';
+import { SPEED_MS, SWIPE_QUIET_MS, useStripGlide, wheelX } from '@/components/motion';
 
-interface StripPage {
+export interface StripPage {
   /** The same page keeps its key as it moves from beside to the middle (its hours stay scrolled). */
   key: string;
   node: ReactNode;
@@ -25,10 +25,6 @@ export interface StripHandle {
 /** A swipe by wheel this far (of the page's width, at most `TURN_PX`) turns the page; short of it, it springs back. */
 const TURN = 0.12;
 const TURN_PX = 80;
-/** The wheel quiet this long: the swipe (and a trackpad's running on after it) is over. */
-const QUIET_MS = 160;
-/** A swipe's speed is that of its last steps, in ms. */
-const SPEED_MS = 60;
 
 /**
  * The calendar's pages side by side, as Apple's: swiped sideways (a trackpad's two fingers, a
@@ -181,8 +177,8 @@ export function CalendarStrip({
     el.addEventListener('touchstart', onTouch, { passive: true });
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return; // a pinch (`zoom.ts`)
-      const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
-      axis ??= event.shiftKey || Math.abs(dx) > Math.abs(event.deltaY) ? 'x' : 'y';
+      const by = wheelX(event);
+      axis ??= event.shiftKey || Math.abs(by) > Math.abs(event.deltaY) ? 'x' : 'y';
       window.clearTimeout(quiet);
       quiet = window.setTimeout(() => {
         axis = null;
@@ -190,15 +186,14 @@ export function CalendarStrip({
         if (phase === 'pull') {
           if (!turned) glide(0); // not far enough: back to the page one is on
         } else if (phase === 'tail') phase = 'idle';
-      }, QUIET_MS);
-      if (axis === 'y' || !dx) return;
+      }, SWIPE_QUIET_MS);
+      if (axis === 'y' || !by) return;
       event.preventDefault();
-      if (page && (paging || (phase === 'idle' && pageGoes(dx)))) {
+      if (page && (paging || (phase === 'idle' && pageGoes(by)))) {
         paging = true;
-        page.scrollLeft += dx * (event.deltaMode === 1 ? 20 : 1);
+        page.scrollLeft += by;
         return;
       }
-      const by = dx * (event.deltaMode === 1 ? 20 : 1);
       const size = Math.abs(by);
       // A swipe gets faster, then fades: only one rising again after it faded is a new one.
       const again =

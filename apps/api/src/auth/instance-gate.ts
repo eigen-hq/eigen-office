@@ -9,18 +9,16 @@ import { companyWorkspaceOf } from '../services/managed-accounts';
  * platform's login decides who belongs (`services/managed-accounts`), and the next login would put
  * them back anyway. Under the dev login the same, so localhost keeps its one workspace.
  */
-export class InstanceGate {
-  constructor(private readonly deps: AppDeps) {}
-
-  private async leavesCompany(method: string, path: string): Promise<boolean> {
+export function instanceGate(deps: AppDeps): MiddlewareHandler {
+  const leavesCompany = async (method: string, path: string): Promise<boolean> => {
     if (method !== 'DELETE') return false;
     const match = /^\/workspaces\/([^/]+)(\/members\/[^/]+)?$/.exec(path.slice(API_PREFIX.length));
     if (!match) return false;
-    return match[1] === (await companyWorkspaceOf(this.deps.db));
-  }
+    return match[1] === (await companyWorkspaceOf(deps.db));
+  };
 
-  readonly middleware: MiddlewareHandler = async (c, next) => {
-    if (await this.leavesCompany(c.req.method, c.req.path)) {
+  return async (c, next) => {
+    if (await leavesCompany(c.req.method, c.req.path)) {
       throw new ApiError(
         403,
         'managed_login',

@@ -1,3 +1,4 @@
+import { escapeHtml } from '@slider/shared';
 import JSZip from 'jszip';
 
 /*
@@ -7,12 +8,6 @@ import JSZip from 'jszip';
  */
 
 const ODS_MIME = 'application/vnd.oasis.opendocument.spreadsheet';
-
-const esc = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!,
-  );
 
 const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 
@@ -58,7 +53,7 @@ function cellXml(value: string): string {
   if (value === '') return '<table:table-cell/>';
   const lines = value
     .split(/\r?\n/)
-    .map((line) => `<text:p>${esc(line)}</text:p>`)
+    .map((line) => `<text:p>${escapeHtml(line)}</text:p>`)
     .join('');
   return NUMBER.test(value.trim())
     ? `<table:table-cell office:value-type="float" office:value="${Number(value)}">${lines}</table:table-cell>`

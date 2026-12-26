@@ -125,7 +125,6 @@ function ColumnBeside({
       {children({ ref: columnRef, appear: !was.turned })}
       {/* Between the names and the page, as between Post's list and a mail. */}
       <BarHandle
-        axis="x"
         before
         even
         label="Breite der Liste"

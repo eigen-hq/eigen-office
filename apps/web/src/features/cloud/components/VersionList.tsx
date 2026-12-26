@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import {
-  API_PREFIX,
   cloudAccessAtLeast,
-  cloudPaths,
   CLOUD_VERSION_DAYS,
   type CloudNode,
   type CloudVersion,
@@ -37,17 +35,11 @@ export function VersionList({
   versions,
   notify,
   onDownload,
-  onRestored,
-  note,
 }: {
   node: Pick<CloudNode, 'id' | 'workspaceId' | 'access'>;
   versions: readonly CloudVersion[];
   notify: ShowToast;
-  /** A click on a version: Cloud downloads it its way; else as „Herunterladen“. */
-  onDownload?: (version: CloudVersion) => void;
-  onRestored?: (version: CloudVersion) => void;
-  /** What makes a version, under the list – Cloud's: every upload. */
-  note?: string;
+  onDownload: (version: CloudVersion) => void;
 }) {
   const restore = useRestoreCloudVersion(node.workspaceId);
   const label = useLabelCloudVersion(node.workspaceId);
@@ -56,23 +48,16 @@ export function VersionList({
   const [removing, setRemoving] = useState<CloudVersion | null>(null);
   const editable = cloudAccessAtLeast(node.access, 'edit');
   const failed = (error: Error) => notify(error.message, 'danger');
-  const download = (version: CloudVersion) => {
-    const link = document.createElement('a');
-    link.href = `${API_PREFIX}${cloudPaths.content(node.id, version.id, true)}`;
-    link.download = '';
-    link.click();
-  };
 
   return (
     <div className="flex flex-col gap-1">
       <ol className="flex flex-col gap-1">
         {versions.map((version) => {
-          const active = version.current;
           const actions: MenuAction[] = [
             {
               label: 'Herunterladen',
               icon: <DownloadSimpleIcon />,
-              onSelect: () => download(version),
+              onSelect: () => onDownload(version),
             },
             ...(editable
               ? [
@@ -97,11 +82,7 @@ export function VersionList({
                         {
                           label: 'Wiederherstellen',
                           icon: <ClockCounterClockwiseIcon />,
-                          onSelect: () =>
-                            restore.mutate(version.id, {
-                              onSuccess: () => onRestored?.(version),
-                              onError: failed,
-                            }),
+                          onSelect: () => restore.mutate(version.id, { onError: failed }),
                         } satisfies MenuAction,
                         {
                           label: 'Löschen',
@@ -118,7 +99,7 @@ export function VersionList({
               key={version.id}
               className={cn(
                 'flex items-start gap-3 rounded-lg p-3',
-                active ? 'bg-muted ring-1 ring-border' : '',
+                version.current && 'bg-muted ring-1 ring-border',
               )}
             >
               {version.label ? (
@@ -132,7 +113,7 @@ export function VersionList({
               )}
               <InlineButton
                 title="Diese Fassung herunterladen"
-                onPress={() => (onDownload ?? download)(version)}
+                onPress={() => onDownload(version)}
                 className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
               >
                 <span className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -167,8 +148,8 @@ export function VersionList({
         })}
       </ol>
       <p className="px-1 pt-3 text-xs text-muted-foreground">
-        {note ??
-          `Jeder Upload über die Datei wird zur Fassung. Benannte Fassungen bleiben für immer, alle anderen ${CLOUD_VERSION_DAYS} Tage.`}
+        Jeder Upload über die Datei wird zur Fassung. Benannte Fassungen bleiben für immer, alle
+        anderen {CLOUD_VERSION_DAYS} Tage.
       </p>
       {removing && (
         <ConfirmDialog
@@ -189,7 +170,6 @@ export function VersionList({
           placeholder="z. B. An den Vorstand"
           initialName={naming.label ?? ''}
           submitLabel="Benennen"
-          icon={StarIcon}
           pending={label.isPending}
           error={label.error?.message}
           onClose={() => setNaming(null)}

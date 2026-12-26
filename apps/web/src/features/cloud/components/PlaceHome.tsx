@@ -7,9 +7,8 @@ import { ApiError } from '@/lib/api-client';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useCloud } from '../hooks/useCloud';
-import { areaTabTrail, withOwnArea } from '../lib/areas';
+import { withOwnArea } from '../lib/areas';
 import { isHomePage, useCreatePage } from '../lib/pages';
-import { AreaMark } from './AreaMark';
 import type { TabPlace } from '@/components/motion';
 import { useAreaHead } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
@@ -158,13 +157,7 @@ const keepPlace = () => {};
  * An area's Startseite (the workspace's: its own area's) – at `/bereich/:id/seite` with the area's
  * views as its title (`chrome`).
  */
-export function AreaHome({
-  areaId,
-  chrome: given,
-}: {
-  areaId: string;
-  chrome?: Pick<PlaceChrome, 'docTitle' | 'title' | 'barRow' | 'crumbs'>;
-}) {
+export function AreaHome({ areaId }: { areaId: string }) {
   const ui = useCloud();
   const { workspace } = ui;
   const areas = withOwnArea(ui.home);
@@ -181,19 +174,15 @@ export function AreaHome({
   // Gone or not one's to see: its files' page says so.
   if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId)} replace />;
 
-  const chrome: PlaceChrome = given
-    ? given
-    : area
-      ? {
-          docTitle: area.name,
-          ...head,
-          // Its „Einstellungen“ only – nothing of the page's own menu there (the user, 2026-12-21).
-          actions: head.actions ?? null,
-          lead: <AreaMark area={area} size="head" />,
-          barRow: routes.cloudArea(workspace.id, area.id),
-          crumbs: areaTabTrail(workspace.id, areas ?? [], area, 'home'),
-        }
-      : { docTitle: 'Bereich', title: ' ', crumbs: [] };
+  const chrome: PlaceChrome = area
+    ? {
+        docTitle: area.name,
+        ...head,
+        // Its „Einstellungen“ only – nothing of the page's own menu there (the user, 2026-12-21).
+        actions: head.actions ?? null,
+        barRow: routes.cloudArea(workspace.id, area.id),
+      }
+    : { docTitle: 'Bereich', title: ' ', crumbs: [] };
   const nodes = list.data?.nodes;
   return (
     <PlaceHome

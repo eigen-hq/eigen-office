@@ -4,6 +4,8 @@ import { orgDomain } from '@slider/shared';
 import type { MailMessageRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { headerFields } from '../mail/dkim';
+import { runInBackground } from '../background-work';
+import { isPublicAddress } from '../sources/safe-fetch';
 
 /**
  * The instance's spam filter (Rspamd, `RSPAMD_URL`): it checks what the
@@ -23,36 +25,6 @@ const CHECK_MS = 10_000;
 const LEARN_MS = 15_000;
 /** What one decision teaches at most: a conversation's latest mails that came in. */
 const LEARN_PER_DECISION = 5;
-
-const PRIVATE_V4 = [
-  /^10\./,
-  /^127\./,
-  /^0\./,
-  /^169\.254\./,
-  /^192\.168\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  // Documentation, benchmarking, multicast and reserved.
-  /^192\.0\.[02]\./,
-  /^198\.(1[89])\./,
-  /^198\.51\.100\./,
-  /^203\.0\.113\./,
-  /^(22[4-9]|2[3-5]\d)\./,
-];
-
-/** An address on the internet – not a private, local or link-local one. */
-export function isPublicIp(ip: string): boolean {
-  // An IPv4 address written as IPv6 (`::ffff:10.0.0.1`) is that IPv4 address.
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
-  if (mapped) return isPublicIp(mapped);
-  const kind = isIP(ip);
-  if (kind === 4) return !PRIVATE_V4.some((range) => range.test(ip));
-  if (kind === 6) {
-    const low = ip.toLowerCase();
-    return !(low === '::1' || low === '::' || /^f[cd]/.test(low) || /^fe[89ab]/.test(low));
-  }
-  return false;
-}
 
 interface Hop {
   index: number;
@@ -105,12 +77,12 @@ export function senderHop(raw: Uint8Array): { ip: string; helo: string | null } 
   const above = fields.slice(0, entry.index);
   const spf = above.find((field) => field.name === 'received-spf')?.value ?? '';
   const spfIp = /\bclient-ip=([0-9a-f:.]+)/i.exec(spf)?.[1];
-  if (spfIp && isPublicIp(spfIp))
+  if (spfIp && isPublicAddress(spfIp))
     return { ip: spfIp, helo: /\bhelo=([^\s;]+)/i.exec(spf)?.[1] ?? entry.from };
   const results = above.find((field) => field.name === 'authentication-results')?.value ?? '';
   const resultIp = /\bsender ip is ([0-9a-f:.]+)/i.exec(results)?.[1];
-  if (resultIp && isPublicIp(resultIp)) return { ip: resultIp, helo: entry.from };
-  return entry.ip && isPublicIp(entry.ip) ? { ip: entry.ip, helo: entry.from } : null;
+  if (resultIp && isPublicAddress(resultIp)) return { ip: resultIp, helo: entry.from };
+  return entry.ip && isPublicAddress(entry.ip) ? { ip: entry.ip, helo: entry.from } : null;
 }
 
 /** The address a mail came back to (`Return-Path`), else its From. */
@@ -195,9 +167,7 @@ async function rebuilt(mail: Learned): Promise<Buffer> {
     text: mail.text,
     ...(mail.html ? { html: mail.html } : {}),
   });
-  return new Promise<Buffer>((resolve, reject) =>
-    composer.compile().build((error, message) => (error ? reject(error) : resolve(message))),
-  );
+  return composer.compile().build();
 }
 
 /**
@@ -228,7 +198,5 @@ export function filterLearn(deps: AppDeps, mails: readonly Learned[], spam: bool
       }
     }
   };
-  // In the background (tests wait for it); without a worker as a loose promise.
-  if (deps.background) deps.background.run(work);
-  else void work();
+  runInBackground(deps, work);
 }

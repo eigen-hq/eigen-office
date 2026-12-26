@@ -1,5 +1,4 @@
 import { useId, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import {
   mailboxLabels,
   MAX_MAIL_SIGNATURE,
@@ -21,6 +20,8 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { openRowClass } from '@/lib/selection-classes';
 import { useChat } from '../../hooks/useChat';
+import { useOpenRow } from '../../hooks/useOpenRow';
+import { oneLine } from '../../lib/mail-signature';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -48,29 +49,6 @@ import {
 } from '@/components/ui/empty';
 import { PlusIcon, SignatureIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 
-/** Which signature stands open beside the list (`?offen=`), as a mailbox in its tab. */
-const OPEN_PARAM = 'offen';
-
-/** Its words in one line, for its row. */
-const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' | ').trim();
-
-/** The open signature, set from anywhere on the tab (its row, „Neue Signatur“). */
-function useOpenSignature() {
-  const [params, setParams] = useSearchParams();
-  const openId = params.get(OPEN_PARAM);
-  const setOpen = (id: string | null) =>
-    setParams(
-      (now) => {
-        const next = new URLSearchParams(now);
-        if (id) next.set(OPEN_PARAM, id);
-        else next.delete(OPEN_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
-  return [openId, setOpen] as const;
-}
-
 /**
  * „Neue Signatur“ at the head of Einstellungen › Signaturen: one more, opened at once to be
  * written – it shows in the list, no toast.
@@ -78,7 +56,7 @@ function useOpenSignature() {
 export function NewSignatureButton() {
   const ui = useChat();
   const add = useAddMailSignature(ui.workspace.id);
-  const [, setOpen] = useOpenSignature();
+  const [, setOpen] = useOpenRow();
   return (
     <HeadButton
       label="Neue Signatur"
@@ -318,7 +296,7 @@ export function MailSignatures() {
   const signatures = useMailSignatures(ui.workspace.id);
   const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const remove = useDeleteMailSignature(ui.workspace.id);
-  const [openId, setOpen] = useOpenSignature();
+  const [openId, setOpen] = useOpenRow();
   const [deleting, setDeleting] = useState<MailSignature | null>(null);
   if (!signatures.data) return null;
   const list = signatures.data;

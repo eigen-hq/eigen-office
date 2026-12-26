@@ -21,7 +21,7 @@ import {
   takeOtherSession,
   takeOtherSessions,
 } from '../session.mjs';
-import { createTabWindow } from '../tabs.mjs';
+import { createTabWindow, tabMenuItems } from '../tabs.mjs';
 
 /** As `DESKTOP_SCHEMES.cloud` (@slider/shared desktop.ts): `eigen-cloud://auth?code=…&state=…`. */
 const SCHEME = 'eigen-cloud';
@@ -302,9 +302,7 @@ async function finderFromMenu() {
 
 function showStart(message) {
   tabsWindow?.reset();
-  void page
-    ?.loadFile(path.join(here, 'start.html'), { query: { theme: theme() } })
-    .then(() => tellStart(message));
+  void page?.loadFile(path.join(here, 'start.html')).then(() => tellStart(message));
 }
 
 function tellStart(message) {
@@ -371,7 +369,6 @@ function createWindow() {
       if (/^(https?|mailto):/i.test(url)) void shell.openExternal(url);
     },
     app: {
-      name: 'cloud',
       title: 'Cloud',
       homeTitle: 'Dateien',
       tabTitle: 'Ordner',
@@ -672,24 +669,7 @@ function buildMenu() {
             accelerator: 'CmdOrCtrl+T',
             click: () => tabsWindow?.openAt('/cloud'),
           },
-          {
-            label: 'Tab schließen',
-            accelerator: 'CmdOrCtrl+W',
-            click: () => tabsWindow?.closeActive(),
-          },
-          { label: 'Nächster Tab', accelerator: 'Ctrl+Tab', click: () => tabsWindow?.step(1) },
-          {
-            label: 'Vorheriger Tab',
-            accelerator: 'Ctrl+Shift+Tab',
-            click: () => tabsWindow?.step(-1),
-          },
-          ...Array.from({ length: 9 }, (_, index) => ({
-            label: index === 8 ? 'Letzter Tab' : `Tab ${index + 1}`,
-            accelerator: `CmdOrCtrl+${index + 1}`,
-            visible: false,
-            acceleratorWorksWhenHidden: true,
-            click: () => tabsWindow?.selectIndex(index),
-          })),
+          ...tabMenuItems(() => tabsWindow),
           { type: 'separator' },
           { role: 'front' },
         ],

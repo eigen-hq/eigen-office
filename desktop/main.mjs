@@ -29,7 +29,8 @@ import {
   sharedFolder,
   useService,
 } from './service.mjs';
-import { createTabWindow } from './tabs.mjs';
+import { cookieName, setCookie } from './session.mjs';
+import { createTabWindow, tabMenuItems } from './tabs.mjs';
 import { checkFromMenu, startUpdates } from './updates.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -132,29 +133,16 @@ async function askApi(route, body, failed = 'Das hat nicht geklappt.') {
 }
 
 /** The bridge of Slider's pages (page-preload.cjs): only its own local pages are answered. */
-const fromOwnPage = (event) => {
-  try {
-    const of = new URL(event.senderFrame?.url ?? '').origin;
-    return (origin !== null && of === origin) || (cloudOrigin !== null && of === cloudOrigin);
-  } catch {
-    return false;
-  }
-};
+const fromOwnPage = (event) => isOwn(event.senderFrame?.url ?? '');
 /** The asking page is the server's. */
 const fromServerPage = (event) =>
   cloudOrigin !== null && new URL(event.senderFrame?.url ?? origin).origin === cloudOrigin;
 
-/** The local API as Electron (GET). */
-async function readApi(route) {
-  const response = await callApi(route);
-  if (!response.ok) throw new Error('Das hat nicht geklappt.');
-  return response.json();
-}
-
 /** What this computer adds to a page: the platform, the server signed in to and its account. */
 ipcMain.handle('desktop:state', async (event) => {
   if (!fromOwnPage(event)) return null;
-  const cloud = await readApi('/desktop/cloud').catch(() => null);
+  const response = await callApi('/desktop/cloud').catch(() => null);
+  const cloud = response?.ok ? await response.json().catch(() => null) : null;
   return {
     platform: process.platform,
     account: cloud?.account ?? null,
@@ -432,24 +420,13 @@ async function readCloud({ force = false } = {}) {
   const before = { server: cloudOrigin, ids };
   ids = { workspaces: answer.workspaces ?? {} };
   const secure = server.startsWith('https://');
-  // As the server names it (apps/api/src/auth/cookies.ts): `__Host-` on https.
-  const name = `${secure ? '__Host-' : ''}slider_session`;
+  const name = cookieName(server);
   const cookies = session.defaultSession.cookies;
   if (token) {
     cloudOrigin = new URL(server).origin;
     const [current] = await cookies.get({ url: server, name }).catch(() => []);
     if (force || !current || current.value === pagesToken) {
-      await cookies
-        .set({
-          url: server,
-          name,
-          value: token,
-          path: '/',
-          secure,
-          httpOnly: true,
-          sameSite: 'lax',
-        })
-        .catch(() => {});
+      await setCookie({ server, token }).catch(() => {});
       // The pages lost their session (ended there, the cookie dropped) and stand at the login:
       // back in as the app's account, they load anew instead of asking to sign in in a tab.
       if (!current && live) {
@@ -699,24 +676,7 @@ function setMenu() {
           { type: 'separator' },
           // No shortcut: ⌘[ is the editor's. Only off a login provider's page (`back`).
           { label: 'Zurück zu Eigen Office', click: () => tabsWindow?.back() },
-          {
-            label: 'Tab schließen',
-            accelerator: 'CmdOrCtrl+W',
-            click: () => tabsWindow?.closeActive(),
-          },
-          { label: 'Nächster Tab', accelerator: 'Ctrl+Tab', click: () => tabsWindow?.step(1) },
-          {
-            label: 'Vorheriger Tab',
-            accelerator: 'Ctrl+Shift+Tab',
-            click: () => tabsWindow?.step(-1),
-          },
-          ...Array.from({ length: 9 }, (_, index) => ({
-            label: index === 8 ? 'Letzter Tab' : `Tab ${index + 1}`,
-            accelerator: `CmdOrCtrl+${index + 1}`,
-            visible: false,
-            acceleratorWorksWhenHidden: true,
-            click: () => tabsWindow?.selectIndex(index),
-          })),
+          ...tabMenuItems(() => tabsWindow),
           { type: 'separator' },
           { role: 'front' },
         ],

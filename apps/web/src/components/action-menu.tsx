@@ -30,11 +30,7 @@ import { edgeOf, MENU_GAP, useHeldMenu, type MenuPlace } from '@/hooks/use-row-m
 import { askAt } from '@/lib/asked-at';
 import { useBarMenu, useInBar } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
-import {
-  CaretDownIcon,
-  DotsThreeVerticalIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { DotsThreeVerticalIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 export interface MenuAction {
   label: string;
@@ -76,9 +72,9 @@ export interface MenuAction {
   onFocusChange?: (focused: boolean) => void;
 }
 
-/** A `position` utility without variant (`absolute`, `fixed`, `sticky`) among the classes. */
-const isPositioned = (className: string | undefined) =>
-  className?.split(/\s+/).some((token) => /^(absolute|fixed|sticky)$/.test(token)) ?? false;
+/** These actions as a group of their own: a line above the first. */
+export const asGroup = (actions: readonly MenuAction[]) =>
+  actions.map((action, index) => (index === 0 ? { ...action, divider: true } : action));
 
 interface MenuProps {
   /** Accessible name of the trigger, e.g. "Aktionen für „Q4 Strategie“". */
@@ -91,12 +87,12 @@ interface MenuProps {
   triggerVariant?: React.ComponentProps<typeof Button>['variant'];
   triggerClassName?: string;
   /**
-   * A text button instead of the "…" icon, e.g. "Konto verbinden" with a chevron. `label` then
+   * A text button instead of the "…" icon, e.g. „Hinzufügen“. `label` then
    * only names the menu. A node may hide its text on narrow screens (`max-sm:sr-only`).
    */
   triggerText?: ReactNode;
   /**
-   * The text trigger's icon after the words in place of the chevron, e.g. `add` for „Neue Regel“
+   * The text trigger's icon after the words, e.g. `add` for „Neue Regel“
    * (what makes something new has its icon on the right) – the icon trigger's in place of "…".
    */
   triggerIcon?: PhosphorIcon;
@@ -161,14 +157,7 @@ export function ActionMenu({
     );
 
   return (
-    // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
-    <div
-      className={cn(
-        !isPositioned(className) && 'relative',
-        className,
-        inBar && 'flex min-w-0 flex-1',
-      )}
-    >
+    <div className={cn('relative', className, inBar && 'flex min-w-0 flex-1')}>
       {/* shadcn's dropdown menu: Enter/Space/↓ open it with the first item focused, a click with
           the menu itself (React Aria's MenuTrigger). */}
       <DropdownMenuTrigger>
@@ -210,11 +199,7 @@ export function ActionMenu({
             className={triggerClassName}
           >
             {triggerText}
-            {TriggerIcon ? (
-              <TriggerIcon data-icon="inline-end" />
-            ) : (
-              <CaretDownIcon data-icon="inline-end" />
-            )}
+            {TriggerIcon && <TriggerIcon data-icon="inline-end" />}
           </Button>
         ) : (
           <Button

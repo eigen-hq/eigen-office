@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
 import { cloudExtensionsOf, CLOUD_SLIDE_TEMPLATES, searchFold } from '@slider/shared';
 import { atLeast, EMOJI_PICTURES, NewEmoji, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { useCloudList } from '@/lib/api';
 import { PAGE_COVERS } from '@/lib/page-covers';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
@@ -26,15 +26,8 @@ import { LibraryIcons } from './components/library/LibraryIcons';
 import { NoHits } from './components/library/NoHits';
 import { ListToolbar } from './components/ListToolbar';
 import { useCloud } from './hooks/useCloud';
-import { useStoredChoice } from './hooks/useStoredChoice';
-import {
-  CLOUD_SORTS,
-  CLOUD_VIEW_KEY,
-  CLOUD_VIEWS,
-  SORT_TURNS,
-  sortNodes,
-  type CloudSort,
-} from './lib/kinds';
+import { useStoredSort } from './hooks/useStoredChoice';
+import { CLOUD_SORTS, CLOUD_VIEW_KEY, CLOUD_VIEWS, sortNodes } from './lib/kinds';
 import {
   PaletteIcon,
   PlusIcon,
@@ -78,19 +71,17 @@ const TABS = [
  */
 export function Component() {
   const ui = useCloud();
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.find((each) => each.value === params.get(CLOUD_LIST_PARAM)) ?? TABS[0];
+  const [asked, ask] = useSearchParam(CLOUD_LIST_PARAM);
+  const tab = TABS.find((each) => each.value === asked) ?? TABS[0];
   const files = 'scope' in tab ? tab : null;
   const listing = useCloudList(ui.workspace.id, { scope: 'slideTemplates' }, !!files);
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
-  const [sort, setSort] = useStoredChoice('slider.library.sort', CLOUD_SORTS, 'name');
-  const [turn, setTurn] = useStoredChoice('slider.library.sort-turn', SORT_TURNS, 'as-is');
-  // The list's header: a column's button sorts by it, pressed again the other way round.
-  const sortBy = (next: CloudSort) => {
-    setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-    setSort(next);
-  };
+  const { sort, turn, sortBy, pickSort } = useStoredSort(
+    'slider.library.sort',
+    CLOUD_SORTS,
+    'name',
+  );
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
   const tiles = view === 'tiles';
   const columnSearch = useColumnSearch(NO_FILE_COLUMNS, tab.value);
@@ -199,17 +190,12 @@ export function Component() {
           lead={
             <SegmentedControl
               label="Bibliothek zeigen"
-              segments={TABS.map(({ value, label, icon }) => ({ value, label, icon }))}
+              segments={TABS}
               value={tab.value}
               onChange={(next) => {
                 setMixing(false);
                 closeEmoji();
-                setParams((now) => {
-                  const after = new URLSearchParams(now);
-                  if (next === TABS[0].value) after.delete(CLOUD_LIST_PARAM);
-                  else after.set(CLOUD_LIST_PARAM, next);
-                  return after;
-                });
+                ask(next === TABS[0].value ? null : next);
               }}
             />
           }
@@ -217,14 +203,7 @@ export function Component() {
             <ViewSearch label={`${tab.label} durchsuchen`} value={query} onChange={setQuery} fill />
           }
           // As rows, the header over them sorts instead (`FileBrowser`'s `heads`).
-          {...(files &&
-            tiles && {
-              sort,
-              onSortChange: (next: CloudSort) => {
-                setTurn('as-is');
-                setSort(next);
-              },
-            })}
+          {...(files && tiles && { sort, onSortChange: pickSort })}
           {...(files && { view, onViewChange: setView })}
           action={action}
         />

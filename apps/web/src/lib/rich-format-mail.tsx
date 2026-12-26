@@ -267,15 +267,12 @@ export function MailFontMenus() {
 /** One colour of the words: the swatches and one's own (`AreaColorPicker`), or none. */
 function ColorButton({
   icon: Icon,
-  unset: Unset = Icon,
   label,
   value,
   onChange,
 }: {
   /** Drawn in the colour picked – what the button sets shows on it. */
   icon: PhosphorIcon;
-  /** Drawn while none is picked (in the text's own colour). */
-  unset?: PhosphorIcon;
   label: string;
   /** The words' colour now – checked among the swatches. */
   value: string;
@@ -300,7 +297,7 @@ function ColorButton({
         title={label}
         onMouseDown={(event) => event.preventDefault()}
       >
-        {value ? <Icon style={{ color: value }} /> : <Unset />}
+        {value ? <Icon style={{ color: value }} /> : <Icon />}
       </Button>
       <Popover placement="top" className="w-auto">
         <Dialog aria-labelledby={labelId} className="flex flex-col gap-2 outline-none">
@@ -338,7 +335,6 @@ export function MailColorButtons() {
       />
       <ColorButton
         icon={HighlighterIcon}
-        unset={HighlighterIcon}
         label="Hintergrundfarbe"
         value={picked.ground}
         onChange={(color) => style({ 'background-color': color })}

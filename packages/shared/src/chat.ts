@@ -113,6 +113,10 @@ export function messageLine(message: {
   return line.length > 200 ? `${line.slice(0, 199)}…` : line;
 }
 
+/** A group's name: its own, else the first names of its other people. */
+export const groupName = (name: string, others: readonly { name: string }[]) =>
+  name || others.map((each) => each.name.split(' ')[0]).join(', ') || 'Gruppe';
+
 export interface ChatChannelAgent {
   id: string;
   title: string;
@@ -547,21 +551,18 @@ export const MENTION_NOT_AFTER = String.raw`\p{L}\p{N}._+-`;
 const NOT_AFTER = new RegExp(`[${MENTION_NOT_AFTER}]`, 'u');
 
 /** `@name` in `lower` (lower case), not in a mail address nor as the start of a longer word. */
-const named = (lower: string, name: string): boolean => namedAt(lower, name) !== -1;
-
-/** Where `@name` stands in `lower` (as {@link named}); -1: nowhere. */
-function namedAt(lower: string, name: string): number {
-  if (!name) return -1;
+function named(lower: string, name: string): boolean {
+  if (!name) return false;
   const at = `@${name}`;
   let from = lower.indexOf(at);
   while (from !== -1) {
     const before = lower.charAt(from - 1);
     const after = lower.charAt(from + at.length);
     if ((!before || !NOT_AFTER.test(before)) && (!after || !/[\p{L}\p{N}]/u.test(after)))
-      return from;
+      return true;
     from = lower.indexOf(at, from + 1);
   }
-  return -1;
+  return false;
 }
 
 // ── Drafts: what one wrote and did not send, kept for one's account on every device ─────────

@@ -1,11 +1,12 @@
 import { MAX_MAILBOX_LABEL, type Calendar, type MailAccount } from '@slider/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   useCalendarConnections,
   useMailAccounts,
   useRemoveAccountCalendars,
   useRenameCalendarConnection,
 } from '@/lib/api';
+import { useRenameField } from '@/hooks/use-rename-field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { TrashIcon } from '@phosphor-icons/react';
@@ -38,16 +39,14 @@ export function useCalendarAccounts(
   if (!mailboxes || !connections || !calendars) return null;
   const of = (id: string) => calendars.filter((each) => each.mailAccountId === id);
   return [
-    ...mailboxes
-      .filter((mailbox) => of(mailbox.id).length > 0)
-      .map((mailbox) => ({
-        id: mailbox.id,
-        name: mailbox.label || mailbox.address,
-        address: mailbox.address,
-        label: mailbox.label,
-        signIn: mailbox.signIn,
-        calendars: of(mailbox.id),
-      })),
+    ...mailboxes.map((mailbox) => ({
+      id: mailbox.id,
+      name: mailbox.label || mailbox.address,
+      address: mailbox.address,
+      label: mailbox.label,
+      signIn: mailbox.signIn,
+      calendars: of(mailbox.id),
+    })),
     ...connections.map((connection) => ({
       id: connection.accountId,
       name: connection.label || connection.address,
@@ -56,7 +55,7 @@ export function useCalendarAccounts(
       signIn: connection.signIn,
       calendars: of(connection.accountId),
     })),
-  ];
+  ].filter((account) => account.calendars.length > 0);
 }
 
 /**
@@ -73,45 +72,20 @@ export function ConnectionNameInput({
   const ui = useCloud();
   const rename = useRenameCalendarConnection(ui.workspace.id);
   const [name, setName] = useState(account.label || account.address);
-  const ref = useRef<HTMLInputElement>(null);
-  // Enter and the blur that follows must not save twice.
-  const settled = useRef(false);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
-  const finish = () => {
-    settled.current = true;
-    onDone();
-  };
-  const save = () => {
-    if (settled.current) return;
+  const field = useRenameField(() => {
     const trimmed = name.trim();
     if (trimmed === account.label || (!account.label && (!trimmed || trimmed === account.address)))
-      return finish();
+      return;
     rename.mutate(
       { id: account.id, label: trimmed === account.address ? '' : trimmed },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
-    finish();
-  };
+  }, onDone);
   return (
     <Input
-      ref={ref}
+      {...field}
       value={name}
       onChange={(event) => setName(event.target.value)}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.stopPropagation();
-          save();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          finish();
-        }
-      }}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label="Name des Kontos"

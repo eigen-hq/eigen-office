@@ -1,11 +1,8 @@
 /**
- * A minimal valid PDF with `pageCount` 16:9 pages (or `size` in points), each with a red bar on
- * the left – enough for pdf.js to render without any fonts.
+ * A minimal valid PDF with `pageCount` pages of `size` (in points), each with a red bar on the
+ * left – enough for pdf.js to render without any fonts.
  */
-export function makePdf(
-  pageCount: number,
-  size: { width: number; height: number } = { width: 960, height: 540 },
-): Uint8Array {
+export function makePdf(pageCount: number, size: { width: number; height: number }): Uint8Array {
   const content = '1 0 0 rg 0 0 300 540 re f';
   const pageIds = Array.from({ length: pageCount }, (_, i) => 4 + i);
   const objects = [

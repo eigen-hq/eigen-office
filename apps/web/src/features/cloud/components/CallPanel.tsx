@@ -1,21 +1,11 @@
-import { useEffect, useEffectEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useCallRecord } from '@/lib/api';
-import { isTextTarget } from '@/lib/dom';
-import {
-  CLOUD_CALL_PARAM,
-  CLOUD_EVENT_PARAM,
-  CLOUD_FILE_PARAM,
-  CLOUD_PROFILE_PARAM,
-  CLOUD_THREAD_PARAM,
-  CLOUD_TODO_PARAM,
-  routes,
-} from '@/lib/routes';
+import { CLOUD_CALL_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
-import { overlayOpen } from '@/lib/overlays';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PhoneIcon } from '@phosphor-icons/react';
@@ -23,13 +13,8 @@ import { PhoneIcon } from '@phosphor-icons/react';
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
   const after = new URLSearchParams(search);
+  for (const each of SIDE_PANEL_PARAMS) after.delete(each);
   if (callId) after.set(CLOUD_CALL_PARAM, callId);
-  else after.delete(CLOUD_CALL_PARAM);
-  after.delete(CLOUD_FILE_PARAM);
-  after.delete(CLOUD_TODO_PARAM);
-  after.delete(CLOUD_PROFILE_PARAM);
-  after.delete(CLOUD_THREAD_PARAM);
-  after.delete(CLOUD_EVENT_PARAM);
   return after.size ? `?${after}` : '';
 }
 
@@ -61,16 +46,7 @@ export function CallPanel() {
   const ui = useCloud();
   const shown = useShownCall();
   const record = useCallRecord(shown.id ?? '', shown.id !== null);
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!shown.id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    shown.close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(!!shown.id, shown.close);
   if (!shown.id) return <PanelPresence />;
   const call = record.data;
   return (

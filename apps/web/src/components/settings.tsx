@@ -72,7 +72,7 @@ export function SettingView({ id, children }: { id: string; children: ReactNode 
   );
 }
 
-/** Settings that belong together. `id`: where `openSettings` leads. */
+/** Settings that belong together. */
 export function SettingGroup({
   id,
   title,
@@ -200,19 +200,16 @@ export function SettingSelect<T extends string>({
   value,
   options,
   onChange,
-  isDisabled = false,
 }: {
   label: string;
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
-  isDisabled?: boolean;
 }) {
   return (
     <Select
       aria-label={label}
       className={SETTING_EDGE}
-      isDisabled={isDisabled}
       value={value}
       onChange={(key) => {
         if (key !== value) onChange(key as T);

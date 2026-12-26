@@ -17,7 +17,8 @@ import {
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { badRequest } from '../../http/errors';
-import { blobKeys, fileUrl } from '../../storage/blob-storage';
+import { blobKeys } from '../../storage/blob-storage';
+import { fileUrl } from '../../storage/file-urls';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
 import { deleteDeck } from '../decks';
@@ -25,9 +26,10 @@ import { keyOf } from '../mailbox-covers';
 import { requireRole, workspaceNotFound } from './roles';
 import { workspaceUsages } from './usage';
 import { assertClean } from '../malware-scan';
+import { imageKind } from '../image-type';
 
 /** What reading workspaces with their usage needs. */
-type WorkspaceDeps = Pick<AppDeps, 'db' | 'config' | 'clock'>;
+type WorkspaceDeps = Pick<AppDeps, 'db'>;
 
 export const PERSONAL_WORKSPACE_NAME = 'Mein Workspace';
 
@@ -150,15 +152,6 @@ export async function setAgentAvatars(
   return getWorkspace(deps, userId, workspaceId);
 }
 
-/** PNG, JPEG or WebP by their magic bytes – the browser's `type` is not trusted. */
-function logoExtension(bytes: Uint8Array): 'png' | 'jpg' | 'webp' | null {
-  const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
-  if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'png';
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg';
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
-  return null;
-}
-
 const LOGO_ADMIN_ONLY = 'Nur Admins können das Logo ändern.';
 
 /** Admins only. Replaces the logo; the old file is removed after the switch. */
@@ -169,8 +162,10 @@ export async function setWorkspaceLogo(
   bytes: Uint8Array,
 ): Promise<Workspace> {
   await requireRole(deps.db, workspaceId, userId, 'admin', LOGO_ADMIN_ONLY);
-  const extension = logoExtension(bytes);
-  if (!extension) throw badRequest('Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.');
+  // By its first bytes – the browser's `type` is not trusted.
+  const extension = imageKind(bytes);
+  if (!extension || extension === 'gif')
+    throw badRequest('Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.');
   await assertClean(deps, userId, `Logo.${extension}`, bytes);
   const key = blobKeys.workspaceLogo(workspaceId, extension);
   await deps.storage.put(key, bytes);

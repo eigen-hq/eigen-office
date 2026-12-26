@@ -2,28 +2,26 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type CloudAgentSummary } from '@slider/shared';
 import { dateTimeOf } from '@/features/chat';
-import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import {
   GridList,
   GridListItem,
   itemControlProps,
   itemFieldProps,
-  SELECT_ID,
 } from '@/components/ui/grid-list';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
-import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { useOpenedAgent } from '../hooks/useOpenedAgent';
-import { useStoredChoice } from '../hooks/useStoredChoice';
-import { agentState, SORT_TURNS } from '../lib/kinds';
+import { useStoredSort } from '../hooks/useStoredChoice';
+import { agentState } from '../lib/kinds';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { DeskSheet } from './DeskPicture';
 import type { CloudItems } from './FileBrowser';
-import { MeAvatar } from './todos/TodoList';
+import { MeAvatar, useListItem } from './todos/TodoList';
 import { AvatarStack } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,28 +37,6 @@ interface AgentItemProps {
   selection: CloudItems | undefined;
   /** Its chat stands beside the list. */
   open: boolean;
-}
-
-/**
- * What a row and a card share – an item of the list (`AgentList`'s GridList), picked as a file is
- * where the page picks: its id for the box, its menu at a right click – on one of several picked
- * their shared one.
- */
-function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefined) {
-  const [renaming, setRenaming] = useState(false);
-  const selected = selection?.selected.has(agent.id) ?? false;
-  const alone = selected && selection?.selected.size === 1;
-  const several = selected && !alone;
-  const { menuProps, ...contextMenu } = useContextMenuAt({
-    instead: several && selection?.onSelectionMenu,
-  });
-  const props = {
-    id: agent.id,
-    textValue: agent.title,
-    [SELECT_ID]: agent.id,
-    ...((several || hasAgentActions(agent)) && menuProps),
-  };
-  return { props, contextMenu, renaming, setRenaming, selected, alone };
 }
 
 /**
@@ -168,10 +144,8 @@ export const OPEN_ROW = cn(openRowClass, '[&_span]:text-primary-foreground!');
 
 /** An agent as a row: its picture and order, how its last answer begins, where, how far. */
 function AgentRow({ agent, selection, open }: AgentItemProps) {
-  const { props, contextMenu, renaming, setRenaming, selected, alone } = useAgentItem(
-    agent,
-    selection,
-  );
+  const [renaming, setRenaming] = useState(false);
+  const { props, contextMenu, selected } = useListItem(agent, hasAgentActions(agent), selection);
   return (
     <GridListItem
       {...props}
@@ -179,7 +153,7 @@ function AgentRow({ agent, selection, open }: AgentItemProps) {
         pageRowClass,
         'flex gap-3',
         ROW_MENU_CLASS,
-        selected && (alone ? highlightedRowClass : selectedRowClass),
+        selected && selectedRowClass,
         open && OPEN_ROW,
       )}
     >
@@ -244,8 +218,12 @@ const NO_COLUMNS = { name: '', text: '', from: '', state: '' };
  */
 export function useAgentHeads(query: string) {
   const search = useColumnSearch(NO_COLUMNS, 'agents');
-  const [sort, setSort] = useStoredChoice('slider.cloud.sort:agents', AGENT_SORTS, 'changed');
-  const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:agents', SORT_TURNS, 'as-is');
+  const { sort, turn, sortBy } = useStoredSort(
+    'slider.cloud.sort',
+    AGENT_SORTS,
+    'changed',
+    ':agents',
+  );
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   const way = turn === 'reversed' ? -1 : 1;
   return {
@@ -257,10 +235,7 @@ export function useAgentHeads(query: string) {
     sortBy: (by: AgentSort) => ({
       on: sort === by,
       reversed: turn === 'reversed',
-      onSort: () => {
-        setTurn(by === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-        setSort(by);
-      },
+      onSort: () => sortBy(by),
     }),
     hits: (cells: AgentCells) => {
       const said = searchFold(`${cells.name} ${cells.text} ${cells.from} ${cells.state}`);
@@ -325,12 +300,9 @@ export function AgentListSkeleton() {
 
 /** Agents as rows under the table's head (`AgentTableHead`). */
 export function AgentList({
-  label,
   agents,
   selection,
 }: {
-  /** What the list is called („Weitere Agenten“). */
-  label: string;
   agents: readonly CloudAgentSummary[];
   /** Picked as files are, where the page picks them (`CloudPage`'s `picks`). */
   selection?: CloudItems | undefined;
@@ -341,7 +313,7 @@ export function AgentList({
   // As the Finder: a click picks, a double click or Enter opens – where nothing is picked, a click.
   return (
     <GridList
-      aria-label={label}
+      aria-label="Weitere Agenten"
       {...(selection && gridSelectionProps(selection, ids))}
       onAction={(key) => void navigate(hrefOf(String(key)))}
       className={pageRowsClass}

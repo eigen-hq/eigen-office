@@ -23,7 +23,7 @@ import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { CaretDownIcon, CaretUpIcon, PlusIcon, RowsPlusBottomIcon } from '@phosphor-icons/react';
 import { searchFold, type CloudArea } from '@slider/shared';
-import { readString, writeString } from '@/lib/storage';
+import { readJson, writeJson } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
 import { ColumnFrame, ColumnSort, NewRow, NoHits } from './ColumnFrame';
@@ -31,6 +31,7 @@ import { ColumnSearch } from './ColumnSearch';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
 import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
 import { useCloud } from '../hooks/useCloud';
+import { useStoredChoice } from '../hooks/useStoredChoice';
 import {
   areaCover,
   canHaveAreasUnder,
@@ -48,17 +49,12 @@ const AREA_SORTS = [
 type AreaSort = (typeof AREA_SORTS)[number]['value'];
 const AREA_SORT_KEY = 'slider.community.areaSort';
 
-export function useAreaSort() {
-  const [sort, setSort] = useState<AreaSort>(() => {
-    const kept = readString(AREA_SORT_KEY);
-    return AREA_SORTS.find((each) => each.value === kept)?.value ?? 'made';
-  });
-  const keep = (next: AreaSort) => {
-    setSort(next);
-    writeString(AREA_SORT_KEY, next);
-  };
-  return [sort, keep] as const;
-}
+export const useAreaSort = () =>
+  useStoredChoice(
+    AREA_SORT_KEY,
+    AREA_SORTS.map((each) => each.value),
+    'made',
+  );
 
 /** Its button: the list's order. */
 export function AreaSortMenu({
@@ -117,14 +113,15 @@ function useOpenAreas(
   const key = openFirst ? CLOSED_AREAS_KEY : OPEN_AREAS_KEY;
   // Those that are not as all are at first.
   const [turned, setTurned] = useState<ReadonlySet<string>>(() => {
-    let kept: string[] = [];
-    try {
-      const read: unknown = JSON.parse(readString(key) ?? '[]');
-      if (Array.isArray(read)) kept = read.filter((id): id is string => typeof id === 'string');
-    } catch {
-      // Nothing kept: all as at first.
-    }
-    const set = new Set(kept);
+    // Nothing kept: all as at first.
+    const set = readJson(
+      key,
+      (kept) =>
+        new Set(
+          Array.isArray(kept) ? kept.filter((id): id is string => typeof id === 'string') : [],
+        ),
+      new Set<string>(),
+    );
     if (also && openFirst) set.delete(also);
     else if (also) set.add(also);
     return set;
@@ -134,12 +131,12 @@ function useOpenAreas(
     setTurned((was) => {
       if (to !== null && (was.has(id) !== openFirst) === to) {
         // Open from the first show: kept so from now on.
-        writeString(key, JSON.stringify([...was]));
+        writeJson(key, [...was]);
         return was;
       }
       const next = new Set(was);
       if (!next.delete(id)) next.add(id);
-      writeString(key, JSON.stringify([...next]));
+      writeJson(key, [...next]);
       return next;
     });
   return [isOpen, change] as const;
@@ -319,6 +316,21 @@ export function AreasList({
     appear: areasCame.has(cameKey(area)) && !(area && made(area.id)),
     leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
   });
+  const markAndName = (area: CloudArea) => (
+    <>
+      <span className={cn(rowMarkClass, rowHeightClass)}>
+        <AreaMark area={area} />
+      </span>
+      {areaNaming === area.id ? (
+        // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
+        <AreaNameInput area={area} />
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
+          {area.name}
+        </span>
+      )}
+    </>
+  );
   const areaRow = ({ area, depth }: { area: CloudArea | null; depth: number }) =>
     area === null ? (
       depth > 0 ? (
@@ -371,17 +383,7 @@ export function AreasList({
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
         <span className={cn('flex min-w-0 flex-1 items-end gap-3', twoRowsClass)}>
-          <span className={cn(rowMarkClass, rowHeightClass)}>
-            <AreaMark area={area} />
-          </span>
-          {areaNaming === area.id ? (
-            // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
-            <AreaNameInput area={area} />
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
-              {area.name}
-            </span>
-          )}
+          {markAndName(area)}
         </span>
       </MovingGridListItem>
     ) : (
@@ -403,16 +405,7 @@ export function AreasList({
         <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
-        <span className={cn(rowMarkClass, rowHeightClass)}>
-          <AreaMark area={area} />
-        </span>
-        {areaNaming === area.id ? (
-          <AreaNameInput area={area} />
-        ) : (
-          <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
-            {area.name}
-          </span>
-        )}
+        {markAndName(area)}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(areas, area) && (

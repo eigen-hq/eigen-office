@@ -1,9 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import postgres from 'postgres';
 import type { TestProject } from 'vitest/node';
 import { migratedSnapshot, migratePostgresAt } from '../src/db/client';
+import { databaseUrl, runStatement } from './postgres-server';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -26,26 +26,17 @@ export default async function setup(project: TestProject) {
   project.provide('databaseSnapshot', snapshotFile);
 
   const serverUrl = process.env.TEST_DATABASE_URL;
-  const admin = async (statement: string) => {
-    const client = postgres(serverUrl!, { max: 1, onnotice: () => {} });
-    try {
-      await client.unsafe(statement);
-    } finally {
-      await client.end();
-    }
-  };
   let template: string | null = null;
   if (serverUrl) {
     template = `slider_template_${crypto.randomUUID().replaceAll('-', '')}`;
-    await admin(`create database ${template}`);
-    const url = new URL(serverUrl);
-    url.pathname = `/${template}`;
-    await migratePostgresAt(url.toString());
+    await runStatement(serverUrl, `create database ${template}`);
+    await migratePostgresAt(databaseUrl(serverUrl, template));
   }
   project.provide('databaseTemplate', template);
 
   return async () => {
     await rm(dir, { recursive: true, force: true });
-    if (template) await admin(`drop database if exists ${template} with (force)`);
+    if (serverUrl && template)
+      await runStatement(serverUrl, `drop database if exists ${template} with (force)`);
   };
 }

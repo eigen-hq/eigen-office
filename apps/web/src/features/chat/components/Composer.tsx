@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToolsOnFocus } from '@/hooks/use-tools-on-focus';
-import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
+import { laterChoices } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import {
   draftHtmlOf,
@@ -53,6 +53,7 @@ import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { RichField } from './LazyRichField';
 import { EmojiPopover } from './reactions/EmojiPopover';
+import { MailTimeLine } from './mail/MailTimeLine';
 import { rowSizes } from '@/lib/page-row';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import type { RichFieldHandle } from './RichField';
@@ -70,9 +71,6 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
-import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
-import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
-import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -88,7 +86,6 @@ import {
   TextTIcon,
   UsersIcon,
   VideoCameraIcon,
-  XIcon,
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
@@ -153,7 +150,7 @@ export function Composer({
   /** `false`: what is written is not kept (an agent asked beside a mail). */
   keepDraft?: boolean;
   /** A text to start from, put into the field each time it is another one (a picked example). */
-  prefill?: { text: string; html?: string | null } | null;
+  prefill?: { text: string } | null;
   /** The form's name for screen readers (`Nachricht an den Agenten`). */
   label?: string;
   placeholder: string;
@@ -204,13 +201,12 @@ export function Composer({
    */
   attach?: Attachments;
   /**
-   * `float` over the conversation (default); `flat` in the page's flow (a mail's reply under it):
-   * its edge, no shadow; `inline` in a column that scrolls (`MailAside`); `top` at a page's top
-   * beside its buttons (`Agenten`, „Neu“): as high as they are, dressed as every field there;
+   * `float` over the conversation (default); `inline` in a column that scrolls; `top` at a page's
+   * top beside its buttons (`Agenten`, „Neu“): as high as they are, dressed as every field there;
    * `page` the whole of a column (a mail's reply drafted beside it): no frame, the format bar
    * standing over the words.
    */
-  variant?: 'float' | 'flat' | 'inline' | 'top' | 'page';
+  variant?: 'float' | 'inline' | 'top' | 'page';
   /**
    * Where its clip stands instead of the row under the words – the head of the column
    * (a mail's draft beside it, whose „Senden“ is the page's): no row under the words then.
@@ -262,7 +258,7 @@ export function Composer({
   // A mail's words as written with fonts and colours (`styled`) – `null`: `body` alone.
   const htmlIn = (key: string) => (keepDraft && styled ? draftHtmlOf(key) : null);
   const [html, setHtml] = useState<string | null>(() =>
-    draftIn(conversationId) ? htmlIn(conversationId) : (prefill?.html ?? null),
+    draftIn(conversationId) ? htmlIn(conversationId) : null,
   );
   const [mention, setMention] = useState<{ query: string } | null>(null);
   // „Aa“: the format bar stands in the field.
@@ -325,7 +321,7 @@ export function Composer({
     setTaken(prefill);
     if (prefill) {
       setBody(prefill.text);
-      setHtml(styled ? (prefill.html ?? null) : null);
+      setHtml(null);
     }
   }
   useEffect(() => {
@@ -528,13 +524,8 @@ export function Composer({
   // Opened as a row's menu (`useRowMenu`): a right click, the menu key – and a long press, as
   // iOS fires no right click. With nothing to send nothing to plan: no menu, not the browser's.
   const laterMenu = useRowMenu();
-  const [picking, setPicking] = useState<{ day: string; time: string } | null>(null);
-  // „Now“ for the picked time, taken when the day or time is set – not read while drawing.
-  const [pickedNow, setPickedNow] = useState(0);
-  const pickTime = (next: { day: string; time: string }) => {
-    setPicking(next);
-    setPickedNow(Date.now());
-  };
+  // Counted up each time it is chosen: the line starts anew.
+  const [picking, setPicking] = useState<number | null>(null);
   const later = (at: Date) => {
     if (!onSchedule) return;
     setPicking(null);
@@ -542,8 +533,6 @@ export function Composer({
     deliver((text, sent) => onSchedule(text, sent, at));
     focusField();
   };
-  const pickedAt = picking ? fromInputs(picking.day, picking.time) : null;
-  const pickedLate = !!pickedAt && pickedAt.getTime() > pickedNow;
   const atSign = () => richRef.current?.insertMentionSign();
 
   const putEmoji = (emoji: string) => {
@@ -610,7 +599,7 @@ export function Composer({
     ...(attach?.enabled
       ? [
           {
-            label: attach.accept === 'pictures' ? 'Bilder anhängen' : 'Datei anhängen',
+            label: 'Datei anhängen',
             icon: <PaperclipIcon />,
             onSelect: () => attachRef.current?.click(),
           },
@@ -702,18 +691,7 @@ export function Composer({
   const hasTools = Boolean(attach?.enabled || onFiles || rich || agents.length || people.length);
   const plus = hasTools && !voice && (
     <>
-      {attach?.enabled && (
-        <FileTrigger
-          ref={attachRef}
-          accept={
-            attach.accept === 'pictures'
-              ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
-              : undefined
-          }
-          multiple
-          onFiles={attach.add}
-        />
-      )}
+      {attach?.enabled && <FileTrigger ref={attachRef} multiple onFiles={attach.add} />}
       {onFiles && !headTools && <FileTrigger ref={pickerRef} multiple onFiles={onFiles} />}
       {/* A flex box: its button's own height, no line's under it. */}
       <ActionMenu
@@ -768,10 +746,8 @@ export function Composer({
       )}
     </>
   );
-  // While a memo or a video is taken, wherever the focus is.
-  const toolsKept = recording;
   // A memo leaves none of them: no empty frame over it.
-  const toolsShown = (atField.shown || toolsKept) && !voice;
+  const toolsShown = (atField.shown || recording) && !voice;
   const toolbar = !headTools && (
     <div
       inert={!toolsShown}
@@ -787,7 +763,7 @@ export function Composer({
         // are as the tools come and go (the user, 2026-12-24). Elsewhere under the field, there
         // only while one is in it, so neither the field moves away under the finger nor words are
         // covered.
-        variant === 'float' ? 'order-first' : !(atField.focused || toolsKept) && 'hidden',
+        variant === 'float' ? 'order-first' : !(atField.focused || recording) && 'hidden',
         !toolsShown && 'opacity-0',
       )}
     >
@@ -855,74 +831,21 @@ export function Composer({
   );
   return (
     <>
-      {picking && (
-        <div
-          role="group"
-          aria-label="Später senden"
-          className="flex flex-wrap items-center gap-2 rounded-lg bg-background px-1"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              setPicking(null);
-              focusField();
-            }
-            // Enter on ✕ or „Planen“ is that button's own press, not a second plan.
-            if (event.target instanceof HTMLButtonElement) return;
-            if (event.key === 'Enter' && pickedAt && pickedLate && canSend) {
-              event.preventDefault();
-              later(pickedAt);
-            }
+      {picking !== null && (
+        <MailTimeLine
+          key={picking}
+          label="Später senden"
+          action="Planen"
+          icon={ClockIcon}
+          closeLabel="Nicht planen"
+          className="rounded-lg bg-background px-1"
+          ready={canSend}
+          onPick={later}
+          onClose={() => {
+            setPicking(null);
+            focusField();
           }}
-        >
-          <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
-          <DatePicker
-            aria-label="Tag"
-            autoFocus
-            isRequired
-            minValue={dayValue(dayInput(new Date()))}
-            value={dayValue(picking.day)}
-            onChange={(day) => pickTime({ ...picking, day: day ? day.toString() : '' })}
-            className="w-40"
-          >
-            <DateFieldGroup>
-              <DateInput />
-              <DatePickerButton />
-            </DateFieldGroup>
-            <DatePickerContent />
-          </DatePicker>
-          <TimeField
-            aria-label="Uhrzeit"
-            isRequired
-            hourCycle={24}
-            value={timeValue(picking.time)}
-            onChange={(time) => pickTime({ ...picking, time: time ? hhmm(time) : '' })}
-            className="w-20"
-          >
-            <DateFieldGroup>
-              <DateInput />
-            </DateFieldGroup>
-          </TimeField>
-          <Button
-            isDisabled={!pickedLate || !canSend}
-            title={pickedAt && !pickedLate ? 'Dieser Zeitpunkt ist schon vorbei.' : undefined}
-            onPress={() => pickedAt && later(pickedAt)}
-          >
-            Planen
-          </Button>
-          <Button
-            aria-label="Nicht planen"
-            size="icon-xs"
-            variant="ghost"
-            onPress={() => {
-              setPicking(null);
-              focusField();
-            }}
-            title="Nicht planen"
-          >
-            <XIcon />
-          </Button>
-        </div>
+        />
       )}
       <form
         ref={formRef}
@@ -993,8 +916,6 @@ export function Composer({
                 >
                   <div ref={filmRef}>
                     <RecorderPanel
-                      kind="video"
-                      autoFocus
                       onChange={(take) => {
                         setFilmed(!!take);
                         if (take && sendWhenFilmed.current) putVideo(take.blob);
@@ -1229,10 +1150,7 @@ export function Composer({
                       label: 'Zeit wählen …',
                       icon: <CalendarBlankIcon />,
                       divider: true,
-                      onSelect: () => {
-                        const tomorrow = laterChoices()[1]!.at;
-                        pickTime({ day: dayInput(tomorrow), time: timeInput(tomorrow) });
-                      },
+                      onSelect: () => setPicking((times) => (times ?? 0) + 1),
                     },
                   ]}
                 />

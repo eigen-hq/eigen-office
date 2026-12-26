@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { MAX_MAILBOX_LABEL, mailboxDefaultLabel, type MailAccount } from '@slider/shared';
 import { useRenameMailAccount } from '@/lib/api';
+import { useRenameField } from '@/hooks/use-rename-field';
 import { cn } from '@/lib/utils';
 import { useChat } from '../../hooks/useChat';
 import { Input } from '@/components/ui/input';
@@ -26,48 +27,20 @@ export function MailboxNameInput({
   const ui = useChat();
   const rename = useRenameMailAccount(ui.workspace.id);
   const [name, setName] = useState(account.label ?? shown);
-  const ref = useRef<HTMLInputElement>(null);
-  // Enter and the blur that follows must not save twice.
-  const settled = useRef(false);
-
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
-
-  const finish = () => {
-    settled.current = true;
-    onDone();
-  };
-
-  const save = () => {
-    if (settled.current) return;
+  const field = useRenameField(() => {
     const trimmed = name.trim();
-    if (trimmed === (account.label ?? '') || (!account.label && trimmed === shown)) return finish();
+    if (trimmed === (account.label ?? '') || (!account.label && trimmed === shown)) return;
     rename.mutate(
       { id: account.id, label: trimmed },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
-    finish();
-  };
+  }, onDone);
 
   return (
     <Input
-      ref={ref}
+      {...field}
       value={name}
       onChange={(event) => setName(event.target.value)}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.stopPropagation();
-          save();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          finish();
-        }
-      }}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={mailboxDefaultLabel(account)}
       aria-label="Name des Postfachs"

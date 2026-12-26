@@ -11,7 +11,7 @@ import {
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { ActionMenu } from '@/components/action-menu';
+import { ActionMenu, asGroup } from '@/components/action-menu';
 import { CaretUpDownIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
@@ -56,9 +56,7 @@ export function Component() {
                 divider: true,
                 onSelect: () => setLook({ threads: look.threads === 'open' ? 'latest' : 'open' }),
               },
-              ...coverActions.actions.map((action, index) =>
-                index === 0 ? { ...action, divider: true } : action,
-              ),
+              ...asGroup(coverActions.actions),
             ]}
           />
           {coverActions.picker}

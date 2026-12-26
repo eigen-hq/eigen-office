@@ -14,7 +14,7 @@ import { columnParts, splitUnits, type Line, type Unit } from './units';
  * node, which two people typing at once could leave behind on changed words).
  */
 
-/** An id a line takes on the server (`MARKDOWN_ID` there), as Writer makes them. */
+/** An id a line takes on the server (`writerIdSchema`), as Writer makes them. */
 export function newLineId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return `p${Array.from(bytes, (byte) => byte.toString(36).padStart(2, '0')).join('')}`.slice(
@@ -54,6 +54,22 @@ const keyOf = (node: PMNode) => JSON.stringify(node.toJSON());
 /** The cells of the comparison table beyond which blocks are matched by place alone. */
 const MAX_TABLE = 1_000_000;
 
+/** The longest run both have in the same order, as pairs of their places. */
+function commonRun(a: readonly string[], b: readonly string[]): [number, number][] {
+  const table = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i -= 1)
+    for (let j = b.length - 1; j >= 0; j -= 1)
+      table[i]![j] =
+        a[i] === b[j] ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
+  const pairs: [number, number][] = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) pairs.push([i++, j++]);
+    else if (table[i + 1]![j]! >= table[i]![j + 1]!) i += 1;
+    else j += 1;
+  }
+  return pairs;
+}
+
 /**
  * Which block of the file each node stands for (its index into `units`, or -1): the longest run
  * of both in the same order that say the same (a block put in between changes no other).
@@ -84,21 +100,8 @@ function alignBlocks(units: readonly Unit[], nodes: readonly PMNode[]): number[]
     }
     return match;
   }
-  const table = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i -= 1)
-    for (let j = m - 1; j >= 0; j -= 1)
-      table[i]![j] =
-        a[start + i] === b[start + j]
-          ? table[i + 1]![j + 1]! + 1
-          : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
-  for (let i = 0, j = 0; i < n && j < m;) {
-    if (a[start + i] === b[start + j]) {
-      match[start + j] = start + i;
-      i += 1;
-      j += 1;
-    } else if (table[i + 1]![j]! >= table[i]![j + 1]!) i += 1;
-    else j += 1;
-  }
+  for (const [i, j] of commonRun(a.slice(start, endA), b.slice(start, endB)))
+    match[start + j] = start + i;
   return match;
 }
 
@@ -328,21 +331,8 @@ function reusedIds(old: readonly Line[], texts: readonly string[]): (string | un
   const n = old.length;
   const m = texts.length;
   const ids: (string | undefined)[] = new Array<string | undefined>(m).fill(undefined);
-  const pairs: [number, number][] = [];
-  if (n * m <= 250_000) {
-    const table = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-    for (let i = n - 1; i >= 0; i -= 1)
-      for (let j = m - 1; j >= 0; j -= 1)
-        table[i]![j] =
-          old[i]!.text === texts[j]
-            ? table[i + 1]![j + 1]! + 1
-            : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
-    for (let i = 0, j = 0; i < n && j < m;) {
-      if (old[i]!.text === texts[j]) pairs.push([i++, j++]);
-      else if (table[i + 1]![j]! >= table[i]![j + 1]!) i += 1;
-      else j += 1;
-    }
-  }
+  const said = old.map((line) => line.text);
+  const pairs: [number, number][] = n * m <= 250_000 ? commonRun(said, texts) : [];
   let fromOld = 0;
   let fromNew = 0;
   for (const [i, j] of [...pairs, [n, m] as [number, number]]) {
@@ -407,12 +397,7 @@ export const sameLines = (a: readonly Line[], b: readonly Line[]) =>
  */
 export function keepFrontMatter(before: string, after: string): string {
   const lines = before.split('\n');
-  const texts = lines.map((line) => line.replace(/\r$/, ''));
-  // As `splitUnits` finds it.
-  const close =
-    texts[0] === '---'
-      ? texts.findIndex((text, index) => index > 0 && index < 60 && text === '---')
-      : -1;
-  if (close <= 0 || after.startsWith('---')) return after;
-  return [...lines.slice(0, close + 1), '', after.replace(/^\n+/, '')].join('\n');
+  const { front } = blocksOf(lines.map((line) => ({ id: '', text: line.replace(/\r$/, '') })));
+  if (!front || after.startsWith('---')) return after;
+  return [...lines.slice(0, front.lines.length), '', after.replace(/^\n+/, '')].join('\n');
 }

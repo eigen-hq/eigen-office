@@ -75,7 +75,7 @@ export function DestinationDialog({
   /** For what is no file here yet (a chat's attachment): its name. */
   heading?: string;
   /** „verschieben“, „kopieren“, or „ablegen“ (something new filed there: a chat's attachment). */
-  verb: 'verschieben' | 'kopieren' | 'ablegen';
+  verb: keyof typeof VERBS;
   /** No longer: it goes as shadcn's dialog does, still here until it is gone. */
   open?: boolean;
   pending: boolean;
@@ -337,7 +337,7 @@ function PlaceRow({ place, closed, open, onNear, onOpen }: PlaceProps) {
       className={cn(pageRowClass, 'flex shrink-0 gap-3', open && 'bg-muted!')}
     >
       <span className={rowMarkClass}>
-        {place.area ? <AreaMark area={place.area} /> : <RowIcon node={place.folder} size={20} />}
+        {place.area ? <AreaMark area={place.area} /> : <RowIcon node={place.folder} />}
       </span>
       <span title={name} className="min-w-0 truncate text-sm text-foreground">
         {name}

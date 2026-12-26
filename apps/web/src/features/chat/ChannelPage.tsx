@@ -51,9 +51,10 @@ import { Composer, type TagAgent } from './components/Composer';
 import { CameraAction, FileDropHint, useAttachments, useFileDrop } from '@/features/attachments';
 import { ForwardDialog } from './components/ForwardDialog';
 import { LOG_UNDER_TABS, MessageList } from './components/MessageList';
+import { NotFound } from './components/NotFound';
 import { NewThreadLines, PinnedLines } from './components/PinnedLines';
 import { useShownThread } from './hooks/useShownThread';
-import { ReplyQuote } from './components/ReplyQuote';
+import { ReplyBar } from './components/ReplyQuote';
 import { ScheduledLines } from './components/ScheduledLine';
 import { PersonFace } from './components/PersonFace';
 import { quoteOf } from './lib/quote';
@@ -66,15 +67,12 @@ import { useMuteAction } from './hooks/useMuteAction';
 import { useUnreadAction } from './hooks/useUnreadAction';
 import { useChat } from './hooks/useChat';
 import { PAGE_HEADER } from './lib/title';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { TabsEnd } from '@/components/tabs-end';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { AvatarStack } from '@/components/user-avatar';
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
-  ArrowUUpLeftIcon,
   ChatCircleIcon,
   NotePencilIcon,
   SignOutIcon,
@@ -163,7 +161,7 @@ type Asking = { kind: 'message'; message: ChatMessage } | { kind: 'channel' } | 
 
 /**
  * One conversation: its name above, the messages, who is writing, the field. What one
- * writes stands at once; changes and deletions too. `compact`: under a title of its own (an
+ * writes stands at once; changes and deletions too. It stands under a title of its page's own (an
  * area's „Chat“ in Cloud) – the head keeps only the calls, the people and the menu. `callHref`:
  * where a call over opens – in Cloud beside the chat (`CallPanel`), so one stays where one is.
  * `files`: its „Dateien“ is a tab of that title (in the address) – search, call and menu are the
@@ -171,12 +169,10 @@ type Asking = { kind: 'message'; message: ChatMessage } | { kind: 'channel' } | 
  */
 export function Conversation({
   channelId,
-  compact = false,
   files = false,
   callHref,
 }: {
   channelId: string;
-  compact?: boolean;
   files?: boolean;
   callHref: (callId: string) => string;
 }) {
@@ -262,7 +258,7 @@ export function Conversation({
   if (page && readAt?.id !== channelId) setReadAt({ id: channelId, seq: page.readSeq });
   // The chat or its „Dateien“, beside its name (in the address). Under an area's title none: its
   // files lie in the area's „Chat-Dateien“ in Cloud.
-  const { view: tab } = useChatView(!compact || files);
+  const { view: tab } = useChatView(files);
   const reads = tab !== 'files';
   // Another conversation: nothing of the last one stays open.
   const [shown, setShown] = useState(channelId);
@@ -314,14 +310,10 @@ export function Conversation({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="m-auto">
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Unterhaltung nicht gefunden
-              </EmptyTitle>
-              <EmptyDescription>Es gibt sie nicht mehr, oder du siehst sie nicht.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <NotFound
+            title="Unterhaltung nicht gefunden"
+            message="Es gibt sie nicht mehr, oder du siehst sie nicht."
+          />
         </div>
       </div>
     );
@@ -372,40 +364,35 @@ export function Conversation({
           return true;
         },
         (error: Error) => {
-          ui.notify(error.message, 'danger');
+          fail(error);
           return false;
         },
       );
   const editPlanned = (one: ChatScheduled) =>
-    void unplan.mutateAsync(one).then(
-      (was) => {
-        const standing = draftOf(channelId).trim();
-        const text = standing ? `${standing}\n${was.text}` : was.text;
-        // Kept as the draft too: gone from the server, it must not go with a reload – nor with
-        // another conversation picked meanwhile.
-        setDraft(channelId, text, { kind: 'conversation', workspaceId });
-        if (openChannel.current !== channelId) return;
-        setRefill({ text });
-        attach.restore(was.attachments);
-        const answered = was.replyTo && messages.find((each) => each.id === was.replyTo);
-        if (answered) setReplyingTo(answered);
-      },
-      (error: Error) => ui.notify(error.message, 'danger'),
-    );
+    void unplan.mutateAsync(one).then((was) => {
+      const standing = draftOf(channelId).trim();
+      const text = standing ? `${standing}\n${was.text}` : was.text;
+      // Kept as the draft too: gone from the server, it must not go with a reload – nor with
+      // another conversation picked meanwhile.
+      setDraft(channelId, text, { kind: 'conversation', workspaceId });
+      if (openChannel.current !== channelId) return;
+      setRefill({ text });
+      attach.restore(was.attachments);
+      const answered = was.replyTo && messages.find((each) => each.id === was.replyTo);
+      if (answered) setReplyingTo(answered);
+    }, fail);
   const reply = (message: ChatMessage) => {
     setReplyingTo(message);
     toField();
   };
-  const lastOwn = [...messages]
-    .reverse()
-    .find(
-      (each) =>
-        !each.deleted &&
-        !isPending(each) &&
-        each.author?.id === ui.me.id &&
-        !each.agent &&
-        !each.call,
-    );
+  const lastOwn = messages.findLast(
+    (each) =>
+      !each.deleted &&
+      !isPending(each) &&
+      each.author?.id === ui.me.id &&
+      !each.agent &&
+      !each.call,
+  );
 
   const actions: MenuAction[] = [
     ...(channel.kind === 'group'
@@ -488,11 +475,8 @@ export function Conversation({
     <section aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Under a title of its own (an area's chat): in that page's head. */}
       <InHead>
-        <header
-          className={cn(PAGE_HEADER, compact && 'min-h-8 pointer-coarse:min-h-9 empty:hidden')}
-        >
-          {!compact && <ChatMark channel={channel} />}
-          {(!compact || renaming !== null || channel.topic) && (
+        <header className={cn(PAGE_HEADER, 'min-h-8 pointer-coarse:min-h-9 empty:hidden')}>
+          {(renaming !== null || channel.topic) && (
             <div className="flex min-w-0 flex-1 flex-col">
               {renaming === 'name' ? (
                 <InlineField
@@ -506,7 +490,7 @@ export function Conversation({
                   }}
                 />
               ) : null}
-              {/* The topic, typed where it stands – under an area's title too (`compact`). */}
+              {/* The topic, typed where it stands – under an area's title too. */}
               {renaming === 'topic' ? (
                 <InlineField
                   label="Thema"
@@ -528,7 +512,7 @@ export function Conversation({
           )}
           {/* Under a title of its own right of the search, in the tabs' row (the user, 2026-12-24): a
               row for them alone cut the messages off a row too early. */}
-          <PageTools className="flex-none gap-3" besideSearch={compact}>
+          <PageTools className="flex-none gap-3" besideSearch>
             <ViewSearch
               label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
               value={search}
@@ -630,32 +614,12 @@ export function Conversation({
                       <ScheduledLines
                         planned={planned.data ?? []}
                         // Per call, not mutate()'s callbacks: those answer only the latest of two quick ones.
-                        onSendNow={(one) =>
-                          void sendNow
-                            .mutateAsync(one)
-                            .catch((error: Error) => ui.notify(error.message, 'danger'))
-                        }
+                        onSendNow={(one) => void sendNow.mutateAsync(one).catch(fail)}
                         onEdit={editPlanned}
-                        onDelete={(one) =>
-                          void unplan
-                            .mutateAsync(one)
-                            .catch((error: Error) => ui.notify(error.message, 'danger'))
-                        }
+                        onDelete={(one) => void unplan.mutateAsync(one).catch(fail)}
                       />
                       {replying && (
-                        <div className="flex items-center gap-2 rounded-lg bg-background px-1">
-                          <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
-                          <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-                          <Button
-                            aria-label="Nicht antworten"
-                            size="icon-xs"
-                            variant="ghost"
-                            onPress={() => setReplyingTo(null)}
-                            title="Nicht antworten"
-                          >
-                            <XIcon />
-                          </Button>
-                        </div>
+                        <ReplyBar message={replying} onCancel={() => setReplyingTo(null)} />
                       )}
                       <Composer
                         conversationId={channelId}
@@ -663,8 +627,8 @@ export function Conversation({
                         target={{ kind: 'conversation', workspaceId }}
                         placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                         people={people}
-                        agents={agentsToTag(channel, callable, ui.me.id)}
-                        onSend={(text, attachments) => send(text, attachments)}
+                        agents={agentsToTag(channel, callable, own)}
+                        onSend={send}
                         onSchedule={sendLater}
                         prefill={refill}
                         everyone
@@ -747,9 +711,8 @@ export function Conversation({
 function agentsToTag(
   channel: ChatChannel,
   callable: readonly CloudAgentSummary[],
-  me: string,
+  own: boolean,
 ): TagAgent[] {
-  const hasOwn = channel.kind !== 'direct' || channel.person?.id !== me;
   const may = new Set(callable.map((agent) => agent.id));
   const here: TagAgent[] = channel.agents
     .filter((agent) => agent.own || may.has(agent.id))
@@ -761,7 +724,7 @@ function agentsToTag(
       .filter(
         (agent) =>
           !named.has(agent.id) &&
-          !(hasOwn && agent.title.trim().toLowerCase() === CONVERSATION_AGENT_TAG.toLowerCase()),
+          (own || agent.title.trim().toLowerCase() !== CONVERSATION_AGENT_TAG.toLowerCase()),
       )
       .map((agent) => ({ id: agent.id, name: agent.title })),
   ];

@@ -11,7 +11,7 @@ import type { UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { MCP_INSTRUCTIONS } from '../services/mcp';
-import { DocumentLive } from '../services/documents';
+import type { DocumentLive } from '../services/documents';
 import { APP_TOOLS, runAppTool } from '../services/mcp-cloud';
 
 /*
@@ -26,7 +26,7 @@ import { APP_TOOLS, runAppTool } from '../services/mcp-cloud';
 const MCP_MAX_BODY_BYTES = 96 * 1024 * 1024;
 
 /** `live`: who has a document open – the same one the documents' routes tell through. */
-export function mcpRoutes(deps: AppDeps, live = new DocumentLive()) {
+export function mcpRoutes(deps: AppDeps, live: DocumentLive) {
   // A long file written (write_file) is the largest call.
   const mcpBody = bodyLimit({ maxSize: MCP_MAX_BODY_BYTES });
   /**
@@ -64,8 +64,7 @@ export function mcpRoutes(deps: AppDeps, live = new DocumentLive()) {
 
   return new Hono().all('/mcp', mcpCaller, mcpBody, async (c) => {
     const user = c.var.person;
-    // Held to no workspace: the tools pick the person's own.
-    const caller = { viewer: userViewer(user), workspaceId: null };
+    const caller = { viewer: userViewer(user) };
     // The mark the app shows for the connector once connected (MCP `icons`); before that it
     // only has the site's favicon.
     const server = new Server(

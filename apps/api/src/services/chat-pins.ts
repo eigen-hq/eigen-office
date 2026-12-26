@@ -13,12 +13,6 @@ import { seenChannel, chatLive } from './chat';
  * the top of their lists, the latest pinned first – for themselves alone, on every device.
  */
 
-const COLUMN = {
-  channel: chatPins.channelId,
-  agent: chatPins.agentId,
-  mail: chatPins.threadId,
-  'mail-message': chatPins.messageId,
-} as const;
 const FIELD = {
   channel: 'channelId',
   agent: 'agentId',
@@ -45,7 +39,7 @@ export async function pinnedAtOf(
 ): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   if (ids.length === 0) return result;
-  const column = COLUMN[kind];
+  const column = chatPins[FIELD[kind]];
   const rows = await db
     .select({ id: column, at: chatPins.pinnedAt })
     .from(chatPins)
@@ -72,7 +66,7 @@ export async function pinChat(
   input: ChatPin,
 ): Promise<{ pinnedAt: string | null }> {
   const workspaceId = await workspaceOf(deps, userId, input);
-  const column = COLUMN[input.kind];
+  const column = chatPins[FIELD[input.kind]];
   let pinnedAt: string | null = null;
   if (input.pinned) {
     await deps.db

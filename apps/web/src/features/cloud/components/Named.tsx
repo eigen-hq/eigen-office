@@ -3,7 +3,6 @@ import { cloudFileType } from '@slider/shared';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 import { InlineButton, Link } from '@/components/ui/link';
-import { cn } from '@/lib/utils';
 import {
   FolderIcon,
   PresentationIcon,
@@ -17,13 +16,11 @@ const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, PhosphorIcon> = {
   presentation: PresentationIcon,
 };
 
-export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }) {
+export function NamedIcon({ named }: { named: Named }) {
   if (named.kind === 'file')
-    return <FileIcon kind="file" type={cloudFileType(named.name)} size={size} />;
+    return <FileIcon kind="file" type={cloudFileType(named.name)} size={20} />;
   const Glyph = NAMED_ICONS[named.kind];
-  return (
-    <Glyph className={cn('shrink-0 text-muted-foreground', size === 32 ? 'size-6' : 'size-4')} />
-  );
+  return <Glyph className="size-4 shrink-0 text-muted-foreground" />;
 }
 
 // `Link` and `InlineButton` bring no focus ring of their own.

@@ -29,7 +29,7 @@ export const sideBarHide = 'bar-beside:hidden';
  * alone (`useFoldLook`) – nothing jumps on the way (the user, 2026-12-21: the bar „springt“,
  * the page glides). Clip, not hidden: up and down nothing is cut.
  */
-export const sideBarNav = (folded: boolean, look: boolean = folded) =>
+export const sideBarNav = (folded: boolean, look: boolean) =>
   cn(
     // A container (`@container`): its rows are cut at its width as it glides (`sideBarEdge`).
     'relative @container flex w-64 shrink-0 flex-col gap-1 overflow-x-clip',

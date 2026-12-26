@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { mailAccounts, users, workspaceMembers, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { loadImage } from '../import/load-image';
+import { tags } from '../mail/dkim';
 import {
   dnsLookup,
   readBodyCapped,
@@ -12,6 +13,7 @@ import {
   type FetchLike,
   type LookupAll,
 } from '../sources/safe-fetch';
+import { withTimeout } from '../with-timeout';
 import { DAY_MS } from './retention-rules';
 import { isCompanyMailDomain } from './mail-domains';
 import { requireRole } from './workspaces/roles';
@@ -141,7 +143,7 @@ const running = new Map<string, Promise<Uint8Array | null>>();
 async function senderLogo(
   deps: AppDeps,
   domain: string,
-  mayLookUp: () => boolean = () => true,
+  mayLookUp: () => boolean,
 ): Promise<Uint8Array | null> {
   const kept = await deps.storage.get(keyOf(domain));
   if (kept && kept.byteLength >= STAMP) {
@@ -169,29 +171,20 @@ async function findLogo(deps: AppDeps, domain: string): Promise<Uint8Array | nul
   return (await bimiLogo(deps, domain).catch(() => null)) ?? (await siteIcon(deps, domain));
 }
 
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    work,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('timeout')), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
-}
-
 /** `GET url` through `safeFetch`: the body up to `maxBytes`, or `null` (not 2xx, refused). */
-async function fetchCapped(
+export async function fetchCapped(
   deps: AppDeps,
   url: URL,
   maxBytes: number,
   accept: string,
+  agent = `${PRODUCT_NAME} (sender logos)`,
 ): Promise<{ bytes: Uint8Array; url: URL; type: string } | null> {
   const network = deps.senderLogos ?? {};
   try {
     const { response, url: final } = await safeFetch(
       url,
       { fetch: network.fetch ?? globalThis.fetch, lookup: network.lookup ?? dnsLookup, maxBytes },
-      { headers: { Accept: accept, 'User-Agent': `${PRODUCT_NAME} (sender logos)` } },
+      { headers: { Accept: accept, 'User-Agent': agent } },
     );
     if (!response.ok) {
       await response.body?.cancel();
@@ -203,15 +196,6 @@ async function fetchCapped(
     return null;
   }
 }
-
-/** `k=v; k=v` of a BIMI record, keys in lower case. */
-const tags = (record: string) =>
-  new Map(
-    record.split(';').flatMap((part) => {
-      const at = part.indexOf('=');
-      return at > 0 ? [[part.slice(0, at).trim().toLowerCase(), part.slice(at + 1).trim()]] : [];
-    }),
-  );
 
 /** BIMI: `v=BIMI1; l=https://…/logo.svg` at `default._bimi.<domain>`. */
 async function bimiLogo(deps: AppDeps, domain: string): Promise<Uint8Array | null> {
@@ -228,17 +212,23 @@ async function bimiLogo(deps: AppDeps, domain: string): Promise<Uint8Array | nul
   return found ? drawLogo(found.bytes) : null;
 }
 
+/** An element's attributes, names in lower case. */
+export function attributes(tag: string): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+    const name = match[1]?.toLowerCase();
+    if (name) found.set(name, match[2] ?? match[3] ?? match[4] ?? '');
+  }
+  return found;
+}
+
 /** The icons a page names, the likeliest best first: touch icons, then the largest others. */
 export function pageIcons(html: string, base: URL): URL[] {
   const found: { url: URL; rank: number }[] = [];
   for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
-    const attr = (name: string) =>
-      new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')
-        .exec(tag)
-        ?.slice(1)
-        .find((value) => value !== undefined);
-    const rel = (attr('rel') ?? '').toLowerCase().split(/\s+/);
-    const href = attr('href')?.replace(/&amp;/g, '&').trim();
+    const attrs = attributes(tag);
+    const rel = (attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
+    const href = attrs.get('href')?.replace(/&amp;/g, '&').trim();
     if (!href) continue;
     const touch = rel.includes('apple-touch-icon') || rel.includes('apple-touch-icon-precomposed');
     if (!touch && !rel.includes('icon')) continue;
@@ -249,8 +239,8 @@ export function pageIcons(html: string, base: URL): URL[] {
       continue;
     }
     if (url.protocol !== 'https:') continue;
-    const sizes = attr('sizes') ?? '';
-    const vector = /svg/i.test(attr('type') ?? '') || /\.svg(\?|$)/i.test(url.pathname);
+    const sizes = attrs.get('sizes') ?? '';
+    const vector = /svg/i.test(attrs.get('type') ?? '') || /\.svg(\?|$)/i.test(url.pathname);
     const side = vector || sizes === 'any' ? 512 : Number(/(\d+)x\d+/i.exec(sizes)?.[1] ?? 0);
     found.push({ url, rank: (touch ? 1000 : 0) + (side || (touch ? 180 : 16)) });
   }

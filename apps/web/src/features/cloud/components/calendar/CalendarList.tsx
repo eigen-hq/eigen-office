@@ -135,7 +135,7 @@ export function useCalendarGroups(calendars: readonly Calendar[], source: string
   const shared = todos ? ofKind('area') : [];
   const mine = todos ? ofKind('private') : [];
   const accounts = (useCalendarAccounts(ui.workspace.id, calendars) ?? []).filter(
-    (account) => account.calendars.length > 0 && (!source || source === account.id),
+    (account) => !source || source === account.id,
   );
   const groups = [
     { key: 'workspace', title: ui.workspace.name, calendars: flat(shared) },

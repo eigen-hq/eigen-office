@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { formatDuration } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
-import { PICTURE_BOX } from './lib/recording';
+import { loudestOf, PICTURE_BOX } from './lib/recording';
 import { cn } from '@/lib/utils';
 import {
   canCutVideo,
@@ -43,11 +43,7 @@ const CLICK_PX = 4;
 /** The peaks stretched or thinned to `BARS`, the loudest of each. */
 function bars(peaks: readonly number[]): number[] {
   if (peaks.length === 0) return Array.from({ length: BARS }, () => 0.3);
-  return Array.from({ length: BARS }, (_, index) => {
-    const from = Math.floor((index * peaks.length) / BARS);
-    const to = Math.max(from + 1, Math.floor(((index + 1) * peaks.length) / BARS));
-    return Math.max(...peaks.slice(from, Math.min(to, peaks.length)), 0);
-  });
+  return loudestOf(peaks, BARS);
 }
 
 /**
@@ -63,7 +59,6 @@ export function VideoEditor({
   peaks,
   doneLabel,
   onDone,
-  onlyWhenCut = false,
   actions,
 }: {
   blob: Blob;
@@ -72,10 +67,7 @@ export function VideoEditor({
   peaks: readonly number[];
   /** The main button's words („Anhängen“). */
   doneLabel: string;
-  /** The file as kept, how long it is now and which of the peaks are left. */
-  onDone: (file: Blob, kept: { durationMs: number; peaks: number[] }) => void;
-  /** The main button only once something is cut (the take itself goes on its own). */
-  onlyWhenCut?: boolean;
+  onDone: (file: Blob) => void;
   /** Buttons beside the main one (again, the bin). */
   actions?: ReactNode;
 }) {
@@ -238,13 +230,7 @@ export function VideoEditor({
 
   const done = async () => {
     setError(null);
-    // The peaks of the parts kept – the waveform of what stays.
-    const keptPeaks = peaks.filter((_, index) => {
-      const time = ((index + 0.5) / peaks.length) * duration;
-      return kept.some((part) => time >= part.start && time < part.end);
-    });
-    const result = { durationMs: Math.round(keptLength * 1000), peaks: keptPeaks };
-    if (untouched) return onDone(blob, { durationMs, peaks: [...peaks] });
+    if (untouched) return onDone(blob);
     const controller = new AbortController();
     work.current = controller;
     setProgress(0);
@@ -254,7 +240,7 @@ export function VideoEditor({
         onProgress: setProgress,
         signal: controller.signal,
       });
-      if (!controller.signal.aborted) onDone(file, result);
+      if (!controller.signal.aborted) onDone(file);
     } catch (caught) {
       if (!controller.signal.aborted)
         setError(
@@ -275,6 +261,7 @@ export function VideoEditor({
 
   return (
     <div className="flex flex-col gap-2">
+      {/* Safari draws a video on its own layer, past the radius: a clipping wrapper rounds it. */}
       <div className="relative isolate overflow-hidden rounded-lg bg-background [transform:translateZ(0)]">
         <video
           ref={videoRef}
@@ -426,9 +413,7 @@ export function VideoEditor({
           </span>
           <span className="ml-auto flex items-center gap-2">
             {actions}
-            {(!onlyWhenCut || !untouched) && (
-              <Button onPress={() => void done()}>{doneLabel}</Button>
-            )}
+            <Button onPress={() => void done()}>{doneLabel}</Button>
           </span>
         </div>
       )}

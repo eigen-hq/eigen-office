@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { takeOut } from '@/components/motion';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { InlineButton } from '@/components/ui/link';
@@ -59,31 +58,8 @@ function sentence(event: CloudEvent): { before: string; after: string } {
   }
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-function dayOf(iso: string, now: Date): string {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const at = new Date(iso).getTime();
-  if (at >= start.getTime()) return 'Heute';
-  if (at >= start.getTime() - DAY_MS) return 'Gestern';
-  if (at >= start.getTime() - 6 * DAY_MS) return 'Diese Woche';
-  return 'Früher';
-}
-
-/**
- * „Aktivität“: who did what, newest first, under the day it happened. A file that is still
- * there opens from its name.
- */
-export function ActivityFeed({
-  events,
-  compact = false,
-  empty = 'Noch nichts passiert.',
-}: {
-  events: readonly CloudEvent[];
-  /** In a narrow column: no day headings, smaller avatars. */
-  compact?: boolean;
-  empty?: string;
-}) {
+/** „Aktivität“: who did what, newest first. A file that is still there opens from its name. */
+export function ActivityFeed({ events, empty }: { events: readonly CloudEvent[]; empty: string }) {
   const ui = useCloud();
   const navigate = useNavigate();
   const extensions = useShowExtensions();
@@ -92,13 +68,9 @@ export function ActivityFeed({
     void navigate(routes.cloudFolder(ui.workspace.id, id));
   };
   if (events.length === 0) return <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
-  const now = new Date();
-  const days = events.map((event) => dayOf(event.at, now));
   return (
     <ol className="flex flex-col">
-      {events.map((event, index) => {
-        const day = days[index];
-        const heading = !compact && day !== days[index - 1];
+      {events.map((event) => {
         // Names as the lists show them – also the old one of a rename.
         const shown = (name: string) =>
           shownName({ name, kind: event.nodeKind ?? 'other' }, extensions);
@@ -112,13 +84,8 @@ export function ActivityFeed({
         const you = event.actor.id === ui.userId;
         return (
           <li key={event.id} className="flex flex-col">
-            {heading && (
-              <h3 className="pt-4 pb-2 text-xs font-medium text-muted-foreground first:pt-0">
-                {day}
-              </h3>
-            )}
-            <div className={cn('flex items-start gap-3', compact ? 'py-2' : 'py-2.5')}>
-              <UserAvatar author={event.actor} size={compact ? 'sm' : 'default'} />
+            <div className="flex items-start gap-3 py-2">
+              <UserAvatar author={event.actor} size="sm" />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="text-sm text-muted-foreground">
                   <span className="font-medium text-foreground">

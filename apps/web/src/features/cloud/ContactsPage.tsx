@@ -18,7 +18,6 @@ export function Component() {
       crumbs={[{ label: 'Kontakte' }]}
       nodes={[]}
       tab={tab}
-      target={null}
       toolbar={toolbar}
     >
       {() => body}

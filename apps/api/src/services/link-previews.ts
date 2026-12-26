@@ -4,7 +4,8 @@ import { PRODUCT_NAME, type LinkPreview } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { loadImage } from '../import/load-image';
 import { dnsLookup, readBodyCapped, safeFetch, type FetchLike } from '../sources/safe-fetch';
-import { pageIcons, safeSvg } from './mail-logos';
+import { withTimeout } from '../with-timeout';
+import { attributes, pageIcons, safeSvg } from './mail-logos';
 import { DAY_MS } from './retention-rules';
 import { requireRole } from './workspaces/roles';
 
@@ -113,28 +114,20 @@ export async function linkPreview(
   return run;
 }
 
-/** The picture of an address's card, as kept with it; `null` when it has none. */
+/**
+ * The picture (`.jpg`) or the site icon (`.icon.png`) of an address's card, as kept with it;
+ * `null` when it has none.
+ */
 export async function linkPreviewImage(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
   raw: string,
+  ending: '.jpg' | '.icon.png',
 ): Promise<Uint8Array | null> {
   await requireRole(deps.db, workspaceId, userId);
   if (!previewableUrl(deps, raw)) return null;
-  return deps.storage.get(`${keyOf(raw.trim())}.jpg`);
-}
-
-/** The site icon of an address's card (a PNG), as kept with it; `null` when it has none. */
-export async function linkPreviewIcon(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  raw: string,
-): Promise<Uint8Array | null> {
-  await requireRole(deps.db, workspaceId, userId);
-  if (!previewableUrl(deps, raw)) return null;
-  return deps.storage.get(`${keyOf(raw.trim())}.icon.png`);
+  return deps.storage.get(`${keyOf(raw.trim())}${ending}`);
 }
 
 /** Drops what was looked up more than {@link KEEP_DAYS} ago, with its picture and icon. */
@@ -160,16 +153,6 @@ async function readKept(deps: AppDeps, key: string): Promise<Kept | null> {
   } catch {
     return null;
   }
-}
-
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    work,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('timeout')), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
 }
 
 const network = (deps: AppDeps) => ({
@@ -268,15 +251,7 @@ async function readStart(response: Response, max: number): Promise<Uint8Array> {
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  const bytes = new Uint8Array(Math.min(total, max));
-  let at = 0;
-  for (const chunk of chunks) {
-    const part = chunk.subarray(0, bytes.byteLength - at);
-    bytes.set(part, at);
-    at += part.byteLength;
-    if (at >= bytes.byteLength) break;
-  }
-  return bytes;
+  return Buffer.concat(chunks).subarray(0, max);
 }
 
 /** The page's text in the charset its header or its `<meta charset>` names (else UTF-8). */
@@ -338,16 +313,6 @@ function plain(text: string, max: number): string | null {
 function codePoint(value: number): string | null {
   if (!Number.isFinite(value) || value <= 0 || value > 0x10ffff) return null;
   return String.fromCodePoint(value);
-}
-
-/** An element's attributes, names in lower case. */
-function attributes(tag: string): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
-    const name = match[1]?.toLowerCase();
-    if (name) found.set(name, match[2] ?? match[3] ?? match[4] ?? '');
-  }
-  return found;
 }
 
 /** What a page's head says of it. */

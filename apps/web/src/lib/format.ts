@@ -2,14 +2,28 @@
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 
 const shortDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const longDate = new Intl.DateTimeFormat('de-DE', {
+export const longDate = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
+/** „Montag, 3. Oktober“ */
+export const dayFormat = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+/** „Montag, 3. Oktober 2025“ */
+export const fullDayFormat = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
@@ -33,6 +47,9 @@ export function formatDay(at: Date | number | string, now: Date = new Date()): s
 
 /** Absolute timestamp for tooltips (`title` attributes). */
 export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso));
+
+/** „14:32“, local. */
+export const formatTime = (at: Date | string): string => time.format(new Date(at));
 
 export function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;

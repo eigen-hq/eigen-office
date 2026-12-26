@@ -97,12 +97,12 @@ async function toEventDtos(db: Executor, rows: readonly CloudEventRow[]): Promis
 }
 
 /** The newest events of one file or folder. */
-export async function nodeEvents(db: Executor, nodeId: string, limit = 30): Promise<CloudEvent[]> {
+export async function nodeEvents(db: Executor, nodeId: string): Promise<CloudEvent[]> {
   const rows = await db
     .select()
     .from(cloudEvents)
     .where(eq(cloudEvents.nodeId, nodeId))
     .orderBy(desc(cloudEvents.createdAt))
-    .limit(limit);
+    .limit(30);
   return toEventDtos(db, rows);
 }

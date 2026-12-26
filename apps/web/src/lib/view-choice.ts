@@ -20,7 +20,7 @@ export function readViewDefault(): ViewDefault {
 
 /**
  * The view a page opens with: the setting's rows or tiles where the page has them; on `auto` the
- * first of `stored` the page knows (its own last, then what it inherits); else its `fallback`.
+ * first of `stored` the page knows; else its `fallback`.
  */
 export function openingView<T extends string>(
   options: readonly T[],
@@ -44,32 +44,16 @@ export function openingView<T extends string>(
 
 /**
  * A page's „Liste“ / „Kacheln“ (and whatever else its switch offers), remembered for that page
- * under `key` – read as the setting says when the page opens (or `key` changes), written on every
- * switch, so „Wie zuletzt“ finds it again. `inherit` is read when the page has none of its own yet
- * and written along: a folder never switched opens as the last one did.
+ * under `key` – read as the setting says when the page opens, written on every switch, so „Wie
+ * zuletzt“ finds it again.
  */
-export function useViewChoice<T extends string>(
-  key: string,
-  options: readonly T[],
-  fallback: T,
-  inherit?: string,
-) {
-  const open = () =>
-    openingView(options, fallback, readViewDefault(), [
-      readString(key),
-      inherit ? readString(inherit) : null,
-    ]);
-  const [state, setState] = useState(() => ({ key, value: open() }));
-  let value = state.value;
-  if (state.key !== key) {
-    // Another page in the same component (a tab): opened anew, in this render already.
-    value = open();
-    setState({ key, value });
-  }
+export function useViewChoice<T extends string>(key: string, options: readonly T[], fallback: T) {
+  const [value, setValue] = useState(() =>
+    openingView(options, fallback, readViewDefault(), [readString(key)]),
+  );
   const update = (next: T) => {
-    setState({ key, value: next });
+    setValue(next);
     writeString(key, next);
-    if (inherit) writeString(inherit, next);
   };
   return [value, update] as const;
 }

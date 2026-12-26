@@ -12,8 +12,7 @@ import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /**
  * „Nothing here“ in a list (Cloud's, the chats'): shadcn's `Empty` as it ships – its
- * symbol (`EmptyMedia variant="icon"`), what it means, what to do about it. `inline`: in a part of
- * a page (the start page's „Zuletzt geändert“) – the same.
+ * symbol (`EmptyMedia variant="icon"`), what it means, what to do about it.
  */
 export function Empty({
   icon: Icon,
@@ -25,7 +24,6 @@ export function Empty({
   title: string;
   message: string;
   action?: ReactNode;
-  inline?: boolean;
 }) {
   return (
     <UiEmpty>

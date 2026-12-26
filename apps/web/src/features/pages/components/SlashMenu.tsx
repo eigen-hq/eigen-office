@@ -84,7 +84,7 @@ const LIVE: { kind: LiveKind; label: string; icon: PhosphorIcon; words: string }
   { kind: 'termine', label: 'Termine', icon: CalendarBlankIcon, words: 'kalender calendar events' },
 ];
 
-function options(withPages: boolean): SlashOption[] {
+function options(): SlashOption[] {
   const run = (label: string, glyph: PhosphorIcon, words: string, act: (ctx: Ctx) => void) => ({
     label,
     glyph,
@@ -134,29 +134,27 @@ function options(withPages: boolean): SlashOption[] {
         block((nodes) => nodes.liveBlock!.create({ live: live.kind })),
       ),
     ),
-    ...(withPages
-      ? [
-          run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
-            const place = keepPos(editor, at);
-            const { nodes } = editor.schema;
-            void host.createPage?.('Neue Seite').then((page) => {
-              if (!page) return;
-              placeLater(
-                editor,
-                place,
-                nodes.paragraph!.create(
-                  null,
-                  nodes.pageLink!.create({ kind: 'file', target: page.id, name: page.name }),
-                ),
-              );
-              // Opened to be named and written, as Notion's; this page keeps the link.
-              open(page.href);
-            });
-          }),
-        ]
-      : []),
+    run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
+      const place = keepPos(editor, at);
+      const { nodes } = editor.schema;
+      void host.createPage('Neue Seite').then((page) => {
+        if (!page) return;
+        placeLater(
+          editor,
+          place,
+          nodes.paragraph!.create(
+            null,
+            nodes.pageLink!.create({ kind: 'file', target: page.id, name: page.name }),
+          ),
+        );
+        // Opened to be named and written, as Notion's; this page keeps the link.
+        open(page.href);
+      });
+    }),
   ];
 }
+
+const OPTIONS = options();
 
 /** „/…“ typed before the caret: where the „/“ stands and what follows it. */
 function slashBefore(editor: Editor): { from: number; query: string } | null {
@@ -189,19 +187,18 @@ export function SlashMenu({
   const [found, setFound] = useState<{ from: number; query: string } | null>(null);
   // Esc closed it: not again for this „/“ (typing on after it opens nothing).
   const dismissed = useRef<number | null>(null);
-  const all = useMemo(() => options(host.createPage !== undefined), [host.createPage]);
   const shown = useMemo(() => {
     const q = (found?.query ?? '').trim().toLowerCase();
-    if (!q) return all;
+    if (!q) return OPTIONS;
     // The block named so first („/Seite“ makes a page, not the list „Seiten“), then those it begins.
     const rank = (option: SlashOption) => {
       const label = option.label.toLowerCase();
       return label === q ? 0 : label.startsWith(q) ? 1 : 2;
     };
-    return all
-      .filter((option) => `${option.label} ${option.words}`.toLowerCase().includes(q))
-      .sort((one, other) => rank(one) - rank(other));
-  }, [all, found?.query]);
+    return OPTIONS.filter((option) =>
+      `${option.label} ${option.words}`.toLowerCase().includes(q),
+    ).sort((one, other) => rank(one) - rank(other));
+  }, [found?.query]);
   const open = enabled && found !== null && shown.length > 0;
 
   useEffect(() => {

@@ -105,13 +105,7 @@ const NOTE_TABS = [
 function useNotesScope() {
   const ui = useCloud();
   const areas = ui.home?.areas ?? [];
-  const { tabs, current } = scopeTabs(
-    areas,
-    useScope(),
-    { own: 'Nur du siehst sie', workspace: 'Alle im Workspace sehen sie' },
-    ui.workspace.name,
-    ui.ownFiles.name,
-  );
+  const { tabs, current } = scopeTabs(areas, useScope(), ui.workspace.name, ui.ownFiles.name);
   const root = areas.find((each) => isWorkspaceOwn(each));
   // The workspace's own not known (yet): all of it, never one's own under its name.
   const scope = current === WORKSPACE_SCOPE && !root ? ALL_SCOPE : current;
@@ -654,7 +648,6 @@ function Overview({
               <div ref={columnBoxRef} className="flex">
                 {column(selection)}
                 <BarHandle
-                  axis="x"
                   before
                   even
                   label="Breite der Liste"

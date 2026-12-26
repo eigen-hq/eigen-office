@@ -3,13 +3,13 @@ import type { AccentColor } from '@slider/shared';
 import { useUpdateMe } from '@/lib/api';
 import { SettingRow } from '@/components/settings';
 import { ColorSwatches } from '@/components/color-swatches';
-import { type ShowToast } from '@/lib/toast';
+import { showToast } from '@/lib/toast';
 
 /**
  * „Deine Farbe“: the ring of your avatar, your own calendar, your caret in pages. Saved to the
  * account.
  */
-export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify: ShowToast }) {
+export function ColorPicker({ color }: { color: AccentColor }) {
   const updateMe = useUpdateMe();
   const labelId = useId();
   const shown = updateMe.isPending ? (updateMe.variables.color ?? color) : color;
@@ -17,7 +17,7 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
     if (next === shown) return;
     updateMe.mutate(
       { color: next },
-      { onError: () => onNotify('Farbe konnte nicht gespeichert werden.', 'danger') },
+      { onError: () => showToast('Farbe konnte nicht gespeichert werden.', 'danger') },
     );
   };
 

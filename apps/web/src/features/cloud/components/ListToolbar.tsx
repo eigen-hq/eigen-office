@@ -1,18 +1,11 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ChoiceGroup } from '@/components/choice-group';
 import { PageAction } from '@/components/page-action';
-import {
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import {
-  CLOUD_SORTS,
-  SORT_LABELS,
+  SORT_OPTIONS,
   TYPE_FILTERS,
   type CloudSort,
   type CloudView,
@@ -20,6 +13,7 @@ import {
 } from '../lib/kinds';
 import { PageTools } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useTightRow } from '@/hooks/use-tight-row';
 import { PHONE_QUERY, useBarMenu } from '@/lib/path-end';
 import {
   ArrowsDownUpIcon,
@@ -42,8 +36,6 @@ interface ListFilter<Filter extends string> {
   within?: string | null;
   pickable?: boolean;
 }
-
-const FILE_SORTS = () => CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 
 type ViewSegment = { value: CloudView; label: string; icon: PhosphorIcon };
 
@@ -73,7 +65,7 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
   filterLabel = 'Art',
   onFilterChange,
   sort,
-  sorts = FILE_SORTS() as unknown as readonly { value: Sort; label: string }[],
+  sorts = SORT_OPTIONS as unknown as readonly { value: Sort; label: string }[],
   onSortChange,
   view,
   onViewChange,
@@ -102,17 +94,7 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
 }) {
   // The order in the menu with the filter: up in the path's row is no room for its field.
   const phone = useMediaQuery(PHONE_QUERY);
-  const row = useRef<HTMLDivElement>(null);
-  const [tight, setTight] = useState(false);
-  useLayoutEffect(() => {
-    const element = row.current;
-    if (!element) return;
-    const fit = () => setTight(element.getBoundingClientRect().width < ROOM_FOR_NAME);
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, []);
+  const { row, tight } = useTightRow(ROOM_FOR_NAME);
   const segments = columns ? VIEW_SEGMENTS : VIEW_SEGMENTS.slice(0, 2);
   const shownAs = view === 'columns' && !columns ? 'list' : view;
   // Beside tabs a phone has them in the menu.
@@ -209,25 +191,20 @@ function ListMenu<Filter extends string, Sort extends string>({
       />
       <DropdownMenu placement="bottom end" className="w-auto" {...barMenu}>
         {views && view && onViewChange && (
-          <DropdownMenuGroup
-            aria-label="Ansicht"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[view]}
-            onSelectionChange={(keys) => {
-              const key = keys === 'all' ? undefined : [...keys][0];
+          <ChoiceGroup
+            label="Ansicht"
+            {...(headed && { heading: 'Ansicht' })}
+            options={views.map(({ value, label, icon: Icon }) => ({
+              key: value,
+              label,
+              mark: <Icon />,
+            }))}
+            current={view}
+            onPick={(key) => {
               const next = views.find((each) => each.value === key);
               if (next) onViewChange(next.value);
             }}
-          >
-            {headed && <DropdownMenuLabel>Ansicht</DropdownMenuLabel>}
-            {views.map(({ value, label, icon: Icon }) => (
-              <DropdownMenuItem key={value} id={value} textValue={label}>
-                <Icon />
-                <span>{label}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
+          />
         )}
         {filter && onFilterChange && (
           <ChoiceGroup
@@ -257,7 +234,7 @@ function ListMenu<Filter extends string, Sort extends string>({
 }
 
 /** What the list is ordered by, one picked. */
-function SortGroup<Sort extends string>({
+export function SortGroup<Sort extends string>({
   sort,
   sorts,
   onSortChange,
@@ -269,23 +246,15 @@ function SortGroup<Sort extends string>({
   headed?: boolean;
 }) {
   return (
-    <DropdownMenuGroup
-      aria-label="Sortieren nach"
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[sort]}
-      onSelectionChange={(keys) => {
-        const key = keys === 'all' ? undefined : [...keys][0];
+    <ChoiceGroup
+      label="Sortieren nach"
+      {...(headed && { heading: 'Sortieren nach' })}
+      options={sorts.map(({ value, label }) => ({ key: value, label }))}
+      current={sort}
+      onPick={(key) => {
         const next = sorts.find((each) => each.value === key);
         if (next) onSortChange(next.value);
       }}
-    >
-      {headed && <DropdownMenuLabel>Sortieren nach</DropdownMenuLabel>}
-      {sorts.map((each) => (
-        <DropdownMenuItem key={each.value} id={each.value}>
-          {each.label}
-        </DropdownMenuItem>
-      ))}
-    </DropdownMenuGroup>
+    />
   );
 }

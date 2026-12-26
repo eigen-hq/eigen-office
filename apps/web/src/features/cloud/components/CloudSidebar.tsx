@@ -1,5 +1,5 @@
 import { TodayIcon } from '@/components/today-icon';
-import { use, useState, type DragEvent, type HTMLAttributes } from 'react';
+import { use, useState, type ComponentProps, type DragEvent, type HTMLAttributes } from 'react';
 import { useLocation, type NavigateOptions } from 'react-router';
 import { SharedElementTransition } from 'react-aria-components';
 import { type CloudNode, type CloudPin, type MailThreadSummary } from '@slider/shared';
@@ -9,7 +9,7 @@ import { GroundSlide, useGlide, useGroundSlide } from '@/components/motion';
 import { routes } from '@/lib/routes';
 import { CallPlace } from '@/features/calls';
 import { SideBarFoot, SideBarHead } from '@/shell/SideBarHead';
-import { SideBarPlaces } from '@/shell/SideBarPlaces';
+import { SideBarPlaces, type SideBarPlace } from '@/shell/SideBarPlaces';
 import { SideBarMenu, SideBarProfileName, type SideBarEditing } from '@/shell/SideBarProfiles';
 import { useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import {
@@ -221,6 +221,10 @@ function NavRow({
     />
   );
 }
+
+/** A place as the bar lists it: its row (`NavRow`) is made from the same values. */
+type BarPlace = Omit<SideBarPlace, 'row'> &
+  Pick<ComponentProps<typeof NavRow>, 'unread' | 'areas' | 'onNodes' | 'onFiles'>;
 
 function NavRowBody({
   icon: Icon,
@@ -445,6 +449,106 @@ export function CloudSidebar({
   const profileName = customizing && !folded && (
     <SideBarProfileName key={profile.id} editing={customizing} onEditing={customize} />
   );
+  const places: readonly BarPlace[] = [
+    {
+      // The order as it ships (the user, 2026-12-24).
+      id: 'agents',
+      route: routes.cloudAgents(workspace.id),
+      label: 'Agenten',
+      icon: PersonSimpleTaiChiIcon,
+      available: true,
+    },
+    {
+      // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
+      // for them, folded or not – no area of its own in it.
+      id: 'areas',
+      route: routes.cloudAreas(workspace.id),
+      label: 'Bereiche',
+      icon: UsersFourIcon,
+      href: way(routes.cloudAreas(workspace.id)).href,
+      areas: true,
+    },
+    {
+      // The chats with people and groups, and how much in them is unread – a row of
+      // its own (the user, 2026-12-22).
+      id: 'team',
+      route: routes.cloudTeam(workspace.id),
+      count: team.unread,
+      unread: team.unread,
+      label: 'Team',
+      icon: ChatsCircleIcon,
+      href: way(routes.cloudTeam(workspace.id)).href,
+      available: !!chatUi,
+    },
+    {
+      id: 'todos',
+      route: routes.cloudTodos(workspace.id),
+      count: todosWaiting,
+      label: 'Aufgaben',
+      icon: ListChecksIcon,
+    },
+    {
+      // Dropped on, it goes to its top, the workspace's own – as what comes in there.
+      id: 'files',
+      route: routes.cloudFiles(workspace.id),
+      label: 'Dateien',
+      icon: FoldersIcon,
+      available: home?.ownFiles !== false,
+      ...(filesTop && {
+        onNodes: (nodes) => ui.moveInto(nodes, filesTop),
+        onFiles: (data) => filesInto(data, filesTop),
+      }),
+    },
+    {
+      // One's own notes – a folder in one's own files, so only where there are those
+      // (the id from when they were „Seiten“, so kept orders keep them).
+      id: 'pages',
+      route: routes.cloudNotes(workspace.id),
+      label: 'Notizen',
+      icon: NotepadIcon,
+      available: home?.ownFiles !== false,
+    },
+    {
+      // Mail from outside – a colleague's lands in the chat with them.
+      id: 'mail',
+      route: routes.cloudMail(workspace.id),
+      count: inboxCount,
+      unread: inboxUnread,
+      label: 'Post',
+      icon: MailboxIcon,
+      available: !!chatUi,
+    },
+    {
+      // Everyone of the workspace.
+      id: 'contacts',
+      route: routes.cloudContacts(workspace.id),
+      label: 'Kontakte',
+      icon: AddressBookTabsIcon,
+    },
+    {
+      // Besides the button in the side bar's head.
+      id: 'calendar',
+      route: routes.cloudCalendar(workspace.id),
+      label: 'Kalender',
+      icon: TodayIcon,
+    },
+    {
+      // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
+      id: 'library',
+      route: routes.cloudLibrary(workspace.id),
+      label: 'Bibliothek',
+      icon: BooksIcon,
+    },
+    {
+      // What was written in any chat and not sent – across areas, groups and people.
+      id: 'drafts',
+      route: routes.cloudDrafts(workspace.id),
+      count: drafts.length,
+      label: 'Entwürfe',
+      icon: PencilSimpleIcon,
+      available: !!chatUi,
+    },
+  ];
   return (
     <Folded value={look}>
       <nav
@@ -487,185 +591,21 @@ export function CloudSidebar({
                 menu={placesMenu}
                 editing={customizing}
                 onEditing={customize}
-                places={[
-                  {
-                    // The order as it ships (the user, 2026-12-24).
-                    id: 'agents',
-                    route: routes.cloudAgents(workspace.id),
-                    label: 'Agenten',
-                    icon: PersonSimpleTaiChiIcon,
-                    available: true,
+                places={places
+                  .filter((place) => !without?.includes(place.id))
+                  .map(({ unread, areas, onNodes, onFiles, ...place }) => ({
+                    ...place,
                     row: (
                       <NavRow
-                        {...way(routes.cloudAgents(workspace.id))}
-                        icon={PersonSimpleTaiChiIcon}
+                        {...way(place.route)}
+                        {...{ unread, areas, onNodes, onFiles }}
+                        icon={place.icon}
+                        count={place.count}
                       >
-                        Agenten
+                        {place.label}
                       </NavRow>
                     ),
-                  },
-                  {
-                    // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
-                    // for them, folded or not – no area of its own in it.
-                    id: 'areas',
-                    route: routes.cloudAreas(workspace.id),
-                    label: 'Bereiche',
-                    icon: UsersFourIcon,
-                    href: way(routes.cloudAreas(workspace.id)).href,
-                    row: (
-                      <NavRow {...way(routes.cloudAreas(workspace.id))} icon={UsersFourIcon} areas>
-                        Bereiche
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // The chats with people and groups, and how much in them is unread – a row of
-                    // its own (the user, 2026-12-22).
-                    id: 'team',
-                    route: routes.cloudTeam(workspace.id),
-                    count: team.unread,
-                    label: 'Team',
-                    icon: ChatsCircleIcon,
-                    href: way(routes.cloudTeam(workspace.id)).href,
-                    available: !!chatUi,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudTeam(workspace.id))}
-                        icon={ChatsCircleIcon}
-                        count={team.unread}
-                        unread={team.unread}
-                      >
-                        Team
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    id: 'todos',
-                    route: routes.cloudTodos(workspace.id),
-                    count: todosWaiting,
-                    label: 'Aufgaben',
-                    icon: ListChecksIcon,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudTodos(workspace.id))}
-                        icon={ListChecksIcon}
-                        count={todosWaiting}
-                      >
-                        Aufgaben
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // Dropped on, it goes to its top, the workspace's own – as what comes in there.
-                    id: 'files',
-                    route: routes.cloudFiles(workspace.id),
-                    label: 'Dateien',
-                    icon: FoldersIcon,
-                    available: home?.ownFiles !== false,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudFiles(workspace.id))}
-                        icon={FoldersIcon}
-                        {...(filesTop && {
-                          onNodes: (nodes) => ui.moveInto(nodes, filesTop),
-                          onFiles: (data) => filesInto(data, filesTop),
-                        })}
-                      >
-                        Dateien
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // One's own notes – a folder in one's own files, so only where there are those
-                    // (the id from when they were „Seiten“, so kept orders keep them).
-                    id: 'pages',
-                    route: routes.cloudNotes(workspace.id),
-                    label: 'Notizen',
-                    icon: NotepadIcon,
-                    available: home?.ownFiles !== false,
-                    row: (
-                      <NavRow {...way(routes.cloudNotes(workspace.id))} icon={NotepadIcon}>
-                        Notizen
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // Mail from outside – a colleague's lands in the chat with them.
-                    id: 'mail',
-                    route: routes.cloudMail(workspace.id),
-                    count: inboxCount,
-                    label: 'Post',
-                    icon: MailboxIcon,
-                    available: !!chatUi,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudMail(workspace.id))}
-                        icon={MailboxIcon}
-                        count={inboxCount}
-                        unread={inboxUnread}
-                      >
-                        Post
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // Everyone of the workspace.
-                    id: 'contacts',
-                    route: routes.cloudContacts(workspace.id),
-                    label: 'Kontakte',
-                    icon: AddressBookTabsIcon,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudContacts(workspace.id))}
-                        icon={AddressBookTabsIcon}
-                      >
-                        Kontakte
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // Besides the button in the side bar's head.
-                    id: 'calendar',
-                    route: routes.cloudCalendar(workspace.id),
-                    label: 'Kalender',
-                    icon: TodayIcon,
-                    row: (
-                      <NavRow {...way(routes.cloudCalendar(workspace.id))} icon={TodayIcon}>
-                        Kalender
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
-                    id: 'library',
-                    route: routes.cloudLibrary(workspace.id),
-                    label: 'Bibliothek',
-                    icon: BooksIcon,
-                    row: (
-                      <NavRow {...way(routes.cloudLibrary(workspace.id))} icon={BooksIcon}>
-                        Bibliothek
-                      </NavRow>
-                    ),
-                  },
-                  {
-                    // What was written in any chat and not sent – across areas, groups and people.
-                    id: 'drafts',
-                    route: routes.cloudDrafts(workspace.id),
-                    count: drafts.length,
-                    label: 'Entwürfe',
-                    icon: PencilSimpleIcon,
-                    available: !!chatUi,
-                    row: (
-                      <NavRow
-                        {...way(routes.cloudDrafts(workspace.id))}
-                        icon={PencilSimpleIcon}
-                        count={drafts.length}
-                      >
-                        Entwürfe
-                      </NavRow>
-                    ),
-                  },
-                ].filter((place) => !without?.includes(place.id))}
+                  }))}
               />
               {home && home.pins.length > 0 && (
                 <>

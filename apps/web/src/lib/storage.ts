@@ -43,11 +43,7 @@ export function readJson<T>(key: string, parse: (value: unknown) => T, fallback:
 
 /** Stores `value` as JSON. Never throws. */
 export function writeJson(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage unavailable (private mode, quota) – the value lives in memory only.
-  }
+  writeString(key, JSON.stringify(value));
 }
 
 /** A value kept in `localStorage` and read through `useSyncExternalStore`. */

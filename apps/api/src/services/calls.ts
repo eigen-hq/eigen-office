@@ -13,16 +13,16 @@ import {
   type CallState,
   type ChatChannelKind,
 } from '@slider/shared';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { ownerAuthor } from '../authors';
 import type { AppDeps } from '../deps';
-import type { Executor } from '../db/client';
 import { users, workspaceMembers } from '../db/schema';
 import { badRequest, forbidden, notFound } from '../http/errors';
 import { hearAudiences } from './call-audience';
 import type { KeptCall } from './call-records';
 import { audienceOf, conversationForCall } from './chat';
 import type { CallSfu, SfuEvent } from './call-sfu';
+import { stillMembers } from './workspaces/roles';
 
 /** A tab whose stream broke is kept this long in its call – a short gap is no hanging up. */
 const GONE_AFTER_MS = 12_000;
@@ -30,8 +30,6 @@ const GONE_AFTER_MS = 12_000;
 const callNotFound = () => notFound('Dieser Anruf ist schon vorbei.');
 
 interface CallHubOptions {
-  goneAfterMs?: number;
-  ringMs?: number;
   /** A call two were in is over: it is kept – when, how long, who (`call-records.ts`). */
   keep?: (call: KeptCall) => void;
   /** coturn's `static-auth-secret`: TURN passwords per person and a few hours (`iceFor`). */
@@ -106,16 +104,12 @@ export class CallHub {
   /** Tabs whose stream broke while in a call (by person and tab): leave unless they come back. */
   private readonly leaving = new Map<string, ReturnType<typeof setTimeout>>();
 
-  private readonly goneAfterMs: number;
   private readonly now: () => number;
-  private readonly ringMs: number;
 
   constructor(
     private readonly iceServers: CallIceServer[] = [],
     private readonly options: CallHubOptions = {},
   ) {
-    this.goneAfterMs = options.goneAfterMs ?? GONE_AFTER_MS;
-    this.ringMs = options.ringMs ?? CALL_RING_MS;
     this.now = options.now ?? Date.now;
     hearAudiences(this);
   }
@@ -168,7 +162,7 @@ export class CallHub {
           // Back in another stream of the same tab meanwhile: it stays.
           if ([...(this.tabs.get(userId) ?? [])].some((each) => each.peerId === peerId)) return;
           this.leave(call.id, userId, peerId);
-        }, this.goneAfterMs),
+        }, GONE_AFTER_MS),
       );
     };
   }
@@ -230,7 +224,7 @@ export class CallHub {
       this.byChannel.set(channelId, call.id);
       // A direct conversation or a group rings at its people; an area's channel rings at nobody –
       // its people see the meeting and join it.
-      if (place.row.kind === 'direct' || place.row.kind === 'group') {
+      if (rings(place.row.kind)) {
         for (const person of place.people) if (person.id !== me.id) this.ring(call, person.id);
       }
     } else if (place) {
@@ -245,8 +239,8 @@ export class CallHub {
 
   /** A guest comes in only while in the workspace still, and while the call goes on. */
   private async guestStill(deps: AppDeps, call: Call, userId: string): Promise<void> {
-    const [still] = await stillMembers(deps.db, call.workspaceId, [userId]);
-    if (!still || !this.calls.has(call.id)) throw callNotFound();
+    const still = await stillMembers(deps.db, call.workspaceId, [userId]);
+    if (!still.has(userId) || !this.calls.has(call.id)) throw callNotFound();
   }
 
   /**
@@ -484,7 +478,7 @@ export class CallHub {
         if (call.ringing.size === 0 && call.peers.size < 2 && rings(call.kind))
           return this.end(call, 'unanswered');
         this.changed(call);
-      }, this.ringMs),
+      }, CALL_RING_MS),
     );
   }
 
@@ -618,21 +612,6 @@ function later(run: () => void, ms: number): ReturnType<typeof setTimeout> {
 
 /** A direct conversation or a group rings at its people – and ends when nobody answers. */
 const rings = (kind: ChatChannelKind) => kind === 'direct' || kind === 'group';
-
-/** Those of a call's guests who are in the workspace still. */
-async function stillMembers(db: Executor, workspaceId: string, ids: readonly string[]) {
-  if (ids.length === 0) return [];
-  const rows = await db
-    .select({ id: workspaceMembers.userId })
-    .from(workspaceMembers)
-    .where(
-      and(
-        eq(workspaceMembers.workspaceId, workspaceId),
-        inArray(workspaceMembers.userId, [...ids]),
-      ),
-    );
-  return rows.map((row) => row.id);
-}
 
 /** Who hears of the call: who sees its conversation, and its guests. */
 function withGuests(call: Call, audience: Set<string>): Set<string> {

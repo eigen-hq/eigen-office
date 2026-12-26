@@ -16,8 +16,7 @@ import { useLocation, useSearchParams } from 'react-router';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { isTextTarget } from '@/lib/dom';
-import { overlayOpen } from '@/lib/overlays';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { BarActionsProvider, BarFieldProvider, PathEndProvider, PHONE_QUERY } from '@/lib/path-end';
 import { SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -165,16 +164,7 @@ export function MenuPanel({
       button.focus({ preventScroll: true });
     onClose();
   };
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!open || covered || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(open && !covered, close);
 
   return createPortal(
     <PanelPresence loading={loading}>

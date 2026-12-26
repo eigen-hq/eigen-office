@@ -4,8 +4,8 @@ import { etag } from 'hono/etag';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
-import { API_PREFIX, MCP_PATH } from '@slider/shared';
-import { InstanceGate } from './auth/instance-gate';
+import { API_PREFIX } from '@slider/shared';
+import { instanceGate } from './auth/instance-gate';
 import type { AppDeps } from './deps';
 import { CSP_REPORT_PATH, sfuOrigins } from './http/csp';
 import { errorHandler, notFoundHandler } from './http/errors';
@@ -73,8 +73,7 @@ export function createApp(appDeps: AppDeps) {
   if (deps.config.env === 'development') {
     // Call signals come many times a second – not worth a log line.
     const log = logger();
-    const livePosts = [`${API_PREFIX}/calls/`];
-    app.use((c, next) => (livePosts.some((p) => c.req.path.startsWith(p)) ? next() : log(c, next)));
+    app.use((c, next) => (c.req.path.startsWith(`${API_PREFIX}/calls/`) ? next() : log(c, next)));
   }
   // gzip for the web app, the API's JSON and SVG slides – also behind a proxy that doesn't
   // compress (nginx's and Traefik's defaults). Skips the live stream (text/event-stream, it would
@@ -100,15 +99,14 @@ export function createApp(appDeps: AppDeps) {
     sameOriginWrites(deps.config.webOrigin, [
       CSP_REPORT_PATH,
       `${API_PREFIX}/auth/oidc/backchannel-logout`,
-      MCP_PATH,
+      `${API_PREFIX}/mcp`,
     ]),
   );
   if (deps.config.hosting?.trustProxy) app.use(trustProxy());
   // Before the instance gate: reports come from any page, also without a session.
   app.route(API_PREFIX, cspReportRoutes(deps));
   // Refuses deleting the company workspace and taking people out of it.
-  const gate = new InstanceGate(deps);
-  app.use(`${API_PREFIX}/*`, gate.middleware);
+  app.use(`${API_PREFIX}/*`, instanceGate(deps));
 
   const api = new Hono()
     .route('/', meRoutes(deps))

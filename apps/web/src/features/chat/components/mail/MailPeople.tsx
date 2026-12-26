@@ -35,14 +35,11 @@ type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
  */
 export function MailPersonChip({
   person,
-  picked = false,
   plain,
   face,
   tip = face ? undefined : person.address,
 }: {
   person: Person;
-  /** The mail opened from the list: lit as its row there (`openRowClass`, primary). */
-  picked?: boolean;
   /** Plain words in this look, not a button (a mail's sender); a click still opens the menu. */
   plain?: string;
   /** What stands for them instead of the name, e.g. their picture (`MailPeopleAvatars`). */
@@ -61,7 +58,7 @@ export function MailPersonChip({
       actions={actions}
       triggerChip={face ?? name}
       triggerTitle={tip}
-      triggerVariant={picked ? 'default' : 'secondary'}
+      triggerVariant="secondary"
       {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
       pickFirst
     />
@@ -229,12 +226,11 @@ export function MailRecipientLines({
   bcc: readonly Person[];
 }) {
   const [parted, setParted] = useState(false);
-  const groups: Group[] = [
-    // As a mail's head: An, then Cc, then Bcc (the user, 2026-12-20).
-    { key: 'to', label: 'An', icon: AtIcon, people: to },
-    { key: 'cc', label: 'Cc', icon: CopyIcon, people: cc },
-    { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon, people: bcc },
-  ].filter((group) => group.people.length > 0);
+  // As a mail's head: An, then Cc, then Bcc (the user, 2026-12-20).
+  const groups: Group[] = RECIPIENT_KINDS.map((kind) => ({
+    ...kind,
+    people: { to, cc, bcc }[kind.key],
+  })).filter((group) => group.people.length > 0);
   if (groups.length === 0) return null;
   const many = groups.length > 1;
   const toggle = many && (

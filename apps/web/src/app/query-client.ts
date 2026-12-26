@@ -18,10 +18,7 @@ import { currentPath, routes } from '@/lib/routes';
  * Only for `unauthorized`, and only while `me` says signed in – signed-out pages
  * (login, setup, join) handle their own 401s.
  */
-function signedOutHandler(
-  getClient: () => QueryClient,
-  redirect: (path: string) => void = (path) => window.location.assign(path),
-) {
+function signedOutHandler(getClient: () => QueryClient) {
   let redirecting = false;
   return (error: unknown) => {
     if (redirecting) return;
@@ -31,7 +28,7 @@ function signedOutHandler(
     if (!getClient().getQueryData<MeResponse>(queryKeys.me)?.user) return;
     redirecting = true;
     // A full page load: everything cached belongs to the ended session.
-    redirect(routes.login(currentPath()));
+    window.location.assign(routes.login(currentPath()));
   };
 }
 
@@ -84,8 +81,8 @@ function refreshStoredAnswers(client: QueryClient): void {
   window.addEventListener('focus', refresh);
 }
 
-export function createQueryClient(redirect?: (path: string) => void): QueryClient {
-  const onError = signedOutHandler(() => client, redirect);
+export function createQueryClient(): QueryClient {
+  const onError = signedOutHandler(() => client);
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),

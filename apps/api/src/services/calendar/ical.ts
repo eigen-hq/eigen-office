@@ -1,3 +1,4 @@
+import { BRAND_NAME, PRODUCT_NAME } from '@slider/shared';
 import type { RemoteEvent } from './remote';
 
 /*
@@ -11,7 +12,7 @@ import type { RemoteEvent } from './remote';
 const DAY = 86_400_000;
 
 /** Times without a zone („floating“) and unknown zones: Slider's people sit in Germany. */
-const FALLBACK_ZONE = 'Europe/Berlin';
+export const FALLBACK_ZONE = 'Europe/Berlin';
 
 /** At most this many occurrences of one event in a window – a daily event over years stays cheap. */
 const MAX_OCCURRENCES = 2000;
@@ -271,15 +272,15 @@ function isoDate(day: number): string {
 }
 
 /** An occurrence's part of its id: `20261025` for a day, `20261025T080000Z` for a time. */
-function stamp(key: number, allDay: boolean): string {
+export function stamp(key: number, allDay: boolean): string {
   if (allDay) return isoDate(dayOf(key)).replace(/-/g, '');
-  return new Date(key).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return utcStamp(new Date(key));
 }
 
 // ---------------------------------------------------------------------------------------------
 // Recurrence rules
 
-const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+export const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 interface Rule {
   freq: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -469,7 +470,7 @@ export function seriesStarts(
 ): number[] {
   const time: IcsTime = allDay
     ? { wall: start, zone: FALLBACK_ZONE, date: true }
-    : { wall: start + offsetAt(start, zone), zone, date: false };
+    : { wall: wallOf(start, zone), zone, date: false };
   const rule = parseRule(rrule, time);
   const found: number[] = [];
   const walls = rule ? ruleStarts(time, rule, dayOf(from - lengthMs) - 1) : [time.wall];
@@ -673,7 +674,7 @@ export function parseIcsEvents(ics: string, from: Date, to: Date): RemoteEvent[]
           ? dayOf(rdate.wall) * DAY
           : rdate.zone === master.start.zone
             ? rdate.wall
-            : instantOf(rdate) + offsetAt(instantOf(rdate), master.start.zone),
+            : wallOf(instantOf(rdate), master.start.zone),
       );
     }
     if (!master.rule) walls.push(master.start.wall);
@@ -705,14 +706,13 @@ function* takeStarts(
   toMs: number,
 ): Generator<number> {
   let inWindow = 0;
-  const firstDay = notBeforeDay;
   for (const wall of ruleStarts(master.start, rule, notBeforeDay)) {
     const at = master.start.date
       ? zonedToUtc(dayOf(wall) * DAY, FALLBACK_ZONE)
       : zonedToUtc(wall, master.start.zone);
     if (at >= toMs) return;
     yield wall;
-    if (dayOf(wall) >= firstDay && ++inWindow >= MAX_OCCURRENCES) return;
+    if (dayOf(wall) >= notBeforeDay && ++inWindow >= MAX_OCCURRENCES) return;
   }
 }
 
@@ -738,7 +738,7 @@ const escapeText = (value: string) =>
   value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /** A content line folded at 75 octets, never inside a character (RFC 5545 3.1). */
-function fold(line: string): string {
+export function fold(line: string): string {
   const encoder = new TextEncoder();
   const parts: string[] = [];
   let current = '';
@@ -757,7 +757,8 @@ function fold(line: string): string {
   return parts.join('\r\n ');
 }
 
-const utcStamp = (at: Date) => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
+/** `20261116T080000Z` – an instant in UTC. */
+export const utcStamp = (at: Date) => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
 
 function timingLines(fields: Pick<IcsFields, 'allDay' | 'start' | 'end'>): string[] {
   if (fields.allDay) {
@@ -782,7 +783,7 @@ export function newIcsEvent(uid: string, fields: IcsFields, now: Date): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Eigen//Eigen Office Kalender//DE',
+    `PRODID:-//${BRAND_NAME}//${PRODUCT_NAME} Kalender//DE`,
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${utcStamp(now)}`,

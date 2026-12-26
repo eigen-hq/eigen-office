@@ -1,16 +1,8 @@
-import { useEffect, useEffectEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import { useCloudAgent, useMailContacts, usePerson } from '@/lib/api';
-import { isTextTarget } from '@/lib/dom';
-import {
-  CLOUD_CALL_PARAM,
-  CLOUD_EVENT_PARAM,
-  CLOUD_FILE_PARAM,
-  CLOUD_PROFILE_PARAM,
-  CLOUD_THREAD_PARAM,
-  CLOUD_TODO_PARAM,
-} from '@/lib/routes';
+import { CLOUD_PROFILE_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { AgentAvatar, AgentDesk, AgentWays, useAgentPicture } from '@/features/cloud';
 import { useOwnPictures } from '@/lib/people-pictures';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
@@ -21,23 +13,18 @@ import { SidePanel, SidePanelClose } from '@/components/side-panel';
 import { useChat } from '../hooks/useChat';
 import { PersonProfile } from './PersonProfile';
 import { ContactProfile } from './ContactProfile';
-import { overlayOpen } from '@/lib/overlays';
+import { NotFound } from './NotFound';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { InlineButton } from '@/components/ui/link';
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 type ProfileKind = 'person' | 'agent' | 'contact';
 
 /** `?profil=` beside the page – one panel at a time: a file's, a to-do's, an event's, a call's make way. */
-function withProfile(search: string, profile: string | null): string {
-  const after = new URLSearchParams(search);
+function withProfile(params: URLSearchParams, profile: string | null) {
+  const after = new URLSearchParams(params);
+  for (const each of SIDE_PANEL_PARAMS) after.delete(each);
   if (profile) after.set(CLOUD_PROFILE_PARAM, profile);
-  else after.delete(CLOUD_PROFILE_PARAM);
-  after.delete(CLOUD_FILE_PARAM);
-  after.delete(CLOUD_TODO_PARAM);
-  after.delete(CLOUD_EVENT_PARAM);
-  after.delete(CLOUD_CALL_PARAM);
-  after.delete(CLOUD_THREAD_PARAM);
-  return after.size ? `?${after}` : '';
+  return after;
 }
 
 /** The profile beside the page, and what opens (the open one's closes again) and closes it. */
@@ -48,9 +35,7 @@ function useShownProfile() {
   const shown =
     (kind === 'person' || kind === 'agent' || kind === 'contact') && id ? { kind, id } : null;
   const set = (next: string | null) =>
-    setParams((current) => new URLSearchParams(withProfile(`?${current}`, next)), {
-      replace: true,
-    });
+    setParams((current) => withProfile(current, next), { replace: true });
   return {
     shown,
     toggle: (kind: ProfileKind, id: string) =>
@@ -63,9 +48,7 @@ function useShownProfile() {
 export function useOpenProfile() {
   const [, setParams] = useSearchParams();
   return (kind: ProfileKind, id: string) =>
-    setParams((current) => new URLSearchParams(withProfile(`?${current}`, `${kind}:${id}`)), {
-      replace: true,
-    });
+    setParams((current) => withProfile(current, `${kind}:${id}`), { replace: true });
 }
 
 /**
@@ -129,14 +112,7 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
         {author ? (
           <PersonProfile person={author} />
         ) : person.isError ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Nicht gefunden
-              </EmptyTitle>
-              <EmptyDescription>{person.error.message}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <NotFound title="Nicht gefunden" message={person.error.message} />
         ) : null}
       </div>
     </>
@@ -155,16 +131,10 @@ function ContactBody({ contactId, onClose }: { contactId: string; onClose: () =>
         {contact ? (
           <ContactProfile contact={contact} onGone={onClose} />
         ) : contacts.data || contacts.isError ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Kontakt nicht gefunden
-              </EmptyTitle>
-              <EmptyDescription>
-                {contacts.error?.message ?? 'Diesen Kontakt gibt es nicht mehr.'}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <NotFound
+            title="Kontakt nicht gefunden"
+            message={contacts.error?.message ?? 'Diesen Kontakt gibt es nicht mehr.'}
+          />
         ) : null}
       </div>
     </>
@@ -210,14 +180,7 @@ function AgentBody({
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
           </>
         ) : found.isError ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Agent nicht gefunden
-              </EmptyTitle>
-              <EmptyDescription>{found.error.message}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <NotFound title="Agent nicht gefunden" message={found.error.message} />
         ) : null}
       </div>
     </>
@@ -234,16 +197,7 @@ export function ProfilePanel() {
   const { shown, close } = useShownProfile();
   // Here, not in the profile: cutting it takes the profile's place.
   const picture = useAgentPicture(ui.workspace.id, ui.notify);
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!shown || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(!!shown, close);
   return (
     <>
       <PanelPresence>

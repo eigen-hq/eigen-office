@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useParams } from 'react-router';
 import { API_PREFIX, cloudPaths, cloudPreviewKind, type CloudPublic } from '@slider/shared';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { useCloudPublic } from '@/lib/api';
-import { ApiError } from '@/lib/api-client';
+import { ApiError, saveFrom } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
@@ -16,15 +17,6 @@ import { CaretRightIcon, DownloadSimpleIcon, LinkBreakIcon } from '@phosphor-ico
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
-
-const save = (path: string) => {
-  const link = document.createElement('a');
-  link.href = `${API_PREFIX}${path}`;
-  link.download = '';
-  document.body.append(link);
-  link.click();
-  link.remove();
-};
 
 /** A shared file by itself: what it looks like where the browser can show it, and a way to load it. */
 function SharedFile({ token, node }: { token: string; node: PublicNode }) {
@@ -51,7 +43,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
           {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
         </p>
       </div>
-      <Button size="lg" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
+      <Button size="lg" onPress={() => saveFrom(cloudPaths.publicContent(token, node.id, true))}>
         <DownloadSimpleIcon data-icon="inline-start" />
         Herunterladen
       </Button>
@@ -117,17 +109,9 @@ function Row({
  */
 export function Component() {
   const { token = '' } = useParams();
-  const [params, setParams] = useSearchParams();
-  const folderId = params.get(FOLDER_PARAM);
+  const [folderId, openFolder] = useSearchParam(FOLDER_PARAM);
   const shared = useCloudPublic(token, folderId);
   const data = shared.data;
-  const openFolder = (id: string | null) =>
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      if (id) next.set(FOLDER_PARAM, id);
-      else next.delete(FOLDER_PARAM);
-      return next;
-    });
 
   return (
     <div className="flex min-h-full flex-col pt-[env(safe-area-inset-top)]">
@@ -189,7 +173,7 @@ export function Component() {
               {data.children.length > 0 && (
                 <Button
                   variant="outline"
-                  onPress={() => save(cloudPaths.publicArchive(token, data.node.id))}
+                  onPress={() => saveFrom(cloudPaths.publicArchive(token, data.node.id))}
                   size="lg"
                 >
                   <DownloadSimpleIcon data-icon="inline-start" />
@@ -211,7 +195,7 @@ export function Component() {
                     onOpen={(node) =>
                       node.kind === 'folder'
                         ? openFolder(node.id)
-                        : save(cloudPaths.publicContent(token, node.id, true))
+                        : saveFrom(cloudPaths.publicContent(token, node.id, true))
                     }
                   />
                 ))}

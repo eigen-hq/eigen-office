@@ -8,7 +8,7 @@ import {
   UsersFourIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, asGroup, type MenuAction } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
 import { useSetCloudAreaCover } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
@@ -60,7 +60,7 @@ export function useAreaSettings(area: CloudArea | null): {
     ...(hasAreaAccess(area)
       ? [{ label: 'Zugriff …', icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
       : []),
-    ...cover.actions.map((action, index) => (index === 0 ? { ...action, divider: true } : action)),
+    ...asGroup(cover.actions),
     ...(isWorkspaceOwn(area) || area.personal
       ? []
       : [

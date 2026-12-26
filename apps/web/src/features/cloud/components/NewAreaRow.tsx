@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { randomCoverBanner, type CloudArea, type CoverBanner } from '@slider/shared';
+import {
+  freeBrandColor,
+  randomCoverBanner,
+  type CloudArea,
+  type CoverBanner,
+} from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { useCreateCloudArea, useUpdateCloudArea } from '@/lib/api';
 import { bannerUrl } from '@/lib/cover-banner';
@@ -10,7 +15,6 @@ import { rowHeightClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { areaCover, withOwnArea } from '../lib/areas';
-import { freeAreaColor } from '@/components/area-color-picker';
 import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
 
@@ -44,7 +48,7 @@ export function NewAreaRowContent() {
           cover={
             parentId
               ? (areaCover({ cover: null, parentId }, withOwnArea(ui.home) ?? []) ?? DEFAULT_COVER)
-              : { url: bannerUrl(banner, 'hell', 'mittag'), dark: null, preset: banner }
+              : { url: bannerUrl(banner, 'hell', 'mittag'), preset: banner }
           }
         />
       </span>
@@ -81,7 +85,7 @@ export function AreaNameInput({
   const parentId = area ? area.parentId : (ui.areaDraft?.parentId ?? null);
   const [name, setName] = useState(area?.name ?? '');
   // The colour the API still asks for: one no area has yet, unseen.
-  const [color] = useState(() => freeAreaColor((ui.home?.areas ?? []).map((each) => each.color)));
+  const [color] = useState(() => freeBrandColor((ui.home?.areas ?? []).map((each) => each.color)));
   const ref = useRef<HTMLInputElement>(null);
   // Enter and the blur that follows must not save twice.
   const settled = useRef(false);

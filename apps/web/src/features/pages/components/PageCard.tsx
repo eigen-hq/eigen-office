@@ -18,7 +18,6 @@ export function PageCard({ id, name, size }: { id: string; name: string; size: P
   const { at, close, props } = useRowMenu();
   const href = linkTo('file', id, name);
   const actions = usePageLooks(size, href);
-  if (!LinkedPage) return null;
   return (
     <LinkedPage
       id={id}
@@ -34,7 +33,7 @@ export function PageCard({ id, name, size }: { id: string; name: string; size: P
           if (!editable || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           event.stopPropagation();
-          pick(event);
+          pick();
         },
         onDoubleClick: () => {
           if (editable) void navigate(href);

@@ -1,11 +1,12 @@
 import { and, eq, gt, isNotNull, lte } from 'drizzle-orm';
+import { runInBackground } from '../background-work';
 import { mailAccounts, mailMessages, type MailFolderEntry } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 import { LATER_FOLDER } from '../mail/servers';
 import { MailSignInNeeded } from '../mail/sign-in-needed';
 import {
-  later,
+  folderPaths,
   loginFor,
   mailServersOf,
   ownThread,
@@ -88,7 +89,7 @@ export async function snoozeMail(
       })
       .where(eq(mailMessages.id, one.id));
   tell(account, thread.id);
-  later(deps, () => pushPlaces(deps, account.id));
+  runInBackground(deps, () => pushPlaces(deps, account.id));
   return moved;
 }
 
@@ -220,8 +221,7 @@ async function pushRound(deps: AppDeps, accountId: string): Promise<boolean> {
     .limit(PER_ROUND);
   if (rows.length === 0) return false;
   const login = await loginFor(deps, account);
-  const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
-  if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
+  const pathOf = folderPaths(account);
   if (
     !pathOf.has('later') &&
     !login.shared &&

@@ -27,6 +27,7 @@ import {
 } from '@slider/shared';
 import { dissolve, takeOut } from '@/components/motion';
 import {
+  cloudKeys,
   leavingLists,
   useCloudHome,
   useCopyCloudNodes,
@@ -44,15 +45,8 @@ import {
   useTrashCloudNodes,
   useMailAccounts,
 } from '@/lib/api';
-import {
-  CLOUD_CALL_PARAM,
-  CLOUD_EVENT_PARAM,
-  CLOUD_FILE_PARAM,
-  CLOUD_PROFILE_PARAM,
-  CLOUD_THREAD_PARAM,
-  CLOUD_TODO_PARAM,
-  routes,
-} from '@/lib/routes';
+import { saveFrom } from '@/lib/api-client';
+import { CLOUD_FILE_PARAM, routes, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/chat';
 import { AreaDialog } from '../components/AreaDialog';
@@ -254,11 +248,9 @@ export function OpensHere({
   return <CloudContext value={value}>{children}</CloudContext>;
 }
 
-const named = (nodes: readonly { name: string }[], one: string, many: string) => {
+const named = (nodes: readonly { name: string }[], said: string) => {
   const [first] = nodes;
-  return nodes.length === 1 && first
-    ? `„${first.name}“ ${one}`
-    : `${nodes.length} Elemente ${many}`;
+  return `${nodes.length === 1 && first ? `„${first.name}“` : `${nodes.length} Elemente`} ${said}`;
 };
 
 /** A page: a Markdown file, a note or among the files (a drawing on one is its own file). */
@@ -283,16 +275,16 @@ const withSkipped = (done: string, skipped: readonly { reason: string }[]) => {
   return first ? `${done}, ${skipped.length} nicht: ${first.reason}` : done;
 };
 
-/** Saves a file through the browser's own download – it streams, shows progress and can resume. */
-function saveFrom(path: string): void {
-  const link = document.createElement('a');
-  link.href = `${API_PREFIX}${path}`;
-  link.download = '';
-  link.rel = 'noopener';
-  document.body.append(link);
-  link.click();
-  link.remove();
-}
+/** Moving or copying left some out: why – after what went, if any did. */
+const saySkipped = (
+  went: readonly { name: string }[],
+  said: string,
+  skipped: readonly { reason: string }[],
+) => {
+  const [first] = skipped;
+  if (first)
+    showToast(went.length === 0 ? first.reason : withSkipped(named(went, said), skipped), 'danger');
+};
 
 export function CloudProvider({
   workspace,
@@ -314,6 +306,9 @@ export function CloudProvider({
   const ownFiles = useMemo<CloudTarget>(() => ({ name: ownName }), [ownName]);
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const areasUnder =
+    dialog?.kind === 'deleteArea' &&
+    (home?.areas ?? []).some((area) => area.parentId === dialog.area.id);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
   const [areaNaming, setAreaNaming] = useState<string | null>(null);
   const showAreaDraft = useEffectEvent(() => onAreaDraft?.());
@@ -417,13 +412,9 @@ export function CloudProvider({
       setSearchParams(
         (params) => {
           const next = new URLSearchParams(params);
-          next.set(CLOUD_FILE_PARAM, nodeId);
           // One panel beside the page: a to-do's or an event's makes way.
-          next.delete(CLOUD_TODO_PARAM);
-          next.delete(CLOUD_EVENT_PARAM);
-          next.delete(CLOUD_CALL_PARAM);
-          next.delete(CLOUD_PROFILE_PARAM);
-          next.delete(CLOUD_THREAD_PARAM);
+          for (const each of SIDE_PANEL_PARAMS) next.delete(each);
+          next.set(CLOUD_FILE_PARAM, nodeId);
           return next;
         },
         { replace },
@@ -517,7 +508,7 @@ export function CloudProvider({
           const went = nodes.filter((each) => !left.some(([id]) => id === each.id));
           const reasons = left.map(([, reason]) => ({ reason }));
           if (went.length === 0) return showToast(first[1], 'danger');
-          showToast(withSkipped(named(went, done, done), reasons), 'danger');
+          showToast(withSkipped(named(went, done), reasons), 'danger');
         });
     },
     [],
@@ -562,7 +553,7 @@ export function CloudProvider({
             if (!skipped) return;
             if (result.nodes.length === 0) return showToast(skipped.reason, 'danger');
             const names = result.nodes.map((node) => ({ name: askedName(node, extensions) }));
-            showToast(withSkipped(named(names, 'gelöscht', 'gelöscht'), result.skipped), 'danger');
+            showToast(withSkipped(named(names, 'gelöscht'), result.skipped), 'danger');
           },
           (error: Error) => {
             setGone((now) => without(now, ids));
@@ -595,17 +586,7 @@ export function CloudProvider({
           areaId: destination.areaId,
         });
         // Seen gone from the list: no word about it – only about what stayed where it was.
-        const [skipped] = result.skipped;
-        if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
-        else if (skipped) {
-          showToast(
-            withSkipped(
-              `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
-              result.skipped,
-            ),
-            'danger',
-          );
-        }
+        saySkipped(result.nodes, `nach „${destination.name}“ verschoben`, result.skipped);
       };
       // Seen going, then the list lets go of them.
       dissolve(leavingLists(client, workspace.id, ids), () => void move().catch(failed));
@@ -628,7 +609,7 @@ export function CloudProvider({
     [moveInto, workspace.id],
   );
   const sentAway = useCallback(() => {
-    setTimeout(() => void client.invalidateQueries({ queryKey: ['cloud', workspace.id] }), 700);
+    setTimeout(() => void client.invalidateQueries({ queryKey: cloudKeys.all(workspace.id) }), 700);
   }, [client, workspace.id]);
   // The app's tab bar: files dropped onto this page's tab go where the page is.
   const droppedOnTab = useEffectEvent((event: Event) => {
@@ -841,9 +822,7 @@ export function CloudProvider({
           onSelect: () => {
             for (const node of nodes)
               if (!!node.starred === starred)
-                void starNow({ id: node.id, starred: !starred }).catch((error: Error) =>
-                  showToast(error.message, 'danger'),
-                );
+                void starNow({ id: node.id, starred: !starred }).catch(failed);
           },
         });
       }
@@ -861,11 +840,7 @@ export function CloudProvider({
           actions.push({
             label: first.pinned ? 'Lösen' : 'Anpinnen',
             icon: <PushPinIcon />,
-            onSelect: () =>
-              pinNow(
-                { id: first.id, pinned: !first.pinned },
-                { onError: (error) => showToast(error.message, 'danger') },
-              ),
+            onSelect: () => pinNow({ id: first.id, pinned: !first.pinned }, { onError: failed }),
           });
         }
       }
@@ -910,9 +885,7 @@ export function CloudProvider({
           onSelect: () => {
             for (const node of nodes)
               if (!!node.template === templates)
-                void templateNow({ id: node.id, template: !templates }).catch((error: Error) =>
-                  showToast(error.message, 'danger'),
-                );
+                void templateNow({ id: node.id, template: !templates }).catch(failed);
           },
         });
       }
@@ -942,6 +915,7 @@ export function CloudProvider({
       navigate,
       cannotOpen,
       computerChanged,
+      failed,
       home?.ownFiles,
       home?.sharing,
       onComputer,
@@ -1071,19 +1045,9 @@ export function CloudProvider({
               },
               {
                 onSuccess: (result) => {
-                  const [skipped] = result.skipped;
                   const left = new Set(result.skipped.map((each) => each.id));
                   const copied = dialog.nodes.filter((node) => !left.has(node.id));
-                  if (skipped && copied.length === 0) showToast(skipped.reason, 'danger');
-                  else if (skipped) {
-                    showToast(
-                      withSkipped(
-                        `${named(copied, 'nach', 'nach')} „${destination.name}“ kopiert`,
-                        result.skipped,
-                      ),
-                      'danger',
-                    );
-                  }
+                  saySkipped(copied, `nach „${destination.name}“ kopiert`, result.skipped);
                   close();
                 },
                 onError: failed,
@@ -1098,13 +1062,12 @@ export function CloudProvider({
           node={dialog.node}
           userId={user.id}
           onClose={close}
-          notify={showToast}
         />
       )}
       {dialog?.kind === 'purge' && (
         <ConfirmDialog
           onClose={close}
-          title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
+          title={`${named(dialog.nodes, 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
           confirmIcon={TrashIcon}
@@ -1157,21 +1120,10 @@ export function CloudProvider({
         />
       )}
       {dialog?.kind === 'area' && (
-        <AreaDialog
-          workspaceId={workspace.id}
-          area={dialog.area}
-          onClose={close}
-          // The side bar shows the name and colour it has now.
-          onSaved={close}
-        />
+        <AreaDialog workspaceId={workspace.id} area={dialog.area} onClose={close} />
       )}
       {dialog?.kind === 'areaPeople' && (
-        <AreaPeopleDialog
-          workspaceId={workspace.id}
-          area={dialog.area}
-          onClose={close}
-          onSaved={close}
-        />
+        <AreaPeopleDialog workspaceId={workspace.id} area={dialog.area} onClose={close} />
       )}
       {dialog?.kind === 'deleteArea' && (
         <ConfirmDialog
@@ -1180,7 +1132,7 @@ export function CloudProvider({
           description={
             dialog.area.fileCount > 0
               ? `Mit dem Bereich ${dialog.area.fileCount === 1 ? 'geht die eine Datei' : `gehen alle ${dialog.area.fileCount} Dateien`} darin endgültig. Gib zum Bestätigen seinen Namen ein.`
-              : (home?.areas ?? []).some((area) => area.parentId === dialog.area.id)
+              : areasUnder
                 ? 'Unter dem Bereich liegen noch Bereiche.'
                 : 'In diesem Bereich liegt nichts.'
           }
@@ -1188,13 +1140,12 @@ export function CloudProvider({
           confirmIcon={TrashIcon}
           pending={deleteAreaNow.isPending}
           error={
-            (home?.areas ?? []).some((area) => area.parentId === dialog.area.id)
+            areasUnder
               ? 'Lösche zuerst die Unterbereiche dieses Bereichs.'
               : deleteAreaNow.error?.message
           }
           confirmDisabled={
-            (home?.areas ?? []).some((area) => area.parentId === dialog.area.id) ||
-            (dialog.area.fileCount > 0 && confirmName.trim() !== dialog.area.name)
+            areasUnder || (dialog.area.fileCount > 0 && confirmName.trim() !== dialog.area.name)
           }
           onConfirm={() =>
             deleteAreaNow.mutate(dialog.area.id, {

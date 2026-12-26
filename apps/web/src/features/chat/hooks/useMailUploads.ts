@@ -6,6 +6,7 @@ import {
   type MailUpload,
 } from '@slider/shared';
 import { dropMailUpload, uploadMailFile } from '@/lib/api';
+import type { ShowToast } from '@/lib/toast';
 
 /** Sent now, the mail would go without the files still on their way. */
 export const STILL_UPLOADING =
@@ -33,7 +34,7 @@ export function useMailUploads({
   accountId: string;
   uploads: readonly MailUpload[];
   onChange: (uploads: MailUpload[]) => void;
-  notify: (text: string, tone: 'danger') => void;
+  notify: ShowToast;
 }) {
   const [pending, setPending] = useState<PendingUpload[]>([]);
   // The list as last handed on – files that land one after another add to each other.

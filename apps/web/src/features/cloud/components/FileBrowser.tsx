@@ -32,14 +32,20 @@ import {
   WipeRow,
 } from '@/components/motion';
 import { SelectedMark } from '@/components/selection-marks';
-import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
+import {
+  GridList,
+  GridListItem,
+  itemControlProps,
+  itemFieldProps,
+  SELECT_ID,
+} from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
 import { useDragAndDrop, type DropItem } from 'react-aria-components';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { NARROW_QUERY } from '@/lib/narrow-query';
 import { cn } from '@/lib/utils';
-import { selectedCardClass, highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { selectedCardClass, selectedRowClass } from '@/lib/selection-classes';
 import {
   pageRowClass,
   pageRowsClass,
@@ -120,11 +126,11 @@ interface BrowserProps {
   /** Where such an area opens: in „Dateien“ as a folder of it, else on its own page. */
   areaHref?: ((area: CloudArea) => string) | undefined;
   /** As rows, a header over the columns (`FilesHeader`): its buttons sort, its names search. */
-  heads?: ListHeads | undefined;
+  heads: ListHeads;
   /** Where files dropped on the list between its items go (the open folder); unset, nowhere. */
   into?: CloudTarget | null | undefined;
   /** On a page that shows one place's files after another's (`ListSwitch`). */
-  turn?: ListTurn | undefined;
+  turn: ListTurn;
 }
 
 /** Which place's files show, and what stands there without any. */
@@ -300,9 +306,6 @@ export function useFileList(
   };
 }
 
-/** Its own presses: a press on a control in an item neither picks nor drags the item. */
-const OWN_PRESSES = itemControlProps;
-
 /**
  * What everything picked as files are shares, a file or not (Bibliothek's icons): picked or not, and
  * its menu – a right click's, a held finger's, Shift+F10's; on one of several picked, their shared one.
@@ -371,19 +374,15 @@ export function NodeName({
   node,
   className,
   onNamed,
-  lines = 1,
 }: {
   node: CloudNode;
   className?: string;
   /** Its field ended with Enter or Escape: picked then, as if clicked (the user, 2026-12-25). */
   onNamed?: () => void;
-  /** On a card a long name may take a second line; in rows it is cut. */
-  lines?: 1 | 2;
 }) {
   const ui = useCloud();
   const at = useRef<HTMLSpanElement>(null);
   const renaming = ui.renaming?.where === 'list' && ui.renaming.id === node.id;
-  const extensions = useShowExtensions();
   // Ended with Enter or Escape, the focus goes back to the item – the field it was on is gone.
   const refocus = useRef(false);
   useEffect(() => {
@@ -394,12 +393,7 @@ export function NodeName({
   return (
     <span ref={at} className="contents">
       {renaming ? (
-        <span
-          className="contents"
-          // The field's keys and presses are its own: no typing ahead, no pick, no drag.
-          onKeyDown={(event) => event.stopPropagation()}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
+        <span {...itemFieldProps} className="contents">
           <NodeNameInput
             node={node}
             className={className}
@@ -411,14 +405,8 @@ export function NodeName({
         </span>
       ) : (
         <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            title={node.name}
-            className={cn(
-              lines === 2 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'flex min-w-0',
-              className,
-            )}
-          >
-            {lines === 2 ? shownName(node, extensions) : <FileName node={node} />}
+          <span title={node.name} className={cn('flex min-w-0', className)}>
+            <FileName node={node} />
           </span>
           {node.deleted && <RefusedMark id={node.id} />}
         </span>
@@ -428,25 +416,22 @@ export function NodeName({
 }
 
 /** A file's symbol in a row – while „Öffnen“ fetches the file, that instead. */
-export function RowIcon({ node, size = 32 }: { node: CloudNode; size?: 20 | 32 }) {
+export function RowIcon({ node }: { node: CloudNode }) {
   const state = useCloud().fetching.get(node.id);
   return state ? (
-    <Fetching state={state} size={size} />
+    <Fetching state={state} size={20} />
   ) : node.kind === 'folder' ? (
     // In a row a folder is the folder icon alone (the side bar's „Dateien“'s), in its colour where
     // it has one – no files peeking out.
     <FolderGlyph node={node} />
   ) : (
-    <FileIcon kind={node.kind} type={node.fileType} size={size} />
+    <FileIcon kind={node.kind} type={node.fileType} size={20} />
   );
 }
 
+/** The folder icon of a row, in the folder's colour where it has one. */
 function FolderGlyph({ node }: { node: CloudNode }) {
-  return <TintedFolderGlyph tint={useFolderTint(node)} />;
-}
-
-/** The folder icon of a row, in a colour where there is one (a folder's, an area's). */
-function TintedFolderGlyph({ tint }: { tint: string | null }) {
+  const tint = useFolderTint(node);
   return (
     <span
       aria-hidden
@@ -633,7 +618,10 @@ export function ItemControls({
   const ui = useCloud();
   if (!menu && !node.deleted) return null;
   return (
-    <span {...OWN_PRESSES} className={cn('relative z-10 flex items-center justify-end', className)}>
+    <span
+      {...itemControlProps}
+      className={cn('relative z-10 flex items-center justify-end', className)}
+    >
       {node.deleted && (
         <Button
           aria-label={`„${node.name}“ wiederherstellen`}
@@ -827,7 +815,7 @@ function FileRow({
   mode: BrowserMode;
   selection: CloudItems;
 }) {
-  const { selected, alone, props, menu, pick } = useItem(node, selection);
+  const { selected, props, menu, pick } = useItem(node, selection);
   const when = shownAt(node);
   return (
     <GridListItem
@@ -837,12 +825,12 @@ function FileRow({
         'grid gap-x-3',
         ROW_MENU_CLASS,
         ROW_GRID[mode],
-        selected && (alone ? highlightedRowClass : selectedRowClass),
+        selected && selectedRowClass,
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
     >
       <WipeRow index={index}>
-        <NameCell mark={<RowIcon node={node} size={20} />} after={<Marks node={node} />}>
+        <NameCell mark={<RowIcon node={node} />} after={<Marks node={node} />}>
           <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
         </NameCell>
         <Cell
@@ -862,7 +850,7 @@ function FileRow({
           <ItemControls node={node} />
           <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden">
             {node.deleted
-              ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
+              ? pluralize(node.deleted.daysLeft, 'Tag', 'Tage')
               : node.kind === 'folder' && node.sizeBytes === 0
                 ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
                 : formatFileSize(node.sizeBytes)}
@@ -1399,7 +1387,7 @@ function AreaFolder({
           pageRowClass,
           'grid gap-x-3',
           ROW_GRID[mode],
-          selected && highlightedRowClass,
+          selected && selectedRowClass,
           'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
         )}
       >
@@ -1500,48 +1488,32 @@ export function FileBrowser({
     </GridList>
   );
   const none = nodes.length === 0 && areas.length === 0;
-  const searching = heads?.search.searching;
-  if (turn) {
-    const { at, loading, instead } = turn;
-    return (
-      <ListSwitch
-        at={at}
-        loading={loading}
-        instead={instead}
-        // Its columns by the room it has – narrower beside the details' panel than the window.
-        className="@container"
-        head={
-          !tiles && heads && (!none || searching || at === null) ? (
-            <FilesHeader mode={mode} heads={heads} />
-          ) : undefined
-        }
-      >
-        {!none ? grid(tiles ? TILE_GRID : pageRowsClass) : searching ? <NoColumnHits /> : turn.none}
-      </ListSwitch>
-    );
-  }
+  const searching = heads.search.searching;
+  const { at, loading, instead } = turn;
   return (
-    <div className="flex flex-col gap-5">
-      {(!none || heads?.search.searching) &&
-        (tiles ? (
-          grid(TILE_GRID)
-        ) : (
-          // Its columns by the room it has – narrower beside the details' panel than the window.
-          <div className="@container">
-            {heads && <FilesHeader mode={mode} heads={heads} />}
-            {none ? <NoColumnHits /> : grid(pageRowsClass)}
-          </div>
-        ))}
-    </div>
+    <ListSwitch
+      at={at}
+      loading={loading}
+      instead={instead}
+      // Its columns by the room it has – narrower beside the details' panel than the window.
+      className="@container"
+      head={
+        !tiles && (!none || searching || at === null) ? (
+          <FilesHeader mode={mode} heads={heads} />
+        ) : undefined
+      }
+    >
+      {!none ? grid(tiles ? TILE_GRID : pageRowsClass) : searching ? <NoColumnHits /> : turn.none}
+    </ListSwitch>
   );
 }
 
 /** Rows, under the room their header will take (`ListHeader`), and tiles while a list loads. */
-export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?: number }) {
+export function FileBrowserSkeleton({ view }: { view: CloudView }) {
   if (view === 'tiles') {
     return (
       <div aria-hidden className={TILE_GRID}>
-        {Array.from({ length: rows }, (_, index) => (
+        {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className={TILE_LAYOUT}>
             <Skeleton className={TILE_PICTURE} />
             <div className={TILE_CAPTION}>
@@ -1556,7 +1528,7 @@ export function FileBrowserSkeleton({ view, rows = 6 }: { view: CloudView; rows?
   }
   return (
     <div aria-hidden className={cn(pageRowsClass, 'pt-9 pointer-coarse:pt-10')}>
-      {Array.from({ length: rows }, (_, index) => (
+      {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className={cn(pageRowClass, 'flex gap-3')}>
           <span className={rowMarkClass}>
             <Skeleton className="size-5" />

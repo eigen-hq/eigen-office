@@ -18,10 +18,12 @@ import {
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { ApiError, forbidden, notFound } from '../../http/errors';
+import { withTimeout } from '../../with-timeout';
 import { chatLive } from '../chat';
 import {
   caldavSource,
   CONFLICT,
+  READ_ONLY,
   type CalendarSource,
   type CalendarWriter,
   type RemoteCalendar,
@@ -204,9 +206,7 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
       changed = true;
     }
     nextSync.set(account.id, { at: now + SYNC_EVERY_MS, stamp: stampOf(account) });
-    if (changed && chatLive.open(account.workspaceId)) {
-      chatLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
-    }
+    if (changed) tellOwner(account);
   } catch (error) {
     const refused = isRefusal(error);
     nextSync.set(account.id, {
@@ -263,15 +263,7 @@ export async function syncMailCalendarsBriefly(deps: AppDeps, workspaceId: strin
   const sync = syncMailCalendars(deps, workspaceId, userId).catch((error: unknown) =>
     deps.log.warn('Calendar: mail calendars were not compared', { error }),
   );
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    sync,
-    new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, FIRST_WAIT_MS);
-      timer.unref?.();
-    }),
-  ]);
-  clearTimeout(timer);
+  await withTimeout(sync, FIRST_WAIT_MS).catch(() => undefined);
 }
 
 /** The caller's calendars without a mailbox (one removed while its calendars stayed). */
@@ -387,8 +379,6 @@ export function mailEventId(id: string): { calendarId: string; remoteId: string 
   return { calendarId: rest.slice(0, colon), remoteId: rest.slice(colon + 1) };
 }
 
-const READ_ONLY = 'In diesem Kalender darfst du nur ansehen, nichts ändern.';
-
 /** What a provider's refusal tells the person (its words are German already). */
 function refusal(error: unknown): Error {
   if (error instanceof ApiError || !(error instanceof Error)) return error as Error;
@@ -426,7 +416,8 @@ async function writing<T>(
   }
 }
 
-function tellOwner(account: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
+/** One's calendars changed in a workspace: its views fetch them anew. */
+export function tellOwner(account: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
   if (chatLive.open(account.workspaceId)) {
     chatLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
   }
@@ -507,22 +498,18 @@ export async function createMailCalendar(
   });
 }
 
-/** Renames or colours it at the provider, then here. */
+/** Renames it at the provider, then here (colours stay in Slider: `services/calendars.ts`). */
 export async function updateMailCalendar(
   deps: AppDeps,
   row: CalendarRow,
-  change: { name?: string; color?: string },
+  change: { name: string },
 ): Promise<CalendarRow> {
   await writing(deps, row.mailAccountId!, row.ownerId!, (source) =>
     source.updateCalendar(row.remoteId!, change),
   );
   const [after] = await deps.db
     .update(calendars)
-    .set({
-      ...(change.name !== undefined && { name: change.name.slice(0, 200) }),
-      ...(change.color !== undefined && { color: change.color.toLowerCase() }),
-      updatedAt: new Date(),
-    })
+    .set({ name: change.name.slice(0, 200), updatedAt: new Date() })
     .where(eq(calendars.id, row.id))
     .returning();
   return after!;

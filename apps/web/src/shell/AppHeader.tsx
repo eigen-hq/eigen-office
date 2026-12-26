@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { AppLogo } from '@/features/cloud';
@@ -8,23 +8,15 @@ import { ToolbarSeparator } from '@/components/ui/toolbar';
 import { PreferencesPanel } from './PreferencesPanel';
 import { useSettingsPanel } from '@/lib/settings-panel';
 
-interface AppHeaderProps {
-  /** Next to the workspace switcher, e.g. the page's primary action. */
-  leading?: ReactNode;
-  actions?: ReactNode;
-  /** Where the logo leads without a workspace open; the start page by default. */
-  logoLink?: { to: string; label: string };
-}
-
 const HOME_LINK = { to: routes.home(), label: 'Startseite' };
 
-/** The app's logo in the header: to the workspace's start, without one open to `logoLink`. */
-function HeaderLogo({ logoLink }: { logoLink: NonNullable<AppHeaderProps['logoLink']> }) {
+/** The app's logo in the header: to the workspace's start, without one open to the start page. */
+function HeaderLogo() {
   const location = useLocation();
   const workspace = useActiveWorkspace();
   const home = workspace
     ? { to: routes.cloud(workspace.id), label: 'Workspace | Start' }
-    : logoLink;
+    : HOME_LINK;
   // On a phone only its mark.
   const word = 'max-sm:[&>span]:hidden';
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -45,9 +37,9 @@ function HeaderLogo({ logoLink }: { logoLink: NonNullable<AppHeaderProps['logoLi
 
 /**
  * Top bar where a page has no side bar and no bar at the lower edge (a blocked workspace's; Cloud
- * has none): logo and workspace switcher left, page actions right, account menu behind them.
+ * has none): logo and workspace switcher left, account menu right.
  */
-export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderProps) {
+export function AppHeader() {
   const preferences = useSettingsPanel('preferences');
   return (
     <header
@@ -59,14 +51,12 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {/* The mark stands on the axis of the side bar's icons (16px in, the header's padding as
           the bar's and its row's), open or folded. */}
-        <HeaderLogo logoLink={logoLink} />
+        <HeaderLogo />
         <ToolbarSeparator className="max-sm:hidden" />
         {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}
         <WorkspaceMenu />
-        {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}
       </div>
       <div className="flex items-center justify-end gap-3">
-        {actions}
         <AccountMenu />
         {/* Its button is in the account's panel: no room for one here. */}
         <PreferencesPanel {...preferences.panel} />

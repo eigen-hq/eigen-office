@@ -8,14 +8,11 @@
  *
  * With the API stopped – PGlite bears one process (`docs/agent-notes.md`).
  */
-import { and, asc, eq, or } from 'drizzle-orm';
 import type { AccentColor } from '@slider/shared';
-import { dataPaths, loadConfig } from '../config';
-import { adoptOldEnvNames } from '../env-names';
 import { upsertUser } from '../services/users';
-import { openDatabase } from './client';
-import { users, workspaceMembers, workspaces } from './schema';
+import { workspaceMembers } from './schema';
 import { PEOPLE } from './seed-data';
+import { seedSetup } from './seed-setup';
 
 const DEMO_PEOPLE: { name: string; email: string; color: AccentColor }[] = [
   PEOPLE.lena,
@@ -27,29 +24,7 @@ const DEMO_PEOPLE: { name: string; email: string; color: AccentColor }[] = [
   { name: 'Clara Neumann', email: 'clara.neumann@example.org', color: 'violet' },
 ];
 
-const env = adoptOldEnvNames(process.env, () => {});
-const config = loadConfig(env);
-const { dbDir } = dataPaths(config);
-const database = await openDatabase(config.hosting?.databaseUrl ?? dbDir);
-const { db } = database;
-
-const [owner] = await db.select().from(users).where(eq(users.email, config.devOwner.email));
-if (!owner) throw new Error(`No user ${config.devOwner.email} – start the API once first.`);
-const at = process.argv.indexOf('--workspace');
-const asked = at > 0 ? (process.argv[at + 1] ?? '') : null;
-const [workspace] = await db
-  .select({ id: workspaces.id, name: workspaces.name })
-  .from(workspaceMembers)
-  .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-  .where(
-    and(
-      eq(workspaceMembers.userId, owner.id),
-      ...(asked !== null ? [or(eq(workspaces.id, asked), eq(workspaces.name, asked))] : []),
-    ),
-  )
-  .orderBy(asc(workspaceMembers.createdAt))
-  .limit(1);
-if (!workspace) throw new Error(`${config.devOwner.email} is in no such workspace.`);
+const { db, workspace, close } = await seedSetup();
 
 const now = new Date();
 let joined = 0;
@@ -65,5 +40,5 @@ for (const person of DEMO_PEOPLE) {
 console.info(
   `„${workspace.name}“: ${joined} people joined, ${DEMO_PEOPLE.length - joined} were there.`,
 );
-await database.close();
+await close();
 process.exit(0);

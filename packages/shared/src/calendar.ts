@@ -69,7 +69,7 @@ export interface CalendarConnection {
  * direct one – joined in Slider), or one held elsewhere (Zoom, Meet, Teams) by its link. A mail
  * calendar's events bring the provider's own link (Meet, Teams) or one found in where/notes.
  */
-export type EventMeeting = { kind: 'call'; channelId: string } | { kind: 'link'; url: string };
+export type EventMeeting = z.infer<typeof eventMeetingSchema>;
 
 const MAX_MEETING_URL = 2000;
 
@@ -108,16 +108,11 @@ export function meetingLinkIn(...texts: string[]): string | null {
  * date) or years – until the last day one may start on, or without end. Mail calendars' events
  * repeat at their provider (not changed here).
  */
-export interface EventRepeat {
-  freq: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  interval: number;
-  days?: number[];
-  until: string | null;
-}
+export type EventRepeat = z.infer<typeof eventRepeatSchema>;
 
 /** Which of a series a change or „Löschen“ means: this one, this and the ones after it, all. */
-export type EventScope = 'one' | 'following' | 'all';
 export const eventScopeSchema = z.enum(['one', 'following', 'all']);
+export type EventScope = z.infer<typeof eventScopeSchema>;
 
 export interface CalendarEvent {
   /**

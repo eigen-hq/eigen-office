@@ -1,7 +1,7 @@
 import type { AccentColor } from '@slider/shared';
 import { useState } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
-import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
+import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
@@ -80,13 +80,7 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
 }
 
 /** By their numbers: five words were wider than a phone (the user's fifth, 2026-12-24). */
-const MOTION_SEGMENTS = [
-  { value: '150', label: '150' },
-  { value: '300', label: '300' },
-  { value: '500', label: '500' },
-  { value: '750', label: '750' },
-  { value: '1000', label: '1000' },
-] as const satisfies readonly { value: `${MotionMs}`; label: string }[];
+const MOTION_SEGMENTS = MOTION_MS.map((ms) => ({ value: `${ms}` as const, label: `${ms}` }));
 
 /** How long the app's own movements take (`useMotionMs`), in this browser – shown as it is picked. */
 export function MotionChoice({ color }: { color: AccentColor }) {

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { MAX_CHAT_MESSAGE, type Attachment } from '@slider/shared';
+import type { Attachment } from '@slider/shared';
 import type { Attachments } from '@/features/attachments';
 import { Composer } from '@/features/chat';
 import type { DraftTarget } from '@/lib/drafts';
@@ -11,29 +11,22 @@ import { useAgentAttachments } from '../hooks/useAgentAttachments';
  */
 export function AgentComposer({
   workspaceId,
-  draft,
   keep,
   autoFocus = false,
-  inline = false,
   top = false,
-  typeInto = false,
   attach: given,
   ...props
 }: {
   /** Where files put on the message go up – with it, the clip, pasting and recording are there. */
   workspaceId?: string;
-  /** A text to start from, put into the field each time it is another one. */
-  draft?: { text: string } | null;
   /** What is written and not sent is kept under this key (`Entwürfe`) and comes back here. */
   keep?: { key: string; target: DraftTarget };
   placeholder: string;
   /** Nothing is sent right now: an order is being placed. */
   busy?: boolean;
   autoFocus?: boolean;
-  /** In a column that scrolls (`MailAside`): a field in the page, no float shadow cut at its edges. */
-  inline?: boolean;
   /**
-   * At a page's top, beside its buttons (`Agenten`, „Aktuell“): a field as high as they are and
+   * At a page's top, beside its buttons (`Agenten`): a field as high as they are and
    * dressed as every other field there (`TextField`). Otherwise the slim one under a conversation.
    */
   top?: boolean;
@@ -47,8 +40,6 @@ export function AgentComposer({
   onEditLast?: () => void;
   /** In the row under the words: whom it goes to (`AgentOrder`). */
   leading?: ReactNode;
-  /** Typing with the focus on no field (the chat just picked in the side bar) writes here. */
-  typeInto?: boolean;
   /**
    * The files on the message, where the page holds them (`useAgentAttachments`) – files dropped on the
    * whole chat go there. Otherwise its own.
@@ -65,15 +56,12 @@ export function AgentComposer({
       conversationId={keep?.key ?? unkept}
       target={keep?.target}
       keepDraft={!!keep}
-      prefill={draft}
       label="Nachricht an den Agenten"
       ownEmoji
       people={[]}
       attach={attach}
-      maxLength={MAX_CHAT_MESSAGE}
-      variant={top ? 'top' : inline ? 'inline' : 'float'}
+      variant={top ? 'top' : 'float'}
       focusOnOpen={autoFocus}
-      typeInto={typeInto}
     />
   );
 }

@@ -14,9 +14,8 @@ import { keyHint } from './ai-providers';
  */
 
 export const PLATFORM_KEY_PREFIX = 'platform-';
-const PREFIX = PLATFORM_KEY_PREFIX;
 
-const platformKeyId = (kind: IntegrationKind) => `${PREFIX}${kind}`;
+const platformKeyId = (kind: IntegrationKind) => `${PLATFORM_KEY_PREFIX}${kind}`;
 
 const PLATFORM_KEY_NAME = 'Plattform';
 
@@ -79,7 +78,7 @@ function platformKeys(config: Config): PlatformKey[] {
  * restart.
  */
 export async function syncPlatformKeys(deps: Pick<AppDeps, 'db' | 'config' | 'clock'>) {
-  const theirs = like(integrationKeys.id, `${PREFIX}%`);
+  const theirs = like(integrationKeys.id, `${PLATFORM_KEY_PREFIX}%`);
   // Off the platform its keys are no one's: its gateway is out of reach, its console gone.
   if (!deps.config.platform) {
     await deps.db.delete(integrationKeys).where(theirs);

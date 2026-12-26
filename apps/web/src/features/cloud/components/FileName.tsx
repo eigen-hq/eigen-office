@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import { nameParts, useShowExtensions } from '../hooks/useShowExtensions';
 
 /**
@@ -8,20 +7,18 @@ import { nameParts, useShowExtensions } from '../hooks/useShowExtensions';
  */
 export function FileName({
   node,
-  className,
   ending = false,
 }: {
   node: { name: string; kind: string };
-  className?: string;
   /** With the file's ending in any case. */
   ending?: boolean;
 }) {
   const extensions = useShowExtensions() || ending;
   const { head, tail } = nameParts(node, extensions);
-  if (!tail) return <span className={cn('min-w-0 truncate', className)}>{head}</span>;
+  if (!tail) return <span className="min-w-0 truncate">{head}</span>;
   // Read out once, whole: the two parts side by side would be read with a space between.
   return (
-    <span className={cn('flex min-w-0', className)}>
+    <span className="flex min-w-0">
       <span className="sr-only">{head + tail}</span>
       <span aria-hidden className="min-w-0 truncate">
         {head}

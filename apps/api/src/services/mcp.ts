@@ -2,6 +2,7 @@ import { PRODUCT_NAME, searchFold, type Viewer } from '@slider/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
+import { ToolChatError } from './tool-error';
 import { listWorkspaces } from './workspaces';
 
 /*
@@ -10,10 +11,9 @@ import { listWorkspaces } from './workspaces';
  * are `mcp-cloud.ts`.
  */
 
-/** Who is calling: the person, and the workspace the connection is held to (`null`: all). */
+/** Who is calling. */
 export interface McpCaller {
   viewer: Viewer;
-  workspaceId: string | null;
 }
 
 export interface McpToolResult {
@@ -64,25 +64,22 @@ export const MCP_TOOLS: McpTool[] = [
 
 /** A mistake the AI can fix by calling again – told as the tool's error. */
 export class McpToolError extends Error {}
-const ToolError = McpToolError;
 
 const text = (value: string): McpToolResult => ({ content: [{ type: 'text', text: value }] });
 
 // ── Who may see what ───────────────────────────────────────────────────────
 
-/** The caller's workspaces – not blocked ones (BER-167), only the connection's when held to one. */
+/** The caller's workspaces – not blocked ones (BER-167). */
 export async function workspacesOf(deps: AppDeps, caller: McpCaller) {
   const all = await listWorkspaces(deps, caller.viewer.author.id);
-  return all.filter(
-    (each) => !each.blocked && (!caller.workspaceId || each.id === caller.workspaceId),
-  );
+  return all.filter((each) => !each.blocked);
 }
 
 export async function findWorkspace(deps: AppDeps, caller: McpCaller, wanted: string | undefined) {
   const mine = await workspacesOf(deps, caller);
   if (!wanted) {
     if (!mine[0])
-      throw new ToolError(`The person has no workspace ${PRODUCT_NAME} lets this app into.`);
+      throw new McpToolError(`The person has no workspace ${PRODUCT_NAME} lets this app into.`);
     return mine[0];
   }
   const key = wanted.trim();
@@ -90,7 +87,7 @@ export async function findWorkspace(deps: AppDeps, caller: McpCaller, wanted: st
     mine.find((each) => each.id === key) ??
     mine.find((each) => searchFold(each.name) === searchFold(key));
   if (!found)
-    throw new ToolError(
+    throw new McpToolError(
       `No workspace "${key}". The person's: ${mine.map((each) => `${each.name} (${each.id})`).join(', ') || 'none'}.`,
     );
   return found;
@@ -111,7 +108,6 @@ export async function runMcpTool(
   deps: AppDeps,
   caller: McpCaller,
   name: string,
-  _args: Record<string, unknown> = {},
 ): Promise<McpToolResult> {
   try {
     switch (name) {
@@ -126,9 +122,9 @@ export async function runMcpTool(
 }
 
 /** A tool's error as its answer – what the app or the AI may read of it. */
-function toolFailure(deps: AppDeps, name: string, error: unknown): McpToolResult {
+export function toolFailure(deps: AppDeps, name: string, error: unknown): McpToolResult {
   const message =
-    error instanceof ToolError || error instanceof ApiError
+    error instanceof McpToolError || error instanceof ToolChatError || error instanceof ApiError
       ? error.message
       : error instanceof z.ZodError
         ? z.prettifyError(error)

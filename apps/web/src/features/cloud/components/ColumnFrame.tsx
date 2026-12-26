@@ -1,12 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Fold } from '@/components/motion';
 import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
@@ -16,6 +11,7 @@ import { SortAscendingIcon, type Icon as PhosphorIcon } from '@phosphor-icons/re
 import { useCloud } from '../hooks/useCloud';
 import { useKeptWidth } from './AgentAside';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from './CloudPage';
+import { SortGroup } from './ListToolbar';
 
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
@@ -130,23 +126,7 @@ export function ColumnSort<Sort extends string>({
         <SortAscendingIcon />
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
-        <DropdownMenuGroup
-          aria-label="Sortieren nach"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[sort]}
-          onSelectionChange={(keys) => {
-            const key = keys === 'all' ? undefined : [...keys][0];
-            const next = sorts.find((each) => each.value === key);
-            if (next) onSort(next.value);
-          }}
-        >
-          {sorts.map((each) => (
-            <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
-              {each.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        <SortGroup sort={sort} sorts={sorts} onSortChange={onSort} />
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

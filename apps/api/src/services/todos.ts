@@ -33,7 +33,6 @@ import {
   todoMilestones,
   todoProjects,
   todos,
-  workspaceMembers,
   type TodoMilestoneRow,
   type TodoProjectRow,
   type TodoRow,
@@ -41,13 +40,14 @@ import {
 import { advisoryXactLock, type Executor } from '../db/client';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
-import { areaNotFound, authorsOf, cloudContext, type CloudCtx } from './cloud/context';
+import { accessTo, areaNotFound, authorsOf, cloudContext, type CloudCtx } from './cloud/context';
 import { claimAttachments, deleteAttachments } from './attachments';
 import { plainLinksAfter } from './plain-links';
 import { placeAgents } from './agent-place';
 import { agentFor, createIdleCloudAgent, seesAgent } from './cloud-agents';
 import { makeProjectPage, projectPages, renameProjectPage, trashProjectPage } from './project-page';
 import { areaAudience, chatLive } from './chat';
+import { stillMembers } from './workspaces/roles';
 
 /*
  * To-dos (`@slider/shared` todos): one's own – no area, the owner's alone – or an area's, seen by
@@ -62,26 +62,18 @@ import { areaAudience, chatLive } from './chat';
 const MAX_LISTED = 2000;
 
 /**
- * Who does it beyond the person: the person themselves, or an app as them (`viewer` – they may give
- * it to agents), an agent for them (which may not: `NO_SENDING`).
+ * Who does it beyond the person: `viewer` – the person themselves, or an app as them; only so may
+ * it be given to an agent (`NO_SENDING`).
  */
 interface By {
   viewer?: Viewer;
-  agentId?: string;
-  /** An AI as the person (the chat, an app over MCP): its addresses stay plain links. */
+  /** An AI as the person (an app over MCP): its addresses stay plain links. */
   ai?: boolean;
 }
 const NO_SENDING = 'Ein Agent teilt keine Aufgabe einem anderen Agenten zu.';
 
 const todoNotFound = () => notFound('Diese Aufgabe gibt es nicht (mehr).');
-
-/** Whether the caller sees it, and may change it. */
-function accessTo(ctx: CloudCtx, row: { areaId: string | null; ownerId?: string | null }) {
-  if (!row.areaId) return row.ownerId === ctx.userId ? 'edit' : null;
-  const access = ctx.areas.get(row.areaId)?.access;
-  if (!access) return null;
-  return access === 'view' ? 'view' : 'edit';
-}
+export const viewOnly = () => forbidden('In diesem Bereich darfst du nur ansehen.');
 
 async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<Todo[]> {
   const people = await authorsOf(
@@ -169,6 +161,22 @@ async function namedAgents(
   }));
 }
 
+/** Of a table's rows those of one area (`areaId`), or one's own and those of every area one sees. */
+function seenIn(
+  ctx: CloudCtx,
+  table: typeof todos | typeof todoMilestones | typeof todoProjects,
+  areaId: string | undefined,
+) {
+  const here = eq(table.workspaceId, ctx.workspaceId);
+  if (areaId) {
+    if (!ctx.areas.get(areaId)?.access) throw areaNotFound();
+    return and(here, eq(table.areaId, areaId));
+  }
+  const seen = [...ctx.areas.entries()].filter(([, one]) => one.access).map(([id]) => id);
+  const own = and(isNull(table.areaId), eq(table.ownerId, ctx.userId));
+  return and(here, seen.length ? or(own, inArray(table.areaId, seen)) : own);
+}
+
 /**
  * The caller's to-dos: one area's (`areaId`), or – the side bar's overview – their own and those
  * of every area they see. Open ones first by priority (none last) and due date, then the latest.
@@ -180,24 +188,10 @@ export async function listTodos(
   options: { areaId?: string } = {},
 ): Promise<Todo[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  let where;
-  if (options.areaId) {
-    if (!ctx.areas.get(options.areaId)?.access) throw areaNotFound();
-    where = and(eq(todos.workspaceId, workspaceId), eq(todos.areaId, options.areaId));
-  } else {
-    const seen = [...ctx.areas.entries()].filter(([, one]) => one.access).map(([id]) => id);
-    where = and(
-      eq(todos.workspaceId, workspaceId),
-      or(
-        and(isNull(todos.areaId), eq(todos.ownerId, userId)),
-        seen.length ? inArray(todos.areaId, seen) : sql`false`,
-      ),
-    );
-  }
   const rows = await deps.db
     .select()
     .from(todos)
-    .where(where)
+    .where(seenIn(ctx, todos, options.areaId))
     .orderBy(sql`${todos.updatedAt} desc`)
     .limit(MAX_LISTED);
   return sortTodos(await toTodos(deps, ctx, rows));
@@ -212,9 +206,7 @@ const STATUS_ORDER: Record<TodoStatus, number> = {
 };
 
 /** Linear's order: status, priority (urgent first, none last), due date, the newest. */
-function sortTodos<T extends Pick<Todo, 'status' | 'priority' | 'dueOn' | 'createdAt'>>(
-  list: T[],
-): T[] {
+function sortTodos(list: Todo[]): Todo[] {
   const rank = (priority: number) => (priority === 0 ? 5 : priority);
   return [...list].sort(
     (a, b) =>
@@ -233,17 +225,27 @@ const refusedAs =
     throw error;
   };
 
-async function loadTodo(deps: AppDeps, userId: string, todoId: string) {
-  const [row] = await deps.db.select().from(todos).where(eq(todos.id, todoId));
-  if (!row) throw todoNotFound();
+/** A row found, with what the caller may do with it – `missing` unless they see it. */
+async function reached<Row extends Pick<TodoRow, 'workspaceId' | 'areaId' | 'ownerId'>>(
+  deps: AppDeps,
+  userId: string,
+  row: Row | undefined,
+  missing: () => ApiError,
+) {
+  if (!row) throw missing();
   const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
     refusedAs((): never => {
-      throw todoNotFound();
+      throw missing();
     }),
   );
   const access = accessTo(ctx, row);
-  if (!access) throw todoNotFound();
+  if (!access) throw missing();
   return { row, ctx, access };
+}
+
+async function loadTodo(deps: AppDeps, userId: string, todoId: string) {
+  const [row] = await deps.db.select().from(todos).where(eq(todos.id, todoId));
+  return reached(deps, userId, row, todoNotFound);
 }
 
 export async function getTodo(deps: AppDeps, userId: string, todoId: string): Promise<Todo> {
@@ -259,7 +261,7 @@ function placeOf(ctx: CloudCtx, areaId: string | null | undefined) {
   const area = ctx.areas.get(areaId);
   const access = area?.access;
   if (!access || area?.row.top) throw areaNotFound();
-  if (access === 'view') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (access === 'view') throw viewOnly();
   return { areaId, ownerId: null };
 }
 
@@ -297,16 +299,8 @@ async function checkAssignee(
       throw badRequest('Eigene Aufgaben kannst du nur dir selbst zuweisen.');
     return;
   }
-  const [member] = await deps.db
-    .select({ userId: workspaceMembers.userId })
-    .from(workspaceMembers)
-    .where(
-      and(
-        eq(workspaceMembers.workspaceId, ctx.workspaceId),
-        eq(workspaceMembers.userId, assigneeId),
-      ),
-    );
-  if (!member) throw badRequest('Diese Person ist nicht in diesem Workspace.');
+  const members = await stillMembers(deps.db, ctx.workspaceId, [assigneeId]);
+  if (!members.has(assigneeId)) throw badRequest('Diese Person ist nicht in diesem Workspace.');
   const seeing = await areaAudience(deps.db, ctx.workspaceId, areaId);
   if (!seeing.has(assigneeId)) throw badRequest('Diese Person sieht diesen Bereich nicht.');
 }
@@ -326,7 +320,6 @@ export async function createTodo(
   input: TodoInput,
   by: By = {},
 ): Promise<Todo> {
-  const agentId = by.agentId ?? null;
   if (input.assigneeAgentId && !by.viewer) throw badRequest(NO_SENDING);
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   const parent = input.parentId
@@ -377,7 +370,7 @@ export async function createTodo(
             position: lastPosition(workspaceId),
             title: input.title.trim(),
             description: input.description ?? '',
-            ...plainLinksAfter(input.description, agentId !== null || !!by.ai),
+            ...plainLinksAfter(input.description, !!by.ai),
             status,
             priority: asked('priority') ?? 0,
             assigneeId: asked('assigneeId') ?? null,
@@ -388,13 +381,10 @@ export async function createTodo(
             source: input.source ?? null,
             attachments: files,
             createdBy: userId,
-            createdByAgent: agentId,
             parentId: input.parentId ?? null,
-            // From outside: an agent made it, or someone made it for another – it waits to be
-            // taken in. A sub-task goes with its to-do: taken in with it, or waiting with it.
-            triage: parent
-              ? parent.triage
-              : agentId !== null || (!!input.assigneeId && input.assigneeId !== userId),
+            // Someone made it for another: it waits to be taken in. A sub-task goes with its
+            // to-do: taken in with it, or waiting with it.
+            triage: parent ? parent.triage : !!input.assigneeId && input.assigneeId !== userId,
             completedAt: isOpenTodo(status) ? null : now,
             createdAt: now,
             updatedAt: now,
@@ -488,7 +478,7 @@ export async function updateTodo(
   by: By = {},
 ): Promise<Todo> {
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (access !== 'edit') throw viewOnly();
   const change: TodoChange =
     asked.parentId && asked.parentId !== row.parentId
       ? { ...asked, ...(await leftToParent(deps, row, asked, asked.parentId)) }
@@ -624,7 +614,7 @@ export async function updateTodo(
         ...(replaced && place),
         ...(change.title !== undefined ? { title: change.title.trim() } : {}),
         ...(change.description !== undefined ? { description: change.description } : {}),
-        ...plainLinksAfter(change.description, !!by.agentId || !!by.ai),
+        ...plainLinksAfter(change.description, !!by.ai),
         ...(change.attachments !== undefined ? { attachments: files } : {}),
         ...(change.priority !== undefined ? { priority: change.priority } : {}),
         ...(change.startOn !== undefined ? { startOn: change.startOn } : {}),
@@ -686,7 +676,6 @@ export async function updateTodo(
           id: crypto.randomUUID(),
           todoId: event.todoId,
           actorId: userId,
-          actorAgentId: by.agentId ?? null,
           field: event.field,
           fromValue: event.from,
           toValue: event.to,
@@ -727,10 +716,9 @@ export async function declineTodo(
   userId: string,
   todoId: string,
   reason: string | undefined,
-  by: By = {},
 ): Promise<Todo> {
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (access !== 'edit') throw viewOnly();
   const [todo] = await toTodos(deps, ctx, [row]);
   // Given back already it waits in its writer's: declined again, it would be dropped there.
   if (!waitsFor(todo!, userId)) throw badRequest('Diese Aufgabe ist nicht mehr im Eingang.');
@@ -743,7 +731,6 @@ export async function declineTodo(
       id: crypto.randomUUID(),
       todoId: row.id,
       authorId: userId,
-      authorAgentId: by.agentId ?? null,
       body: words,
       // After „hat sie abgelehnt“ in the thread.
       createdAt: new Date(deps.clock.now().getTime() + 1),
@@ -757,13 +744,7 @@ export async function declineTodo(
       refusedAs(() => false),
     ));
   if (!writer || !back) {
-    const dropped = await updateTodo(
-      deps,
-      userId,
-      todoId,
-      { triage: false, status: 'canceled' },
-      by,
-    );
+    const dropped = await updateTodo(deps, userId, todoId, { triage: false, status: 'canceled' });
     await say(deps.db);
     return dropped;
   }
@@ -784,7 +765,6 @@ export async function declineTodo(
       id: crypto.randomUUID(),
       todoId: row.id,
       actorId: userId,
-      actorAgentId: by.agentId ?? null,
       field: 'triage',
       fromValue: 'triage',
       toValue: 'returned',
@@ -946,7 +926,6 @@ export async function addTodoComment(
   userId: string,
   todoId: string,
   body: string,
-  by: By = {},
 ): Promise<string> {
   const { row } = await loadTodo(deps, userId, todoId);
   const now = deps.clock.now();
@@ -955,7 +934,6 @@ export async function addTodoComment(
     id,
     todoId: row.id,
     authorId: userId,
-    authorAgentId: by.agentId ?? null,
     body: body.trim(),
     createdAt: now,
     updatedAt: now,
@@ -1036,7 +1014,7 @@ async function checkBlockers(
 export async function newTodoAgent(deps: AppDeps, viewer: Viewer, todoId: string): Promise<Todo> {
   const userId = viewer.author.id;
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (access !== 'edit') throw viewOnly();
   const agent = await createIdleCloudAgent(deps, viewer, row.workspaceId, 'Agent', row.areaId);
   const [updated] = await deps.db
     .update(todos)
@@ -1071,7 +1049,7 @@ async function givable(deps: AppDeps, ctx: CloudCtx, areaId: string | null, agen
 
 export async function deleteTodo(deps: AppDeps, userId: string, todoId: string): Promise<void> {
   const { row, access } = await loadTodo(deps, userId, todoId);
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  if (access !== 'edit') throw viewOnly();
   await deps.db.delete(todos).where(eq(todos.id, row.id));
   await deleteAttachments(deps, row.attachments);
   await tellTodos(deps, row);
@@ -1290,24 +1268,11 @@ export async function listMilestones(
   options: { areaId?: string } = {},
 ): Promise<TodoMilestone[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  let where;
-  if (options.areaId) {
-    if (!ctx.areas.get(options.areaId)?.access) throw areaNotFound();
-    where = and(
-      eq(todoMilestones.workspaceId, workspaceId),
-      eq(todoMilestones.areaId, options.areaId),
-    );
-  } else {
-    const seen = [...ctx.areas.entries()].filter(([, one]) => one.access).map(([id]) => id);
-    where = and(
-      eq(todoMilestones.workspaceId, workspaceId),
-      or(
-        and(isNull(todoMilestones.areaId), eq(todoMilestones.ownerId, userId)),
-        seen.length ? inArray(todoMilestones.areaId, seen) : sql`false`,
-      ),
-    );
-  }
-  const rows = await deps.db.select().from(todoMilestones).where(where).limit(MAX_LISTED);
+  const rows = await deps.db
+    .select()
+    .from(todoMilestones)
+    .where(seenIn(ctx, todoMilestones, options.areaId))
+    .limit(MAX_LISTED);
   return rows.map((row) => toMilestone(ctx, row)).sort(byDate);
 }
 
@@ -1341,16 +1306,9 @@ async function loadMilestone(deps: AppDeps, userId: string, milestoneId: string)
     .select()
     .from(todoMilestones)
     .where(eq(todoMilestones.id, milestoneId));
-  if (!row) throw milestoneNotFound();
-  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
-    refusedAs((): never => {
-      throw milestoneNotFound();
-    }),
-  );
-  const access = accessTo(ctx, row);
-  if (!access) throw milestoneNotFound();
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
-  return { row, ctx };
+  const found = await reached(deps, userId, row, milestoneNotFound);
+  if (found.access !== 'edit') throw viewOnly();
+  return found;
 }
 
 export async function updateMilestone(
@@ -1461,22 +1419,10 @@ export async function listProjects(
   options: { areaId?: string } = {},
 ): Promise<TodoProject[]> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  let where;
-  if (options.areaId) {
-    if (!ctx.areas.get(options.areaId)?.access) throw areaNotFound();
-    where = and(eq(todoProjects.workspaceId, workspaceId), eq(todoProjects.areaId, options.areaId));
-  } else {
-    const seen = [...ctx.areas.entries()].filter(([, one]) => one.access).map(([id]) => id);
-    const own = and(isNull(todoProjects.areaId), eq(todoProjects.ownerId, userId));
-    where = and(
-      eq(todoProjects.workspaceId, workspaceId),
-      seen.length ? or(inArray(todoProjects.areaId, seen), own) : own,
-    );
-  }
   const rows = await deps.db
     .select()
     .from(todoProjects)
-    .where(where)
+    .where(seenIn(ctx, todoProjects, options.areaId))
     .orderBy(todoProjects.createdAt)
     .limit(MAX_LISTED);
   return toProjects(deps, ctx, rows);
@@ -1509,16 +1455,9 @@ export async function createProject(
 
 async function loadProject(deps: AppDeps, userId: string, projectId: string) {
   const [row] = await deps.db.select().from(todoProjects).where(eq(todoProjects.id, projectId));
-  if (!row) throw projectNotFound();
-  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
-    refusedAs((): never => {
-      throw projectNotFound();
-    }),
-  );
-  const access = accessTo(ctx, row);
-  if (!access) throw projectNotFound();
-  if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
-  return { row, ctx };
+  const found = await reached(deps, userId, row, projectNotFound);
+  if (found.access !== 'edit') throw viewOnly();
+  return found;
 }
 
 export async function updateProject(

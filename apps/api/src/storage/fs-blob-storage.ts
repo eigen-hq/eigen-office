@@ -87,23 +87,11 @@ export class FsBlobStorage implements BlobStorage {
   }
 
   async size(key: string): Promise<number | null> {
-    try {
-      const info = await stat(this.resolve(key));
-      return info.isFile() ? info.size : null;
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
-    }
+    return (await statFile(this.resolve(key)))?.size ?? null;
   }
 
   async modifiedAt(key: string): Promise<Date | null> {
-    try {
-      const info = await stat(this.resolve(key));
-      return info.isFile() ? info.mtime : null;
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
-    }
+    return (await statFile(this.resolve(key)))?.mtime ?? null;
   }
 
   async stream(
@@ -188,7 +176,7 @@ export class FsBlobStorage implements BlobStorage {
  * `.partial` file in a folder `deletePrefix` is removing. In-process only: Slider runs as one
  * process per data folder. Reads take no lock – they hold their file open (`stream`).
  */
-class PathLocks {
+export class PathLocks {
   /** Held paths; a folder ends in the path separator. */
   private readonly held = new Map<string, Promise<void>>();
 

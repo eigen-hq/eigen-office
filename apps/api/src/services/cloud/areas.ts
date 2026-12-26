@@ -23,7 +23,7 @@ import { ApiError, badRequest, forbidden } from '../../http/errors';
 import { ownerAuthor } from '../../authors';
 import { fileBlobs } from './blobs';
 import { deleteBlobs } from '../blob-deletions';
-import { RANK, atLeast } from '../workspaces/roles';
+import { RANK, atLeast, stillMembers } from '../workspaces/roles';
 import {
   AREA_HEAD,
   areaNotFound,
@@ -330,7 +330,12 @@ export async function createArea(
     },
     now,
   );
-  const fresh = await cloudContext(deps.db, workspaceId, userId);
+  return areaNow(deps, userId, row);
+}
+
+/** The area as `userId` sees it after a change, their rights read anew. */
+async function areaNow(deps: CloudDeps, userId: string, row: CloudAreaRow): Promise<CloudArea> {
+  const fresh = await cloudContext(deps.db, row.workspaceId, userId);
   const [dto] = await toAreaDtos(deps, fresh, [row]);
   if (!dto) throw new Error('An area has no DTO');
   return dto;
@@ -439,10 +444,7 @@ export async function updateArea(
       deps.clock.now(),
     );
   }
-  const fresh = await cloudContext(deps.db, row.workspaceId, userId);
-  const [dto] = await toAreaDtos(deps, fresh, [updated]);
-  if (!dto) throw new Error('An area has no DTO');
-  return dto;
+  return areaNow(deps, userId, updated);
 }
 
 /** The area and every file in it, for good – the dialog says so and asks for its name. */
@@ -467,7 +469,7 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
   );
   // Loaded here: the agents' module reaches the files' (this one) as it loads.
   const { releaseAreaAgents } = await import('../cloud-agents');
-  const { attachmentsOf, attachmentsOn } = await import('../purge-attachments');
+  const { attachmentsOf } = await import('../purge-attachments');
   const { deleteAttachments } = await import('../attachments');
   await releaseAreaAgents(deps, row);
   // The files put on what goes with it (comments and AI chats of its files, its channels'
@@ -491,14 +493,12 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
           ),
         )
     : [];
-  const attached = [
-    ...(await attachmentsOn(deps.db, { nodeIds: files.map((file) => file.id) })),
-    ...(await attachmentsOf(deps.db, {
-      channelIds: channels.map((each) => each.id),
-      todoIds: areaTodos.map((each) => each.id),
-      calendarIds: [...areaCalendars, ...subCalendars].map((each) => each.id),
-    })),
-  ];
+  const attached = await attachmentsOf(deps.db, {
+    nodeIds: files.map((file) => file.id),
+    channelIds: channels.map((each) => each.id),
+    todoIds: areaTodos.map((each) => each.id),
+    calendarIds: [...areaCalendars, ...subCalendars].map((each) => each.id),
+  });
   await dropCover(deps, areaHead(row));
   await dropPageCovers(
     deps,
@@ -520,18 +520,8 @@ export async function setAreaMembers(
   const { row } = await loadArea(deps, userId, areaId);
   if (row.root) throw badRequest('Zum Bereich des Workspace gehören alle im Workspace.');
   const wanted = new Map(members.map((member) => [member.userId, member.title || null]));
-  const inWorkspace = wanted.size
-    ? await deps.db
-        .select({ userId: workspaceMembers.userId })
-        .from(workspaceMembers)
-        .where(
-          and(
-            eq(workspaceMembers.workspaceId, row.workspaceId),
-            inArray(workspaceMembers.userId, [...wanted.keys()]),
-          ),
-        )
-    : [];
-  if (inWorkspace.length !== wanted.size) {
+  const inWorkspace = await stillMembers(deps.db, row.workspaceId, [...wanted.keys()]);
+  if (inWorkspace.size !== wanted.size) {
     throw badRequest('In einen Bereich kommen nur Personen aus dem Workspace.');
   }
   const now = deps.clock.now();
@@ -589,8 +579,5 @@ export async function setAreaMembers(
   });
   // Who went is out of its channels' calls too.
   if (gone.length > 0) audienceShrank(row.workspaceId);
-  const fresh = await cloudContext(deps.db, row.workspaceId, userId);
-  const [dto] = await toAreaDtos(deps, fresh, [row]);
-  if (!dto) throw new Error('An area has no DTO');
-  return dto;
+  return areaNow(deps, userId, row);
 }

@@ -4,6 +4,7 @@ import {
   freeBrandColor,
   MAX_MESSAGE_LENGTH,
   chatPostSchema,
+  CLOUD_NOTES_FOLDER,
   type ChatMessage,
   cloudAreaNameSchema,
   cloudExtension,
@@ -31,7 +32,6 @@ import {
 import { keepFrontMatter, textWithPlainLinks } from '@slider/shared/page';
 import { cloudVersions, chatChannels } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, forbidden } from '../http/errors';
 import { READ_SETTINGS_TOOL, readSettings } from './agent-settings';
 import { agentFor, getCloudAgent, listCloudAgents } from './cloud-agents';
 import { MAIL_INPUTS, MAIL_TOOLS, type MailToolName } from './mail-agent';
@@ -62,6 +62,7 @@ import {
   setPin,
   storeUpload,
   updateArea,
+  uploadSource,
 } from './cloud';
 import { runTool, target, TEXT_EXTENSIONS, TOOLS as CLOUD_TOOLS } from './cloud-tools';
 import {
@@ -85,6 +86,7 @@ import {
   todoThreadText,
   threadChange,
   addTodoComment,
+  viewOnly,
   todoLine,
   updateMilestone,
   updateProject,
@@ -107,8 +109,8 @@ import { DocumentLive, documentOf, editDocument, openDocument } from './document
 import {
   findWorkspace,
   MCP_TOOLS,
-  McpToolError,
   runMcpTool,
+  toolFailure,
   type McpCaller,
   type McpTool,
   type McpToolResult,
@@ -182,12 +184,17 @@ const fromCloud: McpTool[] = Object.entries(NAMES).map(([name, inCloud]) => {
   };
 });
 
+const id = z.string().min(1).max(100);
+const placeInput = { folder: id.optional(), area: id.optional(), own: z.boolean().optional() };
+const placeProperties = {
+  folder: { type: 'string', description: 'A folder id.' },
+  area: { type: 'string', description: 'An area id: its top level.' },
+  own: { type: 'boolean', description: 'true: the top of the person’s own files.' },
+} as const;
 const writeInput = z.object({
   name: cloudNameSchema,
   content: z.string().min(1).max(MAX_FILE_CHARS),
-  folder: z.string().min(1).max(100).optional(),
-  area: z.string().min(1).max(100).optional(),
-  own: z.boolean().optional(),
+  ...placeInput,
 });
 
 const CLOUD_MCP_TOOLS: McpTool[] = [
@@ -201,9 +208,7 @@ const CLOUD_MCP_TOOLS: McpTool[] = [
       properties: {
         name: { type: 'string', description: 'The file name with its extension.' },
         content: { type: 'string', maxLength: MAX_FILE_CHARS },
-        folder: { type: 'string', description: 'A folder id.' },
-        area: { type: 'string', description: 'An area id: its top level.' },
-        own: { type: 'boolean', description: 'true: the top of the person’s own files.' },
+        ...placeProperties,
         ...workspaceProperty,
       },
       required: ['name', 'content'],
@@ -214,13 +219,6 @@ const CLOUD_MCP_TOOLS: McpTool[] = [
 
 // ── Areas, sharing, what was deleted, versions, documents ───────────────────
 
-const id = z.string().min(1).max(100);
-const placeInput = { folder: id.optional(), area: id.optional(), own: z.boolean().optional() };
-const placeProperties = {
-  folder: { type: 'string', description: 'A folder id.' },
-  area: { type: 'string', description: 'An area id: its top level.' },
-  own: { type: 'boolean', description: 'true: the top of the person’s own files.' },
-} as const;
 const people = z.array(z.string().trim().min(1).max(200)).max(200);
 const peopleProperty = {
   type: 'array',
@@ -237,22 +235,19 @@ const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
 const milestoneName = z.string().trim().min(1).max(MAX_MILESTONE_NAME);
 const projectName = z.string().trim().min(1).max(MAX_PROJECT_NAME);
 const projectPage = z.string().min(1).max(MAX_FILE_CHARS);
+const dayInput = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .nullable()
+  .optional();
 const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
   status: z.enum(TODO_STATUSES).optional(),
   priority: z.number().int().min(0).max(4).optional(),
   assignee: z.string().trim().min(1).max(200).nullable().optional(),
   agent: z.string().trim().min(1).max(200).nullable().optional(),
-  start: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
-  due: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
+  start: dayInput,
+  due: dayInput,
   milestone: milestoneName.nullable().optional(),
   project: projectName.nullable().optional(),
   files: z.array(id).max(MAX_ATTACHMENTS).optional(),
@@ -336,22 +331,10 @@ const INPUTS = {
   list_deleted: z.object({}),
   restore_files: z.object({ items: z.array(id).min(1).max(200) }),
   restore_version: z.object({ item: id, version: id }),
-  copy_files: z.object({
-    items: z.array(id).min(1).max(200),
-    folder: id.optional(),
-    area: id.optional(),
-    own: z.boolean().optional(),
-  }),
+  copy_files: z.object({ items: z.array(id).min(1).max(200), ...placeInput }),
   set_color: z.object({ item: id, color: z.string().trim().max(20).nullable() }),
   pin_folder: z.object({ item: id, pinned: z.boolean() }),
-  share_link: z.object({
-    item: id,
-    expires: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .optional(),
-  }),
+  share_link: z.object({ item: id, expires: dayInput }),
   end_link: z.object({ item: id }),
   label_version: z.object({ item: id, version: id, label: z.string().trim().max(80).nullable() }),
   delete_version: z.object({ item: id, version: id }),
@@ -397,19 +380,19 @@ const INPUTS = {
     name: milestoneName,
     area: id.optional(),
     project: projectName.optional(),
-    due: todoInput.due,
+    due: dayInput,
   }),
   update_milestone: z.object({
     milestone: id,
     name: milestoneName.optional(),
-    due: todoInput.due,
+    due: dayInput,
   }),
   delete_milestone: z.object({ milestone: id }),
 };
 type MoreName = keyof typeof INPUTS;
 
 const tool = (
-  name: MoreName,
+  name: MoreName | PersonName,
   title: string,
   description: string,
   properties: Record<string, unknown>,
@@ -858,25 +841,6 @@ const PERSON_INPUTS = {
 };
 type PersonName = keyof typeof PERSON_INPUTS;
 
-const personTool = (
-  name: PersonName,
-  title: string,
-  description: string,
-  properties: Record<string, unknown>,
-  required: string[],
-  annotations: McpTool['annotations'] = { openWorldHint: false },
-): McpTool => ({
-  name,
-  title,
-  description,
-  inputSchema: {
-    type: 'object',
-    properties: { ...properties, ...workspaceProperty },
-    ...(required.length ? { required } : {}),
-  },
-  annotations,
-});
-
 /** An agent's tool (`Anthropic` form) as an app's – the mail's and the settings'. */
 const asAppTool = (
   each: { name: string; description?: string; input_schema: unknown },
@@ -925,7 +889,7 @@ const MAIL_READING = new Set<string>([
 ]);
 
 const PERSON_TOOLS: McpTool[] = [
-  personTool(
+  tool(
     'list_conversations',
     'List the conversations',
     "The workspace's messages: the conversations the person sees – each area's channel and the channels in it, their groups and direct conversations – with id, kind and name.",
@@ -933,7 +897,7 @@ const PERSON_TOOLS: McpTool[] = [
     [],
     read,
   ),
-  personTool(
+  tool(
     'read_conversation',
     'Read a conversation',
     'The latest messages of a conversation, by its id (from list_conversations).',
@@ -941,7 +905,7 @@ const PERSON_TOOLS: McpTool[] = [
     ['conversation'],
     read,
   ),
-  personTool(
+  tool(
     'post_message',
     'Write in a conversation',
     `Writes a message (at most ${MAX_MESSAGE_LENGTH} characters, Markdown as the chat shows it – **bold**, lists, links –, „@first name“ names someone) into a conversation under the person's name – everyone there reads it at once. Only when the person asks for exactly this message.`,
@@ -966,7 +930,7 @@ const PERSON_TOOLS: McpTool[] = [
     },
     ['conversation'],
   ),
-  personTool(
+  tool(
     'list_agents',
     'List the agents',
     'The agents the person sees: their own and those shared with them – id, name, what it is about, whose it is and where it is shared.',
@@ -974,7 +938,7 @@ const PERSON_TOOLS: McpTool[] = [
     [],
     read,
   ),
-  personTool(
+  tool(
     'read_agent',
     'Read an agent’s chat',
     "An agent's latest messages – what it was asked and what it answered – by its id (from list_agents): in its first chat, or in an order's (chat: its id).",
@@ -1033,7 +997,7 @@ interface Call {
   deps: AppDeps;
   caller: McpCaller;
   userId: string;
-  /** The workspace named, or the connection's – `null`: any of the person's. */
+  /** The workspace named – `null`: any of the person's. */
   held: string | null;
   /** The workspace to list and make things in: the one named, else the first. */
   workspaceId: () => Promise<string>;
@@ -1082,10 +1046,8 @@ async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
 
 /** A place's Startseite: an area's own page (its tab „Seite“), one's own pages', a folder's. */
 const HOME_PAGE = 'Startseite.md';
-/** The folder at the top of one's own files one's own pages lie in. */
-const NOTES_FOLDER = 'Notizen';
 const isPage = (node: { kind: string; name: string }) =>
-  node.kind === 'file' && /\.(md|markdown)$/i.test(node.name);
+  node.kind === 'file' && isWriterMarkdown(node.name);
 const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '');
 const isHome = (name: string) => name.toLowerCase() === HOME_PAGE.toLowerCase();
 const pageLink = (deps: AppDeps, workspaceId: string, pageId: string) =>
@@ -1141,7 +1103,9 @@ async function pagesIn(call: Call, place: PagePlace) {
     return { nodes: nodes.filter(isPage), parentId: place.parentId };
   }
   const top = await list({});
-  const notes = top.nodes.find((each) => each.kind === 'folder' && each.name === NOTES_FOLDER);
+  const notes = top.nodes.find(
+    (each) => each.kind === 'folder' && each.name === CLOUD_NOTES_FOLDER,
+  );
   if (!notes) return { nodes: [], parentId: undefined };
   const { nodes } = await list({ folder: notes.id });
   return { nodes: nodes.filter(isPage), parentId: notes.id };
@@ -1162,16 +1126,7 @@ async function pageText(call: Call, pageId: string, min: 'view' | 'edit' = 'view
 }
 
 /** Bytes as an upload: a page made, or its next version. */
-const pageBytes = (text: string) => {
-  const bytes = new TextEncoder().encode(text);
-  return {
-    data: (async function* () {
-      yield bytes;
-    })(),
-    size: bytes.byteLength,
-    mimeType: 'text/markdown',
-  };
-};
+const pageBytes = (text: string) => uploadSource(new TextEncoder().encode(text), 'text/markdown');
 
 /** A page's next version: who has it open gets it read in (`page-live.ts`). */
 async function writePageText(
@@ -1235,7 +1190,7 @@ async function runPageTool(
     at = place.own
       ? parentId
         ? { workspaceId: place.workspaceId, parentId }
-        : { workspaceId: place.workspaceId, path: NOTES_FOLDER }
+        : { workspaceId: place.workspaceId, path: CLOUD_NOTES_FOLDER }
       : { workspaceId: place.workspaceId, areaId: place.areaId, parentId: place.parentId };
     const existing = nodes.find((each) => isHome(each.name));
     if (home && existing)
@@ -1459,7 +1414,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
       const input = INPUTS.update_todo.parse(raw);
       const todo = await todoByRef(deps, userId, workspaceId, input.todo);
       // One it may only see is refused before a project or milestone is made for it.
-      if (!todo.canEdit) throw forbidden('In diesem Bereich darfst du nur ansehen.');
+      if (!todo.canEdit) throw viewOnly();
       // Its place after the change – a milestone named is looked for (or made) there.
       const areaId = input.area !== undefined ? input.area : todo.areaId;
       const projectId =
@@ -1468,8 +1423,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           : areaId !== todo.areaId
             ? null
             : (todo.project?.id ?? null);
-      if (input.inbox === 'decline')
-        await declineTodo(deps, userId, todo.id, input.reason, { ai: true });
+      if (input.inbox === 'decline') await declineTodo(deps, userId, todo.id, input.reason);
       const changed = await updateTodo(
         deps,
         userId,
@@ -1929,13 +1883,7 @@ async function writeFile(
     userId,
     workspaceId,
     { name: input.name, keepBoth: true, ...into },
-    {
-      data: (async function* () {
-        yield bytes;
-      })(),
-      size: bytes.byteLength,
-      mimeType: mimeOf(input.name),
-    },
+    uploadSource(bytes, mimeOf(input.name)),
   );
   return `Wrote „${node.name}“ (file id ${node.id}): ${deps.config.webOrigin}/w/${workspaceId}/dateien?datei=${node.id}`;
 }
@@ -2074,7 +2022,7 @@ export async function runAppTool(
     !ALL_PERSON.has(name) &&
     !CALENDAR_NAMES.has(name)
   )
-    return runMcpTool(deps, caller, name, args);
+    return runMcpTool(deps, caller, name);
   try {
     const { workspace, ...input } = args;
     const named = typeof workspace === 'string' ? workspace : undefined;
@@ -2092,7 +2040,7 @@ export async function runAppTool(
       said = await runPerson(
         deps,
         caller,
-        named ? await workspaceOf() : caller.workspaceId,
+        named ? await workspaceOf() : null,
         workspaceOf,
         name,
         input,
@@ -2103,7 +2051,7 @@ export async function runAppTool(
           deps,
           caller,
           userId: caller.viewer.author.id,
-          held: named ? await workspaceOf() : caller.workspaceId,
+          held: named ? await workspaceOf() : null,
           workspaceId: workspaceOf,
           live,
         },
@@ -2126,16 +2074,6 @@ export async function runAppTool(
     }
     return { content: [{ type: 'text', text: said }] };
   } catch (error) {
-    const message =
-      error instanceof ToolChatError || error instanceof McpToolError || error instanceof ApiError
-        ? error.message
-        : error instanceof z.ZodError
-          ? z.prettifyError(error)
-          : null;
-    if (message === null) deps.log.error(`MCP tool ${name} failed`, error);
-    return {
-      content: [{ type: 'text', text: message ?? 'That did not work – a problem on the server.' }],
-      isError: true,
-    };
+    return toolFailure(deps, name, error);
   }
 }

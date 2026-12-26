@@ -1,7 +1,10 @@
 import type { Logger } from '../logger';
 import { isValidKey, type BlobStorage } from './blob-storage';
-import type { FsBlobStorage } from './fs-blob-storage';
+import { PathLocks, type FsBlobStorage } from './fs-blob-storage';
 import type { S3BlobStorage } from './s3-blob-storage';
+
+/** How many files `copyAll` moves side by side. */
+const COPIES_AT_ONCE = 4;
 
 /**
  * The bucket in front, the data volume's folder behind (eigen-platform `needs.bucket`): an
@@ -19,12 +22,12 @@ import type { S3BlobStorage } from './s3-blob-storage';
  * miss – so a file the old version newly wrote after a rollback is read too (one it rewrote that
  * the bucket also has reads as the bucket's older copy).
  *
- * Writes, deletes and the copy of one key run one after another (`KeyLocks`): a copy never puts
+ * Writes, deletes and the copy of one key run one after another (`PathLocks`): a copy never puts
  * an old file over one written meanwhile, nor brings back one deleted meanwhile. In-process, as
  * Office runs one process per data folder.
  */
 export class MovingBlobStorage implements BlobStorage {
-  private readonly locks = new KeyLocks();
+  private readonly locks = new PathLocks();
 
   /**
    * `owns`: which of the folder's files are this store's – `MEDIA_DIR` may be a folder with other
@@ -86,11 +89,11 @@ export class MovingBlobStorage implements BlobStorage {
   }
 
   /**
-   * Copies every file of the folder the bucket does not have, `workers` at a time, streamed (a
+   * Copies every file of the folder the bucket does not have, a few at a time, streamed (a
    * recording of gigabytes is never held whole). Safe to run again: what is there is skipped. A
    * file that fails is logged and left for the next run; the count of those comes back.
    */
-  async copyAll(log: Logger, workers = 4): Promise<{ copied: number; failed: number }> {
+  async copyAll(log: Logger): Promise<{ copied: number; failed: number }> {
     const keys = (await this.folder.list('')).filter((key) => isValidKey(key) && this.owns(key));
     let next = 0;
     let copied = 0;
@@ -106,7 +109,7 @@ export class MovingBlobStorage implements BlobStorage {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(workers, keys.length) }, work));
+    await Promise.all(Array.from({ length: Math.min(COPIES_AT_ONCE, keys.length) }, work));
     return { copied, failed };
   }
 
@@ -122,31 +125,3 @@ export class MovingBlobStorage implements BlobStorage {
     });
   }
 }
-
-/**
- * Runs the work of one key (or of a prefix ending in `/`, which covers every key below it) after
- * the work already running on it.
- */
-class KeyLocks {
-  private readonly held = new Map<string, Promise<void>>();
-
-  async hold<T>(scope: string, run: () => Promise<T>): Promise<T> {
-    for (;;) {
-      const blocking = [...this.held].filter(([held]) => overlaps(held, scope));
-      if (blocking.length === 0) break;
-      await Promise.all(blocking.map(([, done]) => done));
-    }
-    // Taken right after the check, with no `await` between: nothing else can slip in.
-    let release!: () => void;
-    this.held.set(scope, new Promise((resolve) => (release = resolve)));
-    try {
-      return await run();
-    } finally {
-      this.held.delete(scope);
-      release();
-    }
-  }
-}
-
-const overlaps = (a: string, b: string) =>
-  a === b || (a.endsWith('/') && b.startsWith(a)) || (b.endsWith('/') && a.startsWith(b));

@@ -54,16 +54,10 @@ function proxyError(status: number): ApiError {
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  try {
-    const body = (await response.json()) as Partial<ApiErrorBody>;
-    if (body.error) return fromBody(response.status, body.error);
-  } catch {
-    // Non-JSON error (proxy down, HTML error page) – fall through.
-  }
-  return proxyError(response.status);
+  return apiErrorFromText(response.status, await response.text().catch(() => ''));
 }
 
-/** An error answer another library's request got (`tus-js-client`), read as `toApiError` does. */
+/** The same of an answer already read – another library's request (`tus-js-client`). */
 export function apiErrorFromText(status: number, text: string): ApiError {
   try {
     const body = JSON.parse(text) as Partial<ApiErrorBody>;
@@ -254,6 +248,17 @@ async function apiFile(path: string, fallbackName: string): Promise<File> {
   return new File([blob], encoded ? decodeURIComponent(encoded) : fallbackName);
 }
 
+/** Saves a file through the browser's own download – it streams, shows progress and can resume. */
+export function saveFrom(path: string): void {
+  const link = document.createElement('a');
+  link.href = `${API_PREFIX}${path}`;
+  link.download = '';
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 /**
  * A file the API makes on asking (a file's content), saved by the browser under the name the
  * answer gives – fetched first, so the page can show it is being made and say why it failed.
@@ -278,15 +283,14 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
  */
 export function uploadWithProgress<T>(
   path: string,
-  formData: FormData,
+  file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
-  method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     checkPath(path);
     const xhr = new XMLHttpRequest();
-    xhr.open(method, `${API_PREFIX}${path}`);
+    xhr.open('POST', `${API_PREFIX}${path}`);
     for (const [name, value] of Object.entries(accountHeader())) xhr.setRequestHeader(name, value);
     xhr.responseType = 'json';
     xhr.upload.onprogress = (event) => {
@@ -306,6 +310,8 @@ export function uploadWithProgress<T>(
     xhr.onabort = () => reject(aborted());
     if (signal?.aborted) return reject(aborted());
     signal?.addEventListener('abort', () => xhr.abort(), { once: true });
-    xhr.send(formData);
+    const form = new FormData();
+    form.append('file', file);
+    xhr.send(form);
   });
 }

@@ -8,7 +8,6 @@ interface Archivable {
   threadId: string;
   /** That mail – in the archive, „In den Posteingang“ brings it alone back. */
   messageId?: string | undefined;
-  outgoing?: boolean | undefined;
 }
 
 /**

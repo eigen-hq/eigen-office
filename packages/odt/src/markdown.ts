@@ -1,5 +1,6 @@
 import {
   WRITER_PICTURE_CHAR,
+  writerIdSchema,
   type WriterBlock,
   type WriterOperation,
   type WriterParagraphBlock,
@@ -46,7 +47,7 @@ export class MarkdownDocument {
       ids &&
       ids.length === raw.length &&
       new Set(ids).size === ids.length &&
-      ids.every((id) => MARKDOWN_ID.test(id));
+      ids.every((id) => writerIdSchema.safeParse(id).success);
     return new MarkdownDocument(
       raw.map((line, index) => ({ id: known ? ids[index]! : `L${index + 1}`, text: line })),
       eol,
@@ -113,7 +114,7 @@ export class MarkdownDocument {
         return true;
       }
       case 'insertParagraph': {
-        if (!MARKDOWN_ID.test(op.id) || this.at(op.id) >= 0) {
+        if (!writerIdSchema.safeParse(op.id).success || this.at(op.id) >= 0) {
           throw new OdtError('Diesen Absatz gibt es schon.');
         }
         const spot = this.spot(op);
@@ -152,9 +153,6 @@ export class MarkdownDocument {
     return new TextEncoder().encode(whole);
   }
 }
-
-/** The ids given to new lines and those counted here. */
-const MARKDOWN_ID = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
 
 /** A line's characters: its runs' text, without line breaks and pictures (Markdown has neither). */
 const lineOf = (runs: readonly { text: string }[]) =>

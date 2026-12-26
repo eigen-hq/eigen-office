@@ -1,8 +1,10 @@
 import type { Calendar, CalendarEvent, CloudAreaColor, Todo } from '@slider/shared';
 import { areaColor } from '@/lib/accent';
+import { formatDay, longDate } from '@/lib/format';
 import {
   addMonths,
   at,
+  between,
   iso,
   midnight,
   monthDays,
@@ -37,9 +39,7 @@ export function viewDays(view: CalendarView, anchor: Date): Date[] {
       return monthDays(startOfMonth(anchor));
     case 'jahr': {
       const first = new Date(anchor.getFullYear(), 0, 1, 12);
-      const count = Math.round(
-        (new Date(anchor.getFullYear() + 1, 0, 1, 12).getTime() - first.getTime()) / 86_400_000,
-      );
+      const count = between(first, new Date(anchor.getFullYear() + 1, 0, 1, 12));
       return Array.from({ length: count }, (_, index) => plus(first, index));
     }
     case 'agenda':
@@ -65,28 +65,20 @@ export function stepped(view: CalendarView, anchor: Date, by: 1 | -1): Date {
 
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const shortDayYear = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-/** A day, short – with its year only when that is not this year's. */
-const short = (day: Date) =>
-  (day.getFullYear() === new Date().getFullYear() ? shortDay : shortDayYear).format(day);
 /** „16.–22. Nov.“, „30. Nov. – 6. Dez.“, „28. Dez. 2026 – 3. Jan. 2027“: short enough for the head beside the buttons. */
 const span = (first: Date, last: Date) =>
   first.getFullYear() !== last.getFullYear()
-    ? `${shortDayYear.format(first)} – ${shortDayYear.format(last)}`
+    ? `${longDate.format(first)} – ${longDate.format(last)}`
     : first.getMonth() === last.getMonth()
-      ? `${first.getDate()}.–${short(last)}`
-      : `${shortDay.format(first)} – ${short(last)}`;
+      ? `${first.getDate()}.–${formatDay(last)}`
+      : `${shortDay.format(first)} – ${formatDay(last)}`;
 
 /** What the head says: „November 2026“, „KW 47 | 16.–22. Nov.“, „Samstag, 21. Nov.“ (another year's with it). */
 export function viewTitle(view: CalendarView, anchor: Date): string {
   const days = viewDays(view, anchor);
   switch (view) {
     case 'tag':
-      return `${weekdayFormat.format(anchor)}, ${short(anchor)}`;
+      return `${weekdayFormat.format(anchor)}, ${formatDay(anchor)}`;
     case 'woche':
       return `KW ${weekNumber(anchor)} | ${span(days[0]!, days[6]!)}`;
     case 'monat':

@@ -29,8 +29,6 @@ beforeEach(async () => {
 });
 afterEach(() => ctx.cleanup());
 
-const json = async (res: Response) => (await res.json()) as Record<string, unknown>;
-
 const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 
 describe('workspaces', () => {
@@ -197,7 +195,7 @@ describe('members', () => {
     // The last admin cannot step down …
     const last = await setRole(admin.user.id, 'member', admin.cookie);
     expect(last.status).toBe(400);
-    expect(await json(last)).toMatchObject({ error: { code: 'bad_request' } });
+    expect(await last.json()).toMatchObject({ error: { code: 'bad_request' } });
     // … until there is another one.
     expect((await setRole(memberA.user.id, 'admin', admin.cookie)).status).toBe(200);
     expect((await setRole(admin.user.id, 'member', admin.cookie)).status).toBe(200);

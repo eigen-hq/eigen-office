@@ -39,19 +39,10 @@ export async function putBlobStream(
 ): Promise<number> {
   if (storage.putStream) return storage.putStream(key, data);
   const chunks: Uint8Array[] = [];
-  let length = 0;
-  for await (const chunk of data) {
-    chunks.push(chunk);
-    length += chunk.byteLength;
-  }
-  const all = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    all.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  for await (const chunk of data) chunks.push(chunk);
+  const all = Buffer.concat(chunks);
   await storage.put(key, all);
-  return length;
+  return all.byteLength;
 }
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -145,5 +136,3 @@ export const blobKeys = {
   workspaceLogo: (workspaceId: string, extension: string) =>
     `workspaces/${workspaceId}/logo-${crypto.randomUUID()}.${extension}`,
 };
-
-export { fileUrl } from './file-urls';

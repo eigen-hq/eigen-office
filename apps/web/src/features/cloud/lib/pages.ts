@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   CLOUD_NOTES_FOLDER,
+  isWriterMarkdown,
   type CloudNode,
   type CloudUploadResult,
 } from '@slider/shared';
@@ -17,7 +18,7 @@ import { accountHeader, apiErrorFromText, unreachableError } from '@/lib/api-cli
  * „Mein Bereich“'s folder „Notizen“ (`NotesPage`). Pages made from a page lie beside it.
  */
 
-export const isPageName = (name: string) => /\.(md|markdown)$/i.test(name);
+export const isPageName = isWriterMarkdown;
 
 /** A page's title: its file's name without the ending. */
 export const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '');

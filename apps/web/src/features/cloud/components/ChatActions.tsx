@@ -115,7 +115,7 @@ export function ChatSign({ chat, className }: { chat: Chat; className?: string }
   if (isMailChat(chat)) return <UsersIcon className={className} />;
   if (chat.person)
     return <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />;
-  return <UsersThreeIcon className={cn(className)} />;
+  return <UsersThreeIcon className={className} />;
 }
 
 /**

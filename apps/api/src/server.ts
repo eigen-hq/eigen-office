@@ -112,7 +112,7 @@ async function main(): Promise<void> {
   );
   // Files kept in the data folder before the bucket are copied into it, in the background.
   blobStores
-    .settle({ db, log })
+    .settle({ db })
     .catch((error: unknown) => log.error('Moving the data folder into the bucket failed', error));
   // What was stored before encryption at rest gets sealed once, in the background.
   backfillContentEncryption({ db, stores: [storage, media], log }).catch((error: unknown) =>
@@ -143,54 +143,30 @@ async function main(): Promise<void> {
   // Deletion deadlines (BER-143, BER-147): the trash, old invites, sessions.
   const sweeper = new RetentionSweeper(deps);
   sweeper.start();
+  const timers: ReturnType<typeof setInterval>[] = [];
+  /** Does `work` every `ms`, one round at a time, until the server stops. */
+  const every = (ms: number, work: () => Promise<unknown>, failed: string) => {
+    let busy = false;
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void work()
+        .catch((error: unknown) => log.error(failed, error))
+        .finally(() => {
+          busy = false;
+        });
+    }, ms);
+    timer.unref?.();
+    timers.push(timer);
+  };
   // Mail: every mailbox is read once a minute (one round at a time: `syncAllMail`).
-  let mailDue = false;
-  const mailClock = setInterval(() => {
-    if (mailDue) return;
-    mailDue = true;
-    void syncAllMail(deps)
-      .catch((error: unknown) => log.error('Reading the mailboxes failed', error))
-      .finally(() => {
-        mailDue = false;
-      });
-  }, 60_000);
-  mailClock.unref?.();
+  every(60_000, () => syncAllMail(deps), 'Reading the mailboxes failed');
   // The outbox: what is due goes out (one round at a time) – a mail waits `delay` seconds there.
-  let outboxDue = false;
-  const outboxClock = setInterval(() => {
-    if (outboxDue) return;
-    outboxDue = true;
-    void sendDueMail(deps)
-      .catch((error: unknown) => log.error('Sending the outbox failed', error))
-      .finally(() => {
-        outboxDue = false;
-      });
-  }, 3_000);
-  outboxClock.unref?.();
+  every(3_000, () => sendDueMail(deps), 'Sending the outbox failed');
   // „Später senden“: messages planned for now go out (one round at a time).
-  let scheduledDue = false;
-  const scheduledClock = setInterval(() => {
-    if (scheduledDue) return;
-    scheduledDue = true;
-    void sendDueScheduled(deps)
-      .catch((error: unknown) => log.error('Sending planned messages failed', error))
-      .finally(() => {
-        scheduledDue = false;
-      });
-  }, 5_000);
-  scheduledClock.unref?.();
+  every(5_000, () => sendDueScheduled(deps), 'Sending planned messages failed');
   // „Später“: mails whose time has come back in the Posteingang (one round at a time).
-  let wakeDue = false;
-  const wakeClock = setInterval(() => {
-    if (wakeDue) return;
-    wakeDue = true;
-    void wakeSnoozedMail(deps)
-      .catch((error: unknown) => log.error('Waking mails put off failed', error))
-      .finally(() => {
-        wakeDue = false;
-      });
-  }, 15_000);
-  wakeClock.unref?.();
+  every(15_000, () => wakeSnoozedMail(deps), 'Waking mails put off failed');
   const server = serve(
     { fetch: app.fetch, port: config.port, ...(config.host && { hostname: config.host }) },
     (info) => {
@@ -206,9 +182,7 @@ async function main(): Promise<void> {
     shuttingDown = true;
     log.info(`${signal} received, shutting down…`);
     sweeper.stop();
-    clearInterval(mailClock);
-    clearInterval(outboxClock);
-    clearInterval(scheduledClock);
+    for (const timer of timers) clearInterval(timer);
     stopPdfJobs();
     // Open pages: what was typed into their files, their shared documents kept.
     const pages = closeOpenPages().catch((error: unknown) =>

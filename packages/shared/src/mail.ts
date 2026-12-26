@@ -223,6 +223,20 @@ export interface MailPerson {
   vouched?: boolean;
 }
 
+/** `Name <address>`, or the address alone. */
+export const mailPersonLine = (one: MailPerson) =>
+  one.name ? `${one.name} <${one.address}>` : one.address;
+
+/** The subject without „Re:“, „AW:“, „WG:“, „Fwd:“ in front – what a conversation is called. */
+export const bareSubject = (subject: string) =>
+  subject.replace(/^(\s*(re|aw|wg|fwd?|antw)\s*(\[\d+\])?\s*:\s*)+/i, '').trim();
+
+/** „WG: …“ – once, as mail apps do (not „WG: WG: …“, nor over a „Fwd:“). */
+export function forwardSubject(subject: string) {
+  const bare = subject.trim();
+  return /^(wg|fwd?)\s*:/i.test(bare) ? bare : `WG: ${bare}`;
+}
+
 export interface MailAttachment {
   id: string;
   name: string;
@@ -722,26 +736,20 @@ export interface MailContact {
 
 export const MAX_MAIL_CONTACT_FIELD = 200;
 export const MAX_MAIL_CONTACT_NOTE = 4000;
-export const mailContactInputSchema = z.object({
+const mailContactFields = {
   name: z.string().trim().max(MAX_MAIL_CONTACT_FIELD),
   address: z.string().trim().toLowerCase().email('Das ist keine E-Mail-Adresse.').max(320),
-  company: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).default(''),
-  phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).default(''),
-  note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE).default(''),
+  company: z.string().trim().max(MAX_MAIL_CONTACT_FIELD),
+  phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD),
+  note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE),
+};
+export const mailContactInputSchema = z.object({
+  ...mailContactFields,
+  company: mailContactFields.company.default(''),
+  phone: mailContactFields.phone.default(''),
+  note: mailContactFields.note.default(''),
 });
-export const mailContactPatchSchema = z.object({
-  name: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
-  address: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Das ist keine E-Mail-Adresse.')
-    .max(320)
-    .optional(),
-  company: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
-  phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
-  note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE).optional(),
-});
+export const mailContactPatchSchema = z.object(mailContactFields).partial();
 
 export const mailAccountInputSchema = z.object({
   ...mailAccountFields,
@@ -765,6 +773,11 @@ const mailAddress = z.string().trim().max(320).email('Das ist keine E-Mail-Adres
 const mailAddresses = z.array(mailAddress).max(50);
 /** Seconds in the outbox before it goes – taken back meanwhile, it never does. */
 const mailDelay = z.number().int().min(0).max(MAX_MAIL_DELAY_SECONDS).default(0);
+const mailSubject = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.');
 
 export const mailReplySchema = z.object({
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
@@ -795,12 +808,7 @@ export const mailReplySchema = z.object({
    */
   html: writtenMailHtml.optional(),
   /** Its subject as one typed it; none, the conversation's with „Re:“. */
-  subject: z
-    .string()
-    .trim()
-    .max(500)
-    .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.')
-    .optional(),
+  subject: mailSubject.optional(),
 });
 
 /** A line break or other control sign: in a header it would start a header of its own. */
@@ -816,12 +824,7 @@ export const mailSendSchema = z.object({
   forward: z.object({ threadId: z.string().min(1), messageId: z.string().min(1) }).optional(),
   uploads: mailUploadIds,
   delay: mailDelay,
-  subject: z
-    .string()
-    .trim()
-    .max(500)
-    .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.')
-    .default(''),
+  subject: mailSubject.default(''),
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),

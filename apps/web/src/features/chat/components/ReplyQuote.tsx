@@ -1,8 +1,11 @@
-import type { ChatReplyQuote } from '@slider/shared';
+import type { ChatMessage, ChatReplyQuote } from '@slider/shared';
 import { DELETED_ACCOUNT_NAME } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { markupPlain } from '../lib/markup';
+import { quoteOf } from '../lib/quote';
+import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { ArrowUUpLeftIcon, XIcon } from '@phosphor-icons/react';
 
 /**
  * „Antworten“: the message one answers, quoted – above the answer in the list (a click shows it,
@@ -43,5 +46,24 @@ export function ReplyQuote({
     </InlineButton>
   ) : (
     <div className={look}>{body}</div>
+  );
+}
+
+/** Above the field while one answers: the message quoted, and „Nicht antworten“. */
+export function ReplyBar({ message, onCancel }: { message: ChatMessage; onCancel: () => void }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg bg-background px-1">
+      <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
+      <ReplyQuote quote={quoteOf(message)} className="flex-1" />
+      <Button
+        aria-label="Nicht antworten"
+        size="icon-xs"
+        variant="ghost"
+        onPress={onCancel}
+        title="Nicht antworten"
+      >
+        <XIcon />
+      </Button>
+    </div>
   );
 }

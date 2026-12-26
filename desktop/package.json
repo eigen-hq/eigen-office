@@ -10,7 +10,7 @@
   "homepage": "https://github.com/eigen-hq/eigen-office",
   "description": "Eigen Office as a desktop app: works offline on this machine, AI with your own keys.",
   "type": "module",
-  "main": "start.mjs",
+  "main": "main.mjs",
   "scripts": {
     "start": "node scripts/stage.mjs && node scripts/dev-name.mjs .",
     "open": "node scripts/dev-name.mjs .",
@@ -41,10 +41,10 @@
       "output": "dist"
     },
     "files": [
-      "start.mjs",
       "main.mjs",
       "live.mjs",
       "service.mjs",
+      "session.mjs",
       "updates.mjs",
       "splash.html",
       "package.json",

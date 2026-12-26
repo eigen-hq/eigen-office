@@ -12,6 +12,7 @@ import {
   type WriterParagraphBlock,
   type WriterRun,
 } from '@slider/shared';
+import { newLineId } from '@slider/shared/page';
 
 /*
  * A document's text as an app reads it over MCP – paragraphs under their ids, marks as
@@ -184,12 +185,6 @@ export function documentForPrompt(blocks: readonly WriterBlock[], raw = false): 
 /** A call the app has to send again: said to it as the tool's answer. */
 export class PlanError extends Error {}
 
-const newParagraphId = () =>
-  `p${Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(36).padStart(2, '0')).join('')}`.slice(
-    0,
-    14,
-  );
-
 function paragraphFrom(
   change: Change,
   old: WriterParagraphBlock | null,
@@ -255,7 +250,7 @@ export function planChanges(
     if (change.action === 'insert') {
       if (!where.has(change.id) && !tables.has(change.id))
         throw new PlanError(`There is no paragraph "${change.id}".`);
-      const id = newParagraphId();
+      const id = newLineId();
       const paragraph = paragraphFrom(change, null, raw);
       anchors.add(change.id);
       if (change.before)

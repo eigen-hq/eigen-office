@@ -14,8 +14,6 @@ export const toBase64Url = (bytes: Uint8Array): string => Buffer.from(bytes).toS
 const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> =>
   new Uint8Array(Buffer.from(text, 'base64url'));
 
-const MICROSOFT_PURPOSE = 'microsoft-refresh-token';
-
 function deriveKey(secret: string, purpose: string): Promise<CryptoKey> {
   const cacheKey = `${purpose}\0${secret}`;
   let key = keys.get(cacheKey);
@@ -44,7 +42,7 @@ function deriveKey(secret: string, purpose: string): Promise<CryptoKey> {
 export async function encryptToken(
   secret: string,
   plaintext: string,
-  purpose = MICROSOFT_PURPOSE,
+  purpose: string,
 ): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const ciphertext = await crypto.subtle.encrypt(
@@ -59,7 +57,7 @@ export async function encryptToken(
 export async function decryptToken(
   secret: string,
   payload: string,
-  purpose = MICROSOFT_PURPOSE,
+  purpose: string,
 ): Promise<string> {
   const [version, iv, ciphertext] = payload.split('.');
   if (version !== VERSION || !iv || !ciphertext) throw new Error('Unknown token format');

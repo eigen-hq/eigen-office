@@ -43,9 +43,6 @@ import { WebCardView, WebChipView } from './WebLink';
  * (`CollaborationCaret`), and the page's typing shortcuts.
  */
 
-/** A change typed here – not the others' coming in, nor the page as it is loaded. */
-export { typedHere };
-
 /** A node's view: its component, given the node's props through the context (`useBlockPick`). */
 function view(Draw: ComponentType<{ node: NodeViewProps['node'] }>, inline = false) {
   function NodeView(props: NodeViewProps) {

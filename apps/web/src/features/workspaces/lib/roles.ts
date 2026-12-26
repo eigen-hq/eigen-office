@@ -31,8 +31,10 @@ export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => rank(role) <
 export const canUseAgents = (workspace: Pick<Workspace, 'role'>) =>
   atLeast(workspace.role, 'member');
 export const canRenameWorkspace = (role: WorkspaceRole) => atLeast(role, 'admin');
-export const canManageMembers = (role: WorkspaceRole) => atLeast(role, 'admin');
 
-/** Roles the actor may give anyone: all of them for admins, none below. Includes the current one. */
+/**
+ * Roles the actor may give: for admins all but admin, none below. Admin is the company login's
+ * admin group: nobody is made or unmade admin by hand.
+ */
 export const assignableRoles = (actor: WorkspaceRole): WorkspaceRole[] =>
-  canManageMembers(actor) ? [...WORKSPACE_ROLES] : [];
+  atLeast(actor, 'admin') ? WORKSPACE_ROLES.filter((role) => role !== 'admin') : [];

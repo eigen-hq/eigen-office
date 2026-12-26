@@ -79,7 +79,7 @@ export function AccountPanel({
     signOutAll,
     askCloudSignOut,
     busy: signingOut,
-    logoutFailed,
+    failed,
   } = useSignOut();
   const picture = useMePicture(open);
   const linked = useLinkedMailAccounts(open);
@@ -146,11 +146,7 @@ export function AccountPanel({
                 Abmelden
               </SettingAction>
             )}
-            {logoutFailed && (
-              <FieldError className="px-2">
-                Abmelden hat nicht geklappt. Bitte erneut versuchen.
-              </FieldError>
-            )}
+            {failed && <FieldError className="px-2">{failed}</FieldError>}
           </Content>
         )}
       </MenuPanel>

@@ -1,5 +1,4 @@
 import { eq } from 'drizzle-orm';
-import type { DeckStorageBreakdown } from '@slider/shared';
 import { decks, type DeckFilesBytes } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
@@ -50,25 +49,15 @@ function isOriginal(file: StoredFile): boolean {
   return file.revisionId !== null && /^source-.+\.(odp|pdf)$/.test(name);
 }
 
-function breakdownOf(files: StoredFile[], mediaBytes: number): DeckStorageBreakdown {
-  const breakdown: DeckStorageBreakdown = {
-    originals: 0,
-    slideImages: 0,
-    media: mediaBytes,
-    other: 0,
-  };
+/** What a deck's blob files take up, without recordings (`decks.files_bytes`, BER-151). */
+function filesBytesOf(files: StoredFile[]): DeckFilesBytes {
+  const breakdown: DeckFilesBytes = { originals: 0, slideImages: 0, other: 0 };
   for (const file of files) {
     if (file.revisionId && /\/slides\/[^/]+$/.test(file.key)) breakdown.slideImages += file.bytes;
     else if (isOriginal(file)) breakdown.originals += file.bytes;
     else breakdown.other += file.bytes;
   }
   return breakdown;
-}
-
-/** What a deck's blob files take up, without recordings (`decks.files_bytes`, BER-151). */
-function filesBytesOf(files: StoredFile[]): DeckFilesBytes {
-  const { originals, slideImages, other } = breakdownOf(files, 0);
-  return { originals, slideImages, other };
 }
 
 /**

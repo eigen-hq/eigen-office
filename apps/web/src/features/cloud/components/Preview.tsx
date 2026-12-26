@@ -1,9 +1,8 @@
-import { cloneElement, isValidElement, useEffect, useEffectEvent, useState } from 'react';
+import { cloneElement, isValidElement, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { cloudAccessAtLeast, type CloudNodeDetail } from '@slider/shared';
 import { useCloudNode } from '@/lib/api';
-import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { isTextTarget } from '@/lib/dom';
+import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { SegmentedControl } from '@/components/segmented-control';
 import { PanelPresence } from '@/components/motion';
@@ -18,7 +17,7 @@ import { FileName } from './FileName';
 import { VersionList } from './VersionList';
 import { NodeNameInput } from './NodeNameInput';
 import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
-import { overlayOpen } from '@/lib/overlays';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ActionMenu } from '@/components/action-menu';
@@ -98,8 +97,8 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
             : audience.kind === 'workspace'
-              ? `Alle im Workspace | ${audience.count} ${audience.count === 1 ? 'Person' : 'Personen'}`
-              : `Bereich ${area?.name ?? ''} | ${audience.count} ${audience.count === 1 ? 'Person' : 'Personen'}`}
+              ? `Alle im Workspace | ${pluralize(audience.count, 'Person', 'Personen')}`
+              : `Bereich ${area?.name ?? ''} | ${pluralize(audience.count, 'Person', 'Personen')}`}
         </p>
         {people.map(
           (share) =>
@@ -177,16 +176,7 @@ export function Preview() {
     if (gone) close(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once it is gone
   }, [gone]);
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!nodeId || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(!!nodeId, close);
 
   if (!nodeId || (!held && !detail.isError)) return <PanelPresence loading={!!nodeId} />;
   const data = detail.isError ? undefined : held?.detail;
@@ -318,11 +308,7 @@ export function Preview() {
           ) : shownTab === 'details' ? (
             <Details detail={data} />
           ) : shownTab === 'activity' ? (
-            <ActivityFeed
-              events={data.events}
-              compact
-              empty="Mit dieser Datei ist noch nichts passiert."
-            />
+            <ActivityFeed events={data.events} empty="Mit dieser Datei ist noch nichts passiert." />
           ) : (
             <Versions detail={data} />
           )}

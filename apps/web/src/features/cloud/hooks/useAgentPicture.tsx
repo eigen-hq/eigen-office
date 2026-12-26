@@ -32,7 +32,6 @@ export function useAgentPicture(
   const change = useAgentPictureChange();
   const own = useOwnPictures();
   const input = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLElement>(null);
   const picking = useRef<string | null>(null);
   const [cutting, setCutting] = useState<{ agentId: string; image: HTMLImageElement } | null>(null);
   // Each row of a list has its menu: the panel is there from the first asking on – before it opens,
@@ -93,7 +92,6 @@ export function useAgentPicture(
             title="Bild zuschneiden"
             image={cutting?.image ?? null}
             cover
-            returnFocusTo={opener}
             preview={(picture) =>
               cutting &&
               (['lg', 'default', 'sm'] as const).map((size) => (

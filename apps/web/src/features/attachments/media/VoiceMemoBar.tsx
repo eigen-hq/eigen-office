@@ -9,19 +9,13 @@ import { useRecorder, type Recording } from './useRecorder';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  PaperPlaneTiltIcon,
-  PauseIcon,
-  PlayIcon,
-  SquareIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { PaperPlaneTiltIcon, PauseIcon, PlayIcon, TrashIcon } from '@phosphor-icons/react';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
- * left, send on the right (or stop, which leaves the memo to listen to; then the bin drops it). It takes the field's place – the memo is the reply – and
- * the field's send button sends it, no dialog. Keyboard on the bar: Space pauses and resumes
- * (afterwards plays), ↵ stops, then sends.
+ * left, send on the right. It takes the field's place – the memo is the reply – and the field's
+ * send button sends it, no dialog. Keyboard on the bar: Space pauses and resumes (afterwards
+ * plays), ↵ stops (the memo stays to listen to, the bin drops it), then sends.
  */
 export function VoiceMemoBar({
   onChange,
@@ -29,7 +23,6 @@ export function VoiceMemoBar({
   onDiscard,
   onSend,
   onSendNow,
-  disabled = false,
 }: {
   /** The finished memo, or `null` while there is none. */
   onChange: (recording: Recording | null) => void;
@@ -38,10 +31,9 @@ export function VoiceMemoBar({
   /** The bin: the memo goes, the bar closes. */
   onDiscard: () => void;
   /** ↵ on the finished memo. */
-  onSend?: () => void;
+  onSend: () => void;
   /** Send while recording: the memo ends and goes once it is there (the draft sends it). */
-  onSendNow?: () => void;
-  disabled?: boolean;
+  onSendNow: () => void;
 }) {
   const { state, levels, elapsedMs, start, stop, pause, resume, reset } = useRecorder('audio', {
     autoStart: true,
@@ -68,7 +60,7 @@ export function VoiceMemoBar({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== rootRef.current || event.nativeEvent.isComposing) return;
-    if (event.key === 'Enter' && recording && onSend && !event.shiftKey && !event.altKey) {
+    if (event.key === 'Enter' && recording && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       onSend();
       return;
@@ -96,7 +88,6 @@ export function VoiceMemoBar({
       title="Löschen"
       variant="ghost"
       size="icon-sm"
-      isDisabled={disabled}
       onPress={onDiscard}
     >
       <TrashIcon />
@@ -158,31 +149,18 @@ export function VoiceMemoBar({
             {formatDuration(elapsedMs)}
           </span>
           <LiveLevels levels={levels} paused={paused} />
-          {onSendNow ? (
-            <Button
-              size="icon-sm"
-              aria-label="Antwort senden"
-              title="Senden"
-              isDisabled={disabled}
-              onPress={() => {
-                stop();
-                onSendNow();
-              }}
-              variant="ghost"
-            >
-              <PaperPlaneTiltIcon />
-            </Button>
-          ) : (
-            <Button
-              size="icon-sm"
-              variant="destructive"
-              aria-label="Aufnahme beenden"
-              title="Aufnahme beenden (↵)"
-              onPress={stop}
-            >
-              <SquareIcon />
-            </Button>
-          )}
+          <Button
+            size="icon-sm"
+            aria-label="Antwort senden"
+            title="Senden"
+            onPress={() => {
+              stop();
+              onSendNow();
+            }}
+            variant="ghost"
+          >
+            <PaperPlaneTiltIcon />
+          </Button>
         </>
       ) : (
         <p

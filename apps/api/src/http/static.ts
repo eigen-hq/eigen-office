@@ -23,7 +23,7 @@ export function serveWebApp(
   excludedPrefixes: readonly string[],
   log: Logger,
   /** More origins the page connects to (LiveKit's for calls), for its `connect-src`. */
-  connect: readonly string[] = [],
+  connect: readonly string[],
 ) {
   const root = path.resolve(distDir);
   const indexFile = path.join(root, 'index.html');
@@ -106,7 +106,7 @@ async function sendFile(
   method: string,
   file: string,
   cacheControl: string,
-  extraHeaders: Record<string, string> = {},
+  extraHeaders: Record<string, string>,
 ): Promise<Response> {
   const body = await readFile(file);
   const headers = {

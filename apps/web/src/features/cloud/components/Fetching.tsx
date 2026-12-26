@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import { CheckIcon } from '@phosphor-icons/react';
 
 /** A file on its way to this computer, and that it arrived. */
@@ -10,24 +9,13 @@ const RING = 2 * Math.PI * 10;
  * Shown on the file itself while „Öffnen“ fetches it: an arrow in an open ring; once it is there,
  * a tick in a closed one.
  */
-export function Fetching({
-  state,
-  size = 44,
-  className,
-}: {
-  state: FetchState;
-  size?: number;
-  className?: string;
-}) {
+export function Fetching({ state, size = 44 }: { state: FetchState; size?: number }) {
   const done = state === 'done';
   return (
     <span
       role="status"
       aria-label={done ? 'Geöffnet' : 'Wird geholt'}
-      className={cn(
-        'pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-black/80 text-white backdrop-blur-sm',
-        className,
-      )}
+      className="pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-black/80 text-white backdrop-blur-sm"
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 24 24" fill="none" className="absolute inset-0 size-full -rotate-90">

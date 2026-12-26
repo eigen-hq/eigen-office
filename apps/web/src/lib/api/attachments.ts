@@ -7,6 +7,7 @@ import {
   type SentFilePlace,
 } from '@slider/shared';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
+import { cloudKeys } from './cloud';
 
 /** Puts a file up for something being written in the workspace – `onProgress` from 0 to 1. */
 export const uploadAttachment = (
@@ -14,16 +15,13 @@ export const uploadAttachment = (
   file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
-) => {
-  const form = new FormData();
-  form.append('file', file);
-  return uploadWithProgress<Attachment>(
+) =>
+  uploadWithProgress<Attachment>(
     `/workspaces/${workspaceId}/attachments`,
-    form,
+    file,
     onProgress,
     signal,
   );
-};
 
 /** Takes a waiting file off again – gone on the server too (never awaited by the field). */
 export const dropAttachment = (id: string) =>
@@ -59,7 +57,7 @@ export function usePlaceChatFile(workspaceId: string) {
       ),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: chatFileKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['cloud', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
     },
   });
 }

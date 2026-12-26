@@ -30,7 +30,8 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { api, apiRequest } from '../api-client';
+import { api } from '../api-client';
+import { sendCover } from './cloud';
 import { CLOUD_THREAD_PARAM } from '../routes';
 import { cloudAgentKeys } from './cloud-agents';
 import { emojiChanged } from './workspace-emoji';
@@ -88,14 +89,8 @@ export function useSetOwnCover(workspaceId: string, userId: string) {
       return cover ? { ...others, [userId]: cover } : others;
     });
   return useMutation({
-    mutationFn: ({ file, preset }: { file: File | null; preset?: string }) => {
-      const path = `/workspaces/${workspaceId}/me/cover`;
-      if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
-      const form = new FormData();
-      if (preset) form.append('preset', preset);
-      else if (file) form.append('file', file);
-      return apiRequest<MailboxCover>(path, { method: 'PUT', body: form });
-    },
+    mutationFn: (input: { file: File | null; preset?: string }) =>
+      sendCover(`/workspaces/${workspaceId}/me/cover`, input),
     onMutate: async ({ file, preset }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<MailboxCovers>(key);
@@ -110,13 +105,13 @@ export function useSetOwnCover(workspaceId: string, userId: string) {
 
 type Pages = InfiniteData<ChatMessagePage, number | null>;
 
-/** `enabled: false` (nothing typed yet) asks nothing; no workspace never asks. */
-export function useChatHome(workspaceId: string, { enabled = true }: { enabled?: boolean } = {}) {
+/** No workspace never asks. */
+export function useChatHome(workspaceId: string) {
   return useQuery({
     queryKey: chatKeys.home(workspaceId),
     queryFn: () => api.get<ChatHome>(`/workspaces/${workspaceId}/chat`),
     refetchInterval: HOME_MS,
-    enabled: enabled && workspaceId !== '',
+    enabled: workspaceId !== '',
   });
 }
 
@@ -834,9 +829,7 @@ export function useRemoveChatAgent(workspaceId: string, channelId: string) {
   return useMutation({
     mutationKey: inChannel(channelId, 'remove-agent'),
     mutationFn: (agentId: string) =>
-      apiRequest<ChatChannel>(`/chat/channels/${channelId}/agents/${agentId}`, {
-        method: 'DELETE',
-      }),
+      api.delete<ChatChannel>(`/chat/channels/${channelId}/agents/${agentId}`),
     onMutate: (agentId) =>
       patchChannel(queryClient, workspaceId, channelId, (channel) => ({
         ...channel,
@@ -981,10 +974,7 @@ export function useAddToChatGroup(workspaceId: string, channelId: string) {
     mutationKey: inChannel(channelId, 'add'),
     mutationFn: (userIds: string[]) =>
       api.post<ChatChannel>(`/chat/channels/${channelId}/members`, { userIds }),
-    onSuccess: (channel) =>
-      queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, channelId), (data) =>
-        data ? { ...data, pages: data.pages.map((page) => ({ ...page, channel })) } : data,
-      ),
+    onSuccess: (channel) => channelCame(queryClient, workspaceId, channel),
     onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) }),
   });
 }
@@ -996,10 +986,7 @@ export function useRemoveFromChatGroup(workspaceId: string, channelId: string) {
     mutationKey: inChannel(channelId, 'remove'),
     mutationFn: (userId: string) =>
       api.delete<ChatChannel>(`/chat/channels/${channelId}/members/${userId}`),
-    onSuccess: (channel) =>
-      queryClient.setQueryData<Pages>(chatKeys.messages(workspaceId, channelId), (data) =>
-        data ? { ...data, pages: data.pages.map((page) => ({ ...page, channel })) } : data,
-      ),
+    onSuccess: (channel) => channelCame(queryClient, workspaceId, channel),
     onSettled: () => queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) }),
   });
 }

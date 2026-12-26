@@ -10,17 +10,12 @@ import { hiddenIn } from './sources';
  * event in a calendar one shows, an open to-do due – the small month's dots. `source`: the
  * calendar page's (`sources.ts`), its calendars alone.
  */
-export function useBusyDays(
-  workspaceId: string,
-  center: Date,
-  enabled = true,
-  source: string | null = null,
-) {
+export function useBusyDays(workspaceId: string, center: Date, source: string | null) {
   const from = midnight(addMonths(center, -1)).toISOString();
   const to = midnight(addMonths(center, 2)).toISOString();
-  const calendars = useCalendars(workspaceId, enabled);
-  const events = useCalendarEvents(workspaceId, from, to, enabled);
-  const todos = useTodos(workspaceId, null, enabled);
+  const calendars = useCalendars(workspaceId);
+  const events = useCalendarEvents(workspaceId, from, to);
+  const todos = useTodos(workspaceId);
   const { hidden } = useHiddenCalendars(workspaceId);
   const open = (todos.data ?? []).filter((todo) => isOpenTodo(todo.status));
   return new Set(

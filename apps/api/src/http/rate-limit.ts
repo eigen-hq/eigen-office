@@ -10,7 +10,6 @@ interface RateLimitOptions {
   limit: number;
   windowMs: number;
   clock: Clock;
-  key?: (c: Context) => string;
 }
 
 /**
@@ -46,7 +45,7 @@ function addressBucket(address: string): string {
  * Fixed-window, in-memory counter per key: `hit(key)` counts one request and tells whether it is
  * within the limit. For limits whose key is only known inside the handler (e.g. an e-mail address).
  */
-export function fixedWindow({ limit, windowMs, clock }: Omit<RateLimitOptions, 'key'>) {
+export function fixedWindow({ limit, windowMs, clock }: RateLimitOptions) {
   const windows = new Map<string, { startedAt: number; count: number }>();
   return {
     hit(key: string): { allowed: boolean; retryAfterS: number } {
@@ -81,23 +80,15 @@ export function assertWithinLimit(
  * Fixed-window, in-memory rate limit. Good enough for a single process; a shared store
  * (Postgres/Redis) replaces it once the API runs on more than one instance.
  */
-export function rateLimit({ limit, windowMs, clock, key = clientAddress }: RateLimitOptions) {
-  const counter = fixedWindow({ limit, windowMs, clock });
+export function rateLimit(options: RateLimitOptions) {
+  const counter = fixedWindow(options);
 
   return createMiddleware(async (c, next) => {
-    const { allowed, retryAfterS: retryAfter } = counter.hit(key(c));
-    if (!allowed) {
-      c.header('Retry-After', String(retryAfter));
-      return c.json(
-        {
-          error: {
-            code: 'rate_limited',
-            message: 'Zu viele Anfragen. Bitte kurz warten und erneut versuchen.',
-          },
-        },
-        429,
-      );
-    }
+    assertWithinLimit(
+      c,
+      counter.hit(clientAddress(c)),
+      'Zu viele Anfragen. Bitte kurz warten und erneut versuchen.',
+    );
     await next();
   });
 }

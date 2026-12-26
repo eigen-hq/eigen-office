@@ -17,7 +17,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api } from '../api-client';
-import { mailKeys } from './mail';
+import { mailKeys, useRenameAccount } from './mail';
 
 /** Calendars (`services/calendars.ts`): the ones one sees, their events by range. */
 export const calendarKeys = {
@@ -38,23 +38,16 @@ export function useCalendars(workspaceId: string, enabled = true) {
   });
 }
 
+const eventsIn = (workspaceId: string, from: string, to: string) =>
+  api.get<CalendarEvent[]>(
+    `/workspaces/${workspaceId}/calendar-events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+
 /** The events overlapping [from, to) (ISO instants); the last range stays while the next loads. */
-export function useCalendarEvents(
-  workspaceId: string,
-  from: string,
-  to: string,
-  enabled = true,
-  /** Asked again this often while shown (the header's meeting: a mailbox's change shows). */
-  refetchInterval?: number,
-) {
+export function useCalendarEvents(workspaceId: string, from: string, to: string) {
   return useQuery({
     queryKey: calendarKeys.range(workspaceId, from, to),
-    queryFn: () =>
-      api.get<CalendarEvent[]>(
-        `/workspaces/${workspaceId}/calendar-events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-      ),
-    enabled,
-    ...(refetchInterval && { refetchInterval }),
+    queryFn: () => eventsIn(workspaceId, from, to),
     staleTime: 30_000,
     placeholderData: keepPreviousData,
   });
@@ -69,10 +62,7 @@ export function useCalendarPage(workspaceId: string, from: string, to: string) {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: calendarKeys.range(workspaceId, from, to),
-    queryFn: () =>
-      api.get<CalendarEvent[]>(
-        `/workspaces/${workspaceId}/calendar-events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-      ),
+    queryFn: () => eventsIn(workspaceId, from, to),
     staleTime: 30_000,
     placeholderData: () => {
       // A day's slack on either side: whole-day events are kept by their dates, not instants.
@@ -121,8 +111,7 @@ export function useRemoveAccountCalendars(workspaceId: string) {
 export function useAddAccountCalendars(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (accountId: string) =>
-      api.post<{ signIn: boolean }>(`/mail/accounts/${accountId}/calendars`),
+    mutationFn: (accountId: string) => api.post<void>(`/mail/accounts/${accountId}/calendars`),
     onSettled: () =>
       Promise.all([
         settle(queryClient, workspaceId)(),
@@ -131,28 +120,12 @@ export function useAddAccountCalendars(workspaceId: string) {
   });
 }
 
-/**
- * Such a connection's own name (`label`, empty: its address) – at once in the calendar's list and
- * „Konten“; a refusal puts the old one back.
- */
-export function useRenameCalendarConnection(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const key = [...calendarKeys.all(workspaceId), 'connections'] as const;
-  return useMutation({
-    mutationFn: ({ id, label }: { id: string; label: string }) =>
-      api.patch(`/mail/accounts/${id}`, { label }),
-    onMutate: async ({ id, label }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<CalendarConnection[]>(key);
-      queryClient.setQueryData<CalendarConnection[]>(key, (now) =>
-        now?.map((one) => (one.accountId === id ? { ...one, label: label.trim() || null } : one)),
-      );
-      return { before };
-    },
-    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
-  });
-}
+/** Such a connection's own name, in the calendar's list and „Konten“. */
+export const useRenameCalendarConnection = (workspaceId: string) =>
+  useRenameAccount<CalendarConnection>(
+    [...calendarKeys.all(workspaceId), 'connections'],
+    (one) => one.accountId,
+  );
 
 function updateEvents(
   queryClient: QueryClient,
@@ -231,6 +204,12 @@ export function useCreateEvent(workspaceId: string) {
  */
 const eventPath = (id: string) => `/calendar-events/${encodeURIComponent(id)}`;
 
+/** Whether what is done to `one` of a series is done to `each` too. */
+const goesAlong = (each: CalendarEvent, one?: CalendarEvent, scope?: EventScope) =>
+  !!one?.seriesId &&
+  each.seriesId === one.seriesId &&
+  (scope === 'all' || (scope === 'following' && each.start >= one.start));
+
 /**
  * A change shows at once – title, time, calendar. Moved between a mailbox's calendar and another,
  * it comes back under a new id (made there, deleted here): it takes the old one's place.
@@ -254,14 +233,10 @@ export function useUpdateEvent(workspaceId: string) {
       const { start: _start, end: _end, allDay: _allDay, repeat: _repeat, ...words } = rest;
       updateEvents(queryClient, workspaceId, (list) => {
         const one = list.find((each) => each.id === id);
-        const along = (each: CalendarEvent) =>
-          !!one?.seriesId &&
-          each.seriesId === one.seriesId &&
-          (scope === 'all' || (scope === 'following' && each.start >= one.start));
         return list.map((each) =>
           each.id === id
             ? { ...each, ...rest, ...(files && { attachments: files }) }
-            : along(each)
+            : goesAlong(each, one, scope)
               ? { ...each, ...words }
               : each,
         );
@@ -283,15 +258,7 @@ export function useDeleteEvent(workspaceId: string) {
       api.delete(`${eventPath(event.id)}${scope ? `?scope=${scope}` : ''}`),
     onMutate: ({ event, scope }) =>
       updateEvents(queryClient, workspaceId, (list) =>
-        list.filter(
-          (each) =>
-            each.id !== event.id &&
-            !(
-              event.seriesId &&
-              each.seriesId === event.seriesId &&
-              (scope === 'all' || (scope === 'following' && each.start >= event.start))
-            ),
-        ),
+        list.filter((each) => each.id !== event.id && !goesAlong(each, event, scope)),
       ),
     onSettled: settle(queryClient, workspaceId),
   });

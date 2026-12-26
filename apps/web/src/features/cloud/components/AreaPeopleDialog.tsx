@@ -27,12 +27,10 @@ export function AreaPeopleDialog({
   workspaceId,
   area,
   onClose,
-  onSaved,
 }: {
   workspaceId: string;
   area: CloudArea;
   onClose: () => void;
-  onSaved: (area: CloudArea) => void;
 }) {
   const people = useCloudPeople(workspaceId);
   const save = useSetCloudAreaMembers(workspaceId);
@@ -173,7 +171,7 @@ export function AreaPeopleDialog({
                   title: title.trim() || null,
                 })),
               },
-              { onSuccess: onSaved },
+              { onSuccess: onClose },
             )
           }
         >

@@ -68,7 +68,6 @@ export function ListSplit({
       </div>
       {open && (
         <BarHandle
-          axis="x"
           before
           even
           label="Breite der Liste"

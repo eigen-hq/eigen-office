@@ -1,4 +1,5 @@
 import { rowSizes } from '@/lib/page-row';
+import { overflowingBoxOf } from '@/lib/press';
 
 /**
  * The mail list's rows in their order, as `MailInbox` shows them – for what steps through them
@@ -40,16 +41,6 @@ export function mailRows(): typeof state {
   return state;
 }
 
-/** The nearest box that scrolls around `element`, else the page. */
-function scroller(element: HTMLElement): HTMLElement | null {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight > at.clientHeight)
-      return at;
-  }
-  return null;
-}
-
 /**
  * A row brought into sight, as `scrollIntoView({ block: 'nearest' })` – also one out of sight,
  * not in the page yet: from its place in the list.
@@ -67,7 +58,7 @@ export function revealMailRow(key: string): HTMLElement | null {
   const { height, gap } = mailRowSize(tall);
   const top = list.getBoundingClientRect().top + at * (height + gap);
   const bottom = top + height;
-  const box = scroller(list);
+  const box = overflowingBoxOf(list);
   const sight = box ? box.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
   const by = top < sight.top ? top - sight.top : bottom > sight.bottom ? bottom - sight.bottom : 0;
   if (by) (box ?? window).scrollBy(0, by);

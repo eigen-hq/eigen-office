@@ -144,15 +144,7 @@ function AgentPicker({ ordering }: { ordering: Ordering }) {
 type Ordered = (order: { to: string; agentId: string; chatId: string }) => void;
 
 /** The field over the agents: open on „Neuer Auftrag“, gone once it is sent or left empty. */
-export function AgentOrder({
-  ordering,
-  placeholder,
-  onOrdered,
-}: {
-  ordering: Ordering;
-  placeholder?: string;
-  onOrdered: Ordered;
-}) {
+export function AgentOrder({ ordering, onOrdered }: { ordering: Ordering; onOrdered: Ordered }) {
   const box = useRef<HTMLDivElement>(null);
   const { open, setOpen } = ordering;
   return (
@@ -160,7 +152,6 @@ export function AgentOrder({
       <div ref={box}>
         <OrderField
           ordering={ordering}
-          {...(placeholder && { placeholder })}
           onOrdered={(order) => {
             setOpen(false);
             onOrdered(order);
@@ -177,12 +168,10 @@ export function AgentOrder({
 /** The order's field. A new agent opens once it is sent, else `onOrdered` says where it went. */
 export function OrderField({
   ordering,
-  placeholder = 'Was soll erledigt werden?',
   onOrdered,
   onEscape,
 }: {
   ordering: Ordering;
-  placeholder?: string;
   onOrdered: Ordered;
   onEscape: () => void;
 }) {
@@ -201,8 +190,7 @@ export function OrderField({
       key={draft}
       top
       autoFocus
-      placeholder={placeholder}
-      typeInto
+      placeholder="Was soll erledigt werden?"
       onEscape={onEscape}
       leading={<AgentPicker ordering={ordering} />}
       // An area's own draft – on „Entwürfe“ by its name, a click comes back here.
@@ -224,7 +212,7 @@ export function OrderField({
           }, refused);
         if (!to) return Promise.resolve(false);
         return order
-          .mutateAsync({ place: 'own', agentId: to.agent?.id, text, attachments })
+          .mutateAsync({ agentId: to.agent?.id, text, attachments })
           .then(({ agent, chatId }) => {
             onOrdered({ to: to.key, agentId: agent.id, chatId });
             return true;

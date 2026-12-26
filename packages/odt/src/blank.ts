@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
-import { ODT_MIME } from './archive';
+import { escapeText } from '@slider/odp/xml';
+import { WRITER_MIME } from '@slider/shared';
 
 /*
  * The paragraph formats a document can have – „Fließtext“, „Titel“, „Überschrift 1–6“, „Zitat“ –
@@ -23,7 +24,7 @@ const NAMESPACES = [
 
 const MANIFEST = `<?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
- <manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="${ODT_MIME}"/>
+ <manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="${WRITER_MIME}"/>
  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
  <manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>
@@ -83,16 +84,13 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8"?>
  </office:master-styles>
 </office:document-styles>`;
 
-const escape = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 type Line = [style: 'Title' | 'Text_20_body' | 'Heading_20_1', text: string];
 
 function paragraphs(lines: readonly Line[]): string {
   return lines
     .map(([style, text], index) => {
       const id = `xml:id="w${index + 1}"`;
-      const body = escape(text);
+      const body = escapeText(text);
       return style === 'Heading_20_1'
         ? `<text:h ${id} text:style-name="${style}" text:outline-level="1">${body}</text:h>`
         : `<text:p ${id} text:style-name="${style}">${body}</text:p>`;
@@ -129,7 +127,7 @@ const meta = (created: Date, title: string) => `<?xml version="1.0" encoding="UT
 <office:document-meta ${NAMESPACES}>
  <office:meta>
   <meta:generator>Writer</meta:generator>
-  <dc:title>${escape(title)}</dc:title>
+  <dc:title>${escapeText(title)}</dc:title>
   <meta:creation-date>${created.toISOString()}</meta:creation-date>
  </office:meta>
 </office:document-meta>`;
@@ -137,10 +135,10 @@ const meta = (created: Date, title: string) => `<?xml version="1.0" encoding="UT
 /** The bytes of a new document. */
 export async function blankOdt(created: Date, title: string): Promise<Uint8Array> {
   const zip = new JSZip();
-  zip.file('mimetype', ODT_MIME, { compression: 'STORE' });
+  zip.file('mimetype', WRITER_MIME, { compression: 'STORE' });
   zip.file('META-INF/manifest.xml', MANIFEST);
   zip.file('styles.xml', STYLES);
   zip.file('content.xml', content(report(title)));
   zip.file('meta.xml', meta(created, title));
-  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: ODT_MIME });
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: WRITER_MIME });
 }

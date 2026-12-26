@@ -71,13 +71,10 @@ function BareBar({ 'aria-label': label, children }: { 'aria-label': string; chil
 }
 
 export function RichFormatToolbar({
-  chat = false,
   mail = false,
   bare = false,
   onLinking,
 }: {
-  /** A message's: code and a quote too. */
-  chat?: boolean;
   /**
    * A mail's, as Gmail's: a font, a size, colours, where a paragraph stands, a quote,
    * taking it all off (`rich-format-mail.tsx`) – no headings (the size is the mail's).
@@ -251,10 +248,9 @@ export function RichFormatToolbar({
     <>
       {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {(chat || mail) &&
-        button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
-          block(state.block === 'quote' ? 'paragraph' : 'quote'),
-        )}
+      {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
+        block(state.block === 'quote' ? 'paragraph' : 'quote'),
+      )}
     </>
   );
   const link = button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
@@ -299,7 +295,7 @@ export function RichFormatToolbar({
   return (
     <Bar aria-label="Text formatieren">
       {marks}
-      {chat && button(CodeIcon, 'Code (`)', state.formats.has('code'), () => format('code'))}
+      {button(CodeIcon, 'Code (`)', state.formats.has('code'), () => format('code'))}
       <ToolbarSeparator />
       {lists}
       <ToolbarSeparator />

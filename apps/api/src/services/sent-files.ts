@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
   CHAT_FILES_FOLDER,
   OWN_AREA_NAME,
+  cloudReference,
   isCloudReference,
   type Attachment,
   type SentFile,
@@ -10,7 +11,7 @@ import {
 import { attachments, cloudNodes, chatFiles, type ChatChannelRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, notFound } from '../http/errors';
-import { asReference } from './attachments';
+import { uploadOf } from './chat-files';
 import {
   ancestorsOf,
   authorsOf,
@@ -34,21 +35,9 @@ const inArea = (row: ChatChannelRow) =>
 
 /** A file's bytes as an upload into Cloud. */
 async function bytesOf(deps: AppDeps, attachment: Attachment) {
-  const [found] = await deps.db
-    .select({ key: attachments.key })
-    .from(attachments)
-    .where(eq(attachments.id, attachment.id));
-  const bytes = found ? await deps.storage.get(found.key) : null;
-  if (!bytes) throw notFound('Diese Datei gibt es nicht mehr.');
-  return {
-    data: (async function* () {
-      yield bytes;
-    })(),
-    size: bytes.byteLength,
-    mimeType: attachment.type,
-    // As it was put on the message (`uploadAttachment`).
-    checked: true,
-  };
+  const upload = await uploadOf(deps, attachment);
+  if (!upload) throw notFound('Diese Datei gibt es nicht mehr.');
+  return upload;
 }
 /** The files by their ids, as their messages carry them. */
 async function filesById(deps: AppDeps, ids: string[]): Promise<Map<string, Attachment>> {
@@ -147,7 +136,9 @@ export async function listSentFiles(
     const found = nodes.find((node) => node.id === each.nodeId && !node.deletedAt);
     // A Cloud file or folder pointed to: as it is now; gone from Cloud, gone from the list.
     const pointed = each.nodeId === each.attachmentId;
-    const attachment = pointed ? found && asReference(found) : attachmentsOf.get(each.attachmentId);
+    const attachment = pointed
+      ? found && cloudReference(found)
+      : attachmentsOf.get(each.attachmentId);
     if (!attachment) continue;
     // Its Cloud file only where the caller may see it.
     const node = found

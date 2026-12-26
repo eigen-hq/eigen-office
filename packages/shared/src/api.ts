@@ -70,11 +70,6 @@ export const ERROR_CODES = [
    * deleting or blocking accounts are its business, not Eigen Office's.
    */
   'managed_login',
-  /**
-   * An edit names another account than the one signed in (signed in anew in another tab before
-   * this one heard of it): refused, kept by the editor for its account.
-   */
-  'account_changed',
   /** The desktop's sign-in code is expired, taken or not for this verifier (BER-201). */
   'invalid_code',
   /** The desktop app could not reach its Slider server, or it refused the sign-in. */

@@ -6,6 +6,8 @@ export const at = (day: string) => new Date(`${day}T12:00:00`);
 const noon = (year: number, month: number, date = 1) => new Date(year, month, date, 12);
 export const plus = (day: Date, days: number) =>
   noon(day.getFullYear(), day.getMonth(), day.getDate() + days);
+/** Whole days from one noon to another. */
+export const between = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
 export const sameMonth = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 export const startOfMonth = (day: Date) => noon(day.getFullYear(), day.getMonth());
@@ -15,18 +17,23 @@ export const todayNoon = () => {
   const now = new Date();
   return noon(now.getFullYear(), now.getMonth(), now.getDate());
 };
+/** The days one likely means, by name. */
+export const quickDays = (): [string, Date][] => {
+  const today = todayNoon();
+  return [
+    ['Heute', today],
+    ['Morgen', plus(today, 1)],
+    ['Nächsten Montag', plus(today, (8 - today.getDay()) % 7 || 7)],
+    ['In einer Woche', plus(today, 7)],
+  ];
+};
 
 export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 export const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-export const dayFormat = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
 
 /** The month's weeks, Monday first: as many as it reaches into (four to six). */
 export function monthDays(month: Date) {
-  const first = plus(month, -((month.getDay() + 6) % 7));
+  const first = startOfWeek(month);
   const days = Array.from({ length: 42 }, (_, index) => plus(first, index));
   while (days.length > 28 && days.slice(-7).every((day) => !sameMonth(day, month))) days.splice(-7);
   return days;
@@ -49,6 +56,4 @@ export function weekNumber(day: Date) {
 
 /** Midnight at the start of the day, local – where its hours begin. */
 export const midnight = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate());
-const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-/** `HH:MM` of an instant, local. */
-export const clock = (at: Date) => timeFormat.format(at);
+export { formatTime as clock } from '@/lib/format';

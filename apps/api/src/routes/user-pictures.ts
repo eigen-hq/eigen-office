@@ -25,14 +25,38 @@ export const sizedPicture = bodyLimit({
   onError: (c) => c.json(fileTooLarge(MAX_PICTURE_BYTES).toBody(), 413),
 });
 
-/** The picture in the form's field `file`, and the form. */
-export async function sentPicture(c: Context) {
-  const body = await c.req.parseBody().catch(() => {
+/** The form a picture comes in, within the few one may send a minute. */
+async function pictureForm(c: Context, deps: AppDeps, userId: string) {
+  assertWithinLimit(
+    c,
+    aiLimits(deps).pictureUploads.hit(userId),
+    'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+  );
+  return c.req.parseBody().catch(() => {
     throw badRequest('Das Bild konnte nicht gelesen werden.');
   });
-  const file = body['file'];
+}
+
+async function pictureIn(form: Record<string, unknown>) {
+  const file = form['file'];
   if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
-  return { bytes: new Uint8Array(await file.arrayBuffer()), body };
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+/** The picture in the form's field `file`. */
+export const sentPicture = async (c: Context, deps: AppDeps, userId: string) =>
+  pictureIn(await pictureForm(c, deps, userId));
+
+/** A cover: one of the app's own banners by its name (`preset`), or a picture of one's own. */
+export async function sentCover(
+  c: Context,
+  deps: AppDeps,
+  userId: string,
+): Promise<{ preset: string } | { bytes: Uint8Array }> {
+  const form = await pictureForm(c, deps, userId);
+  return typeof form['preset'] === 'string'
+    ? { preset: form['preset'] }
+    : { bytes: await pictureIn(form) };
 }
 
 async function mePicture(deps: AppDeps, userId: string): Promise<MePicture> {
@@ -54,14 +78,9 @@ export function userPicturesRoutes(deps: AppDeps) {
       return c.json<MePicture>(await mePicture(deps, c.var.viewer.author.id));
     })
     .put('/me/picture', viewer, sizedPicture, async (c) => {
-      assertWithinLimit(
-        c,
-        aiLimits(deps).pictureUploads.hit(c.var.viewer.author.id),
-        'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-      );
-      const { bytes } = await sentPicture(c);
-      await setUserPicture(deps, c.var.viewer.author.id, bytes);
-      return c.json<MePicture>(await mePicture(deps, c.var.viewer.author.id));
+      const userId = c.var.viewer.author.id;
+      await setUserPicture(deps, userId, await sentPicture(c, deps, userId));
+      return c.json<MePicture>(await mePicture(deps, userId));
     })
     .delete('/me/picture', viewer, async (c) => {
       await deleteUserPicture(deps, c.var.viewer.author.id);
@@ -69,12 +88,7 @@ export function userPicturesRoutes(deps: AppDeps) {
     })
     .put('/cloud/agents/:agentId/picture', viewer, sizedPicture, async (c) => {
       const userId = c.var.viewer.author.id;
-      assertWithinLimit(
-        c,
-        aiLimits(deps).pictureUploads.hit(userId),
-        'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-      );
-      const { bytes } = await sentPicture(c);
+      const bytes = await sentPicture(c, deps, userId);
       const url = await setAgentPicture(deps, userId, c.req.param('agentId'), bytes);
       return c.json<{ url: string }>({ url });
     })

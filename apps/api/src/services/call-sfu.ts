@@ -7,6 +7,7 @@ import {
 } from 'livekit-server-sdk';
 import type { SfuConfig } from '../config';
 import type { Logger } from '../logger';
+import { withTimeout } from '../with-timeout';
 
 /**
  * How long a ticket holds to get into the room. LiveKit itself hands a connected tab a fresh one
@@ -78,17 +79,10 @@ export function livekitSfu(config: SfuConfig, log: Logger): CallSfu {
     async ready() {
       if (Date.now() < upUntil) return true;
       if (Date.now() < downUntil) return false;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const answered = await Promise.race([
-        rooms.listRooms(['-']).then(
-          () => true,
-          () => false,
-        ),
-        new Promise<false>(
-          (resolve) => (timer = setTimeout(() => resolve(false), READY_TIMEOUT_MS)),
-        ),
-      ]);
-      clearTimeout(timer);
+      const answered = await withTimeout(rooms.listRooms(['-']), READY_TIMEOUT_MS).then(
+        () => true,
+        () => false,
+      );
       if (!answered && !down)
         log.warn('Calls: LiveKit does not answer – calls go browser to browser');
       down = !answered;

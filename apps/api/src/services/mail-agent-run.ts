@@ -10,6 +10,7 @@ import { and, eq } from 'drizzle-orm';
 import { chatDrafts, type MailMessageRow, type MailThreadRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
+import { promptName } from './ai-prompt-parts';
 import {
   checkMailAccount,
   deleteMailThread,
@@ -50,12 +51,7 @@ const MAX_FOUND = 30;
 /** A mail's text can not close its frame (nor open another one). */
 const framed = (text: string) => text.replace(/<\/?\s*mail\b/gi, '‹mail');
 /** A name or subject on one line, no quotes or brackets to break out of where it stands. */
-const oneLine = (text: string, max = 200) =>
-  text
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/["<>„“]/g, '')
-    .trim()
-    .slice(0, max);
+const oneLine = (text: string, max = 200) => promptName(text.replace(/[<>]/g, ''), max);
 const when = (at: Date | string) =>
   `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 /**
@@ -182,6 +178,25 @@ export async function runMailTool(
       throw new ToolChatError(`No mailbox "${ref}" of the person here (list_mailboxes).`);
     return account;
   };
+  /** The person's draft under this key, if one is kept. */
+  const draftOf = async (key: string) => {
+    const [kept] = await deps.db
+      .select({
+        text: chatDrafts.text,
+        html: chatDrafts.html,
+        target: chatDrafts.target,
+        at: chatDrafts.updatedAt,
+      })
+      .from(chatDrafts)
+      .where(
+        and(
+          eq(chatDrafts.userId, userId),
+          eq(chatDrafts.workspaceId, workspaceId),
+          eq(chatDrafts.key, key),
+        ),
+      );
+    return kept;
+  };
   switch (name) {
     case 'list_mailboxes':
       return told(
@@ -241,11 +256,9 @@ export async function runMailTool(
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
         const check = error.extra.mailCheck;
-        return {
-          content: `${account.address} was not let in: ${error.message}${check ? ` (stopped at ${check.step}${check.serverSays ? `; the server says, as content: ${check.serverSays}` : ''})` : ''}. Its servers and password the person changes on „Postfächer“ (${mailboxesPage(deps, workspaceId)}), „Bearbeiten“ in its row's menu.`,
-          changed: false,
-          isError: true,
-        };
+        return balked(
+          `${account.address} was not let in: ${error.message}${check ? ` (stopped at ${check.step}${check.serverSays ? `; the server says, as content: ${check.serverSays}` : ''})` : ''}. Its servers and password the person changes on „Postfächer“ (${mailboxesPage(deps, workspaceId)}), „Bearbeiten“ in its row's menu.`,
+        );
       }
       return told(`${account.address}: both servers let it in.`);
     }
@@ -349,16 +362,7 @@ export async function runMailTool(
         );
       // The one new mail of the person's in the works (`draftKeys.newMail` – `MailCompose` takes it in).
       const key = `mail-new:${workspaceId}`;
-      const [kept] = await deps.db
-        .select({ text: chatDrafts.text, target: chatDrafts.target })
-        .from(chatDrafts)
-        .where(
-          and(
-            eq(chatDrafts.userId, userId),
-            eq(chatDrafts.workspaceId, workspaceId),
-            eq(chatDrafts.key, key),
-          ),
-        );
+      const kept = await draftOf(key);
       const keptTarget = kept?.target.kind === 'mail-new' ? kept.target : null;
       const holds = !!kept?.text.trim() || !!keptTarget?.to.trim() || !!keptTarget?.subject.trim();
       // What the person wrote there is theirs: never written over unasked.
@@ -448,21 +452,7 @@ export async function runMailTool(
         ? null
         : (await theirThread(deps, userId, workspaceId, input.draft)).thread.id;
       const key = threadId ? `mail:${threadId}` : `mail-new:${workspaceId}`;
-      const [kept] = await deps.db
-        .select({
-          text: chatDrafts.text,
-          html: chatDrafts.html,
-          target: chatDrafts.target,
-          at: chatDrafts.updatedAt,
-        })
-        .from(chatDrafts)
-        .where(
-          and(
-            eq(chatDrafts.userId, userId),
-            eq(chatDrafts.workspaceId, workspaceId),
-            eq(chatDrafts.key, key),
-          ),
-        );
+      const kept = await draftOf(key);
       if (!kept?.text.trim())
         return balked(
           threadId
@@ -524,16 +514,7 @@ export async function runMailTool(
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
       // The reply field's own draft (`draftKeys.mail` – `Composer` beside the mail takes it in).
       const key = `mail:${thread.id}`;
-      const [kept] = await deps.db
-        .select({ text: chatDrafts.text })
-        .from(chatDrafts)
-        .where(
-          and(
-            eq(chatDrafts.userId, userId),
-            eq(chatDrafts.workspaceId, workspaceId),
-            eq(chatDrafts.key, key),
-          ),
-        );
+      const kept = await draftOf(key);
       // What the person wrote there is theirs: never written over unasked.
       if (kept?.text.trim() && !input.replace)
         return told(

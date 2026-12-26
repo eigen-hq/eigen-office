@@ -142,22 +142,9 @@ export function AvatarStack({
   );
 }
 
-interface AvatarOverflowProps {
-  /** How many people are not shown. */
-  count: number;
-  /** Native tooltip, e.g. the hidden names. */
-  title?: string;
-  /** Layout only (overlap margin); the look comes from the props. */
-  className?: string;
-}
-
-/** The "+n" chip at the end of an avatar row: shadcn's avatar group count. */
-function AvatarOverflow({ count, title, className }: AvatarOverflowProps) {
-  return (
-    <AvatarGroupCount className={cn('rounded-[25%]', className)} title={title}>
-      +{count}
-    </AvatarGroupCount>
-  );
+/** The "+n" chip at the end of an avatar row (n people not shown): shadcn's avatar group count. */
+function AvatarOverflow({ count }: { count: number }) {
+  return <AvatarGroupCount className="rounded-[25%]">+{count}</AvatarGroupCount>;
 }
 
 /** Interactive: the name in a tooltip over each avatar (the "+n" chip lists the rest). */

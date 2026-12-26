@@ -11,14 +11,13 @@ import {
   lassoHolds,
   moveStroke,
   parseInk,
-  replaceStrokes,
   setHeight,
   strokeKey,
   type InkPoint,
   type InkShape,
   type InkStroke,
 } from '../lib/ink';
-import { setInkText } from '../lib/ink-edit';
+import { rewriteInk, setInkText } from '../lib/ink-edit';
 import {
   claimPenStart,
   holdPen,
@@ -165,15 +164,10 @@ export function InkBlock({ text }: { text: string }) {
 
   /** Strokes changed by their keys (what takes each one's place; none: wiped). */
   const rewrite = (changes: ReadonlyMap<string, readonly InkStroke[]>) => {
-    write((now) => {
-      const byIndex = new Map<number, readonly InkStroke[]>();
-      parseInk(now).strokes.forEach((entry, index) => {
-        const next = changes.get(entry.key);
-        if (next) byIndex.set(index, next);
-      });
-      const lowest = lowestOf([...changes.values()].flat());
-      return grown(replaceStrokes(now, byIndex), lowest);
-    });
+    const { tr } = editor.state;
+    rewriteInk(tr, inkKey, changes);
+    setInkText(tr, inkKey, (now) => grown(now, lowestOf([...changes.values()].flat())));
+    if (tr.docChanged) editor.view.dispatch(tr);
   };
 
   // The live stroke goes once the file has it.
@@ -576,8 +570,8 @@ export function InkBlock({ text }: { text: string }) {
       contentEditable={false}
       data-own-events=""
       // „Schreiben“: a click picks the drawing whole – ⌫ deletes it, as a picture.
-      onClick={(event) => {
-        if (penState().tool === 'select') pick(event);
+      onClick={() => {
+        if (penState().tool === 'select') pick();
       }}
     >
       {drawn}

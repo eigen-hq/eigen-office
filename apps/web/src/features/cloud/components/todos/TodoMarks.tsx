@@ -48,7 +48,7 @@ export function StatusMark({
  * Its priority as Jira's and Linear's marks: low a flat line, medium a roof (both plain grey),
  * high a double roof, urgent a filled box with „!“; none three faint dashes.
  */
-export function PriorityMark({ priority, size = 14 }: { priority: TodoPriority; size?: number }) {
+export function PriorityMark({ priority }: { priority: TodoPriority }) {
   const tone = {
     0: 'text-muted-foreground',
     1: 'text-destructive',
@@ -59,8 +59,8 @@ export function PriorityMark({ priority, size = 14 }: { priority: TodoPriority; 
   return (
     <svg
       viewBox="0 0 14 14"
-      width={size}
-      height={size}
+      width={14}
+      height={14}
       aria-hidden
       className={cn('shrink-0', tone)}
       fill="none"

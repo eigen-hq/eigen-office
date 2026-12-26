@@ -5,7 +5,6 @@ import {
   isAudioAttachment,
   isVideoAttachment,
   MAX_VIDEO_ATTACHMENT_BYTES,
-  type AccountAuthor,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -25,7 +24,6 @@ function sendPage(c: Context, bytes: Uint8Array | null): Response {
   if (!bytes) throw notFound('Davon gibt es kein Bild.');
   c.header('Content-Type', 'image/jpeg');
   c.header('Cache-Control', 'private, max-age=31536000, immutable');
-  c.header('X-Content-Type-Options', 'nosniff');
   return c.body(bytes as Uint8Array<ArrayBuffer>);
 }
 
@@ -35,7 +33,7 @@ function sendPage(c: Context, bytes: Uint8Array | null): Response {
  */
 export function attachmentRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
   // Plenty for a day's messages, not a store.
   const uploads = fixedWindow({ limit: 300, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const tooBig = 'Diese Datei ist zu groß – höchstens 25 MB je Datei, 200 MB je Video.';
@@ -109,7 +107,6 @@ export function attachmentRoutes(deps: AppDeps) {
           );
           c.header('Cache-Control', 'private, max-age=31536000, immutable');
           c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-          c.header('X-Content-Type-Options', 'nosniff');
           c.header('Accept-Ranges', 'bytes');
           const range = parseRange(c.req.header('Range'), row.size);
           if (range === 'unsatisfiable') {
@@ -138,7 +135,6 @@ export function attachmentRoutes(deps: AppDeps) {
         // Its bytes never change: kept by the browser.
         c.header('Cache-Control', 'private, max-age=31536000, immutable');
         c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-        c.header('X-Content-Type-Options', 'nosniff');
         return c.body(new Uint8Array(found.bytes));
       })
   );

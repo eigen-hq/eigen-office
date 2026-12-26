@@ -10,8 +10,7 @@ import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Spinner } from '@/components/ui/spinner';
-import { MagnifyingGlassIcon, TextTIcon, XIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 
 /** Over a phone's bar it goes over the keyboard by itself: iOS would push the whole page up for it. */
 function typeInto(field: HTMLInputElement | null) {
@@ -25,18 +24,6 @@ interface ViewSearchProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /**
-   * What the button adds to the names. Without it (and `onContentChange`) no button: `content`
-   * says what is always searched.
-   */
-  contentLabel?: string;
-  /** The placeholder while it is on. */
-  contentPlaceholder?: string;
-  /** The contents are searched too, not only the names (switched on by hand). */
-  content?: boolean;
-  onContentChange?: (content: boolean) => void;
-  /** The contents are being searched (on the server). */
-  searching?: boolean;
   /** Where one is among the hits – „3 von 12“, „Keine Treffer“ – in the shortcut's place. */
   count?: string;
   /** ↵ / ⇧↵ go to the next / the previous hit (a page's find, `PageRow`). */
@@ -56,22 +43,16 @@ interface ViewSearchProps {
 /**
  * A page's own search (Dateien, Agenten, Post, Papierkorb, a chat …), in the toolbar left
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
- * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
+ * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F opens it to its width (352px), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. On a phone, where the page has a
  * place for it over the bar at the lower edge (`useSearchRow`), or no path row, it is always open –
  * elsewhere its magnifier opens it there, and closed it stands beside that bar folded, unseen while
- * that is open. By default it filters the names; the button in the field adds
- * the contents.
+ * that is open.
  */
 export function ViewSearch({
   label,
   value,
   onChange,
-  contentLabel,
-  contentPlaceholder,
-  content = false,
-  onContentChange,
-  searching = false,
   count,
   onStep,
   fill = false,
@@ -122,7 +103,7 @@ export function ViewSearch({
       data-wanted={wanted || undefined}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
-        // Within it (the contents button) it stays open.
+        // Within it („Suche leeren“) it stays open.
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
@@ -131,7 +112,7 @@ export function ViewSearch({
         open
           ? inPath || fill
             ? 'block w-full min-w-0'
-            : 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]'
+            : 'block w-full max-w-full sm:w-88'
           : // flex: a block's line box set the button on the text's baseline, a little low.
             'flex shrink-0',
         row && 'h-full',
@@ -196,7 +177,7 @@ export function ViewSearch({
               typeInto(event.currentTarget);
               event.currentTarget.setSelectionRange(value.length, value.length);
             }}
-            placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
+            placeholder={`${label}…`}
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
@@ -260,9 +241,7 @@ export function ViewSearch({
             )}
           >
             <span className="flex items-center gap-1.5">
-              {searching ? (
-                <Spinner aria-label="Sucht in den Inhalten" />
-              ) : count ? (
+              {count ? (
                 <span
                   aria-live="polite"
                   className="text-xs whitespace-nowrap text-muted-foreground"
@@ -271,21 +250,6 @@ export function ViewSearch({
                 </span>
               ) : null}
               {/* No key shown in the field (the user, 2026-12-19): the folded button's name says it. */}
-              {contentLabel && onContentChange && (
-                <Button
-                  aria-label={contentLabel}
-                  size="icon-xs"
-                  aria-pressed={content}
-                  onPress={() => {
-                    onContentChange(!content);
-                    typeInto(inputRef.current);
-                  }}
-                  variant={content ? 'secondary' : 'ghost'}
-                  title={contentLabel}
-                >
-                  <TextTIcon />
-                </Button>
-              )}
             </span>
             {own && (pageRow || !row) ? (
               value !== '' && (

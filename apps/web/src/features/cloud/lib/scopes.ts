@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router';
 import type { CloudArea } from '@slider/shared';
+import { useSearchParam } from '@/hooks/use-search-param';
 
 /** Which of the overview's tabs is open (`?von=`): none given, all one reaches („Alle“). */
 export const SCOPE_PARAM = 'von';
@@ -33,37 +34,13 @@ const PROJECT_PARAM = 'projekt';
  */
 export const NO_PROJECT = 'Kein Projekt';
 
-export function useProjectParam() {
-  const [params, setParams] = useSearchParams();
-  const set = (projectId: string | null) =>
-    setParams(
-      (now) => {
-        const after = new URLSearchParams(now);
-        if (projectId) after.set(PROJECT_PARAM, projectId);
-        else after.delete(PROJECT_PARAM);
-        return after;
-      },
-      { replace: true },
-    );
-  return [params.get(PROJECT_PARAM), set] as const;
-}
+export const useProjectParam = () => useSearchParam(PROJECT_PARAM, { replace: true });
 
 /** „Mir zugeteilt“ on „Aufgaben“ (`?zugeteilt`): on or off, for every tab – as Post's „Ungelesen“. */
 const ASSIGNED_PARAM = 'zugeteilt';
 export function useAssignedOnly() {
-  const [params, setParams] = useSearchParams();
-  const on = params.has(ASSIGNED_PARAM);
-  const set = (next: boolean) =>
-    setParams(
-      (now) => {
-        const after = new URLSearchParams(now);
-        if (next) after.set(ASSIGNED_PARAM, '');
-        else after.delete(ASSIGNED_PARAM);
-        return after;
-      },
-      { replace: true },
-    );
-  return [on, set] as const;
+  const [value, set] = useSearchParam(ASSIGNED_PARAM, { replace: true });
+  return [value !== null, (on: boolean) => set(on ? '' : null)] as const;
 }
 
 /**
@@ -73,7 +50,6 @@ export function useAssignedOnly() {
 export function scopeTabs(
   areas: readonly CloudArea[],
   scope: string,
-  hints: { own: string; workspace: string },
   /** The workspace's name: its tab's label. */
   workspaceName: string,
   /** One's own area's name: its tab's label (`CloudUi.ownFiles`). */
@@ -82,8 +58,8 @@ export function scopeTabs(
   const tabs: ScopeTab[] = [
     { key: ALL_SCOPE, label: 'Alle' },
     // One's own area, by its name – renamed, renamed here too (the user, 2026-12-21).
-    { key: OWN_SCOPE, label: ownName, hint: hints.own },
-    { key: WORKSPACE_SCOPE, label: workspaceName, hint: hints.workspace },
+    { key: OWN_SCOPE, label: ownName, hint: 'Nur du siehst sie' },
+    { key: WORKSPACE_SCOPE, label: workspaceName, hint: 'Alle im Workspace sehen sie' },
     ...areas.filter((area) => !area.root).map((area) => ({ key: area.id, label: area.name })),
   ];
   const current = tabs.some((tab) => tab.key === scope) ? scope : DEFAULT_SCOPE;

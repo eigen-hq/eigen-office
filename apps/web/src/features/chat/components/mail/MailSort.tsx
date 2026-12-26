@@ -1,11 +1,7 @@
 import { SortAscendingIcon, SortDescendingIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceGroup } from '@/components/choice-group';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useStoredChoice } from '@/features/cloud';
 
 /**
@@ -33,23 +29,15 @@ export function MailSortMenu() {
         {turn === 'reversed' ? <SortAscendingIcon /> : <SortDescendingIcon />}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
-        <DropdownMenuGroup
-          aria-label="Sortieren nach"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[turn]}
-          onSelectionChange={(keys) => {
-            const key = keys === 'all' ? undefined : [...keys][0];
+        <ChoiceGroup
+          label="Sortieren nach"
+          options={MAIL_TURNS.map((each) => ({ key: each, label: TURN_NAMES[each] }))}
+          current={turn}
+          onPick={(key) => {
             const next = MAIL_TURNS.find((each) => each === key);
             if (next) setTurn(next);
           }}
-        >
-          {MAIL_TURNS.map((each) => (
-            <DropdownMenuItem key={each} id={each} textValue={TURN_NAMES[each]}>
-              {TURN_NAMES[each]}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        />
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

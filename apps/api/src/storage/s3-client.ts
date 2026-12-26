@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
+import { sha256Hex } from '../import/common';
 
 /**
  * A small S3 client over `fetch`: AWS Signature V4, path-style addresses, the bodies buffered and
@@ -44,11 +45,7 @@ const REQUEST_TIMEOUT_MS = 300_000;
 export class S3Client {
   private readonly base: URL;
 
-  constructor(
-    private readonly config: S3Config,
-    private readonly fetcher: typeof fetch = fetch,
-    private readonly now: () => Date = () => new Date(),
-  ) {
+  constructor(private readonly config: S3Config) {
     this.base = new URL(config.endpoint);
   }
 
@@ -64,7 +61,7 @@ export class S3Client {
     for (let attempt = 1; ; attempt++) {
       try {
         const [url, init] = this.sign(request);
-        const response = await this.fetcher(
+        const response = await fetch(
           url,
           timed ? { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) } : init,
         );
@@ -108,7 +105,7 @@ export class S3Client {
       region: this.config.region,
       accessKeyId: this.config.accessKeyId,
       secretAccessKey: this.config.secretAccessKey,
-      date: this.now(),
+      date: new Date(),
     });
     return [
       href,
@@ -186,10 +183,6 @@ function encodeSegment(value: string): string {
     /[!'()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
   );
-}
-
-export function sha256Hex(data: Uint8Array | string): string {
-  return createHash('sha256').update(data).digest('hex');
 }
 
 export function md5Base64(data: Uint8Array | string): string {

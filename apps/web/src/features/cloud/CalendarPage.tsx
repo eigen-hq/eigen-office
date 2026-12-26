@@ -16,7 +16,11 @@ import {
   YearView,
   type ViewProps,
 } from './components/calendar/CalendarViews';
-import { CalendarStrip, type StripHandle } from './components/calendar/CalendarStrip';
+import {
+  CalendarStrip,
+  type StripHandle,
+  type StripPage,
+} from './components/calendar/CalendarStrip';
 import { at, iso, startOfWeek, todayNoon } from './components/calendar/days';
 import {
   CALENDAR_VIEWS,
@@ -74,7 +78,7 @@ export function Component() {
   const source = useCalendarSource(calendars.data);
   const shownHidden = hiddenIn(hidden, calendars.data, source);
   const shownEvent = useShownEvent();
-  const busy = useBusyDays(workspaceId, anchor, true, source);
+  const busy = useBusyDays(workspaceId, anchor, source);
   const { cover, coverActions } = useSourceCover(source);
   const leave = useNavigate();
   /** The day gone to while the page still shows the one before (the router's transition). */
@@ -138,8 +142,8 @@ export function Component() {
   };
   useZoomGestures(frameRef, (direction, x, y) => {
     const level = zoomLevel(view);
-    const nextView = level === undefined ? undefined : ZOOM_CHAIN[level - direction];
-    if (!nextView) return false;
+    const nextView = level === -1 ? undefined : ZOOM_CHAIN[level - direction];
+    if (!nextView) return;
     // In: what is under the fingers (a day, a year's month); out: around the day one is on.
     const hit =
       direction === 1
@@ -152,7 +156,6 @@ export function Component() {
         ? at(`${hit.dataset.month}-01`)
         : anchor;
     navigate(nextView, day, { chosen: Boolean(hit?.dataset.day) });
-    return true;
   });
   const step = (by: 1 | -1) => {
     const asked = sliding.current;
@@ -279,7 +282,7 @@ export function Component() {
                       />
                     ),
                   };
-                }) as [StripPageNode, StripPageNode, StripPageNode]
+                }) as [StripPage, StripPage, StripPage]
               }
             />
           )}
@@ -288,8 +291,6 @@ export function Component() {
     </CloudPage>
   );
 }
-
-type StripPageNode = { key: string; node: React.ReactNode };
 
 /** A page's name in the strip: the same page keeps it while it moves from beside to the middle. */
 function pageKey(view: CalendarView, day: Date) {

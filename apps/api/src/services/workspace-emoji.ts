@@ -9,11 +9,10 @@ import {
 import { chatChannels, chatMessages, chatReactions, users, workspaceEmoji } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest, forbidden } from '../http/errors';
-import { loadImage } from '../import/load-image';
 import { blobKeys } from '../storage/blob-storage';
 import { fileUrl } from '../storage/file-urls';
 import { chatLive } from './chat';
-import { checkUpload, MAX_PICTURE_PIXELS } from './user-pictures';
+import { checkUpload, readPicture } from './user-pictures';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -27,11 +26,8 @@ const SIDE = 128;
 
 async function smallPng(bytes: Uint8Array): Promise<Uint8Array> {
   checkUpload(bytes);
-  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => {
-    throw badRequest('Das Bild ließ sich nicht lesen.');
-  });
+  const image = await readPicture(bytes);
   const most = Math.max(image.width, image.height);
-  if (most < 1) throw badRequest('Das Bild ließ sich nicht lesen.');
   const width = (image.width / most) * SIDE;
   const height = (image.height / most) * SIDE;
   const canvas = createCanvas(SIDE, SIDE);

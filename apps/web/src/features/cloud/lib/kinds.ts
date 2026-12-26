@@ -1,5 +1,5 @@
 import {
-  cloudExtension,
+  isWriterMarkdown,
   type CloudAgentSummary,
   type CloudArea,
   type CloudFileType,
@@ -90,9 +90,7 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
  * `null`: none – it belongs to an app on the computer.
  */
 export function appFor(node: Pick<CloudNode, 'name' | 'fileType'>): 'page' | null {
-  const extension = cloudExtension(node.name);
-  if (extension === 'md' || extension === 'markdown') return 'page';
-  return null;
+  return isWriterMarkdown(node.name) ? 'page' : null;
 }
 
 /** The chips over a list: which kinds each lets through. */
@@ -119,7 +117,7 @@ export type TypeFilter = (typeof TYPE_FILTERS)[number]['value'];
 
 export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person', 'place'] as const;
 export type CloudSort = (typeof CLOUD_SORTS)[number];
-export const SORT_LABELS: Record<CloudSort, string> = {
+const SORT_LABELS: Record<CloudSort, string> = {
   changed: 'Zuletzt geändert',
   name: 'Name',
   size: 'Größe',
@@ -127,6 +125,8 @@ export const SORT_LABELS: Record<CloudSort, string> = {
   person: 'Person',
   place: 'Ort',
 };
+/** Those as a menu or a setting offers them. */
+export const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 /** A list's header clicked twice: its column the other way round (`sortNodes`). */
 export const SORT_TURNS = ['as-is', 'reversed'] as const;
 export type SortTurn = (typeof SORT_TURNS)[number];

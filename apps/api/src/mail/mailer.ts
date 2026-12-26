@@ -2,32 +2,14 @@ import { createTransport, type Transporter } from 'nodemailer';
 import type { SmtpConfig } from '../config';
 import type { Logger } from '../logger';
 
-/** A file the mail carries – shown in its HTML part through `cid:<cid>` when it has one. */
-export interface MailAttachment {
-  cid?: string;
-  filename: string;
-  contentType: string;
-  content: Buffer;
-}
-
 /** Outgoing e-mail: the website's contact form. */
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
-  html?: string;
-  attachments?: MailAttachment[];
   /** Where a reply goes, e.g. the sender of a contact message. */
   replyTo?: string;
-  /**
-   * Whose mail it is, as the sender's name („Robert Hofmann (über Slider)“) – the address stays
-   * the instance's own: one claiming the person's own domain fails SPF/DMARC and lands in spam.
-   */
-  fromName?: string;
 }
-
-/** The address in a `from` like „Slider <noreply@example.org>“ (or the bare address). */
-const fromAddress = (from: string): string => /<([^>]+)>/.exec(from)?.[1]?.trim() ?? from.trim();
 
 export interface Mailer {
   /** `false` when no SMTP server is configured. */
@@ -51,18 +33,12 @@ class SmtpMailer implements Mailer {
   readonly configured = true;
   private readonly transport: Transporter;
 
-  constructor(
-    private readonly config: SmtpConfig,
-    timeouts: typeof SMTP_TIMEOUTS = SMTP_TIMEOUTS,
-  ) {
-    this.transport = createTransport({ url: config.url, ...timeouts });
+  constructor(private readonly config: SmtpConfig) {
+    this.transport = createTransport({ url: config.url, ...SMTP_TIMEOUTS });
   }
 
-  async send({ fromName, ...message }: MailMessage): Promise<void> {
-    const from = fromName
-      ? { name: fromName, address: fromAddress(this.config.from) }
-      : this.config.from;
-    await this.transport.sendMail({ from, ...message });
+  async send(message: MailMessage): Promise<void> {
+    await this.transport.sendMail({ from: this.config.from, ...message });
   }
 }
 
@@ -101,7 +77,7 @@ class DevMailer implements Mailer {
 export const createMailer = (
   config: SmtpConfig | null,
   log: Logger,
-  env: 'development' | 'production' | 'test' = 'production',
+  env: 'development' | 'production' | 'test',
 ): Mailer => {
   if (config) return new SmtpMailer(config);
   return env === 'development' ? new DevMailer(log) : new NullMailer(log);

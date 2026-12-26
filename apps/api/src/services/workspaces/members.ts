@@ -465,9 +465,9 @@ export async function removeMember(
       }
     }
     // Their uploads go to the longest-standing admin left.
-    const { deleted } = await departDecks(tx, { workspaceId, leaverId: targetId });
+    const deletedDeckIds = await departDecks(tx, { workspaceId, leaverId: targetId });
     return {
-      deletedDeckIds: deleted,
+      deletedDeckIds,
       deletedMailAccountIds: mailboxes.map((row) => row.id),
       deletedCoverKeys: covers.flatMap((row) => keyOf(row.cover) ?? []),
       deletedConnections: connections,

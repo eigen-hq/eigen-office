@@ -1,10 +1,5 @@
-/** A selected list row: shadcn's accent, as a row in hand. */
+/** A picked list row, one or several: shadcn's accent, a step above an open folder's `bg-muted`. */
 export const selectedRowClass = 'bg-accent!';
-/**
- * One item picked by a click (Cloud): it shows as the one in hand, not as a selection – a step
- * above an open folder's `bg-muted` in the columns.
- */
-export const highlightedRowClass = 'bg-accent!';
 /**
  * A picked card or tile, one or several (these with `SelectedMark`): a black line as the picked tab's,
  * inside its edge so it stays on the row grid, over what the card shows (the user, 2026-12-24).

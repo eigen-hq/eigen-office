@@ -40,7 +40,7 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
         if (inner.current) inner.current.focus();
         else focusWhenThere.current = true;
       },
-      replaceMention: (name) => inner.current?.replaceMention(name) ?? false,
+      replaceMention: (name) => inner.current?.replaceMention(name),
       insertMentionSign: () => inner.current?.insertMentionSign(),
       insert: (text) => inner.current?.insert(text),
       inList: () => inner.current?.inList() ?? false,

@@ -112,6 +112,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * nearly still for the rest – a long time set looked as short as a small one (the user, 2026-12-23).
  */
 const MOTION_EASE = [0.4, 0, 0.2, 1] as const;
+/** The same for CSS and the browser's own animations. */
+const MOTION_EASE_CSS = `cubic-bezier(${MOTION_EASE.join(', ')})`;
 
 /** More rows than this coming or going at once (a list made anew): they just stand there. */
 export const MOVING_AT_MOST = 20;
@@ -163,7 +165,7 @@ function useFold(
   open: boolean,
   { appear = false, onClosed }: { appear?: boolean; onClosed?: () => void } = {},
 ) {
-  const { ms, still } = useMotionTiming();
+  const { still, transition } = useMotionTiming();
   const tab = use(InTab);
   const first = useRef(true);
   useLayoutEffect(() => {
@@ -184,7 +186,6 @@ function useFold(
       }
       return;
     }
-    const timing = { duration: ms / 1000, ease: MOTION_EASE };
     const box = part.getBoundingClientRect();
     const from = {
       // Closing: from as far as the window shows it, as it opens (below) – a long list would shrink
@@ -207,7 +208,7 @@ function useFold(
     // at the end (the user, 2026-12-21). With a height set and cut off, `scrollHeight` is what it
     // holds.
     const run = animate(0, 1, {
-      ...timing,
+      ...transition,
       onUpdate: (done) => {
         // Opening: as far as the window shows it – a long list (Post) unfolds at the pace of a
         // short one, the rest below the window comes with the end.
@@ -316,7 +317,7 @@ export function WordFold({ open, children }: { open: boolean; children: ReactNod
       )}
       style={{
         transitionDuration: `${still ? 0 : ms}ms`,
-        transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+        transitionTimingFunction: MOTION_EASE_CSS,
       }}
     >
       <span className="min-w-0">{children}</span>
@@ -406,7 +407,7 @@ export function DotGrow({
   const { ms, still } = useMotionTiming();
   const timing = {
     transitionDuration: `${still ? 0 : ms}ms`,
-    transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+    transitionTimingFunction: MOTION_EASE_CSS,
   };
   const grows = children !== undefined && !open;
   return (
@@ -474,7 +475,7 @@ export function FolderPart({
           '--move-shut': move?.shut ?? 'none',
           '--move-open': move?.open ?? 'none',
           transitionDuration: `${still ? 0 : ms}ms`,
-          transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+          transitionTimingFunction: MOTION_EASE_CSS,
           ...style,
         } as CSSProperties
       }
@@ -597,7 +598,7 @@ export function useTakenOut(file: string) {
               clipPath: 'inset(0 0 0% 0 round var(--radius-lg))',
             },
           ],
-          { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` },
+          { duration: ms, easing: MOTION_EASE_CSS },
         );
       });
       return () => {
@@ -645,7 +646,7 @@ export function usePutBack() {
     (folder: HTMLElement | null) => {
       if (!folder || still || leftFiles.size === 0) return;
       const runs: Animation[] = [];
-      const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+      const timing = { duration: ms, easing: MOTION_EASE_CSS };
       // Before it is drawn, but once the page's head has its height.
       const frame = requestAnimationFrame(() => {
         const at = folder.getBoundingClientRect();
@@ -728,7 +729,7 @@ export function dissolve(ids: readonly string[], letGo: () => void) {
     return;
   }
   const ms = motionMs();
-  const easing = `cubic-bezier(${MOTION_EASE.join()})`;
+  const easing = MOTION_EASE_CSS;
   const asked = performance.now();
 
   const moveUp = (going: HTMLElement[], runs: Animation[]) => {
@@ -802,7 +803,7 @@ export function usePeekCame(files: readonly string[]) {
   useLayoutEffect(() => {
     const was = stood.current;
     const now = new Map<string, { sheet: HTMLElement; x: number; y: number }>();
-    const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+    const timing = { duration: ms, easing: MOTION_EASE_CSS };
     for (const sheet of back.current?.parentElement?.querySelectorAll<HTMLElement>('[data-peek]') ??
       []) {
       const file = sheet.dataset.peek ?? '';
@@ -851,7 +852,7 @@ function boxOf(element: HTMLElement | null): HTMLElement | null {
 
 /** Gleiten of the row it stands in: from where it stood to its new place in the list's order. */
 function SlideMark() {
-  const { ms, still } = useMotionTiming();
+  const { still, transition } = useMotionTiming();
   const mark = useRef<HTMLSpanElement>(null);
   const top = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -861,7 +862,7 @@ function SlideMark() {
     const was = top.current;
     top.current = now;
     if (still || was === null || was === now) return;
-    animate(row, { y: [was - now, 0] }, { duration: ms / 1000, ease: MOTION_EASE });
+    animate(row, { y: [was - now, 0] }, transition);
   });
   return <span ref={mark} hidden />;
 }
@@ -880,32 +881,17 @@ export function MovingGridListItem<T extends object>({
   slide = true,
   children,
   ...props
-}: ComponentProps<typeof GridListItem<T>> & {
+}: Omit<ComponentProps<typeof GridListItem<T>>, 'children'> & {
   appear?: boolean;
   leave?: boolean;
   slide?: boolean;
+  children: ReactNode;
 }) {
-  const marks = (
-    <>
-      <FoldMark open={!leave} appear={appear} />
-      {slide && <SlideMark />}
-    </>
-  );
   return (
     <GridListItem {...props}>
-      {typeof children === 'function' ? (
-        (state) => (
-          <>
-            {children(state)}
-            {marks}
-          </>
-        )
-      ) : (
-        <>
-          {children}
-          {marks}
-        </>
-      )}
+      {children}
+      <FoldMark open={!leave} appear={appear} />
+      {slide && <SlideMark />}
     </GridListItem>
   );
 }
@@ -1017,7 +1003,7 @@ const standingIn = (box: HTMLElement) => {
  * way, all go on from where they are.
  */
 export function useReflow() {
-  const { ms, still } = useMotionTiming();
+  const { still, transition } = useMotionTiming();
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
   return ({
@@ -1146,12 +1132,7 @@ export function useReflow() {
         for (const each of drawn) each(at);
       };
       draw(0);
-      const run = animate(0, 1, {
-        duration: ms / 1000,
-        ease: MOTION_EASE,
-        onUpdate: draw,
-        onComplete: end,
-      });
+      const run = animate(0, 1, { ...transition, onUpdate: draw, onComplete: end });
       done.push(() => run.stop());
     });
   };
@@ -1161,10 +1142,12 @@ export function useReflow() {
  * Wischen: a part comes in from the right (`in`) or goes out to the left (`out`, and stays gone),
  * as long as the side bar glides; `rest` – no wipe (it has not turned yet).
  */
+type WipeState = 'in' | 'out' | 'rest';
+
 function useWipe() {
   const { ms } = useGlide();
   const style = { '--tw-animation-duration': `${ms}ms` } as CSSProperties;
-  return (state: 'in' | 'out' | 'rest') => ({
+  return (state: WipeState) => ({
     style,
     className:
       state === 'in'
@@ -1174,8 +1157,6 @@ function useWipe() {
           : '',
   });
 }
-
-type WipeState = 'in' | 'out' | 'rest';
 
 /** How the rows in it wipe: each in its own frame (`useFrameWipe`), all at once. */
 const WipeInFrames = createContext<WipeState>('rest');
@@ -1611,7 +1592,7 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       this.runs.push(
         part.animate(frames, {
           duration,
-          easing: `cubic-bezier(${MOTION_EASE.join()})`,
+          easing: MOTION_EASE_CSS,
           fill: 'both',
         }),
       );
@@ -1813,11 +1794,10 @@ export function useGlideOpen(open: boolean, width: number) {
 }
 
 /**
- * Where a panel comes from: from out of the window, past its edge and the 8px it stands from it –
- * `sheet`, from below on a phone, from the right from `md`.
+ * Where a panel comes from: from out of the window, past its edge – `sheet`, from below on a
+ * phone, from the right from `md`.
  */
 const PANEL_FROM = {
-  left: '[--panel-x:calc(-100%-0.5rem)] [--panel-y:0rem]',
   bottom: '[--panel-x:0rem] [--panel-y:100%]',
   sheet: '[--panel-x:0rem] [--panel-y:100%] md:[--panel-x:100%] md:[--panel-y:0rem]',
 };
@@ -1831,7 +1811,7 @@ function usePanelTiming(shadow = false): CSSProperties {
   const time = `${still ? 0 : ms}ms`;
   return {
     transitionDuration: `var(--panel-ms, ${time})${shadow ? `, ${time}` : ''}`,
-    transitionTimingFunction: `cubic-bezier(${MOTION_EASE.join(', ')})`,
+    transitionTimingFunction: MOTION_EASE_CSS,
   };
 }
 
@@ -1945,17 +1925,21 @@ export function usePanelStay(ref: RefObject<HTMLElement | null>): boolean {
   return there;
 }
 
+/** Apple's spring without a bounce (critically damped), as quick as `pace`. */
+const noBounce = (pace: number) =>
+  ({ type: 'spring', stiffness: pace ** 2, damping: 2 * pace, mass: 1 }) as const;
+
 /** The wheel quiet this long: a trackpad's swipe, and its running on after it, is over. */
-const SWIPE_QUIET_MS = 160;
+export const SWIPE_QUIET_MS = 160;
 /** From this speed (px/ms) letting go is a kick: where it would run on to says where it goes. */
 const KICK = 0.12;
 /** How far a kick runs on, in px for each px/ms: as iOS lets a list run out (0.998 a millisecond). */
 const RUN_ON = 0.998 / (1 - 0.998);
 /** A swipe's speed is that of its last steps, in ms. */
-const SPEED_MS = 60;
+export const SPEED_MS = 60;
 
 /** The wheel's way sideways in px (Shift and a mouse's wheel too). */
-const wheelX = (event: WheelEvent) =>
+export const wheelX = (event: WheelEvent) =>
   (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) *
   (event.deltaMode === 1 ? 20 : 1);
 
@@ -2036,12 +2020,9 @@ export function usePanelSwipe(
     if (!panel || !there) return;
     const body = document.body.style;
     /** A sheet from below: it goes out down. */
-    const down = () =>
-      side === 'bottom' || (side === 'sheet' && !window.matchMedia('(width >= 48rem)').matches);
+    const down = () => side === 'bottom' || !window.matchMedia('(width >= 48rem)').matches;
     /** How far it goes to be out. */
     const span = () => (down() ? panel.offsetHeight : panel.offsetWidth);
-    /** Which way a finger goes to push it out. */
-    const outward = side === 'left' ? -1 : 1;
     let phase: 'rest' | 'follow' | 'settle' | 'out' = 'rest';
     let out = 0;
     let way = 0;
@@ -2087,7 +2068,7 @@ export function usePanelSwipe(
     };
     const close = (pressed = false) => {
       window.clearTimeout(timer);
-      if (wheeled) swallowSwipe(-outward);
+      if (wheeled) swallowSwipe(-1);
       // A field in it keeps what was typed (its blur saves).
       const at = document.activeElement;
       if (at instanceof HTMLElement && panel.contains(at)) at.blur();
@@ -2133,10 +2114,7 @@ export function usePanelSwipe(
       const pace = (2 * Math.PI) / ((slide * 1.5) / 1000);
       const kick = (from * 1000) / span();
       const run = animate(out, to, {
-        type: 'spring',
-        stiffness: pace ** 2,
-        damping: 2 * pace,
-        mass: 1,
+        ...noBounce(pace),
         // In, no faster than it can still come to rest at the edge: past it a gap would show.
         velocity: to ? kick : Math.max(kick, -pace * out),
         restDelta: 0.0005,
@@ -2227,7 +2205,7 @@ export function usePanelSwipe(
       event.preventDefault();
       event.stopPropagation();
       wheeled = true;
-      const by = -dx * outward;
+      const by = -dx;
       const size = Math.abs(by);
       if (tail && by) {
         // A new swipe: the other way, or rising again. Else what still runs on moves nothing more.
@@ -2260,12 +2238,7 @@ export function usePanelSwipe(
       // On its way sideways the swipe is the panel's wherever the finger is, a sheet's only on it.
       if ((phase === 'rest' || down()) && !panel.contains(target)) return;
       const along = down() ? 'y' : 'x';
-      const held = {
-        x: touch.clientX,
-        y: touch.clientY,
-        axis: null,
-      };
-      finger = held;
+      finger = { x: touch.clientX, y: touch.clientY, axis: null };
       // Out, and a finger down again: it may be the one bringing it back.
       if (phase === 'out') window.clearTimeout(timer);
       // Springing, it stops under the finger.
@@ -2294,7 +2267,7 @@ export function usePanelSwipe(
         if (finger.axis !== along) return;
         if (moved.cancelable) moved.preventDefault();
         finger = { ...finger, x: now.clientX, y: now.clientY };
-        move(along === 'y' ? dy : dx * outward, moved.timeStamp);
+        move(along === 'y' ? dy : dx, moved.timeStamp);
       };
       const onEnd = (ended: TouchEvent) => {
         // Held still before it lifts: no kick.
@@ -2360,10 +2333,7 @@ export function useStripGlide() {
       onArrive();
     };
     const run = animate(from, left, {
-      type: 'spring',
-      stiffness: pace ** 2,
-      damping: 2 * pace,
-      mass: 1,
+      ...noBounce(pace),
       velocity: kick,
       restDelta: 1,
       restSpeed: 20,
@@ -2443,10 +2413,7 @@ export function useRowSwipe(
     const pace = (2 * Math.PI) / ((ms * 1.5) / 1000);
     const kick = Math.max(0, Math.min(pace * Math.abs(way), speed * Math.sign(way)));
     spring.current = animate(x, to, {
-      type: 'spring',
-      stiffness: pace ** 2,
-      damping: 2 * pace,
-      mass: 1,
+      ...noBounce(pace),
       velocity: Math.sign(way) * kick,
       restDelta: 0.5,
       restSpeed: 10,
@@ -2601,7 +2568,7 @@ export function holdDown(part: HTMLElement, ms: number) {
   const boxShadow = under && getComputedStyle(under).boxShadow;
   const own = boxShadow && boxShadow !== 'none' ? `, ${boxShadow}` : '';
   const ground = (ink: string) => `inset 0 0 0 100vmax ${ink}${own}`;
-  const easing = `cubic-bezier(${MOTION_EASE.join()})`;
+  const easing = MOTION_EASE_CSS;
   const come = (on: HTMLElement | null, frames: PropertyIndexedKeyframes, duration: number) =>
     on?.animate(frames, { delay: HOLD_SHOWN_AFTER, duration, easing, fill: 'forwards' });
   const lit = come(
@@ -2784,7 +2751,7 @@ function liftOut(thing: HTMLElement, part: HTMLElement, still: boolean) {
   }
   const { opacity } = thing.style;
   const { aside } = atRest(thing);
-  const timing = { easing: `cubic-bezier(${MOTION_EASE.join()})`, fill: 'both' } as const;
+  const timing = { easing: MOTION_EASE_CSS, fill: 'both' } as const;
   if (!still) {
     const soon = { ...timing, duration: oneFaster(motionMs()) };
     for (const each of [veil, shade]) each.animate({ opacity: [0, 1] }, soon);
@@ -2940,7 +2907,7 @@ export function glideWithKeyboard(change: () => void) {
     const timing = {
       id: KEYBOARD_GLIDE,
       duration: motionMs(),
-      easing: `cubic-bezier(${MOTION_EASE.join()})`,
+      easing: MOTION_EASE_CSS,
     };
     for (const [part, way] of ways) {
       const around = part.parentElement?.closest<HTMLElement>(`[${WITH_KEYBOARD}]`);
@@ -3281,7 +3248,7 @@ const tabWay = (from: TabPlace, to: TabPlace) => {
 interface LeftTab {
   tab: TabPlace;
   picture: HTMLElement;
-  box: { left: number; top: number; width: number; height: number };
+  box: PictureBox;
   /** Left while it still came in: it goes on from there. */
   look: { transform: string; opacity: string };
   scrolled: { part: number; top: number; left: number }[];
@@ -3485,7 +3452,7 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
     const { picture, look, tab: from } = left;
     const { tab, ms } = this.props;
     const way = tabWay(from, tab) * TAB_WAY;
-    const timing = { duration: ms, easing: `cubic-bezier(${MOTION_EASE.join()})` };
+    const timing = { duration: ms, easing: MOTION_EASE_CSS };
     page.style.opacity = '';
     this.coming = page.animate(
       [

@@ -13,7 +13,7 @@ export function useTeam(fold = '') {
   const chats = withoutAgents(withMailChats(chatsOf(home), undefined))
     .flatMap((chat) => conversationOf(chat) ?? [])
     .filter((chat) => !unwritten(chat));
-  const people = peopleWithoutChat(home, { written: true });
+  const people = peopleWithoutChat(home);
   return {
     chats: fold ? chats.filter((chat) => searchFold(chatName(chat)).includes(fold)) : chats,
     people: fold ? people.filter((person) => searchFold(person.name).includes(fold)) : people,

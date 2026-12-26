@@ -1,13 +1,5 @@
-node_modules
-dist
-.data
-coverage
 bun.lock
 apps/api/drizzle
-e2e/.results
-e2e/.report
-e2e/.shots
 desktop/build
-desktop/generated
 apps/web/public/emoji
 apps/web/src/features/icons/sets

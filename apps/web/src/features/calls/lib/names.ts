@@ -1,4 +1,4 @@
-import type { CallState } from '@slider/shared';
+import { groupName, type CallState } from '@slider/shared';
 import { routes } from '@/lib/routes';
 
 /** A call's name as one sees it: the other person, the group, the area or „#channel“. */
@@ -7,13 +7,11 @@ export function callTitle(call: CallState, me: string | null): string {
     const other = call.people.find((person) => person.id !== me);
     return other?.name ?? call.startedBy.name;
   }
-  if (call.kind === 'group' && !call.title) {
-    const names = call.people
-      .filter((person) => person.id !== me)
-      .map((person) => person.name.split(' ')[0]);
-    return names.join(', ') || 'Gruppe';
-  }
-  return call.title;
+  if (call.kind !== 'group') return call.title;
+  return groupName(
+    call.title,
+    call.people.filter((person) => person.id !== me),
+  );
 }
 
 /** Where its conversation opens. */

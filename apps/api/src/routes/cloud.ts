@@ -39,8 +39,7 @@ import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { type CloudNodeRow, type CloudVersionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { coverSized } from './mail';
-import { ApiError, badRequest, notFound } from '../http/errors';
+import { badRequest, notFound } from '../http/errors';
 import { parseRange } from '../http/range';
 import { assertWithinLimit, rateLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
@@ -94,6 +93,7 @@ import {
   versionToServe,
 } from '../services/cloud';
 import { blobKeys } from '../storage/blob-storage';
+import { sentCover, sizedPicture } from './user-pictures';
 
 /** A file's name for `Content-Disposition`: plain ASCII, and the real one for browsers that read it. */
 const dispositionName = (name: string) =>
@@ -146,7 +146,6 @@ async function sendVersion(
   if (c.req.header('If-None-Match') === etag) return c.body(null, 304);
   const inline = download ? null : inlineType(node);
   c.header('Content-Type', inline ?? 'application/octet-stream');
-  c.header('X-Content-Type-Options', 'nosniff');
   if (inline !== 'application/pdf') c.header('Content-Security-Policy', INERT_CSP);
   c.header(
     'Content-Disposition',
@@ -281,15 +280,11 @@ export function cloudRoutes(deps: AppDeps) {
         ),
       )
       .get('/workspaces/:id/cloud/search', viewer, async (c) => {
-        const searched = aiLimits(deps).fileSearches.hit(user(c));
-        if (!searched.allowed) {
-          c.header('Retry-After', String(searched.retryAfterS));
-          throw new ApiError(
-            429,
-            'rate_limited',
-            'Zu viele Suchen auf einmal – gleich noch einmal.',
-          );
-        }
+        assertWithinLimit(
+          c,
+          aiLimits(deps).fileSearches.hit(user(c)),
+          'Zu viele Suchen auf einmal – gleich noch einmal.',
+        );
         return c.json<CloudSearchResult>(
           await searchNodes(
             deps,
@@ -334,23 +329,10 @@ export function cloudRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       // Its picture over its pages' heads, one for all who see it (as a mailbox's, `routes/mail`).
-      .put('/cloud/areas/:areaId/cover', viewer, coverSized, async (c) => {
+      .put('/cloud/areas/:areaId/cover', viewer, sizedPicture, async (c) => {
         const userId = user(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).pictureUploads.hit(userId),
-          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-        );
-        const body = await c.req.parseBody().catch(() => {
-          throw badRequest('Das Bild konnte nicht gelesen werden.');
-        });
-        const areaId = c.req.param('areaId');
-        if (typeof body['preset'] === 'string')
-          return c.json(await setAreaCover(deps, userId, areaId, { preset: body['preset'] }));
-        const file = body['file'];
-        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        return c.json(await setAreaCover(deps, userId, areaId, { bytes }));
+        const cover = await sentCover(c, deps, userId);
+        return c.json(await setAreaCover(deps, userId, c.req.param('areaId'), cover));
       })
       .delete('/cloud/areas/:areaId/cover', viewer, async (c) => {
         await deleteAreaCover(deps, user(c), c.req.param('areaId'));
@@ -420,23 +402,10 @@ export function cloudRoutes(deps: AppDeps) {
       .get('/cloud/nodes/:nodeId/card', viewer, async (c) =>
         c.json(await pageCard(deps, user(c), c.req.param('nodeId'))),
       )
-      .put('/cloud/nodes/:nodeId/cover', viewer, coverSized, async (c) => {
+      .put('/cloud/nodes/:nodeId/cover', viewer, sizedPicture, async (c) => {
         const userId = user(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).pictureUploads.hit(userId),
-          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-        );
-        const body = await c.req.parseBody().catch(() => {
-          throw badRequest('Das Bild konnte nicht gelesen werden.');
-        });
-        const nodeId = c.req.param('nodeId');
-        if (typeof body['preset'] === 'string')
-          return c.json(await setPageCover(deps, userId, nodeId, { preset: body['preset'] }));
-        const file = body['file'];
-        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        return c.json(await setPageCover(deps, userId, nodeId, { bytes }));
+        const cover = await sentCover(c, deps, userId);
+        return c.json(await setPageCover(deps, userId, c.req.param('nodeId'), cover));
       })
       .delete('/cloud/nodes/:nodeId/cover', viewer, async (c) => {
         await deletePageCover(deps, user(c), c.req.param('nodeId'));

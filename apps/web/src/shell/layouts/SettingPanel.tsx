@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ViewSearch } from '@/features/workspaces';
 import { TabSlide } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SETTING_GROUPS, SettingScope } from '@/components/settings';
-import { useOpenSettings } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
 import { rowHeightClass } from '@/lib/page-row';
 
@@ -26,20 +25,6 @@ export function SettingPanel({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  // Asked for at one of its groups (`openSettings`): its view first, then there.
-  const asked = useOpenSettings();
-  const [seen, setSeen] = useState<typeof asked>(null);
-  if (asked !== seen) {
-    setSeen(asked);
-    if (asked?.section) {
-      setQuery('');
-      if (views.some((each) => each.id === asked.section)) setPicked(asked.section);
-    }
-  }
-  useEffect(() => {
-    if (!asked?.section) return;
-    box.current?.querySelector(`#${CSS.escape(asked.section)}`)?.scrollIntoView({ block: 'start' });
-  }, [asked]);
   const view = views.find((each) => each.id === picked) ?? views[0];
   const tabs = views.length > 1;
 

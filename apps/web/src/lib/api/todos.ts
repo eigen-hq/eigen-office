@@ -41,16 +41,14 @@ export function useTodos(workspaceId: string, areaId: string | null = null, enab
   });
 }
 
-/** Every list it may stand in, changed at once. */
-function updateLists(
-  queryClient: QueryClient,
-  workspaceId: string,
-  change: (list: Todo[]) => Todo[],
-) {
-  queryClient.setQueriesData<Todo[]>({ queryKey: todoKeys.all(workspaceId) }, (list) =>
-    list ? change(list) : list,
-  );
-}
+/** Changes every list kept under `key` at once. */
+const updates =
+  <T>(key: (workspaceId: string) => readonly string[]) =>
+  (queryClient: QueryClient, workspaceId: string, change: (list: T[]) => T[]) =>
+    queryClient.setQueriesData<T[]>({ queryKey: key(workspaceId) }, (list) =>
+      list ? change(list) : list,
+    );
+const updateLists = updates<Todo>(todoKeys.all);
 
 /** What a sub-task shows once its to-do changed (`was` → `now`), as the server sets it (`followed`). */
 function following(child: Todo, was: Todo, now: Todo): Todo {
@@ -301,16 +299,7 @@ export function useMilestones(workspaceId: string, areaId: string | null = null)
   });
 }
 
-function updateMilestones(
-  queryClient: QueryClient,
-  workspaceId: string,
-  change: (list: TodoMilestone[]) => TodoMilestone[],
-) {
-  queryClient.setQueriesData<TodoMilestone[]>(
-    { queryKey: milestoneKeys.all(workspaceId) },
-    (list) => (list ? change(list) : list),
-  );
-}
+const updateMilestones = updates<TodoMilestone>(milestoneKeys.all);
 
 const settleMilestones = (queryClient: QueryClient, workspaceId: string) => () => {
   void queryClient.invalidateQueries({ queryKey: milestoneKeys.all(workspaceId) });
@@ -388,27 +377,18 @@ function projectOf(queryClient: QueryClient, workspaceId: string, id: string) {
   return undefined;
 }
 
-export function useProjects(workspaceId: string, areaId: string | null = null, enabled = true) {
+export function useProjects(workspaceId: string, areaId: string | null = null) {
   return useQuery({
     queryKey: projectKeys.list(workspaceId, areaId),
     queryFn: () =>
       api.get<TodoProject[]>(
         `/workspaces/${workspaceId}/todo-projects${areaId ? `?area=${encodeURIComponent(areaId)}` : ''}`,
       ),
-    enabled,
     staleTime: 30_000,
   });
 }
 
-function updateProjects(
-  queryClient: QueryClient,
-  workspaceId: string,
-  change: (list: TodoProject[]) => TodoProject[],
-) {
-  queryClient.setQueriesData<TodoProject[]>({ queryKey: projectKeys.all(workspaceId) }, (list) =>
-    list ? change(list) : list,
-  );
-}
+const updateProjects = updates<TodoProject>(projectKeys.all);
 
 const settleProjects = (queryClient: QueryClient, workspaceId: string) => () => {
   void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });

@@ -95,13 +95,17 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
   );
 }
 
+export interface HeadCover {
+  url: string;
+  preset?: string | null;
+}
+
 interface CloudPageProps {
   /**
-   * A picture over the head (a mailbox's, the user, 2026-12-19) – `dark`, its tone, is not
-   * used here: the picture runs out into the page's ground; `null`: none, its row still kept
-   * (a page that can have one); left out: no row for one.
+   * A picture over the head (a mailbox's, the user, 2026-12-19): it runs out into the page's
+   * ground; `null`: none, its row still kept (a page that can have one); left out: no row for one.
    */
-  cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
+  cover?: HeadCover | null;
   /**
    * Which of its tabs shows: another one's page comes in from the side as the last one goes out
    * (`TabSlide`). Left out: a page without tabs over it.
@@ -406,7 +410,7 @@ export function CoverPicture({
   cover,
   ground = false,
 }: {
-  cover: { url: string; dark: boolean | null; preset?: string | null };
+  cover: HeadCover;
   /** Over a page: its ground also behind a phone's status bar (`CoverLayers`). */
   ground?: boolean;
 }) {

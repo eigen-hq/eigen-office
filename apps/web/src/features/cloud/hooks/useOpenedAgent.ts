@@ -32,7 +32,7 @@ export function useOpenKept() {
   const make = useStandingAgent(ui.workspace.id);
   return ({ agent }: Pick<KeptAgent, 'agent'>) => {
     if (agent) return void navigate(hrefOf(agent.id));
-    make.mutate('own', {
+    make.mutate(undefined, {
       onSuccess: (made) => void navigate(hrefOf(made.id)),
       onError: (error) => ui.notify(error.message, 'danger'),
     });

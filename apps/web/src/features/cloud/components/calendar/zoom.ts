@@ -10,10 +10,8 @@ import type { CalendarView } from './entries';
 
 /** Finer to coarser: a pinch outwards goes one down, inwards one up. The list is not in it. */
 export const ZOOM_CHAIN = ['tag', 'woche', 'monat', 'jahr'] as const satisfies CalendarView[];
-export const zoomLevel = (view: CalendarView): number | undefined =>
-  (ZOOM_CHAIN as readonly CalendarView[]).indexOf(view) === -1
-    ? undefined
-    : (ZOOM_CHAIN as readonly CalendarView[]).indexOf(view);
+export const zoomLevel = (view: CalendarView) =>
+  (ZOOM_CHAIN as readonly CalendarView[]).indexOf(view);
 
 /** Two fingers this far apart or together (of their distance, as a logarithm) change the view. */
 const STEP = 0.25;
@@ -29,11 +27,11 @@ const QUIET_MS = 200;
 /**
  * Pinching on the calendar: a trackpad (Chrome, Edge, Firefox, the desktop app: the wheel with
  * Ctrl; Safari: its gesture events), two fingers on a touch screen, Ctrl and the mouse's wheel.
- * `onZoom`: 1 in, -1 out, where – false where there is no further. One step per pinch.
+ * `onZoom`: 1 in, -1 out, where. One step per pinch.
  */
 export function useZoomGestures(
   frameRef: RefObject<HTMLElement | null>,
-  onZoom: (direction: 1 | -1, x: number, y: number) => boolean,
+  onZoom: (direction: 1 | -1, x: number, y: number) => void,
 ) {
   const zoom = useEffectEvent(onZoom);
   useEffect(() => {

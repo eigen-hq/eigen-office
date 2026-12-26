@@ -7,7 +7,7 @@ import { CropPanel } from '@/components/crop-panel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
-import { type ShowToast } from '@/lib/toast';
+import { showToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SettingHero } from '@/components/settings';
 import { TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
@@ -26,13 +26,11 @@ export function ProfilePicture({
   author,
   name,
   detail,
-  onNotify,
 }: {
   author: Author;
   name: string;
   /** Under the name: the address one is signed in with. */
   detail: string;
-  onNotify: ShowToast;
 }) {
   const own = useMePicture();
   const setPicture = useSetPicture();
@@ -44,7 +42,7 @@ export function ProfilePicture({
   const keep = (picture: Blob) =>
     void setPicture
       .mutateAsync(picture)
-      .catch((error: unknown) => onNotify(message(error), 'danger'));
+      .catch((error: unknown) => showToast(message(error), 'danger'));
 
   // A picked file is cut to its square in the side panel first (`CropPanel`), then goes up.
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
@@ -53,7 +51,7 @@ export function ProfilePicture({
     try {
       setCutting(await loadPicture(file));
     } catch (error) {
-      onNotify(message(error), 'danger');
+      showToast(message(error), 'danger');
     }
   };
   const stopCutting = (image: HTMLImageElement) => {
@@ -123,7 +121,7 @@ export function ProfilePicture({
           if (!cutting) return;
           setCutting(null);
           drawCrop(cutting, crop, PHOTO_SIDE, 'image/jpeg')
-            .then(keep, (error: unknown) => onNotify(message(error), 'danger'))
+            .then(keep, (error: unknown) => showToast(message(error), 'danger'))
             .finally(() => URL.revokeObjectURL(cutting.src));
         }}
         onClose={() => cutting && stopCutting(cutting)}

@@ -95,15 +95,10 @@ async function comment(deckId: string, slideId: string, body: string, cookie?: s
   return id;
 }
 
-/** A 50-byte voice recording (or drawing) on `commentId`, recorded by `uploaderId`. */
-async function recording(
-  deckId: string,
-  commentId: string,
-  uploaderId: string,
-  kind: 'audio' | 'image' = 'audio',
-) {
+/** A 50-byte voice recording on `commentId`, recorded by `uploaderId`. */
+async function recording(deckId: string, commentId: string, uploaderId: string) {
   const id = crypto.randomUUID();
-  const storageKey = blobKeys.media(deckId, id, kind === 'audio' ? 'webm' : 'png');
+  const storageKey = blobKeys.media(deckId, id, 'webm');
   await ctx.deps.media.put(storageKey, new Uint8Array(50));
   await ctx.deps.db.insert(media).values({
     id,
@@ -111,10 +106,10 @@ async function recording(
     commentId,
     ownerId: ctx.ownerId,
     uploaderId,
-    kind,
-    mimeType: kind === 'audio' ? 'audio/webm' : 'image/png',
+    kind: 'audio',
+    mimeType: 'audio/webm',
     sizeBytes: 50,
-    durationMs: kind === 'audio' ? 1000 : 0,
+    durationMs: 1000,
     storageKey,
     sha256: 'x',
   });

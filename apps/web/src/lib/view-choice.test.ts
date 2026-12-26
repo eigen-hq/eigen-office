@@ -6,7 +6,7 @@ const AREAS = ['folders', 'people'] as const;
 
 describe('openingView', () => {
   it('opens as last there on auto, else always as the setting’s rows or tiles', () => {
-    // Automatisch: the page's own last, then what it inherits, then its own default.
+    // Automatisch: the first stored one the page knows, then its own default.
     expect(openingView(CLOUD, 'list', 'auto', ['columns', 'tiles'])).toBe('columns');
     expect(openingView(CLOUD, 'list', 'auto', [null, 'tiles'])).toBe('tiles');
     expect(openingView(CLOUD, 'list', 'auto', ['bogus', null])).toBe('list');

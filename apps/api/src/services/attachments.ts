@@ -8,7 +8,7 @@ import {
   type Attachment,
 } from '@slider/shared';
 import type { Executor } from '../db/client';
-import { attachments, cloudNodes, type CloudNodeRow } from '../db/schema';
+import { attachments, cloudNodes } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
@@ -33,7 +33,7 @@ import { requireRole } from './workspaces/roles';
 const notThere = () => new ApiError(404, 'not_found', 'Diese Datei gibt es nicht mehr.');
 
 /** A file's name as it may stand: no path, no control characters, not too long. */
-function fileName(name: string) {
+export function fileName(name: string) {
   const bare = name.split(/[\\/]/).pop() ?? '';
   return (
     bare
@@ -50,9 +50,6 @@ const asAttachment = (row: { id: string; name: string; type: string; size: numbe
   type: row.type,
   size: row.size,
 });
-
-/** A Cloud file or folder pointed to from a message – no bytes of its own. */
-export const asReference = (node: CloudNodeRow): Attachment => cloudReference(node);
 
 /** Cloud files and folders of the workspace by their ids, those the writer may see, as references. */
 async function cloudReferences(
@@ -77,7 +74,7 @@ async function cloudReferences(
   const ctx = await cloudContext(db, workspaceId, userId);
   const seen: Attachment[] = [];
   for (const node of nodes) {
-    if ((await accessOf(db, ctx, node, now)).access) seen.push(asReference(node));
+    if ((await accessOf(db, ctx, node, now)).access) seen.push(cloudReference(node));
   }
   return seen;
 }
@@ -204,20 +201,15 @@ export async function claimAttachments(
 export async function deleteAttachments(
   deps: BlobDeletionDeps,
   all: readonly Pick<Attachment, 'id' | 'nodeId'>[],
-  /** Only those still waiting (used up at once): one sent meanwhile is its message's. */
-  { waiting = false }: { waiting?: boolean } = {},
 ): Promise<void> {
   const list = all.filter((one) => !isCloudReference(one));
   if (list.length === 0) return;
   const gone = await deps.db
     .delete(attachments)
     .where(
-      and(
-        inArray(
-          attachments.id,
-          list.map((one) => one.id),
-        ),
-        waiting ? isNull(attachments.takenAt) : undefined,
+      inArray(
+        attachments.id,
+        list.map((one) => one.id),
       ),
     )
     .returning({ key: attachments.key });
@@ -231,7 +223,7 @@ export async function deleteAttachments(
  * `userId`: whose the copies are (a message passed on), else whoever's the file was.
  */
 export async function copyAttachments(
-  deps: BlobDeletionDeps & Pick<AppDeps, 'clock' | 'config'>,
+  deps: BlobDeletionDeps & Pick<AppDeps, 'clock'>,
   list: readonly Attachment[],
   userId?: string,
 ): Promise<Attachment[]> {

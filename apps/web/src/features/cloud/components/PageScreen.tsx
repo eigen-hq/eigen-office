@@ -15,7 +15,7 @@ import { dropOpenNote, openNote, showOpenNote } from '../lib/open-note';
 import { usePageChanges } from '../lib/page-watch';
 import { isBlank, titleLineOf, topWordsOf } from '../lib/page-words';
 import type { TabPlace } from '@/components/motion';
-import { CloudPage, type Crumb } from './CloudPage';
+import { CloudPage, type Crumb, type HeadCover } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageOutline } from './PageOutline';
@@ -59,7 +59,7 @@ interface PageScreenProps {
   /** Under the title (an area's views as tabs). */
   subtitle?: ReactNode;
   /** A picture over the head (an area's Startseite). */
-  cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
+  cover?: HeadCover | null;
   /** Which of the tabs over it the page is (`CloudPage`). */
   tab?: TabPlace | undefined;
   /**
@@ -176,7 +176,7 @@ export function PageScreen({
       setNamed(null);
       return;
     }
-    const ending = /\.(md|markdown)$/i.exec(document.fileName)?.[0] ?? '.md';
+    const ending = document.fileName.slice(pageTitle(document.fileName).length) || '.md';
     setNamed(clean);
     rename.mutate(
       { id: document.id, name: `${clean}${ending}`, fromText },

@@ -1,4 +1,4 @@
-import { createContext, use, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { API_PREFIX, cloudPaths, type CloudAgentDetail, type CloudAgentFile } from '@slider/shared';
 import {
@@ -38,11 +38,9 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 
-/** Where the desk stands: the agent's page. */
-const DeskHost = createContext<{ workspaceId: string; notify: ShowToast }>({
-  workspaceId: '',
-  notify: () => {},
-});
+/** A thing's name in a row: it covers the whole row, one click opens it. */
+const ROW_LINK =
+  'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
 
 const SIDES = [
   { value: 'after', label: 'Neu' },
@@ -77,16 +75,17 @@ function deskLine(file: CloudAgentFile): string {
 
 /** A desk file's text over the page – for a change, the original beside it. */
 function DeskFileDialog({
+  workspaceId,
   agentId,
   file,
   onClose,
 }: {
+  workspaceId: string;
   agentId: string;
   file: CloudAgentFile;
   onClose: () => void;
 }) {
-  const host = use(DeskHost);
-  const content = useCloudAgentFile(host.workspaceId, agentId, file.id);
+  const content = useCloudAgentFile(workspaceId, agentId, file.id);
   const [side, setSide] = useState<(typeof SIDES)[number]['value']>('after');
   const original = content.data?.original ?? null;
   return (
@@ -138,22 +137,25 @@ const BESIDE = { target: '_blank', rel: 'noopener' } as const;
  * agent did („Zurücknehmen“). One from before, still waiting, is taken over or put aside as then.
  */
 function DeskItem({
+  workspaceId,
+  notify,
   agent,
   file,
   view,
   index,
   onShow,
 }: {
+  workspaceId: string;
+  notify: ShowToast;
   agent: CloudAgentDetail;
   file: CloudAgentFile;
   view: (typeof DESK_VIEWS)[number];
   index: number;
   onShow: () => void;
 }) {
-  const host = use(DeskHost);
-  const take = useTakeCloudAgentFile(host.workspaceId, agent.id);
-  const aside = useSetCloudAgentFileAside(host.workspaceId, agent.id);
-  const refused = (error: Error) => host.notify(error.message, 'danger');
+  const take = useTakeCloudAgentFile(workspaceId, agent.id);
+  const aside = useSetCloudAgentFileAside(workspaceId, agent.id);
+  const refused = (error: Error) => notify(error.message, 'danger');
   const waits = file.status === 'open';
   const gone = file.status === 'discarded' || file.kind === 'delete';
   const nodeId = file.nodeId;
@@ -161,8 +163,8 @@ function DeskItem({
   const href =
     nodeId && !gone && !waits
       ? file.kind === 'folder'
-        ? routes.cloudFolder(host.workspaceId, nodeId)
-        : fileHref(host.workspaceId, { id: nodeId, name: file.name })
+        ? routes.cloudFolder(workspaceId, nodeId)
+        : fileHref(workspaceId, { id: nodeId, name: file.name })
       : undefined;
   const state =
     file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
@@ -205,15 +207,12 @@ function DeskItem({
     </span>
   );
   if (view === 'list') {
-    // Its name covers the whole row: one click opens it.
-    const cover =
-      'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
     const name = shows ? (
-      <InlineButton onPress={onShow} className={cover}>
+      <InlineButton onPress={onShow} className={ROW_LINK}>
         {file.name}
       </InlineButton>
     ) : href ? (
-      <Link to={href} {...BESIDE} className={cover}>
+      <Link to={href} {...BESIDE} className={ROW_LINK}>
         {file.name}
       </Link>
     ) : (
@@ -228,7 +227,7 @@ function DeskItem({
         )}
       >
         <span className={rowMarkClass}>
-          <DeskIcon file={file} size={20} />
+          <DeskIcon file={file} />
         </span>
         {/* One line, as a file's: what it is muted after its name. */}
         <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -281,19 +280,18 @@ function DeskItem({
 
 /** What the agent found and named, on its desk beside what it made: a click opens it in a new tab. */
 function FoundItem({
+  workspaceId,
   named,
   view,
   index,
 }: {
+  workspaceId: string;
   named: Named;
   view: (typeof DESK_VIEWS)[number];
   index: number;
 }) {
-  const host = use(DeskHost);
-  const cover =
-    'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
   const name = (
-    <Link to={namedHref(host.workspaceId, named)} {...BESIDE} className={cover}>
+    <Link to={namedHref(workspaceId, named)} {...BESIDE} className={ROW_LINK}>
       {named.name}
     </Link>
   );
@@ -316,7 +314,7 @@ function FoundItem({
       props: {
         id: named.id,
         textValue: named.name,
-        href: namedHref(host.workspaceId, named),
+        href: namedHref(workspaceId, named),
         ...BESIDE,
       },
     },
@@ -338,7 +336,6 @@ function FoundItem({
           file={{
             name: named.name,
             kind: named.kind === 'presentation' ? 'deck' : 'change',
-            nodeId: named.id,
             // Named in an answer only: nothing says whether it has a picture – asked for.
             thumbnailUrl:
               named.kind === 'file' ? `${API_PREFIX}${cloudPaths.thumbnail(named.id)}` : null,
@@ -351,12 +348,21 @@ function FoundItem({
 }
 
 /**
- * The agent's desk („Schreibtisch“): the quick way to all it made, changed and found – each
- * opens the thing itself, and what it did its person takes back from here.
+ * The agent's desk („Schreibtisch“), beside its chats: the quick way to all it made, changed and
+ * found. Each opens the thing itself in a tab of its own, as a link of Cloud's (`fileHref`): a
+ * folder and a page in Cloud, any other file as its details there; what the agent did its person
+ * takes back from here.
  */
-function Desk({ agent }: { agent: CloudAgentDetail }) {
-  const host = use(DeskHost);
-  const take = useTakeCloudAgentDesk(host.workspaceId, agent.id);
+export function AgentDesk({
+  agent,
+  workspaceId,
+  notify,
+}: {
+  agent: CloudAgentDetail;
+  workspaceId: string;
+  notify: ShowToast;
+}) {
+  const take = useTakeCloudAgentDesk(workspaceId, agent.id);
   const [shown, setShown] = useState<CloudAgentFile | null>(null);
   const open = agent.files.filter((file) => file.status === 'open');
   // The latest first. What it found stands after what it did – and only what is not there already.
@@ -372,7 +378,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
         const [first] = failed;
         if (!first) return;
         const why = `${first.name}: ${first.message}`;
-        host.notify(
+        notify(
           taken > 0
             ? `${taken} übernommen, ${failed.length} nicht | ${why}`
             : failed.length > 1
@@ -381,12 +387,14 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
           'danger',
         );
       },
-      onError: (error) => host.notify(error.message, 'danger'),
+      onError: (error) => notify(error.message, 'danger'),
     });
   const things = [
     ...files.map((file, index) => (
       <DeskItem
         key={file.id}
+        workspaceId={workspaceId}
+        notify={notify}
         agent={agent}
         file={file}
         view={view}
@@ -395,7 +403,13 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       />
     )),
     ...found.map((named, index) => (
-      <FoundItem key={named.id} named={named} view={view} index={files.length + index} />
+      <FoundItem
+        key={named.id}
+        workspaceId={workspaceId}
+        named={named}
+        view={view}
+        index={files.length + index}
+      />
     )),
   ];
   return (
@@ -449,28 +463,14 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
           </div>
         )}
       </CardContent>
-      {shown && <DeskFileDialog agentId={agent.id} file={shown} onClose={() => setShown(null)} />}
+      {shown && (
+        <DeskFileDialog
+          workspaceId={workspaceId}
+          agentId={agent.id}
+          file={shown}
+          onClose={() => setShown(null)}
+        />
+      )}
     </Card>
-  );
-}
-
-/**
- * The agent's desk – beside its chats. What lies on
- * it opens in a tab of its own, as a link of Cloud's (`fileHref`): a folder and a page in Cloud,
- * any other file as its details there.
- */
-export function AgentDesk({
-  agent,
-  workspaceId,
-  notify,
-}: {
-  agent: CloudAgentDetail;
-  workspaceId: string;
-  notify: ShowToast;
-}) {
-  return (
-    <DeskHost value={{ workspaceId, notify }}>
-      <Desk agent={agent} />
-    </DeskHost>
   );
 }

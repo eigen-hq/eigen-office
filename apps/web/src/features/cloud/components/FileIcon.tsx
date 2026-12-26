@@ -7,7 +7,6 @@ import { FolderIcon } from '@phosphor-icons/react';
 const SIZES = {
   20: { box: 'size-5 rounded-sm', icon: 'size-3.5', mark: 14 },
   32: { box: 'size-8 rounded-md', icon: 'size-4', mark: 22 },
-  40: { box: 'size-10 rounded-md', icon: 'size-5', mark: 26 },
   56: { box: 'size-14 rounded-lg', icon: 'size-7', mark: 36 },
 } as const;
 
@@ -19,15 +18,13 @@ export function FileIcon({
   kind,
   type,
   size = 32,
-  className,
 }: {
   kind: CloudNodeKind;
   type: CloudFileType | null;
   size?: keyof typeof SIZES;
-  className?: string;
 }) {
   const { box, icon, mark } = SIZES[size];
-  const frame = cn('flex shrink-0 items-center justify-center', box, className);
+  const frame = cn('flex shrink-0 items-center justify-center', box);
   if (kind === 'folder') {
     return (
       <span className={cn(frame, 'bg-muted text-muted-foreground')}>

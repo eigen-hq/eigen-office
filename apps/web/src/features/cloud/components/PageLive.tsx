@@ -2,7 +2,7 @@ import { isOpenTodo, type CloudNode } from '@slider/shared';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useCalendarEvents, useCloudList, useProjects, useTodos, type CloudPlace } from '@/lib/api';
-import { formatDay } from '@/lib/format';
+import { DAY, formatDay, formatTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
@@ -176,14 +176,11 @@ function People({ place }: { place: PagePlace }) {
   );
 }
 
-const DAY_MS = 86_400_000;
-const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-
 function Events({ place }: { place: PagePlace }) {
   const range = useMemo(() => {
     const from = new Date();
     from.setHours(0, 0, 0, 0);
-    return { from: from.toISOString(), to: new Date(from.getTime() + 14 * DAY_MS).toISOString() };
+    return { from: from.toISOString(), to: new Date(from.getTime() + 14 * DAY).toISOString() };
   }, []);
   const events = useCalendarEvents(place.workspaceId, range.from, range.to);
   if (!events.data) return null;
@@ -201,7 +198,7 @@ function Events({ place }: { place: PagePlace }) {
             meta={
               event.allDay
                 ? formatDay(day)
-                : `${formatDay(event.start)} | ${time.format(new Date(event.start))}`
+                : `${formatDay(event.start)} | ${formatTime(event.start)}`
             }
           />
         );

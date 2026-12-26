@@ -349,19 +349,20 @@ describe('To-dos', () => {
     expect(made).toMatchObject({ userId: ctx.ownerId, areaId: sales.id, shared: false });
 
     // An app (MCP) works as the person: makes one in an area for someone named, changes it by number.
-    const app = async (name: string, args: Record<string, unknown>, as = ctx.ownerId) => {
-      const ran = await runAppTool(
+    const runAs = (name: string, args: Record<string, unknown>, as = ctx.ownerId) =>
+      runAppTool(
         ctx.deps,
         {
           viewer: {
             kind: 'owner',
             author: { type: 'owner', id: as, name: 'Owner', color: 'blue' },
           },
-          workspaceId: ctx.workspaceId,
         },
         name,
         args,
       );
+    const app = async (...asked: Parameters<typeof runAs>) => {
+      const ran = await runAs(...asked);
       return { error: ran.isError === true, text: (ran.content[0] as { text: string }).text };
     };
     const fair = await app('create_todo', {
@@ -401,19 +402,6 @@ describe('To-dos', () => {
 
     // The same to-dos in the task contract (tasks/1), as another app of a cell reads them: found
     // by name (also behind a gateway's prefix), answered in structuredContent that fits its schema.
-    const contract = (name: string, args: Record<string, unknown>) =>
-      runAppTool(
-        ctx.deps,
-        {
-          viewer: {
-            kind: 'owner',
-            author: { type: 'owner', id: ctx.ownerId, name: 'Owner', color: 'blue' },
-          },
-          workspaceId: ctx.workspaceId,
-        },
-        name,
-        args,
-      );
     const contractTools = APP_TOOLS.filter((each) => each.name.startsWith('tasks_'));
     expect(taskToolsOf(contractTools.map((each) => each.name))).toEqual({
       prefix: '',
@@ -434,7 +422,7 @@ describe('To-dos', () => {
       outputSchema: { type: 'object', properties: { tasks: { type: 'array' } } },
       _meta: { 'io.eigen/contract': 'tasks/1#list' },
     });
-    const asTasks = readTaskAnswer(TASK_SCHEMAS.list.output, await contract('tasks_list', {}));
+    const asTasks = readTaskAnswer(TASK_SCHEMAS.list.output, await runAs('tasks_list', {}));
     const fairTask = asTasks.tasks.find((each) => each.title === 'Messe planen')!;
     expect(fairTask).toMatchObject({
       progress: 'completed',
@@ -447,19 +435,19 @@ describe('To-dos', () => {
     expect(
       readTaskAnswer(
         TASK_SCHEMAS.list.output,
-        await contract('tasks_list', { openOnly: true }),
+        await runAs('tasks_list', { openOnly: true }),
       ).tasks.map((each) => each.title),
     ).not.toContain('Messe planen');
     expect(
       readTaskAnswer(
         TASK_SCHEMAS.list.output,
-        await contract('tasks_list', { changedSince: fairTask.updated }),
+        await runAs('tasks_list', { changedSince: fairTask.updated }),
       ).tasks.map((each) => each.id),
     ).not.toContain(fairTask.id);
     // Changed by an app: progress maps back; one read before a change elsewhere is refused.
     const reopenedTask = readTaskAnswer(
       TASK_SCHEMAS.update.output,
-      await contract('tasks_update', {
+      await runAs('tasks_update', {
         id: fairTask.id,
         progress: 'in-process',
         ifUpdated: fairTask.updated,
@@ -467,7 +455,7 @@ describe('To-dos', () => {
     ).task;
     expect(reopenedTask).toMatchObject({ progress: 'in-process', nativeStatus: 'In Arbeit' });
     expect(
-      await contract('tasks_update', {
+      await runAs('tasks_update', {
         id: fairTask.id,
         progress: 'failed',
         ifUpdated: '2000-01-01T00:00:00Z',
@@ -486,7 +474,7 @@ describe('To-dos', () => {
     ).toThrow(/does not fit tasks\/1/);
     const madeTask = readTaskAnswer(
       TASK_SCHEMAS.create.output,
-      await contract('tasks_create', {
+      await runAs('tasks_create', {
         title: 'Stand bauen',
         description: 'https://ki.example/stand',
         due: '2027-03-01T10:00:00Z',
@@ -499,13 +487,13 @@ describe('To-dos', () => {
       list: fairTask.list,
     });
     expect((await ok<Todo>(send('GET', `/todos/${madeTask.id}`))).plainLinks).toBe(true);
-    expect((await contract('tasks_update', { id: 'nope' })).isError).toBe(true);
+    expect((await runAs('tasks_update', { id: 'nope' })).isError).toBe(true);
     // In the backlog; the progress it has already does not move it on.
     expect(madeTask.nativeStatus).toBe('Backlog');
     expect(
       readTaskAnswer(
         TASK_SCHEMAS.update.output,
-        await contract('tasks_update', { id: madeTask.id, progress: 'needs-action' }),
+        await runAs('tasks_update', { id: madeTask.id, progress: 'needs-action' }),
       ).task.nativeStatus,
     ).toBe('Backlog');
     expect(PROGRESS_TO_TODO.failed).toBe('canceled');
@@ -524,7 +512,7 @@ describe('To-dos', () => {
       call: async (name: string, args: Record<string, unknown>) => {
         if (name === 'broken_tasks_list') return { content: [{ type: 'text', text: '[]' }] };
         if (name === 'down_tasks_list') throw new AppToolsError('unreachable', 'down');
-        return contract(name.replace(/^office_/, ''), args);
+        return runAs(name.replace(/^office_/, ''), args);
       },
     };
     const fromApps = await collectAppTasks(reach);

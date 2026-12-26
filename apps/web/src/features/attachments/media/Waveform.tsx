@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { loudestOf } from './lib/recording';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 
 /** Fallback when a recording has no peaks: a calm, even line of bars. */
@@ -7,11 +8,9 @@ const FLAT = Array.from({ length: 32 }, () => 0.35);
 interface WaveformProps {
   peaks: readonly number[];
   /** 0–1: bars left of it are drawn in the accent. */
-  progress?: number;
-  /** Makes the waveform a scrubber. */
-  onSeek?: (fraction: number) => void;
-  label?: string;
-  className?: string;
+  progress: number;
+  onSeek: (fraction: number) => void;
+  label: string;
 }
 
 /**
@@ -22,19 +21,12 @@ interface WaveformProps {
 const BARS = 40;
 
 /** The peaks over `BARS`: a short take's bars between their two neighbours, a long one's loudest. */
-function fitPeaks(peaks: readonly number[], bars = BARS): readonly number[] {
+function fitPeaks(peaks: readonly number[]): readonly number[] {
   if (peaks.length === 0) return FLAT;
-  if (peaks.length === bars) return peaks;
-  if (peaks.length === 1) return Array.from({ length: bars }, () => peaks[0]!);
-  if (peaks.length > bars) {
-    return Array.from({ length: bars }, (_, index) => {
-      const from = Math.floor((index * peaks.length) / bars);
-      const to = Math.max(from + 1, Math.floor(((index + 1) * peaks.length) / bars));
-      return Math.max(...peaks.slice(from, to));
-    });
-  }
-  return Array.from({ length: bars }, (_, index) => {
-    const at = (index * (peaks.length - 1)) / (bars - 1);
+  if (peaks.length === 1) return Array.from({ length: BARS }, () => peaks[0]!);
+  if (peaks.length >= BARS) return loudestOf(peaks, BARS);
+  return Array.from({ length: BARS }, (_, index) => {
+    const at = (index * (peaks.length - 1)) / (BARS - 1);
     const from = Math.floor(at);
     const to = Math.min(peaks.length - 1, from + 1);
     return peaks[from]! + (peaks[to]! - peaks[from]!) * (at - from);
@@ -42,10 +34,10 @@ function fitPeaks(peaks: readonly number[], bars = BARS): readonly number[] {
 }
 
 /**
- * Audio waveform as bars (Figma Desktop-7 voice note); with `onSeek` the seek bar too: React
- * Aria's Slider over it (a press or drag on it seeks, ← → too).
+ * Audio waveform as bars (Figma Desktop-7 voice note), the seek bar too: React Aria's Slider over
+ * it (a press or drag on it seeks, ← → too).
  */
-export function Waveform({ peaks, progress = 0, onSeek, label, className }: WaveformProps) {
+export function Waveform({ peaks, progress, onSeek, label }: WaveformProps) {
   const fitted = fitPeaks(peaks);
   const bars = fitted.map((peak, index) => (
     <span
@@ -58,8 +50,6 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
       style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }}
     />
   ));
-  const shape = 'flex h-7 min-w-0 flex-1 items-center gap-0.5 overflow-hidden';
-  if (!onSeek) return <div className={cn(shape, className)}>{bars}</div>;
   return (
     <Slider
       aria-label={label}
@@ -69,14 +59,9 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
       maxValue={1}
       step={0.01}
       formatOptions={{ style: 'percent' }}
-      className={cn('flex min-w-0 flex-1', className)}
+      className="flex min-w-0 flex-1"
     >
-      <SliderTrack
-        className={cn(
-          shape,
-          'relative cursor-pointer rounded-sm has-focus-visible:ring-1 has-focus-visible:ring-ring',
-        )}
-      >
+      <SliderTrack className="relative flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-0.5 overflow-hidden rounded-sm has-focus-visible:ring-1 has-focus-visible:ring-ring">
         {bars}
         <SliderThumb className="top-1/2 h-full w-0 outline-none" />
       </SliderTrack>

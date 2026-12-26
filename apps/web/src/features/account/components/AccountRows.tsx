@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAccount } from '@/features/auth';
 import { useAuthProviders } from '@/lib/api';
-import { showToast } from '@/lib/toast';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { CloudLoginRows } from './AccountSections';
@@ -32,7 +31,7 @@ export function AccountRows({
   const desktop = useAuthProviders().data?.desktop ?? false;
   return (
     <SettingPanel label="Konto durchsuchen">
-      <ProfilePicture author={viewer.author} name={name} detail={detail} onNotify={showToast} />
+      <ProfilePicture author={viewer.author} name={name} detail={detail} />
       {lead}
       <ContactFields phone={user.phone} birthday={user.birthday} />
       <LinkedAccountsSection />

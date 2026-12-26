@@ -1,12 +1,9 @@
 import { useMemo, type MouseEvent } from 'react';
 import { LinkChip, TEXT_LINK_CLASS, withoutPointy, WRITTEN_URL } from '@/lib/links';
 import { OwnEmojiText } from '@/components/own-emoji';
+import { isPlainClick } from '@/lib/dom';
 import { linkify, shortUrl } from '@/lib/linkify';
 import { useWriteMailTo } from '../hooks/useWriteMailTo';
-
-/** A plain click – not one that asks for a new tab or a copy of the link. */
-const plain = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
  * Written text with what can be opened in it as links (`linkify`): web addresses in a new tab
@@ -25,7 +22,7 @@ export function LinkedText({ text, chips = false }: { text: string; chips?: bool
   );
   const writeMailTo = useWriteMailTo();
   const writeTo = (event: MouseEvent, address: string) => {
-    if (plain(event) && writeMailTo(address)) event.preventDefault();
+    if (isPlainClick(event) && writeMailTo(address)) event.preventDefault();
   };
 
   return (

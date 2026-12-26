@@ -190,18 +190,8 @@ const todoFields = {
 };
 
 export const todoInputSchema = z.object({
-  ...todoFields,
-  description: todoFields.description.optional(),
-  areaId: todoFields.areaId.optional(),
-  projectId: todoFields.projectId.optional(),
-  status: todoFields.status.optional(),
-  priority: todoFields.priority.optional(),
-  assigneeId: todoFields.assigneeId.optional(),
-  assigneeAgentId: todoFields.assigneeAgentId.optional(),
-  startOn: todoFields.startOn.optional(),
-  dueOn: todoFields.dueOn.optional(),
-  milestoneId: todoFields.milestoneId.optional(),
-  parentId: todoFields.parentId.optional(),
+  ...z.object(todoFields).partial().shape,
+  title: todoFields.title,
   /** Files put up for it (ids, the writer's own uploads or Cloud files pointed to): taken with it. */
   attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS).optional(),
   source: z
@@ -284,17 +274,8 @@ export const todoDeclineSchema = z.object({
 });
 
 /** What a to-do's history tells of („hat den Status auf Erledigt gesetzt“). */
-export const TODO_EVENT_FIELDS = [
-  'status',
-  'priority',
-  'assignee',
-  'due',
-  'project',
-  'area',
-  'parent',
-  'triage',
-] as const;
-export type TodoEventField = (typeof TODO_EVENT_FIELDS)[number];
+export type TodoEventField =
+  'status' | 'priority' | 'assignee' | 'due' | 'project' | 'area' | 'parent' | 'triage';
 
 export const MAX_TODO_COMMENT = 10_000;
 export const todoCommentInputSchema = z.object({

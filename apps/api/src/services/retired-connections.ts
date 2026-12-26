@@ -135,7 +135,7 @@ async function retireNextcloud(deps: {
  * nothing else is sent there, and no redirect is followed.
  */
 async function revokeNextcloudPassword(
-  deps: { secret: string; log: Logger; fetch?: Fetch },
+  deps: { secret: string; log: Logger; fetch: Fetch },
   row: { id: string; serverUrl: string; loginName: string; appPassword: string | null },
 ): Promise<'revoked' | 'retry' | 'gone'> {
   if (!row.appPassword) return 'gone';
@@ -148,7 +148,7 @@ async function revokeNextcloudPassword(
   }
   try {
     const auth = Buffer.from(`${row.loginName}:${appPassword}`).toString('base64');
-    const response = await (deps.fetch ?? fetch)(`${row.serverUrl}/ocs/v2.php/core/apppassword`, {
+    const response = await deps.fetch(`${row.serverUrl}/ocs/v2.php/core/apppassword`, {
       method: 'DELETE',
       headers: { Authorization: `Basic ${auth}`, 'OCS-APIRequest': 'true' },
       redirect: 'manual',
@@ -169,7 +169,7 @@ async function revokeNextcloudPassword(
  * there); `gone`: unreadable (another secret) – it can never be used or revoked. Never throws.
  */
 async function revokeGoogleGrant(
-  deps: { secret: string; log: Logger; fetch?: Fetch },
+  deps: { secret: string; log: Logger; fetch: Fetch },
   grant: { id: string; refreshToken: string | null },
 ): Promise<'revoked' | 'retry' | 'gone'> {
   if (!grant.refreshToken) return 'gone';
@@ -181,7 +181,7 @@ async function revokeGoogleGrant(
     return 'gone';
   }
   try {
-    const response = await (deps.fetch ?? fetch)(GOOGLE_REVOKE_URL, {
+    const response = await deps.fetch(GOOGLE_REVOKE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token }),

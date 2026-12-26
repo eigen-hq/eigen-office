@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { MAX_CHAT_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
@@ -18,16 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UserAvatar } from '@/components/user-avatar';
 import { RobotIcon, UsersIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
-
-/** A form under the page's choice: what it is says the choice above, nothing more. */
-function Frame({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    // shadcn's card as it ships.
-    <Card role="region" aria-label={label} className="w-full max-w-xl">
-      <CardContent className="flex flex-col gap-5">{children}</CardContent>
-    </Card>
-  );
-}
 
 /**
  * „Neue Gruppe“: a few people – one alone opens the conversation with them (a single person is
@@ -65,57 +55,59 @@ function NewDirect() {
     else open.mutate(first.id, { onSuccess: show, onError: failed });
   };
   return (
-    <Frame label="Neue Gruppe">
-      <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
-        {picked.length > 0 && (
-          <ul aria-label="Dabei" className="flex flex-wrap gap-1.5">
-            {picked.map((person) => (
-              <li key={person.id}>
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  onPress={() => toggle(person)}
-                  aria-label={`${person.name} herausnehmen`}
-                >
-                  <UserAvatar author={person} size="sm" />
-                  {person.name}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <PeoplePicker
-          people={people}
-          picked={ids}
-          multiple
-          onPick={toggle}
-          onEscape={() => void navigate(-1)}
-        />
-        {picked.length > 1 && (
-          <TextField value={name} onChange={setName}>
-            <Label>Name</Label>
-            <Input
-              placeholder={picked.map((person) => person.name.split(/\s+/)[0]).join(', ')}
-              maxLength={MAX_CHAT_NAME}
-            />
-          </TextField>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onPress={() => void navigate(-1)} size="lg">
-            Abbrechen
-          </Button>
-          <Button
-            type="submit"
-            isDisabled={picked.length === 0}
-            isPending={create.isPending || open.isPending}
-            size="lg"
-          >
-            {(create.isPending || open.isPending) && <Spinner data-icon="inline-start" />}
-            Schreiben
-          </Button>
-        </div>
-      </form>
-    </Frame>
+    // shadcn's card as it ships.
+    <Card role="region" aria-label="Neue Gruppe" className="w-full max-w-xl">
+      <CardContent className="flex flex-col gap-5">
+        <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
+          {picked.length > 0 && (
+            <ul aria-label="Dabei" className="flex flex-wrap gap-1.5">
+              {picked.map((person) => (
+                <li key={person.id}>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onPress={() => toggle(person)}
+                    aria-label={`${person.name} herausnehmen`}
+                  >
+                    <UserAvatar author={person} size="sm" />
+                    {person.name}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <PeoplePicker
+            people={people}
+            picked={ids}
+            onPick={toggle}
+            onEscape={() => void navigate(-1)}
+          />
+          {picked.length > 1 && (
+            <TextField value={name} onChange={setName}>
+              <Label>Name</Label>
+              <Input
+                placeholder={picked.map((person) => person.name.split(/\s+/)[0]).join(', ')}
+                maxLength={MAX_CHAT_NAME}
+              />
+            </TextField>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onPress={() => void navigate(-1)} size="lg">
+              Abbrechen
+            </Button>
+            <Button
+              type="submit"
+              isDisabled={picked.length === 0}
+              isPending={create.isPending || open.isPending}
+              size="lg"
+            >
+              {(create.isPending || open.isPending) && <Spinner data-icon="inline-start" />}
+              Schreiben
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 

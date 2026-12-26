@@ -93,31 +93,17 @@ interface AgentInput {
   text: string;
   attachments?: Attachment[];
 }
-const inputBody = (input: string | AgentInput) =>
-  typeof input === 'string'
-    ? { text: input, attachments: [] }
-    : {
-        text: input.text,
-        attachments: (input.attachments ?? []).map((one) => one.id),
-      };
+const inputBody = ({ text, attachments = [] }: AgentInput) => ({
+  text,
+  attachments: attachments.map((one) => one.id),
+});
 
-/**
- * A new agent with its order, standing in an area (`areaId`) or in none – its owner's alone, or
- * (`shared`) given to that area's people, in none the workspace's.
- */
-export function useOrderCloudAgent(
-  workspaceId: string,
-  areaId: string | null = null,
-  shared = false,
-) {
+/** A new agent with its order: its owner's alone, in no area. */
+export function useOrderCloudAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: string | AgentInput) =>
-      api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, {
-        ...inputBody(input),
-        areaId,
-        shared,
-      }),
+    mutationFn: (input: AgentInput) =>
+      api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents`, inputBody(input)),
     onSuccess: (agent) => {
       queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
       queryClient.setQueryData<CloudAgentSummary[]>(
@@ -150,14 +136,9 @@ export function useOrderCloudAgent(
   });
 }
 
-/** A place an agent stands for: one's own, an area's – the workspace's is its root area's. */
-export type StandingPlace = 'own' | { areaId: string };
-
-/** Its agent, made the first time it is wanted. */
-const standingAgent = (workspaceId: string, place: StandingPlace) =>
-  place === 'own'
-    ? api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/own`)
-    : api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/standing`, place);
+/** One's own agent, made the first time it is wanted. */
+const standingAgent = (workspaceId: string) =>
+  api.post<CloudAgentDetail>(`/workspaces/${workspaceId}/cloud/agents/own`);
 
 /** The agent as the lists now have it: in its place, or new at their start. */
 function keepInList(queryClient: QueryClient, workspaceId: string, agent: CloudAgentDetail) {
@@ -169,11 +150,11 @@ function keepInList(queryClient: QueryClient, workspaceId: string, agent: CloudA
   refetchAgents(queryClient, workspaceId);
 }
 
-/** A place's agent opened for the first time: made, then there in every list. */
+/** One's own agent opened for the first time: made, then there in every list. */
 export function useStandingAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (place: StandingPlace) => standingAgent(workspaceId, place),
+    mutationFn: () => standingAgent(workspaceId),
     onSuccess: (agent) => {
       queryClient.setQueryData(cloudAgentKeys.one(workspaceId, agent.id), agent);
       keepInList(queryClient, workspaceId, agent);
@@ -194,23 +175,19 @@ export function useNamedCloudAgent(workspaceId: string) {
   });
 }
 
-/** „Auftrag“: something to do, given to a place's agent – in a chat of its own there. */
+/** „Auftrag“: something to do, given to an agent – in a chat of its own there. */
 export function useOrderStandingAgent(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({
-      place,
       agentId,
       ...input
     }: AgentInput & {
-      place: StandingPlace;
-      /** Its agent, where there is one already. */
+      /** The agent; none: one's own, made for it. */
       agentId?: string | undefined;
     }) => {
-      const id = agentId ?? (await standingAgent(workspaceId, place)).id;
-      return api.post<CloudAgentOrdered>(`/cloud/agents/${id}/orders`, {
-        ...inputBody(input),
-      });
+      const id = agentId ?? (await standingAgent(workspaceId)).id;
+      return api.post<CloudAgentOrdered>(`/cloud/agents/${id}/orders`, inputBody(input));
     },
     onSuccess: ({ agent, chatId }) => {
       queryClient.setQueryData(cloudAgentKeys.chat(workspaceId, agent.id, chatId), agent);
@@ -311,13 +288,13 @@ export function useShareCloudAgent(workspaceId: string) {
     mutationFn: ({
       agentId,
       shared,
-      areaId = null,
+      areaId,
     }: {
       agentId: string;
       shared: boolean;
-      areaId?: string | null;
+      areaId: string | null;
     }) => api.patch<void>(`/cloud/agents/${agentId}`, { shared, areaId }),
-    onMutate: ({ agentId, shared, areaId = null }) => {
+    onMutate: ({ agentId, shared, areaId }) => {
       queryClient.setQueryData<CloudAgentSummary[]>(cloudAgentKeys.list(workspaceId), (list) =>
         list?.map((agent) => (agent.id === agentId ? { ...agent, shared, areaId } : agent)),
       );
@@ -400,15 +377,6 @@ function dropAgents(queryClient: QueryClient, workspaceId: string, gone: readonl
 function refetchAgents(queryClient: QueryClient, workspaceId: string) {
   void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: chatKeys.home(workspaceId) });
-}
-
-export function useDeleteCloudAgent(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (agentId: string) => api.delete(`/cloud/agents/${agentId}`),
-    onMutate: (agentId) => dropAgents(queryClient, workspaceId, [agentId]),
-    onSettled: () => refetchAgents(queryClient, workspaceId),
-  });
 }
 
 /**

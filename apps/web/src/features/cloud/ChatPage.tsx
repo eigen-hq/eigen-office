@@ -1,11 +1,17 @@
-import { useNavigate, useParams } from 'react-router';
-import { ChatMark, Conversation, DEFAULT_COVER, useChatView, useChatOrNull } from '@/features/chat';
+import { useParams } from 'react-router';
+import {
+  ChatMark,
+  ChatViewTabs,
+  Conversation,
+  DEFAULT_COVER,
+  useChatView,
+  useChatOrNull,
+} from '@/features/chat';
 import { ActionMenu } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
-import { SegmentedControl } from '@/components/segmented-control';
 import { usePeopleCovers, useSetOwnCover } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { ChatCircleIcon, FoldersIcon, GearSixIcon } from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 import { useShownCall } from './components/CallPanel';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
@@ -19,10 +25,9 @@ import { useCloud } from './hooks/useCloud';
 export function Component() {
   const { channelId = '' } = useParams();
   const ui = useCloud();
-  const navigate = useNavigate();
   const shownCall = useShownCall();
   const channel = useChatOrNull()?.channel(channelId);
-  const { view, href } = useChatView();
+  const { view } = useChatView();
   const name = channel?.name || 'Chat';
   const person = channel?.kind === 'direct' ? channel.person : null;
   const own = person?.id === ui.userId;
@@ -42,21 +47,7 @@ export function Component() {
     <CloudPage
       docTitle={view === 'files' ? `${name} | Dateien` : name}
       title={channel ? name : ' '}
-      subtitle={
-        channel ? (
-          <SegmentedControl
-            label={`Ansichten von ${name}`}
-            value={view}
-            onChange={(to) => {
-              if (to !== view) void navigate(href(to));
-            }}
-            segments={[
-              { value: 'chat', label: 'Chat', icon: ChatCircleIcon },
-              { value: 'files', label: 'Dateien', icon: FoldersIcon },
-            ]}
-          />
-        ) : undefined
-      }
+      subtitle={channel ? <ChatViewTabs name={name} /> : undefined}
       lead={channel ? <ChatMark channel={channel} /> : null}
       cover={cover}
       actions={
@@ -83,7 +74,7 @@ export function Component() {
           className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          <Conversation channelId={channelId} compact files callHref={shownCall.href} />
+          <Conversation channelId={channelId} files callHref={shownCall.href} />
         </div>
       )}
     </CloudPage>

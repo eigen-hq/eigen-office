@@ -14,6 +14,8 @@ type LiveKit = typeof LiveKitModule;
 
 /** How long the call stream gets to say why the server let this tab go before it counts as lost. */
 const SAID_WAIT_MS = 4_000;
+/** One just come: nothing of theirs here yet. */
+const NO_MEDIA: RemoteMedia = { audio: null, camera: null, screen: null, state: 'connected' };
 
 /**
  * The call's sound and pictures through the server (LiveKit): this tab sends each of its tracks
@@ -133,12 +135,7 @@ export class Sfu implements Transport {
 
   private came(participant: Participant) {
     if (this.remotes.has(participant.identity)) return;
-    this.remotes.set(participant.identity, {
-      audio: null,
-      camera: null,
-      screen: null,
-      state: 'connected',
-    });
+    this.remotes.set(participant.identity, NO_MEDIA);
     this.options.onChange();
   }
 
@@ -150,12 +147,7 @@ export class Sfu implements Transport {
   ) {
     const slot = this.slotOf(publication);
     if (!slot) return;
-    const before = this.remotes.get(participant.identity) ?? {
-      audio: null,
-      camera: null,
-      screen: null,
-      state: 'connected' as const,
-    };
+    const before = this.remotes.get(participant.identity) ?? NO_MEDIA;
     const attach = { ...before.attach };
     if (slot !== 'audio') {
       if (on) attach[slot] = track;

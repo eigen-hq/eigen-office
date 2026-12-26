@@ -64,11 +64,8 @@ async function companyWorkspaceId(
   founder: { id: string; email: string },
 ): Promise<string> {
   await advisoryXactLock(tx, COMPANY_WORKSPACE_KEY);
-  const [setting] = await tx
-    .select({ value: instanceSettings.value })
-    .from(instanceSettings)
-    .where(eq(instanceSettings.key, COMPANY_WORKSPACE_KEY));
-  if (setting) return setting.value;
+  const noted = await companyWorkspaceOf(tx);
+  if (noted) return noted;
   const now = deps.clock.now();
   const workspace = await createWorkspace(tx, founder.id, companyName(deps, founder.email), now);
   // The company's, not its first person's: no creator (who would count it as theirs), and its

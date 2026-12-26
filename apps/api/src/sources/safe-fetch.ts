@@ -20,11 +20,6 @@ export interface SafeFetchOptions {
   lookup: LookupAll;
   maxBytes: number;
   /**
-   * Addresses the instance admin vouched for: these may be internal or plain http. Every hop is still checked, so a redirect elsewhere
-   * is judged on its own.
-   */
-  trusted?: (url: URL) => boolean;
-  /**
    * Connect to the checked address instead of resolving the host again. Needs Bun's own fetch
    * (it takes the TLS server name separately), so by default only that one pins.
    */
@@ -198,14 +193,11 @@ export function pinnedToChecked(
 /** One request without following redirects, after checking the target address. */
 export async function fetchHop(
   url: URL,
-  { fetch, lookup: lookupAll, trusted, pin }: SafeFetchOptions,
+  { fetch, lookup: lookupAll, pin }: SafeFetchOptions,
   init: RequestInit = {},
 ): Promise<Response> {
-  let request = { url, init };
-  if (!trusted?.(url)) {
-    const addresses = await assertPublicHttpsUrl(url, lookupAll);
-    request = pinnedToChecked(url, addresses, init, fetch, pin);
-  }
+  const addresses = await assertPublicHttpsUrl(url, lookupAll);
+  const request = pinnedToChecked(url, addresses, init, fetch, pin);
   try {
     return await fetch(request.url, {
       ...request.init,
@@ -218,21 +210,6 @@ export async function fetchHop(
     }
     throw sourceUnreachable();
   }
-}
-
-/**
- * Whether a redirect stays with the server first asked: the same origin, or its `https` twin
- * (a server asked over `http` that sends everyone on to `https`, both on their usual ports).
- */
-function sameServer(first: URL, next: URL): boolean {
-  if (next.origin === first.origin) return true;
-  return (
-    first.protocol === 'http:' &&
-    next.protocol === 'https:' &&
-    next.hostname === first.hostname &&
-    first.port === '' &&
-    next.port === ''
-  );
 }
 
 /** The redirect target of `response`, or `null` when it is not a redirect. */
@@ -267,7 +244,7 @@ export async function safeFetch(
     if (hop >= MAX_REDIRECTS) throw sourceUnreachable('Der Link leitet zu oft weiter.');
     // Sent on to another server: what was meant for the first one (a login, a key, a body)
     // stays behind, as a browser does.
-    if (!sameServer(url, next)) {
+    if (next.origin !== url.origin) {
       if (sent.body != null)
         throw sourceUnreachable('Der Link leitet auf einen anderen Server weiter.');
       const headers = new Headers();

@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto';
 import { resolveTxt as dnsResolveTxt } from 'node:dns/promises';
+import { withTimeout } from '../with-timeout';
 
 /*
  * DKIM (RFC 6376), checked here instead of believed from a header: `Authentication-Results`
@@ -36,7 +37,8 @@ function split(raw: Uint8Array): { fields: Field[]; body: string } {
   return { fields, body };
 }
 
-function tags(value: string): Map<string, string> {
+/** `k=v; k=v` of a DNS record or a signature, keys in lower case, the first of a key. */
+export function tags(value: string): Map<string, string> {
   const map = new Map<string, string>();
   for (const part of value.split(';')) {
     const at = part.indexOf('=');
@@ -69,14 +71,8 @@ function bodyCanon(body: string, relaxed: boolean): string {
 }
 
 async function keyOf(dns: DkimDns, selector: string, domain: string): Promise<KeyObject | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const records = await Promise.race([
-      dns(`${selector}._domainkey.${domain}`),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), DNS_TIMEOUT_MS);
-      }),
-    ]);
+    const records = await withTimeout(dns(`${selector}._domainkey.${domain}`), DNS_TIMEOUT_MS);
     for (const record of records) {
       const key = tags(record.join(''));
       if ((key.get('k') ?? 'rsa') !== 'rsa') continue;
@@ -95,8 +91,6 @@ async function keyOf(dns: DkimDns, selector: string, domain: string): Promise<Ke
     return null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

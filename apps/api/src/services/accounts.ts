@@ -32,7 +32,8 @@ export async function findUserByEmail(db: Executor, email: string): Promise<User
   return row ?? null;
 }
 
-const randomColor = () => BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)] ?? 'red';
+export const randomColor = () =>
+  BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)] ?? 'red';
 
 /** Resolves (or creates) the account for a login; see the rules at the top of this file. */
 export async function signInWithIdentity(

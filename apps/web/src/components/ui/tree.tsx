@@ -82,15 +82,13 @@ type TreeRowRenderProps = NavigationTreeItemContentRenderProps;
 
 type TreeItemProps = Omit<NavigationTreeItemProps, 'className' | 'children'> & {
   /** The row's own look, by its state (`isCurrent`, `isExpanded` …). */
-  className?: string | ((state: TreeItemRenderProps) => string);
-  /** What the row shows: its `TreeLink`, what stands beside it – or by its state. */
-  row: ReactNode | ((state: TreeRowRenderProps) => ReactNode);
-  /** The rows under it (shown while it is open). */
-  children?: ReactNode;
+  className: (state: TreeItemRenderProps) => string;
+  /** What the row shows, by its state: its `TreeLink`, what stands beside it. */
+  row: (state: TreeRowRenderProps) => ReactNode;
 };
 
-/** One row (its look from `className`: the side bar's is shadcn's button), the rows under it after it. */
-export function TreeItem({ className, row, children, ...props }: TreeItemProps) {
+/** One row (its look from `className`: the side bar's is shadcn's button). */
+export function TreeItem({ className, row, ...props }: TreeItemProps) {
   return (
     <NavigationTreeItem
       {...props}
@@ -101,18 +99,17 @@ export function TreeItem({ className, row, children, ...props }: TreeItemProps) 
           // (`focus-visible:ring-2`), on React Aria's state – inside the row: the bar's list
           // scrolls and would cut one drawn around it.
           'group/menu-item relative ring-inset data-focus-visible:ring-2',
-          typeof className === 'function' ? className(state) : className,
+          className(state),
         )
       }
     >
       <NavigationTreeItemContent>
         {(state) => (
           <div className="contents" onKeyDown={passOn}>
-            {typeof row === 'function' ? row(state) : row}
+            {row(state)}
           </div>
         )}
       </NavigationTreeItemContent>
-      {children}
     </NavigationTreeItem>
   );
 }

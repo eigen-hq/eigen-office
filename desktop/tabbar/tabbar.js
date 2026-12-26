@@ -15,7 +15,6 @@ const ICONS = {
   split:
     'M3.5 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h6V7h-6zM14.5 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h6V7h-6z',
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
-  expandMore: 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
   close:
     'M12 13.4l-4.9 4.9a.95.95 0 0 1-1.4 0 .95.95 0 0 1 0-1.4l4.9-4.9-4.9-4.9a.95.95 0 0 1 0-1.4.95.95 0 0 1 1.4 0l4.9 4.9 4.9-4.9a.95.95 0 0 1 1.4 0 .95.95 0 0 1 0 1.4L13.4 12l4.9 4.9a.95.95 0 0 1 0 1.4.95.95 0 0 1-1.4 0z',
 };
@@ -74,7 +73,7 @@ function render(state) {
   const key = JSON.stringify(state);
   if (key === drawn) return;
   drawn = key;
-  const { tabs: list, active, beside, split, fresh, freshMenu, theme, fullscreen } = state;
+  const { tabs: list, active, beside, split, fresh, theme, fullscreen } = state;
   document.documentElement.dataset.theme = theme;
   document.documentElement.toggleAttribute('data-fullscreen', fullscreen);
   renderActions(split, beside != null);
@@ -129,21 +128,6 @@ function render(state) {
     button.setAttribute('aria-label', 'Neuer Tab');
     button.append(icon('add', 16));
     button.addEventListener('click', () => tabs.fresh());
-    nav.append(button);
-  }
-  if (fresh && freshMenu) {
-    // Beside „+“: a new tab on another app of the window's (`app.newTabs`).
-    const button = document.createElement('button');
-    button.className = 'action more';
-    button.type = 'button';
-    button.title = 'Neuer Tab mit …';
-    button.setAttribute('aria-label', 'Neuer Tab mit …');
-    button.setAttribute('aria-haspopup', 'menu');
-    button.append(icon('expandMore', 16));
-    button.addEventListener('click', () => {
-      const box = button.getBoundingClientRect();
-      tabs.freshMenu(box.left, box.bottom + 4);
-    });
     nav.append(button);
   }
 }

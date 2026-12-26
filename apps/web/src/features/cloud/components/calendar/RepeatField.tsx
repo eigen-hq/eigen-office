@@ -9,9 +9,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
-import { at } from './days';
+import { at, WEEKDAYS } from './days';
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
+import { longDate } from '@/lib/format';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -31,7 +32,6 @@ const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = 
 /** „Ohne Ende“ in its list, beside the calendar for the day it ends. */
 const NO_END = 'ohne-ende';
 
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const UNITS = { daily: 'Tage', weekly: 'Wochen', monthly: 'Monate', yearly: 'Jahre' } as const;
 
 const daysOf = (repeat: Pick<EventRepeat, 'days'>) =>
@@ -58,12 +58,6 @@ function repeatLabel(repeat: EventRepeat | null): string {
     : '';
   return `${base}${days}`;
 }
-
-const dayLabel = new Intl.DateTimeFormat('de-DE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
 
 /**
  * „Wiederholen“ under an event's times: how often (a pick closes it), and – repeating – until
@@ -121,12 +115,12 @@ export function RepeatField({
       </Select>
       {repeat && (
         <Picker
-          label={`Endet: ${repeat.until ? dayLabel.format(at(repeat.until)) : 'nie'}`}
+          label={`Endet: ${repeat.until ? longDate.format(at(repeat.until)) : 'nie'}`}
           calendar
           disabled={disabled}
           trigger={
             <span className="text-foreground tabular-nums">
-              {repeat.until ? `bis ${dayLabel.format(at(repeat.until))}` : 'ohne Ende'}
+              {repeat.until ? `bis ${longDate.format(at(repeat.until))}` : 'ohne Ende'}
             </span>
           }
         >

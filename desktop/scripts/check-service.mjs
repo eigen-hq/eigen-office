@@ -68,17 +68,7 @@ if (process.argv[2] === 'app') {
 const root = mkdtempSync(path.join(os.tmpdir(), 'check-service-'));
 const paths = servicePaths(root);
 const keys = [randomBytes(48).toString('base64url'), randomBytes(32).toString('base64url')];
-const bun = (() => {
-  for (const dir of (process.env.PATH ?? '').split(':')) {
-    try {
-      readFileSync(path.join(dir, 'bun'));
-      return path.join(dir, 'bun');
-    } catch {
-      // not here
-    }
-  }
-  throw new Error('bun not found in PATH');
-})();
+const bun = execFileSync('bun', ['-e', 'console.info(process.execPath)']).toString().trim();
 
 const apps = new Set();
 /**

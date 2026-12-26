@@ -23,10 +23,7 @@ const carriesFiles = (dataTransfer: DataTransfer) => dataTransfer.types.includes
 export function useFileDrop(files: Attachments | undefined, onDropped?: () => void) {
   const [over, setOver] = useState(false);
   const takes = (event: DragEvent) =>
-    !!files?.enabled &&
-    (carriesNodes(event.dataTransfer)
-      ? files.accept === 'files'
-      : carriesFiles(event.dataTransfer));
+    !!files?.enabled && (carriesNodes(event.dataTransfer) || carriesFiles(event.dataTransfer));
   // Dropped anywhere – also on a box inside this one that took it alone – or given up: gone.
   useEffect(() => {
     if (!over) return;

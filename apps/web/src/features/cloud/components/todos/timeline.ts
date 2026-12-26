@@ -1,5 +1,5 @@
 import { isOpenTodo, type Todo, type TodoMilestone } from '@slider/shared';
-import { at, iso, plus, startOfWeek } from '../calendar/days';
+import { at, between, iso, plus, startOfWeek } from '../calendar/days';
 
 /** A bar on the timeline: its line's middle, its left and right edge (px). */
 export interface BarBox {
@@ -8,23 +8,25 @@ export interface BarBox {
   right: number;
 }
 
+/** The length of a link's stub out of a bar and into one (px). */
+const STUB = 10;
+
 /**
  * The way a line from what one waits on to it runs (as Gantt charts draw them): out of the
  * blocker's end a stub to the right, then down (or up) and into its start from the left. Starting
  * right after it (too close to come in from the left), in from above or below where the stub
  * stands; starting before its end, round – out, along between the two lines, back left of its
- * start, in. `half`: half a bar's height, `stub`: the stub's length.
+ * start, in. `half`: half a bar's height.
  */
 export function linkRoute(
   from: BarBox,
   to: BarBox,
   line: number,
   half: number,
-  stub = 10,
 ): { x: number; y: number }[] {
-  const out = from.right + stub;
+  const out = from.right + STUB;
   const down = to.y > from.y ? 1 : -1;
-  if (to.left >= out + stub)
+  if (to.left >= out + STUB)
     return [
       { x: from.right, y: from.y },
       { x: out, y: from.y },
@@ -42,8 +44,8 @@ export function linkRoute(
     { x: from.right, y: from.y },
     { x: out, y: from.y },
     { x: out, y: gap },
-    { x: to.left - stub, y: gap },
-    { x: to.left - stub, y: to.y },
+    { x: to.left - STUB, y: gap },
+    { x: to.left - STUB, y: to.y },
     { x: to.left, y: to.y },
   ];
 }
@@ -81,9 +83,6 @@ export function chevronsAlong(
   const angle = Math.round((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI);
   return [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, angle }];
 }
-
-/** Whole days from one noon to another. */
-export const between = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
 
 /** From a week before the first date to two after the last – ten weeks at least, from a Monday. */
 export function rangeOf(

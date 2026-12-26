@@ -19,7 +19,7 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { ART, ART_SIZE, SKIES, drawArt, type ArtPalette, type Mode } from './cover-art';
-import { DESIGNS, DESIGN_SIZE } from './cover-design';
+import { DESIGNS, DESIGN_SIZE, mix as towards } from './cover-design';
 
 const OUT = 'apps/web/public/covers';
 const SHEET = 'brand/covers';
@@ -34,7 +34,7 @@ interface Palette {
 }
 
 /** By day and by night, the same roles in the same order. */
-const STROM: { hell: Palette; dunkel: Palette } = {
+const STROM: Record<Mode, Palette> = {
   hell: { ground: '#f7f1e6', colors: ['#e63946', '#f4a261', '#1d3557', '#e9c46a', '#c1121f'] },
   dunkel: {
     ground: '#14100f',
@@ -67,11 +67,7 @@ const hexOf = (c: number[]) =>
         .padStart(2, '0'),
     )
     .join('')}`;
-const towards = (a: string, b: string, t: number) => {
-  const [x, y] = [rgbOf(a), rgbOf(b)];
-  return hexOf(x.map((v, i) => v + (y[i]! - v) * t));
-};
-function inLight(base: Palette, part: string, mode: 'hell' | 'dunkel'): Palette {
+function inLight(base: Palette, part: string, mode: Mode): Palette {
   const at = PART_LIGHT[part]!;
   return {
     ground: towards(base.ground, at[mode], 0.7),
@@ -281,70 +277,61 @@ await mkdir(SHEET, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 const made: string[] = [];
-if (!ONLY || ONLY.includes('strom')) {
+/** A motif through the day, light and dark: each picture (its data URLs, full and small) written. */
+async function draw(motif: string, picture: (part: string, mode: Mode) => Promise<string[]>) {
+  if (ONLY && !ONLY.includes(motif)) return;
   for (const part of Object.keys(PART_LIGHT))
     for (const mode of ['hell', 'dunkel'] as const) {
-      const [full, small] = await page.evaluate(drawStrom, {
-        palette: inLight(STROM[mode], part, mode),
-        seed: SEED * 1000 + 1,
-        width: WIDTH,
-        height: HEIGHT,
-      });
-      const file = `strom-tag-${part}-${mode}.webp`;
-      await writeFile(`${OUT}/${file}`, Buffer.from(full.split(',')[1]!, 'base64'));
-      await writeFile(`${OUT}/klein/${file}`, Buffer.from(small.split(',')[1]!, 'base64'));
-    }
-  made.push('strom-tag');
-  console.log('strom-tag');
-}
-for (const [motif, { seed: artSeed, colors }] of Object.entries(ART)) {
-  if (ONLY && !ONLY.includes(motif)) continue;
-  for (const part of Object.keys(PART_LIGHT))
-    for (const mode of ['hell', 'dunkel'] as const) {
-      const [full, small] = await page.evaluate(drawArt, {
-        style: motif,
-        colors: colors ? artInLight(colors[mode], part, mode) : SKIES[part]![mode],
-        dark: mode === 'dunkel',
-        part,
-        seed: artSeed,
-        ...ART_SIZE,
-      });
-      const file = `${motif}-tag-${part}-${mode}.webp`;
-      await writeFile(`${OUT}/${file}`, Buffer.from(full.split(',')[1]!, 'base64'));
-      await writeFile(`${OUT}/klein/${file}`, Buffer.from(small.split(',')[1]!, 'base64'));
-    }
-  made.push(`${motif}-tag`);
-  console.log(`${motif}-tag`);
-}
-// Eigen's own: photographed at twice their size, then made WebP in the page.
-const table = await browser.newPage({ viewport: DESIGN_SIZE, deviceScaleFactor: 2 });
-for (const [motif, design] of Object.entries(DESIGNS)) {
-  if (ONLY && !ONLY.includes(motif)) continue;
-  for (const part of Object.keys(PART_LIGHT))
-    for (const mode of ['hell', 'dunkel'] as const) {
-      await table.setContent(design(mode, part));
-      const shot = (await table.screenshot()).toString('base64');
-      const [full, small] = await page.evaluate(async (png) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${png}`;
-        await image.decode();
-        const webp = (width: number, quality: number) => {
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = Math.round((width * image.height) / image.width);
-          const ctx = canvas.getContext('2d')!;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-          return canvas.toDataURL('image/webp', quality);
-        };
-        return [webp(image.width, 0.9), webp(480, 0.85)];
-      }, shot);
+      const [full, small] = await picture(part, mode);
       const file = `${motif}-tag-${part}-${mode}.webp`;
       await writeFile(`${OUT}/${file}`, Buffer.from(full!.split(',')[1]!, 'base64'));
       await writeFile(`${OUT}/klein/${file}`, Buffer.from(small!.split(',')[1]!, 'base64'));
     }
   made.push(`${motif}-tag`);
   console.log(`${motif}-tag`);
+}
+await draw('strom', (part, mode) =>
+  page.evaluate(drawStrom, {
+    palette: inLight(STROM[mode], part, mode),
+    seed: SEED * 1000 + 1,
+    width: WIDTH,
+    height: HEIGHT,
+  }),
+);
+for (const [motif, { seed: artSeed, colors }] of Object.entries(ART)) {
+  await draw(motif, (part, mode) =>
+    page.evaluate(drawArt, {
+      style: motif,
+      colors: colors ? artInLight(colors[mode], part, mode) : SKIES[part]![mode],
+      dark: mode === 'dunkel',
+      part,
+      seed: artSeed,
+      ...ART_SIZE,
+    }),
+  );
+}
+// Eigen's own: photographed at twice their size, then made WebP in the page.
+const table = await browser.newPage({ viewport: DESIGN_SIZE, deviceScaleFactor: 2 });
+for (const [motif, design] of Object.entries(DESIGNS)) {
+  await draw(motif, async (part, mode) => {
+    await table.setContent(design(mode, part));
+    const shot = (await table.screenshot()).toString('base64');
+    return page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const webp = (width: number, quality: number) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = Math.round((width * image.height) / image.width);
+        const ctx = canvas.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', quality);
+      };
+      return [webp(image.width, 0.9), webp(480, 0.85)];
+    }, shot);
+  });
 }
 await browser.close();
 

@@ -4,7 +4,7 @@ import { cloudFreeName, cloudNameKey } from '@slider/shared';
 import type { CloudNodeRow } from '../../db/schema';
 import { ApiError } from '../../http/errors';
 import type { CloudDeps } from './context';
-import { versionToServe } from './files';
+import { versionToServe, webStream } from './files';
 import { descendantsOf } from './tree';
 
 /**
@@ -71,13 +71,7 @@ export async function archiveOf(
     const lazy = Readable.from(
       (async function* () {
         const stream = await deps.storage.stream(version.storageKey);
-        if (!stream) return;
-        const reader = stream.getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) return;
-          yield value;
-        }
+        if (stream) yield* webStream(stream);
       })(),
     );
     zip.file(path, lazy, { date: entry.updatedAt, compression: 'STORE' });

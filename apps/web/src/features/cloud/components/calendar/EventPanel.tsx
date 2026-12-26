@@ -7,15 +7,7 @@ import type {
   EventRepeat,
   EventScope,
 } from '@slider/shared';
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type ClipboardEvent,
-  type ReactNode,
-  useId,
-} from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode, useId } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   useCalendarEvents,
@@ -26,15 +18,9 @@ import {
   useTodos,
   useUpdateEvent,
 } from '@/lib/api';
-import { isTextTarget } from '@/lib/dom';
-import {
-  CLOUD_CALL_PARAM,
-  CLOUD_PROFILE_PARAM,
-  CLOUD_THREAD_PARAM,
-  CLOUD_EVENT_PARAM,
-  CLOUD_FILE_PARAM,
-  CLOUD_TODO_PARAM,
-} from '@/lib/routes';
+import { closeOnFieldEscape } from '@/lib/dom';
+import { fullDayFormat } from '@/lib/format';
+import { CLOUD_DAY_PARAM, CLOUD_EVENT_PARAM, SIDE_PANEL_PARAMS } from '@/lib/routes';
 import { writeString } from '@/lib/storage';
 import { PanelPresence } from '@/components/motion';
 import { SidePanel, SidePanelClose } from '@/components/side-panel';
@@ -49,14 +35,14 @@ import { Picker, useShownTodo } from '../todos/TodoList';
 import { AgendaRow } from './AgendaRow';
 import { useHiddenCalendars } from './CalendarList';
 import { CalendarPicker } from './CalendarPicker';
-import { at, clock, iso, midnight, plus } from './days';
+import { at, between, clock, iso, midnight, plus } from './days';
 import { byDay, colorOf, toEntries, viewRange } from './entries';
 import { lastCalendarKey, plainEventCalendar } from '../../lib/event-calendar';
 import { hiddenIn, sourceOf, useCalendarSource } from './sources';
 import { MeetingField, meetingLinkIn } from './MeetingField';
 import { RepeatField, ScopeDialog } from './RepeatField';
 import { AiWords, WebTextarea } from '@/lib/links';
-import { overlayOpen } from '@/lib/overlays';
+import { useEscapeToClose } from '@/hooks/use-escape-to-close';
 import { Button } from '@/components/ui/button';
 import { Calendar as MonthPicker } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
@@ -91,8 +77,8 @@ export function useShownEvent() {
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
+        for (const each of SIDE_PANEL_PARAMS) after.delete(each);
         if (next) after.set(CLOUD_EVENT_PARAM, next);
-        else after.delete(CLOUD_EVENT_PARAM);
         after.delete(NEW_DAY);
         after.delete(NEW_AT);
         after.delete(DAY_AT);
@@ -101,11 +87,6 @@ export function useShownEvent() {
           after.set(NEW_DAY, draft.day);
           if (draft.minutes !== undefined) after.set(NEW_AT, String(draft.minutes));
         }
-        after.delete(CLOUD_TODO_PARAM);
-        after.delete(CLOUD_FILE_PARAM);
-        after.delete(CLOUD_CALL_PARAM);
-        after.delete(CLOUD_PROFILE_PARAM);
-        after.delete(CLOUD_THREAD_PARAM);
         return after;
       },
       { replace: true },
@@ -207,16 +188,7 @@ export function EventPanel() {
   const ui = useCloud();
   const shown = useShownEvent();
   const calendars = useCalendars(ui.workspace.id, shown.id !== null);
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!shown.id || event.key !== 'Escape' || event.defaultPrevented) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    event.preventDefault();
-    shown.close();
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useEscapeToClose(!!shown.id, shown.close);
   if (!shown.id || !calendars.data)
     return <PanelPresence loading={!!shown.id && calendars.isPending} />;
   if (shown.id === DAY && !shown.day) return <PanelPresence />;
@@ -248,13 +220,6 @@ export function EventPanel() {
     </PanelPresence>
   );
 }
-
-const fullDay = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
 
 /**
  * A day clicked in the calendar, as Apple's: what is in it, each a click away; „Neuer Termin“ on
@@ -288,7 +253,7 @@ function DayAgenda({
       ),
     ).get(day) ?? [];
   return (
-    <Shell title={fullDay.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
+    <Shell title={fullDayFormat.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
       {calendars.some((each) => each.canEdit) && (
         <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
           Neuer Termin
@@ -375,7 +340,7 @@ function ShownEvent({
 /** An event already loaded for a view, else fetched alone; `null`: it is gone. */
 function useEventById(workspaceId: string, id: string): CalendarEvent | null | undefined {
   const [params] = useSearchParams();
-  const day = params.get('tag');
+  const day = params.get(CLOUD_DAY_PARAM);
   const around = day ? at(day) : new Date();
   const from = midnight(plus(around, -200)).toISOString();
   const to = midnight(plus(around, 200)).toISOString();
@@ -509,8 +474,8 @@ function EventForm({
   const [deleting, setDeleting] = useState(false);
   // One of a series changed: which of it, asked before it is sent (files are the series').
   const [asking, setAsking] = useState<CalendarEventChange | null>(null);
-  const onChange = (change: CalendarEventChange, files?: Attachment[]) => {
-    if (!event.seriesId) return send(change, files);
+  const onChange = (change: CalendarEventChange) => {
+    if (!event.seriesId) return send(change);
     if (scope && !(scope === 'one' && change.repeat !== undefined)) {
       return send({ ...change, scope });
     }
@@ -734,14 +699,7 @@ function Shell({
       </header>
       <div
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
-        onKeyDown={(event) => {
-          // Esc in a field keeps what was typed (its blur saves) and closes the panel.
-          if (event.key === 'Escape' && isTextTarget(event.target)) {
-            event.stopPropagation();
-            (event.target as HTMLElement).blur();
-            onClose();
-          }
-        }}
+        onKeyDown={(event) => closeOnFieldEscape(event, onClose)}
       >
         {children}
       </div>
@@ -842,9 +800,7 @@ function Fields({
           disabled={!canEdit}
           onDay={(startDay) => {
             // The end moves along, as every calendar's: the length stays.
-            const shift = Math.round(
-              (at(startDay).getTime() - at(fields.startDay).getTime()) / 86_400_000,
-            );
+            const shift = between(at(fields.startDay), at(startDay));
             set({ startDay, endDay: iso(plus(at(fields.endDay), shift)) });
           }}
           onTime={(startTime) => {

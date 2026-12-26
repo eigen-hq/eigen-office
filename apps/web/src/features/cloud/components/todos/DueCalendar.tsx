@@ -1,6 +1,6 @@
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
-import { iso, plus, todayNoon } from '../calendar/days';
+import { iso, quickDays } from '../calendar/days';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { Separator } from '@/components/ui/separator';
 
@@ -19,14 +19,7 @@ export function DueCalendar({
   value: string | null;
   onPick: (dueOn: string | null) => void;
 }) {
-  const today = todayNoon();
-  const nextMonday = plus(today, (8 - today.getDay()) % 7 || 7);
-  const quick: [string, Date][] = [
-    ['Heute', today],
-    ['Morgen', plus(today, 1)],
-    ['Nächsten Montag', nextMonday],
-    ['In einer Woche', plus(today, 7)],
-  ];
+  const quick = quickDays();
   // The likely days as a list to pick from (as `PickList`): the due one ticked – on a Monday the
   // first of two of that day –, a press picks, the ticked one too (it stays). „Kein Datum“ is no
   // day: pressed it clears.

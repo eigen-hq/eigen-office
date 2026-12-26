@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { declaredSize, inflateEntry, zipEntriesAtMost } from '@slider/shared';
+import { declaredSize, inflateEntry, WRITER_MIME, zipEntriesAtMost } from '@slider/shared';
 import { OdtError } from './errors';
 
 /*
@@ -8,7 +8,6 @@ import { OdtError } from './errors';
  * they came.
  */
 
-export const ODT_MIME = 'application/vnd.oasis.opendocument.text';
 const OTT_MIME = 'application/vnd.oasis.opendocument.text-template';
 
 const MAX_XML_PART = 40 * 1024 ** 2;
@@ -47,7 +46,7 @@ export class OdtArchive {
     const type = mimetype
       ? new TextDecoder().decode(await inflateEntry('mimetype', mimetype, 1024, corrupt)).trim()
       : null;
-    if (type !== ODT_MIME && type !== OTT_MIME) {
+    if (type !== WRITER_MIME && type !== OTT_MIME) {
       throw new OdtError('The file is not an OpenDocument text.');
     }
     return new OdtArchive(zip, bytes.byteLength, type);
@@ -74,9 +73,9 @@ export class OdtArchive {
   async toBytes(): Promise<Uint8Array> {
     const names = Object.keys(this.zip.files);
     let zip = this.zip;
-    if (names[0] !== 'mimetype' || this.mime !== ODT_MIME) {
+    if (names[0] !== 'mimetype' || this.mime !== WRITER_MIME) {
       zip = new JSZip();
-      zip.file('mimetype', ODT_MIME, { compression: 'STORE' });
+      zip.file('mimetype', WRITER_MIME, { compression: 'STORE' });
       for (const name of names) {
         const entry = this.zip.files[name];
         if (!entry || name === 'mimetype') continue;
@@ -84,8 +83,8 @@ export class OdtArchive {
         else zip.file(name, await inflateEntry(name, entry, MAX_PART, corrupt));
       }
     } else {
-      zip.file('mimetype', ODT_MIME, { compression: 'STORE' });
+      zip.file('mimetype', WRITER_MIME, { compression: 'STORE' });
     }
-    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: ODT_MIME });
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: WRITER_MIME });
   }
 }

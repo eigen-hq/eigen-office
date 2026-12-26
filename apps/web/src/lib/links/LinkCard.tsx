@@ -14,7 +14,7 @@ export function LinkCard({
   className,
 }: {
   url: string;
-  fallback?: ReactNode;
+  fallback: ReactNode;
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -25,7 +25,7 @@ export function LinkCard({
   if (!card) {
     return (
       // Inline, not `contents`: a box without one is never seen coming near the screen.
-      <span ref={ref}>{fallback ?? null}</span>
+      <span ref={ref}>{fallback}</span>
     );
   }
   const picture = image && !pictureFailed ? image : null;

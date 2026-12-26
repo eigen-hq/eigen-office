@@ -185,15 +185,12 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
-          extra=()
           if [ "${{ matrix.os }}" = linux ]; then
             unset CSC_LINK CSC_KEY_PASSWORD
-            echo "publish=true" >> "$GITHUB_OUTPUT"
           elif [ -n "$CSC_LINK" ]; then
             printf '%s\n' "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/notarize.p8"
             export APPLE_API_KEY="$RUNNER_TEMP/notarize.p8"
             echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             # No Apple certificate: the app gets a signature of its own making (Apple Silicon
             # starts nothing without one) and goes out as a DMG alone – macOS asks before the
@@ -209,12 +206,11 @@ jobs:
               --prepackaged "dist/mac-arm64/Eigen Office.app" \
               -c.extraMetadata.version="${TAG#v}" -c.mac.identity=null
             rm -f dist/latest*.yml dist/*.zip dist/*.blockmap
-            echo "publish=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           node scripts/stage.mjs
           npx electron-builder --${{ matrix.os }} ${{ matrix.targets }} --${{ matrix.arch }} \
-            --publish never -c.extraMetadata.version="${TAG#v}" "${extra[@]}"
+            --publish never -c.extraMetadata.version="${TAG#v}"
       - if: steps.build.outputs.signed == 'true'
         name: Check signature and notarization
         working-directory: desktop
@@ -223,8 +219,7 @@ jobs:
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose "$app"
           xcrun stapler validate "$app"
-      - if: steps.build.outputs.publish == 'true'
-        name: Put the packages and the update feed on the release
+      - name: Put the packages and the update feed on the release
         working-directory: desktop
         env:
           GH_TOKEN: ${{ github.token }}

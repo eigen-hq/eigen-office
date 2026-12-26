@@ -5,7 +5,6 @@ import {
   calendarEventInputSchema,
   calendarInputSchema,
   eventScopeSchema,
-  type AccountAuthor,
 } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -29,7 +28,7 @@ import { calendarFeed, calendarFeedLink } from '../services/calendar/feed';
  */
 export function calendarRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/calendars', viewer, async (c) =>
       c.json(await listCalendars(deps, me(c), c.req.param('workspaceId'))),

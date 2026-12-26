@@ -828,6 +828,17 @@ export type CloudOverview = z.infer<typeof cloudOverviewSchema>;
 
 // ── A link, opened by someone outside ───────────────────────────────────────
 
+const cloudPublicNodeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: cloudNodeKindSchema,
+  fileType: cloudFileTypeSchema.nullable(),
+  sizeBytes: z.number().int(),
+  updatedAt: z.iso.datetime(),
+  versionId: z.string().nullable(),
+  thumbnail: z.boolean(),
+});
+
 /** `GET /cloud/public/:token`: what the link shows – a file, or a folder to walk through. */
 export const cloudPublicSchema = z.object({
   workspaceName: z.string(),
@@ -836,29 +847,9 @@ export const cloudPublicSchema = z.object({
   /** The shared file or folder itself. */
   root: z.object({ id: z.string(), name: z.string(), kind: cloudNodeKindSchema }),
   /** The open folder (the root or one inside), or the file. */
-  node: z.object({
-    id: z.string(),
-    name: z.string(),
-    kind: cloudNodeKindSchema,
-    fileType: cloudFileTypeSchema.nullable(),
-    sizeBytes: z.number().int(),
-    updatedAt: z.iso.datetime(),
-    versionId: z.string().nullable(),
-    thumbnail: z.boolean(),
-  }),
+  node: cloudPublicNodeSchema,
   path: z.array(z.object({ id: z.string(), name: z.string() })),
-  children: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      kind: cloudNodeKindSchema,
-      fileType: cloudFileTypeSchema.nullable(),
-      sizeBytes: z.number().int(),
-      updatedAt: z.iso.datetime(),
-      versionId: z.string().nullable(),
-      thumbnail: z.boolean(),
-    }),
-  ),
+  children: z.array(cloudPublicNodeSchema),
 });
 export type CloudPublic = z.infer<typeof cloudPublicSchema>;
 

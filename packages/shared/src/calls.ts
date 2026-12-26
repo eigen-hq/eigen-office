@@ -66,18 +66,7 @@ export interface CallState {
 export type CallEndReason = 'empty' | 'declined' | 'unanswered';
 
 /** What a browser tells another one to connect (WebRTC), passed on as it is. */
-export type CallSignal =
-  | { type: 'offer'; sdp: string }
-  | { type: 'answer'; sdp: string }
-  | { type: 'candidate'; candidate: RTCIceCandidateInitLike | null };
-
-/** `RTCIceCandidateInit` without the DOM's types (the server has none). */
-export interface RTCIceCandidateInitLike {
-  candidate?: string;
-  sdpMid?: string | null;
-  sdpMLineIndex?: number | null;
-  usernameFragment?: string | null;
-}
+export type CallSignal = z.infer<typeof callSignalSchema>['signal'];
 
 /** `RTCIceServer` without the DOM's types. */
 export interface CallIceServer {

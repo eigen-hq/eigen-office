@@ -3,7 +3,7 @@ import { ListBoxHeader, ListBoxSection } from '@/components/ui/list-box';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
-import { useCalendarAccounts } from './CalendarAccounts';
+import { useCalendarGroups } from './CalendarList';
 import { colorOf } from './entries';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
@@ -50,42 +50,8 @@ export function CalendarPicker({
   disabled: boolean;
   onPick: (calendarId: string) => void;
 }) {
-  const ui = useCloud();
-  const accounts = useCalendarAccounts(ui.workspace.id, calendars) ?? [];
+  const groups = useCalendarGroups(calendars).groups.filter((each) => each.calendars.length > 0);
   const here = calendars.find((each) => each.id === value);
-  const areaOrder = (calendar: Calendar) => {
-    const index = (ui.home?.areas ?? []).findIndex((area) => area.id === calendar.areaId);
-    return index < 0 ? 1e6 : index;
-  };
-  /** After its area's or one's own, as beside the calendar – side by side, not indented. */
-  const ordered = (list: Calendar[]) => {
-    const out: { calendar: Calendar; depth: number }[] = [];
-    const walk = (parentId: string | null, depth: number) => {
-      for (const calendar of list.filter((each) => each.parentId === parentId)) {
-        out.push({ calendar, depth });
-        walk(calendar.id, depth + 1);
-      }
-    };
-    const roots = list
-      .filter((each) => !each.parentId || !list.some((other) => other.id === each.parentId))
-      .sort((a, b) => areaOrder(a) - areaOrder(b));
-    for (const root of roots) {
-      out.push({ calendar: root, depth: 0 });
-      walk(root.id, 1);
-    }
-    return out;
-  };
-  const groups = [
-    { title: ui.workspace.name, list: ordered(calendars.filter((each) => each.kind === 'area')) },
-    {
-      title: 'Meine Kalender',
-      list: ordered(calendars.filter((each) => each.kind === 'private')),
-    },
-    ...accounts.map((account) => ({
-      title: account.name,
-      list: ordered(calendars.filter((each) => each.mailAccountId === account.id)),
-    })),
-  ].filter((group) => group.list.length > 0);
   return (
     <Picker
       wide
@@ -109,9 +75,9 @@ export function CalendarPicker({
           }}
         >
           {groups.map((group) => (
-            <ListBoxSection key={group.title}>
+            <ListBoxSection key={group.key}>
               {group.title && <ListBoxHeader className="truncate">{group.title}</ListBoxHeader>}
-              {group.list.map(({ calendar }) => (
+              {group.calendars.map((calendar) => (
                 <PickItem
                   key={calendar.id}
                   id={calendar.id}

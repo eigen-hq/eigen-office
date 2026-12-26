@@ -159,12 +159,8 @@ const listNode = (ordered: boolean, start: number): Node =>
 
 const childrenOf = (node: Node) => node.children as Node[];
 
-/**
- * Markdown as a sticker's rich text. `spaced`: an empty paragraph between blocks, as typed on
- * the board (a sticker's paragraphs have no space of their own); without, the page showing it
- * spaces them.
- */
-export function markdownToRich(markdown: string, { spaced = false } = {}): Record<string, unknown> {
+/** Markdown as rich text; the page showing it spaces its blocks. */
+export function markdownToRich(markdown: string): Record<string, unknown> {
   const blocks: Node[] = [];
   let para: string[] = [];
   /** The lists open, outermost first. */
@@ -283,8 +279,5 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
   flushPara();
   flushLists();
 
-  const children = spaced
-    ? blocks.flatMap((node, index) => (index > 0 ? [paragraph([]), node] : [node]))
-    : blocks;
-  return { root: block('root', children.length > 0 ? children : [paragraph([])]) };
+  return { root: block('root', blocks.length > 0 ? blocks : [paragraph([])]) };
 }

@@ -1,5 +1,5 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
-import { PRODUCT_NAME, type MailUnsubscribed } from '@slider/shared';
+import { emailDomain, PRODUCT_NAME, type MailUnsubscribed } from '@slider/shared';
 import {
   mailMessages,
   type MailAccountRow,
@@ -146,8 +146,7 @@ async function oneClick(deps: AppDeps, url: string): Promise<boolean> {
 
 /** A colleague's address, or one at the mailbox's own domain. */
 async function ofTheFirm(deps: AppDeps, account: MailAccountRow, address: string) {
-  const domain = (of: string) => of.slice(of.lastIndexOf('@') + 1).toLowerCase();
-  if (domain(address) === domain(account.address)) return true;
+  if (emailDomain(address) === emailDomain(account.address)) return true;
   return (await colleaguesByAddress(deps, account.workspaceId, [address])).size > 0;
 }
 

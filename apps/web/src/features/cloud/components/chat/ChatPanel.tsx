@@ -16,7 +16,7 @@ export function AnswerBody({
   entry,
   renderText,
 }: {
-  entry: Pick<ChatEntry, 'text' | 'state' | 'error'>;
+  entry: ChatEntry;
   renderText?: (run: string) => ReactNode;
 }) {
   const { text } = entry;

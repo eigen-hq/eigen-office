@@ -205,12 +205,7 @@ export async function resolveTarget(
     if (!found.access) throw nodeNotFound();
     if (!cloudAccessAtLeast(found.access, min)) throw noEditRight();
     return {
-      place: {
-        workspaceId: ctx.workspaceId,
-        areaId: folder.areaId,
-        ownerId: folder.areaId ? null : folder.ownerId,
-        parentId: folder.id,
-      },
+      place: { ...placeOf(folder), parentId: folder.id },
       folder,
       chain: found.chain,
       area: folder.areaId ? (ctx.areas.get(folder.areaId) ?? null) : null,

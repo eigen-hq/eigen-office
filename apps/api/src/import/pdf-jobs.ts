@@ -62,17 +62,6 @@ interface WorkerError {
   message: string;
 }
 
-/** Host → worker. */
-export interface ToPdfWorker {
-  type: 'run';
-  kind: PdfTask['kind'];
-  bytes: Uint8Array;
-  /** A page: drawn this wide (px). */
-  width?: number;
-  /** A page: which (1-based). */
-  page?: number;
-}
-
 /** Worker → host. */
 export type FromPdfWorker =
   /** The PDF is open and has this many pages: the deadline grows by their allowance. */
@@ -99,26 +88,21 @@ interface PdfJobSettings {
    * Node, which cannot start the TypeScript worker. Bun (dev, production) always uses the worker.
    */
   inProcess: boolean;
-  /** The worker's entry; tests point it at a stand-in that hangs. */
-  workerUrl: URL;
 }
 
 // Bundled (the desktop app, desktop/scripts/stage.mjs) the worker lies beside as `pdf-worker.js`.
-const DEFAULT_WORKER_URL = new URL(
+const WORKER_URL = new URL(
   import.meta.url.endsWith('.js') ? './pdf-worker.js' : './pdf-worker.ts',
   import.meta.url,
 );
 let settings: PdfJobSettings = {
   timeoutMs: PDF_TIMEOUT_MS,
   inProcess: false,
-  workerUrl: DEFAULT_WORKER_URL,
 };
 
-/** Sets how PDFs are read (server start, tests); returns the settings before, to restore them. */
-export function configurePdfJobs(options: Partial<PdfJobSettings>): PdfJobSettings {
-  const before = settings;
+/** Sets how PDFs are read (server start, tests). */
+export function configurePdfJobs(options: Partial<PdfJobSettings>): void {
   settings = { ...settings, ...options };
-  return before;
 }
 
 /** Workers running now, with how to cut each off on shutdown. */
@@ -170,8 +154,8 @@ const warm: Worker[] = [];
 const jobsDone = new WeakMap<Worker, number>();
 
 /** A worker kept warm, else a new one. */
-function takeWorker(workerUrl: URL, reuse: boolean): Worker {
-  if (reuse && workerUrl === DEFAULT_WORKER_URL) {
+function takeWorker(reuse: boolean): Worker {
+  if (reuse) {
     const kept = warm.pop();
     if (kept) {
       kept.removeAllListeners();
@@ -179,7 +163,7 @@ function takeWorker(workerUrl: URL, reuse: boolean): Worker {
       return kept;
     }
   }
-  return new Worker(workerUrl);
+  return new Worker(WORKER_URL);
 }
 
 /** Keeps a worker that finished well for the next interactive job. */
@@ -207,9 +191,8 @@ function keepWarm(worker: Worker): boolean {
 
 /** Starts a worker ahead, so the first interactive job finds one warm (server start). */
 export function warmPdfWorker(): void {
-  if (settings.inProcess || settings.workerUrl !== DEFAULT_WORKER_URL) return;
-  if (stopping || warm.length > 0) return;
-  const worker = new Worker(settings.workerUrl);
+  if (settings.inProcess || stopping || warm.length > 0) return;
+  const worker = new Worker(WORKER_URL);
   if (!keepWarm(worker)) void worker.terminate();
 }
 
@@ -231,11 +214,11 @@ export function runPdfTask<T extends PdfTask>(
   } = {},
 ): Promise<PdfResult<T>> {
   return (interactive ? inInteractiveSlot : inPdfSlot)(async () => {
-    const { inProcess, timeoutMs, workerUrl } = settings;
+    const { inProcess, timeoutMs } = settings;
     if (stopping) throw new ConversionAborted();
     const result = inProcess
       ? await runInProcess(task)
-      : await runInWorker(task, timeoutMs, workerUrl, interactive);
+      : await runInWorker(task, timeoutMs, interactive);
     return result as PdfResult<T>;
   }, background);
 }
@@ -253,14 +236,9 @@ async function runInProcess(task: PdfTask): Promise<AnyPdfResult> {
  * that went well, whose worker is kept for the next ({@link JOBS_PER_WARM_WORKER}). The deadline
  * grows by {@link PDF_PAGE_ALLOWANCE_MS} per page once the PDF is open.
  */
-function runInWorker(
-  task: PdfTask,
-  timeoutMs: number,
-  workerUrl: URL,
-  reuse = false,
-): Promise<AnyPdfResult> {
+function runInWorker(task: PdfTask, timeoutMs: number, reuse = false): Promise<AnyPdfResult> {
   return new Promise((resolve, reject) => {
-    const worker = takeWorker(workerUrl, reuse);
+    const worker = takeWorker(reuse);
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let remaining = timeoutMs;
@@ -271,7 +249,7 @@ function runInWorker(
       settled = true;
       clearTimeout(timer);
       running.delete(worker);
-      if (!error && reuse && workerUrl === DEFAULT_WORKER_URL && keepWarm(worker)) {
+      if (!error && reuse && keepWarm(worker)) {
         resolve(result!);
         return;
       }
@@ -313,16 +291,7 @@ function runInWorker(
 
     // The worker's own copy, moved over without another copy; pdf.js consumes it there.
     const bytes = task.bytes.slice();
-    worker.postMessage(
-      {
-        type: 'run',
-        kind: task.kind,
-        bytes,
-        width: task.kind === 'page' ? task.width : undefined,
-        page: task.kind === 'page' ? task.page : undefined,
-      } satisfies ToPdfWorker,
-      [bytes.buffer],
-    );
+    worker.postMessage({ ...task, bytes } satisfies PdfTask, [bytes.buffer]);
     startClock();
   });
 }

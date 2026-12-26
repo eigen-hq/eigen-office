@@ -5,6 +5,7 @@ import {
   PlusSquareIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
+import { BRAND_NAME } from '@slider/shared';
 import { appTitle } from '@/lib/app';
 import { asksToInstall, openInstallPrompt, useInstallState, type Phone } from '@/lib/install';
 import { LogoMark } from '@/components/logo';
@@ -13,9 +14,6 @@ import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components
 import { Separator } from '@/components/ui/separator';
 import sky from '../assets/sky.webp';
 import { SafariSteps } from './SafariSteps';
-
-/** The installed app's name, under its icon on the home screen (`cloud.webmanifest`). */
-const APP_NAME = 'Eigen';
 
 /**
  * The way to install the web app on this phone: a button for Android's own dialog where the browser
@@ -30,16 +28,16 @@ export function InstallPage({ phone }: { phone: Phone }) {
   if (state === 'installed')
     return (
       <Page
-        title={`${APP_NAME} ist installiert`}
+        title={`${BRAND_NAME} ist installiert`}
         hint="Alles bereit."
-        text={`Öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
+        text={`Öffne „${BRAND_NAME}“ auf deinem ${homeScreen}.`}
       />
     );
   return (
     <Page
-      title={`${APP_NAME} installieren`}
+      title={`${BRAND_NAME} installieren`}
       hint={asks ? 'Nur noch ein Klick.' : 'Nur ein paar Klicks.'}
-      fine={`Schon installiert? Dann öffne „${APP_NAME}“ auf deinem ${homeScreen}.`}
+      fine={`Schon installiert? Dann öffne „${BRAND_NAME}“ auf deinem ${homeScreen}.`}
     >
       {asks && (
         <Button size="lg" className="w-full" onPress={() => void openInstallPrompt()}>
@@ -54,13 +52,13 @@ export function InstallPage({ phone }: { phone: Phone }) {
         </p>
       )}
       {phone === 'iphone' ? (
-        <SafariSteps appName={APP_NAME} />
+        <SafariSteps appName={BRAND_NAME} />
       ) : asks && state !== 'wanted' ? null : (
         <Steps
           steps={[
             { icon: <DotsThreeVerticalIcon />, text: 'Menü des Browsers öffnen' },
             { icon: <PlusSquareIcon />, text: '„Zum Startbildschirm“ wählen' },
-            { icon: <SquaresFourIcon />, text: `„${APP_NAME}“ dort öffnen` },
+            { icon: <SquaresFourIcon />, text: `„${BRAND_NAME}“ dort öffnen` },
           ]}
         />
       )}
@@ -97,7 +95,7 @@ function Page({
       <header className="relative flex h-[120px] flex-col gap-[27px] px-4 pt-[16px]">
         <span className="flex h-[32px] items-center gap-4 text-[24px] font-bold">
           <LogoMark width={32} />
-          {APP_NAME}
+          {BRAND_NAME}
         </span>
         <p className="flex justify-center gap-4 text-2xl leading-8">
           <span className="font-bold">Web</span> App

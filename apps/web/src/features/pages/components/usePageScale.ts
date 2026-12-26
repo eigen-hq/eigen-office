@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { scrollerOf } from '@/lib/press';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
 
@@ -16,15 +17,6 @@ const MAX_ZOOM = 2.5;
 /** Two taps this close in time (ms) and place (px) are a double tap. */
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_SLACK = 24;
-
-/** The box the page scrolls in (Cloud's content), whether it scrolls yet or not. */
-function scrollBoxOf(element: HTMLElement): HTMLElement | null {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    const { overflowY } = getComputedStyle(at);
-    if (overflowY === 'auto' || overflowY === 'scroll') return at;
-  }
-  return null;
-}
 
 /** How tall the sheet is drawn: its text, or ink over the text reaching below it (`InkOver`). */
 function tallOf(page: HTMLElement): number {
@@ -70,7 +62,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     const page = sheet.current;
     const under = ground.current;
     if (!room || !area || !box || !page || !under) return;
-    const scroller = scrollBoxOf(room);
+    const scroller = scrollerOf(room);
     // Room kept for a scroll bar that comes and goes: else the page, scaled to the room left, would
     // shrink till it is gone and grow till it is back.
     const gutter = scroller?.style.scrollbarGutter ?? '';

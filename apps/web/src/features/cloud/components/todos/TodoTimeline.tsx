@@ -34,7 +34,8 @@ import {
   rowHeightClass,
   rowSizes,
 } from '@/lib/page-row';
-import { highlightedRowClass, openRowClass } from '@/lib/selection-classes';
+import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { dayFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
@@ -46,7 +47,7 @@ import { holdMs } from '@/lib/preferences/motion-ms';
 import { tick } from '@/lib/press';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
-import { at, iso, plus, todayNoon, weekNumber } from '../calendar/days';
+import { at, between, iso, monthFormat, plus, todayNoon, weekNumber } from '../calendar/days';
 import { useKeptWidth } from '../AgentAside';
 import { AgentAvatar } from '../AgentAvatar';
 import { TodoActions } from './TodoActions';
@@ -55,7 +56,6 @@ import { StatusPicker, useChange } from './TodoList';
 import { StatusMark } from './TodoMarks';
 import { SubtaskProgress } from './TodoSubtasks';
 import {
-  between,
   chevronsAlong,
   heldUpBy,
   linkRoute,
@@ -85,14 +85,6 @@ import {
 
 /** One day's width (px). */
 const DAY = 28;
-/**
- * A line as drawn (a list row's, `rowHeightClass`), with the gap after it, and what stands between
- * groups (`gap-10`, on touch `gap-11`: a row and two gaps), in px (`rowSizes`).
- */
-function lineSizes() {
-  const { row, gap, line } = rowSizes();
-  return { row, line, groupGap: line + gap };
-}
 /** The names' width as one pulls it, kept in this browser; before that, and how far it goes (px). */
 const NAMES_WIDTH_KEY = 'slider.todos.timelineNamesWidth';
 // As wide as the side bar open (`w-64`, shadcn's 16rem – the user, 2026-12-22).
@@ -122,12 +114,6 @@ type LinkTone = keyof typeof LINK_TONES;
 const HOLD_SLOP = 10;
 
 const dayLabel = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
-const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const fullDay = new Intl.DateTimeFormat('de-DE', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
 
 /** A bar's colour: its status mark's (`StatusMark`), on the page's ground. */
 const BAR_TONES: Record<TodoStatus, string> = {
@@ -266,7 +252,7 @@ export function TodoTimeline({
       { id: todo.id, change },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
-  const dateMilestone = (milestone: TodoMilestone, dueOn: string | null) =>
+  const dateMilestone = (milestone: TodoMilestone, dueOn: string) =>
     moveMilestone.mutate(
       { id: milestone.id, change: { dueOn } },
       { onError: (error) => ui.notify(error.message, 'danger') },
@@ -530,7 +516,10 @@ export function TodoTimeline({
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
   // the order drawn: each milestone's line and its lines, an empty one between.
-  const { row: ROW, line: LINE, groupGap: GROUP_GAP } = lineSizes();
+  // A line's height, with the gap after it, and between groups (`gap-10`, on touch `gap-11`: a row
+  // and two gaps), in px.
+  const { row: ROW, line: LINE, gap } = rowSizes();
+  const GROUP_GAP = LINE + gap;
   const middles = new Map<string, number>();
   let top = 0;
   for (const group of groups) {
@@ -640,7 +629,7 @@ export function TodoTimeline({
   const lineClass = (todo: Todo) =>
     cn(
       hovered === todo.id && !drag && !lift && 'bg-muted',
-      openId === todo.id && highlightedRowClass,
+      openId === todo.id && selectedRowClass,
       lift?.id === todo.id && 'opacity-40',
     );
 
@@ -658,7 +647,7 @@ export function TodoTimeline({
           aria-hidden
           className={cn(pageRowClass, 'pointer-events-none fixed z-50 flex gap-3 bg-muted')}
           style={{
-            top: lift.y + lift.dy - lineSizes().row / 2,
+            top: lift.y + lift.dy - ROW / 2,
             left: lift.left,
             width: lift.width,
           }}
@@ -707,7 +696,7 @@ export function TodoTimeline({
                 style={{ left: start * DAY, width: length * DAY }}
               >
                 <span className="sticky left-0 truncate px-2 text-xs font-medium text-foreground">
-                  {monthLabel.format(days[start]!)}
+                  {monthFormat.format(days[start]!)}
                 </span>
               </div>
             ))}
@@ -734,7 +723,7 @@ export function TodoTimeline({
               return (
                 <span
                   key={index}
-                  title={fullDay.format(day)}
+                  title={dayFormat.format(day)}
                   aria-current={isToday ? 'date' : undefined}
                   className={cn(
                     'absolute bottom-0 flex h-1/3 items-center justify-center text-xs tabular-nums',
@@ -754,7 +743,6 @@ export function TodoTimeline({
       {!phone && (
         <div className="absolute inset-y-0 z-10 flex" style={{ left: names }}>
           <BarHandle
-            axis="x"
             before
             even
             label="Breite der Liste"

@@ -465,9 +465,7 @@ export function MessageList({
   callHref,
   search,
   body,
-  writing,
   copyOf,
-  inline = false,
   className,
   bubbles = false,
   after,
@@ -486,7 +484,7 @@ export function MessageList({
   focusId?: string | null;
   /**
    * Given (Post's mails as a chat): this one's bubble stands out, the own ones as all others (the
-   * user, 2026-12-20). Left out, the own ones stand out.
+   * user, 2026-12-20).
    */
   picked?: string | null;
   /** One to go to now (a pinned one clicked): a new object each time, once it is loaded. */
@@ -535,12 +533,8 @@ export function MessageList({
   search?: { query: string; clear: () => void };
   /** In place of a message's words, where it has more (an agent's answer: how it stands). */
   body?: (message: ChatMessage) => ReactNode | undefined;
-  /** Still being written (an agent's answer): nothing to react to, answer or copy yet. */
-  writing?: (message: ChatMessage) => boolean;
   /** What „Kopieren“ copies of a message; its words by default. */
   copyOf?: (message: ChatMessage) => string;
-  /** A part of a column that scrolls as one (`MailAside`): no scroll of its own. */
-  inline?: boolean;
   /** Its place in the column (`LOG_UNDER_TABS`). */
   className?: string;
   /**
@@ -658,7 +652,7 @@ export function MessageList({
   // list itself (the field grows, pinned ones unfold) keep a list that stood at its end there.
   useEffect(() => {
     const list = listRef.current;
-    if (!list || inline) return;
+    if (!list) return;
     const observer = new ResizeObserver(() => {
       seen.current = `${list.scrollHeight} ${list.clientHeight}`;
       if (pinned.current && !roomOf(list)) list.scrollTop = list.scrollHeight;
@@ -666,7 +660,7 @@ export function MessageList({
     observer.observe(list);
     for (const child of list.children) observer.observe(child);
     return () => observer.disconnect();
-  }, [messages.length, inline]);
+  }, [messages.length]);
 
   const onScroll = () => {
     const list = listRef.current;
@@ -710,7 +704,7 @@ export function MessageList({
     const own = !message.agent && !message.call && message.author?.id === me.id;
     const mine = !readOnly && own;
     const notSent = isPending(message) ? failed?.(message) : undefined;
-    const settled = !isPending(message) && !writing?.(message);
+    const settled = !isPending(message);
     const reactable = !message.call && !message.deleted && settled;
     const custom = message.deleted || editing === message.id ? undefined : body?.(message);
     const reaction = reactable
@@ -905,7 +899,7 @@ export function MessageList({
                     : bubbles
                       ? cn(
                           'rounded-xl px-3 py-2',
-                          (picked === undefined ? own : message.id === picked)
+                          message.id === picked
                             ? // The other scheme within: every part in it –
                               // links, files, badges – takes its colours from there, none is lost.
                               'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
@@ -1053,7 +1047,7 @@ export function MessageList({
     previous = underRoot ? undefined : message;
   }
 
-  const toNewest = away && !inline && (
+  const toNewest = away && (
     // At the right, its sign alone (the user, 2026-12-20).
     <Button
       variant="ghost"
@@ -1073,20 +1067,18 @@ export function MessageList({
   return (
     <div
       className={cn(
-        'relative flex flex-col',
-        !inline && 'min-h-0 flex-1',
+        'relative flex min-h-0 flex-1 flex-col',
         foot && '-mb-[calc(0.5rem+var(--app-foot))]',
         className,
       )}
     >
       <div
         ref={listRef}
-        onScroll={inline ? undefined : onScroll}
+        onScroll={onScroll}
         className={cn(
-          'flex flex-col',
-          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+          'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
           // To the window's edge, or the field's shadow was cut off in a line beside it.
-          !inline && 'max-md:-mx-2 max-md:px-2',
+          'max-md:-mx-2 max-md:px-2',
           foot && 'pb-[calc(0.5rem+var(--app-foot))]',
         )}
       >

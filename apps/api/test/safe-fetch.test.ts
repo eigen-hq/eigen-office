@@ -59,13 +59,13 @@ describe('assertPublicHttpsUrl', () => {
   });
 });
 
-describe('fetchHop', () => {
-  const options = (fetch: (input: string | URL, init?: RequestInit) => Promise<Response>) => ({
-    fetch,
-    lookup: publicLookup,
-    maxBytes: 1024,
-  });
+const options = (fetch: (input: string | URL, init?: RequestInit) => Promise<Response>) => ({
+  fetch,
+  lookup: publicLookup,
+  maxBytes: 1024,
+});
 
+describe('fetchHop', () => {
   it('never follows redirects itself, sets a deadline and maps failures to source_unreachable', async () => {
     let seen: RequestInit | undefined;
     await fetchHop(
@@ -118,7 +118,7 @@ describe('fetchHop', () => {
     await fetchHop(new URL('https://example.com/x'), { fetch, lookup: v6, maxBytes: 1, pin: true });
     expect(seen[1]?.url).toBe('https://[2001:4860::8888]/x');
 
-    // IP literals, trusted servers and unpinned fetches stay as they are
+    // IP literals and unpinned fetches stay as they are
     seen.length = 0;
     await fetchHop(new URL('https://203.0.113.10/x'), {
       fetch,
@@ -126,19 +126,8 @@ describe('fetchHop', () => {
       maxBytes: 1,
       pin: true,
     });
-    await fetchHop(new URL('http://cloud.intranet/x'), {
-      fetch,
-      lookup: publicLookup,
-      maxBytes: 1,
-      pin: true,
-      trusted: () => true,
-    });
     await fetchHop(new URL('https://example.com/x'), { fetch, lookup: publicLookup, maxBytes: 1 });
-    expect(seen.map((s) => s.url)).toEqual([
-      'https://203.0.113.10/x',
-      'http://cloud.intranet/x',
-      'https://example.com/x',
-    ]);
+    expect(seen.map((s) => s.url)).toEqual(['https://203.0.113.10/x', 'https://example.com/x']);
     expect(seen.every((s) => tlsOf(s.init) === undefined)).toBe(true);
   });
 });
@@ -158,11 +147,6 @@ describe('responses', () => {
     expect(redirectTarget(redirect(302, 'http://[broken'), from)).toBeNull();
 
     // Sent on to another server, the login stays behind; a body is not sent on at all.
-    const options = (fetch: (input: string | URL, init?: RequestInit) => Promise<Response>) => ({
-      fetch,
-      lookup: publicLookup,
-      maxBytes: 1024,
-    });
     const seen: { host: string; authorization: string | null; accept: string | null }[] = [];
     const hops = options(async (input, init) => {
       const headers = new Headers(init?.headers);
@@ -191,31 +175,18 @@ describe('responses', () => {
         ),
       ),
     ).toBe('source_unreachable');
-    // The same server's `https` is no other server (one in the own network, asked over `http`):
-    // login and body go along – not to another port, and never back down to `http`.
-    const upgraded = async (from: string, to: string) => {
-      const logins: (string | null)[] = [];
-      const fetch = {
-        ...options(async (_input, sent) => {
-          logins.push(new Headers(sent?.headers).get('authorization'));
-          return logins.length === 1 ? redirect(307, to) : new Response('ok');
-        }),
-        trusted: () => true,
-      };
-      const post = { method: 'POST', body: 'x', headers: { Authorization: 'Bearer geheim' } };
-      const code = await codeOf(safeFetch(new URL(from), fetch, post));
-      return code === 'resolved' ? logins : code;
-    };
-    expect(await upgraded('http://example.com/a', 'https://example.com/a')).toEqual([
-      'Bearer geheim',
-      'Bearer geheim',
-    ]);
-    expect(await upgraded('http://example.com/a', 'https://example.com:8443/a')).toBe(
-      'source_unreachable',
-    );
-    expect(await upgraded('https://example.com/a', 'http://example.com/a')).toBe(
-      'source_unreachable',
-    );
+    // Another port is another server, and never back down to `http`.
+    for (const to of ['https://example.com:8443/a', 'http://example.com/a']) {
+      expect(
+        await codeOf(
+          safeFetch(
+            new URL('https://example.com/a'),
+            options(async () => redirect(307, to)),
+            { method: 'POST', body: 'x' },
+          ),
+        ),
+      ).toBe('source_unreachable');
+    }
 
     const streamOf = (chunks: Uint8Array[], fail = false) =>
       new ReadableStream<Uint8Array>({

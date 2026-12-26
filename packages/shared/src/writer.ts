@@ -13,7 +13,7 @@ import { imageCreditSchema } from './editing';
 const points = z.number().finite();
 
 /** An id inside the file (`xml:id`, a table's or a picture's name): safe as an XML name. */
-const writerIdSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/);
+export const writerIdSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/);
 
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -87,19 +87,23 @@ export type WriterList = z.infer<typeof writerListSchema>;
 /** A line spacing as a factor of the font's own line. */
 const writerLineHeightSchema = z.number().finite().min(0.5).max(4);
 
+const writerParagraphFields = {
+  kind: writerKindSchema,
+  /** A heading's level, 1–6. */
+  level: z.number().int().min(1).max(6).optional(),
+  /** Absent: as its format says. */
+  align: writerAlignSchema.optional(),
+  list: writerListSchema.optional(),
+  /** Starts on a new page. */
+  breakBefore: z.boolean().optional(),
+  /** Its own line spacing, a factor of the font's line (1 = single). Absent: as its format says. */
+  lineHeight: writerLineHeightSchema.optional(),
+};
+
 /** What a paragraph is, as an operation sets it. */
 export const writerParagraphSchema = z
   .object({
-    kind: writerKindSchema,
-    /** A heading's level, 1–6. */
-    level: z.number().int().min(1).max(6).optional(),
-    /** Absent: as its format says. */
-    align: writerAlignSchema.optional(),
-    list: writerListSchema.optional(),
-    /** Starts on a new page. */
-    breakBefore: z.boolean().optional(),
-    /** Its own line spacing, a factor of the font's line (1 = single). Absent: as its format says. */
-    lineHeight: writerLineHeightSchema.optional(),
+    ...writerParagraphFields,
     runs: z.array(writerRunSchema).max(MAX_PARAGRAPH_RUNS),
   })
   .refine(
@@ -130,13 +134,7 @@ export type WriterLook = z.infer<typeof writerLookSchema>;
 const writerParagraphBlockSchema = z.object({
   type: z.literal('paragraph'),
   id: writerIdSchema,
-  kind: writerKindSchema,
-  level: z.number().int().min(1).max(6).optional(),
-  align: writerAlignSchema.optional(),
-  list: writerListSchema.optional(),
-  breakBefore: z.boolean().optional(),
-  /** Its own line spacing; absent: its format's. */
-  lineHeight: writerLineHeightSchema.optional(),
+  ...writerParagraphFields,
   runs: z.array(writerRunSchema),
   /** Absent for a Markdown file's line: it has none. */
   look: writerLookSchema.optional(),

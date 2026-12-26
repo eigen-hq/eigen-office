@@ -8,23 +8,23 @@
 import type { EventRepeat } from '@slider/shared';
 import type { CalendarEventRow } from '../../db/schema';
 import { badRequest } from '../../http/errors';
-import { knownZone, seriesStarts, zonedToUtc } from './ical';
+import { FALLBACK_ZONE, knownZone, seriesStarts, stamp, zonedToUtc } from './ical';
 
 const DAY = 86_400_000;
-/** A series made without a zone, or with one the runtime does not know: Slider's people sit here. */
-const DEFAULT_ZONE = 'Europe/Berlin';
 const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
+/** A series' zone; one made without, or with one the runtime does not know, has the fallback. */
 export const zoneOr = (zone: string | null | undefined) =>
-  zone && knownZone(zone) ? zone : DEFAULT_ZONE;
+  zone && knownZone(zone) ? zone : FALLBACK_ZONE;
 
 /** The day (`YYYY-MM-DD`) an instant falls on in `zone`. */
 function localDay(at: number, zone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(at));
 }
 
-const dayBefore = (day: string) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
+/** The day (`YYYY-MM-DD`) `by` days on. */
+export const addDays = (day: string, by: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
 
 /** Where its `until` day ends: an all-day series' next midnight, else that day's last second. */
 function untilEnd(until: string, allDay: boolean, zone: string): number {
@@ -46,9 +46,7 @@ export function ruleOf(repeat: EventRepeat, start: number, allDay: boolean, zone
       throw badRequest('Die Wiederholung endet vor dem ersten Termin.');
     }
     const end = untilEnd(repeat.until, allDay, zone) - 1000;
-    parts.push(
-      `UNTIL=${allDay ? repeat.until.replace(/-/g, '') : new Date(end).toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
-    );
+    parts.push(`UNTIL=${stamp(end, allDay)}`);
   }
   return parts.join(';');
 }
@@ -94,18 +92,13 @@ export function repeatsUntilOf(
 
 /** A repeat that ends on the day before `at` (its „following“ cut off), never later than it did. */
 export function endedBefore(repeat: EventRepeat, at: number, allDay: boolean, zone: string) {
-  const last = dayBefore(allDay ? new Date(at).toISOString().slice(0, 10) : localDay(at, zone));
+  const last = addDays(allDay ? new Date(at).toISOString().slice(0, 10) : localDay(at, zone), -1);
   return { ...repeat, until: repeat.until && repeat.until < last ? repeat.until : last };
 }
 
 /** How an occurrence is left out of its series. */
 export const exKey = (at: number, allDay: boolean) =>
   allDay ? new Date(at).toISOString().slice(0, 10) : new Date(at).toISOString();
-
-const stamp = (at: number, allDay: boolean) =>
-  allDay
-    ? new Date(at).toISOString().slice(0, 10).replace(/-/g, '')
-    : new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, '');
 
 export const occurrenceId = (seriesId: string, at: number, allDay: boolean) =>
   `${seriesId}@${stamp(at, allDay)}`;

@@ -1,6 +1,5 @@
 import type { MailAttachment } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import type { PendingUpload } from '../../hooks/useMailUploads';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { PaperclipIcon } from '@phosphor-icons/react';
@@ -13,12 +12,10 @@ export function MailUploads({
   uploads,
   pending,
   onRemove,
-  className,
 }: {
   uploads: readonly MailAttachment[];
   pending: readonly PendingUpload[];
   onRemove: (id: string) => void;
-  className?: string;
 }) {
   if (uploads.length + pending.length === 0) return null;
   const chips = [
@@ -35,7 +32,7 @@ export function MailUploads({
       aria-label="Anhänge"
       onRemove={(keys) => keys.forEach((key) => onRemove(String(key)))}
     >
-      <TagList items={chips} className={cn('flex min-w-0 flex-wrap items-center gap-1', className)}>
+      <TagList items={chips} className="flex min-w-0 flex-wrap items-center gap-1">
         {({ id, name, size, progress }) => (
           <Tag
             id={id}

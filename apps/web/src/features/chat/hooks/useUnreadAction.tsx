@@ -1,31 +1,28 @@
 import type { ChatChannel } from '@slider/shared';
 import { useMarkChatChannel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
+import type { ShowToast } from '@/lib/toast';
 import { EnvelopeSimpleIcon, EnvelopeIcon } from '@phosphor-icons/react';
+
+/** The menu's „Als gelesen markieren“ where something is new, else „Als ungelesen markieren“. */
+export const unreadAction = (isNew: boolean, mark: (unread: boolean) => void): MenuAction => ({
+  label: isNew ? 'Als gelesen markieren' : 'Als ungelesen markieren',
+  key: 'unread',
+  icon: isNew ? <EnvelopeSimpleIcon /> : <EnvelopeIcon />,
+  onSelect: () => mark(!isNew),
+});
 
 /**
  * The menu's „Als ungelesen markieren“ / „Als gelesen markieren“ for a conversation.
  * Open, it stays open and new (`useReadChatChannel`). No toast: the row shows it.
  */
-export function useUnreadAction(
-  workspaceId: string,
-  notify: (message: string, tone: 'danger') => void,
-) {
+export function useUnreadAction(workspaceId: string, notify: ShowToast) {
   const mark = useMarkChatChannel(workspaceId);
-  return (channel: Pick<ChatChannel, 'id' | 'unread' | 'mentioned' | 'muted'>): MenuAction => {
-    const fail = (error: Error) => notify(error.message, 'danger');
-    return (channel.unread > 0 && !channel.muted) || channel.mentioned
-      ? {
-          label: 'Als gelesen markieren',
-          key: 'unread',
-          icon: <EnvelopeSimpleIcon />,
-          onSelect: () => mark.mutate({ id: channel.id, unread: false }, { onError: fail }),
-        }
-      : {
-          label: 'Als ungelesen markieren',
-          key: 'unread',
-          icon: <EnvelopeIcon />,
-          onSelect: () => mark.mutate({ id: channel.id, unread: true }, { onError: fail }),
-        };
-  };
+  return (channel: Pick<ChatChannel, 'id' | 'unread' | 'mentioned' | 'muted'>) =>
+    unreadAction((channel.unread > 0 && !channel.muted) || channel.mentioned, (unread) =>
+      mark.mutate(
+        { id: channel.id, unread },
+        { onError: (error) => notify(error.message, 'danger') },
+      ),
+    );
 }

@@ -8,8 +8,6 @@ contextBridge.exposeInMainWorld('tabs', {
   close: (id) => ipcRenderer.send('tabs:close', id),
   /** „+“: a new tab at the app's start. */
   fresh: () => ipcRenderer.send('tabs:new'),
-  /** The arrow beside it: what a new tab can start on, as a menu at that place of the bar. */
-  freshMenu: (x, y) => ipcRenderer.send('tabs:newMenu', x, y),
   /** „Nebeneinander“ on or off. */
   split: () => ipcRenderer.send('tabs:split'),
   /** Files dragged out of a page were dropped onto a tab: `carried` is what the drag said. */

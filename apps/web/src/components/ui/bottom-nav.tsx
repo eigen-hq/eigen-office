@@ -32,7 +32,7 @@ type BottomNavProps = ComponentProps<'nav'> & {
   /** What the circle shows where no place is open. */
   foldedIcon?: ReactNode;
   /** The circle leads there, with this icon in place of the open place's, and opens nothing. */
-  foldedLink?: { href: string; onPress?: () => void; label: string; icon: ReactNode } | undefined;
+  foldedLink?: { href: string; onPress: () => void; label: string; icon: ReactNode } | undefined;
   /** How long what fades and the way to the keyboard take: `--bottom-nav-ms`. */
   moveStyle?: CSSProperties;
 };
@@ -92,7 +92,7 @@ function BottomNav({
                 data-slot="bottom-nav-unfold"
                 href={foldedLink.href}
                 aria-label={foldedLink.label}
-                {...(foldedLink.onPress && { onPress: foldedLink.onPress })}
+                onPress={foldedLink.onPress}
                 className={circleClass}
               >
                 {foldedLink.icon}
@@ -216,45 +216,17 @@ function Ground({ of }: { of: 'bar' | 'field' | 'dock' }) {
 const itemClass =
   'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-[0.625rem]/4 font-medium text-muted-foreground ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
 
-type BottomNavItemProps = {
+type BottomNavItemProps = Omit<LinkProps, 'children' | 'className'> & {
+  href: string;
   icon: ReactNode;
   children: string;
   /** What is new there: on the icon's corner (`IconDot`). */
   mark?: React.ReactNode;
   /** Where one is. */
   isCurrent: boolean;
-  className?: string;
-} & (
-  | (Omit<LinkProps, 'children' | 'className'> & { href: string })
-  | (Omit<ButtonProps, 'children' | 'className'> & { href?: never })
-);
+};
 
-function BottomNavItem({
-  icon,
-  children,
-  mark,
-  isCurrent,
-  className,
-  ...props
-}: BottomNavItemProps) {
-  const look = cn(
-    itemClass,
-    // Black as the side bar's open place; folded, its icon stands on the bar's own ground.
-    isCurrent && 'text-primary-foreground group-data-folded/bottom-nav:text-foreground',
-    className,
-  );
-  const content = (
-    <>
-      {/* No taps on what is drawn: on the bar's way open it is not where its place is (`BarFoldMove`). */}
-      <span className="pointer-events-none relative flex h-6 w-14 items-center justify-center">
-        {icon}
-        {mark}
-      </span>
-      <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
-        {children}
-      </span>
-    </>
-  );
+function BottomNavItem({ icon, children, mark, isCurrent, ...props }: BottomNavItemProps) {
   return (
     // The mark stands beside the link, not in it: made anew with it, it stayed where it slid from.
     <div
@@ -269,20 +241,25 @@ function BottomNavItem({
         isVisible={isCurrent}
         className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0"
       />
-      {props.href !== undefined ? (
-        <LinkPrimitive
-          data-slot="bottom-nav-item"
-          aria-current={isCurrent ? 'page' : undefined}
-          className={look}
-          {...props}
-        >
-          {content}
-        </LinkPrimitive>
-      ) : (
-        <ButtonPrimitive data-slot="bottom-nav-item" className={look} {...props}>
-          {content}
-        </ButtonPrimitive>
-      )}
+      <LinkPrimitive
+        data-slot="bottom-nav-item"
+        aria-current={isCurrent ? 'page' : undefined}
+        className={cn(
+          itemClass,
+          // Black as the side bar's open place; folded, its icon stands on the bar's own ground.
+          isCurrent && 'text-primary-foreground group-data-folded/bottom-nav:text-foreground',
+        )}
+        {...props}
+      >
+        {/* No taps on what is drawn: on the bar's way open it is not where its place is (`BarFoldMove`). */}
+        <span className="pointer-events-none relative flex h-6 w-14 items-center justify-center">
+          {icon}
+          {mark}
+        </span>
+        <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
+          {children}
+        </span>
+      </LinkPrimitive>
     </div>
   );
 }

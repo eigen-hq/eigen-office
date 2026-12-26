@@ -3,11 +3,10 @@ import { routes } from '@/lib/routes';
 import { useAgentPicks } from './components/AgentActions';
 import { useAgentGroups } from './components/AgentGroups';
 import { AreaAgents } from './components/AreaAgents';
-import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { areaTabTrail, withOwnArea } from './lib/areas';
+import { withOwnArea } from './lib/areas';
 
 /**
  * „Agenten“ in an area: the view beside its files, under the same title – the agents one has, who
@@ -32,8 +31,6 @@ export function Component() {
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
       docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
       {...head}
-      lead={area ? <AreaMark area={area} size="head" /> : null}
-      crumbs={area ? areaTabTrail(workspace.id, areas ?? [], area, 'agents') : undefined}
       nodes={[]}
       picks={picks}
       headRow

@@ -1,5 +1,5 @@
 import { parentPort } from 'node:worker_threads';
-import { toWorkerError, type FromPdfWorker, type ToPdfWorker } from './pdf-jobs';
+import { toWorkerError, type FromPdfWorker, type PdfTask } from './pdf-jobs';
 import { drawPdfPage, readPdfText } from './pdf-text';
 
 /*
@@ -12,15 +12,15 @@ if (!port) throw new Error('pdf-worker.ts runs as a worker thread only');
 
 const send = (message: FromPdfWorker) => port.postMessage(message);
 
-port.on('message', (message: ToPdfWorker) => {
+port.on('message', (message: PdfTask) => {
   void run(message).then(
     (result) => send({ type: 'done', result }),
     (error: unknown) => send({ type: 'error', error: toWorkerError(error) }),
   );
 });
 
-function run(task: ToPdfWorker) {
+function run(task: PdfTask) {
   if (task.kind === 'text')
     return readPdfText(task.bytes, (pages) => send({ type: 'opened', pages }));
-  return drawPdfPage(task.bytes, task.page ?? 1, task.width ?? 1280);
+  return drawPdfPage(task.bytes, task.page, task.width);
 }

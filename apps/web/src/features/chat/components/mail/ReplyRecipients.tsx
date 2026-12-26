@@ -1,28 +1,15 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
-import {
-  AtIcon,
-  CaretDownIcon,
-  CaretUpIcon,
-  CopyIcon,
-  EyeSlashIcon,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { AddressField } from './AddressField';
-import { MailPersonChip } from './MailPeople';
-
-const ROWS: { key: keyof MailRecipients; label: string; icon: PhosphorIcon }[] = [
-  { key: 'to', label: 'An', icon: AtIcon },
-  { key: 'cc', label: 'Cc', icon: CopyIcon },
-  { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon },
-];
+import { MailPersonChip, RECIPIENT_KINDS } from './MailPeople';
 
 /** A row's sign where a picture stands, as on the mail above (`MailRecipientLines`). */
-function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
+export function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
   return (
     <span className={rowMarkClass} role="img" aria-label={label} title={label}>
       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -34,7 +21,7 @@ function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
  * Whom a reply goes to, as on the mail above it (the user, 2026-12-19): closed, one line – each
  * kind's sign and its people as pills, sideways scrolled where longer; the chevron at its right
  * end opens Cc and Bcc a line each under „An“ (the draft's column starts with them), the chips typed into where they stand (no field's frame),
- * Enter, a comma or leaving makes a pill. `aside` stands before the chevron („Allen antworten“).
+ * Enter, a comma or leaving makes a pill.
  */
 export function ReplyRecipients({
   recipients,
@@ -42,8 +29,6 @@ export function ReplyRecipients({
   open,
   onOpenChange,
   names,
-  aside,
-  onKeyDown,
   book,
 }: {
   recipients: MailRecipients;
@@ -51,8 +36,6 @@ export function ReplyRecipients({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   names: ReadonlyMap<string, string>;
-  aside?: ReactNode;
-  onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   /** Whom one wrote with, offered in the fields. */
   book?: readonly MailPerson[];
 }) {
@@ -70,7 +53,9 @@ export function ReplyRecipients({
     </Button>
   );
   if (!open) {
-    const shown = ROWS.filter((row) => row.key === 'to' || recipients[row.key].length > 0);
+    const shown = RECIPIENT_KINDS.filter(
+      (row) => row.key === 'to' || recipients[row.key].length > 0,
+    );
     return (
       <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
         <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
@@ -105,8 +90,6 @@ export function ReplyRecipients({
           onPress={() => onOpenChange(true)}
           className="h-8 pointer-coarse:h-9 min-w-0 flex-1 cursor-text outline-none"
         />
-        {/* Its own width, as open: a shadcn Field is full width and took the whole line. */}
-        {aside && <span className="flex shrink-0">{aside}</span>}
         {toggle}
       </div>
     );
@@ -114,7 +97,7 @@ export function ReplyRecipients({
   return (
     <div className="flex min-w-0 flex-col">
       {/* Down from the line „An“, which stays where it stood. */}
-      {ROWS.map((row) => (
+      {RECIPIENT_KINDS.map((row) => (
         <div
           key={row.key}
           className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3"
@@ -128,17 +111,10 @@ export function ReplyRecipients({
             names={names}
             book={book}
             autoFocus={row.key === 'to'}
-            onKeyDown={onKeyDown}
             // Typed into where it stands, no field's frame (the user, 2026-12-19).
             className="min-w-0 flex-1 border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
           />
-          {row.key === 'to' && (
-            <>
-              {/* Its own width: the field takes the rest (a shadcn Field is full width). */}
-              {aside && <span className="flex shrink-0">{aside}</span>}
-              {toggle}
-            </>
-          )}
+          {row.key === 'to' && toggle}
         </div>
       ))}
     </div>

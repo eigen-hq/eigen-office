@@ -14,7 +14,7 @@ import {
   useRemoveCloudShare,
   useUpdateCloudShare,
 } from '@/lib/api';
-import { formatDay } from '@/lib/format';
+import { DAY, formatDay, pluralize } from '@/lib/format';
 import {
   Select,
   SelectContent,
@@ -44,7 +44,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ShowToast } from '@/lib/toast';
+import { showToast } from '@/lib/toast';
 import {
   GlobeIcon,
   LinkBreakIcon,
@@ -59,7 +59,6 @@ const ROLES = [
   { value: 'edit', label: 'Kann bearbeiten' },
 ] as const satisfies readonly { value: CloudShareRole; label: string }[];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPIRIES = [
   { value: 'never', label: 'Läuft nicht ab' },
   { value: '7', label: 'Läuft in 7 Tagen ab' },
@@ -77,13 +76,11 @@ export function ShareDialog({
   node,
   userId,
   onClose,
-  notify,
 }: {
   workspaceId: string;
   node: CloudNode;
   userId: string;
   onClose: () => void;
-  notify: ShowToast;
 }) {
   const detail = useCloudNode(workspaceId, node.id);
   const home = useCloudHome(workspaceId).data;
@@ -119,7 +116,7 @@ export function ShareDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `sharedIds` is rebuilt from `shares` each render
   }, [people.data, query, userId, shares]);
 
-  const failed = (error: Error) => notify(error.message, 'danger');
+  const failed = (error: Error) => showToast(error.message, 'danger');
   // Listed at once, as every step here; the server's answer follows, a refusal takes it back.
   const share = (person: CloudPerson) => {
     setQuery('');
@@ -146,13 +143,13 @@ export function ShareDialog({
     );
   };
   const expiryOf = (value: Expiry) =>
-    value === 'never' ? null : new Date(Date.now() + Number(value) * DAY_MS).toISOString();
+    value === 'never' ? null : new Date(Date.now() + Number(value) * DAY).toISOString();
   // Not copied (no permission, no secure context): the link stays in the dialog to copy by hand.
   const copy = (url: string) =>
     void clipboard.copy(url).then((copied) => {
       if (copied) return;
       setShownLink(true);
-      notify('Der Link ließ sich nicht kopieren', 'danger');
+      showToast('Der Link ließ sich nicht kopieren', 'danger');
     });
   const openLink = () =>
     create.mutate(
@@ -313,11 +310,7 @@ export function ShareDialog({
             <Row
               leading={<AreaMark area={area} size="head" />}
               title={`Bereich ${area.name}`}
-              subtitle={
-                audience.kind === 'workspace'
-                  ? `Alle im Workspace | ${audience.count} ${audience.count === 1 ? 'Person' : 'Personen'}`
-                  : `${audience.count} ${audience.count === 1 ? 'Person' : 'Personen'}`
-              }
+              subtitle={`${audience.kind === 'workspace' ? 'Alle im Workspace | ' : ''}${pluralize(audience.count, 'Person', 'Personen')}`}
               trailing={
                 <span className="pr-2 text-sm text-muted-foreground">Nach Rolle im Workspace</span>
               }
@@ -361,7 +354,7 @@ export function ShareDialog({
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {link
-                      ? `Kann ansehen und herunterladen | ${link.opens} ${link.opens === 1 ? 'Aufruf' : 'Aufrufe'}${
+                      ? `Kann ansehen und herunterladen | ${pluralize(link.opens, 'Aufruf', 'Aufrufe')}${
                           link.expiresAt ? ` | bis ${formatDay(link.expiresAt)}` : ''
                         }`
                       : 'Ein Link öffnet es auch Personen außerhalb des Workspace.'}

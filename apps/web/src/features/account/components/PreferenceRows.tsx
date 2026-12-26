@@ -2,7 +2,6 @@ import { useAccount } from '@/features/auth';
 import { FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/chat';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingPanel } from '@/shell/layouts/SettingPanel';
@@ -23,7 +22,7 @@ export function PreferenceRows() {
   return (
     <SettingPanel label="Einstellungen durchsuchen">
       <SettingGroup id="darstellung" title="Darstellung">
-        <ColorPicker color={user.color} onNotify={showToast} />
+        <ColorPicker color={user.color} />
         <ThemeChoice color={user.color} />
         <SidebarChoice color={user.color} />
         <ViewDefaultChoice color={user.color} />
@@ -31,7 +30,7 @@ export function PreferenceRows() {
       </SettingGroup>
       <NotifyPreferences />
       <MailPreferences />
-      <FilesPreferences onNotify={showToast} />
+      <FilesPreferences />
       <SettingRow label="Version">
         <SettingValue>
           {running ?? 'Entwicklung'}

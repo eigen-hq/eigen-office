@@ -151,7 +151,6 @@ export function parseInk(text: string): Ink {
   };
 }
 
-const round = (value: number) => Math.round(value);
 /** A place as written: to a tenth – whole numbers made a Pencil's dense points wobble. */
 const tenth = (value: number) => Math.round(value * 10) / 10;
 const forceOf = (point: InkPoint) =>
@@ -162,7 +161,7 @@ export const strokeKey = (stroke: InkStroke) => strokeLines(stroke).join('\n');
 
 /** A stroke as its lines – a `draw` and `more` lines when it is longer than a line holds. */
 export function strokeLines(stroke: InkStroke): string[] {
-  const head = `${stroke.exact ? 'shape' : 'draw'} ${stroke.tool} ${stroke.color} ${round(stroke.width)}`;
+  const head = `${stroke.exact ? 'shape' : 'draw'} ${stroke.tool} ${stroke.color} ${Math.round(stroke.width)}`;
   const lines: string[] = [];
   let line = head;
   for (const point of stroke.points) {
@@ -179,8 +178,8 @@ export function strokeLines(stroke: InkStroke): string[] {
   return lines;
 }
 
-/** An empty drawing, as a new one is written. */
-export const newInk = (height = INK_HEIGHT) => `\`\`\`ink ${height}\n\`\`\``;
+/** An empty drawing over the text, as a new one is written. */
+export const newInk = () => '```ink 0\n```';
 
 /** Where strokes go in: before the closing fence (or at the end, unclosed). */
 const endOf = (lines: readonly string[]) => (isInkFence(lines) ? lines.length - 1 : lines.length);
@@ -224,7 +223,7 @@ export function setHeight(text: string, height: number): string {
   const open = OPEN.exec(lines[0] ?? '');
   if (open?.[2] !== undefined && Number(open[2]) === 0) return text;
   const fence = open?.[1] ?? '```';
-  lines[0] = `${fence}ink ${round(Math.min(Math.max(height, 80), INK_MAX_HEIGHT))}`;
+  lines[0] = `${fence}ink ${Math.round(Math.min(Math.max(height, 80), INK_MAX_HEIGHT))}`;
   return lines.join('\n');
 }
 

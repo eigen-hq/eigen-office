@@ -13,18 +13,18 @@ import {
   type Todo,
   waitsFor,
 } from '@slider/shared';
-import { z } from 'zod';
 import type { AppDeps } from '../deps';
-import { ApiError, forbidden, notFound } from '../http/errors';
+import { ApiError, notFound } from '../http/errors';
 import { cloudContext } from './cloud';
 import {
   McpToolError,
+  toolFailure,
   workspacesOf,
   type McpCaller,
   type McpTool,
   type McpToolResult,
 } from './mcp';
-import { createTodo, getTodo, listTodos, updateTodo } from './todos';
+import { createTodo, getTodo, listTodos, updateTodo, viewOnly } from './todos';
 
 /*
  * Eigen Office's own to-dos in the task contract (`task-contract.ts` in shared): the same tools
@@ -167,7 +167,7 @@ async function run(
   if (name === TASK_TOOL_NAMES.update) {
     const input = TASK_SCHEMAS.update.input.parse(args);
     const todo = await reachable(deps, caller, input.id);
-    if (!todo.canEdit) throw forbidden('In diesem Bereich darfst du nur ansehen.');
+    if (!todo.canEdit) throw viewOnly();
     if (input.ifUpdated && Date.parse(input.ifUpdated) !== Date.parse(todo.updatedAt))
       throw new McpToolError(`Changed since ${input.ifUpdated}: read it again first.`);
     const changed = await updateTodo(
@@ -222,17 +222,6 @@ export async function runTaskContractTool(
   try {
     return await run(deps, caller, name, args);
   } catch (error) {
-    // As `runAppTool`: what the person or the app may read, else a word and the log.
-    const message =
-      error instanceof McpToolError || error instanceof ApiError
-        ? error.message
-        : error instanceof z.ZodError
-          ? z.prettifyError(error)
-          : null;
-    if (message === null) deps.log.error(`MCP tool ${name} failed`, error);
-    return {
-      isError: true,
-      content: [{ type: 'text', text: message ?? 'That did not work – a problem on the server.' }],
-    };
+    return toolFailure(deps, name, error);
   }
 }

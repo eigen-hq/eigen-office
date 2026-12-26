@@ -9,25 +9,21 @@ import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
- * click picks (`multiple`: ticks one more; else picks that one at once). React Aria's Autocomplete
+ * click ticks one more, or takes the tick off. React Aria's Autocomplete
  * around the field and its ListBox: ↑ ↓ move the pick, the focus stays in the field; ↵ takes the
  * one moved to – none yet, the first.
  */
 export function PeoplePicker({
   people,
   picked,
-  multiple,
   onPick,
   onEscape,
-  autoFocus = true,
 }: {
   people: readonly AccountAuthor[];
   picked: ReadonlySet<string>;
-  multiple: boolean;
   onPick: (person: AccountAuthor) => void;
   /** Esc in the field (the Autocomplete keeps it from what stands around). */
   onEscape?: () => void;
-  autoFocus?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
@@ -42,7 +38,7 @@ export function PeoplePicker({
             </InputGroupAddon>
             <InputGroupInput
               placeholder="Name"
-              autoFocus={autoFocus}
+              autoFocus
               onKeyDownCapture={(event) => {
                 if (event.key === 'Escape') onEscape?.();
               }}
@@ -59,7 +55,7 @@ export function PeoplePicker({
         <ListBox
           aria-label="Personen"
           items={shown}
-          selectionMode={multiple ? 'multiple' : 'single'}
+          selectionMode="multiple"
           selectedKeys={picked}
           onSelectionChange={(keys) => {
             if (keys === 'all') return;

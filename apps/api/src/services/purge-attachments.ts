@@ -11,41 +11,14 @@ import {
 } from '../db/schema';
 
 /*
- * The files put on what is written about a document or a PDF – its comments. Their rows go
- * with it through the database (cascades), the files themselves would stay: nothing points at them
- * any more. Gathered before the final delete, removed after it (`deleteAttachments`). In the trash
+ * The files put on what is written: comments, messages, to-dos, events. Their rows go with what
+ * they are on through the database (cascades), the files themselves would stay: nothing points at
+ * them any more. Gathered before the final delete, removed after it (`deleteAttachments`). In the trash
  * they stay, with what they are on.
  */
 
 /** How many ids go into one query. */
 const CHUNK = 500;
-
-/**
- * The files on the comments of these Cloud files (`nodeIds`: documents, PDFs) – not the Cloud
- * files and folders they point to.
- */
-export async function attachmentsOn(
-  db: Executor,
-  at: { nodeIds?: readonly string[] },
-): Promise<Attachment[]> {
-  const found: Attachment[] = [];
-  const nodeIds = [...(at.nodeIds ?? [])];
-  for (let from = 0; from < nodeIds.length; from += CHUNK) {
-    const ids = nodeIds.slice(from, from + CHUNK);
-    const [docs, pdfs] = await Promise.all([
-      db
-        .select({ attachments: documentComments.attachments })
-        .from(documentComments)
-        .where(inArray(documentComments.documentId, ids)),
-      db
-        .select({ attachments: pdfComments.attachments })
-        .from(pdfComments)
-        .where(inArray(pdfComments.pdfId, ids)),
-    ]);
-    for (const row of [...docs, ...pdfs]) found.push(...(row.attachments ?? []));
-  }
-  return found.filter((one) => !isCloudReference(one));
-}
 
 /**
  * The files of planned messages („Später senden“) being deleted – but not of one posted already
@@ -67,7 +40,8 @@ export async function unsentPlanFiles(
 }
 
 /**
- * The files on what goes with these through the database – a conversation's messages
+ * The files on what goes with these through the database – the comments of Cloud files
+ * (`nodeIds`: documents, PDFs), a conversation's messages
  * (`channelIds`, an agent's chats among them), to-dos (`todoIds`), the events of calendars
  * (`calendarIds`) – gathered before the delete, removed after it (`deleteAttachments`). Not the
  * Cloud files and folders they point to.
@@ -75,6 +49,7 @@ export async function unsentPlanFiles(
 export async function attachmentsOf(
   db: Executor,
   of: {
+    nodeIds?: readonly string[];
     channelIds?: readonly string[];
     todoIds?: readonly string[];
     calendarIds?: readonly string[];
@@ -90,6 +65,18 @@ export async function attachmentsOf(
       for (const row of await read(all.slice(from, from + CHUNK)))
         found.push(...(row.attachments ?? []));
   };
+  await gather(of.nodeIds, (ids) =>
+    db
+      .select({ attachments: documentComments.attachments })
+      .from(documentComments)
+      .where(inArray(documentComments.documentId, ids)),
+  );
+  await gather(of.nodeIds, (ids) =>
+    db
+      .select({ attachments: pdfComments.attachments })
+      .from(pdfComments)
+      .where(inArray(pdfComments.pdfId, ids)),
+  );
   await gather(of.channelIds, (ids) =>
     db
       .select({ attachments: chatMessages.attachments })

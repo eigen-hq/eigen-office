@@ -77,8 +77,8 @@ export function CropPanel({
   cover?: boolean;
   /** The marks as they will look: `picture` fills each one's frame. */
   preview: (picture: ReactNode) => ReactNode;
-  /** Where the focus goes back to when the panel closes. */
-  returnFocusTo: RefObject<HTMLElement | null>;
+  /** Where the focus goes back to, where that is not what had it as the panel opened. */
+  returnFocusTo?: RefObject<HTMLElement | null>;
   onApply: (crop: Crop) => void;
   onClose: () => void;
 }) {
@@ -89,7 +89,7 @@ export function CropPanel({
     setCutting(image);
     setCrop(startCrop(image.naturalWidth, image.naturalHeight));
   }
-  const back = () => returnFocusTo.current?.focus();
+  const back = () => returnFocusTo?.current?.focus();
   return (
     <MenuPanel
       open={image !== null}

@@ -7,7 +7,7 @@ import {
 } from '@slider/shared';
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiRequest } from '../api-client';
+import { api } from '../api-client';
 import { desktopBridge } from '../desktop-bridge';
 
 /*
@@ -21,7 +21,7 @@ const cloudKey = ['desktop', 'cloud'] as const;
 export async function handCodeToDesktop(
   challenge: string,
   state: string,
-  app: DesktopApp = 'slider',
+  app: DesktopApp,
 ): Promise<string> {
   const { code } = await api.post<DesktopCode>('/auth/desktop/code', { challenge });
   return `${DESKTOP_SCHEMES[app]}://auth?${new URLSearchParams({ code, state }).toString()}`;
@@ -69,7 +69,7 @@ export const useStartCloudSignIn = () =>
 export const useCloudSignOut = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => apiRequest<CloudStatus>('/desktop/cloud', { method: 'DELETE' }),
+    mutationFn: () => api.delete<CloudStatus>('/desktop/cloud'),
     onSuccess: (status) => {
       client.setQueryData(cloudKey, status);
       // The account's copies left this machine.

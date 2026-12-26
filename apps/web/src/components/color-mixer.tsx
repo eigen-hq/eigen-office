@@ -11,7 +11,7 @@ import { EyedropperIcon } from '@phosphor-icons/react';
  * puts its swatches above.
  */
 
-const sameColor = (a: string | null | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
+const sameColor = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** A colour as `#RRGGBB`, typed – taken as soon as six digits stand (not only on Enter). */
 function HexField({ value, onChange }: { value: string; onChange: (color: string) => void }) {
@@ -81,14 +81,14 @@ async function pickFromScreen(): Promise<string | null> {
  * The colour picked as HSV – kept while it is the colour shown, so a grey keeps its hue and the
  * field does not jump; taken anew when the colour changes elsewhere (undo, a swatch, hex).
  */
-function useHsv(value: string | null): [Hsv, (hsv: Hsv) => void] {
+function useHsv(value: string): [Hsv, (hsv: Hsv) => void] {
   const fallback: Hsv = { h: 0, s: 0, v: 1 };
-  const [state, setState] = useState<{ hsv: Hsv; for: string | null }>(() => ({
-    hsv: (value && hexToHsv(value)) || fallback,
+  const [state, setState] = useState<{ hsv: Hsv; for: string }>(() => ({
+    hsv: hexToHsv(value) ?? fallback,
     for: value,
   }));
   let hsv = state.hsv;
-  if (value && !sameColor(value, hsvToHex(state.hsv)) && state.for !== value) {
+  if (!sameColor(value, hsvToHex(state.hsv)) && state.for !== value) {
     const next = hexToHsv(value);
     if (next) {
       // A grey has no hue of its own: the one held stays.
@@ -105,13 +105,12 @@ export function ColorMixer({
   onChange,
   trailing,
 }: {
-  value: string | null;
+  value: string;
   onChange: (color: string) => void;
   /** At the end of the hex's row – a check that takes the colour, where a pick closes a panel. */
   trailing?: ReactNode;
 }) {
   const [hsv, setHsv] = useHsv(value);
-  const shown = value ?? hsvToHex(hsv);
   const pick = (next: Hsv) => {
     setHsv(next);
     onChange(hsvToHex(next));
@@ -153,7 +152,7 @@ export function ColorMixer({
         </div>
       </div>
       <div className="flex items-center gap-1.5">
-        <HexField value={shown} onChange={onChange} />
+        <HexField value={value} onChange={onChange} />
         {trailing}
       </div>
     </div>

@@ -46,7 +46,7 @@ export function recorderFor(
   kind: MediaKind,
   bitrates: MediaRecorderOptions = RECORDER_BITRATES[kind],
 ): MediaRecorder {
-  const mimeType = pickRecorderFormat(kind, (type) => MediaRecorder.isTypeSupported(type));
+  const mimeType = pickRecorderFormat(kind);
   return new MediaRecorder(stream, { ...(mimeType && { mimeType }), ...bitrates });
 }
 
@@ -382,16 +382,9 @@ export function useRecorder(
     };
   }, [acquire, autoStart, previewsCamera, record, screenSource]);
 
-  /** The take as cut (`VideoEditor`): it takes the place of the one recorded. */
-  const replace = useCallback((recording: Recording) => {
-    if (urlRef.current && urlRef.current !== recording.url) URL.revokeObjectURL(urlRef.current);
-    urlRef.current = recording.url;
-    setState({ status: 'recorded', recording });
-  }, []);
-
   // A new release waits for what is being recorded or not sent yet: a reload would lose it.
   const kept = ['recording', 'paused', 'recorded'].includes(state.status);
   useEffect(() => (kept ? holdReload() : undefined), [kept]);
 
-  return { state, stream, levels, elapsedMs, start, stop, pause, resume, reset, replace };
+  return { state, stream, levels, elapsedMs, start, stop, pause, resume, reset };
 }

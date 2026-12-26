@@ -32,7 +32,6 @@ export function Component() {
   const areas = withOwnArea(ui.home) ?? [];
   // Typed where it stands, in the bar: leaves the tree the areas named so.
   const [query, setQuery] = useState('');
-  const words = query.trim().toLowerCase();
   const fold = searchFold(query.trim());
   const found = fold ? foundAreas(areas, fold).length : areas.length;
   const [sort, setSort] = useAreaSort();
@@ -72,7 +71,7 @@ export function Component() {
       toolbar={
         <div className="flex min-w-0 shrink-0 items-center gap-2 empty:hidden">
           <PageTools>
-            {words !== '' && (
+            {fold !== '' && (
               <span
                 className="text-xs whitespace-nowrap text-muted-foreground max-sm:sr-only"
                 role="status"

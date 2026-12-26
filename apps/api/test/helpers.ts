@@ -2,7 +2,6 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
-import postgres from 'postgres';
 import { expect, inject } from 'vitest';
 import {
   DESKTOP_PAGE_COOKIE,
@@ -39,6 +38,7 @@ import { ensurePersonalWorkspace } from '../src/services/workspaces';
 import type { FetchLike, LookupAll } from '../src/sources/safe-fetch';
 import { blobKeys } from '../src/storage/blob-storage';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
+import { databaseUrl, runStatement } from './postgres-server';
 import { TEST_DATA_KEY } from './setup-data-key';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
 
@@ -100,12 +100,6 @@ let snapshot: Promise<Blob> | undefined;
 
 const loadSnapshot = async () => new Blob([await readFile(inject('databaseSnapshot'))]);
 
-const databaseUrl = (serverUrl: string, name: string) => {
-  const url = new URL(serverUrl);
-  url.pathname = `/${name}`;
-  return url.toString();
-};
-
 /**
  * An in-memory PGlite – or, with `TEST_DATABASE_URL` (CI's Postgres job), a fresh database on
  * that Postgres server, dropped again on close. That way the whole suite also runs on the
@@ -114,26 +108,17 @@ const databaseUrl = (serverUrl: string, name: string) => {
  * Either way the migrations run once per test run (`global-database.ts`): PGlite starts from a
  * migrated snapshot, Postgres copies a migrated template database.
  */
-export async function openTestDatabase(
-  serverUrl = process.env.TEST_DATABASE_URL,
-): Promise<DatabaseHandle> {
+export async function openTestDatabase(): Promise<DatabaseHandle> {
+  const serverUrl = process.env.TEST_DATABASE_URL;
   if (!serverUrl) return openSnapshot(await (snapshot ??= loadSnapshot()));
-  const admin = async (statement: string) => {
-    const client = postgres(serverUrl, { max: 1, onnotice: () => {} });
-    try {
-      await client.unsafe(statement);
-    } finally {
-      await client.end();
-    }
-  };
   const name = `slider_test_${crypto.randomUUID().replaceAll('-', '')}`;
-  await admin(`create database ${name} template ${inject('databaseTemplate')}`);
+  await runStatement(serverUrl, `create database ${name} template ${inject('databaseTemplate')}`);
   const handle = await openDatabase(databaseUrl(serverUrl, name));
   return {
     db: handle.db,
     close: async () => {
       await handle.close();
-      await admin(`drop database if exists ${name} with (force)`);
+      await runStatement(serverUrl, `drop database if exists ${name} with (force)`);
     },
   };
 }
@@ -142,7 +127,6 @@ export async function createTestContext(
   options: {
     config?: Partial<Config>;
     fetch?: FetchLike;
-    lookup?: LookupAll;
     /** A fake OpenAI-compatible AI service: answers instead of the network. */
     aiFetch?: (input: string, init?: RequestInit) => Promise<Response>;
     /** The desktop app's Slider server (BER-201): answers instead of the network. */
@@ -188,10 +172,10 @@ export async function createTestContext(
     mailServers: options.mailServers,
     mailCalendars: options.mailCalendars,
     // Firms' logos beside mails: never the real DNS or web (a test swaps the fakes in place).
-    senderLogos: { fetch, lookup: options.lookup ?? publicLookup, resolveTxt: async () => [] },
+    senderLogos: { fetch, lookup: publicLookup, resolveTxt: async () => [] },
     // Links' cards in messages: never the real web either.
-    linkPreviews: { fetch, lookup: options.lookup ?? publicLookup },
-    ssoNetwork: { fetch, lookup: options.lookup ?? publicLookup },
+    linkPreviews: { fetch, lookup: publicLookup },
+    ssoNetwork: { fetch, lookup: publicLookup },
     mailer: new NullMailer(),
     ownerId: owner.id,
     background: new BackgroundWork(),
@@ -359,6 +343,33 @@ export function sessionCookieFrom(response: Response): string | null {
     if (named && pair !== `${name}=`) return pair;
   }
   return null;
+}
+
+/** A login provider's RSA key: its public half as its JWKS lists it, and RS256 tokens it signs. */
+export async function signingKey() {
+  const { publicKey, privateKey } = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify'],
+  );
+  const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return {
+    jwk: { ...(await crypto.subtle.exportKey('jwk', publicKey)), kid: 'k1', use: 'sig' },
+    sign: async (claims: object, header: object = {}) => {
+      const signed = `${base64url({ alg: 'RS256', kid: 'k1', ...header })}.${base64url(claims)}`;
+      const signature = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        privateKey,
+        new TextEncoder().encode(signed),
+      );
+      return `${signed}.${Buffer.from(signature).toString('base64url')}`;
+    },
+  };
 }
 
 /** An unsigned JWT – the code flow takes ID tokens from the token endpoint unverified. */

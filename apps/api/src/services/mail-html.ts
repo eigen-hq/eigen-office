@@ -1,7 +1,9 @@
 import sanitizeHtml, { type Attributes, type IOptions } from 'sanitize-html';
 import { PRODUCT_NAME } from '@slider/shared';
 import type { AppDeps } from '../deps';
-import { dnsLookup, readBodyCapped, safeFetch } from '../sources/safe-fetch';
+import { imageMediaType } from './image-type';
+import { fetchCapped } from './mail-logos';
+import { withTimeout } from '../with-timeout';
 
 /**
  * A mail's HTML as good mail programs show it (Apple Mail, Gmail, Proton, Fastmail): sanitized on
@@ -372,12 +374,8 @@ export function mailHtmlDocument(body: string, remoteImages: number): string {
 /** The picture's format by its first bytes – never by what the server says; `null`: none we show. */
 function imageType(bytes: Uint8Array): string | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
-  if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (ascii(0, 4) === 'GIF8') return 'image/gif';
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
   if (ascii(4, 8) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 12))) return 'image/avif';
-  return null;
+  return imageMediaType(bytes);
 }
 
 /**
@@ -397,44 +395,19 @@ export async function fetchMailImage(
   }
   if (url.protocol === 'http:') url.protocol = 'https:';
   if (url.protocol !== 'https:' || url.username || url.password) return null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const bytes = await Promise.race([
-    fetchPicture(deps, url),
-    new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS);
-    }),
-  ]).finally(() => clearTimeout(timer));
+  const bytes = await withTimeout(fetchPicture(deps, url), IMAGE_TIMEOUT_MS).catch(() => null);
   const type = bytes ? imageType(bytes) : null;
   return bytes && type ? { bytes, type } : null;
 }
 
-/**
- * `GET url` through `safeFetch` (the network of `mail-logos`, faked in tests): only `Accept` and a
- * generic agent – no cookies, no referrer.
- */
+/** `GET url` with only `Accept` and a generic agent – no cookies, no referrer. */
 async function fetchPicture(deps: AppDeps, url: URL): Promise<Uint8Array | null> {
-  const network = deps.senderLogos ?? {};
-  try {
-    const { response } = await safeFetch(
-      url,
-      {
-        fetch: network.fetch ?? globalThis.fetch,
-        lookup: network.lookup ?? dnsLookup,
-        maxBytes: MAX_MAIL_IMAGE_BYTES,
-      },
-      {
-        headers: {
-          Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9',
-          'User-Agent': `Mozilla/5.0 (compatible; ${PRODUCT_NAME})`,
-        },
-      },
-    );
-    if (!response.ok) {
-      await response.body?.cancel();
-      return null;
-    }
-    return await readBodyCapped(response, MAX_MAIL_IMAGE_BYTES);
-  } catch {
-    return null;
-  }
+  const found = await fetchCapped(
+    deps,
+    url,
+    MAX_MAIL_IMAGE_BYTES,
+    'image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9',
+    `Mozilla/5.0 (compatible; ${PRODUCT_NAME})`,
+  );
+  return found?.bytes ?? null;
 }

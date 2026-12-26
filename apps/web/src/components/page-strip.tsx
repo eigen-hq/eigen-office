@@ -25,7 +25,6 @@ export function PageStrip({
   onShape,
   maxHeight,
   maxWidth = Infinity,
-  className,
 }: {
   /** How many pages; one until known. */
   count: number;
@@ -43,7 +42,6 @@ export function PageStrip({
    */
   maxHeight?: number;
   maxWidth?: number;
-  className?: string;
 }) {
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
@@ -60,7 +58,7 @@ export function PageStrip({
   return (
     <section
       aria-label="Vorschau"
-      className={cn('flex max-w-full flex-col gap-2', className)}
+      className="flex max-w-full flex-col gap-2"
       style={
         maxHeight
           ? { width: Math.round(Math.min(maxHeight * ratio, maxWidth)), maxWidth: '100%' }

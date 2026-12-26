@@ -42,59 +42,46 @@ interface Layer {
   svg: string;
   glass?: boolean;
 }
-interface Icon {
-  app: string;
-  file: string;
-  background: string;
-  /** Front to back, as Icon Composer lists them. */
-  layers: Layer[];
-  outputs: [path: string, size: number][];
-}
 
 const EIGEN = '#000000';
-const icons: Icon[] = [
+const BACKGROUND = `linear-gradient(180deg, #2b2b2b, ${EIGEN})`;
+/**
+ * Eigen's mark (`LogoMark`, 32 units), five times over in the tile's middle: the long bar, the
+ * block under it, the corner piece as glass. Front to back, as Icon Composer lists them.
+ */
+const LAYERS: Layer[] = [
   {
-    app: 'Eigen',
-    file: 'eigen-app-icon.png',
-    background: `linear-gradient(180deg, #2b2b2b, ${EIGEN})`,
-    // Eigen's mark (`LogoMark`, 32 units), five times over in the tile's middle: the long bar, the
-    // block under it, the corner piece as glass
-    layers: [
-      {
-        name: 'Bar',
-        x: 48,
-        y: 48,
-        w: 90,
-        h: 40,
-        svg: `<rect x="48" y="48" width="90" height="40" rx="5" fill="#fff"/>`,
-      },
-      {
-        name: 'Block',
-        x: 48,
-        y: 98,
-        w: 90,
-        h: 40,
-        svg: `<rect x="48" y="98" width="90" height="40" rx="5" fill="#fff" fill-opacity="0.85"/>`,
-      },
-      {
-        name: 'Corner',
-        x: 88,
-        y: 88,
-        w: 120,
-        h: 120,
-        glass: true,
-        svg: `<path transform="translate(48 48) scale(5)" d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z" fill="#fff" fill-opacity="0.7"/>`,
-      },
-    ],
-    outputs: [
-      ['desktop/icon.png', 1024],
-      ['desktop/cloud/icon.png', 1024],
-      ['apps/web/public/icon-512.png', 512],
-      ['apps/web/public/icon-192.png', 192],
-    ],
+    name: 'Bar',
+    x: 48,
+    y: 48,
+    w: 90,
+    h: 40,
+    svg: `<rect x="48" y="48" width="90" height="40" rx="5" fill="#fff"/>`,
+  },
+  {
+    name: 'Block',
+    x: 48,
+    y: 98,
+    w: 90,
+    h: 40,
+    svg: `<rect x="48" y="98" width="90" height="40" rx="5" fill="#fff" fill-opacity="0.85"/>`,
+  },
+  {
+    name: 'Corner',
+    x: 88,
+    y: 88,
+    w: 120,
+    h: 120,
+    glass: true,
+    svg: `<path transform="translate(48 48) scale(5)" d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z" fill="#fff" fill-opacity="0.7"/>`,
   },
 ];
-const only = process.argv[2];
+const OUTPUTS: [path: string, size: number][] = [
+  ['desktop/icon.png', 1024],
+  ['desktop/cloud/icon.png', 1024],
+  ['apps/web/public/icon-512.png', 512],
+  ['apps/web/public/icon-192.png', 192],
+];
 
 // Google Chrome, as the e2e run it (Playwright's own Chromium need not be there).
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -110,10 +97,6 @@ const shot = async (path: string, width: number, height: number, body: string) =
 
 /** Apple's macOS icon grid: the shape is 824 of the 1024 px canvas. */
 const MAC_SHAPE = 824 / 1024;
-/** The web icon a platform puts its own shape on: `maskable`. */
-const EDGE_TO_EDGE: [path: string, size: number][] = [
-  ['apps/web/public/icon-maskable-512.png', 512],
-];
 /**
  * The Apple touch icon: the bare mark, all white, on a nearly black tile – no glass edge, no grey
  * parts. A web app has one picture for every look of the home screen (iOS reads no dark or tinted
@@ -125,9 +108,7 @@ const TOUCH = {
   size: 180,
   background: `linear-gradient(180deg, #1c1c1c, ${EIGEN})`,
 };
-const mark = icons[0]!.layers
-  .map((layer) => layer.svg.replace(/ fill-opacity="[\d.]+"/, ''))
-  .join('');
+const mark = LAYERS.map((layer) => layer.svg.replace(/ fill-opacity="[\d.]+"/, '')).join('');
 await shot(
   TOUCH.path,
   TOUCH.size,
@@ -135,17 +116,17 @@ await shot(
   `<div style="width:${TOUCH.size}px;height:${TOUCH.size}px;background:${TOUCH.background}"><svg xmlns="http://www.w3.org/2000/svg" width="${TOUCH.size}" height="${TOUCH.size}" viewBox="0 0 256 256" style="display:block"><g transform="translate(128 128) scale(${MARK}) translate(-128 -128)">${mark}</g></svg></div>`,
 );
 console.info(`wrote ${TOUCH.path} (${TOUCH.size} × ${TOUCH.size}, flat)`);
-for (const icon of icons.filter((each) => !only || each.app === only)) {
-  const document = `${DIR}/${icon.app}.icon`;
+if (process.argv[2] !== 'touch') {
+  const document = `${DIR}/Eigen.icon`;
   mkdirSync(`${document}/Assets`, { recursive: true });
   await shot(
     `${document}/Assets/Background.png`,
     1024,
     1024,
-    `<div style="width:1024px;height:1024px;background:${icon.background}"></div>`,
+    `<div style="width:1024px;height:1024px;background:${BACKGROUND}"></div>`,
   );
   const groups = [];
-  for (const layer of icon.layers) {
+  for (const layer of LAYERS) {
     const width = Math.round(layer.w * UNIT);
     const height = Math.round(layer.h * UNIT);
     await shot(
@@ -182,7 +163,7 @@ for (const icon of icons.filter((each) => !only || each.app === only)) {
     `${JSON.stringify({ fill: 'automatic', groups, 'supported-platforms': { circles: ['watchOS'], squares: 'shared' } }, null, 2)}\n`,
   );
   execFileSync('npx', ['prettier', '--write', `${document}/icon.json`], { stdio: 'ignore' });
-  const picture = `${DIR}/${icon.file}`;
+  const picture = `${DIR}/eigen-app-icon.png`;
   execFileSync(
     ICTOOL,
     [
@@ -196,7 +177,7 @@ for (const icon of icons.filter((each) => !only || each.app === only)) {
     { stdio: 'ignore' },
   );
   const src = `data:image/png;base64,${readFileSync(picture).toString('base64')}`;
-  for (const [path, size] of icon.outputs) {
+  for (const [path, size] of OUTPUTS) {
     const drawn = Math.round(size * MAC_SHAPE);
     await shot(
       path,
@@ -209,14 +190,13 @@ for (const icon of icons.filter((each) => !only || each.app === only)) {
   // Edge to edge on the tile's colours, no transparent corners: the manifest's `maskable` – Chrome
   // cuts its own shape out of it. The picture with its margin there stood as an icon inside its
   // icon.
-  for (const [path, size] of EDGE_TO_EDGE) {
-    await shot(
-      path,
-      size,
-      size,
-      `<div style="width:${size}px;height:${size}px;background:${icon.background}"><img src="${src}" width="${size}" height="${size}" style="display:block"></div>`,
-    );
-    console.info(`wrote ${path} (${size} × ${size}, edge to edge)`);
-  }
+  const maskable = 'apps/web/public/icon-maskable-512.png';
+  await shot(
+    maskable,
+    512,
+    512,
+    `<div style="width:512px;height:512px;background:${BACKGROUND}"><img src="${src}" width="512" height="512" style="display:block"></div>`,
+  );
+  console.info(`wrote ${maskable} (512 × 512, edge to edge)`);
 }
 await browser.close();

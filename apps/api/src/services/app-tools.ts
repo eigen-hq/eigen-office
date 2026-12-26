@@ -273,12 +273,7 @@ export function toolsByApp(tools: readonly AppTool[]): Map<string, AppTool[]> {
 }
 
 /** Forgets what is kept (tests). Signing out needs none: what is kept holds only while signed in. */
-export function forgetAppTools(userId?: string): void {
-  if (userId) {
-    traded.delete(userId);
-    listed.delete(userId);
-  } else {
-    traded.clear();
-    listed.clear();
-  }
+export function forgetAppTools(): void {
+  traded.clear();
+  listed.clear();
 }

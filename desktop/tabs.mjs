@@ -6,35 +6,37 @@
 //
 // Cloud (`cloud/main.mjs`) brings its own words (`app`); left
 // out, it is Slider's window (`main.mjs`): home alone.
-import {
-  BaseWindow,
-  Menu,
-  View,
-  WebContentsView,
-  desktopCapturer,
-  ipcMain,
-  session,
-} from 'electron';
+import { BaseWindow, View, WebContentsView, desktopCapturer, ipcMain, session } from 'electron';
 import { existsSync, readFileSync, writeFile, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BAR_HEIGHT = 40;
 const HOME_TITLE = 'Start';
-/**
- * How a page and the bar speak (`app.bar`): `channel`: the page's offer in;
- * `event`: an action out, in the page; `offer`: what is kept of an offer; `allows`: whether the
- * offer has that button. Without one, pages offer nothing.
- */
-const NO_BAR = {
-  channel: 'tabs:pageBar',
-  event: 'slider:desktop-bar',
-  actions: [],
-  offer: () => null,
-  allows: () => false,
-};
 /** The window's ground per theme – the bar's `--canvas` (`tabbar/index.html`). */
 const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
+
+/** The window menu's part on tabs, the same in every app; `tabsWindow`: the window now, if any. */
+export const tabMenuItems = (tabsWindow) => [
+  {
+    label: 'Tab schließen',
+    accelerator: 'CmdOrCtrl+W',
+    click: () => tabsWindow()?.closeActive(),
+  },
+  { label: 'Nächster Tab', accelerator: 'Ctrl+Tab', click: () => tabsWindow()?.step(1) },
+  {
+    label: 'Vorheriger Tab',
+    accelerator: 'Ctrl+Shift+Tab',
+    click: () => tabsWindow()?.step(-1),
+  },
+  ...Array.from({ length: 9 }, (_, index) => ({
+    label: index === 8 ? 'Letzter Tab' : `Tab ${index + 1}`,
+    accelerator: `CmdOrCtrl+${index + 1}`,
+    visible: false,
+    acceleratorWorksWhenHidden: true,
+    click: () => tabsWindow()?.selectIndex(index),
+  })),
+];
 
 /**
  * @param {object} options
@@ -45,7 +47,6 @@ const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
  * @param {(url: string) => boolean} options.isOwn – the app's own address
  * @param {(url: string) => void} options.openExternal
  * @param {object} [options.app] – another app's window (Cloud); left out: Slider's
- * @param {string} options.app.name – which mark home wears in the bar (`tabbar.js`)
  * @param {string} options.app.title – the window's name
  * @param {string} options.app.homeTitle
  * @param {string} options.app.tabTitle – a tab's name until its page tells
@@ -55,16 +56,7 @@ const canvas = (theme) => (theme === 'light' ? '#f4f4f5' : '#000000');
  * @param {string} options.app.start – where home starts, after the server's address
  * @param {boolean} [options.app.newTab] – „+“ in the bar: a tab at the start, free to move about;
  *   a link that asks for a new tab gets such a one where its page has no tab of its own
- * @param {() => {label: string, path: string}[]} [options.app.newTabs] – beside „+“: what a new
- *   tab can start on (the apps this window shows), as a menu
- * @param {(url: URL) => boolean} [options.app.guest] – a page of another app shown in this
- *   window: home gives it a tab, a tab goes there itself and is free from then on
  * @param {boolean} [options.app.split] – two tabs side by side, and files dropped onto a tab
- * @param {typeof NO_BAR} [options.app.bar] – how the page and the bar speak, if at all
- * @param {(front: { kind: 'home' | 'page' | null, bar: object | null }) => void} [options.app.onFront]
- *   – told with every state the bar gets: what is in front (the app's menu follows it)
- * @param {(url: string) => boolean} [options.elsewhere] – a page of the other app, handed to it
- *   (`true`): this window stays where it was
  */
 export function createTabWindow({
   here,
@@ -74,10 +66,8 @@ export function createTabWindow({
   isOwn,
   openExternal,
   app = null,
-  elsewhere = null,
 }) {
   const homeTitle = app?.homeTitle ?? HOME_TITLE;
-  const pageBar = app?.bar ?? NO_BAR;
   // A BaseWindow with the bar as a view of its own, only 40 px high: a BrowserWindow's own page
   // spans the whole window, and on macOS it – with its drag region – took the real mouse clicks
   // meant for the tab views laid over it (views are siblings there since Electron 30).
@@ -109,14 +99,14 @@ export function createTabWindow({
   bar.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.contentView.addChildView(bar);
   bar.webContents.loadFile(path.join(here, 'tabbar', 'index.html'), {
-    query: { theme: startTheme, platform: process.platform, app: app?.name ?? 'slider' },
+    query: { theme: startTheme, platform: process.platform },
   });
   bar.webContents.once('did-finish-load', () => window.show());
 
   /**
-   * `key`: what the tab shows (`app.tabOf`); `bar`: what its page offers (`app.bar`);
+   * `key`: what the tab shows (`app.tabOf`);
    * `fullscreen`: the page is in full screen (a video, a shared screen).
-   * @type {{ id: number, kind: 'home' | 'page', view: WebContentsView, title: string, key?: string | null, free?: boolean, bar?: object | null, fullscreen?: boolean }[]}
+   * @type {{ id: number, kind: 'home' | 'page', view: WebContentsView, title: string, key?: string | null, free?: boolean, fullscreen?: boolean }[]}
    */
   const tabs = [];
   let active = null;
@@ -141,19 +131,6 @@ export function createTabWindow({
   const keyOf = (url) => {
     if (!origin || !isOwn(url) || !app) return null;
     return app.tabOf(new URL(url));
-  };
-  /** A page of another app that this window shows in its tabs (`app.guest`). */
-  const guestAt = (url) => Boolean(origin && app?.guest && isOwn(url) && app.guest(new URL(url)));
-  /**
-   * A page of another app (one that opens by itself): that app takes
-   * it, and this page steps back to where it was. `loaded`: a page load, not a step of the router.
-   */
-  const handedOver = (contents, url, loaded = false) => {
-    if (!origin || !isOwn(url) || !elsewhere?.(url)) return false;
-    if (!loaded) contents.executeJavaScript('history.back()').catch(() => {});
-    else if (contents.navigationHistory.canGoBack()) contents.navigationHistory.goBack();
-    else contents.loadURL(homeUrl());
-    return true;
   };
   /** Where home starts: Slider at the top, another app on its own page. */
   const homeUrl = () => origin + (app?.start ?? '');
@@ -211,7 +188,6 @@ export function createTabWindow({
     const contents = view.webContents;
     // Links out of the app open in the default browser; its own new windows stay.
     contents.setWindowOpenHandler(({ url, disposition }) => {
-      if (origin && isOwn(url) && elsewhere?.(url)) return { action: 'deny' };
       // A link that asks for a new tab (an agent's desk) gets one: its page's own, or – with
       // „+“ in the bar – a free one. A window asked for as such (`popup`) stays a window, and so
       // does what is no page (a file's content).
@@ -252,12 +228,9 @@ export function createTabWindow({
       split: Boolean(app?.split) && tabs.length > 1,
       // „+“: a new tab at the app's start.
       fresh: Boolean(app?.newTab) && Boolean(origin),
-      // Beside it: the apps a new tab can start on.
-      freshMenu: Boolean(app?.newTab && app.newTabs) && Boolean(origin),
       theme,
       fullscreen: window.isFullScreen(),
     });
-    app?.onFront?.({ kind: active?.kind ?? null, bar: active?.bar ?? null });
   };
 
   const save = () => {
@@ -433,15 +406,8 @@ export function createTabWindow({
     if (kind === 'home') {
       // A page with a tab of its own, picked at home, opens there; home stays where it was.
       const onNavigate = (url, loaded) => {
-        if (handedOver(contents, url, loaded)) return;
-        // Another app's page: a tab of this window shows it.
-        const guest = guestAt(url);
-        if (!keyOf(url)) {
-          if (!guest) return;
-          openFree(url, true);
-          return backToList();
-        }
-        if (app && !loaded && !guest) return openFromHome(url);
+        if (!keyOf(url)) return;
+        if (!loaded) return openFromHome(url);
         openTab(url, true);
         backToList();
       };
@@ -453,10 +419,7 @@ export function createTabWindow({
       contents.on('did-navigate-in-page', (_event, next) => {
         // Closed, its page still handing its call on (`closeOnceOut`): nothing of it shows.
         if (!tabs.includes(tab)) return;
-        if (handedOver(contents, next)) return;
         const key = keyOf(next);
-        // The tab itself opens another app's page, and is free from there on.
-        if (guestAt(next)) tab.free = true;
         // A tab opened with „+“ is one's own to move about in: it shows wherever one goes.
         if (key || tab.free) {
           tab.url = next;
@@ -472,17 +435,15 @@ export function createTabWindow({
       });
       contents.on('did-finish-load', () => refreshTitle(tab));
       contents.on('page-title-updated', () => refreshTitle(tab));
-      // A new page offers anew. Loaded anew away from its page (the account was switched, the
+      // Loaded anew away from its page (the account was switched, the
       // session ended): the tab goes, home shows where things are now.
       contents.on('did-navigate', (_event, next) => {
         if (!tabs.includes(tab)) return;
-        if (guestAt(next)) tab.free = true;
         if (isOwn(next) && !keyOf(next) && !tab.free) return closeTab(tab);
         if (tab.free) {
           tab.url = next;
           tab.key = keyOf(next);
         }
-        tab.bar = null;
         if (tab === active) send();
       });
     }
@@ -678,40 +639,9 @@ export function createTabWindow({
   ipcMain.on('tabs:close', (event, id) => {
     if (event.sender === bar.webContents) closeTab(tabs.find((tab) => tab.id === id));
   });
-  // A page: what it offers in the tab bar right now (`null`: nothing).
-  ipcMain.on(pageBar.channel, (event, offer) => {
-    const tab = tabs.find((each) => each.view.webContents === event.sender);
-    if (tab?.kind !== 'page' || !isOwn(event.senderFrame?.url ?? '')) return;
-    tab.bar = offer && typeof offer === 'object' ? pageBar.offer(offer) : null;
-    if (tab === active) send();
-  });
-  /** The page does `action` as if clicked there (a user gesture: full screen, a new window). */
-  const tell = (contents, action) => {
-    contents.focus();
-    contents
-      .executeJavaScript(
-        `dispatchEvent(new CustomEvent(${JSON.stringify(pageBar.event)}, { detail: ${JSON.stringify(action)} }))`,
-        true,
-      )
-      .catch(() => {});
-  };
   ipcMain.on('tabs:new', (event) => {
     if (event.sender !== bar.webContents || !app?.newTab || !origin) return;
     openFree(homeUrl());
-  });
-  /** A new tab on a page of the server's – or, where that page is another app's, over there. */
-  const openAt = (at) => {
-    if (!origin || !app?.newTab) return;
-    const url = origin + at;
-    if (elsewhere?.(url)) return;
-    openFree(url);
-  };
-  // The arrow beside „+“: a menu of the system's, under the button.
-  ipcMain.on('tabs:newMenu', (event, x, y) => {
-    if (event.sender !== bar.webContents || !app?.newTab || !app.newTabs || !origin) return;
-    Menu.buildFromTemplate(
-      app.newTabs().map((each) => ({ label: each.label, click: () => openAt(each.path) })),
-    ).popup({ window, x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) });
   });
   ipcMain.on('tabs:split', (event) => {
     if (event.sender === bar.webContents) toggleSplit();
@@ -741,10 +671,8 @@ export function createTabWindow({
     clearInterval(themeTimer);
     ipcMain.removeAllListeners('tabs:select');
     ipcMain.removeAllListeners('tabs:close');
-    ipcMain.removeAllListeners(pageBar.channel);
     ipcMain.removeAllListeners('tabs:split');
     ipcMain.removeAllListeners('tabs:new');
-    ipcMain.removeAllListeners('tabs:newMenu');
     ipcMain.removeAllListeners('tabs:drop');
     // A BaseWindow leaves its views' pages running: they go with it.
     for (const contents of [bar.webContents, ...tabs.map((tab) => tab.view.webContents)]) {
@@ -759,15 +687,9 @@ export function createTabWindow({
 
   return {
     window,
-    /** A new tab on that page of the server's (the menu's „Neuer Tab mit …“). */
-    openAt,
-    /** The pages there now are looked at anew: what is another app's goes over there (`elsewhere`). */
-    sortOut() {
-      for (const tab of [...tabs]) {
-        if (tab.kind === 'home') continue;
-        const url = tab.view.webContents.getURL();
-        if (origin && isOwn(url) && elsewhere?.(url)) closeTab(tab);
-      }
+    /** A new tab on that page of the server's (the menu's „Neuer Tab“). */
+    openAt(at) {
+      if (origin && app?.newTab) openFree(origin + at);
     },
     /** The home tab's page (the start screen while Slider starts). */
     home: home.view.webContents,
@@ -838,16 +760,6 @@ export function createTabWindow({
     step(direction) {
       const index = tabs.indexOf(active);
       select(tabs[(index + direction + tabs.length) % tabs.length]);
-    },
-    /**
-     * The app's menu: the page in front – home or a tab – does
-     * `action` as a button of the bar would. `false`: no page of the app's is in front.
-     */
-    pageAction(action) {
-      const contents = active?.view.webContents;
-      if (!origin || !contents || !isOwn(contents.getURL())) return false;
-      tell(contents, action);
-      return true;
     },
     /** Every tab's page, home first. */
     contents() {

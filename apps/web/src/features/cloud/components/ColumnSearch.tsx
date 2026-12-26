@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Input } from 'react-aria-components';
 import { PAGE_ROW_INSET, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -25,10 +25,6 @@ export function ColumnSearch({
   onLeave?: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (autoFocus) ref.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it comes
-  }, []);
   return (
     <div className={cn('flex shrink-0 items-center gap-3', rowHeightClass, PAGE_ROW_INSET)}>
       <span className={rowMarkClass}>
@@ -36,6 +32,7 @@ export function ColumnSearch({
       </span>
       <Input
         ref={ref}
+        autoFocus={autoFocus}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {

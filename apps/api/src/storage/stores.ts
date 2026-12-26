@@ -18,7 +18,7 @@ interface BlobStores {
   storage: BlobStorage;
   media: BlobStorage;
   /** After the start, in the background: copies the folders into the bucket, sweeps old parts. */
-  settle(deps: { db: Executor; log: Logger }): Promise<void>;
+  settle(deps: { db: Executor }): Promise<void>;
 }
 
 /** Leftover parts of a multipart upload older than this are a write cut short. */
@@ -57,7 +57,7 @@ export async function openBlobStores(folders: {
   return {
     storage: stores[0],
     media: stores[1],
-    settle: async ({ db, log }) => {
+    settle: async ({ db }) => {
       const before = new Date(Date.now() - UPLOAD_KEPT_MS);
       for (const store of stores) {
         // A provider that lists no uploads (403, 501) must not keep the files from moving in.

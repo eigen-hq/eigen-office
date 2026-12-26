@@ -1,8 +1,5 @@
 import { LOGIN_ERRORS, PRODUCT_NAME, type LoginError } from '@slider/shared';
 
-/** The URL half (safe `returnTo`, login links) is app-wide: `lib/routes` builds on it too. */
-export { loginPath, providerLoginUrl, safeReturnTo } from '@/lib/return-to';
-
 export const isLoginError = (value: string | null): value is LoginError =>
   value !== null && (LOGIN_ERRORS as readonly string[]).includes(value);
 

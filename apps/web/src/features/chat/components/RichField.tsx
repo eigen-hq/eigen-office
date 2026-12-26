@@ -108,7 +108,7 @@ const TRANSFORMERS = [
   LINK,
 ];
 
-/** The `@…` being typed just before the caret, as the plain field reads it. */
+/** The `@…` being typed just before the caret. */
 const MENTION = /(^|\s)@([\p{L}\p{N}.-]*)$/u;
 
 const validUrl = (url: string) => /^https?:\/\/\S+$/i.test(url);
@@ -116,8 +116,8 @@ const validUrl = (url: string) => /^https?:\/\/\S+$/i.test(url);
 export interface RichFieldHandle {
   /** The caret into it – where it was, else at the end. */
   focus: () => void;
-  /** The `@…` before the caret becomes `@name ` – `false`: the caret is elsewhere now. */
-  replaceMention: (name: string) => boolean;
+  /** The `@…` before the caret becomes `@name ` – not where the caret is elsewhere by now. */
+  replaceMention: (name: string) => void;
   /** An @ at the caret (a space before it after a word): naming someone starts. */
   insertMentionSign: () => void;
   /** Puts words at the caret (an emoji picked), the focus back in the field. */
@@ -136,7 +136,6 @@ export function RichField({
   onMention,
   label,
   placeholder,
-  readOnly = false,
   maxLength,
   maxHeight,
   pickedTarget = null,
@@ -168,7 +167,6 @@ export function RichField({
   onMention?: (query: string | null) => void;
   label: string;
   placeholder: string;
-  readOnly?: boolean;
   maxLength?: number;
   /** Pixels, or lines (`2lh`). */
   maxHeight?: number | string;
@@ -264,7 +262,6 @@ export function RichField({
                 ariaControls={combobox?.controls}
                 ariaActiveDescendant={combobox?.activeDescendant}
                 ariaAutoComplete={combobox ? 'list' : undefined}
-                aria-busy={readOnly || undefined}
                 aria-placeholder={placeholder}
                 spellCheck
                 style={
@@ -290,10 +287,10 @@ export function RichField({
           Gmail's and Outlook's (the user, 2026-12-20). */}
       {barOpen &&
         (barTarget ? (
-          createPortal(<RichFormatToolbar chat={!styled} mail={styled} bare />, barTarget)
+          createPortal(<RichFormatToolbar mail={styled} bare />, barTarget)
         ) : (
           <InputGroupAddon align="block-end" className="border-t">
-            <RichFormatToolbar chat={!styled} mail={styled} bare />
+            <RichFormatToolbar mail={styled} bare />
           </InputGroupAddon>
         ))}
       <HistoryPlugin />
@@ -307,7 +304,6 @@ export function RichField({
         styled={styled}
         onChange={onChange}
         onMention={onMention}
-        readOnly={readOnly}
         maxLength={maxLength}
       />
     </LexicalComposer>
@@ -322,7 +318,6 @@ function Bridge({
   styled,
   onChange,
   onMention,
-  readOnly,
   maxLength,
 }: {
   handleRef: Ref<RichFieldHandle> | undefined;
@@ -331,7 +326,6 @@ function Bridge({
   styled: boolean;
   onChange: (text: string, html: string | null) => void;
   onMention: ((query: string | null) => void) | undefined;
-  readOnly: boolean;
   maxLength: number | undefined;
 }) {
   const [editor] = useLexicalComposerContext();
@@ -359,8 +353,6 @@ function Bridge({
     );
     editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
   }, [editor, value, html]);
-
-  useEffect(() => editor.setEditable(!readOnly), [editor, readOnly]);
 
   useEffect(
     () =>
@@ -438,7 +430,6 @@ function Bridge({
         editor.focus(undefined, { defaultSelection: 'rootEnd' });
       },
       replaceMention: (name) => {
-        let done = false;
         editor.update(
           () => {
             const selection = $getSelection();
@@ -450,11 +441,9 @@ function Bridge({
             if (!typed) return;
             const start = offset - typed[2]!.length - 1;
             node.spliceText(start, offset - start, `@${name} `, true);
-            done = true;
           },
           { discrete: true },
         );
-        return done;
       },
       insertMentionSign: () => {
         editor.update(() => {
@@ -546,7 +535,7 @@ function PickedBar({
             if (!isTextTarget(event.target)) event.preventDefault();
           }}
         >
-          <RichFormatToolbar chat={!styled} mail={styled} bare onLinking={setLinking} />
+          <RichFormatToolbar mail={styled} bare onLinking={setLinking} />
         </div>,
         target,
       )
@@ -560,7 +549,7 @@ function PickedBar({
       placement="top start"
       className="w-auto"
     >
-      <RichFormatToolbar chat={!styled} mail={styled} onLinking={setLinking} />
+      <RichFormatToolbar mail={styled} onLinking={setLinking} />
     </Popover>
   );
 }

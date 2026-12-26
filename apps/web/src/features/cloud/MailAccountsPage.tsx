@@ -8,7 +8,7 @@ import {
   MailboxIcon,
   SignatureIcon,
 } from '@phosphor-icons/react';
-import { ActionMenu } from '@/components/action-menu';
+import { ActionMenu, asGroup } from '@/components/action-menu';
 import {
   MailAccounts,
   MailAutoRules,
@@ -29,8 +29,13 @@ import { PageTools } from '@/features/workspaces';
 
 /** The tab in its address (`?tab=signaturen`): „Postfächer“ without. */
 const TAB_PARAM = 'tab';
-type Tab = 'postfaecher' | 'kalender' | 'signaturen' | 'automatisch';
-const TABS: readonly Tab[] = ['postfaecher', 'kalender', 'signaturen', 'automatisch'];
+const TABS = [
+  { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
+  { value: 'kalender', label: 'Kalender', icon: CalendarBlankIcon },
+  { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
+  { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
 
 /**
  * Post's „Einstellungen“ (the user, 2026-12-20), as Post looks – its picture over the head, its
@@ -46,7 +51,9 @@ export function Component() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const asked = params.get(TAB_PARAM);
-  const tab: Tab = TABS.find((each) => each === asked) ?? 'postfaecher';
+  const tab: Tab = TABS.find((each) => each.value === asked)?.value ?? 'postfaecher';
+  // Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on.
+  const oneOrAll = tab === 'automatisch' && (view.accounts?.length ?? 0) > 1;
   // Another tab: what was open in the last one closes.
   const go = (next: Tab) =>
     setParams(next === 'postfaecher' ? {} : { [TAB_PARAM]: next }, { replace: true });
@@ -71,9 +78,7 @@ export function Component() {
                 icon: <MailboxIcon />,
                 onSelect: () => navigate(routes.cloudMail(ui.workspace.id)),
               },
-              ...coverActions.actions.map((action, index) =>
-                index === 0 ? { ...action, divider: true } : action,
-              ),
+              ...asGroup(coverActions.actions),
             ]}
           />
           {coverActions.picker}
@@ -83,20 +88,9 @@ export function Component() {
         // The tabs, and at the right end „Neues Postfach“ or „Neue Signatur“ – where Post has „Neue
         // Mail“ (the user, 2026-12-20).
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <SegmentedControl
-            label="Einstellungen"
-            value={tab}
-            onChange={go}
-            segments={[
-              { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
-              { value: 'kalender', label: 'Kalender', icon: CalendarBlankIcon },
-              { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
-              { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
-            ]}
-          />
-          {tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 && (
+          <SegmentedControl label="Einstellungen" value={tab} onChange={go} segments={TABS} />
+          {oneOrAll && (
             <PageTools inHead>
-              {/* Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on. */}
               <SegmentedControl
                 label="Postfach"
                 value={view.all ? ALL_MAILBOXES : (view.account?.id ?? ALL_MAILBOXES)}
@@ -118,11 +112,7 @@ export function Component() {
               />
             </PageTools>
           )}
-          <PageTools
-            className={
-              tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 ? 'flex-none' : undefined
-            }
-          >
+          <PageTools className={oneOrAll ? 'flex-none' : undefined}>
             {tab === 'signaturen' ? (
               <NewSignatureButton />
             ) : tab === 'automatisch' ? (
@@ -134,7 +124,7 @@ export function Component() {
         </div>
       }
       nodes={[]}
-      tab={{ of: 'post-einstellungen', at: [TABS.indexOf(tab)] }}
+      tab={{ of: 'post-einstellungen', at: [TABS.findIndex((each) => each.value === tab)] }}
       // The list and the open one scroll in themselves, as Post's.
       fill
     >

@@ -6,6 +6,7 @@ import {
   cloudFileType,
   cloudPaths,
   CONVERSATION_AGENT_TAG,
+  groupName,
   isWriterMarkdown,
   MAX_AGENT_PEOPLE,
   MAX_CLOUD_AGENT_ORDERS,
@@ -20,6 +21,7 @@ import {
   type CloudAgentOrderState,
   type CloudAgentStanding,
   type CloudAgentSummary,
+  type CloudBatchResult,
   type Viewer,
 } from '@slider/shared';
 import { textWithPlainLinks } from '@slider/shared/page';
@@ -68,6 +70,7 @@ import {
   restoreVersion,
   storeUpload,
   trashNodes,
+  uploadSource,
   versionToServe,
 } from './cloud';
 import { areaAccessIn, areasWithPeople, requireArea, type CloudCtx } from './cloud/context';
@@ -91,8 +94,6 @@ import { agentChatDtos, announceAgent, readAgentHere } from './chat';
 
 /** A text file larger than this is not read. */
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
-/** Sheets kept on the desk as CSV. */
-const SHEET_EXTENSIONS = new Set(['ods']);
 
 /** Who has an agent open (its page asks every moment) and who is writing where – nothing stored. */
 interface Here {
@@ -312,9 +313,8 @@ async function summaries(
   };
   /** As the conversation is called to the caller: a group's name, else its people. */
   const conversationName = ({ kind, name, people }: AgentConversation) => {
-    const named = others.filter(({ user }) => people.has(user.id)).map(({ user }) => user.name);
-    if (kind === 'direct') return named[0] ?? 'Nicht mehr da';
-    return name || named.map((each) => each.split(' ')[0]).join(', ') || 'Gruppe';
+    const named = others.filter(({ user }) => people.has(user.id)).map(({ user }) => user);
+    return kind === 'direct' ? (named[0]?.name ?? 'Nicht mehr da') : groupName(name, named);
   };
   // Its orders: every chat but the first, the latest first.
   const orderChats = (
@@ -1280,10 +1280,21 @@ const TAKEN = 'Das ist schon übernommen.';
  * not in it `before` become links (`textWithPlainLinks`).
  */
 async function bytesOf(file: CloudAgentFileRow, before = ''): Promise<Uint8Array> {
-  if (SHEET_EXTENSIONS.has(cloudExtension(file.name))) return odsFromCsv(file.content);
+  if (cloudExtension(file.name) === 'ods') return odsFromCsv(file.content);
   return new TextEncoder().encode(
     isWriterMarkdown(file.name) ? textWithPlainLinks(file.content, before) : file.content,
   );
+}
+
+/** The file or folder a desk entry is about; gone by now it is refused. */
+function nodeOf(file: CloudAgentFileRow): string {
+  if (!file.nodeId) throw badRequest(`„${file.name}“ ist nicht mehr da.`);
+  return file.nodeId;
+}
+
+/** Refuses when the one file asked for was skipped. */
+function went({ skipped: [skipped] }: Pick<CloudBatchResult, 'skipped'>): void {
+  if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
 }
 
 /**
@@ -1316,28 +1327,19 @@ async function carryOut(
       ...(file.areaId ? { areaId: file.areaId } : {}),
     };
   };
-  const about = () => {
-    if (!file.nodeId) throw badRequest(`„${file.name}“ ist nicht mehr da.`);
-    return file.nodeId;
-  };
   let nodeId = file.nodeId;
   switch (file.kind) {
     case 'new':
     case 'change': {
-      const loaded = file.kind === 'change' ? await loadNode(deps, userId, about(), 'edit') : null;
+      const loaded =
+        file.kind === 'change' ? await loadNode(deps, userId, nodeOf(file), 'edit') : null;
       const bytes = loaded
         ? await bytesOf(
             { ...file, name: loaded.node.name },
             (await textNow(deps, loaded.node)) ?? '',
           )
         : await bytesOf(file);
-      const source = {
-        data: (async function* () {
-          yield bytes;
-        })(),
-        size: bytes.byteLength,
-        mimeType: mimeOf(file.name),
-      };
+      const source = uploadSource(bytes, mimeOf(file.name));
       if (loaded) {
         await storeUpload(
           deps,
@@ -1366,21 +1368,15 @@ async function carryOut(
       nodeId = node.id;
       break;
     }
-    case 'move': {
-      const result = await moveNodes(deps, userId, { ids: [about()], ...(await into()) });
-      const [skipped] = result.skipped;
-      if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
+    case 'move':
+      went(await moveNodes(deps, userId, { ids: [nodeOf(file)], ...(await into()) }));
       break;
-    }
     case 'rename':
-      await renameNode(deps, userId, about(), file.name);
+      await renameNode(deps, userId, nodeOf(file), file.name);
       break;
-    case 'delete': {
-      const result = await trashNodes(deps, userId, [about()]);
-      const [skipped] = result.skipped;
-      if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
+    case 'delete':
+      went(await trashNodes(deps, userId, [nodeOf(file)]));
       break;
-    }
     case 'deck':
     case 'deck-change':
       // Presentations are plain files now: one from before is not carried over.
@@ -1452,39 +1448,31 @@ export async function takeCloudAgentDesk(
 async function takeBack(deps: AppDeps, viewer: Viewer, file: CloudAgentFileRow) {
   const userId = viewer.author.id;
   const undo = file.undo ?? {};
-  const about = () => {
-    if (!file.nodeId) throw badRequest(`„${file.name}“ ist nicht mehr da.`);
-    return file.nodeId;
-  };
-  const went = (result: { skipped: { name: string; reason: string }[] }) => {
-    const [skipped] = result.skipped;
-    if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
-  };
   switch (file.kind) {
     case 'new':
     case 'folder':
-      went(await trashNodes(deps, userId, [about()]));
+      went(await trashNodes(deps, userId, [nodeOf(file)]));
       break;
     case 'delete':
-      went(await restoreNodes(deps, userId, [about()]));
+      went(await restoreNodes(deps, userId, [nodeOf(file)]));
       break;
     case 'rename':
-      await renameNode(deps, userId, about(), file.content);
+      await renameNode(deps, userId, nodeOf(file), file.content);
       break;
-    case 'move': {
-      const result = await moveNodes(deps, userId, {
-        ids: [about()],
-        ...(undo.parentId
-          ? { parentId: undo.parentId }
-          : undo.areaId
-            ? { areaId: undo.areaId }
-            : {}),
-      });
-      went(result);
+    case 'move':
+      went(
+        await moveNodes(deps, userId, {
+          ids: [nodeOf(file)],
+          ...(undo.parentId
+            ? { parentId: undo.parentId }
+            : undo.areaId
+              ? { areaId: undo.areaId }
+              : {}),
+        }),
+      );
       break;
-    }
     case 'change': {
-      const { node } = await loadNode(deps, userId, about(), 'edit');
+      const { node } = await loadNode(deps, userId, nodeOf(file), 'edit');
       if (!undo.from) throw badRequest('Die Fassung davor gibt es nicht mehr.');
       // Someone wrote on after the agent: their work is not thrown away with its.
       if (node.currentVersionId !== undo.to)

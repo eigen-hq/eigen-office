@@ -80,26 +80,3 @@ export function AudioPlayer({
     </div>
   );
 }
-
-export function VideoPlayer({ src, className }: { src: string; className?: string }) {
-  // Safari draws a native video (and its controls) on its own layer and ignores the element's
-  // own radius – a clipping wrapper with its own stacking context rounds it everywhere.
-  return (
-    <div
-      className={cn(
-        'relative isolate z-10 overflow-hidden rounded-lg bg-background [transform:translateZ(0)]',
-        className,
-      )}
-    >
-      <video
-        // Safari shows no first frame for `preload="metadata"`; a start time just past 0 makes it
-        // load and draw one, so a stopped recording has its picture instead of a black box.
-        src={`${src}#t=0.001`}
-        controls
-        playsInline
-        preload="metadata"
-        className="block max-h-72 w-full bg-background object-contain"
-      />
-    </div>
-  );
-}

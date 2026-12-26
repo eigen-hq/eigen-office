@@ -223,13 +223,7 @@ export function parseDiagram(source: string): Parsed {
   }
 }
 
-interface Link {
-  stroke: Stroke;
-  head: Head;
-  tail: Head;
-  length: number;
-  label: string;
-}
+type Link = Omit<DiagramEdge, 'from' | 'to'>;
 
 class Reader {
   private readonly lines: string[];
@@ -509,24 +503,21 @@ class Reader {
       const contentStart = this.at + each.open.length;
       let content: string;
       let end: number;
-      let shape: Shape;
+      let which = -1;
+      const closers = Array.isArray(each.close) ? each.close : [each.close];
       if (this.text[contentStart] === '"') {
         const quoteEnd = this.text.indexOf('"', contentStart + 1);
         if (quoteEnd < 0) throw this.fail('Ein Text in "…" wird nicht geschlossen.');
         content = this.text.slice(contentStart + 1, quoteEnd);
-        const closers = Array.isArray(each.close) ? each.close : [each.close];
         const after = this.text.slice(quoteEnd + 1);
-        const which = closers.findIndex((close) => after.trimStart().startsWith(close));
+        which = closers.findIndex((close) => after.trimStart().startsWith(close));
         if (which < 0) {
           if (each.open === '>') continue;
           throw this.fail(`„${closers[0]}“ fehlt nach dem Text.`);
         }
         end = quoteEnd + 1 + (after.length - after.trimStart().length) + closers[which]!.length;
-        shape = Array.isArray(each.shape) ? each.shape[which]! : each.shape;
       } else {
-        const closers = Array.isArray(each.close) ? each.close : [each.close];
         let best = -1;
-        let which = -1;
         closers.forEach((close, index) => {
           const found = this.text.indexOf(close, contentStart);
           if (found >= 0 && (best < 0 || found < best)) {
@@ -540,9 +531,8 @@ class Reader {
         }
         content = this.text.slice(contentStart, best);
         end = best + closers[which]!.length;
-        shape = Array.isArray(each.shape) ? each.shape[which]! : each.shape;
       }
-      node.shape = shape;
+      node.shape = Array.isArray(each.shape) ? each.shape[which]! : each.shape;
       node.label = shownText(content) || node.id;
       this.at = end;
       return;

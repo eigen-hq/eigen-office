@@ -142,17 +142,16 @@ export function useMailView(): MailViewState {
 
 /** What the conversation route hears from the list around it: it stands in the pane beside. */
 export interface MailOutlet {
-  split: boolean;
   /** The open mail's reply drafted in a box over its mails (R, „Antworten“). */
   replying: boolean;
   setReplying: (replying: boolean) => void;
 }
 
-/** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */
-export const useMailSplit = () => useOutletContext<MailOutlet | undefined>()?.split ?? false;
-
 /** Beside the list: its pane; as the page: none. */
 export const useMailPane = () => useOutletContext<MailOutlet | undefined>();
+
+/** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */
+export const useMailSplit = () => !!useMailPane();
 
 /** A conversation open – not the new mail's form. */
 export const isMailThreadOpen = (threadId: string | undefined) =>

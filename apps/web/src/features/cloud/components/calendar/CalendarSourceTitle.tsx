@@ -1,8 +1,8 @@
-import { useSearchParams } from 'react-router';
 import { mailboxLabels, type Calendar } from '@slider/shared';
 import { AllMark, TitleChoice } from '@/components/title-choice';
 import { MailboxMark } from '@/features/chat';
 import { startViewSwitch, useViewSwitchTop } from '@/features/workspaces';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { useCloud } from '../../hooks/useCloud';
 import { WORKSPACE_SCOPE } from '../../lib/scopes';
 import { PlaceMark } from '../PlaceTitle';
@@ -26,11 +26,9 @@ export function CalendarSourceTitle({
   source: string | null;
 }) {
   const ui = useCloud();
-  const [params, setParams] = useSearchParams();
+  const [, setSource] = useSearchParam(CALENDAR_SOURCE_PARAM, { replace: true });
   useViewSwitchTop(source ?? '');
-  const accounts = (useCalendarAccounts(ui.workspace.id, calendars) ?? []).filter(
-    (account) => account.calendars.length > 0,
-  );
+  const accounts = useCalendarAccounts(ui.workspace.id, calendars) ?? [];
   if (accounts.length === 0) return <>Kalender</>;
   const labels = mailboxLabels(accounts);
   const current = source ?? ALL;
@@ -59,11 +57,8 @@ export function CalendarSourceTitle({
       current={current}
       onPick={(key) => {
         if (key === current) return;
-        const next = new URLSearchParams(params);
-        if (key === ALL) next.delete(CALENDAR_SOURCE_PARAM);
-        else next.set(CALENDAR_SOURCE_PARAM, key);
         startViewSwitch();
-        setParams(next, { replace: true });
+        setSource(key === ALL ? null : key);
       }}
     />
   );

@@ -1,18 +1,12 @@
 import { isOpenTodo } from '@slider/shared';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type MouseEvent,
-} from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useMinute } from '@/hooks/use-minute';
+import { dayFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StatusMark } from '../todos/TodoMarks';
 import { useShownTodo } from '../todos/TodoList';
 import {
   clock,
-  dayFormat,
   iso,
   midnight,
   monthDays,
@@ -82,7 +76,7 @@ function useOpenEntry() {
   };
 }
 
-function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolean }) {
+function EntryChip({ entry }: { entry: Entry }) {
   const { isOpen, open } = useOpenEntry();
   const done = entry.todo && !isOpenTodo(entry.todo.status);
   const picked = isOpen(entry);
@@ -108,7 +102,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       ) : (
         !entry.allDay && <span className="size-2 shrink-0 rounded-full bg-(--entry)" aria-hidden />
       )}
-      {showTime && !entry.allDay && (
+      {!entry.allDay && (
         // Only where the day is wide enough for its title too (not beside the side panel, not on a
         // phone).
         <span className="hidden shrink-0 text-muted-foreground tabular-nums @[8.5rem]:inline">
@@ -288,16 +282,6 @@ function layoutDay(entries: Entry[], day: Date) {
   return placed;
 }
 
-/** The current time as a red line, moved on each minute. */
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
-
 /**
  * Where the hours are scrolled to, shared by the days and weeks: the week swiped in beside and the
  * day zoomed into show the same hours (the events move only sideways).
@@ -308,7 +292,8 @@ const hours = { top: null as number | null };
 export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps) {
   const clicks = useDayClicks(onDay, onNew);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const now = useNow();
+  // The current time as a red line, moved on each minute.
+  const now = useMinute();
   const daysOf = byDay(entries);
   const columns = `3.5rem repeat(${days.length}, minmax(0, 1fr))`;
   useLayoutEffect(() => {

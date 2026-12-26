@@ -33,7 +33,7 @@ describe('stored answers in queries', () => {
     });
 
   it('takes a stored answer only without newer data, and asks again once the server answers', async () => {
-    const offline = createQueryClient(() => {});
+    const offline = createQueryClient();
     answering({ seq: 3 }, true);
     expect(await fetchEdit(offline)).toEqual({ seq: 3 });
     expect(offline.getQueryState(key)?.isInvalidated).toBe(false);
@@ -43,7 +43,7 @@ describe('stored answers in queries', () => {
     expect(offline.getQueryState(key)?.isInvalidated).toBe(true);
 
     // Newer data is kept over a stored answer – no error, the same data.
-    const client = createQueryClient(() => {});
+    const client = createQueryClient();
     const held = { seq: 5 };
     client.setQueryData(key, held);
     answering({ seq: 3 }, true);

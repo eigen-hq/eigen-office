@@ -62,10 +62,7 @@ export const foundAreas = (areas: readonly CloudArea[], fold: string): CloudArea
 /** An area's views, the tabs under its name (`AreaTabs`): what each is called and where it is. */
 export const AREA_VIEWS = {
   home: { label: 'Seite', to: routes.cloudAreaPage },
-  chat: {
-    label: 'Team',
-    to: (workspaceId: string, areaId: string) => routes.cloudAreaChat(workspaceId, areaId),
-  },
+  chat: { label: 'Team', to: routes.cloudAreaChat },
   files: { label: 'Dateien', to: routes.cloudArea },
   todos: { label: 'Aufgaben', to: routes.cloudAreaTodos },
   agents: { label: 'Agenten', to: routes.cloudAreaAgents },

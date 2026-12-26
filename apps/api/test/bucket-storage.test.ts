@@ -4,12 +4,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { loadDataKey } from '../src/crypto/data-key';
+import { sha256Hex } from '../src/import/common';
 import { silentLogger } from '../src/logger';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
 import { MovingBlobStorage } from '../src/storage/moving-blob-storage';
 import { PART_BYTES, S3BlobStorage } from '../src/storage/s3-blob-storage';
-import { S3Client, sha256Hex, signV4 } from '../src/storage/s3-client';
+import { S3Client, signV4 } from '../src/storage/s3-client';
 import { startFakeS3, type FakeS3 } from './fake-s3';
 
 const cleanups: (() => Promise<void>)[] = [];

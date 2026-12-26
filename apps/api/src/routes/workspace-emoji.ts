@@ -2,8 +2,6 @@ import { Hono } from 'hono';
 import type { WorkspaceEmoji } from '@slider/shared';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { aiLimits } from '../http/ai-limits';
-import { assertWithinLimit } from '../http/rate-limit';
 import {
   addWorkspaceEmoji,
   deleteWorkspaceEmoji,
@@ -22,12 +20,7 @@ export function workspaceEmojiRoutes(deps: AppDeps) {
     })
     .put('/workspaces/:workspaceId/emoji/:name', viewer, sizedPicture, async (c) => {
       const userId = c.var.viewer.author.id;
-      assertWithinLimit(
-        c,
-        aiLimits(deps).pictureUploads.hit(userId),
-        'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
-      );
-      const { bytes } = await sentPicture(c);
+      const bytes = await sentPicture(c, deps, userId);
       const { workspaceId, name } = c.req.param();
       await addWorkspaceEmoji(deps, userId, workspaceId, name, bytes);
       return c.body(null, 204);

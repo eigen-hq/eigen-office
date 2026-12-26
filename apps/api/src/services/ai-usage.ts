@@ -12,7 +12,7 @@ import {
 import { runInBackground } from '../background-work';
 import { aiProposals, aiUsage, comments, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { fileUrl } from '../storage/blob-storage';
+import { fileUrl } from '../storage/file-urls';
 import type { AiMeter } from './ai-providers';
 
 /*

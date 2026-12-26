@@ -3,7 +3,7 @@ import { sessions, userIdentities, users } from '../db/schema';
 import type { SessionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { applyProfile, profileOf } from '../services/managed-accounts';
-import { decodeJwtPayload } from './id-token';
+import { decodeJwtPayload, sameIssuer } from './id-token';
 import { OidcError, OidcSessionEnded, type OidcTokens } from './oidc';
 import { decryptToken, encryptToken } from './token-crypto';
 
@@ -371,8 +371,7 @@ async function verifiedClaims(
   // A key we don't know yet (the provider rotated): ask for the keys once more.
   if (!(await verifyWith(false)) && !(await verifyWith(true))) throw fail('Bad signature');
   const claims = decodeJwtPayload(token);
-  const issuer = client.config.issuer.replace(/\/+$/, '');
-  if (typeof claims['iss'] !== 'string' || claims['iss'].replace(/\/+$/, '') !== issuer) {
+  if (typeof claims['iss'] !== 'string' || !sameIssuer(claims['iss'], client.config.issuer)) {
     throw fail('Wrong issuer');
   }
   const aud = claims['aud'];

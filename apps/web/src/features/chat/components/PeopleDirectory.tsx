@@ -17,6 +17,7 @@ import {
 } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch } from '@/features/workspaces';
 import { useColumnSearch } from '@/hooks/use-column-search';
+import { DAY } from '@/lib/format';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { GridList } from '@/components/ui/grid-list';
 import { useChatOrNull } from '../hooks/useChat';
@@ -53,7 +54,6 @@ const VIEWS = ['list', 'tiles'] as const;
 const ALL_AREAS = 'all';
 /** „Neu“: in the workspace for at most so many days. */
 const NEW_DAYS = 90;
-const DAY = 86_400_000;
 
 const SORTS: { value: PeopleSort; label: string }[] = [
   { value: 'name', label: 'Name' },

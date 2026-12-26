@@ -40,30 +40,19 @@ const OFF_ON_HOVER =
 const OFF_ON_PICTURE_CLASS = cn('absolute top-0 right-0', OFF_ON_HOVER);
 
 /**
- * The clip of a field: picks files (pictures only where only they mean something) – pasting
- * into the field works too. The focus stays in the field.
+ * The clip of a field: picks files – pasting into the field works too. The focus stays in the
+ * field.
  */
-export function AttachButton({
-  files,
-  size = 'icon-sm',
-}: {
-  files: Attachments;
-  size?: 'icon' | 'icon-sm';
-}) {
+export function AttachButton({ files }: { files: Attachments }) {
   if (!files.enabled) return null;
-  const pictures = files.accept === 'pictures';
   return (
     // Never disabled, not even at the limit: a disabled input inside shadcn's `InputGroup` dims
     // the whole field. Past the limit `files.add` refuses with its toast.
-    <FileTrigger
-      accept={pictures ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] : undefined}
-      multiple
-      onFiles={files.add}
-    >
+    <FileTrigger multiple onFiles={files.add}>
       <Button
-        aria-label={pictures ? 'Bilder anhängen' : 'Datei anhängen'}
-        title={`${pictures ? 'Bilder' : 'Dateien'} anhängen – oder direkt ins Textfeld einfügen`}
-        size={size}
+        aria-label="Datei anhängen"
+        title="Dateien anhängen – oder direkt ins Textfeld einfügen"
+        size="icon-sm"
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
       >
@@ -77,12 +66,10 @@ export function AttachButton({
  * Over a conversation while files are dragged onto it (`useFileDrop`): where letting go puts them
  * on the message – as over a mail being written. Its box needs `relative` (or another position).
  */
-export function FileDropHint({ className }: { className?: string }) {
+export function FileDropHint() {
   return (
     // shadcn's empty state as it ships, its dashed outline drawn (as shadcn's outline example).
-    <Empty
-      className={cn('pointer-events-none absolute inset-0 z-20 border bg-background', className)}
-    >
+    <Empty className="pointer-events-none absolute inset-0 z-20 border bg-background">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <PaperclipIcon />
@@ -98,7 +85,7 @@ export function FileDropHint({ className }: { className?: string }) {
  * removes – as a mail's, `MailUploads`): each with its size; one on its way up fills as it goes
  * (✕ stops it).
  */
-export function AttachmentChips({ files, className }: { files: Attachments; className?: string }) {
+export function AttachmentChips({ files }: { files: Attachments }) {
   if (files.items.length === 0 && !files.error) return null;
   const icon = (one: FieldAttachment) =>
     one.attachment
@@ -107,7 +94,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
         ? ImageIcon
         : PaperclipIcon;
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
+    <div className="flex min-w-0 flex-col gap-1">
       {files.items.length > 0 && (
         <TagGroup
           aria-label="Anhänge"

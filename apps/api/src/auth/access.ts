@@ -5,14 +5,8 @@ import { deckAccessGrants, decks, type DeckRow } from '../db/schema';
 import { forbidden, notFound } from '../http/errors';
 import { deckPermissions, membership, workspaceBlocked } from '../services/workspaces/roles';
 
-/**
- * `view` ⊂ `comment` ⊂ `edit` (the slides, by hand and with the AI: members on every deck they may
- * open, a template only who manages it) ⊂ `own` (= manage: rename, delete, share, new versions).
- */
-type DeckRight = 'view' | 'comment' | 'edit' | 'own';
-
-const VIEWER_COMMENT_MESSAGE =
-  'Als Betrachter kannst du nur ansehen. Zum Kommentieren braucht es eine andere Rolle im Workspace.';
+/** `view` ⊂ `own` (= manage: rename, delete, share, new versions). */
+type DeckRight = 'view' | 'own';
 
 const deckNotFound = () => notFound('Diese Präsentation gibt es nicht (mehr).');
 
@@ -67,14 +61,6 @@ export async function deckAccess(
   if (right === 'own' && !permissions.canManage) {
     throw forbidden('Das dürfen nur die Person, die die Präsentation angelegt hat, und Admins.');
   }
-  if (right === 'edit' && !permissions.canEdit) {
-    throw forbidden(
-      deck.isTemplate
-        ? 'Eine Vorlage bearbeiten nur die Person, die sie angelegt hat, und Admins.'
-        : 'Bearbeiten können Mitglieder und Admins des Workspace.',
-    );
-  }
-  if (right === 'comment' && !permissions.canComment) throw forbidden(VIEWER_COMMENT_MESSAGE);
   return { deck, permissions };
 }
 

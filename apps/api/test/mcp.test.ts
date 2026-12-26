@@ -6,26 +6,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userViewer } from '../src/auth/viewer';
 import { cloudNodes, userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
 import { runAppTool } from '../src/services/mcp-cloud';
-import { addMember, createTestContext, type TestContext } from './helpers';
+import { addMember, createTestContext, signingKey, type TestContext } from './helpers';
 
 const ISSUER = 'https://sso.example.com/realms/cell';
-const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 let ctx: TestContext;
 /** What the platform's MCP gateway sends for the dev owner: the login provider's token for us. */
 let gatewayToken: () => Promise<string>;
 beforeEach(async () => {
-  const keys = await crypto.subtle.generateKey(
-    {
-      name: 'RSASSA-PKCS1-v1_5',
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: 'SHA-256',
-    },
-    true,
-    ['sign', 'verify'],
-  );
-  const jwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1', use: 'sig' };
+  const key = await signingKey();
   ctx = await createTestContext({
     config: {
       dataDir: await mkdtemp(path.join(tmpdir(), 'slider-mcp-')),
@@ -46,7 +35,7 @@ beforeEach(async () => {
     },
     fetch: async (input) =>
       String(input).endsWith('/jwks')
-        ? Response.json({ keys: [jwk] })
+        ? Response.json({ keys: [key.jwk] })
         : Response.json({
             issuer: ISSUER,
             authorization_endpoint: `${ISSUER}/auth`,
@@ -57,15 +46,16 @@ beforeEach(async () => {
   await ctx.deps.db
     .insert(userIdentities)
     .values({ userId: ctx.ownerId, provider: 'oidc', subject: 'robert' });
-  gatewayToken = async () => {
+  gatewayToken = () => {
     const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
-    const signed = `${base64url({ alg: 'RS256', kid: 'k1' })}.${base64url({ iss: ISSUER, aud: 'office', azp: 'cell-mcp', typ: 'Bearer', sub: 'robert', exp })}`;
-    const signature = await crypto.subtle.sign(
-      'RSASSA-PKCS1-v1_5',
-      keys.privateKey,
-      new TextEncoder().encode(signed),
-    );
-    return `${signed}.${Buffer.from(signature).toString('base64url')}`;
+    return key.sign({
+      iss: ISSUER,
+      aud: 'office',
+      azp: 'cell-mcp',
+      typ: 'Bearer',
+      sub: 'robert',
+      exp,
+    });
   };
 });
 afterEach(() => ctx.cleanup());
@@ -408,14 +398,14 @@ describe('MCP behind the platform', () => {
       error: false,
     });
 
-    // A caller held to another workspace (an agent there) sees nothing of this one.
+    // A call that names another workspace sees nothing of this one.
     const other = { id: crypto.randomUUID() };
     await ctx.deps.db.insert(workspaces).values({ id: other.id, name: 'Andere' });
     await ctx.deps.db
       .insert(workspaceMembers)
       .values({ workspaceId: other.id, userId: ctx.ownerId, role: 'admin' });
     const [robert] = await ctx.deps.db.select().from(users).where(eq(users.id, ctx.ownerId));
-    const held = { viewer: userViewer(robert!), workspaceId: other.id };
+    const caller = { viewer: userViewer(robert!) };
     for (const [tool, args] of [
       ['read_document', { document: docId }],
       ['file_details', { item: docId }],
@@ -424,7 +414,13 @@ describe('MCP behind the platform', () => {
       ['update_area', { area: teamId, name: 'Fremd' }],
     ] as const)
       expect(
-        await runAppTool(ctx.deps, held, tool, args, ctx.deps.documentLive!),
+        await runAppTool(
+          ctx.deps,
+          caller,
+          tool,
+          { workspace: other.id, ...args },
+          ctx.deps.documentLive!,
+        ),
         tool,
       ).toMatchObject({ isError: true });
   });

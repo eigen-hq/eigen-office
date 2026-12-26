@@ -44,7 +44,10 @@ export interface AgentMessageRow {
 const isAgentChat = eq(chatChannels.kind, 'agent');
 
 /** The chats matching `where` (on `chat_channels`), oldest first. */
-export async function agentChatsWhere(db: Executor, where?: SQL): Promise<AgentChatRow[]> {
+export async function agentChatsWhere(
+  db: Executor,
+  where: SQL | undefined,
+): Promise<AgentChatRow[]> {
   const rows = await db
     .select({
       id: chatChannels.id,
@@ -55,7 +58,7 @@ export async function agentChatsWhere(db: Executor, where?: SQL): Promise<AgentC
       updatedAt: chatChannels.updatedAt,
     })
     .from(chatChannels)
-    .where(where ? and(isAgentChat, where) : isAgentChat)
+    .where(and(isAgentChat, where))
     .orderBy(asc(chatChannels.createdAt));
   return rows.flatMap((row) => (row.agentId ? [{ ...row, agentId: row.agentId }] : []));
 }
@@ -151,23 +154,18 @@ export async function keepAgentMessage(
   chat: Pick<AgentChatRow, 'id' | 'agentId'>,
   at: Date,
   message: {
-    id?: string;
-    /** The person who wrote it – on the agent's call entry, who called. */
+    /** The person who wrote it. */
     userId?: string | null;
-    /** The agent's (an answer, a call entry); else the person's. */
+    /** The agent's answer; else the person's. */
     byAgent?: boolean;
-    /** Under the person's name, not their own words (an app's order): as `chat_messages.plain_links`. */
-    plainLinks?: boolean;
     text: string;
     attachments?: Attachment[];
     state?: ChatAnswerState | null;
-    error?: string | null;
-    callId?: string | null;
     /** „Antworten“: a message of this chat. */
     replyTo?: string | null;
   },
 ): Promise<string> {
-  const id = message.id ?? crypto.randomUUID();
+  const id = crypto.randomUUID();
   await db.transaction(async (tx) => {
     const [bumped] = await tx
       .update(chatChannels)
@@ -182,11 +180,9 @@ export async function keepAgentMessage(
       userId: message.userId ?? null,
       agentId: message.byAgent ? chat.agentId : null,
       text: message.text,
-      plainLinks: Boolean(message.byAgent || message.plainLinks),
+      plainLinks: Boolean(message.byAgent),
       attachments: message.attachments ?? [],
       state: message.state ?? null,
-      error: message.error ?? null,
-      callId: message.callId ?? null,
       replyTo: message.replyTo ?? null,
       createdAt: at,
     });

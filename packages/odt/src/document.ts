@@ -18,6 +18,7 @@ import {
 import {
   isWriterLink,
   WRITER_LIST_STEP_PT,
+  writerIdSchema,
   type WriterAlign,
   type WriterBlock,
   type WriterKind,
@@ -67,8 +68,6 @@ function points(value: string | undefined): number | undefined {
 const cm = (pt: number) => `${Number(((pt * 2.54) / 72).toFixed(3))}cm`;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-/** The step of a list level: the marker hangs in it. The browser draws with the same. */
-const LIST_STEP_PT = WRITER_LIST_STEP_PT;
 const BULLETS = ['•', '◦', '▪'];
 const LIST_STYLES = { bullet: 'WL_Bullet', number: 'WL_Number' } as const;
 
@@ -79,7 +78,7 @@ const listStyleXml = (kind: 'bullet' | 'number') =>
       kind === 'bullet'
         ? `text:bullet-char="${BULLETS[index % BULLETS.length]}"`
         : `style:num-suffix="." style:num-format="1"`;
-    const left = cm(LIST_STEP_PT * (index + 1));
+    const left = cm(WRITER_LIST_STEP_PT * (index + 1));
     return `<${tag} text:level="${index + 1}" ${own}><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="${left}" fo:text-indent="-0.75cm" fo:margin-left="${left}"/></style:list-level-properties></${tag}>`;
   }).join('')}</text:list-style>`;
 
@@ -410,7 +409,6 @@ const INLINE = new Set([
 
 const PICTURE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
 
-const missing = () => new OdtError('Diesen Absatz gibt es nicht mehr.');
 /** Thrown for an operation whose target is gone: dropped, the rest of the step still goes in. */
 class Dropped extends Error {}
 
@@ -564,14 +562,11 @@ export class OdtDocument {
             for (const cell of row.cells) this.scan(cell, scope, out, context);
           }
         } else out.push(this.scanTable(node, container, scope, context));
-      } else if (tag?.startsWith('text:') && tag.endsWith('-index')) {
+      } else if (
+        tag === 'text:table-of-content' ||
+        (tag?.startsWith('text:') && tag.endsWith('-index'))
+      ) {
         // „Inhaltsverzeichnis“ and its kin: the program's own text.
-        for (const part of childrenOf(node)) {
-          if (tagOf(part) === 'text:index-body') {
-            this.scan(part, scope, out, { ...context, generated: true });
-          }
-        }
-      } else if (tag === 'text:table-of-content') {
         for (const part of childrenOf(node)) {
           if (tagOf(part) === 'text:index-body') {
             this.scan(part, scope, out, { ...context, generated: true });
@@ -705,7 +700,7 @@ export class OdtDocument {
     const pending: { node: XmlNode; name: string }[] = [];
     const take = (node: XmlNode, name: string) => {
       const id = attr(node, name);
-      if (id && /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/.test(id) && !seen.has(id)) seen.add(id);
+      if (id && writerIdSchema.safeParse(id).success && !seen.has(id)) seen.add(id);
       else pending.push({ node, name });
     };
     for (const item of this.all()) {
@@ -1311,11 +1306,15 @@ export class OdtDocument {
     }
     const kids = childrenOf(container);
     kids.splice(kids.indexOf(top) + 1, 0, node, ...(after ? [after] : []));
-    // Shells left with nothing in them go, innermost first.
+    this.dropEmptyShells(item);
+  }
+
+  /** The lists and items around a paragraph left with nothing in them go, innermost first. */
+  private dropEmptyShells({ chain, scope }: ParagraphItem): void {
     for (let index = chain.length - 1; index >= 0; index -= 1) {
       const holder = chain[index] as XmlNode;
       if (hasElements(holder)) break;
-      const above = index === 0 ? container : (chain[index - 1] as XmlNode);
+      const above = index === 0 ? this.parentOf(holder, scope) : (chain[index - 1] as XmlNode);
       const siblings = childrenOf(above);
       siblings.splice(siblings.indexOf(holder), 1);
     }
@@ -1334,7 +1333,7 @@ export class OdtDocument {
       return null;
     };
     const found = search(scope);
-    if (!found) throw missing();
+    if (!found) throw new OdtError('Diesen Absatz gibt es nicht mehr.');
     return found;
   }
 
@@ -1426,16 +1425,7 @@ export class OdtDocument {
     if (inScope <= 1) throw new Dropped();
     const kids = childrenOf(item.parent);
     kids.splice(kids.indexOf(item.node), 1);
-    if (item.type === 'paragraph') {
-      for (let index = item.chain.length - 1; index >= 0; index -= 1) {
-        const holder = item.chain[index] as XmlNode;
-        if (hasElements(holder)) break;
-        const above =
-          index === 0 ? this.parentOf(holder, scope) : (item.chain[index - 1] as XmlNode);
-        const siblings = childrenOf(above);
-        siblings.splice(siblings.indexOf(holder), 1);
-      }
-    }
+    if (item.type === 'paragraph') this.dropEmptyShells(item);
     this.items = null;
     this.dirty = true;
   }

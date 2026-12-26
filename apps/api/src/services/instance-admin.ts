@@ -33,7 +33,7 @@ import type { Executor } from '../db/client';
 import { decks, users, workspaceMembers, workspaces, type WorkspaceRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { forbidden, notFound } from '../http/errors';
-import { fileUrl } from '../storage/blob-storage';
+import { fileUrl } from '../storage/file-urls';
 import { DAY_MS } from './retention-rules';
 import { emptyBreakdown, totalBytes, workspaceStorage } from './workspace-storage';
 import { cloudFileCounts } from './cloud/overview';

@@ -61,7 +61,6 @@ export function AddPeople({ channel, onDone }: { channel: ChatChannel; onDone: (
         <PeoplePicker
           people={people}
           picked={ids}
-          multiple
           onPick={(person) =>
             setPicked((now) =>
               ids.has(person.id) ? now.filter((each) => each.id !== person.id) : [...now, person],

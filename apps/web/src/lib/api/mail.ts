@@ -1,6 +1,5 @@
 import { deleteEach } from './delete-each';
 import type {
-  MailboxCover,
   MailboxCovers,
   LinkedMailAccount,
   MailAccount,
@@ -32,6 +31,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
+import { sendCover } from './cloud';
 
 /*
  * Mail: one's mailboxes in a workspace and their conversations. Kept under the chats'
@@ -54,8 +54,8 @@ export const mailKeys = {
   folder: (workspaceId: string, accountId: string, folder: string) =>
     ['chat', workspaceId, 'mail', 'threads', accountId, folder] as const,
   /** What a search finds (in one mailbox, or all) – under `threads`, told as the list is. */
-  search: (workspaceId: string, query: string, accountId: string, inText: boolean) =>
-    ['chat', workspaceId, 'mail', 'threads', 'search', accountId, inText, query] as const,
+  search: (workspaceId: string, query: string, accountId: string) =>
+    ['chat', workspaceId, 'mail', 'threads', 'search', accountId, query] as const,
   thread: (workspaceId: string, threadId: string) =>
     ['chat', workspaceId, 'mail', 'thread', threadId] as const,
   /** How many mails lie in the Posteingang (or „Archiv“) – under `threads`, told as the list is. */
@@ -132,8 +132,6 @@ export const useMailInboxCount = (
       const asked = new URLSearchParams();
       if (accountId !== ALL_MAILBOXES) asked.set('account', accountId);
       if (folder === 'archive') asked.set('folder', 'archive');
-      // Without one's own sent mails: as the list shows it (they stand in „Gesendet“).
-      asked.set('own', '0');
       return api.get<{ count: number; unread: number }>(
         `/workspaces/${workspaceId}/mail/inbox-count?${asked.toString()}`,
       );
@@ -143,29 +141,19 @@ export const useMailInboxCount = (
   });
 
 /**
- * The conversations that hold every word – in any folder, of one mailbox or all (`accountId`):
- * subject, names and addresses, with `inText` what the mails say too (as Cloud's „in what files
- * say“); the newest 200. Nothing asked while the query is empty.
+ * The mails that hold every word – in any folder, of one mailbox or all (`accountId`): subject,
+ * names and addresses, what they say too; the newest 200. Nothing asked while the query is empty.
  */
 export const useMailSearch = (
   workspaceId: string,
   query: string,
-  {
-    accountId = '',
-    inText = false,
-    enabled = true,
-    // A row per mail (Post's list), not per conversation (the header's hits).
-    perMail = false,
-  } = {},
+  { accountId, enabled }: { accountId: string; enabled: boolean },
 ) =>
   useQuery({
-    queryKey: [
-      ...mailKeys.search(workspaceId, query, accountId, inText),
-      ...(perMail ? ['mails'] : []),
-    ],
+    queryKey: mailKeys.search(workspaceId, query, accountId),
     queryFn: () =>
       api.get<MailThreadSummary[]>(
-        `/workspaces/${workspaceId}/mail/threads?q=${encodeURIComponent(query)}${accountParam(accountId)}${inText ? '&in=all' : ''}${perMail ? '&rows=mail' : ''}`,
+        `/workspaces/${workspaceId}/mail/threads?q=${encodeURIComponent(query)}${accountParam(accountId)}&in=all&rows=mail`,
       ),
     enabled: enabled && query !== '',
     placeholderData: keepPreviousData,
@@ -178,22 +166,12 @@ export const useMailSearch = (
 export const useMailSearchOnServer = (workspaceId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      query,
-      accountId,
-      inText,
-    }: {
-      query: string;
-      accountId: string;
-      inText: boolean;
-    }) =>
+    mutationFn: ({ query, accountId }: { query: string; accountId: string }) =>
       api.post<void>(
-        `/workspaces/${workspaceId}/mail/search?q=${encodeURIComponent(query)}${accountParam(accountId)}${inText ? '&in=all' : ''}`,
+        `/workspaces/${workspaceId}/mail/search?q=${encodeURIComponent(query)}${accountParam(accountId)}&in=all`,
       ),
-    onSuccess: (_none, { query, accountId, inText }) =>
-      queryClient.invalidateQueries({
-        queryKey: mailKeys.search(workspaceId, query, accountId, inText),
-      }),
+    onSuccess: (_none, { query, accountId }) =>
+      queryClient.invalidateQueries({ queryKey: mailKeys.search(workspaceId, query, accountId) }),
   });
 };
 
@@ -527,20 +505,22 @@ export const useUpdateMailAccount = (workspaceId: string) =>
   );
 
 /**
- * A mailbox's own name, where it shows: at once in every list (`label`, empty: its default) – a
+ * An account's own name (`label`, empty: its default), in the list kept at `key` at once – a
  * refusal puts the old one back.
  */
-export function useRenameMailAccount(workspaceId: string) {
+export function useRenameAccount<T extends { label: string | null }>(
+  key: readonly string[],
+  idOf: (one: T) => string,
+) {
   const queryClient = useQueryClient();
-  const key = mailKeys.accounts(workspaceId);
   return useMutation({
     mutationFn: ({ id, label }: { id: string; label: string }) =>
-      api.patch<MailAccount>(`/mail/accounts/${id}`, { label }),
+      api.patch<void>(`/mail/accounts/${id}`, { label }),
     onMutate: async ({ id, label }) => {
       await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailAccount[]>(key);
-      queryClient.setQueryData<MailAccount[]>(key, (now) =>
-        now?.map((one) => (one.id === id ? { ...one, label: label.trim() || null } : one)),
+      const before = queryClient.getQueryData<T[]>(key);
+      queryClient.setQueryData<T[]>(key, (now) =>
+        now?.map((one) => (idOf(one) === id ? { ...one, label: label.trim() || null } : one)),
       );
       return { before };
     },
@@ -548,6 +528,10 @@ export function useRenameMailAccount(workspaceId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
+
+/** A mailbox's, in every list of them. */
+export const useRenameMailAccount = (workspaceId: string) =>
+  useRenameAccount<MailAccount>(mailKeys.accounts(workspaceId), (one) => one.id);
 
 /** Removes a mailbox („Entfernen“ in Post) – its calendars, if on, stay in the calendar. */
 export function useDeleteMailAccount(workspaceId: string) {
@@ -999,16 +983,8 @@ export const uploadMailFile = (
   file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
-) => {
-  const form = new FormData();
-  form.append('file', file);
-  return uploadWithProgress<MailUpload>(
-    `/mail/accounts/${accountId}/uploads`,
-    form,
-    onProgress,
-    signal,
-  );
-};
+) =>
+  uploadWithProgress<MailUpload>(`/mail/accounts/${accountId}/uploads`, file, onProgress, signal);
 
 /** Takes a file off a mail being written – gone on the server too (never awaited by the field). */
 export const dropMailUpload = (uploadId: string) =>
@@ -1024,21 +1000,12 @@ export const useMailRules = (workspaceId: string) =>
  * A rule for the sender of a conversation's latest mail: the server places its conversations
  * (blocked to spam, trusted out of it), the lists follow.
  */
-export function useAddMailRule(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      threadId,
-      kind,
-      match,
-    }: {
-      threadId: string;
-      kind: MailRuleKind;
-      match: MailRuleMatch;
-    }) => api.post<MailRuleAdded>(`/mail/threads/${threadId}/rule`, { kind, match }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
+export const useAddMailRule = (workspaceId: string) =>
+  useMailChange(
+    workspaceId,
+    ({ threadId, ...rule }: { threadId: string; kind: MailRuleKind; match: MailRuleMatch }) =>
+      api.post<MailRuleAdded>(`/mail/threads/${threadId}/rule`, rule),
+  );
 
 /**
  * A sender's label set („Label“ in a row's menu): every row of that sender shows it at once;
@@ -1127,26 +1094,7 @@ export function useSetMailboxCover(workspaceId: string) {
       file: File | null;
       /** One of the app's own banners instead of a file (`MailboxCover.preset`). */
       preset?: string;
-    }) => {
-      if (preset) {
-        const form = new FormData();
-        form.append('preset', preset);
-        return apiRequest<MailboxCover>(`/mail/accounts/${accountId}/cover`, {
-          method: 'PUT',
-          body: form,
-        });
-      }
-      if (!file)
-        return apiRequest<void>(`/mail/accounts/${accountId}/cover`, { method: 'DELETE' }).then(
-          () => null,
-        );
-      const form = new FormData();
-      form.append('file', file);
-      return apiRequest<MailboxCover>(`/mail/accounts/${accountId}/cover`, {
-        method: 'PUT',
-        body: form,
-      });
-    },
+    }) => sendCover(`/mail/accounts/${accountId}/cover`, { file, preset }),
     onMutate: async ({ accountId, file, preset }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<MailboxCovers>(key);

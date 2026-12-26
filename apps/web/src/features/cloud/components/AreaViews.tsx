@@ -4,10 +4,11 @@ import { useNavigate } from 'react-router';
 import { DEFAULT_COVER } from '@/features/chat';
 import type { TabPlace } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
+import { AreaMark } from './AreaMark';
 import { useAreaSettings } from './AreaSettings';
 import { AreaWideButton } from './AreaWideButton';
 import { useCloud } from '../hooks/useCloud';
-import { AREA_VIEWS, areaCover, withOwnArea, type AreaView } from '../lib/areas';
+import { AREA_VIEWS, areaCover, areaTabTrail, withOwnArea, type AreaView } from '../lib/areas';
 import {
   ChatsCircleIcon,
   FoldersIcon,
@@ -55,14 +56,16 @@ function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
 }
 
 /**
- * An area's head (the user, 2026-12-21): a picture over it, its name as the title, its views as
- * tabs under it (`AreaTabs`).
+ * An area's head (the user, 2026-12-21): a picture over it, its mark and name as the title, its
+ * views as tabs under it (`AreaTabs`), the way to it.
  */
 export function useAreaHead(
   area: CloudArea | null,
   current: AreaView,
 ): {
   title: ReactNode;
+  lead?: ReactNode;
+  crumbs: ReturnType<typeof areaTabTrail>;
   subtitle?: ReactNode;
   cover?: typeof DEFAULT_COVER;
   /** Which of its views it is (`CloudPage`). */
@@ -72,10 +75,13 @@ export function useAreaHead(
 } {
   const settings = useAreaSettings(area);
   // An Unterbereich without its own: its area's (`areaCover`).
-  const areas = withOwnArea(useCloud().home) ?? [];
-  if (!area) return { title: ' ' };
+  const ui = useCloud();
+  const areas = withOwnArea(ui.home) ?? [];
+  if (!area) return { title: ' ', crumbs: [] };
   return {
     title: area.name,
+    lead: <AreaMark area={area} size="head" />,
+    crumbs: areaTabTrail(ui.workspace.id, areas, area, current),
     subtitle: <AreaTabs area={area} current={current} />,
     tab: { of: `bereich/${area.id}`, at: [VIEW_ORDER.indexOf(current)] },
     // Its own picture, else the pencil – the one the menu's focus is on meanwhile.

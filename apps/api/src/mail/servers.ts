@@ -552,10 +552,30 @@ export async function tooLargeMail(
     inReplyTo: envelope.inReplyTo || undefined,
     text: `Diese Mail ist zu groß für ${PRODUCT_NAME} (${Math.ceil(bytes / (1024 * 1024))} MB). Lies sie in deinem Postfach beim Anbieter.`,
   });
-  const built = await new Promise<Buffer>((resolve, reject) =>
-    composer.compile().build((error, message) => (error ? reject(error) : resolve(message))),
-  );
-  return new Uint8Array(built);
+  return new Uint8Array(await composer.compile().build());
+}
+
+/** The mails too large to read as short stand-ins, each into `mails` as it comes: a round cut off keeps them. */
+async function readTooLarge(
+  client: Pick<ImapFlow, 'fetch'>,
+  large: ReadonlyMap<number, number>,
+  folder: MailFolder,
+  validity: string,
+  mails: FetchedMail[],
+): Promise<void> {
+  if (large.size === 0) return;
+  for await (const message of client.fetch(
+    [...large.keys()].join(','),
+    { uid: true, envelope: true, flags: true },
+    { uid: true },
+  )) {
+    const raw = await tooLargeMail(
+      message.envelope ?? {},
+      large.get(message.uid) ?? 0,
+      `${folder}-${validity}-${message.uid}`,
+    );
+    mails.push({ folder, uid: message.uid, raw, seen: !!message.flags?.has('\\Seen') });
+  }
 }
 
 /** What a round has read so far: kept also when it is cut off. */
@@ -868,20 +888,7 @@ export async function readFolder(
     }
     const last = seen.at(-1);
     const done = full && last ? last + 1 : Math.max(next, box.uidNext);
-    if (large.size > 0) {
-      for await (const message of client.fetch(
-        [...large.keys()].join(','),
-        { uid: true, envelope: true, flags: true },
-        { uid: true },
-      )) {
-        const raw = await tooLargeMail(
-          message.envelope ?? {},
-          large.get(message.uid) ?? 0,
-          `${folder}-${validity}-${message.uid}`,
-        );
-        round.mails.push({ folder, uid: message.uid, raw, seen: !!message.flags?.has('\\Seen') });
-      }
-    }
+    await readTooLarge(client, large, folder, validity, round.mails);
     // Mail by mail: cut off, the next round goes on after the last one read whole.
     const got = new Set<number>();
     let waiting = 0;
@@ -981,22 +988,7 @@ export async function readOlder(
       taken.push(one);
     }
     const mails: FetchedMail[] = [];
-    if (large.size > 0)
-      for await (const message of client.fetch(
-        [...large.keys()].join(','),
-        { uid: true, envelope: true, flags: true },
-        { uid: true },
-      ))
-        mails.push({
-          folder: wanted.folder,
-          uid: message.uid,
-          raw: await tooLargeMail(
-            message.envelope ?? {},
-            large.get(message.uid) ?? 0,
-            `${wanted.folder}-${validity}-${message.uid}`,
-          ),
-          seen: !!message.flags?.has('\\Seen'),
-        });
+    await readTooLarge(client, large, wanted.folder, validity, mails);
     if (whole.length > 0)
       for await (const message of client.fetch(
         whole.join(','),
@@ -1022,6 +1014,17 @@ export async function readOlder(
   }
 }
 
+/** Signed in at the IMAP server; what it says against that, in words (`mailErrorText`). */
+async function connected(login: MailLogin): Promise<ImapFlow> {
+  const client = await imap(login);
+  try {
+    await client.connect();
+  } catch (error) {
+    throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
+  }
+  return client;
+}
+
 export const realMailServers: MailServers = {
   async check(login) {
     const client = await imap(login).catch((error: unknown) => {
@@ -1038,22 +1041,13 @@ export const realMailServers: MailServers = {
   },
 
   async fetch(login, state) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     let late = false;
     const deadline = setTimeout(() => {
       late = true;
       client.close();
     }, ROUND_MS);
-    const round: Round = {
-      mails: [],
-      state: { ...state },
-      left: { mails: PER_ROUND, bytes: BYTES_PER_ROUND },
-    };
+    const round: Round = { mails: [], state: { ...state } };
     let folders: MailFolderEntry[] = [];
     try {
       folders = await scopedFolders(client, login);
@@ -1089,12 +1083,7 @@ export const realMailServers: MailServers = {
   },
 
   async sharedOf(login) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     try {
       const prefixes = sharedPrefixes(client.namespaces);
       if (prefixes.length === 0) return null;
@@ -1105,12 +1094,7 @@ export const realMailServers: MailServers = {
   },
 
   async mark(login, marks) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     const done: SeenMark[] = [];
     try {
       for (const path of new Set(marks.map((one) => one.path))) {
@@ -1138,12 +1122,7 @@ export const realMailServers: MailServers = {
   },
 
   async move(login, moves) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     const done: MailMoved[] = [];
     try {
       for (const path of new Set(moves.map((one) => one.path))) {
@@ -1172,12 +1151,7 @@ export const realMailServers: MailServers = {
   },
 
   async makeFolder(login, name) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     try {
       const listed = await client.list();
       const path = newFolderPath(listed, client.namespaces, name, login.shared);
@@ -1192,12 +1166,7 @@ export const realMailServers: MailServers = {
   },
 
   async older(login, wanted) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     const deadline = setTimeout(() => client.close(), OLDER_MS);
     try {
       return await readOlder(client, wanted);
@@ -1208,12 +1177,7 @@ export const realMailServers: MailServers = {
   },
 
   async headers(login, wanted, fields) {
-    const client = await imap(login);
-    try {
-      await client.connect();
-    } catch (error) {
-      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
-    }
+    const client = await connected(login);
     const found: FetchedHeader[] = [];
     try {
       for (const path of new Set(wanted.map((one) => one.path))) {
@@ -1307,9 +1271,7 @@ async function keepSentCopy(
 ): Promise<void> {
   const node = composer.compile();
   node.keepBcc = true;
-  const raw = await new Promise<Buffer>((resolve, reject) =>
-    node.build((error, message) => (error ? reject(error) : resolve(message))),
-  );
+  const raw = await node.build();
   const client = await imap(login);
   await client.connect();
   try {

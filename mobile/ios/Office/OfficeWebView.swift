@@ -24,7 +24,7 @@ struct OfficeWebView: UIViewRepresentable {
   let account: SignedIn
   let signedOut: () -> Void
   /// The page's colour (its `theme-color`, the canvas of its theme), each time it changes.
-  var painted: (Color) -> Void = { _ in }
+  var painted: (Color) -> Void
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 

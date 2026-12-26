@@ -39,7 +39,8 @@ import { FormatBar } from './FormatBar';
 import { InkPalette } from './InkPalette';
 import { InkReader } from './InkReader';
 import { usePageHost } from './PageHost';
-import { PAGE_DONE, pageEditorExtensions, typedHere } from './PageNodes';
+import { typedHere } from '../lib/steps';
+import { PAGE_DONE, pageEditorExtensions } from './PageNodes';
 import { PenCatcher } from './PenCatcher';
 import { SlashMenu } from './SlashMenu';
 import { PageEditingContext, PageMayEditContext } from './useBlockPick';
@@ -86,8 +87,6 @@ interface PageEditorProps {
   /** The page without a file typed in (each change until it has one): what stands in it now, as Markdown. */
   onTyped?: (markdown: () => string) => void;
   onSync?: (state: PageSyncState) => void;
-  /** Shown in an empty page. */
-  placeholder?: string;
 }
 
 /** The editor's key while the page has no file. */
@@ -153,28 +152,13 @@ function PageBody(props: PageEditorProps) {
     collab?.setMe(canEdit && me ? pageUser(me) : null);
   }, [collab, canEdit, me]);
 
-  if (!collab?.ready) return <PageFrame {...props} />;
+  // The page's frame, empty until its document is there (nothing to show before).
+  if (!collab?.ready) return <div className="page-frame" />;
   return <PageView key={generation} {...props} collab={collab} me={canEdit && me ? me : null} />;
 }
 
-/** The page's frame, empty until its document is there (nothing to show before). */
-function PageFrame(_props: PageEditorProps) {
-  return <div className="page-frame" />;
-}
-
 function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | null }) {
-  const {
-    opened,
-    label,
-    tools,
-    fresh = false,
-    toolKey,
-    onTyped,
-    onWriting,
-    placeholder,
-    collab,
-    me,
-  } = props;
+  const { opened, label, tools, fresh = false, toolKey, onTyped, onWriting, collab, me } = props;
   const navigate = useNavigate();
   const frame = useRef<HTMLDivElement>(null);
   const { pan, fit, sheet, ground } = usePageScale(frame);
@@ -196,7 +180,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
       (writesAtOnce(props) ? 'select' : 'view'),
   );
   const name = opened?.document.title ?? label ?? 'Seite';
-  const hint = placeholder ?? 'Schreib etwas oder „/“ für Blöcke';
+  const hint = 'Schreib etwas oder „/“ für Blöcke';
 
   const editor = useEditor({
     extensions: pageEditorExtensions({

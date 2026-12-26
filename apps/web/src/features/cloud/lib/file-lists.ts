@@ -1,5 +1,4 @@
 import { CLOUD_TRASH_DAYS, type CloudNode, type CloudScope } from '@slider/shared';
-import { useSearchParams } from 'react-router';
 import {
   ClockCounterClockwiseIcon,
   FolderIcon,
@@ -8,6 +7,7 @@ import {
   UsersIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { CLOUD_LIST_PARAM } from '@/lib/routes';
 
 /**
@@ -53,18 +53,11 @@ export const EMPTY_LIST: Record<Exclude<FileList, 'ordner'>, { title: string; me
 
 /** The open tab – one not there (nothing can be shared here) falls back to the folders. */
 export function useFileList(shared: boolean) {
-  const [params, setParams] = useSearchParams();
+  const [asked, ask] = useSearchParam(CLOUD_LIST_PARAM);
   const lists = FILE_LISTS.filter((each) => each.value !== 'geteilt' || shared);
-  const asked = params.get(CLOUD_LIST_PARAM);
   const list: FileList = lists.find((each) => each.value === asked)?.value ?? 'ordner';
   // What else the address says (the place, a file's details beside) stays through a switch.
-  const setList = (next: FileList) =>
-    setParams((now) => {
-      const after = new URLSearchParams(now);
-      if (next === 'ordner') after.delete(CLOUD_LIST_PARAM);
-      else after.set(CLOUD_LIST_PARAM, next);
-      return after;
-    });
+  const setList = (next: FileList) => ask(next === 'ordner' ? null : next);
   return { lists, list, setList };
 }
 

@@ -4,9 +4,9 @@ import {
   MAX_KEPT_MAIL_SENDER_LABELS,
   keptMailSenderLabelsSchema,
 } from '@slider/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { emailHash } from '../crypto/content-crypto';
-import { mailMessages } from '../db/schema';
+import { mailMessages, type MailAccountRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 import { keep, readKept } from './kept';
@@ -33,6 +33,35 @@ export const senderLabelOf = (
 ) => (address && Object.keys(labels).length > 0 ? labels[emailHash(address)] : undefined);
 
 /**
+ * The address (lower case) of who wrote a conversation's latest mail that came in, or the mail
+ * `messageId` – refused where there is none, or it is the mailbox's own.
+ */
+export async function latestSender(
+  deps: AppDeps,
+  threadId: string,
+  account: Pick<MailAccountRow, 'address'>,
+  messageId?: string,
+): Promise<string> {
+  const [latest] = await deps.db
+    .select({ from: mailMessages.from })
+    .from(mailMessages)
+    .where(
+      and(
+        eq(mailMessages.threadId, threadId),
+        eq(mailMessages.outgoing, false),
+        messageId ? eq(mailMessages.id, messageId) : undefined,
+      ),
+    )
+    .orderBy(desc(mailMessages.sentAt))
+    .limit(1);
+  const address = latest?.from.address.trim().toLowerCase() ?? '';
+  if (!address) throw badRequest('In dieser Unterhaltung hat dir niemand geschrieben.');
+  if (address === account.address.trim().toLowerCase())
+    throw badRequest('Das ist deine eigene Adresse.');
+  return address;
+}
+
+/**
  * Gives the sender of a conversation's latest mail that came in a label – `null` hands it back to
  * the rules. The oldest go past `MAX_KEPT_MAIL_SENDER_LABELS`.
  */
@@ -47,22 +76,7 @@ export async function setSenderLabel(
   if (label !== null && !(DEFAULT_LABELS as readonly string[]).includes(label))
     throw badRequest('Dieses Label gibt es nicht.');
   const { thread, account } = await ownThread(deps, userId, threadId);
-  const [latest] = await deps.db
-    .select({ from: mailMessages.from })
-    .from(mailMessages)
-    .where(
-      and(
-        eq(mailMessages.threadId, thread.id),
-        eq(mailMessages.outgoing, false),
-        ...(messageId ? [eq(mailMessages.id, messageId)] : []),
-      ),
-    )
-    .orderBy(mailMessages.sentAt)
-    .then((rows) => rows.slice(-1));
-  const address = latest?.from.address.trim().toLowerCase() ?? '';
-  if (!address) throw badRequest('In dieser Unterhaltung hat dir niemand geschrieben.');
-  if (address === account.address.trim().toLowerCase())
-    throw badRequest('Das ist deine eigene Adresse.');
+  const address = await latestSender(deps, thread.id, account, messageId);
   const hash = emailHash(address);
   const labels = await senderLabels(deps, userId);
   // The latest last: set anew, it moves to the end.

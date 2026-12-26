@@ -22,11 +22,11 @@ export interface PageHost {
    * A new page beside this one („Seite“ in the slash menu), with where it opens to be written;
    * null when it could not be made.
    */
-  createPage?: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
+  createPage: (title: string) => Promise<{ id: string; name: string; href: string } | null>;
   /** A file's name as it is now, when it lies beside the page – a page renamed since it was linked. */
-  nameOf?: (id: string) => string | null;
+  nameOf: (id: string) => string | null;
   /** Another page named on this one: its widget (`size`; none for a link) and the menu of both. */
-  LinkedPage?: ComponentType<LinkedPageProps>;
+  LinkedPage: ComponentType<LinkedPageProps>;
   notify: ShowToast;
 }
 
@@ -46,6 +46,9 @@ export interface LinkedPageProps {
 const PageHostContext = createContext<PageHost>({
   linkTo: () => '#',
   live: () => null,
+  createPage: () => Promise.resolve(null),
+  nameOf: () => null,
+  LinkedPage: () => null,
   notify: () => undefined,
 });
 
