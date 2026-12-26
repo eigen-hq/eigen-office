@@ -2044,7 +2044,8 @@ export function usePanelSwipe(
       out = to;
       panel.style.setProperty('--panel-out', `${to}`);
       panel.toggleAttribute('data-out', to === 1);
-      if (side === 'sheet') body.setProperty('--panel-away', `${to}`);
+      // From below nothing gives way to it: told of it anyway, the whole page is styled at every step.
+      if (side === 'sheet' && !down()) body.setProperty('--panel-away', `${to}`);
     };
     const reset = () => {
       window.clearTimeout(timer);
