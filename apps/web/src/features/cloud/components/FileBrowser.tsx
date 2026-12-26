@@ -297,8 +297,8 @@ export function useFileList(
       const node = byId(key);
       // Deleted things open nowhere – brought back first.
       if (!node || node.deleted) return;
-      // A file the app has no page for: its panel beside, with its pages, „Öffnen“ and
-      // „Herunterladen“ – never a download at once (the user, 2026-12-24).
+      // A file the app has no page for: its panel beside, with its pages and „Herunterladen“ –
+      // never a download at once (the user, 2026-12-24).
       if (node.kind === 'file' && !appFor(node)) ui.openFile(node.id, !!shownId);
       else ui.open(node);
     },

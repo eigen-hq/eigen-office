@@ -66,14 +66,23 @@ export function PagePreview({ node, shape }: { node: CloudNode; shape?: number |
     shape ?? (node.fileType === 'presentation' ? 16 / 9 : 210 / 297),
   );
   return (
-    <PageStrip
-      count={pages.data?.pages ?? 1}
-      ratio={ratio}
-      pageSrc={(index) =>
-        pages.data ? `${API_PREFIX}${pagePath(node.id, index + 1, node.versionId)}` : null
-      }
-      small={smallSrc(node)}
-      onShape={setRatio}
-    />
+    <div
+      className="shrink-0"
+      // Whole rows of the grid, as many as the page takes: what follows stands on it again.
+      style={{
+        height: `calc(round(up, (var(--spacing-panel) - 1.5rem) / ${ratio} + var(--spacing), var(--row-height) + var(--spacing)) - var(--spacing))`,
+      }}
+    >
+      <PageStrip
+        count={pages.data?.pages ?? 1}
+        ratio={ratio}
+        pageSrc={(index) =>
+          pages.data ? `${API_PREFIX}${pagePath(node.id, index + 1, node.versionId)}` : null
+        }
+        small={smallSrc(node)}
+        onShape={setRatio}
+        counted={false}
+      />
+    </div>
   );
 }

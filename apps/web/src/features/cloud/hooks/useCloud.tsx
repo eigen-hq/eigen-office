@@ -138,11 +138,6 @@ export interface CloudUi {
    * computer (Cloud's app) – in the browser it is downloaded.
    */
   open: (node: CloudNode) => void;
-  /**
-   * Why „Öffnen“ has nowhere to open the file: none of the apps opens it, and the browser cannot
-   * hand it to the computer's own app (Cloud's app can) – it is downloaded instead. `null`: it opens.
-   */
-  cannotOpen: (node: CloudNode) => string | null;
   /** The files „Öffnen“ is fetching right now, and those that just arrived – drawn on the file. */
   fetching: ReadonlyMap<string, FetchState>;
   /** „Info“: the panel beside the page. `replace`: in the history's place of the one before (↑/↓). */
@@ -496,6 +491,8 @@ export function CloudProvider({
     [computerChanged, markFetch, fetching, navigate, workspace.id],
   );
 
+  // Why „Öffnen“ has nowhere to open the file: none of the apps opens it, and the browser cannot hand
+  // it to the computer's own app (Cloud's app can). `null`: it opens.
   const cannotOpen = useCallback((node: CloudNode) => {
     if (node.kind !== 'file' || cloudBridge()) return null;
     if (appFor(node)) return null;
@@ -971,7 +968,6 @@ export function CloudProvider({
       dragged,
       setDragged,
       open,
-      cannotOpen,
       fetching,
       openFile,
       actionsFor,
@@ -1021,7 +1017,6 @@ export function CloudProvider({
       dragged,
       setDragged,
       open,
-      cannotOpen,
       fetching,
       openFile,
       actionsFor,

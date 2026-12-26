@@ -166,12 +166,10 @@ test('a click picks a file, a double click opens, „Info“ shows its details, 
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);
   await key.dblclick();
-  const open = details.getByRole('button', { name: 'Öffnen', exact: true });
-  await expect(open).toBeDisabled();
-  await expect(open).toHaveAttribute('title', 'Eigen Office kann .key-Dateien nicht öffnen');
+  await expect(details.getByRole('button', { name: 'Zu Favoriten', exact: true })).toBeVisible();
   await expect(key).toBeFocused();
   // The picked file is the selection, Esc ends it and the details together. Its details stand
-  // beside with its actions: no „1 ausgewählt“ over the list, its „Löschen“ an icon in their head.
+  // beside with its actions: no „1 ausgewählt“ over the list, its „Löschen“ an icon at their foot.
   await expect(page.locator('[role="row"][data-selected]')).toHaveCount(1);
   await expect(page.locator('[data-selection-bar]')).toHaveCount(0);
   await expect(details.getByRole('button', { name: 'Löschen', exact: true })).toBeVisible();

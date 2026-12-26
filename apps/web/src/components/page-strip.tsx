@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
- * arrows over it or ← → once in it, „Seite 2 von 6“ under it. The first page is its small
+ * arrows over it or ← → once in it, „Seite 2 von 6“ under it (`counted`). The first page is its small
  * picture (`small`), the sharp one drawn over it; the box takes the pages' shape (`ratio`), so nothing jumps. Cloud's
  * preview of a file and a document sent in the chats are this one strip; they say where the pages
  * come from.
@@ -23,6 +23,7 @@ export function PageStrip({
   pageSrc,
   small,
   onShape,
+  counted = true,
   maxHeight,
   maxWidth = Infinity,
 }: {
@@ -36,6 +37,8 @@ export function PageStrip({
   small: string | null;
   /** The small picture's shape once it loaded. */
   onShape?: (ratio: number) => void;
+  /** „Seite 2 von 6“ under it; not in a file's details (the user, 2026-12-27). */
+  counted?: boolean;
   /**
    * Sized by its pages rather than its place (a message): at most this tall (px), as wide as its
    * pages' shape makes it then – at most `maxWidth` and its place.
@@ -100,7 +103,7 @@ export function PageStrip({
           </>
         )}
       </Carousel>
-      {count > 1 && (
+      {counted && count > 1 && (
         <p className="text-center text-xs text-muted-foreground tabular-nums">
           Seite {current + 1} von {count}
         </p>
