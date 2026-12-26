@@ -10,7 +10,7 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { CheckIcon, UserCheckIcon, UsersIcon } from '@phosphor-icons/react';
 import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
-import { GroupName, GroupPeople, PickedPeople, useNewGroup } from './components/GroupDraft';
+import { GroupName, PeopleLeft, PickedPeople, useNewGroup } from './components/GroupDraft';
 import { useCloud } from './hooks/useCloud';
 import { COMMUNITY_QUERY } from './lib/areas';
 
@@ -23,7 +23,7 @@ const LIST = cn('head-list head-room overflow-y-auto *:shrink-0', LIST_AT_FOOT, 
 /**
  * „Neue Gruppe“ in a window too narrow for „Team“'s column (there it is drafted in the column,
  * `GroupDraft`): a page as every other (the user, 2026-12-26) – its name typed in the title, under it the tabs, the
- * workspace's people and those picked; on a phone the search a row floating over the bar, in that
+ * workspace's people not picked yet and those picked; on a phone the search a row floating over the bar, in that
  * back at the left and „Erstellen“ at the right – only there, also while one types.
  */
 export function Component() {
@@ -84,7 +84,7 @@ export function Component() {
     >
       {() =>
         tab === 'team' ? (
-          <GroupPeople draft={draft} className={LIST} />
+          <PeopleLeft draft={draft} className={LIST} />
         ) : (
           <PickedPeople
             draft={draft}

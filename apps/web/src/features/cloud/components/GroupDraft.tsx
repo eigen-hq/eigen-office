@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
 import { MAX_CHAT_NAME, searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
 import { DEFAULT_COVER, GroupMark, PersonFace, useChatOrNull } from '@/features/chat';
-import { MovingGridListItem } from '@/components/motion';
+import { MovingGridListItem, useCameIn } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -154,7 +154,7 @@ function PersonWords({ person }: { person: AccountAuthor }) {
 
 /**
  * What is in a person's row, swiped to the right by a finger (the user, 2026-12-26): picks them, or
- * takes them out again – then the row `leaves`, where only those picked are listed.
+ * takes them out again; the row `leaves` a list they are no longer in then.
  */
 function PersonSwipe({
   draft,
@@ -185,6 +185,7 @@ function PersonSwipe({
               label: 'Auswählen',
               icon: <CheckIcon />,
               tone: 'green',
+              leaves,
               onSelect: () => setPicked([...picked, person.id]),
             },
       ]}
@@ -198,7 +199,7 @@ function PersonSwipe({
   );
 }
 
-/** The people to pick, those the search leaves: a press ticks one, or takes the tick off. */
+/** The people to pick in the column, those the search leaves: a press ticks one, or takes the tick off. */
 export function GroupPeople({ draft, className }: { draft: GroupDraft; className?: string }) {
   const people = usePeople();
   const fold = searchFold(draft.query.trim());
@@ -234,6 +235,42 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
             </span>
           </PersonSwipe>
         </GridListItem>
+      ))}
+    </GridList>
+  );
+}
+
+/**
+ * The people not picked yet, on the narrow page (the user, 2026-12-26: no checkboxes there): a press
+ * picks one, who goes from here to „Ausgewählt“.
+ */
+export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?: string }) {
+  const people = usePeople();
+  const left = people.filter((person) => !draft.picked.includes(person.id));
+  const fold = searchFold(draft.query.trim());
+  const shown = left.filter((person) => !fold || searchFold(person.name).includes(fold));
+  const came = useCameIn(shown.map((person) => person.id));
+  if (people.length > 0 && left.length === 0)
+    return <Empty icon={UsersIcon} title="Alle ausgewählt" message="Das ganze Team ist dabei." />;
+  return (
+    <GridList
+      aria-label="Personen der neuen Gruppe"
+      renderEmptyState={() => (fold ? <NoHits /> : null)}
+      className={cn('w-full', pageRowsClass, className)}
+    >
+      {shown.map((person) => (
+        <MovingGridListItem
+          key={person.id}
+          id={person.id}
+          textValue={person.name}
+          appear={came.has(person.id)}
+          onAction={() => draft.setPicked([...draft.picked, person.id])}
+          className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+        >
+          <PersonSwipe draft={draft} person={person} leaves>
+            <PersonWords person={person} />
+          </PersonSwipe>
+        </MovingGridListItem>
       ))}
     </GridList>
   );
@@ -298,6 +335,7 @@ export function PickedPeople({
 }) {
   const people = usePeople();
   const picked = draft.picked.flatMap((id) => people.find((person) => person.id === id) ?? []);
+  const came = useCameIn(draft.picked);
   if (picked.length === 0)
     return <Empty icon={UsersIcon} title="Noch niemand ausgewählt" message={where} />;
   const fold = searched ? searchFold(draft.query.trim()) : '';
@@ -314,7 +352,7 @@ export function PickedPeople({
             key={person.id}
             id={person.id}
             textValue={person.name}
-            appear
+            appear={came.has(person.id)}
             className={cn(pageRowClass, 'flex gap-3')}
           >
             <PersonSwipe draft={draft} person={person} leaves>
