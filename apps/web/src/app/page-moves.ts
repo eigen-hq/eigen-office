@@ -5,6 +5,7 @@ import { NARROW_QUERY } from '@/lib/narrow-query';
 import { takePressed } from '@/lib/next-move';
 import { isApplePlatform } from '@/lib/platform';
 import { motionMs } from '@/lib/preferences/motion-ms';
+import { ALL_SCOPE, SCOPE_PARAM, WORKSPACE_SCOPE } from '@/lib/routes';
 import type { router as appRouter } from './router';
 
 /*
@@ -32,7 +33,21 @@ interface Page {
   makes: boolean;
 }
 
-function pageOf(pathname: string): Page {
+/** An area opened as a folder in „Dateien“ (`?von=`): a page of its own at the same path. */
+function areaIn({ pathname, search }: Pick<Location, 'pathname' | 'search'>): string | null {
+  if (!pathname.endsWith('/dateien/meine')) return null;
+  const scope = new URLSearchParams(search).get(SCOPE_PARAM);
+  return scope === ALL_SCOPE || scope === WORKSPACE_SCOPE ? null : scope;
+}
+
+/** Which page an address opens: two of them with the same one are the same page. */
+function addressOf(location: Pick<Location, 'pathname' | 'search'>): string {
+  const area = areaIn(location);
+  return area ? `${location.pathname}?${area}` : location.pathname;
+}
+
+function pageOf(location: Pick<Location, 'pathname' | 'search'>): Page {
+  const { pathname } = location;
   const [kind = '', id, more] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
   const asks = kind === 'mail' && id === 'neu';
   const makes = kind === 'team' && id === 'neu';
@@ -43,6 +58,7 @@ function pageOf(pathname: string): Page {
     asks,
     makes,
   });
+  if (areaIn(location)) return page(kind, 1, addressOf(location));
   if (!id) return page(kind, 0);
   if (kind === 'bereich') return page('bereiche', 1, `bereich/${id}`);
   if (kind === 'chat') return page('team', 1);
@@ -109,7 +125,7 @@ function focusAfterMoves() {
   );
 }
 
-/** How far down each page stood when it was left, by its path: its scrolled parts by their classes. */
+/** How far down each page stood when it was left, by its address: its scrolled parts by their classes. */
 const leftAt = new Map<string, { part: string; top: number }[]>();
 const SCROLLERS = '[class*="overflow-y-auto"], [class*="overflow-auto"]';
 /** A long list's height is there some frames after its page. */
@@ -132,14 +148,14 @@ function restoreScroll(path: string, frames = FRAMES_TO_WAIT) {
     box.scrollTop = top;
     return true;
   });
-  if (there.length < left.length && frames > 0 && window.location.pathname === path)
+  if (there.length < left.length && frames > 0 && addressOf(window.location) === path)
     requestAnimationFrame(() => restoreScroll(path, frames - 1));
 }
 
 export function installPageMoves(router: typeof appRouter) {
   focusAfterMoves();
   const root = document.documentElement;
-  let here = pageOf(router.state.location.pathname);
+  let here = pageOf(router.state.location);
   let left = router.state.location;
   let at = left.key;
   let index = historyIndex();
@@ -159,7 +175,10 @@ export function installPageMoves(router: typeof appRouter) {
     const path = typeof to === 'string' ? parsePath(to) : to;
     if (path?.pathname?.startsWith('/') || (path?.search && !path.pathname)) {
       const { location } = router.state;
-      const target = pageOf(path.pathname ?? location.pathname);
+      const target = pageOf({
+        pathname: path.pathname ?? location.pathname,
+        search: path.search ?? '',
+      });
       if (moves())
         next = moveBetween(here, target, { pressed, replace: !!options?.replace, steps: 0 });
     }
@@ -175,18 +194,18 @@ export function installPageMoves(router: typeof appRouter) {
   router.subscribe((state) => {
     const { location, historyAction } = state;
     if (location.key === at) return;
-    const to = pageOf(location.pathname);
+    const to = pageOf(location);
+    const elsewhere = addressOf(location) !== addressOf(left);
     if (historyAction === 'POP') {
       const steps = historyIndex() - index;
       next =
         moves() && !moved ? moveBetween(here, to, { pressed: null, replace: false, steps }) : null;
     }
-    const narrow = window.matchMedia(NARROW_QUERY).matches && location.pathname !== left.pathname;
-    if (narrow) keepScroll(left.pathname);
+    const narrow = window.matchMedia(NARROW_QUERY).matches && elsewhere;
+    if (narrow) keepScroll(addressOf(left));
     // A page that writes itself into its own entry as it comes (`useOpenedFrom`) goes nowhere: the
     // movement to it runs just then, and without its direction it stood still until its time was over.
-    if (next || historyAction !== 'REPLACE' || location.pathname !== left.pathname)
-      root.dataset.pageMove = next ?? 'none';
+    if (next || historyAction !== 'REPLACE' || elsewhere) root.dataset.pageMove = next ?? 'none';
     root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
     arrival = {
       state,
@@ -213,7 +232,7 @@ export function installPageMoves(router: typeof appRouter) {
       if (arrival?.state !== state) return draw(state, how);
       draw(state, { ...how, ...arrival.how });
       if (!arrival.returns) return;
-      const restore = () => restoreScroll(state.location.pathname);
+      const restore = () => restoreScroll(addressOf(state.location));
       // As soon as the page is there, before it shows.
       const run = runningMove();
       if (run) void run.updateCallbackDone.then(restore);

@@ -1,12 +1,10 @@
 import { useSearchParams } from 'react-router';
 import type { CloudArea } from '@slider/shared';
 import { useSearchParam } from '@/hooks/use-search-param';
+import { ALL_SCOPE, SCOPE_PARAM, WORKSPACE_SCOPE } from '@/lib/routes';
 
-/** Which of the overview's tabs is open (`?von=`): none given, all one reaches („Alle“). */
-export const SCOPE_PARAM = 'von';
-export const ALL_SCOPE = 'alle';
+export { ALL_SCOPE, SCOPE_PARAM, WORKSPACE_SCOPE };
 export const OWN_SCOPE = 'meine';
-export const WORKSPACE_SCOPE = 'workspace';
 /** Where „Notizen“ and „Aufgaben“ land: all one reaches – „Dateien“: the workspace's top. */
 export const DEFAULT_SCOPE = ALL_SCOPE;
 

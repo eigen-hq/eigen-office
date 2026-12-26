@@ -915,10 +915,13 @@ function Sheet({
   file,
   place,
   open,
+  blurred = false,
 }: {
   file: NonNullable<CloudNode['peek']>[number];
   place: (typeof SHEETS)[number];
   open: boolean;
+  /** The one seen through the flap (`FolderBack`), not the sheet itself. */
+  blurred?: boolean;
 }) {
   const picture = usePictureRetry(thumbnailUrl(file));
   const look = FILE_KINDS[file.fileType];
@@ -927,7 +930,7 @@ function Sheet({
     <FolderPart
       open={open}
       move={{ shut: 'none', open: place.open }}
-      data-peek={file.id}
+      data-peek={blurred ? undefined : file.id}
       className={cn(
         'absolute h-[72%] overflow-hidden rounded-md bg-muted shadow-lg ring-1 ring-black/10',
         place.at,
@@ -974,8 +977,24 @@ function FolderBack({
 }) {
   const open = picked || over;
   const putBack = usePutBack();
-  const shown = peek.slice(0, SHEETS.length);
+  const shown = peek.slice(0, SHEETS.length).reverse();
   const back = usePeekCame(shown.map((file) => file.id));
+  // On a phone the pages move as pictures („Seiten schieben“), and Safari takes those without
+  // `backdrop-filter`: the glass was clear on the way and jumped to frosted at its end. So there it
+  // is drawn: the same back and sheets once more, blurred, in the flap.
+  const drawn = useMediaQuery(NARROW_QUERY);
+  const ground = tint ? 'bg-(--folder)' : 'bg-muted';
+  const glass = `linear-gradient(to bottom, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 30%, transparent) 0%, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 86%, transparent) 58%)`;
+  const sheets = (blurred: boolean) =>
+    shown.map((file, at) => (
+      <Sheet
+        key={file.id}
+        file={file}
+        place={SHEETS[at] ?? SHEETS[0]}
+        open={open}
+        blurred={blurred}
+      />
+    ));
   return (
     <span
       aria-hidden
@@ -989,12 +1008,11 @@ function FolderBack({
         ref={back}
         className={cn(
           'absolute inset-0 rounded-lg',
-          tint ? 'bg-(--folder)' : 'bg-muted inset-ring inset-ring-border',
+          ground,
+          !tint && 'inset-ring inset-ring-border',
         )}
       />
-      {shown.reverse().map((file, at) => (
-        <Sheet key={file.id} file={file} place={SHEETS[at] ?? SHEETS[0]} open={open} />
-      ))}
+      {sheets(false)}
       {/* The flap, cut as a file’s front. */}
       <span className="absolute inset-0">
         {/* Glass at the top – one guesses what is inside – denser towards the bottom. */}
@@ -1002,11 +1020,24 @@ function FolderBack({
           open={open}
           cut={CARD_FLAP}
           data-flap-ground={FLAP_GROUND(!!tint)}
-          style={{
-            background: `linear-gradient(to bottom, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 30%, transparent) 0%, color-mix(in srgb, ${FLAP_GROUND(!!tint)} 86%, transparent) 58%)`,
-          }}
-          className="absolute inset-0 backdrop-blur-[10px] backdrop-brightness-75 backdrop-saturate-150"
-        />
+          className={cn(
+            'absolute inset-0',
+            !drawn && 'backdrop-blur-[10px] backdrop-brightness-75 backdrop-saturate-150',
+          )}
+          style={drawn ? undefined : { background: glass }}
+        >
+          {drawn && (
+            <>
+              {/* Further out than the flap: a blur runs out at its edges. */}
+              <span
+                className={cn('absolute -inset-5 blur-[10px] brightness-75 saturate-150', ground)}
+              >
+                <span className="absolute inset-5">{sheets(true)}</span>
+              </span>
+              <span className="absolute inset-0" style={{ background: glass }} />
+            </>
+          )}
+        </FolderPart>
         {/* Its edge: a light line along the cut. */}
         <FolderPart open={open} cut={CARD_FLAP_EDGE} className="absolute inset-0 bg-white/20" />
         {/* Picked: a line around the flap alone (the user, 2026-12-25) – there all the time, so it is

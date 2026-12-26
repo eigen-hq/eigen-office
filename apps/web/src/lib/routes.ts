@@ -97,6 +97,11 @@ export const routes = {
   cloudNewGroup: (workspaceId: string) => `${place(workspaceId)}/team/neu`,
 };
 
+/** Which place of an overview is open (`?von=`, `useScope`): none given, all one reaches. */
+export const SCOPE_PARAM = 'von';
+export const ALL_SCOPE = 'alle';
+export const WORKSPACE_SCOPE = 'workspace';
+
 /** `?datei=<id>` on any page of Cloud opens that file over it. */
 export const CLOUD_FILE_PARAM = 'datei';
 /** The open tab of „Dateien“ (`FILE_LISTS`). */
