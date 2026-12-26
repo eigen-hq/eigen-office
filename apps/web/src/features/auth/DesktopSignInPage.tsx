@@ -29,12 +29,13 @@ export function Component() {
   const state = params.get('state') ?? '';
   // „Weiteres Konto hinzufügen“ in the app: the account goes to its pages, beside the others.
   const add = params.get('add') === '1';
-  // `app=tablet`: the iPad or Android app (`mobile/`) asked, else Cloud's (`desktop/cloud`) – the
-  // code goes to its scheme.
-  const tablet = params.get('app') === 'tablet';
-  const scheme = tablet ? 'tablet' : 'cloud';
+  // `app=tablet`: the iPad or Android app (`mobile/`) asked, `app=cloud`: Cloud's (`desktop/cloud`),
+  // none: Eigen Office's (`desktop`) – the code goes to its scheme.
+  const app = params.get('app');
+  const tablet = app === 'tablet';
+  const scheme = tablet || app === 'cloud' ? app : 'slider';
   // Only in compounds („Eigen-Office-App“), hyphenated like everywhere.
-  const name = tablet ? PRODUCT_COMPOUND : APP_NAME;
+  const name = app === 'cloud' ? APP_NAME : PRODUCT_COMPOUND;
   const device = tablet ? 'Tablet' : 'Computer';
   const docTitle = tablet ? `${PRODUCT_NAME} App | ${PRODUCT_NAME}` : `${name} Desktop | ${name}`;
   const { data: me } = useMe();
