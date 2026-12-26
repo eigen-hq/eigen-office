@@ -393,28 +393,30 @@ const FILE_REM = 1.75;
  * How many avatars „Anhang“ holds, the same in every row (the user, 2026-12-20): its files at
  * most `MAIL_LISTED_FILES`, fewer as it narrows, the count („+3“) growing; room for one only,
  * the column is one paperclip (`1`) and gives the rest to the others – back when „Inhalt“ (the
- * one that takes what is left) has the room for two again. Measured on the list's first row
- * (`data-col`).
+ * one that takes what is left) has the room for two again. Measured on the column names, as
+ * wide as the rows' columns: they stand over an empty folder too, and no folder's rows going out
+ * (0 wide) say there is room for one only.
  */
-function useFileSlots(list: string) {
+function useFileSlots(head: HTMLElement | null, tall: boolean) {
   const [slots, setSlots] = useState(MAIL_LISTED_FILES);
   useEffect(() => {
-    const rows = document.querySelector<HTMLElement>('[data-mail-list]');
-    if (!rows) return;
+    // Over two rows a mail there is no such column.
+    if (!head || tall) return;
     const measure = () => {
-      const text = rows.querySelector<HTMLElement>('[data-col=text]');
-      const files = rows.querySelector<HTMLElement>('[data-col=files]');
-      if (!text || !files) return;
+      const text = head.querySelector<HTMLElement>('[data-part=Inhalt]');
+      const files = head.querySelector<HTMLElement>('[data-part=Anhang]');
+      // No width: not shown just now.
+      if (!text || !files?.offsetWidth) return;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const fits = (width: number) =>
         Math.min(MAIL_LISTED_FILES, Math.max(1, Math.floor(width / rem - FILE_REM) + 1));
       setSlots((was) => fits(was === 1 ? text.offsetWidth + files.offsetWidth : files.offsetWidth));
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(rows);
+    observer.observe(head);
     measure();
     return () => observer.disconnect();
-  }, [list]);
+  }, [head, tall]);
   return slots;
 }
 
@@ -733,12 +735,14 @@ export function MailInbox({
     ? (listed ?? []).filter((each) => each.id === view.threadId).length
     : 0;
   const onlyOpen = !!view.threadId && onlyThread === view.threadId;
-  const fileSlots = useFileSlots(`${folder}:${threads.data?.length ?? 0}`);
+  // As state: it comes anew where the list turns from empty to full.
+  const [columnHead, setColumnHead] = useState<HTMLElement | null>(null);
+  const fileSlots = useFileSlots(columnHead, tall);
   const narrowFiles = fileSlots === 1;
   const columnNames = (
     // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
     // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 144.
-    <ListHeader className="flex gap-3">
+    <ListHeader ref={setColumnHead} className="flex gap-3">
       {threadRows > 1 || onlyOpen ? (
         <>
           <span className={rowMarkClass}>
@@ -1514,7 +1518,6 @@ export function MailInbox({
                           {!group && thread.subject}
                         </span>
                         <span
-                          data-col="text"
                           data-part="text"
                           className={cn('min-w-0 flex-1 truncate text-sm', tone)}
                           title={thread.snippet}
@@ -1526,7 +1529,6 @@ export function MailInbox({
                       over it). Their rings in the row's own ground, not seen as a frame (the
                       user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
                         <span
-                          data-col="files"
                           data-part="files"
                           className={cn(
                             'flex items-center',
