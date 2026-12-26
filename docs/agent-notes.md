@@ -1434,6 +1434,16 @@ the sizes in index.css.
   `RouterProvider` reads, not documented: look again after a React Router update. Going back, a page stands as far
   down as it was left. „useAccount must be used below <AccountGate>“ after editing these files is the dev server's
   hot swap: reload the page.
+  Two things broke it unseen (2026-12-27): a page that writes itself into its own history entry as it comes
+  (`useOpenedFrom`, a `replace` to the same address) set the direction back to none before the movement began – the
+  next page then stood still as a picture for its whole time; such a `replace` leaves the direction alone now. And
+  Safari takes the pictures of the pages without `backdrop-filter`: glass in a page is clear on the way and jumps to
+  frosted at the end. A folder's flap draws its glass on a phone instead (`FolderBack`: its sheets once more, blurred).
+  An area in „Dateien“ is only another `?von=`, a page of its own all the same (`areaIn`).
+- What lies in the folders shown is fetched ahead on a touch screen, with its first pictures, those **held** like the
+  heads' (`useFoldersAhead`; the user, 2026-12-27): there is no hover to fetch at, and thumbnails are `no-cache` on
+  purpose (access is checked each time). Measured in WebKit at 80 ms a request: before, a skeleton, then three empty
+  tiles for 100 ms; after, all there in the first frame.
 - Android's status bar over a page's picture (2026-12-23, Chrome 159, installed): Chrome keeps the bar to
   itself – no page behind it, `env(safe-area-inset-top)` 0 – but paints it in `theme-color`. `StatusBarGround`
   sets that to the picture's upper edge and runs it into the picture; without a picture it is the canvas
