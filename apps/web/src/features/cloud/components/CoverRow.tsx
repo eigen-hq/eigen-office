@@ -1,15 +1,21 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
-import { pageRowClass, rowHeightClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
+import {
+  PLAIN_ROW_INSET,
+  pageRowClass,
+  rowHeightClass,
+  rowMarkClass,
+  twoRowsClass,
+} from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { CoverPicture, type HeadCover } from './CloudPage';
 
 /**
  * A list's row with its own picture – an area's in „Bereiche“, a mailbox's in „Postfächer“: two of the
- * page's rows high (the user, 2026-12-21), the picture above as over its page's head, its mark and
- * name in the second row, on the grid's rows.
+ * page's rows high (the user, 2026-12-21), the picture above as over its page's head, its mark
+ * (a mailbox has none) and name in the second row, on the grid's rows.
  */
 export function CoverRow({
   cover,
@@ -21,7 +27,8 @@ export function CoverRow({
 }: Omit<ComponentProps<typeof GridListItem>, 'children'> & {
   /** None while it loads. */
   cover: HeadCover | null;
-  mark: ReactNode;
+  /** None: its name begins where the head's words do. */
+  mark?: ReactNode;
   /** Open beside the list. */
   isOpen: boolean;
   /** Its name (`CoverRowName`), and what stands after it. */
@@ -34,6 +41,7 @@ export function CoverRow({
         pageRowClass,
         twoRowsClass,
         'isolate flex cursor-pointer items-end gap-3 overflow-hidden',
+        !mark && PLAIN_ROW_INSET,
         ROW_MENU_CLASS,
         isOpen && openRowClass,
         className,
@@ -44,7 +52,7 @@ export function CoverRow({
           <CoverPicture cover={cover} />
         </span>
       )}
-      <span className={cn(rowMarkClass, rowHeightClass)}>{mark}</span>
+      {mark && <span className={cn(rowMarkClass, rowHeightClass)}>{mark}</span>}
       {children}
     </GridListItem>
   );

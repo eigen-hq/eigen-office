@@ -613,16 +613,10 @@ export const initialsOf = (text: string) => {
   ).toUpperCase();
 };
 
-/** A mailbox's mark in a list's row: two letters of its name. */
-const rowMark = (label: string, className?: string) => (
-  <Avatar size="sm" className={cn(SQUARE_AVATAR, className)}>
-    <AvatarFallback>{initialsOf(label)}</AvatarFallback>
-  </Avatar>
-);
-
 /**
- * A mailbox in „Postfächer“: the same row as an area's in „Bereiche“ (`CoverRow`) – its picture, mark and
- * name, after it muted its address or what is wrong with it; the rest stands in its details.
+ * A mailbox in „Postfächer“: the same row as an area's in „Bereiche“ (`CoverRow`) – its picture and
+ * name, after it muted its address or what is wrong with it, no mark (the user, 2026-12-26); the rest
+ * stands in its details.
  */
 function MailboxRow({
   account,
@@ -646,14 +640,7 @@ function MailboxRow({
   const menu = useRowMenu();
   const broken = account.state === 'error' || account.state === 'signin';
   return (
-    <CoverRow
-      id={account.id}
-      textValue={label}
-      {...menu.props}
-      cover={cover}
-      mark={rowMark(label)}
-      isOpen={isOpen}
-    >
+    <CoverRow id={account.id} textValue={label} {...menu.props} cover={cover} isOpen={isOpen}>
       <span className="flex h-8 pointer-coarse:h-9 min-w-0 flex-1 items-center gap-2 text-sm">
         {renaming ? (
           <MailboxNameInput
@@ -1410,7 +1397,6 @@ export function MailAccounts() {
                         id={connection.accountId}
                         textValue={label}
                         cover={DEFAULT_COVER}
-                        mark={rowMark(label, isOpen ? undefined : 'opacity-50')}
                         isOpen={isOpen}
                       >
                         <span className="flex h-8 min-w-0 flex-1 items-center gap-2 text-sm pointer-coarse:h-9">
