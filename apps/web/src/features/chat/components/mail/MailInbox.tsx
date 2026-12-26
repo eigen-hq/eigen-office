@@ -129,6 +129,7 @@ import { pinnedFirst } from '../../lib/pins';
 import { dateTimeOf, stampOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
+import { IconDot } from '@/components/icon-dot';
 import { UserAvatar } from '@/components/user-avatar';
 import { MailAvatar } from './MailAvatar';
 import { MailFiles } from './MailFiles';
@@ -387,6 +388,13 @@ const FILE_RINGS = {
   muted: '[&_[data-slot=avatar]]:ring-muted [&_[data-slot=avatar-group-count]]:ring-muted',
   plain:
     '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
+};
+/** The unread dot's ring, in the row's own ground the same way. */
+const DOT_RINGS = {
+  open: 'ring-primary',
+  lit: 'ring-accent',
+  muted: 'ring-muted',
+  plain: 'group-hover:ring-muted group-data-focus-visible:ring-muted',
 };
 const SEARCHED_MS = 10 * 60_000;
 /** A `sm` avatar and its ring; each more in the group 1rem (shadcn's `-space-x-2`). */
@@ -1178,6 +1186,14 @@ export function MailInbox({
                   // Another mail of the open conversation: its ground lit lightly, so one sees which
                   // rows belong to it (the user, 2026-12-20).
                   const sibling = !isOpen && !!view.threadId && thread.id === view.threadId;
+                  // What it stands on: the rings round its files and its dot are in that colour.
+                  const ground = isOpen
+                    ? 'open'
+                    : picked || closed?.id === key
+                      ? 'lit'
+                      : sibling
+                        ? 'muted'
+                        : 'plain';
                   // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
                   const tone = isOpen
                     ? 'text-primary-foreground'
@@ -1294,7 +1310,8 @@ export function MailInbox({
                       : []),
                   ];
                   // Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
-                  // the picture faded – only the unread ones stand out.
+                  // the picture faded – only the unread ones stand out, with a dot on the picture's corner
+                  // as the folded side bar's icons (the user, 2026-12-26).
                   const mark = (
                     <span
                       data-part="mark"
@@ -1306,26 +1323,32 @@ export function MailInbox({
                         !unread && !isOpen && 'opacity-70',
                       )}
                     >
-                      {group ? (
-                        <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                      ) : thread.outgoing ? (
-                        // One's own: one's own picture, as in the open conversation.
-                        <UserAvatar author={ui.me} size="sm" />
-                      ) : (
-                        // Its picture as its name: a click brings the person's menu (the user,
-                        // 2026-12-21).
-                        <MailPersonChip
-                          person={{ ...thread.person, userId: on?.userId }}
-                          plain="flex"
-                          face={
-                            <MailAvatar
-                              person={{ ...thread.person, userId: on?.userId }}
-                              vouched={!!on?.vouched}
-                              size="sm"
-                            />
-                          }
+                      <span className="relative flex">
+                        {group ? (
+                          <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                        ) : thread.outgoing ? (
+                          // One's own: one's own picture, as in the open conversation.
+                          <UserAvatar author={ui.me} size="sm" />
+                        ) : (
+                          // Its picture as its name: a click brings the person's menu (the user,
+                          // 2026-12-21).
+                          <MailPersonChip
+                            person={{ ...thread.person, userId: on?.userId }}
+                            plain="flex"
+                            face={
+                              <MailAvatar
+                                person={{ ...thread.person, userId: on?.userId }}
+                                vouched={!!on?.vouched}
+                                size="sm"
+                              />
+                            }
+                          />
+                        )}
+                        <IconDot
+                          shown={unread}
+                          className={cn('-top-0.5 -right-0.5', DOT_RINGS[ground])}
                         />
-                      )}
+                      </span>
                     </span>
                   );
                   const who = (
@@ -1354,7 +1377,7 @@ export function MailInbox({
                           ? whenPlanned(thread.snoozedUntil)
                           : dateTimeOf(thread.sentAt ?? thread.updatedAt)}
                       </span>
-                      {/* No count to see: its words in `fg` say it's unread; said only to screen
+                      {/* No count to see: the dot on its picture says it's unread; said only to screen
                     readers. */}
                       <span className="sr-only">
                         <Unread count={thread.unread} />
@@ -1575,13 +1598,7 @@ export function MailInbox({
                               'flex items-center',
                               narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
                               !unread && !isOpen && 'opacity-70',
-                              isOpen
-                                ? FILE_RINGS.open
-                                : picked || closed?.id === key
-                                  ? FILE_RINGS.lit
-                                  : sibling
-                                    ? FILE_RINGS.muted
-                                    : FILE_RINGS.plain,
+                              FILE_RINGS[ground],
                             )}
                           >
                             {/* Its files, as many as the column holds (`useFileSlots`); room for one
