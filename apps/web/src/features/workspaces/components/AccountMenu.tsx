@@ -1,5 +1,5 @@
 import type { CloudSync } from '@slider/shared';
-import { openSettings, useSettingsPanel } from '@/lib/settings-panel';
+import { openSettings } from '@/lib/settings-panel';
 import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
@@ -16,51 +16,32 @@ import { GearSixIcon, SignOutIcon } from '@phosphor-icons/react';
 const load = () =>
   import('@/features/account/components/AccountRows').then((module) => module.AccountRows);
 
-/**
- * The account's panel behind one's picture: who is signed in and all of „Konto“ in it, as
- * „Einstellungen“ in theirs (the user, 2026-12-22), its last row signing out – the theme and the
- * notifications are the settings'. On a phone (`PlacesBar`) and in the header, where no settings button
- * stands beside it, also the ways to „Einstellungen“ and „Workspace“ (the user, 2026-12-23). No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
- * lay (the user, 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
- * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
- * any left unsent would go with it, so it asks first.
- */
-export function AccountMenu() {
-  const { button, panel } = useSettingsPanel('account');
-  return (
-    <div className="flex">
-      <AccountButton {...button} />
-      <AccountPanel {...panel} />
-    </div>
-  );
-}
-
-/** Its button; apart from its panel where the bar moves it and the panel stays (`SideBarFoot`). */
-export function AccountButton({
-  row = null,
-  open,
-  onPress,
-}: {
-  /** At a side bar's foot (Cloud – no header): the avatar alone, a row's size. */
-  row?: 'folded' | null;
-  open: boolean;
-  onPress: () => void;
-}) {
+/** The account's button, the avatar alone; apart from its panel, as the bar moves it (`SideBarFoot`). */
+export function AccountButton({ open, onPress }: { open: boolean; onPress: () => void }) {
   const { data: me } = useMe();
   if (!me?.user) return null;
   return (
     <Button
-      variant={row && open ? 'default' : 'ghost'}
+      variant={open ? 'default' : 'ghost'}
       size="icon"
       aria-label={`Konto: ${me.user.name}`}
       aria-expanded={open}
       onPress={onPress}
     >
-      <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} nativeTitle />
+      <UserAvatar author={me.viewer.author} size="sm" nativeTitle />
     </Button>
   );
 }
 
+/**
+ * The account's panel behind one's picture: who is signed in and all of „Konto“ in it, as
+ * „Einstellungen“ in theirs (the user, 2026-12-22), its last row signing out – the theme and the
+ * notifications are the settings'. On a phone (`PlacesBar`), where no settings button stands
+ * beside it, also the ways to „Einstellungen“ and „Workspace“ (the user, 2026-12-23). No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
+ * lay (the user, 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
+ * the workspace menu's (`WorkspacePanel`). Signing out waits a moment for edits still on their way;
+ * any left unsent would go with it, so it asks first.
+ */
 export function AccountPanel({
   row = null,
   open,

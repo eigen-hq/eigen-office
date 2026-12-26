@@ -22,16 +22,6 @@ const ACCENT: Record<AuthorColor, string> = {
   deleted: 'var(--color-accent-deleted)',
 };
 
-const RING: Record<AuthorColor, string> = {
-  red: 'var(--color-ring-red)',
-  yellow: 'var(--color-ring-yellow)',
-  green: 'var(--color-ring-green)',
-  cyan: 'var(--color-ring-cyan)',
-  blue: 'var(--color-ring-blue)',
-  violet: 'var(--color-ring-violet)',
-  deleted: 'var(--color-ring-deleted)',
-};
-
 /** CSS colour for a reviewer's pins, lines and drawings (BER-99). */
 export const accentColor = (color: AuthorColor): string => ACCENT[color];
 
@@ -44,9 +34,6 @@ const isAccent = (color: CloudAreaColor): color is AccentColor =>
  */
 export const areaColor = (color: CloudAreaColor): string =>
   isAccent(color) ? accentColor(color) : color;
-
-/** Softer pastel used for avatar rings and presence. */
-export const ringColor = (color: AuthorColor): string => RING[color];
 
 /** German names of the reviewer colours, for pickers. */
 export const ACCENT_COLOR_NAMES: Record<AccentColor, string> = {

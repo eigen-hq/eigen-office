@@ -1,6 +1,5 @@
 import type { Author } from '@slider/shared';
 import type { ReactNode } from 'react';
-import { ringColor } from '@/lib/accent';
 import { authorPicture } from '@/lib/author-picture';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
@@ -28,8 +27,6 @@ interface AvatarProps {
   picture?: string;
   /** Over the picture, inside its square (a sender's logo once it has loaded). */
   children?: ReactNode;
-  /** The person's pastel ring round the picture – only one's own avatar in the header has it. */
-  ring?: boolean;
   className?: string;
 }
 
@@ -45,7 +42,7 @@ const initials = (name: string) =>
 /**
  * A person's avatar on shadcn's avatar (`components/ui/avatar.tsx`) – the person's own picture, else a
  * DiceBear avatar seeded by the name, so everyone has one; its initials if a
- * picture fails. One's own in the header has the person's pastel ring (`ring`). A
+ * picture fails. A
  * deleted account shows a plain person icon – no avatar that could still point to who it was
  * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey square.
  */
@@ -55,7 +52,6 @@ export function UserAvatar({
   nativeTitle = false,
   picture,
   children,
-  ring = false,
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
@@ -82,9 +78,6 @@ export function UserAvatar({
             key={src}
             src={src}
             alt=""
-            className={cn(ring && 'border-2 border-solid')}
-            // The ring is the picture's own border, so ring and picture share one shape.
-            style={ring ? { borderColor: ringColor(author.color) } : undefined}
             draggable={false}
           />
           {/* Beside the name it stands for: not read out again. */}

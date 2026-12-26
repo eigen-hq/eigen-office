@@ -90,7 +90,6 @@ async function toWorkspaceDtos(
       createdAt: workspace.createdAt.toISOString(),
       role,
       usage,
-      blocked: workspace.blockedAt !== null,
       agentAvatars: agentAvatarsOf(workspace.agentAvatars),
     };
   });

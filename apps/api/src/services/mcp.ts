@@ -69,11 +69,9 @@ const text = (value: string): McpToolResult => ({ content: [{ type: 'text', text
 
 // ── Who may see what ───────────────────────────────────────────────────────
 
-/** The caller's workspaces – not blocked ones (BER-167). */
-export async function workspacesOf(deps: AppDeps, caller: McpCaller) {
-  const all = await listWorkspaces(deps, caller.viewer.author.id);
-  return all.filter((each) => !each.blocked);
-}
+/** The caller's workspaces. */
+export const workspacesOf = (deps: AppDeps, caller: McpCaller) =>
+  listWorkspaces(deps, caller.viewer.author.id);
 
 export async function findWorkspace(deps: AppDeps, caller: McpCaller, wanted: string | undefined) {
   const mine = await workspacesOf(deps, caller);

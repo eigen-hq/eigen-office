@@ -203,8 +203,6 @@ export function Preview() {
     : [];
 
   return (
-    // The side panel: the header's right end steps aside for it (`data-cloud-panel`,
-    // `AppHeader`).
     <PanelPresence>
       <SidePanel
         aria-label={node ? `Details zu „${node.name}“` : 'Details'}

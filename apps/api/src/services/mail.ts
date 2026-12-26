@@ -218,7 +218,7 @@ export async function ownAccount(
   const [row] = await deps.db.select().from(mailAccounts).where(eq(mailAccounts.id, accountId));
   if (!row || row.userId !== userId || (row.calendarOnly && !calendar))
     throw notFound('Dieses Postfach gibt es nicht.');
-  // Only while one is in its workspace, and not while that is blocked (BER-167).
+  // Only while one is in its workspace.
   await requireRole(deps.db, row.workspaceId, userId);
   return row;
 }

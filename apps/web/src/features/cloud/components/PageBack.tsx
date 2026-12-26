@@ -51,7 +51,7 @@ export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) 
     )?.to;
   const to = above ?? placeShown;
   const elsewhere = !!to && (!!above || parsePath(to).pathname !== pathname);
-  return elsewhere ? <BackButton to={to} /> : <AccountButton row="folded" {...account.button} />;
+  return elsewhere ? <BackButton to={to} /> : <AccountButton {...account.button} />;
 }
 
 /**

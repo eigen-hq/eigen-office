@@ -104,9 +104,11 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts`'
   `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
   once at start, their mails stay, never read again);
-  `workspaces.join_domain` (nothing writes it; `mail-logos.ts`,
-  `instance-admin.ts` still read it) and `audience_pending`;
+  `workspaces.join_domain` (nothing writes it; `mail-logos.ts` still
+  reads it) and `audience_pending`;
   `users.inactivity_notices`/`inactivity_notice_at`;
+  `users.is_instance_admin` (the admin API went 2026-12-26: logins still set it, only the export
+  reads it);
   with the „Hintergrundbild“ (the old page covers, Unsplash/Pexels, gone 2026-12-18; a page's „Bild“
   now is something else, below) also left: `cover:` lines in pages' front matter (read as front matter, shown
   nowhere, `write_page` keeps them), the own pictures uploaded for it (`app: 'pages'`, `of` a
@@ -599,7 +601,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 
 ## AI usage metering
 
-- Every AI request is a row in `ai_usage` (never content), metered in the `ai-providers.ts` funnels
+- Every AI request is a row in `ai_usage` (never content; nothing shows them since the admin API
+  went, 2026-12-26), metered in the `ai-providers.ts` funnels
   via `connection.meter`. A new AI call must go through a funnel with a workspace connection and
   set its `feature`. Mistral realtime streams from the browser → the server times it itself.
 - No money anywhere (user's call): no prices, costs or budgets.
@@ -891,7 +894,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Looking at the app from an agent: the desktop app's window stops `requestAnimationFrame` when
   hidden (the selection box then never draws). A headless Chrome with the session cookie copied
   over CDP sees the app.
-- Cloud lives under `/w/:id/dateien…` below `WorkspaceLayout`, without a header: wide its things stand in the side bar, on a phone in the bar at the lower edge (`PlacesBar`). `AppHeader` is a blocked workspace's alone.
+- Cloud lives under `/w/:id/dateien…` below `WorkspaceLayout`, without a header: wide its things stand in the side bar, on a phone in the bar at the lower edge (`PlacesBar`).
   Figma: file „Workspace“ (`30AIOgC5Q3JZo8pEBYQLra`), rebuilt from the app 2026-12-22 (pages as in Sender's
   file, see there; the old „Prototyp“ C01–C21 is only in its version history). Built of that: Zuletzt,
   Bereich, Details, Teilen, Suche, App-Wechsler, Aktivität, Geteilt, Gelöscht, Speicher,
@@ -1073,8 +1076,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `PATCH /cloud/agents/:id/title`, `cloud_agents.named`). A desk file's original is shown only to who may see that file.
   Old answers name things as `[[file|folder|area:<id>|Name]]` (`presentation:` from before opens as a file's
   details): links in the text, listed beside the chat („Gefunden“) – read from the answers, kept nowhere.
-- Side panels in Cloud (details, AI) take the whole height and carry `data-cloud-panel`; the
-  header's right end steps aside by `body:has([data-cloud-panel])` (`AppHeader`). The path
+- Side panels in Cloud (details, AI) take the whole height and carry `data-cloud-panel`. The path
   (`CloudPage` crumbs) sits absolutely in the gap under the header, so every title is at 104 px.
 - The page stays where it is under such a panel (the user, 2026-12-22): picture, lists and content lie on
   under its glass (`panel-glass`, index.css: glass – 50 %, blur 12px: pictures can be made out, words not be read –, a plain border and
@@ -1452,7 +1454,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   their words are iOS' own German ones – read out of the simulator runtime's `de` tables (`ShareSheet`, `SafariServices`,
   `MobileSafariUI`): check both again when iOS changes the menu.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
-  7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
+  7px further in from `lg` on every page (`LogoHeader`: the axis of Cloud's and
   Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`
   at the width of `SidePanel`; colours are mixed in `components/color-mixer.tsx` (no native dialog).
 - A click on a file shows its details, „Öffnen“ or a double click hands it to the computer.
@@ -1621,8 +1623,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Deleted = `deleted_at` on the node and everything in it, `deleted_root_id` naming what was
   deleted; restoring brings back exactly that. The hourly sweep (`sweepCloud`) clears „Gelöscht“
   after 30 days, unnamed earlier versions after 180, and own files of accounts that are gone.
-- Files count in the workspace's storage (`StorageBreakdown.files`) and show on `/instanz`
-  (tile and column) and in the admins' `…/dateien/uebersicht`.
+- Files count in the workspace's storage (`StorageBreakdown.files`) and show in the
+  admins' `…/dateien/uebersicht`.
 - Scratch look at it: copy `e2e/playwright.config.ts` with own ports and data dir; the dev login is the workspace's admin. Open: a member removed from a workspace
   leaves their own files behind unreachable (cleared only with the account); content search;
   realtime (lists refetch every 30 s).
@@ -2999,7 +3001,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
 
 ## „Installationen“ – switching between Eigen Offices (2026-12-15, the user's call)
 
-- The header's workspace menu (`WorkspaceMenu`, beside the app logo – as Slack's top left) shows
+- The workspace menu (`WorkspacePanel`, from the side bar's foot) shows
   the workspace one is in and lists the other installations one goes to (`InstallationRows`,
   `useInstallations`) – one installation, one workspace, so another workspace is another
   installation (the user, 2026-12-15; no „Neuer Workspace“: a new one is a new installation).

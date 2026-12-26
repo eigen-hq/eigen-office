@@ -162,13 +162,6 @@
   --color-accent-blue: #6595e5;
   --color-accent-violet: #a259ff;
   --color-accent-deleted: #8e8e93;
-  --color-ring-red: #ffd4b8;
-  --color-ring-yellow: #fff7b8;
-  --color-ring-green: #b8f0cf;
-  --color-ring-cyan: #b8f6ff;
-  --color-ring-blue: #c8f1ff;
-  --color-ring-violet: #dad0fc;
-  --color-ring-deleted: #d1d1d6;
 }
 
 @layer base {

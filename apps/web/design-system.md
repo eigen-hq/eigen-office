@@ -188,7 +188,7 @@ is a node (`<TrashIcon />`). No own icon component, no name table, no own drawin
 
 ```
 app/            router, App, RouteError — only wiring; nothing imports app/
-shell/          AppHeader, CenteredMessage, layouts/ (SettingPanel, CenteredLayout,
+shell/          CenteredMessage, layouts/ (SettingPanel, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
 components/     app pieces built from ui/ (SegmentedControl, ValueChoice, ConfirmDialog, HeadButton, PageAction …);
                 never imports features or shell/

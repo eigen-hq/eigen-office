@@ -65,26 +65,6 @@ export async function cloudBytes(
   return new Map(rows.map((row) => [row.id, num(row.bytes)]));
 }
 
-/** Living files per workspace – for the instance's list of workspaces. */
-export async function cloudFileCounts(
-  db: Executor,
-  workspaceIds: readonly string[],
-): Promise<Map<string, number>> {
-  if (workspaceIds.length === 0) return new Map();
-  const rows = await db
-    .select({ id: cloudNodes.workspaceId, files: count() })
-    .from(cloudNodes)
-    .where(
-      and(
-        inArray(cloudNodes.workspaceId, [...workspaceIds]),
-        eq(cloudNodes.kind, 'file'),
-        isNull(cloudNodes.deletedAt),
-      ),
-    )
-    .groupBy(cloudNodes.workspaceId);
-  return new Map(rows.map((row) => [row.id, row.files]));
-}
-
 /**
  * The storage bar's parts, the way a cloud storage splits them: mail, attachments, what lies in
  * „Papierkorb“ – and the files, which take the rest (earlier versions, fonts and what is left of

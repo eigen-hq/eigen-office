@@ -61,9 +61,7 @@ export const ERROR_CODES = [
   'edit_conflict',
   /** The website's contact form is off: no `CONTACT_EMAIL` or no SMTP. */
   'contact_unavailable',
-  /** The instance admin blocked the workspace (BER-167): only leaving it still works. */
-  'workspace_blocked',
-  /** The instance admin blocked the account (BER-167): it can't sign in. */
+  /** The login provider retired the account: it can't sign in. */
   'account_blocked',
   /**
    * The OIDC provider runs the accounts (`OIDC_MANAGED`): other logins, sign-up, invitations and

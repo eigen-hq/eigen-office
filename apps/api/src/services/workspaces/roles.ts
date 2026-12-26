@@ -2,8 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { DeckPermissions, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { users, workspaceMembers, workspaces } from '../../db/schema';
-import { ApiError, forbidden, notFound } from '../../http/errors';
-import { PRODUCT_NAME } from '@slider/shared';
+import { forbidden, notFound } from '../../http/errors';
 
 /** Workspace roles and what they allow (BER-129). */
 
@@ -31,14 +30,6 @@ export async function lockWorkspaceRow(tx: Executor, workspaceId: string): Promi
     .for('update');
 }
 
-/** The instance admin blocked the workspace (BER-167): members see why, nothing more. */
-export const workspaceBlocked = () =>
-  new ApiError(
-    403,
-    'workspace_blocked',
-    `Dieser Workspace wurde von der Person gesperrt, die ${PRODUCT_NAME} hier betreibt. Austreten geht weiter.`,
-  );
-
 /**
  * What a member may do with a deck: viewers only look, reviewers also comment; members also edit
  * every deck they may open (by hand and with the AI) and manage the decks they created; admins
@@ -59,8 +50,8 @@ export function deckPermissions(
 }
 
 /**
- * The member's role, also in a blocked workspace and of someone retired – whom an admin still
- * manages; `null` for non-members.
+ * The member's role, also of someone retired – whom an admin still manages; `null` for
+ * non-members.
  */
 export async function getRole(
   db: Executor,
@@ -72,8 +63,7 @@ export async function getRole(
 
 /**
  * The caller's role in the workspace, or throws: non-members get 404 (no existence leak),
- * members below `min` get 403, and so do members of a blocked workspace (BER-167) – except where
- * `allowBlocked` says the way out still works: leaving it, with its members to read.
+ * members below `min` get 403.
  */
 export async function requireRole(
   db: Executor,
@@ -81,26 +71,24 @@ export async function requireRole(
   userId: string,
   min: WorkspaceRole = 'viewer',
   message = 'Dafür brauchst du mehr Rechte in diesem Workspace.',
-  { allowBlocked = false }: { allowBlocked?: boolean } = {},
 ): Promise<WorkspaceRole> {
-  const member = await membership(db, workspaceId, userId);
-  if (!member) throw workspaceNotFound();
-  if (member.blocked && !allowBlocked) throw workspaceBlocked();
-  if (!atLeast(member.role, min)) throw forbidden(message);
-  return member.role;
+  const role = await membership(db, workspaceId, userId);
+  if (!role) throw workspaceNotFound();
+  if (!atLeast(role, min)) throw forbidden(message);
+  return role;
 }
 
 /**
- * The role, and whether the workspace is blocked; `null` for non-members – and for someone retired
- * (`setRetired`): what runs in their name without a session (links, agents, planned messages) stops.
+ * The role; `null` for non-members – and for someone retired (`setRetired`): what
+ * runs in their name without a session (links, agents, planned messages) stops.
  */
 export async function membership(
   db: Executor,
   workspaceId: string,
   userId: string,
-): Promise<{ role: WorkspaceRole; blocked: boolean } | null> {
+): Promise<WorkspaceRole | null> {
   const row = await memberRow(db, workspaceId, userId);
-  return row && !row.retiredAt ? { role: row.role, blocked: row.blockedAt !== null } : null;
+  return row && !row.retiredAt ? row.role : null;
 }
 
 /** Of these people those who are in the workspace (still). */
@@ -126,7 +114,6 @@ async function memberRow(db: Executor, workspaceId: string, userId: string) {
   const [row] = await db
     .select({
       role: workspaceMembers.role,
-      blockedAt: workspaces.blockedAt,
       retiredAt: users.blockedAt,
     })
     .from(workspaceMembers)

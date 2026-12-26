@@ -110,10 +110,10 @@ export function SideBarFoot({
         </GlideInBar>
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>
           <GlideInBar folded={folded}>
-            <WorkspaceButton row="foot" {...workspaces.button} />
+            <WorkspaceButton {...workspaces.button} />
           </GlideInBar>
           <GlideInBar folded={folded}>
-            <AccountButton row="folded" {...account.button} />
+            <AccountButton {...account.button} />
           </GlideInBar>
         </span>
       </div>

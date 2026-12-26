@@ -121,8 +121,8 @@ export const users = pgTable('users', {
   /** When the last of those went out. */
   inactivityNoticeAt: timestamptz('inactivity_notice_at'),
   /**
-   * Blocked by the instance admin (BER-167): signs in nowhere, its sessions are gone. Its data
-   * and memberships stay; unblocking lets it in again.
+   * Retired by the login provider (`setRetired`): signs in nowhere, its sessions are gone. Its
+   * data and memberships stay; active there again, it is let in.
    */
   blockedAt: timestamptz('blocked_at'),
   /**
@@ -348,11 +348,6 @@ export const workspaces = pgTable('workspaces', {
   joinDomain: text('join_domain').unique(),
   /** Founded at sign-up, its admins not yet asked whether it is private or the company's. */
   audiencePending: boolean('audience_pending').notNull().default(false),
-  /**
-   * Blocked by the instance admin (BER-167): nobody opens it, nobody joins; its members can
-   * still leave. Nothing is deleted for it.
-   */
-  blockedAt: timestamptz('blocked_at'),
   /** How its agents look (`AGENT_AVATAR_STYLES`), picked by its admins. */
   agentAvatars: text('agent_avatars').notNull().default('flowers'),
 });
@@ -994,8 +989,8 @@ export const blobDeletions = pgTable(
 );
 
 /**
- * Every request to an AI service (`ai-usage`): what it used (tokens, audio, pictures) – for the
- * instance dashboard. Never what was asked or answered. Outlives the workspace and the key
+ * Every request to an AI service (`ai-usage`): what it used (tokens, audio, pictures).
+ * Never what was asked or answered. Outlives the workspace and the key
  * (set null): the instance still paid for it.
  */
 export const aiUsage = pgTable(

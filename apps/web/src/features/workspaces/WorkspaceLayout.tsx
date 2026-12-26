@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { useAccount } from '@/features/auth';
-import { BlockedWorkspace } from './components/BlockedWorkspace';
 import { WorkspaceEmojiSync } from './components/WorkspaceEmojiSync';
 import { routes } from '@/lib/routes';
 import { rememberWorkspace } from './lib/last-workspace';
@@ -9,7 +8,6 @@ import { rememberWorkspace } from './lib/last-workspace';
 /**
  * `/w/:workspaceId/*`: remembers the workspace for `/`. Workspaces the account doesn't belong
  * to – a foreign or old link – go to `/`, which opens its own.
- * Blocked by the instance admin (BER-167): only that.
  */
 export function Component() {
   const { workspaceId = '' } = useParams();
@@ -21,7 +19,6 @@ export function Component() {
   }, [workspace]);
 
   if (!workspace) return <Navigate to={routes.home()} replace />;
-  if (workspace.blocked) return <BlockedWorkspace workspace={workspace} />;
   // A fresh page per workspace: /w/A → /w/B matches the same route, and without the key its
   // pages keep A's state (running bulk re-render, search, tab).
   return (

@@ -1,5 +1,4 @@
 import { useAuthProviders, useCloudOverview, useMe, useMembers } from '@/lib/api';
-import { useSettingsPanel } from '@/lib/settings-panel';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -7,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { MenuPanel } from '@/components/menu-panel';
 import { SettingGroup } from '@/components/settings';
 import { awaited, usePanelContent } from '@/hooks/use-panel-content';
-import { CaretDownIcon } from '@phosphor-icons/react';
 
 const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRows);
 
@@ -19,59 +17,13 @@ const load = () => import('./WorkspaceRows').then((module) => module.WorkspaceRo
  * lies at its own address), a click away; „Workspace beitreten …“ takes an address or an invitation link and goes there. No „Neuer Workspace“: a new
  * one is a new installation (the user, 2026-12-15).
  */
-export function WorkspaceMenu() {
-  const { button, panel } = useSettingsPanel('workspace');
-  return (
-    <div className="flex">
-      <WorkspaceButton {...button} />
-      <WorkspacePanel {...panel} />
-    </div>
-  );
-}
-
-/** Its button; apart from its panel where the bar moves it and the panel stays (`SideBarFoot`). */
-export function WorkspaceButton({
-  row = null,
-  open,
-  onPress,
-}: {
-  /** At a side bar's foot (Cloud – no header): the mark alone, a row's size. */
-  row?: 'foot' | null;
-  open: boolean;
-  onPress: () => void;
-}) {
-  const current = useActiveWorkspace();
-  // None on the desktop app's own pages: this computer's, no installation.
-  const desktop = useAuthProviders().data?.desktop ?? false;
-  if (!current || desktop) return null;
-  return (
-    <Button
-      variant={row && open ? 'default' : 'ghost'}
-      size={row ? 'icon' : 'lg'}
-      aria-label={`Workspace: ${current.name}`}
-      aria-expanded={open}
-      onPress={onPress}
-    >
-      <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-      {!row && <CaretDownIcon data-icon="inline-end" />}
-    </Button>
-  );
-}
-
-export function WorkspacePanel({
-  open,
-  onClose,
-}: {
-  row?: 'foot' | null;
-  open: boolean;
-  onClose: () => void;
-}) {
+export function WorkspacePanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const current = useActiveWorkspace();
   const desktop = useAuthProviders().data?.desktop ?? false;
   const platform = useMe().data?.limits?.platform ?? false;
   // What its rows show, asked for as it opens – only what this person sees.
   const id = current?.id ?? '';
-  const asks = open && !!current && !current.blocked;
+  const asks = open && !!current;
   const asksMembers = asks && !platform;
   const asksFiles = asks && current.role === 'admin';
   const members = useMembers(id, asksMembers);
@@ -86,26 +38,35 @@ export function WorkspacePanel({
   const others = desktop ? null : <InstallationRows close={onClose} />;
 
   return (
-    <MenuPanel
-      {...panel}
-      onClose={onClose}
-      // Blocked by the instance's admin: nothing of it to see, only its name and the ways to others.
-      mark={current.blocked && <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
-      title={current.blocked ? current.name : 'Workspace'}
-    >
-      {current.blocked ? (
-        <div className="flex flex-col gap-1 px-2 pb-2">{others}</div>
-      ) : (
-        Content && (
-          <Content workspace={current}>
-            {others && (
-              <SettingGroup id="andere" title="Andere Workspaces">
-                {others}
-              </SettingGroup>
-            )}
-          </Content>
-        )
+    <MenuPanel {...panel} onClose={onClose} title="Workspace">
+      {Content && (
+        <Content workspace={current}>
+          {others && (
+            <SettingGroup id="andere" title="Andere Workspaces">
+              {others}
+            </SettingGroup>
+          )}
+        </Content>
       )}
     </MenuPanel>
+  );
+}
+
+/** Its button, at a side bar's foot (`SideBarFoot`); the bar moves it, the panel stays. */
+export function WorkspaceButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const current = useActiveWorkspace();
+  // None on the desktop app's own pages: this computer's, no installation.
+  const desktop = useAuthProviders().data?.desktop ?? false;
+  if (!current || desktop) return null;
+  return (
+    <Button
+      variant={open ? 'default' : 'ghost'}
+      size="icon"
+      aria-label={`Workspace: ${current.name}`}
+      aria-expanded={open}
+      onPress={onPress}
+    >
+      <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
+    </Button>
   );
 }

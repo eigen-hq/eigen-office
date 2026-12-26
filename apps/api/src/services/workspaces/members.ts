@@ -51,10 +51,7 @@ export async function listMembers(
   userId: string,
   workspaceId: string,
 ): Promise<WorkspaceMember[]> {
-  // Also in a blocked workspace (BER-167).
-  const role = await requireRole(db, workspaceId, userId, 'viewer', undefined, {
-    allowBlocked: true,
-  });
+  const role = await requireRole(db, workspaceId, userId);
   const rows = await db
     .select({ user: users, member: workspaceMembers })
     .from(workspaceMembers)
@@ -268,10 +265,7 @@ export async function removeMember(
 }> {
   const removal = await db.transaction(async (tx) => {
     await lockWorkspaceRow(tx, workspaceId);
-    // Leaving works in a blocked workspace too (BER-167); removing others does not.
-    const actorRole = await requireRole(tx, workspaceId, actorId, 'viewer', undefined, {
-      allowBlocked: actorId === targetId,
-    });
+    const actorRole = await requireRole(tx, workspaceId, actorId);
     const target = actorId === targetId ? actorRole : await getRole(tx, workspaceId, targetId);
     if (!target) throw notFound('Diese Person ist nicht Mitglied des Workspace.');
     if (actorId !== targetId && !atLeast(actorRole, 'admin'))

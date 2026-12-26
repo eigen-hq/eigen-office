@@ -36,7 +36,7 @@ export type SignOutResult = z.infer<typeof signOutResultSchema>;
 
 /**
  * `?error=` on `/login` after a failed sign-in at the platform: `no_email` (the provider sent no
- * usable address), `denied`, `failed`, and `account_blocked` (the instance admin blocked it).
+ * usable address), `denied`, `failed`, and `account_blocked` (the provider retired it).
  */
 export const LOGIN_ERRORS = ['no_email', 'denied', 'failed', 'account_blocked'] as const;
 export type LoginError = (typeof LOGIN_ERRORS)[number];
@@ -134,7 +134,7 @@ export const workspaceUsageSchema = z.object({
 });
 export type WorkspaceUsage = z.infer<typeof workspaceUsageSchema>;
 
-/** Bytes per kind of file a workspace stores (BER-151), as the instance admin sees them. */
+/** Bytes per kind of file a workspace stores (BER-151). */
 export const storageBreakdownSchema = z.object({
   /** Images drawn in comments. */
   images: z.number().int().nonnegative(),
@@ -189,11 +189,6 @@ export const workspaceSchema = z.object({
   /** The caller's role. */
   role: workspaceRoleSchema,
   usage: workspaceUsageSchema,
-  /**
-   * Blocked by the instance admin (BER-167): listed so its members know, but it opens nowhere –
-   * only leaving works.
-   */
-  blocked: z.boolean(),
   /** How its agents look everywhere they are drawn – its admins pick. */
   agentAvatars: agentAvatarStyleSchema,
 });

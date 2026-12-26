@@ -54,7 +54,6 @@ export function MenuPanel({
   onClose,
   onLeave,
   returnFocusTo,
-  mark,
   title,
   description,
   children,
@@ -70,8 +69,6 @@ export function MenuPanel({
   onLeave?: () => void;
   /** Where the focus goes back to, where that is not what had it as the panel opened. */
   returnFocusTo?: RefObject<HTMLElement | null>;
-  /** Before the title: whose it is (a picture, a logo). */
-  mark?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
@@ -178,7 +175,7 @@ export function MenuPanel({
           {...(covered && { inert: true })}
         >
           {/* On the row grid, level with the page beside it (the user, 2026-12-22): the title in the
-              first row, what follows in the second – a mark or a line under the title takes both. The
+              first row, a line under it in the second. The
               title reads as a page's (`CloudPage`), flush with the rows' left; at the right end the
               caret that closes it, left of it the search of what is in it (`ViewSearch`), which open
               takes all the room the title leaves, as in a page's head (the user, 2026-12-22). */}
@@ -187,21 +184,18 @@ export function MenuPanel({
               'page-head flex shrink-0 items-center pr-2 pl-4',
               // A phone's sheet: its handle in the title's place (the user, 2026-12-23), the search has a
               // row of its own there (`ViewSearch`).
-              !mark && !description && 'max-sm:sr-only',
-              mark || description ? 'h-17 pointer-coarse:h-19' : 'h-8 pointer-coarse:h-9',
+              !description && 'max-sm:sr-only',
+              description ? 'h-17 pointer-coarse:h-19' : 'h-8 pointer-coarse:h-9',
             )}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              {mark}
-              <div className="flex min-w-0 flex-col">
-                <h2
-                  id={titleId}
-                  className="truncate text-2xl font-semibold tracking-tight text-foreground"
-                >
-                  {title}
-                </h2>
-                {description && <p className="truncate text-muted-foreground">{description}</p>}
-              </div>
+            <div className="flex min-w-0 flex-col">
+              <h2
+                id={titleId}
+                className="truncate text-2xl font-semibold tracking-tight text-foreground"
+              >
+                {title}
+              </h2>
+              {description && <p className="truncate text-muted-foreground">{description}</p>}
             </div>
             <div
               ref={setSearchSlot}

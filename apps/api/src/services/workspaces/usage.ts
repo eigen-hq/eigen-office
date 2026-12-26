@@ -10,7 +10,7 @@ import { emptyBreakdown, totalBytes, workspaceStorage } from '../workspace-stora
  */
 
 /** Rows of `table` per workspace – members or decks (templates being designed don't count). */
-export async function countBy(
+async function countBy(
   db: Executor,
   table: typeof decks | typeof workspaceMembers,
   workspaceIds: string[],

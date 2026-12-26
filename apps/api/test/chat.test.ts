@@ -3558,22 +3558,6 @@ describe('Chat – the workspace’s messages', () => {
       expect(
         (await send('POST', `/workspaces/${ctx.workspaceId}/mail/send`, smuggled)).status,
       ).toBe(400);
-    // A blocked workspace (BER-167): its mailboxes and mails are out of reach, as everything in it.
-    await ctx.deps.db
-      .update(workspaces)
-      .set({ blockedAt: new Date() })
-      .where(eq(workspaces.id, ctx.workspaceId));
-    expect((await send('GET', `/mail/threads/${offer.id}`)).status).toBe(403);
-    expect(
-      (await send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Noch da?' })).status,
-    ).toBe(403);
-    expect((await send('PATCH', `/mail/accounts/${account.id}`, { name: 'Nein' })).status).toBe(
-      403,
-    );
-    await ctx.deps.db
-      .update(workspaces)
-      .set({ blockedAt: null })
-      .where(eq(workspaces.id, ctx.workspaceId));
     expect(
       await ok<MailAccount[]>(
         send('GET', `/workspaces/${ctx.workspaceId}/mail/accounts`, undefined, mia.cookie),

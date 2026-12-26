@@ -22,7 +22,6 @@ import { desktopLoginRoutes } from './routes/desktop-login';
 import { filesRoutes } from './routes/files';
 import { contactRoutes } from './routes/contact';
 import { cspReportRoutes } from './routes/csp-report';
-import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
 import { userPicturesRoutes } from './routes/user-pictures';
 import { installedFontRoutes } from './routes/installed-fonts';
@@ -115,7 +114,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', workspaceColorRoutes(deps))
     .route('/', installedFontRoutes(deps))
     .route('/', contactRoutes(deps))
-    .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
     .route('/', mcpRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
