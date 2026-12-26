@@ -34,11 +34,6 @@ export function useMailboxCover(view: MailViewState): MailboxCover | null {
   return own === undefined ? null : (own ?? DEFAULT_COVER);
 }
 
-/** Only a picture one picked – none by default (Post's „Einstellungen“, the user, 2026-12-20). */
-export function useOwnMailboxCover(view: MailViewState): MailboxCover | null {
-  return useOwnCover(view) ?? null;
-}
-
 /**
  * The open mailbox's picture over the page's head – one of our banners, one from one's files, or
  * deleted (the user, 2026-12-20): „Bild“ for the page's one menu (`MailPage`), its items in a menu

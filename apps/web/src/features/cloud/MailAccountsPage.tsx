@@ -8,7 +8,7 @@ import {
   MailboxIcon,
   SignatureIcon,
 } from '@phosphor-icons/react';
-import { ActionMenu, asGroup } from '@/components/action-menu';
+import { ActionMenu } from '@/components/action-menu';
 import {
   MailAccounts,
   MailAutoRules,
@@ -16,11 +16,10 @@ import {
   NewAutoRuleButton,
   NewMailboxButton,
   NewSignatureButton,
-  useMailboxCoverActions,
-  useOwnMailboxCover,
   useMailView,
 } from '@/features/chat';
 import { SegmentedControl } from '@/components/segmented-control';
+import { PAGE_COVERS } from '@/lib/page-covers';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { CalendarSettings } from './components/calendar/CalendarSettings';
@@ -38,16 +37,13 @@ const TABS = [
 type Tab = (typeof TABS)[number]['value'];
 
 /**
- * Post's „Einstellungen“ (the user, 2026-12-20), as Post looks – its picture over the head, its
- * tabs under it, each its rows, one opened in the right half. „Kalender“ among them: the calendars'
- * settings stand only here (the user, 2026-12-22).
+ * Post's „Einstellungen“ (the user, 2026-12-20), as Post looks – Post's own picture over the head,
+ * never a mailbox's (the user, 2026-12-26), its tabs under it, each its rows, one opened in the right
+ * half. „Kalender“ among them: the calendars' settings stand only here (the user, 2026-12-22).
  */
 export function Component() {
   const ui = useCloud();
   const view = useMailView();
-  // No picture of its own by default – only the one picked (the user, 2026-12-20).
-  const cover = useOwnMailboxCover(view);
-  const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const asked = params.get(TAB_PARAM);
@@ -61,28 +57,24 @@ export function Component() {
     <CloudPage
       docTitle="Einstellungen"
       title="Einstellungen"
-      cover={coverActions.preview ?? cover}
+      cover={PAGE_COVERS.mail}
       crumbs={[
         { label: 'Post', to: routes.cloudMail(ui.workspace.id) },
         { label: 'Einstellungen' },
       ]}
-      // The gear where Post has it (the user, 2026-12-20): back to Post, the picture over the head.
+      // The gear where Post has it (the user, 2026-12-20): back to Post.
       actions={
-        <>
-          <ActionMenu
-            label="Einstellungen"
-            triggerIcon={GearSixIcon}
-            actions={[
-              {
-                label: 'Post',
-                icon: <MailboxIcon />,
-                onSelect: () => navigate(routes.cloudMail(ui.workspace.id)),
-              },
-              ...asGroup(coverActions.actions),
-            ]}
-          />
-          {coverActions.picker}
-        </>
+        <ActionMenu
+          label="Einstellungen"
+          triggerIcon={GearSixIcon}
+          actions={[
+            {
+              label: 'Post',
+              icon: <MailboxIcon />,
+              onSelect: () => navigate(routes.cloudMail(ui.workspace.id)),
+            },
+          ]}
+        />
       }
       toolbar={
         // The tabs, and at the right end „Neues Postfach“ or „Neue Signatur“ – where Post has „Neue

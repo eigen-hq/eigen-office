@@ -32,7 +32,6 @@ export {
   DEFAULT_COVER,
   useMailboxCover,
   useMailboxCoverActions,
-  useOwnMailboxCover,
 } from './components/mail/MailboxCover';
 export { MailCompose } from './components/mail/MailCompose';
 export { MailPreferences } from './components/mail/MailPreferences';
