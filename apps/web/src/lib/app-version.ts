@@ -9,6 +9,9 @@ import { api } from './api-client';
  * quietly, once that costs nothing: the window not in front, nobody typing or clicking for a
  * while, no call going on, nothing a `beforeunload` holds back (edits or uploads on their way)
  * and nothing half typed. Till then Einstellungen → Version offers „Neu laden“.
+ *
+ * The same quiet reload, in a background tab only, gives Safari the tab icon of the system's new
+ * colour scheme: it reads the icon once, as the page loads, and lays a tile behind the wrong one.
  */
 
 /** How often the server is asked which release it runs. */
@@ -51,6 +54,17 @@ const subscribe = (listener: () => void) => {
 export const useNewerVersion = (): string | null =>
   useSyncExternalStore(subscribe, newerVersion, () => null);
 
+const DARK_BAR = '(prefers-color-scheme: dark)';
+/** The system's scheme as the page loaded – the one Safari's tab icon is for (theme-init.js). */
+let iconDark: boolean | null = null;
+
+/** Whether this is a Safari tab in the background with the other scheme's icon. */
+const iconStuck = () =>
+  iconDark !== null &&
+  document.hidden &&
+  /Macintosh.* Version\/.* Safari\//.test(navigator.userAgent) &&
+  window.matchMedia(DARK_BAR).matches !== iconDark;
+
 /** Something a reload would end (a call): none until the returned release is called. */
 export function holdReload(): () => void {
   const hold = Symbol('hold');
@@ -84,9 +98,9 @@ const quiet = (now = Date.now()): boolean =>
   !halfTyped() &&
   !heldBack();
 
-/** Reloads into the newer release when {@link quiet}; `true` when it did. */
+/** Reloads into the newer release (or for {@link iconStuck}) when {@link quiet}; `true` when it did. */
 export function reloadIfQuiet(reload: () => void = () => window.location.reload()): boolean {
-  if (!newerVersion() || !quiet()) return false;
+  if (!(newerVersion() || iconStuck()) || !quiet()) return false;
   reload();
   return true;
 }
@@ -102,6 +116,7 @@ async function check() {
 
 /** Watches for a new release from the start (main.tsx). */
 export function installAppUpdates(): void {
+  iconDark = window.matchMedia(DARK_BAR).matches;
   const touched = () => {
     lastInput = Date.now();
   };

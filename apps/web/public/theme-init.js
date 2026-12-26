@@ -42,14 +42,23 @@
   }
   // The tab's icon: the bare mark, white on a dark tab bar, black on a light one. By the system
   // (the tab bar follows it), not by the theme chosen here. Files of their own, as Safari ignores
-  // the colour scheme inside favicon.svg and puts a white tile behind the black mark.
+  // the colour scheme inside favicon.svg and puts a white tile behind the black mark. In the
+  // background the mark is a face: its bars stand up as eyes, its corner tips into a smile. Not
+  // before the page has loaded: Safari keeps the icon it finds then, whatever comes later (a
+  // changed scheme: src/lib/app-version.ts).
   var icon = document.querySelector('link[rel="icon"]');
   var darkBar = window.matchMedia('(prefers-color-scheme: dark)');
+  var face = false;
   function setIcon() {
-    icon.setAttribute('href', darkBar.matches ? '/favicon-white.svg' : '/favicon-black.svg');
+    var color = darkBar.matches ? 'white' : 'black';
+    icon.setAttribute('href', '/favicon-' + (face ? 'face-' : '') + color + '.svg');
   }
   if (icon) {
     setIcon();
     darkBar.addEventListener('change', setIcon);
+    document.addEventListener('visibilitychange', function () {
+      face = document.hidden && document.readyState === 'complete';
+      setIcon();
+    });
   }
 })();

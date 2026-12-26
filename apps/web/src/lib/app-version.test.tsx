@@ -1,11 +1,47 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdReload, newerVersion, reloadIfQuiet, sawVersion } from './app-version';
+import {
+  holdReload,
+  installAppUpdates,
+  newerVersion,
+  reloadIfQuiet,
+  sawVersion,
+} from './app-version';
 
 describe('app-version', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+  });
+
+  it('gives a Safari tab in the background the icon of the new colour scheme by a quiet reload', () => {
+    let dark = false;
+    vi.stubGlobal('matchMedia', () => ({ matches: dark }));
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    vi.useFakeTimers();
+    const agent = vi.spyOn(navigator, 'userAgent', 'get');
+    const safari =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+    agent.mockReturnValue(safari);
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    installAppUpdates();
+    vi.setSystemTime(Date.now() + 3 * 60_000);
+    const reload = vi.fn();
+    expect(reloadIfQuiet(reload)).toBe(false);
+    dark = true;
+    // Looked at, or a browser that takes a new icon at once: left alone.
+    hidden.mockReturnValue(false);
+    expect(reloadIfQuiet(reload)).toBe(false);
+    hidden.mockReturnValue(true);
+    agent.mockReturnValue(safari.replace('Version/26.0', 'Chrome/143.0.0.0'));
+    expect(reloadIfQuiet(reload)).toBe(false);
+    agent.mockReturnValue(safari);
+    expect(reloadIfQuiet(reload)).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+    // Back to the scheme it loaded with: nothing left for the test below.
+    dark = false;
+    vi.unstubAllGlobals();
   });
 
   it('takes a new release over quietly – only away from the window, idle, with nothing to lose', () => {

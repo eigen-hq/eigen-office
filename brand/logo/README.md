@@ -27,7 +27,8 @@ their desktop apps the same icon. From it come the desktop apps' icons (`desktop
 (`icon-192/512.png`, `icon-maskable-512.png`); `apple-touch-icon.png` is the mark flat and all white on
 a nearly black tile (`#1c1c1c` to black), because iOS makes its own glass of it. The browser-tab favicon
 (`favicon.svg`) is the flat mark in the text's colour, `favicon-white.svg`/`favicon-black.svg` the
-same in one colour each (`theme-init.js` picks one, for Safari); `favicon.ico` the black tile at 16, 32 and
+same in one colour each (`theme-init.js` picks one, for Safari), `favicon-face-white/black.svg` the mark
+as a face for a tab in the background; `favicon.ico` the black tile at 16, 32 and
 48 px.
 
 `icon/Cloud.icon/` is left from Cloud's former icon only because the iPad app (`mobile/ios/project.yml`)
