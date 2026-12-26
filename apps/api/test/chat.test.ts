@@ -1798,6 +1798,68 @@ describe('Chat – the workspace’s messages', () => {
     expect((await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).messages).toHaveLength(
       2,
     );
+    // A mail that could not be kept (the file store away) is read again the next round, those
+    // beside it are not.
+    const beforeMiss = (
+      await ctx.deps.db.select().from(mailAccounts).where(eq(mailAccounts.id, account.id))
+    )[0]!.sync;
+    await setSync({ inbox: { validity: '1', next: 4002 } });
+    const failing = {
+      ...mail(
+        'Kunde <kunde@acme.com>',
+        'Verpasst',
+        [
+          '--b',
+          'Content-Type: text/plain',
+          '',
+          'Siehe Anhang.',
+          '--b',
+          'Content-Type: application/pdf; name="Plan.pdf"',
+          'Content-Disposition: attachment; filename="Plan.pdf"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          'JVBERi0xLjQK',
+          '--b--',
+        ].join('\r\n'),
+        [
+          'Message-ID: <verpasst@acme.com>',
+          'MIME-Version: 1.0',
+          'Content-Type: multipart/mixed; boundary="b"',
+        ],
+      ),
+      uid: 4000,
+    };
+    const beside = {
+      ...mail('Kunde <kunde@acme.com>', 'Daneben', 'Kam an.', ['Message-ID: <daneben@acme.com>']),
+      uid: 4001,
+    };
+    const { storage } = ctx.deps;
+    const put = storage.put;
+    storage.put = () => Promise.reject(new Error('Speicher weg'));
+    inbox.push(failing, beside);
+    await syncMailAccount(ctx.deps, account.id);
+    storage.put = put;
+    expect([await subjects('?q=verpasst'), await subjects('?q=daneben')]).toEqual([
+      [],
+      ['Daneben'],
+    ]);
+    const [missedAt] = await ctx.deps.db
+      .select()
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, account.id));
+    expect(missedAt?.sync.inbox).toMatchObject({
+      next: 4000,
+      retry: { uids: [4000], upTo: 4002, tries: 1 },
+    });
+    inbox.push(failing, beside);
+    await syncMailAccount(ctx.deps, account.id);
+    expect(await subjects('?q=verpasst')).toEqual(['Verpasst']);
+    for (const one of await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`),
+    ))
+      if (['Verpasst', 'Daneben'].includes(one.subject))
+        await ctx.deps.db.delete(mailThreads).where(eq(mailThreads.id, one.id));
+    await setSync(beforeMiss);
     // A row per mail (`?rows=mail`): each its own subject and read state, the newest first; read
     // and new again a mail alone; deleted, that mail alone goes (fetched again never).
     const offerRows = async () =>

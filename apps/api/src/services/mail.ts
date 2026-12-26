@@ -765,18 +765,23 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
     const touched = new Set<string>();
     const goneIds = goneMessageIds(row.sync);
     const wrote = wroteToOnce(deps, accountId);
+    const missed = new Map<string, number[]>();
     for (const mail of fetched.mails) {
+      const retry = retryOf(row.sync, fetched.state, mail.folder);
+      // Fetched again only for the ones that failed beside it.
+      if (retry && mail.uid < retry.upTo && !retry.uids.includes(mail.uid)) continue;
       try {
         const thread = await ingestMail(deps, row, mail, false, goneIds, wrote);
         if (thread) touched.add(thread);
       } catch (error) {
         deps.log.warn('Mail: a mail could not be read', { accountId, error });
+        missed.set(mail.folder, [...(missed.get(mail.folder) ?? []), mail.uid]);
       }
     }
     await deps.db
       .update(mailAccounts)
       .set({
-        sync: keepOldest(row.sync, fetched.state),
+        sync: readAgain(row.sync, keepOldest(row.sync, fetched.state), missed),
         ...(fetched.folders ? { folders: fetched.folders } : {}),
         // A mailbox without an inbox read yet reads it whole the first time anyway.
         ...(htmlRead || !row.sync.inbox ? { htmlRead: true } : {}),
@@ -1103,7 +1108,51 @@ function keepOldest(before: MailSyncState, after: MailSyncState): MailSyncState 
  * fetching older mails again (`fetchOlder`: „Ältere laden“, a search on the server) skips them –
  * else a deleted one came back. The newest `GONE_KEPT` per folder.
  */
-type FolderKept = MailSyncState[string] & { gone?: number[]; goneIds?: string[] };
+type FolderKept = MailSyncState[string] & {
+  gone?: number[];
+  goneIds?: string[];
+  retry?: MailRetry;
+};
+
+/** Mails that could not be kept (the file store away, …): the folder is read from them again. */
+interface MailRetry {
+  uids: number[];
+  /** Every other mail below was taken in already. */
+  upTo: number;
+  tries: number;
+}
+/** So many rounds a mail is tried again; one that never goes in must not hold up the rest. */
+const RETRY_ROUNDS = 30;
+
+/** What is tried again in a folder – not once it was numbered anew. */
+function retryOf(before: MailSyncState, now: MailSyncState, folder: string): MailRetry | undefined {
+  const kept = before[folder] as FolderKept | undefined;
+  return kept && kept.validity === now[folder]?.validity ? kept.retry : undefined;
+}
+
+/** The state after a round, set back to the first mail of a folder that could not be kept. */
+function readAgain(
+  before: MailSyncState,
+  after: MailSyncState,
+  missed: ReadonlyMap<string, number[]>,
+): MailSyncState {
+  const state: MailSyncState = { ...after };
+  for (const [folder, uids] of missed) {
+    const now = after[folder];
+    const last = retryOf(before, after, folder);
+    const tries = (last?.tries ?? 0) + 1;
+    if (!now || tries > RETRY_ROUNDS) continue;
+    // Without its change counter: read marks set meanwhile are looked through whole.
+    const { modseq: _modseq, ...place } = now;
+    const again: FolderKept = {
+      ...place,
+      next: Math.min(...uids),
+      retry: { uids, upTo: Math.max(now.next, last?.upTo ?? 0), tries },
+    };
+    state[folder] = again;
+  }
+  return state;
+}
 
 /**
  * The deleted mails' Message-IDs (`FolderKept.goneIds`, kept on each folder they lay in): a copy
