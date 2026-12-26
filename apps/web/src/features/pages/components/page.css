@@ -74,6 +74,22 @@
   padding-top: 20px;
   padding-inline: 48px;
 }
+/* On a phone the lines break at the window's width (`usePageScale`): at the right the room of a
+   block's grip (`BlockHandle`), what stands side by side one under the other, a table that has no
+   room scrolls. */
+.page-sheet[data-flows] .page-body {
+  padding-right: 28px;
+}
+.page-sheet[data-flows] .page-columns {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page-sheet[data-flows] .page-block:has(.page-table) {
+  overflow-x: auto;
+}
+.page-sheet[data-flows] .page-table :is(th, td) {
+  min-width: 6rem;
+}
 
 .page-body {
   padding-top: 40px;
@@ -394,12 +410,20 @@
   background: var(--accent);
 }
 /* The grip beside a block while one writes (`BlockHandle`, shadcn's ghost icon button), in the
-   sheet's left margin. */
+   sheet's left margin. On a phone at the text's right end, as large as it is whatever the sheet's
+   scale, more room for the finger than it shows. */
 .page-grip {
   position: absolute;
   z-index: 2;
   cursor: grab;
   touch-action: none;
+}
+@media (pointer: coarse) {
+  .page-grip::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
 }
 .page-grip:active {
   cursor: grabbing;

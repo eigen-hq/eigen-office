@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { scrollerOf } from '@/lib/press';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
@@ -49,6 +50,10 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
  * scrolls, the Pencil still draws.
+ *
+ * On a phone the fixed sheet would show its text at 7px: there the lines break anew at the window's
+ * width (`data-flows`), the text as large as the phone's other words (the user, 2026-12-26) – unless
+ * ink lies over the words, which would come off them, or a pen is used: then the fixed sheet.
  */
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
@@ -69,6 +74,12 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
+    const narrow = window.matchMedia(NARROW_QUERY);
+    /** A pen (or a mouse drawing) was at the page: what it draws lies on the fixed sheet's lines. */
+    let penned = false;
+    let flows = false;
+    /** The sheet's own width: the fixed one, or on a phone its margin and the window's. */
+    let wide = PAGE_WIDTH;
     /** Across only (scale, width): writes no size the observer watches, so it
      *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
      *  read before anything is written: no layout forced in between. */
@@ -80,7 +91,17 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         right = outer.left + scroller.clientLeft + scroller.clientWidth;
       }
       const across = Math.max(right - at.left, 1);
-      fitted = Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
+      const flow = narrow.matches && !penned && !page.querySelector('.page-ink-over');
+      if (flow !== flows) zoom = 1;
+      flows = flow;
+      // As the app's own sizes there: by the root's (index.css, a step larger for a finger).
+      fitted = flow
+        ? parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
+        : Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
+      wide = flow ? PAGE_MARGIN + Math.floor(across / fitted) : PAGE_WIDTH;
+      page.toggleAttribute('data-flows', flow);
+      const width = flow ? `${wide}px` : '';
+      if (page.style.width !== width) page.style.width = width;
       const scale = fitted * zoom;
       area.style.marginLeft = `${-PAGE_MARGIN * fitted}px`;
       area.style.width = `${across + PAGE_MARGIN * fitted}px`;
@@ -89,10 +110,10 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
-      box.style.width = `${PAGE_WIDTH * scale}px`;
+      box.style.width = `${wide * scale}px`;
       // The sheet's ground (`page.css`) scales with it, so ink stays on its squares.
       under.style.setProperty('--page-scale', String(scale));
-      under.style.width = `${Math.max(across + PAGE_MARGIN * fitted, PAGE_WIDTH * scale)}px`;
+      under.style.width = `${Math.max(across + PAGE_MARGIN * fitted, wide * scale)}px`;
       edge();
       return scale;
     };
@@ -160,6 +181,21 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     let pens = 0;
     const penDown = (event: PointerEvent) => {
       if (event.pointerType === 'pen') pens += 1;
+      penAt(event);
+    };
+    // Before the page's own pen hears of it (`PenCatcher`): it measures the fixed sheet already.
+    const penAt = (event: PointerEvent) => {
+      const { tool } = penState();
+      const draws =
+        event.pointerType === 'pen' ||
+        (event.type === 'pointerdown' &&
+          event.pointerType === 'mouse' &&
+          tool !== 'view' &&
+          tool !== 'select');
+      if (penned || !draws || !(event.target instanceof Node) || !page.contains(event.target))
+        return;
+      penned = true;
+      if (flows) measure();
     };
     const penUp = (event: PointerEvent) => {
       if (event.pointerType === 'pen') pens = Math.max(0, pens - 1);
@@ -219,6 +255,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     // Safari's own pinch (and the iPad app's): the page's two fingers, not the browser's.
     const keep = (event: Event) => event.preventDefault();
     window.addEventListener('pointerdown', penDown, true);
+    window.addEventListener('pointerover', penAt, true);
     window.addEventListener('pointerup', penUp, true);
     window.addEventListener('pointercancel', penUp, true);
     area.addEventListener('touchstart', onStart, { passive: false });
@@ -234,6 +271,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       cancelAnimationFrame(frameId);
       if (scroller) scroller.style.scrollbarGutter = gutter;
       window.removeEventListener('pointerdown', penDown, true);
+      window.removeEventListener('pointerover', penAt, true);
       window.removeEventListener('pointerup', penUp, true);
       window.removeEventListener('pointercancel', penUp, true);
       area.removeEventListener('touchstart', onStart);
