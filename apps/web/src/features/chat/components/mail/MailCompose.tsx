@@ -47,7 +47,7 @@ import { SendMailButton } from './SendMailButton';
 import { BarActions } from '@/components/bar-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
-import { useInBar } from '@/lib/path-end';
+import { useBarActions } from '@/lib/path-end';
 import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -67,6 +67,7 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   CopyIcon,
+  EnvelopeSimpleIcon,
   EyeSlashIcon,
   PaperclipIcon,
   PencilSimpleIcon,
@@ -376,6 +377,9 @@ export function MailCompose() {
     }
   };
 
+  // A phone's bar at the lower edge.
+  const inDock = useBarActions() !== null;
+  const askDelete = () => (hasWords(draftFor(key)) ? setDeleting(true) : discard());
   const header = (
     <header className={PAGE_HEADER}>
       {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
@@ -383,17 +387,35 @@ export function MailCompose() {
         <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
       </span>
       <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{subject.trim() || 'Neue Mail'}</h1>
-      {/* Its clip and delete in the head (the user, 2026-12-20); a phone has them in the bar beside
-          the folded one. „Senden“ stays up here: over the keyboard that bar is gone. */}
-      {from && (
-        <BarActions>
-          <DraftActions
-            onFiles={files.add}
-            onDelete={() => (hasWords(draftFor(key)) ? setDeleting(true) : discard())}
-          />
-        </BarActions>
-      )}
-      {from && !split && <SendMailButton />}
+      {/* Its clip and delete in the head (the user, 2026-12-20); on a phone the clip and „Senden“ in
+          the bar beside the folded one, „Löschen“ alone up here (the user, 2026-12-26). */}
+      {from &&
+        (inDock ? (
+          <>
+            <Button
+              aria-label="Entwurf löschen"
+              title="Entwurf löschen"
+              size="icon"
+              variant="ghost"
+              onPress={askDelete}
+            >
+              <TrashIcon />
+            </Button>
+            <BarActions>
+              <FileTrigger multiple onFiles={files.add}>
+                <BottomNavAction icon={<PaperclipIcon />} aria-label="Datei anhängen">
+                  Anhängen
+                </BottomNavAction>
+              </FileTrigger>
+              <SendMailButton />
+            </BarActions>
+          </>
+        ) : (
+          <>
+            <DraftActions onFiles={files.add} onDelete={askDelete} />
+            {!split && <SendMailButton />}
+          </>
+        ))}
       <Button
         aria-label="Schließen"
         title="Schließen (Esc)"
@@ -469,7 +491,7 @@ export function MailCompose() {
       >
         {dropping && <FileDropHint />}
         {/* Its head as a mail's (the user, 2026-12-20): one's own picture before „Von“, a sign
-            before An, Cc, Bcc, the people as pills; the chevron opens Cc and Bcc. */}
+            before An, Cc, Bcc and its subject, the people as pills; the chevron opens Cc and Bcc. */}
         <div className="flex min-w-0 flex-col">
           <div className="flex h-8 pointer-coarse:h-9 min-w-0 items-center gap-3">
             <span className={rowMarkClass} title="Von">
@@ -560,24 +582,23 @@ export function MailCompose() {
               </div>
             </>
           )}
+          {/* Its subject a row as those over it, with a sign (the user, 2026-12-26). */}
+          <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3 text-sm">
+            <Mark label="Betreff" icon={EnvelopeSimpleIcon} />
+            <Input
+              aria-label="Betreff"
+              placeholder="Betreff"
+              value={subject}
+              maxLength={500}
+              onChange={(event) => {
+                setSubject(event.target.value);
+                keep({ subject: event.target.value });
+              }}
+              onKeyDown={onFieldKey}
+              className="flex-1 border-0 px-0 text-sm dark:bg-transparent"
+            />
+          </div>
         </div>
-        {/* The subject as the mail's title, typed where it stands (the user, 2026-12-20): no
-            frame, its word as placeholder. */}
-        <Input
-          aria-label="Betreff"
-          placeholder="Betreff"
-          value={subject}
-          maxLength={500}
-          onChange={(event) => {
-            setSubject(event.target.value);
-            keep({ subject: event.target.value });
-          }}
-          onKeyDown={onFieldKey}
-          className={cn(
-            MAIL_SUBJECT,
-            'h-auto w-full rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
-          )}
-        />
         {((forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
           <Field>
@@ -692,7 +713,7 @@ export function MailCompose() {
   );
 }
 
-/** A new mail's clip and delete: a button group as a reply's, in a phone's bar each its own. */
+/** A new mail's clip and delete: a button group as a reply's. */
 function DraftActions({
   onFiles,
   onDelete,
@@ -700,19 +721,7 @@ function DraftActions({
   onFiles: ComponentProps<typeof FileTrigger>['onFiles'];
   onDelete: () => void;
 }) {
-  const inBar = useInBar();
-  return inBar ? (
-    <>
-      <FileTrigger multiple onFiles={onFiles}>
-        <BottomNavAction icon={<PaperclipIcon />} aria-label="Datei anhängen">
-          Anhängen
-        </BottomNavAction>
-      </FileTrigger>
-      <BottomNavAction icon={<TrashIcon />} aria-label="Entwurf löschen" onPress={onDelete}>
-        Löschen
-      </BottomNavAction>
-    </>
-  ) : (
+  return (
     <ButtonGroup>
       <FileTrigger multiple onFiles={onFiles}>
         <Button aria-label="Datei anhängen" size="icon" variant="outline" title="Datei anhängen">

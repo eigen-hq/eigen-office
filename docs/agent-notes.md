@@ -1272,7 +1272,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   chat's in both tabs: `ChatPage` shows `Conversation files` in „Dateien“ too, which then marks nothing read. The faces of
   a group stand on a phone only behind „Personen …“. The search opens in
   the search's box; over the keyboard the bar is only hidden, not emptied: moved, its open menus would go. A mail
-  written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none.
+  written on a page of its own (no list beside it) has „Senden“ in its head (`SendMailButton`) – there was none. A new mail on a
+  phone has it in the bar with the clip, „Löschen“ in its head (the user, 2026-12-26); over the keyboard that bar is gone.
 - Holding is felt and never mixes with scrolling (the user, 2026-12-24): `useRowMenu` starts `holdDown`
   (`components/motion.tsx`) – nothing for 100 ms, then a ground and the thing going down until the menu opens
   (`holdMs`: one choice slower than the „Animationsdauer“, 500 ms at 300; the user, 2026-12-25), a tick of
