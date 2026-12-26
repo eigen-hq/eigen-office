@@ -1454,7 +1454,10 @@ export function PlacePicker({
           options={[
             { key: NONE, label: MINE, mark: <MeAvatar /> },
             // One's own area is „Meine Aufgaben“ here.
-            ...areaChoices((area) => !area.personal && cloudAccessAtLeast(area.access, 'edit'))
+            ...areaChoices(
+              (area) => !area.personal && cloudAccessAtLeast(area.access, 'edit'),
+              todo.areaId,
+            )
               .filter((each) => each.key !== ownId)
               .map((each) => (each.within === ownId ? { ...each, within: NONE } : each)),
           ]}

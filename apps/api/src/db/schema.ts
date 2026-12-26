@@ -1089,6 +1089,11 @@ export const cloudAreas = pgTable(
     personal: boolean('personal').notNull().default(false),
     /** Whose own area it is; `null` once that account is gone (then nobody's to see). */
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * Put into „Archiv“, for everyone (the user, 2026-12-26): listed there alone, with the areas
+     * under it; nothing in it changes, nor who may do what. `null`: not by itself.
+     */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

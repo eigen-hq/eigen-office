@@ -60,7 +60,10 @@ export function scopeTabs(
     // One's own area, by its name – renamed, renamed here too (the user, 2026-12-21).
     { key: OWN_SCOPE, label: ownName, hint: 'Nur du siehst sie' },
     { key: WORKSPACE_SCOPE, label: workspaceName, hint: 'Alle im Workspace sehen sie' },
-    ...areas.filter((area) => !area.root).map((area) => ({ key: area.id, label: area.name })),
+    // One in „Archiv“ only while it is the one open.
+    ...areas
+      .filter((area) => !area.root && (!area.archived || area.id === scope))
+      .map((area) => ({ key: area.id, label: area.name })),
   ];
   const current = tabs.some((tab) => tab.key === scope) ? scope : DEFAULT_SCOPE;
   return { tabs, current };

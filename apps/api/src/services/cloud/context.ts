@@ -137,6 +137,18 @@ export function inOwnArea(rows: ReadonlyMap<string, AreaShape>, row: AreaShape):
   return false;
 }
 
+/** Whether it is in „Archiv“: put there itself, or an area above it is. */
+export function inArchive(
+  rows: ReadonlyMap<string, Pick<CloudAreaRow, 'parentId' | 'archivedAt'>>,
+  row: Pick<CloudAreaRow, 'parentId' | 'archivedAt'>,
+): boolean {
+  for (let at: typeof row | undefined = row, depth = 0; at && depth < 10; depth += 1) {
+    if (at.archivedAt) return true;
+    at = at.parentId ? rows.get(at.parentId) : undefined;
+  }
+  return false;
+}
+
 /** Whether everyone in the workspace sees it: open to it, or as an area above that is. */
 export function openToWorkspace(rows: ReadonlyMap<string, AreaShape>, row: AreaShape): boolean {
   for (let at: AreaShape | undefined = row, depth = 0; at && depth < 10; depth += 1) {

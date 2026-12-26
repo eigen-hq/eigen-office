@@ -65,7 +65,10 @@ export function useAgentShare(agent: CloudAgentSummary) {
   );
   // An area's: where one may change things – the workspace's own is „Workspace“.
   const offers = (each: CloudArea) =>
-    !isWorkspaceOwn(each) && !each.personal && cloudAccessAtLeast(each.access, 'edit');
+    !isWorkspaceOwn(each) &&
+    !each.personal &&
+    (!each.archived || each.id === agent.areaId) &&
+    cloudAccessAtLeast(each.access, 'edit');
   const listed = withAreasAbove(withOwnArea(ui.home) ?? [], offers);
   /** With the areas under it a level deeper; where it can be picked, a click does (`ChoiceGroup`). */
   const withUnder = (action: MenuAction, areaId: string | undefined, pickable: boolean) => {

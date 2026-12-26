@@ -90,8 +90,8 @@ export function DestinationDialog({
   const [trail, setTrail] = useState<readonly Place[]>([]);
   const home = useCloudHome(workspaceId);
   const top = home.data?.top;
-  const areas = (withOwnArea(home.data) ?? []).filter((area) =>
-    cloudAccessAtLeast(area.access, 'edit'),
+  const areas = (withOwnArea(home.data) ?? []).filter(
+    (area) => !area.archived && cloudAccessAtLeast(area.access, 'edit'),
   );
   // Under one that is not offered it stands at the top: else there would be no way to it.
   const above = (area: CloudArea) => areas.find((each) => each.id === area.parentId);

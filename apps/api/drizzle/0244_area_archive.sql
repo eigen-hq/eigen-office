@@ -1,0 +1,1 @@
+ALTER TABLE "cloud_areas" ADD COLUMN "archived_at" timestamp with time zone;

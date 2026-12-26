@@ -355,10 +355,11 @@ export function Component() {
   // one may not take it away. Alone in a narrow window the note's name stands there: „Verschieben …“
   // in its row's menu.
   const areaChoices = useAreaChoices();
-  const options = areaChoices((area) =>
-    area.personal ? all.ownFiles : cloudAccessAtLeast(area.access, 'edit'),
-  );
   const current = lies && (lies.areaId ?? ui.home?.ownArea?.id);
+  const options = areaChoices(
+    (area) => (area.personal ? all.ownFiles : cloudAccessAtLeast(area.access, 'edit')),
+    current,
+  );
   const movable =
     options.some((each) => each.key === current && each.pickable) &&
     (!opened || cloudAccessAtLeast(opened.access, 'edit'));
@@ -668,7 +669,9 @@ function Overview({
             {beside}
           </div>
         ) : (
-          <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">{column(selection)}</div>
+          <div className="head-wide relative flex min-h-0 flex-1 overflow-x-clip">
+            {column(selection)}
+          </div>
         )
       }
     </CloudPage>

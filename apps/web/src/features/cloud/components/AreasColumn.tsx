@@ -21,7 +21,14 @@ import {
 } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
-import { CaretDownIcon, CaretUpIcon, PlusIcon, RowsPlusBottomIcon } from '@phosphor-icons/react';
+import {
+  ArchiveIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  PlusIcon,
+  RowsPlusBottomIcon,
+  UsersFourIcon,
+} from '@phosphor-icons/react';
 import { searchFold, type CloudArea } from '@slider/shared';
 import { readJson, writeJson } from '@/lib/storage';
 import { AreaMark } from './AreaMark';
@@ -30,15 +37,24 @@ import { ColumnFrame, ColumnSort, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { CoverRow, CoverRowName } from './CoverRow';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
-import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
+import {
+  FoldMark,
+  MovingGridListItem,
+  TabSlide,
+  useCameIn,
+  useMotionTiming,
+} from '@/components/motion';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useCloud } from '../hooks/useCloud';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import {
   areaCover,
+  areaTabOf,
   canHaveAreasUnder,
   foundAreas,
   listedAreaRows,
   withOwnArea,
+  type AreaTab,
 } from '../lib/areas';
 
 /** How the areas are listed (the user, 2026-12-21), kept in this browser. */
@@ -66,6 +82,28 @@ export function AreaSortMenu({
   onSort: (sort: AreaSort) => void;
 }) {
   return <ColumnSort sorts={AREA_SORTS} sort={sort} onSort={onSort} />;
+}
+
+/** The areas in use, and those in „Archiv“ (the user, 2026-12-26). */
+const AREA_TABS = [
+  { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
+  { value: 'archive', label: 'Archiv', icon: ArchiveIcon },
+] as const;
+export const areaTabPlace = (tab: AreaTab) => ({
+  of: 'bereiche',
+  at: [AREA_TABS.findIndex((each) => each.value === tab)],
+});
+
+export function AreaListTabs() {
+  const { areaTab, setAreaTab } = useCloud();
+  return (
+    <SegmentedControl
+      label="Bereiche zeigen"
+      segments={AREA_TABS}
+      value={areaTab}
+      onChange={setAreaTab}
+    />
+  );
 }
 
 /**
@@ -214,7 +252,7 @@ export function AreasList({
   const ui = useCloud();
   // A name is typed in the column beside the page: floating, it is on its way out by then – two
   // fields would fight for the focus.
-  const areaDraft = floating ? null : ui.areaDraft;
+  const areaDraft = floating || ui.areaTab === 'archive' ? null : ui.areaDraft;
   const areaNaming = floating ? null : ui.areaNaming;
   const navigate = useNavigate();
   // A new one's row stands among all the areas, not among a search's hits.
@@ -222,7 +260,8 @@ export function AreasList({
   useEffect(() => {
     if (areaDraft) onQuery('');
   }, [areaDraft, onQuery]);
-  const areas = withOwnArea(ui.home) ?? [];
+  const all = withOwnArea(ui.home) ?? [];
+  const areas = all.filter((each) => areaTabOf(each) === ui.areaTab);
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
   // Open from the column's first show: it stands with the list, not after it (they fought, the
   // user 2026-12-21: „ruckelt“).
@@ -252,7 +291,7 @@ export function AreasList({
   if (before.draft !== areaDraft && (areaDraft || before.draft)) {
     setBefore({
       draft: areaDraft,
-      ids: areaDraft ? new Set(areas.map((each) => each.id)) : before.ids,
+      ids: areaDraft ? new Set(all.map((each) => each.id)) : before.ids,
     });
   }
   const made = (id: string) => !!before.ids && !before.ids.has(id);
@@ -382,7 +421,7 @@ export function AreasList({
             twoRowsClass,
           )}
         >
-          <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
+          <CoverPicture cover={areaCover(area, all) ?? DEFAULT_COVER} />
         </span>
         <span className={cn('flex min-w-0 flex-1 items-end gap-3', twoRowsClass)}>
           <span className={cn(rowMarkClass, rowHeightClass)}>
@@ -397,7 +436,7 @@ export function AreasList({
         id={area.id}
         textValue={area.name}
         {...menuProps(area)}
-        cover={areaCover(area, areas) ?? DEFAULT_COVER}
+        cover={areaCover(area, all) ?? DEFAULT_COVER}
         mark={<AreaMark area={area} />}
         isOpen={area.id === areaId}
         className="group/area"
@@ -405,7 +444,7 @@ export function AreasList({
         {nameOf(area)}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
-        {canHaveAreasUnder(areas, area) && (
+        {canHaveAreasUnder(all, area) && (
           // In the first row, at its right end, over the picture (the user, 2026-12-21) – the
           // row's own inset from its edge (`PAGE_ROW_INSET`).
           <span
@@ -448,7 +487,9 @@ export function AreasList({
   return (
     <GridList
       aria-label="Bereiche"
-      renderEmptyState={() => (fold ? <NoHits /> : null)}
+      renderEmptyState={() =>
+        fold ? <NoHits /> : ui.areaTab === 'archive' ? <NoHits>Nichts im Archiv</NoHits> : null
+      }
       onAction={(id) => {
         if (id !== DRAFT_AREA) void navigate(routes.cloudAreaStart(ui.workspace.id, String(id)));
       }}
@@ -475,7 +516,7 @@ export function AreasList({
   );
 }
 
-/** „Bereiche“'s column: its search and order, the list, at its foot „Neuer Bereich“. */
+/** „Bereiche“'s column: its tabs, its search and order, the list, at its foot „Neuer Bereich“. */
 export function AreasColumn({
   ref,
   width,
@@ -495,12 +536,24 @@ export function AreasColumn({
   const ui = useCloud();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useAreaSort();
+  const { areaTab, setAreaTab } = ui;
+  // The area opened beside it is in the list shown, also once it is put away or brought back.
+  const openArea = withOwnArea(ui.home)?.find((each) => each.id === areaId);
+  const openTab = openArea && areaTabOf(openArea);
+  useEffect(() => {
+    if (openTab) setAreaTab(openTab);
+  }, [areaId, openTab, setAreaTab]);
   return (
     <ColumnFrame
       ref={ref}
       title="Bereiche"
       width={width}
       floating={floating}
+      head={
+        <div className="flex shrink-0">
+          <AreaListTabs />
+        </div>
+      }
       action={<AreaSortMenu sort={sort} onSort={setSort} />}
       search={
         <ColumnSearch
@@ -511,19 +564,23 @@ export function AreasColumn({
         />
       }
       foot={
-        ui.home?.canCreateAreas && (
+        ui.home?.canCreateAreas &&
+        areaTab === 'areas' && (
           <NewRow label="Neuer Bereich" icon={RowsPlusBottomIcon} onAction={() => ui.newArea()} />
         )
       }
     >
-      <AreasList
-        query={query}
-        onQuery={setQuery}
-        sort={sort}
-        areaId={areaId}
-        menuProps={menuProps}
-        floating={floating}
-      />
+      <TabSlide tab={areaTabPlace(areaTab)}>
+        <AreasList
+          key={areaTab}
+          query={query}
+          onQuery={setQuery}
+          sort={sort}
+          areaId={areaId}
+          menuProps={menuProps}
+          floating={floating}
+        />
+      </TabSlide>
     </ColumnFrame>
   );
 }

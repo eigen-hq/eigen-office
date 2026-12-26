@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { CloudArea, MailboxCover } from '@slider/shared';
 import {
+  ArchiveIcon,
+  ClockCounterClockwiseIcon,
   GearSixIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
@@ -64,11 +66,29 @@ export function useAreaSettings(area: CloudArea | null): {
     ...(isWorkspaceOwn(area) || area.personal
       ? []
       : [
+          // One there with the area above it comes back with that one.
+          ...(area.archived && !area.archivedItself
+            ? []
+            : [
+                area.archived
+                  ? {
+                      label: 'Wiederherstellen',
+                      icon: <ClockCounterClockwiseIcon />,
+                      divider: true,
+                      onSelect: () => ui.archiveArea(area, false),
+                    }
+                  : {
+                      label: 'Archivieren',
+                      icon: <ArchiveIcon />,
+                      divider: true,
+                      onSelect: () => ui.archiveArea(area, true),
+                    },
+              ]),
           {
             label: 'Löschen',
             icon: <TrashIcon />,
             tone: 'danger' as const,
-            divider: true,
+            divider: area.archived && !area.archivedItself,
             onSelect: () => ui.deleteArea(area),
           },
         ]),

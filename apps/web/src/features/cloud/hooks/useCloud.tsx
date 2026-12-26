@@ -29,6 +29,7 @@ import { dissolve, takeOut } from '@/components/motion';
 import {
   cloudKeys,
   leavingLists,
+  useArchiveCloudArea,
   useCloudHome,
   useCopyCloudNodes,
   useCreateCloudFolder,
@@ -60,7 +61,7 @@ import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { ownAreaName } from '../lib/areas';
+import { areaTabOf, ownAreaName, type AreaTab } from '../lib/areas';
 import { cloudBridge, useComputerChanged, useOnThisComputer } from '../lib/computer';
 import { carriedNodes, TAB_DROP_EVENT } from '@/lib/cloud-drag';
 import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload';
@@ -218,7 +219,12 @@ export interface CloudUi {
   /** „Zugriff …“: who sees it (`AreaDialog`). */
   editArea: (area: CloudArea) => void;
   areaPeople: (area: CloudArea) => void;
+  /** Into „Archiv“ or out of it, for everyone, with the areas under it. */
+  archiveArea: (area: CloudArea, archived: boolean) => void;
   deleteArea: (area: CloudArea) => void;
+  /** Which of „Bereiche“'s lists shows, in the column and on the page alone: one choice. */
+  areaTab: AreaTab;
+  setAreaTab: (tab: AreaTab) => void;
 }
 
 const CloudContext = createContext<CloudUi | null>(null);
@@ -314,6 +320,7 @@ export function CloudProvider({
     (home?.areas ?? []).some((area) => area.parentId === dialog.area.id);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
   const [areaNaming, setAreaNaming] = useState<string | null>(null);
+  const [areaTab, setAreaTab] = useState<AreaTab>('areas');
   const showAreaDraft = useEffectEvent(() => onAreaDraft?.());
   // Its row shown – the column beside, or the list of areas in a narrow window (`onAreaDraft`).
   useEffect(() => {
@@ -322,6 +329,7 @@ export function CloudProvider({
   // Under the workspace's own means at the top: every area stands under it.
   const newArea = useCallback((parent?: CloudArea) => {
     setAreaNaming(null);
+    setAreaTab('areas');
     setAreaDraft({ parentId: parent?.id ?? null });
   }, []);
   const endAreaDraft = useCallback(() => setAreaDraft(null), []);
@@ -373,6 +381,7 @@ export function CloudProvider({
   const emptyTrashNow = useEmptyCloudTrash(workspace.id);
   const colorNode = useColorCloudNode(workspace.id);
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
+  const { mutate: archiveNow } = useArchiveCloudArea(workspace.id);
   // A mutation's object is new at each render, its `mutate` stays: callbacks hang on the latter, or
   // the whole Cloud context (`ui`) changed with every render and every page under it drew again.
   const { mutateAsync: mutateTrash } = trashNodes;
@@ -383,6 +392,24 @@ export function CloudProvider({
   const { mutate: renameNow } = renameNode;
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
+  const archiveArea = useCallback(
+    (area: CloudArea, archived: boolean) => {
+      archiveNow({ id: area.id, archived }, { onError: failed });
+      if (!archived) return;
+      // On it, or on one that goes along: to the area above it, else to the list, as when deleted.
+      const path = window.location.pathname;
+      const on = [area, ...(home?.areas ?? []).filter((each) => each.parentId === area.id)].some(
+        (each) => `${path}/`.startsWith(`${routes.cloudArea(workspace.id, each.id)}/`),
+      );
+      if (on)
+        void navigate(
+          area.parentId
+            ? routes.cloudAreaStart(workspace.id, area.parentId)
+            : routes.cloudAreas(workspace.id),
+        );
+    },
+    [archiveNow, failed, home, navigate, workspace.id],
+  );
   const client = useQueryClient();
   // Brought back elsewhere: a list fetched (not patched here) after it was deleted has
   // it again.
@@ -978,13 +1005,17 @@ export function CloudProvider({
       endAreaDraft,
       renameArea: (area) => {
         setAreaDraft(null);
+        setAreaTab(areaTabOf(area));
         setAreaNaming(area.id);
       },
       areaNaming,
       endAreaNaming,
       editArea: (area) => setDialog({ kind: 'area', area }),
       areaPeople: (area) => setDialog({ kind: 'areaPeople', area }),
+      archiveArea,
       deleteArea: (area) => setDialog({ kind: 'deleteArea', area }),
+      areaTab,
+      setAreaTab,
     }),
     [
       workspace,
@@ -1020,6 +1051,8 @@ export function CloudProvider({
       endAreaDraft,
       areaNaming,
       endAreaNaming,
+      archiveArea,
+      areaTab,
     ],
   );
 

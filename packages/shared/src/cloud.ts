@@ -264,6 +264,10 @@ export const cloudAreaSchema = z.object({
   personal: z.boolean().default(false),
   /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
   inOwn: z.boolean().default(false),
+  /** In „Archiv“: put there itself, or lying under one that is. */
+  archived: z.boolean().default(false),
+  /** Put there itself – taken out again by itself, else with the area above. */
+  archivedItself: z.boolean().default(false),
   /** Its picture over its pages' heads, one for all who see it; `null`: the app's default. */
   cover: z
     .object({ url: z.string(), dark: z.boolean().nullable(), preset: z.string().nullish() })
@@ -314,6 +318,8 @@ export const cloudAreaUpdateSchema = cloudAreaInputSchema
   .extend({
     description: z.string().trim().max(200),
     visibility: cloudAreaVisibilitySchema,
+    /** Into „Archiv“ or out of it, for everyone. */
+    archived: z.boolean(),
   })
   .partial();
 export type CloudAreaUpdate = z.input<typeof cloudAreaUpdateSchema>;

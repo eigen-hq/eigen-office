@@ -84,15 +84,17 @@ function openMeetingLink(url: string) {
 
 /**
  * Every conversation one may call in: the areas' channels (not of an area one only
- * views – the server refuses a meeting there), groups, direct ones.
+ * views – the server refuses a meeting there – or in „Archiv“), groups, direct ones.
  */
 function useCallPlaces(workspaceId: string) {
   const ui = useCloud();
   const { data } = useChatHome(workspaceId);
-  const viewOnly = (areaId: string) =>
-    ui.home?.areas.find((each) => each.id === areaId)?.access === 'view';
+  const notOffered = (areaId: string) => {
+    const area = ui.home?.areas.find((each) => each.id === areaId);
+    return area?.access === 'view' || area?.archived;
+  };
   const areas = (data?.areas ?? []).flatMap((area) =>
-    viewOnly(area.id)
+    notOffered(area.id)
       ? []
       : area.channels.filter((channel) => channel.canWrite).map((channel) => ({ area, channel })),
   );

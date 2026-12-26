@@ -125,11 +125,11 @@ export function ColumnSort<Sort extends string>({
   );
 }
 
-/** A column's search without a hit. */
-export function NoHits() {
+/** A column's search without a hit – or what else says that nothing is listed. */
+export function NoHits({ children = 'Keine Treffer' }: { children?: ReactNode }) {
   return (
     <p className={cn('flex items-center px-1 text-sm text-muted-foreground', rowHeightClass)}>
-      Keine Treffer
+      {children}
     </p>
   );
 }
