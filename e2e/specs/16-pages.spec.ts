@@ -419,6 +419,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(column.getByRole('button', { name: /^Aktionen für „Meine Woche/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Seite durchsuchen' })).toHaveCount(0);
   await expect(column.getByRole('tab', { name: 'Papierkorb' })).toBeVisible();
+  // The head over it says where it lies.
+  await expect(page.locator('.page-head').getByText('Mein Bereich', { exact: true })).toBeVisible();
   await expect(page.locator('.page-head').getByRole('tablist', { name: 'Werkzeug' })).toBeVisible();
   await expect(body).toBeFocused();
   await expect(body).toHaveText('Meine Woche');
@@ -874,6 +876,16 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(over).toHaveCount(1);
   await expect(page.getByRole('separator', { name: 'Breite der Liste' })).toBeVisible();
   await shot(page, 'notes');
+  // Which place's are listed is the list's filter, beside its order.
+  await column.getByRole('button', { name: 'Nach Bereich filtern' }).click();
+  await shot(page, 'notes-filter');
+  await page.getByRole('menuitemradio', { name: 'Mein Bereich' }).click();
+  await expect(page).toHaveURL(/\/dateien\/notizen\?von=meine$/);
+  await expect(notes.getByRole('row')).toHaveCount(2);
+  await shot(page, 'notes-filtered');
+  await column.getByRole('button', { name: 'Filter: Mein Bereich' }).click();
+  await page.getByRole('menuitemradio', { name: 'Alle' }).click();
+  await expect(page).toHaveURL(/\/dateien\/notizen$/);
   // „Neue Notiz“ at the list's foot: an empty one, the caret in it – pressed again too.
   for (let press = 0; press < 2; press++) {
     await column.getByRole('row', { name: 'Neue Notiz' }).click();

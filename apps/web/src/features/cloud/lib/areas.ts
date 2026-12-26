@@ -256,3 +256,9 @@ export function areaCover(
   }
   return null;
 }
+
+/** The area a note lies in, the files in no area (`top`) too – none: one's own „Notizen“. */
+export const areaOfNote = (
+  home: { areas: CloudArea[]; top: CloudArea | null } | undefined,
+  areaId: string | null,
+) => [...(home?.areas ?? []), home?.top].find((each) => each?.id === areaId);

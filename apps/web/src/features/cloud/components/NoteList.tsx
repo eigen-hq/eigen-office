@@ -11,6 +11,7 @@ import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selec
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
+import { areaOfNote } from '../lib/areas';
 import { useOpenNote } from '../lib/open-note';
 import { AreaMark } from './AreaMark';
 import { NoHits } from './ColumnFrame';
@@ -71,7 +72,7 @@ function wordsOf(note: CloudNode): string {
 /** Where it lies: its area, no area (the workspace's mark), or one's own. */
 function PlaceOf({ note }: { note: CloudNode }) {
   const ui = useCloud();
-  const area = [...(ui.home?.areas ?? []), ui.home?.top].find((each) => each?.id === note.areaId);
+  const area = areaOfNote(ui.home, note.areaId);
   return area ? <AreaMark area={area} /> : <MeAvatar />;
 }
 

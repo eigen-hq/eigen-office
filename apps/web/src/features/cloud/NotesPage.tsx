@@ -39,14 +39,14 @@ import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
 import { NoteList } from './components/NoteList';
-import { PlaceTitle } from './components/PlaceTitle';
+import { PlaceFilter } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { cn } from '@/lib/utils';
 import { EMPTY_LIST, FILE_LISTS } from './lib/file-lists';
 import { sortNodes } from './lib/kinds';
-import { isWorkspaceOwn } from './lib/areas';
+import { areaOfNote, isWorkspaceOwn } from './lib/areas';
 import {
   isHomePage,
   isPageName,
@@ -69,8 +69,9 @@ import { NotepadIcon, NotePencilIcon } from '@phosphor-icons/react';
  * „Notizen“: one's own pages, quickly written. At the left the notes in a column over the page's whole
  * height as „Bereiche“'s (the user, 2026-12-25: `ColumnFrame`, its width too): „Notizen“ and
  * „Papierkorb“ as tabs in its first row, the search, the notes in two rows each, „Neue Notiz“ at its
- * foot. Beside it the head – the place's picture, the place open as the title (a click lists the
- * others), the open note's tools – and under that one of them, always
+ * foot. Which place's notes are listed is the list's filter, beside its order (the user,
+ * 2026-12-26). Beside it the head – the picture of the place listed, the open note's area as the
+ * title, its tools – and under that one of them, always
  * open beside it – the one last open here, else the last changed. „Neue Notiz“ opens an empty one
  * there, the caret in it; so does a place without any. Opening it writes nothing: its first
  * character makes the file, it goes by its first heading 1, without one by its first line
@@ -327,6 +328,16 @@ export function Component() {
     barRow: home,
   };
   const opened = notes.find((each) => each.id === openId);
+  // The area the open note lies in, or a new one goes to.
+  const lies = opened ?? (drafting ? place && { areaId: null, ...place } : null);
+  const heading = lies
+    ? (areaOfNote(ui.home, lies.areaId)?.name ?? ui.ownFiles.name)
+    : inTrash
+      ? TRASH.label
+      : // Nothing said before the notes are read: it would change at once.
+        wide && listing.isPending
+        ? '\u00a0'
+        : 'Notizen';
   const note =
     drafting && place ? (
       <NewNote
@@ -366,6 +377,7 @@ export function Component() {
           cover={cover}
           openId={openId}
           inTrash={inTrash}
+          heading={heading}
           title={openId ? pageTitle(opened?.name ?? 'Notizen') : drafting ? UNNAMED : 'Notizen'}
           // Its place kept while the notes are read: the list does not narrow as they come.
           note={wide ? (note ?? (listing.isPending ? <div /> : null)) : null}
@@ -390,6 +402,7 @@ function Overview({
   cover,
   openId,
   inTrash,
+  heading,
   title,
   note,
   wide,
@@ -401,6 +414,8 @@ function Overview({
   cover: ReturnType<typeof useScopeCover>;
   openId: string | null;
   inTrash: boolean;
+  /** Over the open note: the area it lies in. */
+  heading: string;
   title: string;
   note: ReactNode;
   wide: boolean;
@@ -498,7 +513,13 @@ function Overview({
       inPage
       width={beside ? width : undefined}
       head={beside && <div className="flex shrink-0">{tabs}</div>}
-      action={!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
+      action={
+        <>
+          {/* In the „Papierkorb“ another place's shows its own. */}
+          <PlaceFilter tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />
+          {!inTrash && <ColumnSort sorts={NOTE_SORTS} sort={sort} onSort={setSort} />}
+        </>
+      }
       search={
         <ColumnSearch
           value={query}
@@ -518,10 +539,7 @@ function Overview({
   return (
     <CloudPage
       docTitle={inTrash ? TRASH.label : title}
-      title={
-        // In the „Papierkorb“ another place's shows its own.
-        <PlaceTitle tabs={at.tabs} current={at.current} {...(!inTrash && { home })} />
-      }
+      title={heading}
       cover={cover}
       crumbs={[{ label: 'Notizen' }]}
       barRow={home}

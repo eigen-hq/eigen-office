@@ -1,4 +1,8 @@
 import { useNavigate, useSearchParams } from 'react-router';
+import { FunnelIcon } from '@phosphor-icons/react';
+import { ChoiceGroup } from '@/components/choice-group';
+import { PageAction } from '@/components/page-action';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AllMark, TitleChoice } from '@/components/title-choice';
 import { useCloud } from '../hooks/useCloud';
 import { withOwnArea } from '../lib/areas';
@@ -24,20 +28,17 @@ export function PlaceMark({ scope }: { scope: string }) {
   return area ? <AreaMark area={area} size="md" /> : null;
 }
 
-/**
- * An overview's title as „Aufgaben“'s (`TodoTitle`, the user, 2026-12-21): only the place open –
- * a click lists the others. What else the address says stays through a switch – or, with `home`,
- * the overview's address: the note open beside its list is the last place's.
- */
-export function PlaceTitle({
-  tabs,
-  current,
-  home,
-}: {
+interface PlaceChoice {
   tabs: readonly ScopeTab[];
   current: string;
+  /**
+   * The overview's address: a switch leads there. Without it, what else the address says stays.
+   */
   home?: string;
-}) {
+}
+
+/** The places as a menu's choice, the open one kept in the address (`?von=`). */
+function usePlaceChoice({ tabs, current, home }: PlaceChoice) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const areas = withOwnArea(useCloud().home) ?? [];
@@ -59,19 +60,44 @@ export function PlaceTitle({
     if (home) void navigate({ pathname: home, search: next.toString() });
     else setParams(next);
   };
+  const options = tabs.map((each) => ({
+    key: each.key,
+    label: each.label,
+    hint: each.hint,
+    mark: <PlaceMark scope={each.key} />,
+    within: within(each.key),
+  }));
+  return { options, current, onPick: pick };
+}
+
+/**
+ * An overview's title as „Aufgaben“'s (`TodoTitle`, the user, 2026-12-21): only the place open –
+ * a click lists the others.
+ */
+export function PlaceTitle(choice: PlaceChoice) {
+  return <TitleChoice label="Bereich" groupLabel="Bereiche" {...usePlaceChoice(choice)} />;
+}
+
+/**
+ * The same choice as a list's filter, beside its order („Notizen“; the user, 2026-12-26): on a place
+ * its icon stands on its ground, as every „Filter“ – which one, its tooltip says.
+ */
+export function PlaceFilter(choice: PlaceChoice) {
+  const { options, current, onPick } = usePlaceChoice(choice);
+  const picked =
+    current === ALL_SCOPE ? undefined : options.find((each) => each.key === current)?.label;
   return (
-    <TitleChoice
-      label="Bereich"
-      groupLabel="Bereiche"
-      options={tabs.map((each) => ({
-        key: each.key,
-        label: each.label,
-        hint: each.hint,
-        mark: <PlaceMark scope={each.key} />,
-        within: within(each.key),
-      }))}
-      current={current}
-      onPick={pick}
-    />
+    <DropdownMenuTrigger>
+      <PageAction
+        icon={<FunnelIcon />}
+        label={picked ? `Filter: ${picked}` : 'Nach Bereich filtern'}
+        word="Filter"
+        on={picked !== undefined}
+        className="shrink-0"
+      />
+      <DropdownMenu placement="bottom end" className="w-auto">
+        <ChoiceGroup label="Bereiche" options={options} current={current} onPick={onPick} />
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   );
 }

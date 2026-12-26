@@ -1799,8 +1799,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   bar (`/dateien/notizen/:pageId?`, `NotesPage`, one route; the row's id still `pages`). Laid out as
   „Bereiche“ (the user, 2026-12-25): the list a column over the page's whole height (`CloudPage`'s
   `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
-  the trash, a click opens nothing) in its first row, search and order under them, „Neue Notiz“ at its foot –,
-  the head beside it: the place's picture (`useScopeCover`), the place as title (`PlaceTitle`), the
+  the trash, a click opens nothing) in its first row, search, the places as a filter (`PlaceFilter`, `?von=`; the user, 2026-12-26: as the title „Alle“
+  over an open note said nothing) and order under them, „Neue Notiz“ at its foot –,
+  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – words, no choice –, the
   open note's tools. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
   (`SPLIT_QUERY`) one note is always
   open beside it (`PageScreen` `beside`) – the address's, else the one last
