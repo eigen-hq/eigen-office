@@ -705,6 +705,23 @@ export function Composer({
   );
   const besidePlus = (
     <>
+      {canMemo && !voice && !crowded && (
+        <Button
+          aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
+          size="icon-sm"
+          onPointerDown={(event) => event.preventDefault()}
+          onPress={() => {
+            setFilming(!filming);
+            if (filming) focusField();
+          }}
+          variant="ghost"
+          title={filming ? closeFilm : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'}
+          aria-pressed={filming}
+          className="aria-pressed:bg-muted aria-pressed:text-foreground"
+        >
+          <VideoCameraIcon />
+        </Button>
+      )}
       {/* A phone's keyboard has its own. */}
       {!voice && !filming && !crowded && (
         <PopoverTrigger>
@@ -725,23 +742,6 @@ export function Composer({
             onPick={(emoji) => afterMenu(() => putEmoji(ownEmojiName(emoji) ? `${emoji} ` : emoji))}
           />
         </PopoverTrigger>
-      )}
-      {canMemo && !voice && !crowded && (
-        <Button
-          aria-label={filming ? closeFilm : 'Videonachricht aufnehmen'}
-          size="icon-sm"
-          onPointerDown={(event) => event.preventDefault()}
-          onPress={() => {
-            setFilming(!filming);
-            if (filming) focusField();
-          }}
-          variant="ghost"
-          title={filming ? closeFilm : 'Videonachricht aufnehmen: Kamera, Bildschirm oder beides'}
-          aria-pressed={filming}
-          className="aria-pressed:bg-muted aria-pressed:text-foreground"
-        >
-          <VideoCameraIcon />
-        </Button>
       )}
     </>
   );
@@ -782,8 +782,9 @@ export function Composer({
         // A press between the tools leaves the caret in the words.
         onMouseDown={(event) => event.preventDefault()}
       >
-        {plus}
+        {/* „+“ last, at the field's end (the user, 2026-12-26). */}
         {besidePlus}
+        {plus}
       </Toolbar>
     </div>
   );
