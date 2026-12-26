@@ -82,7 +82,7 @@ import { cn } from '@/lib/utils';
 import { useColumnSearch } from '@/hooks/use-column-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
-import { openRowClass, selectedCardClass, selectedRowClass } from '@/lib/selection-classes';
+import { openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/chat';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
@@ -1149,12 +1149,14 @@ function BoardColumn({
 
 /**
  * One to-do on the board: its status and number, its title, where it stands, who has it. Open
- * beside the page it has a picked tile's line (the user, 2026-12-26).
+ * beside the page it stands on the open row's black, all its words light, as in the list (the user,
+ * 2026-12-26: no line of its own).
  */
 function BoardCard({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const change = useChange(todo);
   const shownBeside = useShownTodo().id === todo.id;
+  const quiet = !shownBeside && 'text-muted-foreground';
   const { menuProps, ...contextMenu } = useContextMenuAt();
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
@@ -1179,7 +1181,7 @@ function BoardCard({ todo }: { todo: Todo }) {
         className={cn(
           'relative h-full content-start gap-y-1 border-0 py-0 text-foreground hover:bg-muted',
           ROW_BUTTONS,
-          shownBeside && selectedCardClass,
+          shownBeside && openRowClass,
         )}
       >
         <ItemHeader className="h-8 pointer-coarse:h-9">
@@ -1188,16 +1190,11 @@ function BoardCard({ todo }: { todo: Todo }) {
             <span {...itemControlProps} className="-ml-1.5 flex">
               <StatusPicker todo={todo} onChange={change} />
             </span>
-            <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
-            <SubtaskProgress todo={todo} />
+            <span className={cn('text-xs tabular-nums', quiet)}>#{todo.number}</span>
+            <SubtaskProgress todo={todo} lit={shownBeside} />
           </span>
           {todo.dueOn && (
-            <span
-              className={cn(
-                'text-xs tabular-nums',
-                overdue ? 'text-destructive' : 'text-muted-foreground',
-              )}
-            >
+            <span className={cn('text-xs tabular-nums', overdue ? 'text-destructive' : quiet)}>
               {dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
             </span>
           )}
@@ -1205,12 +1202,12 @@ function BoardCard({ todo }: { todo: Todo }) {
         <ItemTitle
           className={cn(
             'h-8 pointer-coarse:h-9 min-w-0',
-            open ? 'text-foreground' : 'text-muted-foreground',
+            !shownBeside && (open ? 'text-foreground' : 'text-muted-foreground'),
           )}
         >
           <span className="truncate">{todo.title}</span>
         </ItemTitle>
-        <ItemFooter className="h-8 pointer-coarse:h-9 text-xs text-muted-foreground">
+        <ItemFooter className={cn('h-8 pointer-coarse:h-9 text-xs', quiet)}>
           <span className="flex min-w-0 items-center gap-1.5">
             {area ? <AreaMark area={area} /> : <MeAvatar />}
             <span className="truncate">
