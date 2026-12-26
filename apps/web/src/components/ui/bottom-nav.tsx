@@ -75,6 +75,8 @@ function BottomNav({
           inert={fieldOnly}
           className={cn(
             'pointer-events-auto absolute bottom-0 left-0 flex h-(--bottom-nav-height) w-full overflow-clip rounded-full p-1',
+            // Held, no word is picked and no iPhone shows where it leads.
+            'select-none [-webkit-touch-callout:none]',
             'transition-opacity duration-(--bottom-nav-ms)',
             // Not by `inert:`: an open menu makes all the page around it inert, and the bar went with it.
             fieldOnly && 'opacity-0',
@@ -92,7 +94,7 @@ function BottomNav({
           <div
             data-slot="bottom-nav-places"
             inert={folded}
-            className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full select-none [-webkit-touch-callout:none] group-[:not([data-folded],[data-moving])]/bottom-nav:scroll-fade-x group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
+            className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full group-[:not([data-folded],[data-moving])]/bottom-nav:scroll-fade-x group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
           >
             <SharedElementTransition>{children}</SharedElementTransition>
           </div>
