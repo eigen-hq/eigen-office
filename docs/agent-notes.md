@@ -1420,8 +1420,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and desktop app wears Eigen's mark – the word mark is `Logo` with the app's name
   (`AppLogo`), the tab one `favicon.svg` – in the browser `theme-init.js` swaps in
   `favicon-white.svg`/`favicon-black.svg` by the system's scheme (Safari ignores the media query
-  inside an SVG favicon and lays a white tile behind the black mark), in a background tab the mark as a
-  face (`favicon-face-white/black.svg`; the user, 2026-12-26). Safari reads the icon once, as the page
+  inside an SVG favicon and lays a white tile behind the black mark), in a background tab the mark
+  waking up as a face (`favicon-face-white/black.svg`: one bar lying, one up as an eye, the corner a grin;
+  picked by the user from six, 2026-12-26). Safari reads the icon once, as the page
   loads (measured in Safari on macOS 27: a new `href` or `<link>`, history, title change nothing), so
   it never shows the face, and after the system's scheme changed a background tab reloads quietly
   for the right mark (`iconStuck`, `lib/app-version.ts`) – a reload helps only with an icon address
