@@ -48,7 +48,8 @@ import { BarActions } from '@/components/bar-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
-import { useBarActions } from '@/lib/path-end';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY, useBarActions } from '@/lib/path-end';
 import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -381,6 +382,7 @@ export function MailCompose() {
   // A phone's bar at the lower edge.
   const inDock = useBarActions() !== null;
   const typing = useScreenKeyboard();
+  const phone = useMediaQuery(PHONE_QUERY);
   const askDelete = () => (hasWords(draftFor(key)) ? setDeleting(true) : discard());
   const header = (
     <header className={PAGE_HEADER}>
@@ -602,6 +604,8 @@ export function MailCompose() {
               className="flex-1 border-0 px-0 text-sm dark:bg-transparent"
             />
           </div>
+          {/* The format bar (`formatBar`): the row under the subject, as the others (the user, 2026-12-26). */}
+          {!phone && <div ref={setFormatBar} className="min-h-(--row-height) shrink-0" />}
         </div>
         {((forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
@@ -698,8 +702,8 @@ export function MailCompose() {
           </p>
         )}
       </form>
-      {/* The format bar's row: at the column's bottom whatever its height (`formatBar`). */}
-      <div ref={setFormatBar} className="shrink-0" />
+      {/* On a phone that row is at the column's bottom, over the keyboard. */}
+      {phone && <div ref={setFormatBar} className="shrink-0" />}
       {deleting && (
         <ConfirmDialog
           title="Entwurf löschen?"

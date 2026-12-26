@@ -1759,11 +1759,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           names={names}
           book={book.data}
         />
+        {/* The format bar's row (`formatBar`): over the words, as a new mail's (`MailCompose`). */}
+        {!phone && <div ref={setFormatBar} className="min-h-(--row-height) shrink-0" />}
         <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
         {composer}
       </div>
-      {/* The format bar's row: under its field (`formatBar`). */}
-      <div ref={setFormatBar} className="shrink-0" />
+      {/* On a phone under its field. */}
+      {phone && <div ref={setFormatBar} className="shrink-0" />}
       {/* Parted from the first mail below by a row with the line, as the mails from each other
           (`MailCards`, the user, 2026-12-21). */}
       <div className="flex h-8 pointer-coarse:h-9 items-center">

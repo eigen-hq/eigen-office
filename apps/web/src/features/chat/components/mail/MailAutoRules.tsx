@@ -37,6 +37,8 @@ import {
   useMailAutoRules,
   useUpdateMailAutoRule,
 } from '@/lib/api';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { cn } from '@/lib/utils';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowMinHeightClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
@@ -378,6 +380,7 @@ function AutoRuleDetails({
   const textRef = useRef<RichFieldHandle>(null);
   // The format bar's place: at the column's foot, as a reply's (`MailCompose`).
   const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
+  const phone = useMediaQuery(PHONE_QUERY);
   const [to, setTo] = useState(rule.to);
   const [againDays, setAgainDays] = useState(rule.againDays);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
@@ -543,8 +546,10 @@ function AutoRuleDetails({
               />
               <AgainInfo />
             </div>
+            {/* The format bar's row (`formatBar`): over the words, as a new mail's (`MailCompose`). */}
+            {!phone && <div ref={setFormatBar} className="min-h-(--row-height) shrink-0" />}
             {/* Its words in a reply's own field (the user, 2026-12-21): fonts, colours, places,
-                the format bar at the column's foot – the rest of the column. Kept as one leaves it. */}
+                the rest of the column. Kept as one leaves it. */}
             <div
               className={cn(ROW, 'min-h-0 flex-1 cursor-text items-start')}
               onClick={(event) => {
@@ -604,8 +609,8 @@ function AutoRuleDetails({
           </div>
         )}
       </div>
-      {/* The format bar's row: at the column's foot whatever its height (`formatBar`). */}
-      <div ref={setFormatBar} className="shrink-0" />
+      {/* On a phone that row is at the column's foot, over the keyboard. */}
+      {phone && <div ref={setFormatBar} className="shrink-0" />}
     </section>
   );
 }
