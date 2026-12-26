@@ -462,6 +462,7 @@ export async function runMailTool(
       const [kept] = await deps.db
         .select({
           text: chatDrafts.text,
+          html: chatDrafts.html,
           target: chatDrafts.target,
           at: chatDrafts.updatedAt,
         })
@@ -484,12 +485,24 @@ export async function runMailTool(
           ? (target.uploads ?? []).map((one) => one.id)
           : [];
       const list = (field: string) => field.match(/[^\s@,;<>"'()]+@[^\s@,;<>"'()]+/g) ?? [];
+      // As „Senden“ sends it: its words with their marks, fonts and colours, its signature.
+      const written = (target: { signatureId?: string | null | undefined }) => ({
+        text: kept.text,
+        rich: true,
+        ...(kept.html ? { html: kept.html } : {}),
+        ...(target.signatureId !== undefined && { signatureId: target.signatureId }),
+        delay: AGENT_SEND_DELAY,
+      });
       if (threadId) {
+        const target = kept.target;
+        if (target.kind !== 'mail') return balked('„Antworten“ holds no answer to send.');
         await replyMail(deps, userId, threadId, {
-          text: kept.text,
-          all: false,
-          uploads: uploads(kept.target),
-          delay: AGENT_SEND_DELAY,
+          ...written(target),
+          // Whom the open draft shows: those set by hand, else as „Allen antworten“ picks.
+          all: target.all !== false,
+          ...target.recipients,
+          ...(target.subject?.trim() && { subject: target.subject.trim() }),
+          uploads: uploads(target),
         }).catch(refused);
       } else {
         const target = kept.target;
@@ -505,10 +518,9 @@ export async function runMailTool(
           cc: list(target.cc ?? ''),
           bcc: list(target.bcc ?? ''),
           subject: target.subject,
-          text: kept.text,
+          ...written(target),
           ...(target.forward ? { forward: target.forward } : {}),
           uploads: uploads(target),
-          delay: AGENT_SEND_DELAY,
         }).catch(refused);
       }
       await deleteDraft(deps, userId, workspaceId, key, kept.at.toISOString());

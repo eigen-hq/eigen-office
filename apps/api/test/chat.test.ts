@@ -2684,7 +2684,34 @@ describe('Chat – the workspace’s messages', () => {
     expect((await replyDraft())?.text).toBe('Hallo, wir sind dabei.');
     await tool('draft_mail_reply', { thread: offer.id, text: 'Anders.', replace: true });
     expect((await replyDraft())?.text).toBe('Anders.');
-    await ok(send('DELETE', `${drafts}/mail:${offer.id}`), 204);
+    // Sent on the person's word as „Senden“ does: to whom they set, their subject, no signature.
+    await ok(
+      send('PUT', `${drafts}/mail:${offer.id}`, {
+        text: '**Anders.**',
+        target: {
+          kind: 'mail',
+          threadId: offer.id,
+          name: 'Angebot Messestand',
+          subject: 'Eigener Betreff',
+          signatureId: null,
+          recipients: { to: ['chef@acme.com'], cc: ['kunde@acme.com'], bcc: [] },
+        },
+        at: ctx.deps.clock.now().toISOString(),
+      }),
+    );
+    await tool('send_mail', { draft: offer.id, asked: true });
+    const [asSet] = await ctx.deps.db
+      .select()
+      .from(mailMessages)
+      .where(eq(mailMessages.sendState, 'queued'));
+    expect(asSet).toMatchObject({
+      subject: 'Eigener Betreff',
+      to: [expect.objectContaining({ address: 'chef@acme.com' })],
+      cc: [expect.objectContaining({ address: 'kunde@acme.com' })],
+    });
+    expect(asSet?.html).toContain('<strong>Anders.</strong>');
+    await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, asSet!.id));
+    expect(await replyDraft()).toBeUndefined();
     // A new mail goes in as the person's one new-mail draft (`mail-new:<workspace>`, „Entwürfe“),
     // to addresses from their own mails – a made-up one is refused, theirs never written over.
     expect((await tool('find_mail_address', { query: 'kunde' })).content).toMatch(/<\S+@\S+>/);
@@ -4102,6 +4129,8 @@ describe('Chat – the workspace’s messages', () => {
     expect(authOf('', 'x@a.de', ['b.de'])).toBe('none');
     expect(authOf('', 'x@mail.a.de', ['a.de'])).toBe('pass');
     expect(authOf('', 'x@evila.de', ['a.de'])).toBe('none');
+    // Two @: the address is at what follows the last one.
+    expect(authOf('', '"x@evil.com@y"@a.de', ['evil.com'])).toBe('none');
     // A signature checked here wins; only DMARC failing warns – not a forward's soft SPF.
     expect(authOf('mx; dmarc=fail header.from=a.de', 'x@a.de', ['a.de'])).toBe('pass');
     expect(authOf('mx; dmarc=fail header.from=a.de', 'x@a.de', [])).toBe('fail');
@@ -4191,8 +4220,6 @@ describe('Chat – the workspace’s messages', () => {
       imapHost: 'outlook.office365.com',
       smtpHost: 'smtp.office365.com',
     };
-    // Two @: the address is at what follows the last one.
-    expect(authOf('', '"x@evil.com@y"@a.de', ['evil.com'])).toBe('none');
     expect(
       mailFailure(
         Object.assign(new Error('Login is disabled'), { authenticationFailed: true }),
