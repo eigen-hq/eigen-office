@@ -1,11 +1,11 @@
 import type { CallSfu } from '@slider/shared';
 import type * as LiveKitModule from 'livekit-client';
 import type {
-  LocalTrackPublication,
   Participant,
   RemoteTrack,
   RemoteTrackPublication,
   Room,
+  Track,
   TrackPublishOptions,
 } from 'livekit-client';
 import type { RemoteMedia, Slot, Transport } from './mesh';
@@ -36,7 +36,6 @@ export class Sfu implements Transport {
     camera: null,
     screen: null,
   };
-  private readonly published = new Map<Slot, LocalTrackPublication>();
   /** Publishing and unpublishing one after the other – a camera switched fast stays in order. */
   private work: Promise<void> = Promise.resolve();
   private readonly remotes = new Map<string, RemoteMedia>();
@@ -175,7 +174,11 @@ export class Sfu implements Transport {
     this.options.onChange();
   }
 
-  /** Brings what the room has of a slot in line with what this tab sends. */
+  /**
+   * Brings what the room has of a slot in line with what this tab sends. The room is asked each
+   * time, nothing is remembered here: after a full reconnect LiveKit has published the tracks anew
+   * by itself, and one published a second time holds up the others for 10 s (no answer comes).
+   */
   private queue(slot: Slot) {
     this.work = this.work.then(() => this.sync(slot)).catch(() => {});
   }
@@ -185,17 +188,15 @@ export class Sfu implements Transport {
     const lk = this.lk;
     if (!room || !lk || this.closed || room.state !== lk.ConnectionState.Connected) return;
     const track = this.local[slot];
-    const publication = this.published.get(slot);
-    if (publication?.track?.mediaStreamTrack === track && track) return;
-    if (publication?.track) {
-      this.published.delete(slot);
-      await room.localParticipant.unpublishTrack(publication.track, false);
-    }
+    const options = this.optionsOf(slot);
+    const sent = room.localParticipant.getTrackPublication(options.source)?.track;
+    if (track && sent?.mediaStreamTrack === track) return;
+    if (sent) await room.localParticipant.unpublishTrack(sent, false);
     if (!track || this.closed) return;
-    this.published.set(slot, await room.localParticipant.publishTrack(track, this.optionsOf(slot)));
+    await room.localParticipant.publishTrack(track, options);
   }
 
-  private optionsOf(slot: Slot): TrackPublishOptions {
+  private optionsOf(slot: Slot): TrackPublishOptions & { source: Track.Source } {
     const lk = this.lk!;
     if (slot === 'audio') return { source: lk.Track.Source.Microphone };
     if (slot === 'camera')
