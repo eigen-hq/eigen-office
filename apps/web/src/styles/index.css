@@ -325,26 +325,18 @@
       --row-height: calc(var(--spacing) * 9);
     }
   }
-  /* How high a tile's picture is, in the grid's rows with the room between them: three, a phone's one
-     column six – one less or more as chosen („Kachelhöhe“, `lib/preferences/tile-height.ts`; the user,
+  /* How high a tile's picture is, in the grid's rows with the room between them: three – one
+     less or more as chosen („Kachelhöhe“, `lib/preferences/tile-height.ts`; the user,
      2026-12-27). Its name's row comes under it (`TILE_PICTURE`, `FLAP_HEIGHT` in FileBrowser). */
   :root {
     --tile-rows: 3;
-    --tile-more: 0;
-    --tile-picture: calc(
-      (var(--tile-rows) + var(--tile-more)) * (var(--row-height) + var(--spacing)) - var(--spacing)
-    );
+    --tile-picture: calc(var(--tile-rows) * (var(--row-height) + var(--spacing)) - var(--spacing));
   }
   :root[data-tiles='flat'] {
-    --tile-more: -1;
+    --tile-rows: 2;
   }
   :root[data-tiles='tall'] {
-    --tile-more: 1;
-  }
-  @media (width < 40rem) {
-    :root {
-      --tile-rows: 6;
-    }
+    --tile-rows: 4;
   }
   #root {
     overflow-x: clip;

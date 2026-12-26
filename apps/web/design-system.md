@@ -22,7 +22,8 @@ at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shad
 `input-group`, `select`, `toggle`, `date-field`, `tag-group`. Re-adding one with `npx shadcn add` undoes it. The small
 sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
-three and the name the fourth, one row free, so five rows from tile to tile (a phone's one column: the picture six) – `TILE_GRID`, `TILE_CAPTION`.
+three and the name the fourth, one row free, so five rows from tile to tile – `TILE_GRID`, `TILE_CAPTION`.
+On a phone two stand side by side, as high as elsewhere, `gap-4` both ways (the user, 2026-12-27).
 „Einstellungen“ → „Kachelhöhe“ (the user, 2026-12-27) makes the picture a row lower („Flach“) or higher („Hoch“), everywhere at
 once: `--tile-picture` (index.css) – what is as high as a tile takes its height from that, never a number of its own.
 Two parts, everywhere the same (the user, 2026-12-25; `FileBrowser`): `PictureTile` (files, people and contacts, Bibliothek, an agent's desk)

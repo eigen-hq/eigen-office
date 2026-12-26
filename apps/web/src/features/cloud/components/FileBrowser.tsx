@@ -505,12 +505,10 @@ function flapShape({
 }
 /**
  * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its left part starts with
- * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the last. In
- * a phone's one column with the second, the third and the last. As high as the tile, whichever
- * height is chosen (`--tile-picture`).
+ * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the last.
+ * As high as the tile, whichever height is chosen (`--tile-picture`).
  */
-const FLAP_HEIGHT =
-  'h-[calc(var(--tile-picture)_+_var(--row-height)_+_--spacing(1))] max-sm:h-(--tile-picture)';
+const FLAP_HEIGHT = 'h-[calc(var(--tile-picture)_+_var(--row-height)_+_--spacing(1))]';
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
@@ -1113,7 +1111,7 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
 }
 /**
  * A tile is four rows high in all (the user, 2026-12-24), on the row grid (36px a step,
- * design-system.md) however wide: the picture three rows (a phone's one column six), 4px under it
+ * design-system.md) however wide: the picture three rows, 4px under it
  * the name in the fourth – a row less or more as chosen in „Einstellungen“ (`--tile-picture`,
  * index.css). `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
@@ -1430,9 +1428,13 @@ function AreaFolder({
 
 // ── The collection ──────────────────────────────────────────────────────────
 
-/** Tiles side by side on every page – files, notes, agents, to-dos, people: one size. */
+/**
+ * Tiles side by side on every page – files, notes, agents, to-dos, people: one size. On a phone two,
+ * as far from each other downwards as sideways: no side bar beside them to stand level with (the
+ * user, 2026-12-27).
+ */
 export const TILE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11';
+  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11 max-sm:grid-cols-2 max-sm:gap-y-4 max-sm:pointer-coarse:gap-y-4';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
