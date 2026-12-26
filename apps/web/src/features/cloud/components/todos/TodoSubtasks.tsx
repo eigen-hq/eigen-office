@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isOpenTodo, type Todo } from '@slider/shared';
-import { ArrowUpLeftIcon, PlusIcon } from '@phosphor-icons/react';
+import { ArrowUpLeftIcon, CaretDownIcon, CaretUpIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { useMotionTiming } from '@/components/motion';
 import { useCreateTodo, useTodos } from '@/lib/api';
 import { pageRowClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,85 @@ function progressIn(todos: readonly Todo[]) {
     counted.set(todos, found);
   }
   return found;
+}
+
+/** A to-do's sub-tasks, in the order its panel and the list show them. */
+export const subtasksOf = (todos: readonly Todo[], id: string) =>
+  todos.filter((each) => each.parentId === id);
+
+/**
+ * Which to-dos of a list show their sub-tasks under them: none at first (the user, 2026-12-26).
+ * Closed, the rows shrink away before they go (`closing`), as the Unterbereiche of an area.
+ */
+export function useOpenSubtasks() {
+  const { ms, still } = useMotionTiming();
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
+  const timers = useRef(new Map<string, number>());
+  useEffect(() => {
+    const running = timers.current;
+    return () => running.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+  const turn = (id: string, on: boolean) => (was: ReadonlySet<string>) => {
+    const next = new Set(was);
+    if (on) next.add(id);
+    else next.delete(id);
+    return next;
+  };
+  const toggle = (id: string) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) {
+      // Pressed again while they shrink away: they grow back from where they are.
+      window.clearTimeout(timer);
+      timers.current.delete(id);
+      return setClosing(turn(id, false));
+    }
+    if (!open.has(id) || still) return setOpen(turn(id, !open.has(id)));
+    setClosing(turn(id, true));
+    timers.current.set(
+      id,
+      window.setTimeout(() => {
+        timers.current.delete(id);
+        setOpen(turn(id, false));
+        setClosing(turn(id, false));
+      }, ms),
+    );
+  };
+  return {
+    /** Its sub-tasks stand in the list – going, too. */
+    shown: (id: string) => open.has(id),
+    closing: (id: string) => closing.has(id),
+    toggle,
+  };
+}
+
+/** „2/5“ as the button that shows a to-do's sub-tasks under it in the list, and folds them again. */
+export function SubtaskFold({
+  todo,
+  open,
+  lit,
+  onToggle,
+}: {
+  todo: Todo;
+  open: boolean;
+  lit: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <span {...itemControlProps} className="flex shrink-0">
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-label={`Unteraufgaben von „${todo.title}“`}
+        aria-expanded={open}
+        title={open ? 'Zuklappen' : 'Aufklappen'}
+        onPress={onToggle}
+      >
+        <SubtaskProgress todo={todo} lit={lit} />
+        {open ? <CaretUpIcon /> : <CaretDownIcon />}
+      </Button>
+    </span>
+  );
 }
 
 /**
@@ -95,7 +175,7 @@ export function TodoSubtasks({ todo }: { todo: Todo }) {
       </div>
     );
   }
-  const children = todos.filter((each) => each.parentId === todo.id);
+  const children = subtasksOf(todos, todo.id);
   if (children.length === 0 && !todo.canEdit) return null;
   const done = children.filter((each) => !isOpenTodo(each.status)).length;
   return (

@@ -44,6 +44,7 @@ import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TITLE_TRIGGER } from '@/components/title-choice';
 import { PageAction } from '@/components/page-action';
+import { MovingGridListItem, useCameIn } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -92,7 +93,7 @@ import { TodoActions, useTodoPicks } from './TodoActions';
 import { useTodoTriage } from './useTodoTriage';
 import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
-import { SubtaskProgress } from './TodoSubtasks';
+import { SubtaskFold, SubtaskProgress, subtasksOf, useOpenSubtasks } from './TodoSubtasks';
 import {
   Group,
   MeAvatar,
@@ -708,10 +709,11 @@ export function TodoInbox({
     waitsFor(todo, ui.userId) ? inbox.triage : inbox.statuses.includes(todo.status),
   );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
-  const { column: typeColumn, within } = useColumnSearch(
-    NO_TODO_COLUMNS,
-    `${area?.id ?? ''}:${target?.id ?? ''}:${projectId ?? ''}`,
-  );
+  const {
+    column: typeColumn,
+    within,
+    searching,
+  } = useColumnSearch(NO_TODO_COLUMNS, `${area?.id ?? ''}:${target?.id ?? ''}:${projectId ?? ''}`);
   const placeName = (todo: Todo) =>
     ui.home?.areas.find((each) => each.id === todo.areaId)?.name ?? ui.ownFiles.name;
   const said = todosSaying(shown, inbox.query);
@@ -727,19 +729,35 @@ export function TodoInbox({
   // top until taken in or declined – Linear's triage. Only one's own: what waits for another stands
   // by its status, its mark violet (the user, 2026-12-24).
   const waits = (todo: Todo) => waitsFor(todo, ui.userId);
-  const waiting = list.filter(waits);
+  // Sub-tasks stand under their to-do, folded until opened (the user, 2026-12-26), whatever their
+  // own status – on their own where that one is not shown, where they alone wait in the
+  // „Eingang“, and while searched: every hit a row.
+  const all = useTodos(ui.workspace.id, null).data ?? [];
+  const subtasks = useOpenSubtasks();
+  const nests = inbox.view === 'list' && !inbox.query.trim() && !searching;
+  const above = new Map(nests ? list.map((todo) => [todo.id, todo]) : []);
+  const isUnder = (todo: Todo) => {
+    const parent = todo.parentId ? above.get(todo.parentId) : undefined;
+    return !!parent && (waits(parent) || !waits(todo));
+  };
+  const under = (todo: Todo) => (nests ? subtasksOf(all, todo.id).filter(isUnder) : []);
+  const top = list.filter((todo) => !isUnder(todo));
+  const withOpen = (here: readonly Todo[]) =>
+    here.flatMap((todo) => [todo, ...(subtasks.shown(todo.id) ? under(todo) : [])]);
+  const waiting = top.filter(waits);
   const byStatus = (status: TodoStatus) =>
-    list.filter((todo) => !waits(todo) && todo.status === status);
+    top.filter((todo) => !waits(todo) && todo.status === status);
   const ordered =
     inbox.view === 'list'
-      ? [
+      ? withOpen([
           ...waiting,
           ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap(byStatus),
-        ]
+        ])
       : [];
   const { picks, dialog } = useTodoPicks(ordered);
   const selection = usePagePicks(picks) ?? undefined;
   const ids = ordered.map((todo) => todo.id);
+  const came = useCameIn(ids);
   // Opened beside the page, as a file's details: the panel stays until ✕ or Esc.
   const openTodo = (id: string) => {
     if (id !== panel.id) panel.close(id, !!panel.id);
@@ -886,12 +904,20 @@ export function TodoInbox({
       })}
       onAction={(key) => openTodo(String(key))}
     >
-      {here.map((todo) => (
+      {withOpen(here).map((todo) => (
         <TodoInboxRow
           key={todo.id}
           todo={todo}
           open={panel.id === todo.id}
           selection={selection}
+          {...(isUnder(todo)
+            ? { under: { appear: came.has(todo.id), leave: subtasks.closing(todo.parentId!) } }
+            : under(todo).length > 0 && {
+                fold: {
+                  open: subtasks.shown(todo.id) && !subtasks.closing(todo.id),
+                  onToggle: () => subtasks.toggle(todo.id),
+                },
+              })}
           onPress={() => {
             // The one picked alone, closed since: React Aria sees the same pick and tells
             // nothing – the press opens it (as in Post).
@@ -1203,11 +1229,17 @@ function TodoInboxRow({
   todo,
   open: shownBeside,
   selection,
+  under,
+  fold,
   onPress,
 }: {
   todo: Todo;
   /** Open beside the page. */
   open: boolean;
+  /** A sub-task under its to-do: growing in as that one opens, shrinking away as it closes. */
+  under?: { appear: boolean; leave: boolean };
+  /** It has sub-tasks to show under it. */
+  fold?: { open: boolean; onToggle: () => void };
   /** Picked with the others, as a file is. */
   selection: CloudItems | undefined;
   onPress: () => void;
@@ -1234,11 +1266,17 @@ function TodoInboxRow({
         <StatusPicker todo={todo} onChange={change} />
       </span>
       <span className={cn('text-xs tabular-nums', quiet, COLUMNS.number)}>#{todo.number}</span>
-      <span className={cn('flex items-center gap-2', COLUMNS.title)}>
+      {/* A sub-task's title one mark's room in: whose it is stands over it. The whole row's height,
+          its button's room for a finger with it. */}
+      <span className={cn('flex items-center gap-2 self-stretch', COLUMNS.title, under && 'pl-6')}>
         <span className={cn('truncate text-sm font-medium', tone)} title={todo.title}>
           {todo.title}
         </span>
-        <SubtaskProgress todo={todo} lit={lit} />
+        {fold ? (
+          <SubtaskFold todo={todo} lit={lit} {...fold} />
+        ) : (
+          <SubtaskProgress todo={todo} lit={lit} />
+        )}
       </span>
       <span className={cn('truncate text-sm', quiet, COLUMNS.text)}>
         {todo.description.replace(/\s+/g, ' ').trim()}
@@ -1284,8 +1322,10 @@ function TodoInboxRow({
     </>
   );
   return (
-    <GridListItem
+    <MovingGridListItem
       {...props}
+      {...under}
+      slide={false}
       onPress={onPress}
       className={cn(
         pageRowClass,
@@ -1327,6 +1367,6 @@ function TodoInboxRow({
       ) : (
         cells
       )}
-    </GridListItem>
+    </MovingGridListItem>
   );
 }
