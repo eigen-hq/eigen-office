@@ -165,6 +165,11 @@
   .page-head {
     --head-ink: color-mix(in oklab, var(--foreground) 60%, transparent);
   }
+  /* A phone's head outside a list (a board, the calendar, while a tab slides) lets a finger through to
+     what scrolls behind it – not on what one taps in it. */
+  .page-head [data-head-host] :is(a, button, input, [contenteditable='true'], [role='tablist']) {
+    pointer-events: auto;
+  }
 }
 
 /* How far a panel is out of the window, 1 to 0 as it slides in (`usePanelSlide`): registered, so that
