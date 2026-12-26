@@ -596,6 +596,10 @@ describe('Chat – the workspace’s messages', () => {
     // „Als ungelesen markieren“ marks a chat of one's own words alone too – until it is read.
     await ok(send('PUT', `/chat/channels/${toMe.id}/unread`, {}), 204);
     expect(await unreadToMe()).toBe(1);
+    const unreadList = await ok<ChatUnread>(
+      send('GET', `/workspaces/${ctx.workspaceId}/chat/unread`),
+    );
+    expect(unreadList.items.find((each) => each.id === toMe.id)?.last?.text).toBe('Milch kaufen');
     await ok(send('POST', `/chat/channels/${toMe.id}/read`, { seq: 2 ** 31 - 1 }), 204);
     expect(await unreadToMe()).toBe(0);
     expect(

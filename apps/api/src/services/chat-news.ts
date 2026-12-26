@@ -82,7 +82,7 @@ async function unreadItems(
   return found.sort((a, b) => at(b).localeCompare(at(a)));
 }
 
-/** The latest unread line of others in each of these conversations – as `unreadOf` counts. */
+/** The latest unread line in each of these conversations – as `unreadOf` counts. */
 async function lastChannelLines(
   deps: Deps,
   userId: string,
@@ -114,7 +114,12 @@ async function lastChannelLines(
           and(
             eq(chatMessages.channelId, channel.id),
             isNull(chatMessages.deletedAt),
-            or(isNull(chatMessages.userId), ne(chatMessages.userId, userId)),
+            or(
+              isNull(chatMessages.userId),
+              ne(chatMessages.userId, userId),
+              // One's own, marked unread (as `unreadOf`).
+              eq(chatMessages.seq, sql`${chatMembers.readSeq} + 1`),
+            ),
             // A call is no news to who was in it (as `unreadOf`).
             or(
               isNull(chatMessages.callId),

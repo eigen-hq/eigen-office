@@ -4,7 +4,7 @@ import { type MenuAction } from '@/components/action-menu';
 import { EnvelopeSimpleIcon, EnvelopeIcon } from '@phosphor-icons/react';
 
 /**
- * The menu's „Als ungelesen markieren“ / „Als gelesen markieren“ for a conversation – as a mail's.
+ * The menu's „Als ungelesen markieren“ / „Als gelesen markieren“ for a conversation.
  * Open, it stays open and new (`useReadChatChannel`). No toast: the row shows it.
  */
 export function useUnreadAction(
