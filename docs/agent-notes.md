@@ -1424,7 +1424,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   face (`favicon-face-white/black.svg`; the user, 2026-12-26). Safari reads the icon once, as the page
   loads (measured in Safari on macOS 27: a new `href` or `<link>`, history, title change nothing), so
   it never shows the face, and after the system's scheme changed a background tab reloads quietly
-  for the right mark (`iconStuck`, `lib/app-version.ts`); Chrome follows at once –, the tiles `icon-192/512.png`,
+  for the right mark (`iconStuck`, `lib/app-version.ts`) – a reload helps only with an icon address
+  Safari does not know yet, hence the `?<time>` on it; Chrome follows at once –, the tiles `icon-192/512.png`,
   `icon-maskable-512.png`, and `desktop/cloud/icon.png` are copies of `desktop/icon.png`
   (`scripts/app-icons.ts`, `brand/logo/README.md`). `apple-touch-icon.png` is not: flat, the mark all
   white, no glass edge. iOS takes one PNG from a web app (no `.icon`, no dark or tinted one) and makes

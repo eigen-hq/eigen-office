@@ -49,9 +49,11 @@
   var icon = document.querySelector('link[rel="icon"]');
   var darkBar = window.matchMedia('(prefers-color-scheme: dark)');
   var face = false;
+  // Its own address each load: reloaded, Safari keeps the old icon if it knows the new one's address.
+  var fresh = '.svg?' + Date.now();
   function setIcon() {
     var color = darkBar.matches ? 'white' : 'black';
-    icon.setAttribute('href', '/favicon-' + (face ? 'face-' : '') + color + '.svg');
+    icon.setAttribute('href', '/favicon-' + (face ? 'face-' : '') + color + fresh);
   }
   if (icon) {
     setIcon();

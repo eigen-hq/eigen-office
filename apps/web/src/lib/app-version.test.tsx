@@ -14,7 +14,16 @@ describe('app-version', () => {
     document.body.innerHTML = '';
   });
 
-  it('gives a Safari tab in the background the icon of the new colour scheme by a quiet reload', () => {
+  it('takes a new release over quietly – only away from the window, idle, with nothing to lose', () => {
+    // A checkout names no release: nothing to take over.
+    sawVersion(null);
+    expect(newerVersion()).toBeNull();
+    sawVersion('1.6.15');
+    expect(newerVersion()).toBeNull();
+    const reload = vi.fn();
+    expect(reloadIfQuiet(reload)).toBe(false);
+
+    // A Safari tab in the background gets the new colour scheme's icon the same way.
     let dark = false;
     vi.stubGlobal('matchMedia', () => ({ matches: dark }));
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
@@ -27,7 +36,6 @@ describe('app-version', () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     installAppUpdates();
     vi.setSystemTime(Date.now() + 3 * 60_000);
-    const reload = vi.fn();
     expect(reloadIfQuiet(reload)).toBe(false);
     dark = true;
     // Looked at, or a browser that takes a new icon at once: left alone.
@@ -39,19 +47,13 @@ describe('app-version', () => {
     agent.mockReturnValue(safari);
     expect(reloadIfQuiet(reload)).toBe(true);
     expect(reload).toHaveBeenCalledOnce();
-    // Back to the scheme it loaded with: nothing left for the test below.
+    // Back to the scheme it loaded with; the release goes on from here.
     dark = false;
+    reload.mockClear();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
-  });
 
-  it('takes a new release over quietly – only away from the window, idle, with nothing to lose', () => {
-    // A checkout names no release: nothing to take over.
-    sawVersion(null);
-    expect(newerVersion()).toBeNull();
-    sawVersion('1.6.15');
-    expect(newerVersion()).toBeNull();
-    const reload = vi.fn();
-    expect(reloadIfQuiet(reload)).toBe(false);
     sawVersion('1.6.16');
     expect(newerVersion()).toBe('1.6.16');
 
