@@ -3325,12 +3325,6 @@ function pictureOf(tab: TabPlace, page: HTMLElement): LeftTab {
     each.scrollTop || each.scrollLeft ? [{ part, top: each.scrollTop, left: each.scrollLeft }] : [],
   );
   const picture = stillCopy(page);
-  // What had gone up with its list stays there (`head-ride`): that list no longer moves it.
-  const rides = picture.querySelectorAll<HTMLElement>('.head-ride');
-  page.querySelectorAll('.head-ride').forEach((part, index) => {
-    const copy = rides[index];
-    if (copy) copy.style.translate = getComputedStyle(part).translate;
-  });
   picture.inert = true;
   picture.setAttribute('aria-hidden', 'true');
   picture.dataset.tabLeft = '';

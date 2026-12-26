@@ -1360,11 +1360,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   scroll leaves the head open. Nothing may change its size on the way: a list that got higher under a finger stopped
   scrolling on an iPhone (the first try, a head folded by a class). So the list reaches up behind the head from the start
   and begins with as much room (`head-room`, index.css – every box that cuts it off, too), and the head's parts and what
-  stands between them and the list (`head-ride`: column names, pinned messages) are moved by a CSS scroll timeline; where
-  the browser has none, by a variable. A new list on such a page: `head-list head-room` on what scrolls, `head-ride
-  relative z-10` on what stands over it. `useHeadRide` only says which list counts. The board's and the columns' lists
-  stand side by side: the head stays open there. Safari 27 needs both ends in `@keyframes head-ride` (without `from` it
-  draws half the way under a finger, though `getComputedStyle` says the right one – look at the picture). An area's
+  stands between them and the list (`head-ride`: column names, pinned messages) are put higher by its `scrollTop`
+  (`useHeadRide`). A new list on such a page: `head-list head-room` on what scrolls, `head-ride relative z-10` on what
+  stands over it. The board's and the columns' lists stand side by side: the head stays open there. Not by a CSS scroll
+  timeline (tried): Safari 27 moves that by the length the list had at first – with more rows the head stood still half
+  way – and by half the way without a `from`, while `getComputedStyle` says the right value. Look at the picture. An area's
   pages (`/bereich/:id…`) stay as they are, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
