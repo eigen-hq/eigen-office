@@ -477,31 +477,38 @@ function kette({ dark, run, edge }: Light) {
   return [...links, ...over].join('');
 }
 
-/** Team: where two come together there is a colour neither has alone. */
-function schnitt({ dark }: Light) {
-  // The three every other colour is mixed from, of ink by light, of light in the dark – at every hour
-  // the same, and only among themselves (`isolation`): the sky in it would dull them.
-  const colors: Ink[] = dark
-    ? [
-        [0.55, 0.21, 20],
-        [0.5, 0.19, 262],
-        [0.58, 0.15, 155],
-      ]
-    : [
-        [0.93, 0.17, 100],
-        [0.78, 0.17, 355],
-        [0.83, 0.12, 225],
+/**
+ * Team: many run together and apart again – strands of one band, in the hour's sky a few tones and a
+ * little of its hue apart. The colours overlapping before were too loud, the same at every hour (the
+ * user, 2026-12-26).
+ */
+function straenge({ dark, sky, edge }: Light) {
+  const strands = 15;
+  const step = 15;
+  const across = (id: string, of: (x: number) => string) =>
+    `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${count(
+      13,
+      (i) => `<stop offset="${(i / 12).toFixed(3)}" stop-color="${of((i / 12) * W)}"/>`,
+    ).join('')}</linearGradient>`;
+  return count(strands, (i) => {
+    const t = i / (strands - 1);
+    const color = (x: number): Ink => {
+      const [l, c, h] = sky(x);
+      const strong = 0.15 + 0.85 * t;
+      return [
+        l + (dark ? 0.05 + 0.2 * strong : -0.02 - 0.12 * strong),
+        c + 0.03 + 0.07 * strong,
+        h + 14 - 46 * t,
       ];
-  const [size, step] = [132, 88];
-  return `<g style="isolation:isolate">${count(22, (i) => {
-    const x = MIDDLE + (i - 10.5) * step;
-    const y = 62 + [-26, 16, -8, 28][i % 4]!;
-    const color = colors[i % 3]!;
-    return bar([x, y], [size, size], css(color), css(dark ? [0.92, 0.07, color[2]] : [1, 0, 0]), {
-      radius: 15,
-      more: ` style="mix-blend-mode:${dark ? 'screen' : 'multiply'}"`,
-    });
-  }).join('')}</g>`;
+    };
+    const way = count(W / step + 3, (k) => {
+      const x = (k - 1) * step;
+      const at = (x - MIDDLE) / 210;
+      const y = 86 + (2 * t - 1) * 74 * Math.cos(at + (t - 0.5) / 2) + 16 * Math.sin(at * 0.6);
+      return `${k ? 'L' : 'M'}${x} ${y.toFixed(2)}`;
+    }).join('');
+    return `${across(`e${i}`, (x) => edge(color(x)))}${across(`s${i}`, (x) => css(color(x)))}<path d="${way}" fill="none" stroke="url(#e${i})" stroke-width="13"/><path d="${way}" fill="none" stroke="url(#s${i})" stroke-width="11.4"/>`;
+  }).join('');
 }
 
 /**
@@ -576,7 +583,7 @@ const PAGES: Record<string, { draw: (light: Light) => string; paper: [number, nu
   bahnen: { draw: bahnen, paper: [35, 25] },
   anlauf: { draw: anlauf, paper: [310, 305] },
   kette: { draw: kette, paper: [5, 345] },
-  schnitt: { draw: schnitt, paper: [95, 280] },
+  straenge: { draw: straenge, paper: [20, 330] },
   felder: { draw: felder, paper: [140, 155] },
   winkel: { draw: winkel, paper: [225, 235] },
 };

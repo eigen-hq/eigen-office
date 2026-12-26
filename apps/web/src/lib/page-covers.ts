@@ -32,8 +32,8 @@ export const PAGE_COVERS = {
   drafts: banner('anlauf'),
   /** Links of a chain. */
   contacts: banner('kette'),
-  /** Colours overlapping to new ones. */
-  team: banner('schnitt'),
+  /** Strands running together and apart again. */
+  team: banner('straenge'),
   /** Broad fields wall to wall, a few tones of the hour's sky apart. */
   areas: banner('felder'),
 } satisfies Record<string, MailboxCover>;
