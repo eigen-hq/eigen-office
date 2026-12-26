@@ -188,10 +188,13 @@ spec:
         optional: true
         without: No generated pictures
     # Post reaches people's mailboxes at other providers (IMAP, SMTP submission).
+    # `protocol` is written out: the platform fills it in on the app, and a list that differs from
+    # the installed one and from the last deploy's at once stops the update (0.1.18). For the same
+    # reason the purposes stay as 0.1.17 has them until a version with `protocol` is installed.
     outbound:
-      - { port: 993, purpose: Mail (IMAP) }
-      - { port: 465, purpose: Mail (SMTP) }
-      - { port: 587, purpose: Mail (SMTP) }
+      - { port: 993, protocol: TCP, purpose: IMAP of people's mail providers }
+      - { port: 465, protocol: TCP, purpose: SMTP of people's mail providers }
+      - { port: 587, protocol: TCP, purpose: SMTP submission of people's mail providers }
   firstSignIn:
     way: cell
   provisioning:
