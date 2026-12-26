@@ -30,7 +30,6 @@ import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
-import { PageDots } from '@/components/page-dots';
 
 /**
  * Cloud – the workspace's files: the side bar with the places (a phone's `PlacesBar`), the
@@ -85,7 +84,6 @@ export function Component() {
         }}
       >
         <PageBefore value={before}>
-          {/* The side bar stands on the plain canvas, the dots behind the page only. */}
           <CommunityFloatProvider>
             <div className="relative flex min-h-0 flex-1 items-start bg-background">
               {!narrow && <CommunityFloatPlace folded={folded} />}
@@ -116,7 +114,6 @@ export function Component() {
                 data-cloud-page=""
                 className="relative isolate min-w-0 flex-1 self-stretch px-2 pt-(--page-top)"
               >
-                <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
                 <BarFieldProvider value={barField}>
                   <BarActionsProvider value={barActions}>
                     <BarBackProvider value={setBarBack}>

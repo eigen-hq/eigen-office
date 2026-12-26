@@ -60,7 +60,7 @@ function useDayClicks(onDay: ViewProps['onDay'], onNew: ViewProps['onNew']) {
   });
 }
 
-/** An entry's ground: its colour on the page's own – closed, the page's dots and lines end at it. */
+/** An entry's ground: its colour on the page's own – closed, the page's lines end at it. */
 const tint = (color: string, percent: number) =>
   `color-mix(in srgb, ${color} ${percent}%, var(--background))`;
 
@@ -114,7 +114,7 @@ function EntryChip({ entry }: { entry: Entry }) {
   );
 }
 
-/** A quiet ground under Saturday and Sunday, as the to-dos' timeline: the page's dots show through. */
+/** A quiet ground under Saturday and Sunday, as the to-dos' timeline. */
 const WEEKEND = 'bg-muted/60 dark:bg-muted/35';
 const isWeekend = (day: Date) => day.getDay() % 6 === 0;
 

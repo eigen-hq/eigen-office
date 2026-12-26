@@ -22,7 +22,6 @@ import { CLOUD_LIST_PARAM, routes } from '@/lib/routes';
 import { SPLIT_QUERY } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { TabSlide } from '@/components/motion';
-import { useDotsEnd, useDotsStart } from '@/components/page-dots';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TitleChoice } from '@/components/title-choice';
 import { BarHandle } from '@/shell/BarHandle';
@@ -521,8 +520,6 @@ function Overview({
   }, [notes, query, sort, inTrash]);
   const [width, setWidth] = useColumnWidth();
   const columnRef = useRef<HTMLElement>(null);
-  const columnBoxRef = useRef<HTMLDivElement>(null);
-  const besideRef = useRef<HTMLDivElement>(null);
   const off = !ownFiles && at.scope === OWN_SCOPE;
   // Beside the list: the open note, or what the „Papierkorb“ is – nothing opens from it.
   const beside =
@@ -534,9 +531,6 @@ function Overview({
         message={EMPTY_LIST.papierkorb.message}
       />
     ) : null);
-  // No dots behind the names nor under the note, as beside „Bereiche“'s column.
-  useDotsStart(columnBoxRef, !!beside);
-  useDotsEnd(besideRef, !!beside);
 
   const list = (selection: CloudSelection) => {
     // The open one is lit while nothing else is picked.
@@ -645,7 +639,7 @@ function Overview({
       column={
         beside
           ? (selection) => (
-              <div ref={columnBoxRef} className="flex">
+              <div className="flex">
                 {column(selection)}
                 <BarHandle
                   before
@@ -665,7 +659,6 @@ function Overview({
       {(selection) =>
         beside ? (
           <div
-            ref={besideRef}
             className={cn('flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}
             // Its own: the page would start a selection box where text is being selected. What
             // was picked in the list is let go: ⌫ here never deletes the note.

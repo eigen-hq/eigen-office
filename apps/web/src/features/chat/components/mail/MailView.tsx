@@ -14,7 +14,6 @@ import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { BarHandle } from '@/shell/BarHandle';
-import { useDotsEnd } from '@/components/page-dots';
 import { startViewSwitch, useViewSwitchTop, PageTools, ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SelectionBarPlace } from '@/components/selection-bar';
@@ -520,8 +519,6 @@ export function MailBody({ view }: { view: MailViewState }) {
   // The list's column (its width, what the handle sizes) and the place over its scroller where
   // the column names stand still (`MailInbox`).
   const columnRef = useRef<HTMLDivElement>(null);
-  // The open mail: the page's dots end before it.
-  const mailRef = useRef<HTMLDivElement>(null);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
   useMailKeys(view, listRef);
@@ -529,7 +526,6 @@ export function MailBody({ view }: { view: MailViewState }) {
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
-  useDotsEnd(mailRef, open);
   // R or „Antworten“: the reply's draft in a box over the mail's mails (`useMailView`).
   const { replying, setReplying } = view;
   const half = useListToMiddle(columnRef, open && listWidth === null, LIST_MIN);
@@ -595,7 +591,6 @@ export function MailBody({ view }: { view: MailViewState }) {
         // Its own: Cloud's page would start a selection box where text is being selected. Opens
         // and closes at once – no slide for now (the user, 2026-12-20).
         <div
-          ref={mailRef}
           // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
           className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
           onMouseDown={(event) => event.stopPropagation()}

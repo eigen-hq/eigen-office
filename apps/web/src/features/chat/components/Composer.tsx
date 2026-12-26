@@ -872,8 +872,7 @@ export function Composer({
             ref={boxRef}
             className={cn(
               'col-start-1 flex min-w-0 flex-1',
-              // Its own ground: neither the page's dots nor a message rolling on under it run
-              // through the words.
+              // Its own ground: no message rolling on under it runs through the words.
               variant === 'page'
                 ? 'self-stretch'
                 : pill

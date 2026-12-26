@@ -2,7 +2,6 @@ import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { CallPagePlace, useCallsOrNull } from '@/features/calls';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
@@ -111,14 +110,11 @@ function ColumnBeside({
   /** The column: „Bereiche“'s or „Team“'s. */
   children: (column: { ref: Ref<HTMLElement> }) => ReactNode;
 }) {
-  const boxRef = useRef<HTMLDivElement>(null);
   const columnRef = useRef<HTMLElement>(null);
   const glide = useGlideOpen(open, width + HANDLE_ROOM);
-  // No dots behind the names: they start after the column (the user, 2026-12-21).
-  useDotsStart(boxRef, glide.there);
   if (!glide.there) return null;
   return (
-    <div ref={boxRef} inert={!open} className={cn('flex', glide.className)} style={glide.style}>
+    <div inert={!open} className={cn('flex', glide.className)} style={glide.style}>
       {children({ ref: columnRef })}
       {/* Between the names and the page, as between Post's list and a mail. */}
       <BarHandle

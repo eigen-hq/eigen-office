@@ -39,7 +39,6 @@ import { dayFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Fold, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import { useDotsStart } from '@/components/page-dots';
 import { BarHandle } from '@/shell/BarHandle';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { PHONE_QUERY } from '@/lib/path-end';
@@ -174,7 +173,7 @@ interface Lift {
  *
  * Laid out as the list and the board: straight on the page, no frame, its head standing still, its
  * lines the list's rows on the 36px grid. Two panes side by side – the names, and the days, which
- * alone scroll sideways –, a gap with a handle between them; the page's dots only behind the days.
+ * alone scroll sideways –, a gap with a handle between them.
  * On a phone the days alone (the user, 2026-12-23): a milestone's name stands in its line there, and
  * a to-do without dates, which would be a bare line, is in the list and on the board only.
  */
@@ -213,8 +212,6 @@ export function TodoTimeline({
   const box = useRef<HTMLElement>(null);
   const daysHead = useRef<HTMLDivElement>(null);
   const namesColumn = useRef<HTMLDivElement>(null);
-  // No dots behind the names: they start with the days (the user, 2026-12-22).
-  useDotsStart(namesColumn, !phone);
   // The line under the pointer: lit in both panes.
   const [hovered, setHovered] = useState<string | null>(null);
   // Folding: the lines between bars step out until the rows stand again.
@@ -1190,7 +1187,7 @@ export function TodoTimeline({
   );
 }
 
-/** The weekends, as quiet as the board's cards: the page's dots show through. */
+/** The weekends, as quiet as the board's cards. */
 function Weekends({ className }: { className?: string }) {
   return (
     <div

@@ -7,7 +7,6 @@ import {
   useState,
   type ComponentProps,
 } from 'react';
-import { PageDots } from '@/components/page-dots';
 import { cn } from '@/lib/utils';
 import { whenIdle } from '@/lib/when-idle';
 import { TEXTAREA_CONTROL } from '../lib/field';
@@ -55,7 +54,7 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
     }
   }, []);
   // Fetched already: the field itself at once – React's lazy would show the stand-in for a moment
-  // even so, its dots (`fill`) jumping in after a reply opening with them (the user, 2026-12-21).
+  // even so (the user, 2026-12-21).
   // Decided once, as it mounts: going from one to the other would make the editor anew.
   const [Ready] = useState(() => loaded);
   if (Ready) return <Ready {...props} ref={attach} />;
@@ -70,8 +69,6 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
             props.className,
           )}
         >
-          {/* A field filling its column: its dots already, as the field's (`RichField`). */}
-          {props.fill && <PageDots field className="absolute inset-0" />}
           <span className="relative">{props.value || props.placeholder}</span>
         </div>
       }

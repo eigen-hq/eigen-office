@@ -53,7 +53,6 @@ import {
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
 import { Popover } from '@/components/ui/popover';
-import { PageDots } from '@/components/page-dots';
 import { isTextTarget } from '@/lib/dom';
 import { cn } from '@/lib/utils';
 import { createPortal } from 'react-dom';
@@ -231,9 +230,6 @@ export function RichField({
           className,
         )}
       >
-        {/* A field filling its column (a mail's words): the page's dots behind them, the words
-            over them (the user, 2026-12-20). */}
-        {fill && <PageDots field className="absolute inset-0" />}
         <div
           className={cn('relative', fill && 'flex-1')}
           onKeyDownCapture={(event) => {

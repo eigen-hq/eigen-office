@@ -22,7 +22,6 @@ import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 import { TitleInput } from '@/components/ui/title-input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { useNoDots } from '@/components/page-dots';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@phosphor-icons/react';
@@ -120,8 +119,6 @@ export function PageScreen({
   const ui = useCloud();
   const { workspace } = ui;
   const navigate = useNavigate();
-  // Its sheet shows the background picked for it, none by default (the user, 2026-12-26).
-  useNoDots();
   const opened = useDocument(pageId);
   const node = useCloudNode(workspace.id, pageId).data?.node;
   const rename = useRenameCloudNode(workspace.id);

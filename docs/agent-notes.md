@@ -495,7 +495,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `startOn` to `dueOn` (either alone is one day); a drag counts from where it was grabbed
   (`Drag.origin`) – from the moved span it ran away.
   Drawn straight on the page like list and board (2026-12-21): two panes, names and days, a 16px gap
-  with `BarHandle` between them (width kept, dots only behind the days: `useDotsStart`), only the
+  with `BarHandle` between them (width kept), only the
   days scroll sideways and carry the head's `scrollLeft`; lines on the 36px grid (`ROW`, `LINE`,
   `GROUP_GAP` – `middles` counts the links' heights by them, change both together). On a phone the days
   alone (2026-12-23): milestone names stand in their lines, to-dos without dates are left out.
@@ -1302,7 +1302,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   Virtualizer has its rows' `pointer-events` off till 300 ms after the list stands: a mail held right then did
   nothing, so they stay on for a finger (`MailInbox`). Measured with Chrome's `Input.dispatchTouchEvent` and the simulator (`touch_path`). Trying
   such things on the dev data: block every request but GET first.
-- „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (`page-dots.tsx`, by `touch`
+- „useCloud must be used below <CloudProvider>“ on an open page right after a file was saved (by `touch`
   alone, 2026-12-24) is Vite's swapping in the dev server, not the app: reload. Its safe area needs `viewport-fit=cover` (`index.html`): without it iOS says 0;
   with it `#root` keeps the sides clear of the camera when turned.
 - A chat's field lies over its messages (the user, 2026-12-23): `MessageList foot`, sticky in the list's own
@@ -1915,7 +1915,8 @@ list is asked anew each time „Zuletzt“ opens.
   `grid-medium` or `grid-large` in its front matter, none for nothing (`packages/shared/src/page/background.ts`); open, a Y.Map
   beside the nodes (`backgroundOfY`) – no part of `pageSchema`, so no new `PAGE_SCHEMA_VERSION`, and not in ⌘Z. The server
   writes and reads both by `fileOfY`/`mergeFileY`. Drawn on the sheet (`.page-ground`, `usePageScale`), scaled with it so
-  ink stays on its squares; the app's own dots (`PageDots`) are off behind a page or a note (`useNoDots`).
+  ink stays on its squares; the only dots there are: the app's own
+  behind every page and a mail's words went (the user, 2026-12-26).
 - Ink over the text (` ```ink 0 `, `components/InkOver.tsx`) – what the pen/mouse draws
   anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
   that block's top (measured from the DOM, `originOf`), it may reach above/below/into the

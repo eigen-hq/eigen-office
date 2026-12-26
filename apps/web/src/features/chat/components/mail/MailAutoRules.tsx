@@ -544,8 +544,7 @@ function AutoRuleDetails({
               <AgainInfo />
             </div>
             {/* Its words in a reply's own field (the user, 2026-12-21): fonts, colours, places,
-                the format bar at the column's foot, the page's dots behind them – the rest of
-                the column. Kept as one leaves it. */}
+                the format bar at the column's foot – the rest of the column. Kept as one leaves it. */}
             <div
               className={cn(ROW, 'min-h-0 flex-1 cursor-text items-start')}
               onClick={(event) => {
