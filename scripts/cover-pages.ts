@@ -212,9 +212,8 @@ function kippen({ dark, sky, edge }: Light) {
       c + 0.035 + 0.05 * (1 - down),
       h + 12 + 44 * (1 - down),
     ];
-    return bar([x, foot - high / 2], [wide, high], css(color), edge(color), {
-      radius: 4,
-    }).replace('<rect', `<rect transform="rotate(${(6 + 64 * down).toFixed(2)} ${x} ${foot})"`);
+    const slat = bar([x, foot - high / 2], [wide, high], css(color), edge(color), { radius: 4 });
+    return `<g transform="rotate(${(6 + 64 * down).toFixed(2)} ${x} ${foot})">${slat}</g>`;
   }).join('');
 }
 

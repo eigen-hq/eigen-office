@@ -16,8 +16,8 @@ const banner = (motif: string): MailboxCover => ({
 export const PAGE_COVERS = {
   /** Blocks rolling along, each by itself. */
   agents: banner('rollen'),
-  /** Ticked off, one after another. */
-  todos: banner('haken'),
+  /** Slats tipping over, one setting off the next. */
+  todos: banner('kippen'),
   /** Sheets laid one on the next. */
   notes: banner('stapel'),
   /** Boxes in boxes in boxes. */
