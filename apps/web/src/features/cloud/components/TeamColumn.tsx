@@ -9,7 +9,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
-import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
+import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useTeam } from '../hooks/useTeam';
 import { ChatLines, chatName, chatRowClass, useChatActions, useChatPath } from './ChatActions';
 import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
@@ -88,12 +88,15 @@ export function TeamColumn({
       }
       foot={
         draft ? (
-          <NewRow
-            label="Erstellen"
-            icon={CheckIcon}
-            isDisabled={!draft.ready}
-            onAction={draft.save}
-          />
+          <div className={cn('shrink-0', pageRowsClass)}>
+            <NewRow label="Abbrechen" icon={XIcon} onAction={draft.end} />
+            <NewRow
+              label="Erstellen"
+              icon={CheckIcon}
+              isDisabled={!draft.ready}
+              onAction={draft.save}
+            />
+          </div>
         ) : (
           <NewRow
             label="Neue Gruppe"

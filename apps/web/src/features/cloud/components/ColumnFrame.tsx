@@ -134,7 +134,7 @@ export function NoHits() {
   );
 }
 
-/** A row that makes a new one, its icon at the row's end (the user, 2026-12-21). */
+/** A row at a column's foot that makes a new one – or leaves that again –, its icon at the row's end (the user, 2026-12-21). */
 export function NewRow({
   label,
   icon: Icon,
@@ -147,7 +147,11 @@ export function NewRow({
   onAction: () => void;
 }) {
   return (
-    <GridList aria-label="Neu" onAction={onAction} className={cn('w-full shrink-0', pageRowsClass)}>
+    <GridList
+      aria-label={label}
+      onAction={onAction}
+      className={cn('w-full shrink-0', pageRowsClass)}
+    >
       <GridListItem
         id="neu"
         textValue={label}
