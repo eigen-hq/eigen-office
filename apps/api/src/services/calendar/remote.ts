@@ -1,3 +1,4 @@
+import { orgDomain } from '@slider/shared';
 import { ApiError } from '../../http/errors';
 import {
   dnsLookup,
@@ -7,12 +8,14 @@ import {
   type FetchLike,
   type LookupAll,
 } from '../../sources/safe-fetch';
+import { escapeXml } from '../../storage/s3-client';
 import {
   changedIcsEvent,
   icsEventsOf,
   icsSingleEvent,
   newIcsEvent,
   parseIcsEvents,
+  utcStamp,
   type IcsFields,
 } from './ical';
 
@@ -81,7 +84,7 @@ export interface CalendarWriter {
   ): Promise<RemoteEvent>;
   remove(remoteId: string, eventId: string, etag?: string): Promise<void>;
   createCalendar(name: string, color: string | null): Promise<RemoteCalendar>;
-  updateCalendar(remoteId: string, change: { name?: string; color?: string }): Promise<void>;
+  updateCalendar(remoteId: string, change: { name: string }): Promise<void>;
   deleteCalendar(remoteId: string): Promise<void>;
 }
 
@@ -97,7 +100,7 @@ const FAILED = 'Der Kalender-Server hat einen Fehler gemeldet.';
 const GONE = 'Diesen Kalender gibt es auf dem Server nicht mehr.';
 export const CONFLICT = 'Der Termin wurde inzwischen woanders geändert.';
 const EVENT_GONE = 'Diesen Termin gibt es nicht (mehr).';
-const READ_ONLY = 'In diesem Kalender darfst du nur ansehen, nichts ändern.';
+export const READ_ONLY = 'In diesem Kalender darfst du nur ansehen, nichts ändern.';
 const SERIES = 'Termine einer Serie lassen sich in diesem Kalender nur beim Anbieter ändern.';
 const WRITE_REFUSED = 'Der Kalender-Server hat die Änderung abgelehnt.';
 
@@ -198,8 +201,6 @@ const hrefIn = (prop: string | undefined) => {
 const hasElement = (xml: string | undefined, name: string) =>
   xml !== undefined && elements(xml, name).length > 0;
 
-const xmlDate = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
-
 const PRINCIPAL_BODY = `<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:prop><d:current-user-principal/><c:calendar-home-set/><d:resourcetype/></d:prop>
@@ -214,12 +215,9 @@ const queryBody = (from: Date, to: Date) => `<?xml version="1.0" encoding="utf-8
 <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:prop><d:getetag/><c:calendar-data/></d:prop>
   <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">
-    <c:time-range start="${xmlDate(from)}" end="${xmlDate(to)}"/>
+    <c:time-range start="${utcStamp(from)}" end="${utcStamp(to)}"/>
   </c:comp-filter></c:comp-filter></c:filter>
 </c:calendar-query>`;
-
-const escapeXml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The resource holding the event with this UID (a substring match: the caller compares). */
 const uidQuery = (uid: string) => `<?xml version="1.0" encoding="utf-8"?>
@@ -230,11 +228,9 @@ const uidQuery = (uid: string) => `<?xml version="1.0" encoding="utf-8"?>
   </c:comp-filter></c:comp-filter></c:filter>
 </c:calendar-query>`;
 
-const calendarProps = (change: { name?: string; color?: string | null }) =>
-  [
-    change.name !== undefined ? `<d:displayname>${escapeXml(change.name)}</d:displayname>` : '',
-    change.color ? `<a:calendar-color>${escapeXml(change.color)}</a:calendar-color>` : '',
-  ].join('');
+const calendarProps = ({ name, color }: { name: string; color?: string | null }) =>
+  `<d:displayname>${escapeXml(name)}</d:displayname>` +
+  (color ? `<a:calendar-color>${escapeXml(color)}</a:calendar-color>` : '');
 
 const mkcalendarBody = (
   name: string,
@@ -244,10 +240,7 @@ const mkcalendarBody = (
   <d:set><d:prop>${calendarProps({ name, color })}<c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop></d:set>
 </c:mkcalendar>`;
 
-const proppatchBody = (change: {
-  name?: string;
-  color?: string;
-}) => `<?xml version="1.0" encoding="utf-8"?>
+const proppatchBody = (change: { name: string }) => `<?xml version="1.0" encoding="utf-8"?>
 <d:propertyupdate xmlns:d="DAV:" xmlns:a="http://apple.com/ns/ical/">
   <d:set><d:prop>${calendarProps(change)}</d:prop></d:set>
 </d:propertyupdate>`;
@@ -310,13 +303,6 @@ function caldavCandidates(address: string, url?: string): URL[] {
   return urls;
 }
 
-/** The registrable part of a host, roughly: `p42-caldav.icloud.com` → `icloud.com`. */
-function siteOf(host: string): string {
-  const labels = host.toLowerCase().split('.');
-  const shortSecond = /^(co|com|org|net|ac|gov|or|ne)$/.test(labels.at(-2) ?? '');
-  return labels.slice(shortSecond && (labels.at(-1)?.length ?? 0) === 2 ? -3 : -2).join('.');
-}
-
 interface DavAnswer {
   status: number;
   text: string;
@@ -362,9 +348,9 @@ export function caldavSource(opts: {
   };
   const authorization = `Basic ${Buffer.from(`${opts.username}:${opts.password}`).toString('base64')}`;
   const candidates = () => caldavCandidates(opts.address, opts.url);
-  const sites = new Set(candidates().map((url) => siteOf(url.hostname)));
-  const trust = (url: URL) => sites.add(siteOf(url.hostname));
-  const trusted = (url: URL) => url.protocol === 'https:' && sites.has(siteOf(url.hostname));
+  const sites = new Set(candidates().map((url) => orgDomain(url.hostname)));
+  const trust = (url: URL) => sites.add(orgDomain(url.hostname));
+  const trusted = (url: URL) => url.protocol === 'https:' && sites.has(orgDomain(url.hostname));
   /** The hosts that asked for the password (Basic), told it from then on. */
   const asking = new Set<string>();
 
@@ -652,8 +638,7 @@ export function caldavSource(opts: {
       const set = parseMultistatus(answer.text)[0]?.props;
       const done =
         answer.status === 207
-          ? (change.name === undefined || set?.has('displayname')) &&
-            (change.color === undefined || set?.has('calendar-color'))
+          ? set?.has('displayname')
           : answer.status >= 200 && answer.status < 300;
       if (!done) throw new Error('Der Kalender-Server lässt diesen Kalender nicht umbenennen.');
     },

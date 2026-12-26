@@ -435,6 +435,18 @@ describe('remote calendars', () => {
     await expect(
       source.events('https://evil.example.com/cal/', new Date(), new Date()),
     ).rejects.toThrow('Diesen Kalender gibt es auf dem Server nicht mehr.');
+    // `edu.au` is no site of its own: another university there is a stranger.
+    const uni = caldavSource({
+      ...options,
+      url: 'https://dav.uni.edu.au/',
+      fetch: (async (input: string | URL | Request) => {
+        calls.push({ method: '', url: String(input), auth: null, depth: null });
+        return xml('<multistatus xmlns="DAV:"><response><href>/</href></response></multistatus>');
+      }) as typeof fetch,
+    });
+    await expect(
+      uni.events('https://dav.evil.edu.au/cal/', new Date(), new Date()),
+    ).rejects.toThrow('Diesen Kalender gibt es auf dem Server nicht mehr.');
     expect(calls.some((c) => c.url.includes('evil'))).toBe(false);
     expect(() => caldavSource({ ...options, url: 'http://dav.example.net/' })).toThrow(/https/);
     const wrong = caldavSource({ ...options, password: 'falsch' });
