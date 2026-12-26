@@ -1241,7 +1241,10 @@ export function FolderTile({
   index: number;
   /** `FolderBack`'s. */
   of: string;
-  /** Before the name, 4px from the edge as in a row: an area's. */
+  /**
+   * An area's mark and lock: in the row over the name, which has the tile's whole width so (the
+   * user, 2026-12-27) – at its start, on the flap's high part, so they stand on it open and shut.
+   */
   mark?: ReactNode;
   /** The name (`TileName`) and what stands behind it. */
   children: ReactNode;
@@ -1261,10 +1264,10 @@ export function FolderTile({
           >
             {selected && !alone && <SelectedMark />}
             <FolderBack of={of} peek={peek} tint={tint} picked={selected} over={!!isDropTarget} />
-            <div className={cn(TILE_CAPTION, mark ? 'gap-1.5 pr-2.5 pl-1' : PLAIN_ROW_INSET)}>
-              {mark}
-              {children}
-            </div>
+            {mark && (
+              <div className={cn(TILE_CAPTION, 'mb-1 gap-1.5', PLAIN_ROW_INSET)}>{mark}</div>
+            )}
+            <div className={cn(TILE_CAPTION, PLAIN_ROW_INSET)}>{children}</div>
           </div>
           {menu}
         </TileFrame>
@@ -1411,18 +1414,22 @@ function AreaFolder({
       </GridListItem>
     );
   }
-  // Areas have no colour (the user, 2026-12-21): a plain folder, its mark before the name, the lock
-  // at the other end (the user, 2026-12-24).
+  // Areas have no colour (the user, 2026-12-21): a plain folder, its mark and the lock in the
+  // row over the name (the user, 2026-12-27).
   return (
     <FolderTile
       item={{ props, selected }}
       index={index}
       of={area.id}
       peek={area.peek ?? []}
-      mark={<AreaMark area={area} />}
+      mark={
+        <>
+          <AreaMark area={area} />
+          {lock}
+        </>
+      }
     >
       <TileName name={area.name} />
-      {lock}
     </FolderTile>
   );
 }
