@@ -109,12 +109,13 @@ function BottomNav({
           {/* All places in one row, more than it is wide: swiped sideways (the user, 2026-12-26; before:
               a sheet with the others, the bar held). It stops with whole places only, five of them, so at
               its start it looks as if there were no more. Folded, no finger and no screen reader finds what
-              is not seen. The open place is brought into sight by `BarFoldMove`. */}
+              is not seen. The open place is brought into sight by `BarFoldMove`. Not round itself, the bar
+              cuts it: round, it cut along the open place's own edge and left that paler. */}
           <div
             data-slot="bottom-nav-places"
             inert={folded}
             onScroll={onScroll}
-            className="no-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
+            className="no-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
           >
             <SharedElementTransition>{children}</SharedElementTransition>
           </div>
