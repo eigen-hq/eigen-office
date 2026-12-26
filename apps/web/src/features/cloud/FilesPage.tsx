@@ -471,6 +471,8 @@ function Place({
                 triggerVariant="default"
                 triggerText={tight ? undefined : 'Hinzufügen'}
                 triggerIcon={PlusIcon}
+                // „Hinzufügen“ is cut off in the phone's bar beside „Sortieren“ (tiles).
+                triggerWord="Neu"
               />
             ) : (
               inTrash &&
