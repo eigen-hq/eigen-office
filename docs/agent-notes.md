@@ -1659,77 +1659,6 @@ the two it names first is gone the headline is the count again. A share row open
 folder or file itself (opening it marks the share seen, `seeShare`); a mailbox calendar slower than 3 s leaves the day out; the
 list is asked anew each time „Zuletzt“ opens.
 
-Cloud's and Sender's „Aktuell“ are empty for now, the widgets and their board gone with the
-overview (`Triage`, `SenderStart`, user 2026-12-15) – what follows is history. „Zuletzt“ was widgets (`features/cloud/home/`, user 2026-11-25: „so frei wie möglich“, as Apple /
-Samsung home screens). `layout.ts` is the model: a list `{id, type, w, h, look, title, text?, x?,
-y?}` – `w` in twelfths (3 4 6 8 9 12), `h` `'auto'` or 1–12 rows of 72 px (gap 24 included),
-`look` Ohne / Glas / Fläche / Linie, `x`/`y` its cell (column of twelve, row). One of each kind,
-notes as many as one likes. Kept per browser in localStorage (`slider.cloud.home.v1:<user>:
-<workspace>`, `createStoredStore`, crossTab) – on purpose, not on the account (user 2026-11-25:
-phone and desktop each have their own). Placed freely (user 2026-11-26: „frei platzieren auf dem
-feld also auch reihen boxen frei lassen“ – replaces the ordered grid of 11-25): `arrange` gives
-each its spot – placed ones top down at their row, or the first free place _below_ it when
-something is in the way (never above, so empty rows and cells stay), the one being moved/stretched
-first (`first`: what is in its way yields – unless it reaches less than a row into one above,
-then it goes snug below that: a pinned stack of auto heights has each row start inside the one
-above, so without this a mere Überschrift toggle shoved the widget above away); never placed ones (the default, layouts from before)
-first-fit from the top in order = the old CSS dense packing, so such a page looks as it did. The
-first change pins every widget where it is seen (`pinWidgets`), a drop keeps what it pushed down
-(`settleWidgets`, on the full 12 columns only – on 6/1 the rows are a stack, kept pushes would
-pull apart what stands side by side wide); growth of an auto-height widget only pushes at render,
-never saved. `parseLayout`
-drops unknown kinds and doubles and clamps fields (x to 12 − w), nothing stored = `DEFAULT_LAYOUT`.
-`HomeBoard.tsx` puts each box at its spot in a CSS grid of 4 px rows (`gridRow`/`gridColumn`
-explicit): 12 columns from 960 px, 6 from 560 (x scales), else 1 (a stack in row order) – frozen
-while arranging (the panel takes 400 px), with four free rows below the last to drop into.
-While arranging, `RecentPage` hands `CloudPage` no nodes – no file is picked, so its ⌫ / ↵ / ↑↓ /
-⌘A cannot act under the widgets; keys wait while a corner is held.
-„Anpassen“ (page head) opens `HomeCustomize.tsx`, a `SidePanel` with `data-cloud-panel` (the page
-gives way) and `data-own-drag` (no marquee): the picked widget's Breite / Höhe / Hintergrund /
-Überschrift / Entfernen, below every widget – a click adds it at the end, a drag drops it where
-it goes; one already placed is scrolled to. On the page in that mode: drag to move, the corner
-to resize (snaps to the widths and rows), the round „–“ on its corner takes one off, ⌫ the picked,
-arrows move it, Esc deselects then ends – a capture listener so CloudPage's ⌫ / arrows (files)
-do not run. Dragging (move and from the panel) is `@dnd-kit/core`: mouse after 4 px, a finger
-after resting 250 ms (before that the page and the panel scroll), Esc cancels, the drop's click
-is swallowed, `DragOverlay` lifts a card. Where it lands is ours (`cellAt`): its top left corner
-(pointer minus where it was grabbed) snapped to the nearest column and row; each preview is tried
-on the layout as the drag began (`startRef`), so what it pushed comes back when it goes on; arrows
-step a cell. Auto-scroll is ours too
-(`autoScroll={false}`): dnd-kit scrolls only what holds the dragged node, the panel for a new one.
-The corner is own pointer code with `setPointerCapture` + `touch-none` (no library resizes a
-content-height grid; wider only up to the field's right edge); „–“ and the grip have 40 px hit areas. Where less than 640 px of
-the page would stay beside the panel (phone, iPad, a window under ~1300 px) it is a sheet below
-(`SidePanel side="bottom"`, 50dvh, at most 720 px wide, no `data-cloud-panel`): the page keeps its
-width and columns, the grid gets 50dvh bottom padding, a drop over the sheet adds nothing, the
-page scrolls in the 64 px band above the sheet (not over it – a new one is picked up there).
-Cards in a widget („Weiterarbeiten“, `useColumns`) count with the width it has
-on the page (`Frame.widen`: the grid's frozen width minus now, × span / columns) – counted on
-the narrower page beside the panel, cards went and came back and their pictures flickered.
-„Breite“ hides at one column. Touch checked in Chromium emulation (CDP
-`Input.dispatchTouchEvent`), not on a real iPad/iPhone. Content is `inert` while arranging. „Standard wiederherstellen“ toasts with
-„Rückgängig“. Each widget owns its queries (`widgets.tsx`), so a removed AI widget asks nothing;
-Empty widgets say so in a line instead of vanishing.
-The order field stands on top of every overview (user 2026-11-25: „die leiste soll über der
-übersicht sein und basically die auftrag leiste sein“): „Für dich“ carries it over its sentence
-(an agent of one's own told what the overview shows, its chat right there); „Auftrag“ alone is
-the field without the overview – rivals (`BoardSpec.rival`): adding one swaps the other in place,
-a layout kept with both keeps „Für dich“. Every overview is a board (user 2026-11-25: „alle
-übersichts seiten sollen so widgety customizable sein“): `HomeBoard` takes a `BoardKit` (`kit.ts`:
-spec with store key, kinds, defaults – plus names and views); „Heute“ and „Notiz“ are on every
-board (`frame.tsx`, with the contexts and `WidgetHead`). Sender's „Aktuell“
-(`slider.sender.aktuell.v1`) is `Triage`'s kit (Post's „Übersicht“ with `slider.sender.post.v1`
-was taken out again 2026-11-29 – the user: „mach aus post die übersicht seite wieder raus“):
-„Für dich“ (field + sentence) or „Auftrag“ (the field alone, its rival), „Heute und diese Woche“, „Ungelesen“ (the groups, one widget – they
-come and go); one `useTriageState` per page in a context. Kits are made on first draw, not at
-module load: Sender reaches Cloud's board through `@/features/cloud`, which imports Sender – a
-top-level `SHARED_DEFAULTS` spread was a TDZ crash of the whole app. Before the look comes only the
-board's first of its widgets (`lead`) shows the skeleton or „Erneut versuchen“, whichever it is.
-The panel, the corner's cover and the lifted card go to `document.body` (`createPortal`): in
-„Post“ the board stands in the mail list, whose fade (`roll-away-list`, a mask) cut anything fixed
-in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px room at the side (the
-„–“ stands 16 px out); a folder or search ends the arranging, pull-to-refresh is off meanwhile.
-
 ## Pages – Markdown files as Notion pages (`features/pages/`, `features/cloud/{PagePage,AreaHomePage,PagesPage}.tsx`, `components/PlaceHome.tsx`)
 
 - A `.md` opens in Cloud at `/dateien/seite/:id` (`appFor` → `'page'`); `/t/:id` of a `.md`
@@ -3158,7 +3087,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
 - Live mode (`live.mjs`, `main.mjs` `followConnection`): signed in and the server answering
   `/api/health`, the tabs show the server's pages, live; two misses (checked every 10 s and on
   focus) move them to this computer's copies via the id maps of `/desktop/cloud/session`
-  (`workspaces` local→cloud, swapped in `/w/:id`, `?workspace=`); back online a
+  (`workspaces` local→cloud, swapped in `/w/:id`); back online a
   sync pass goes first, then the tabs move back. The offline switch is not e2e-tested (no safe way to take the dev server down).
 - Bridge `window.sliderDesktop` (`page-preload.cjs`) is answered for this computer's and the
   server's pages. The web app asks for the bridge (`lib/desktop-bridge.ts`), never for the

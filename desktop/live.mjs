@@ -4,7 +4,7 @@
 // what was made offline to the server first, then the tabs move back.
 //
 // The same workspace has an id here and one there: a page address is moved across by swapping
-// the workspace id in it (`/w/:id/…`, `?workspace=`). Nothing to swap to (a workspace made
+// the workspace id in it (`/w/:id/…`). Nothing to swap to (a workspace made
 // offline, not up yet): `null`, the tab stays where it is.
 
 /** `{ a: b }` → `{ b: a }`. */
@@ -33,12 +33,6 @@ export function moveUrl(url, { from, to, workspaces }) {
     return `/w/${encodeURIComponent(other)}`;
   });
   if (!known) return null;
-  const workspace = parsed.searchParams.get('workspace');
-  if (workspace) {
-    const other = workspaces[workspace];
-    if (other) parsed.searchParams.set('workspace', other);
-    else parsed.searchParams.delete('workspace');
-  }
   return `${to}${pathname}${parsed.search}${parsed.hash}`;
 }
 
