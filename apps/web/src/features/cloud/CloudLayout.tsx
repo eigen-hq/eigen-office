@@ -96,7 +96,6 @@ export function Component() {
                   <CloudSidebar
                     className="h-full"
                     folded={folded}
-                    head
                     onFold={(fold) => {
                       // Unfolded by hand: open from now on, till folded by hand again.
                       foldedByPage.allowed = fold;

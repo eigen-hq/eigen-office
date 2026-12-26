@@ -7,9 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import type { KeptSideBarPlaces } from '@slider/shared';
 import { Fold, GroundSlide, MovingGridListItem, useGlideOpen } from '@/components/motion';
-import { BottomNavRows } from '@/components/ui/bottom-nav';
 import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
@@ -20,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { FieldLabel } from '@/components/ui/field';
 import type { SideBarEditing } from './SideBarProfiles';
-import { useSideBarProfiles } from './useSideBarProfiles';
+import { arrangePlaces, useSideBarProfiles } from './useSideBarProfiles';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 
 /** A row's icon in the bar: Phosphor's, or one of ours (`TodayIcon`). */
@@ -40,30 +38,8 @@ export interface SideBarPlace {
   count?: number | undefined;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
-  /** The same as a phone's bar shows it: a `BottomNavItem` (`dockEnd`). */
-  tile?: ReactNode;
   /** Here at all (one's own files …); `false`: neither shown nor offered. */
   available?: boolean;
-}
-
-/** The places in one's order with whether each shows: kept first, then new ones as the app has them. */
-function arrange(places: readonly SideBarPlace[], kept: KeptSideBarPlaces) {
-  const known = new Map(places.map((place) => [place.id, place]));
-  const keptIds = new Set(kept.map((each) => each.id));
-  const ordered = kept
-    .filter((each) => known.has(each.id))
-    .map((each) => ({ place: known.get(each.id)!, shown: each.shown }));
-  // One the app added since: where it stands in the app's own order, after the one before it.
-  places.forEach((place, index) => {
-    if (keptIds.has(place.id)) return;
-    const before = places
-      .slice(0, index)
-      .reverse()
-      .find((each) => ordered.some((one) => one.place.id === each.id));
-    const at = before ? ordered.findIndex((one) => one.place.id === before.id) + 1 : 0;
-    ordered.splice(at, 0, { place, shown: true });
-  });
-  return ordered.filter((each) => each.place.available !== false);
 }
 
 /** The switch (24px), the gap its press area reaches over (12px), the handle (32px) at a row's end. */
@@ -83,7 +59,6 @@ export function SideBarPlaces({
   menu,
   editing,
   onEditing,
-  dockEnd,
   className,
 }: {
   places: readonly SideBarPlace[];
@@ -94,11 +69,6 @@ export function SideBarPlaces({
   /** „Anpassen“ is on – folded, the bar has no room for it. */
   editing: SideBarEditing;
   onEditing: (editing: SideBarEditing) => void;
-  /**
-   * In a phone's sheet: the places look as its bar, in several rows (`tile`), with this one last –
-   * no place of the side bar, so not under „Anpassen“.
-   */
-  dockEnd?: ReactNode;
   className?: string;
 }) {
   const switchId = useId();
@@ -121,7 +91,7 @@ export function SideBarPlaces({
     const frame = requestAnimationFrame(() => listRef.current?.querySelector('button')?.focus());
     return () => cancelAnimationFrame(frame);
   }, [atPlaces]);
-  const ordered = arrange(places, kept);
+  const ordered = arrangePlaces(places, kept);
 
   type Entry = { id: string; shown: boolean };
   /**
@@ -130,7 +100,7 @@ export function SideBarPlaces({
    */
   const change = (edit: (here: Entry[]) => Entry[]) =>
     keep((current) => {
-      const all = arrange(
+      const all = arrangePlaces(
         places.map((place) => ({ ...place, available: true })),
         current,
       ).map((each) => ({ id: each.place.id, shown: each.shown }));
@@ -284,15 +254,7 @@ export function SideBarPlaces({
   return (
     <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
       {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
-      {dockEnd && (
-        <BottomNavRows aria-label="Orte">
-          {shown.map((each) => (
-            <Fragment key={each.place.id}>{each.place.tile}</Fragment>
-          ))}
-          {dockEnd}
-        </BottomNavRows>
-      )}
-      {!dockEnd && shown.length > 0 && (
+      {shown.length > 0 && (
         <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
           {shown.map((each) => (
             <Fragment key={each.place.id}>{each.place.row}</Fragment>

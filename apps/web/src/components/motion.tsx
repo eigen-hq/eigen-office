@@ -1415,6 +1415,20 @@ const barParts = (root: HTMLElement) => {
   };
 };
 
+/** The bar's places in their row, which scrolls sideways. */
+const placesRow = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>("[data-slot='bottom-nav-places']");
+
+/** The open place to the row's middle, as far as that goes: those beside it are seen too. */
+const showPlace = (root: HTMLElement, behavior: ScrollBehavior = 'instant') => {
+  const row = placesRow(root);
+  const here = row?.querySelector<HTMLElement>(':scope > [data-here]');
+  if (!row || !here) return;
+  const [around, box] = [row.getBoundingClientRect(), here.getBoundingClientRect()];
+  const by = box.left + box.width / 2 - (around.left + around.width / 2);
+  row.scrollTo?.({ left: row.scrollLeft + by, behavior });
+};
+
 /** Where they stand, drawn as they are at the moment. */
 const barStands = (root: HTMLElement) => {
   const { bar, field, icon, iconWord, dock, places } = barParts(root);
@@ -1465,6 +1479,10 @@ type BarStands = ReturnType<typeof barStands>;
  * as narrow as the dock it is in with the actions, which come out of its icon; without a search the bar
  * parts in two, the circle and the dock, the actions moving together in it.
  *
+ * The places scroll sideways, but not folded: there the row has no more than the circle. So on the
+ * way down it is put back where it stood, on the way up the open place is brought into sight – both
+ * before anything is measured. The bar open, a place chosen glides into its middle.
+ *
  * A class for `getSnapshotBeforeUpdate`, as `GlidingInBar`.
  */
 export function BarFoldMove({ folded, seen }: { folded: boolean; seen: boolean }) {
@@ -1478,6 +1496,8 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
   /** The grounds' way, while it moves: they are stand-ins, their boxes are not where they are drawn. */
   private way: { from: BarStands; to: BarStands } | null = null;
   private leaving: HTMLElement[] = [];
+  /** The open place, as its row was last scrolled for it. */
+  private here: Element | null = null;
 
   private get root() {
     return this.part.current?.closest<HTMLElement>("[data-slot='bottom-nav']") ?? null;
@@ -1526,10 +1546,27 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
 
   override getSnapshotBeforeUpdate(before: {
     folded: boolean;
-  }): { from: BarStands; leaving: HTMLElement | null } | null {
+  }): { from: BarStands; scrolled: number; leaving: HTMLElement | null } | null {
     const root = this.root;
     if (!root || before.folded === this.props.folded) return null;
-    return { from: this.stands(root), leaving: this.picture(root) };
+    return {
+      from: this.stands(root),
+      scrolled: placesRow(root)?.scrollLeft ?? 0,
+      leaving: this.picture(root),
+    };
+  }
+
+  /** Whether another place is open than the last time asked. */
+  private placeChanged(root: HTMLElement) {
+    const here = placesRow(root)?.querySelector(':scope > [data-here]') ?? null;
+    const changed = here !== this.here;
+    this.here = here;
+    return changed;
+  }
+
+  override componentDidMount() {
+    const root = this.root;
+    if (root && this.placeChanged(root)) showPlace(root);
   }
 
   private stands(root: HTMLElement): BarStands {
@@ -1560,8 +1597,16 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
   ) {
     const root = this.root;
     if (!root) return;
-    if (this.props.ms === 0) return this.settle();
-    if (!was) return;
+    const changed = this.placeChanged(root);
+    if (this.props.ms === 0) {
+      this.settle();
+      if (changed || was) showPlace(root);
+      return;
+    }
+    if (!was) {
+      if (changed) showPlace(root, 'smooth');
+      return;
+    }
     const running = this.runs[0]?.playState === 'running' ? this.runs[0].currentTime : null;
     this.settle();
     if (!('animate' in root)) return;
@@ -1572,10 +1617,11 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
 
   private go(
     root: HTMLElement,
-    { from, leaving }: { from: BarStands; leaving: HTMLElement | null },
+    { from, scrolled, leaving }: { from: BarStands; scrolled: number; leaving: HTMLElement | null },
     duration: number,
   ) {
     const { folded } = this.props;
+    if (!folded) showPlace(root);
     const to = barStands(root);
     const words = barParts(root).field?.querySelector('input');
     const wordsGo = words && folded && getComputedStyle(words).opacity === '0';
@@ -1585,6 +1631,8 @@ class FoldingBar extends Component<{ folded: boolean; ms: number }> {
       this.leaving = [leaving];
     }
     root.dataset.moving = 'open';
+    const row = placesRow(root);
+    if (folded && row) row.scrollLeft = scrolled;
     const laid = barStands(root);
     this.way = { from, to };
     const move = (part: Element | null | undefined, frames: PropertyIndexedKeyframes) => {
