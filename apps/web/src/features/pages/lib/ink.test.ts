@@ -139,6 +139,30 @@ describe('page ink and pen', () => {
     expect(outline).not.toMatch(/T/i);
     const heights = [...outline.matchAll(/,(-?[\d.]+)/g)].map((match) => Number(match[1]));
     expect(Math.max(...heights.map((y) => Math.abs(y - 100)))).toBeLessThan(1.4);
+    // A slanted line told in whole pixels (the iPad's) is a staircase: drawn, both its edges run
+    // straight – they stood out at every step.
+    const steps: InkStroke = {
+      ...dense,
+      width: 5,
+      points: Array.from({ length: 120 }, (_, at) => [Math.round(at / 8) * 1.5, at * 1.5, 0.5]),
+    };
+    const slant = Math.hypot(1, 8);
+    const edges = [...inkShape(steps).d.matchAll(/ (-?[\d.]+),(-?[\d.]+)/g)]
+      .map((match) => [Number(match[1]), Number(match[2])] as const)
+      .filter(([, y]) => y > 20 && y < 160)
+      .map(([x, y]) => Math.abs(x * 8 - y) / slant);
+    expect(edges.length).toBeGreaterThan(40);
+    expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(0.2);
+    // A corner stays one: no further off than the slack.
+    const corner: InkStroke = {
+      ...dense,
+      points: Array.from({ length: 41 }, (_, at) => [at * 2, Math.abs(at - 20) * 2, 0.5]),
+    };
+    const lowest = [...inkShape(corner).d.matchAll(/,(-?[\d.]+)/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(Math.max(...lowest)).toBeLessThan(42);
+    expect(Math.min(...lowest)).toBeLessThan(0.8);
     // A form drawn true is its corners; what the handwriting says is a line of its own, before
     // the fence – new strokes go above it, its mark says which strokes it was read from.
     expect(parseStroke('shape pen blue 4 0 0 100 0')).toEqual({

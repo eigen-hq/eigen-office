@@ -395,6 +395,40 @@ const MARKER: StrokeOptions = {
 
 const average = (a: number, b: number) => (a + b) / 2;
 
+/** How far (units) a point may be off where the pen was: half a pixel of an iPad showing the page whole. */
+const SLACK = 0.8;
+const CALM_ROUNDS = 30;
+
+/**
+ * The points without the steps of a pointer told in whole pixels: a slanted line comes as a
+ * staircase, and the outline, square to every step, looked like boxes set side by side. Each point
+ * moves to the line between its neighbours, never further than SLACK from where it was – steps go,
+ * corners and small writing stay. The press is evened out along with it. Only how it is drawn:
+ * the file keeps the points as they came.
+ */
+function calm(points: readonly InkPoint[]): [x: number, y: number, force: number][] {
+  const out = points.map(([x, y, force]): [number, number, number] => [x, y, force ?? 0.5]);
+  for (let round = 0; round < CALM_ROUNDS; round += 1) {
+    for (let at = 1; at < out.length - 1; at += 1) {
+      const [ax, ay, before] = out[at - 1]!;
+      const [bx, by, after] = out[at + 1]!;
+      const point = out[at]!;
+      const [x, y] = points[at]!;
+      const back = Math.hypot(point[0] - ax, point[1] - ay);
+      const way = back + Math.hypot(bx - point[0], by - point[1]);
+      const t = way === 0 ? 0.5 : back / way;
+      const dx = ax + (bx - ax) * t - x;
+      const dy = ay + (by - ay) * t - y;
+      const off = Math.hypot(dx, dy);
+      const held = off > SLACK ? SLACK / off : 1;
+      point[0] = x + dx * held;
+      point[1] = y + dy * held;
+      point[2] = (before + 2 * point[2] + after) / 4;
+    }
+  }
+  return out;
+}
+
 /**
  * The outline's points as a closed, smooth path: a curve from middle to middle, each point the
  * curve's own control point. Never SVG's short `T` (perfect-freehand's recipe): it mirrors the
@@ -433,10 +467,7 @@ export function inkShape(stroke: InkStroke, last = true): InkShape {
     simulatePressure: !pressed,
     last,
   };
-  const outline = getStroke(
-    stroke.points.map(([x, y, force]) => [x, y, force ?? 0.5]),
-    options,
-  );
+  const outline = getStroke(calm(stroke.points), options);
   return { d: outlinePath(outline), line: false };
 }
 

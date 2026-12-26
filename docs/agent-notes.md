@@ -1890,7 +1890,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   still reads. Points are kept to a tenth (whole numbers made a dense Pencil stroke wobble; older
   strokes have them). Strokes are perfect-freehand outlines (`simulatePressure` when no force), drawn
   with a control point of its own for every curve – never SVG's `T`, whose mirrored ones add up
-  rounding to teeth along the line (`outlinePath`, 2026-12-24) –, live
+  rounding to teeth along the line (`outlinePath`, 2026-12-24) –, their points first freed of the
+  steps of whole pixels (`calm`, at most 0.8 units, 2026-12-26; more `streamline` left the steps in) –
+  only as drawn, the file keeps them as they came –, live
   path set imperatively per frame from coalesced + 2 predicted points, outlines cached per line.
   One pen for every drawing (`lib/pen.ts`, a store): Ansehen (`view`, read only), Schreiben
   (`select`, the mouse's text tool), Stift, Marker, Lasso (moves, ⌫/„Löschen“ deletes; ≥ 60 % of
