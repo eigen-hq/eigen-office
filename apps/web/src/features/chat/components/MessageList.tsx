@@ -41,7 +41,12 @@ import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
 import { EmojiPopover } from './reactions/EmojiPopover';
 import { ReactionChips } from './reactions/Reactions';
-import { QUICK_REACTIONS, reactionState, type ReactionState } from './reactions/reaction-state';
+import {
+  QUICK_REACTIONS,
+  REACTIONS_BESIDE,
+  reactionState,
+  type ReactionState,
+} from './reactions/reaction-state';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
 import {
@@ -159,9 +164,9 @@ function Editor({
 }
 
 /**
- * A message's tools over it while the pointer is on it (the user, 2026-12-22: over the message, not
- * in the line of the face) – on a popover's surface, at the end away from the face. Where a face
- * stands over the message, over its line: the time and the name stay in sight (the user, 2026-12-24).
+ * A message's tools beside it while the pointer is on it (the user, 2026-12-26: over it they hid the
+ * message before) – on a popover's surface, in the room every message leaves free at its side
+ * (`BESIDE`), so they never lie on anything. In a narrow column without the emoji at hand.
  */
 function Tools({
   own,
@@ -181,28 +186,30 @@ function Tools({
   return (
     <div
       className={cn(
-        // Seen while a menu or the emoji of theirs is open, too. Right on the message, no gap: the
+        // Seen while a menu or the emoji of theirs is open, too. The gap to the message is theirs: the
         // pointer gets there.
-        'invisible absolute bottom-full z-10 flex w-full min-w-max group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
-        own ? 'right-0 justify-start' : 'left-0 justify-end',
+        'invisible absolute inset-y-0 z-10 flex w-max items-center group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
+        own ? 'right-full pr-2' : 'left-full pl-2',
       )}
     >
       <div className="flex items-center gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10">
         {reaction && (
           <>
-            {QUICK_REACTIONS.map(({ emoji, label }) => (
-              <Button
-                key={emoji}
-                variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
-                size="icon-xs"
-                aria-label={label}
-                aria-pressed={reaction.mine === emoji}
-                title={label}
-                onPress={() => reaction.toggle(emoji)}
-              >
-                {emoji}
-              </Button>
-            ))}
+            <div className="hidden gap-0.5 @xl:flex">
+              {REACTIONS_BESIDE.map(({ emoji, label }) => (
+                <Button
+                  key={emoji}
+                  variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
+                  size="icon-xs"
+                  aria-label={label}
+                  aria-pressed={reaction.mine === emoji}
+                  title={label}
+                  onPress={() => reaction.toggle(emoji)}
+                >
+                  {emoji}
+                </Button>
+              ))}
+            </div>
             <PopoverTrigger>
               <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
                 <SmileyIcon />
@@ -241,6 +248,14 @@ function Tools({
     </div>
   );
 }
+
+/** The room beside a message, at the side away from its edge: `Tools` stand in it. */
+const BESIDE = {
+  own: 'ml-12 pointer-fine:ml-24 sm:ml-24',
+  other: 'mr-12 pointer-fine:mr-24 sm:mr-24',
+};
+/** With the emoji at hand among them, where the column has the width. */
+const BESIDE_EMOJI = { own: '@xl:pointer-fine:ml-44', other: '@xl:pointer-fine:mr-44' };
 
 /** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
 const keepsOwnMenu = (event: MouseEvent<HTMLElement>) => {
@@ -826,8 +841,8 @@ export function MessageList({
             editing === message.id || (message.call && !message.deleted)
               ? 'self-stretch'
               : own
-                ? 'ml-12 items-end self-end sm:ml-24'
-                : 'mr-12 items-start self-start sm:mr-24',
+                ? cn('items-end self-end', BESIDE.own, onReact && BESIDE_EMOJI.own)
+                : cn('items-start self-start', BESIDE.other, onReact && BESIDE_EMOJI.other),
             isPending(message) && notSent === undefined && 'opacity-60',
             answering && message.id !== answering && 'opacity-50',
             searching && 'cursor-pointer',
@@ -842,16 +857,6 @@ export function MessageList({
               (editing === message.id || message.call) && 'w-full',
             )}
           >
-            {/* Beside a short message, as wide as the bar over it: the pointer's way there. */}
-            {touchable && (
-              <span
-                aria-hidden
-                className={cn(
-                  'invisible absolute inset-y-0 min-w-60 group-hover/message:visible',
-                  own ? 'right-0' : 'left-0',
-                )}
-              />
-            )}
             {head &&
               (own ? (
                 <div className="relative flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
@@ -867,111 +872,123 @@ export function MessageList({
                 </div>
               ))}
             <div
-              title={head ? undefined : stampOf(message.createdAt)}
-              // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
-              data-hold-ground={bubbles || (own && !jumbo)}
               className={cn(
                 'relative max-w-full min-w-0',
-                editing === message.id || message.call
-                  ? 'w-full'
-                  : bubbles
-                    ? cn(
-                        'rounded-xl px-3 py-2',
-                        (picked === undefined ? own : message.id === picked)
-                          ? // The other scheme within (as dark as `bg-primary` was): every part in it –
-                            // links, files, badges – takes its colours from there, none is lost.
-                            'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
-                          : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
-                      )
-                    : own && !jumbo && 'rounded-xl bg-muted px-3 py-2',
+                (editing === message.id || message.call) && 'w-full',
               )}
             >
-              {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
-              {message.mail && !message.deleted && (
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <EnvelopeSimpleIcon className="size-3.5 shrink-0" />
-                  <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
-                </p>
-              )}
-              {message.forwarded && editing !== message.id && (
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
-                  Weitergeleitet
-                </p>
-              )}
-              {message.pinned && !message.deleted && editing !== message.id && (
-                <p
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                  title={stampOf(message.pinned.at)}
-                >
-                  <PushPinIcon className="size-3.5 shrink-0" />
-                  {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
-                </p>
-              )}
-              {message.replyTo && !message.deleted && editing !== message.id && (
-                <ReplyQuote
-                  quote={message.replyTo}
-                  className="mb-1"
-                  onShow={
-                    loaded.has(message.replyTo.id)
-                      ? () =>
-                          listRef.current
-                            ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
-                            ?.scrollIntoView({ block: 'center' })
-                      : undefined
-                  }
-                />
-              )}
-              {message.deleted ? (
-                <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
-              ) : editing === message.id ? (
-                <Editor
-                  message={message}
-                  onCancel={() => onEditing(null)}
-                  onSave={(text) => {
-                    onEditing(null);
-                    onSave(message, text);
-                  }}
-                />
-              ) : custom !== undefined ? (
-                custom
-              ) : message.call && callHref ? (
-                // A call here, over: one entry that opens its page.
-                <div>
-                  <CallEntry call={message.call} to={callHref(message.call.id)} />
-                </div>
-              ) : (
-                <>
-                  {(message.text || !message.attachments?.length) && (
-                    <div
-                      className={cn(
-                        'break-words whitespace-pre-wrap text-foreground select-text',
-                        jumbo ? 'text-4xl' : 'text-sm',
-                      )}
-                    >
-                      <AiWords ai={Boolean(message.agent || message.ai || message.plainLinks)}>
-                        <MessageText text={message.text} people={people} me={me} agents={agents} />
-                      </AiWords>
-                      {message.editedAt && (
-                        <span
-                          className="ml-1 text-xs text-muted-foreground"
-                          title={stampOf(message.editedAt)}
-                        >
-                          (bearbeitet)
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <SentAttachments
-                    attachments={message.attachments}
-                    pages
-                    className={cn(message.text && 'pt-1.5')}
+              <div
+                title={head ? undefined : stampOf(message.createdAt)}
+                // Held (`holdDown`): the bubble is lit, not the box with name and time around it.
+                data-hold-ground={bubbles || (own && !jumbo)}
+                className={cn(
+                  'relative max-w-full min-w-0',
+                  editing === message.id || message.call
+                    ? 'w-full'
+                    : bubbles
+                      ? cn(
+                          'rounded-xl px-3 py-2',
+                          (picked === undefined ? own : message.id === picked)
+                            ? // The other scheme within (as dark as `bg-primary` was): every part in it –
+                              // links, files, badges – takes its colours from there, none is lost.
+                              'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
+                            : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
+                        )
+                      : own && !jumbo && 'rounded-xl bg-muted px-3 py-2',
+                )}
+              >
+                {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
+                {message.mail && !message.deleted && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <EnvelopeSimpleIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
+                  </p>
+                )}
+                {message.forwarded && editing !== message.id && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ArrowBendUpRightIcon className="size-3.5 shrink-0" />
+                    Weitergeleitet
+                  </p>
+                )}
+                {message.pinned && !message.deleted && editing !== message.id && (
+                  <p
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                    title={stampOf(message.pinned.at)}
+                  >
+                    <PushPinIcon className="size-3.5 shrink-0" />
+                    {message.pinned.by ? `Angepinnt von ${message.pinned.by}` : 'Angepinnt'}
+                  </p>
+                )}
+                {message.replyTo && !message.deleted && editing !== message.id && (
+                  <ReplyQuote
+                    quote={message.replyTo}
+                    className="mb-1"
+                    onShow={
+                      loaded.has(message.replyTo.id)
+                        ? () =>
+                            listRef.current
+                              ?.querySelector(`[data-message="${CSS.escape(message.replyTo!.id)}"]`)
+                              ?.scrollIntoView({ block: 'center' })
+                        : undefined
+                    }
                   />
-                </>
-              )}
-              {below?.(message)}
+                )}
+                {message.deleted ? (
+                  <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
+                ) : editing === message.id ? (
+                  <Editor
+                    message={message}
+                    onCancel={() => onEditing(null)}
+                    onSave={(text) => {
+                      onEditing(null);
+                      onSave(message, text);
+                    }}
+                  />
+                ) : custom !== undefined ? (
+                  custom
+                ) : message.call && callHref ? (
+                  // A call here, over: one entry that opens its page.
+                  <div>
+                    <CallEntry call={message.call} to={callHref(message.call.id)} />
+                  </div>
+                ) : (
+                  <>
+                    {(message.text || !message.attachments?.length) && (
+                      <div
+                        className={cn(
+                          'break-words whitespace-pre-wrap text-foreground select-text',
+                          jumbo ? 'text-4xl' : 'text-sm',
+                        )}
+                      >
+                        <AiWords ai={Boolean(message.agent || message.ai || message.plainLinks)}>
+                          <MessageText
+                            text={message.text}
+                            people={people}
+                            me={me}
+                            agents={agents}
+                          />
+                        </AiWords>
+                        {message.editedAt && (
+                          <span
+                            className="ml-1 text-xs text-muted-foreground"
+                            title={stampOf(message.editedAt)}
+                          >
+                            (bearbeitet)
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <SentAttachments
+                      attachments={message.attachments}
+                      pages
+                      className={cn(message.text && 'pt-1.5')}
+                    />
+                  </>
+                )}
+                {below?.(message)}
+              </div>
+              {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
             </div>
-            {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
           </div>
           {reaction && <ReactionChips state={reaction} />}
           {message.thread && onThread && (
@@ -1042,7 +1059,7 @@ export function MessageList({
         ref={listRef}
         onScroll={inline ? undefined : onScroll}
         className={cn(
-          'flex flex-col',
+          '@container flex flex-col',
           !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
           // To the window's edge, or the field's shadow was cut off in a line beside it.
           !inline && 'max-md:-mx-2 max-md:px-2',

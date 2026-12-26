@@ -10,6 +10,11 @@ export const QUICK_REACTIONS = [
   { emoji: '❌', label: 'Kreuz' },
 ] as const;
 
+/** Those of them beside a message under the pointer (the user, 2026-12-26). */
+export const REACTIONS_BESIDE = QUICK_REACTIONS.filter(({ emoji }) =>
+  ['👍', '😂', '🚀'].includes(emoji),
+);
+
 export interface ReactionState {
   mine: string | null;
   canReact: boolean;
