@@ -6,6 +6,7 @@ import {
   type MailRule,
   type MailRuleKind,
   type MailRuleMatch,
+  mailGroupName,
   mailName,
   mailThreadKind,
   type AccountAuthor,
@@ -50,6 +51,10 @@ export function mailAuthor(
     color: BRAND_COLORS[hash % BRAND_COLORS.length] ?? 'blue',
   };
 }
+
+/** What an opened mail conversation is called: its subject – colleagues only, as a group. */
+export const mailThreadTitle = (thread: MailThread) =>
+  mailThreadKind(thread.people) === 'group' ? mailGroupName(thread) : thread.subject;
 
 /** Mail conversations with colleagues only on them stand among the chats, as a group would. */
 const mailGroupsOf = (threads: readonly MailThreadSummary[] | undefined) =>

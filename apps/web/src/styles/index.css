@@ -95,6 +95,10 @@
   /* And the 4px under the head (`CloudPage`): to the screen's very top. */
   --head-room: calc(var(--head-height, 0px) + var(--page-top) + 0.25rem);
   --head-side: 0.5rem;
+  /* A page that never has a picture (a mail): the title in the second row, up by one. */
+  &[data-head-rides='row'] {
+    --head-way: 2.5rem;
+  }
   /* What one jumps to stands under the head, not behind it. */
   & .head-list {
     scroll-padding-top: calc(var(--head-room) - var(--head-way) + 0.25rem);

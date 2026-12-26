@@ -62,7 +62,7 @@ import { mailAfterOpen } from '../../lib/next-mail';
 import { useChat } from '../../hooks/useChat';
 import {
   mailAuthor,
-  mailGroupName,
+  mailThreadTitle,
   otherRecipients,
   mailName,
   mailViewOf,
@@ -105,6 +105,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { BarActions } from '@/components/bar-actions';
 import { PathEnd } from '@/components/path-end';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { UnderHead } from '@/lib/head-row';
+import { PHONE_QUERY } from '@/lib/path-end';
 import { PageAction } from '@/components/page-action';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
@@ -473,10 +476,13 @@ function MailCards({
         : null;
     const from = (item?.previousElementSibling as HTMLElement | null) ?? item;
     const place = () => {
+      // Under a phone's head, which sticks over the list's start (index.css).
+      const covered = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
       scroller.scrollTop = from
         ? scroller.scrollTop +
           from.getBoundingClientRect().top -
-          scroller.getBoundingClientRect().top
+          scroller.getBoundingClientRect().top -
+          covered
         : 0;
     };
     place();
@@ -499,7 +505,8 @@ function MailCards({
   return (
     <div
       ref={scrollRef}
-      className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+      // On a phone up behind the page's head, which goes up with it (`CloudPage`).
+      className="head-list head-room relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
       <ol aria-label="Mails" ref={listRef} className="flex grow flex-col gap-1">
         {thread.messages.map((_, at) => {
@@ -989,6 +996,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [replyingHere, setReplyingHere] = useState(false);
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
+  const phone = useMediaQuery(PHONE_QUERY);
+  // On a phone: the draft open or still folding away – and whether it came after the page did.
+  const [draftThere, setDraftThere] = useState(replying);
+  const [draftAsked, setDraftAsked] = useState(false);
+  if (replying && !draftThere) {
+    setDraftThere(true);
+    setDraftAsked(true);
+  }
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -1465,7 +1480,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       },
     );
   };
-  const title = group ? mailGroupName(thread) : thread.subject;
+  const title = mailThreadTitle(thread);
   // In „Entwürfe“ by the conversation's name, as its title here.
   const draftTarget: Extract<DraftTarget, { kind: 'mail' }> = {
     kind: 'mail',
@@ -1756,6 +1771,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       </div>
     </section>
   );
+  // Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the mails below
+  // moving down and up, its gap to them growing and going with it.
+  const draftFold = (
+    <Fold
+      open={replying}
+      appear={phone && draftAsked}
+      onClosed={() => setDraftThere(false)}
+      className="shrink-0"
+    >
+      {draft}
+    </Fold>
+  );
   return (
     <section
       aria-label={title}
@@ -1780,24 +1807,31 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
     >
       {/* Its buttons clear of a side panel, as a page's head. */}
-      <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className)}>
-        {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
-        {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
-        <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{title}</h1>
-        {/* What Slider moved, to be checked; else plain spam as the provider put it. */}
-        {spamMarkOf(thread) ? (
-          <SpamMark thread={thread} />
-        ) : (
-          thread.spam && (
-            <Badge variant="destructive">
-              <WarningOctagonIcon />
-              Spam
-            </Badge>
-          )
+      <header style={giveWay.style} className={cn(PAGE_HEADER, giveWay.className, 'empty:hidden')}>
+        {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). On a
+            phone it is the page's title (`MailThreadPage`). */}
+        {!phone && (
+          <>
+            {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
+            <h1 className={cn(MAIL_SUBJECT, 'flex-1')}>{title}</h1>
+          </>
         )}
-        {group && peopleAuthors.length > 0 && (
-          <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
-        )}
+        <PathEnd>
+          {/* What Slider moved, to be checked; else plain spam as the provider put it. */}
+          {spamMarkOf(thread) ? (
+            <SpamMark thread={thread} />
+          ) : (
+            thread.spam && (
+              <Badge variant="destructive">
+                <WarningOctagonIcon />
+                Spam
+              </Badge>
+            )
+          )}
+          {group && peopleAuthors.length > 0 && (
+            <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
+          )}
+        </PathEnd>
         <BarActions>
           {!group && latestMail && (
             <PageAction
@@ -1849,29 +1883,32 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             actions={actions.filter((action) => !onButtons.has(action.label))}
           />
         </PathEnd>
-        <Button
-          aria-label="Schließen"
-          title="Schließen (Esc)"
-          size="icon"
-          onPress={() => void navigate(closeHref)}
-          variant="ghost"
-          // A phone has its button back over it (`PageBackRow`).
-          className="max-sm:hidden"
-        >
-          <XIcon />
-        </Button>
+        {/* A phone has its button back in the bar, or over the page (`PageBack`). */}
+        {!phone && (
+          <Button
+            aria-label="Schließen"
+            title="Schließen (Esc)"
+            size="icon"
+            onPress={() => void navigate(closeHref)}
+            variant="ghost"
+          >
+            <XIcon />
+          </Button>
+        )}
       </header>
       {pickingTime && (
-        <MailTimeLine
-          label={pickingTime.outgoing ? 'Erinnern, wenn keine Antwort kommt' : 'Später'}
-          action={pickingTime.outgoing ? 'Erinnern' : 'Später'}
-          onClose={() => setPickingTime(null)}
-          onPick={(at) => {
-            snoozing.put(pickingTime, at);
-            setPickingTime(null);
-            if (!pickingTime.outgoing && listFolder === 'inbox') goOn();
-          }}
-        />
+        <UnderHead>
+          <MailTimeLine
+            label={pickingTime.outgoing ? 'Erinnern, wenn keine Antwort kommt' : 'Später'}
+            action={pickingTime.outgoing ? 'Erinnern' : 'Später'}
+            onClose={() => setPickingTime(null)}
+            onPick={(at) => {
+              snoozing.put(pickingTime, at);
+              setPickingTime(null);
+              if (!pickingTime.outgoing && listFolder === 'inbox') goOn();
+            }}
+          />
+        </UnderHead>
       )}
       {/* 4px under the head, as the list's rows under its column names (`ListHeader`): beside
           the list, the first mail's row stands level with the list's first (the user, 2026-12-19). */}
@@ -1920,11 +1957,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           />
         ) : (
           <>
-            {/* Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the
-                  mails below moving down and up, its gap to them growing and going with it. */}
-            <Fold open={replying} className="shrink-0">
-              {draft}
-            </Fold>
+            {/* On a phone in the page's head, over the list that rolls under it – there only
+                while it is shown: closed it would keep a gap in the head. */}
+            {phone ? draftThere && <UnderHead>{draftFold}</UnderHead> : draftFold}
             <MailCards
               // Each conversation its own: what was opened in one is not carried to the next.
               key={thread.id}

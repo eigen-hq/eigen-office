@@ -1372,8 +1372,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   with the page's scripts blocked. `getComputedStyle` and `getBoundingClientRect` show none of that: record a video, in the
   installed app. Pulled down past its start the list shows the colour of the picture's upper edge (`StatusBarGround`) – read
   after `decode()`: at `load` an iPhone still draws nothing, which reads as black. An area's
-  pages (`/bereich/:id…`) stay as they are, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
-  „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
+  pages (`/bereich/:id…`) stay as they are, their title is in the second row: the head keeps its height from tab to tab. An opened mail is
+  such a page too (`MailThreadPage`; the user, 2026-12-26), without the picture's row (`neverCover`): its subject goes from the
+  second row to the first; its reply and „Später“ stand in `UnderHead`. A new mail and „Neu“ scroll under no head: they start in
+  the first row, `PageBackRow` only tells the bar where back leads. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
   (`COVER_GROUND`), so what it shows stays below the clock – `black-translucent`, index.html) and its
   picture goes to the screen's edges; what stands on it keeps 8px at the sides. What is made there is

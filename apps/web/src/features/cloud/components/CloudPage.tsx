@@ -108,6 +108,8 @@ interface CloudPageProps {
    * ground; `null`: none, its row still kept (a page that can have one); left out: no row for one.
    */
   cover?: HeadCover | null;
+  /** What never has one (a mail): on a phone no row is kept for it. */
+  neverCover?: boolean;
   /**
    * Which of its tabs shows: another one's page comes in from the side as the last one goes out
    * (`TabSlide`). Left out: a page without tabs over it.
@@ -475,6 +477,7 @@ export function CloudPage({
   target = null,
   fill = false,
   cover = null,
+  neverCover = false,
   tab,
   column,
   children,
@@ -785,7 +788,9 @@ export function CloudPage({
       className={cn(
         // One element for each part, wherever it stands: moved to another row, a field in it (a
         // name being typed) keeps the focus.
-        'relative grid pl-2.5',
+        'relative grid',
+        // A mail's words start at the edge, its title over them.
+        !neverCover && 'pl-2.5',
         rides
           ? 'grid-cols-[minmax(0,1fr)_var(--head-buttons,0px)]'
           : 'grid-cols-[minmax(0,1fr)_auto]',
@@ -797,7 +802,9 @@ export function CloudPage({
         {/* They stay as the head goes up: over it, not in it (`page-head` below). */}
         {!rides && headButtons}
       </div>
-      {!headStays && <div aria-hidden className="col-span-full row-start-2 mt-1 h-9" />}
+      {!headStays && !neverCover && (
+        <div aria-hidden className="col-span-full row-start-2 mt-1 h-9" />
+      )}
       <div
         className={cn(
           'row-start-3 mt-1 min-w-0',
@@ -1008,7 +1015,8 @@ export function CloudPage({
             )}
             // An empty list's picture stands at the same height on every page (`Empty`).
             data-empty-frame=""
-            {...(rides && { 'data-head-rides': '' })}
+            // Without a row for a picture: the title goes up by one (index.css).
+            {...(rides && { 'data-head-rides': neverCover ? 'row' : '' })}
             style={selectionStyle(user.color)}
             onMouseDown={selection.onMouseDown}
             {...(pageActions.length > 0 && pageMenu.groundProps)}

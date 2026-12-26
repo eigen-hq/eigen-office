@@ -1,8 +1,8 @@
-import type { Ref } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react';
 import { parsePath, useLocation } from 'react-router';
 import { LinkButton } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { pressedBack } from '@/lib/next-move';
 import { PHONE_QUERY, useBarBack } from '@/lib/path-end';
 import { usePlaces } from '../hooks/usePlaces';
@@ -65,15 +65,17 @@ export function PageBack({
 }
 
 /**
- * The same over a page without a path row of its own (a mail, „Neu“): a row of it, on a phone; at
- * its right end what the page puts there (`endRef`, `PathEnd`).
+ * The same over a page without a path row of its own (a new mail, „Neu“): in the bar alone where
+ * there is one, else a row of it, in a computer's window as narrow as a phone.
  */
-export function PageBackRow({ to, endRef }: { to: string; endRef?: Ref<HTMLDivElement> }) {
+export function PageBackRow({ to }: { to: string }) {
   const phone = useMediaQuery(PHONE_QUERY);
-  return phone ? (
+  const overBar = useMediaQuery(NARROW_QUERY);
+  if (!phone) return null;
+  if (overBar) return <BarBack to={to} />;
+  return (
     <div className="flex h-(--row-height) shrink-0 items-center">
       <BackButton to={to} />
-      <div ref={endRef} className="ml-auto flex shrink-0 items-center" />
     </div>
-  ) : null;
+  );
 }
