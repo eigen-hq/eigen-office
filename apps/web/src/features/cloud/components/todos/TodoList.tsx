@@ -328,11 +328,8 @@ export function Group({
           onClose={() => setTyping(false)}
         />
       )}
-      {/* Folded and unfolded: Aufklappen as everywhere (`Fold`, the user, 2026-12-21); open as the
-          page opens, it unfolds from the top (`appear`), as Post's and Gemeinschaft's lists. */}
-      <Fold open={!shut} appear>
-        {list(pageRowsClass)}
-      </Fold>
+      {/* Folded and unfolded: Aufklappen as everywhere (`Fold`, the user, 2026-12-21). */}
+      <Fold open={!shut}>{list(pageRowsClass)}</Fold>
     </section>
   );
 }

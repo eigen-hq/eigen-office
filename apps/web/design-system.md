@@ -36,6 +36,7 @@ and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
   a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
+  A page's list stands at once as the page opens, it does not unfold (the user, 2026-12-26).
 - **Wort aufklappen** – the word beside an icon, from no width to its own and back: `WordFold`, in
   `SegmentedControl` with `pickedWord`.
 - **Gruppe aufklappen** – buttons of a bar that belong to what is picked in it (a page's colour, size), the same way, what

@@ -241,9 +241,9 @@ function useFold(
 /**
  * Aufklappen of a block among others in a column (a reply's draft, a group's rows): open, its
  * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
- * open at its first show, it unfolds from the top – a page's list as the page opens (Aufgaben,
- * Post, Bereiche, the user 2026-12-21). Not on a phone: there the page itself comes in from the side
- * („Seiten schieben“), its list stands in it (the user, 2026-12-23). `onClosed`: once it has gone to no height.
+ * open at its first show, it unfolds from the top – for what one just asked for, never a page's list
+ * as the page opens: that stands at once (the user, 2026-12-26). `onClosed`: once it has gone to no
+ * height.
  */
 export function Fold({
   open,
@@ -261,9 +261,8 @@ export function Fold({
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
-  const phone = useMediaQuery(NARROW_QUERY);
   useFold(() => box.current, open, {
-    appear: appear && !phone,
+    appear,
     onClosed: () => {
       setShown(false);
       onClosed?.();
@@ -924,8 +923,7 @@ export function useCameIn(keys: readonly string[]): ReadonlySet<string> {
   }, [was]);
   if (was.joined === joined) return was.came;
   const before = new Set(was.joined ? was.joined.split('\n') : []);
-  // From none (the list's first load): the list comes as a whole (`Fold appear`), no row grows
-  // on its own beside it – they fought (the user, 2026-12-21: „ruckelt“).
+  // From none (the list's first load): the list stands at once, no row grows in.
   const came = before.size === 0 ? [] : keys.filter((key) => !before.has(key));
   const now = { joined, came: new Set(came.length <= MOVING_AT_MOST ? came : []) };
   setWas(now);

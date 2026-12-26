@@ -2,7 +2,6 @@ import type { ReactNode, Ref } from 'react';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Fold } from '@/components/motion';
 import { SelectionBarPlace } from '@/components/selection-bar';
 import { CallPlace } from '@/features/calls';
 import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
@@ -39,7 +38,6 @@ export function ColumnFrame({
   width,
   floating = false,
   inPage = false,
-  appear = false,
   head,
   action,
   search,
@@ -58,8 +56,6 @@ export function ColumnFrame({
    * under that head, as high as the room there (`fill`).
    */
   inPage?: boolean;
-  /** Its list unfolds from the top as it comes. */
-  appear?: boolean;
   /** Its first row, over the search: its tabs („Notizen“; the user, 2026-12-25). */
   head?: ReactNode;
   /** At the end of the search's row (the user, 2026-12-22). */
@@ -95,13 +91,7 @@ export function ColumnFrame({
           {action}
         </div>
       )}
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-        {/* As the page opens, its list unfolds from the top once it is there, as Aufgaben's and
-            Post's (the user, 2026-12-21). */}
-        <Fold open={!!ui.home} appear={appear}>
-          {children}
-        </Fold>
-      </div>
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">{ui.home && children}</div>
       {/* The call one is in, over what makes a new one (the user, 2026-12-22). */}
       {!floating && !inPage && <CallPlace name="column" />}
       {foot}

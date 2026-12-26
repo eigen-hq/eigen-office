@@ -50,13 +50,11 @@ export function TeamColumn({
   ref,
   width,
   chatId,
-  appear,
 }: {
   ref?: Ref<HTMLElement>;
   width: number;
   /** The chat open beside it. */
   chatId: string | null;
-  appear?: boolean;
 }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -77,7 +75,6 @@ export function TeamColumn({
       ref={ref}
       title="Team"
       width={width}
-      appear={appear}
       // While a group is drafted its own field to find people stands there (`GroupDraftList`).
       search={
         !draft && (

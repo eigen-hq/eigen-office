@@ -1387,7 +1387,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   back to the right, „Neu“ from below, the bar's places and an area's tabs at once. The movement is a view
   transition in index.css („Seiten schieben“), as long as „Animationsdauer“ says. A button that leads back says
   so (`pressedBack`), a place in the bar too (`pressedTab`): by the address alone both look like a step forward.
-  Pages' lists do not unfold there (`Fold appear`) and a head's picture does not fade over (`FadeSwitch`). A phone's own back gesture that moved the page already
+  A head's picture does not fade over there (`FadeSwitch`). A phone's own back gesture that moved the page already
   (`popstate.hasUAVisualTransition`) moves nothing twice. Android's keyboard resizes the window, which
   drops a running view transition: focus waits for its end. To look at it: `--page-move-ms: 5000ms !important`. The router's own
   `viewTransition` option is not used: it replays a move on every way back, also after the phone's gesture (the page

@@ -214,7 +214,7 @@ export function AreasList({
   }, [areaDraft, onQuery]);
   const areas = withOwnArea(ui.home) ?? [];
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
-  // Open from the column's first show: it unfolds with the list, not after it (they fought, the
+  // Open from the column's first show: it stands with the list, not after it (they fought, the
   // user 2026-12-21: „ruckelt“).
   const above = areas.find((each) => each.id === areaId)?.parentId ?? null;
   const [keptOpen, changeArea] = useOpenAreas(above, openFirst);
@@ -485,7 +485,6 @@ export function AreasColumn({
   areaId,
   menuProps,
   floating = false,
-  appear = false,
 }: {
   ref?: Ref<HTMLElement>;
   width: number;
@@ -495,8 +494,6 @@ export function AreasColumn({
   menuProps: ReturnType<typeof useAreaMenu>['propsFor'];
   /** Over the page, from the side bar (`CommunityFloat`): as high as its card. */
   floating?: boolean;
-  /** Its list unfolds from the top as it comes. */
-  appear?: boolean;
 }) {
   const ui = useCloud();
   const [query, setQuery] = useState('');
@@ -507,7 +504,6 @@ export function AreasColumn({
       title="Bereiche"
       width={width}
       floating={floating}
-      appear={appear}
       action={<AreaSortMenu sort={sort} onSort={setSort} />}
       search={
         <ColumnSearch
