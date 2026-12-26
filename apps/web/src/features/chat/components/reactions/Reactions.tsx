@@ -30,7 +30,7 @@ export function ReactionChips({ state }: { state: ReactionState }) {
               {content}
             </Badge>
           );
-        const picked = mine === emoji;
+        const picked = mine.has(emoji);
         return (
           <Button
             key={emoji}

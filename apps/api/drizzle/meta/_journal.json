@@ -1702,6 +1702,13 @@
       "when": 1805716800000,
       "tag": "0242_spam_filter_out",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1805803200000,
+      "tag": "0243_chat_reactions_many",
+      "breakpoints": true
     }
   ]
 }

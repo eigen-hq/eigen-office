@@ -4529,26 +4529,38 @@ describe('Chat – the workspace’s messages', () => {
     // everyone in the conversation sees them on the page; who is not in it cannot.
     const reactMsg = await write(pushChat.id, 'Wer reagiert?', anna.cookie);
     const reacted = await ok<ChatMessage>(
-      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👍🏽' }, ben.cookie),
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👍🏽', on: true }, ben.cookie),
     );
     expect(reacted.reactions).toEqual([
       { kind: '👍🏽', author: expect.objectContaining({ id: ben.user.id }) },
     ]);
-    await ok(send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👩‍💻' }, ben.cookie));
-    await ok(send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '❤️' }, anna.cookie));
+    await ok(
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👩‍💻', on: true }, ben.cookie),
+    );
+    // The same once more stays one; another comes beside it.
+    await ok(
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👩‍💻', on: true }, ben.cookie),
+    );
+    await ok(
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '❤️', on: true }, anna.cookie),
+    );
     const reactPage = await page(pushChat.id, anna.cookie);
     expect(
       reactPage.messages
         .find((each) => each.id === reactMsg.id)
         ?.reactions?.map((each) => [each.kind, each.author.id]),
     ).toEqual([
+      ['👍🏽', ben.user.id],
       ['👩‍💻', ben.user.id],
       ['❤️', anna.user.id],
     ]);
     const reactBack = await ok<ChatMessage>(
-      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: null }, ben.cookie),
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👍🏽', on: false }, ben.cookie),
     );
-    expect(reactBack.reactions?.map((each) => each.author.id)).toEqual([anna.user.id]);
+    expect(reactBack.reactions?.map((each) => each.kind)).toEqual(['👩‍💻', '❤️']);
+    await ok(
+      send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind: '👩‍💻', on: false }, ben.cookie),
+    );
     const reactEdited = await ok<ChatMessage>(
       send('PATCH', `/chat/messages/${reactMsg.id}`, { text: 'Wer reagiert noch?' }, anna.cookie),
     );
@@ -4556,14 +4568,21 @@ describe('Chat – the workspace’s messages', () => {
     const reactOutsider = await send(
       'PUT',
       `/chat/messages/${reactMsg.id}/reaction`,
-      { kind: '👍' },
+      { kind: '👍', on: true },
       vera.cookie,
     );
     expect(reactOutsider.status).toBe(404);
     // Exactly one emoji: no words, no two, none of an emoji's parts alone.
     for (const kind of ['up', '👍👍', '👍 ', '1', '🏽', ''])
       expect(
-        (await send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind }, ben.cookie)).status,
+        (
+          await send(
+            'PUT',
+            `/chat/messages/${reactMsg.id}/reaction`,
+            { kind, on: true },
+            ben.cookie,
+          )
+        ).status,
         kind,
       ).toBe(400);
 
@@ -4593,7 +4612,8 @@ describe('Chat – the workspace’s messages', () => {
     const drawnEmoji = await loadImage(new Uint8Array(await servedEmoji.arrayBuffer()));
     expect([drawnEmoji.width, drawnEmoji.height]).toEqual([128, 128]);
     const ownKind = async (kind: string) =>
-      (await send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind }, ben.cookie)).status;
+      (await send('PUT', `/chat/messages/${reactMsg.id}/reaction`, { kind, on: true }, ben.cookie))
+        .status;
     expect(await ownKind(':gibts-nicht:')).toBe(400);
     expect(await ownKind(':grün-licht:')).toBe(200);
     const emojiGone = (cookie: string) =>

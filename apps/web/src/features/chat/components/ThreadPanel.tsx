@@ -100,7 +100,7 @@ function ThreadBody({ thread, onClose }: { thread: ChatThread; onClose: () => vo
         moderate={channel?.canManage}
         onReact={
           canWrite
-            ? (message, kind) => react.mutate({ before: message, kind }, { onError: fail })
+            ? (message, kind, on) => react.mutate({ before: message, kind, on }, { onError: fail })
             : undefined
         }
         failed={(message) => failedOf(message.id)?.reason}

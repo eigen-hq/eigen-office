@@ -1,0 +1,2 @@
+ALTER TABLE "chat_reactions" DROP CONSTRAINT "chat_reactions_message_id_user_id_pk";--> statement-breakpoint
+ALTER TABLE "chat_reactions" ADD CONSTRAINT "chat_reactions_message_id_user_id_kind_pk" PRIMARY KEY("message_id","user_id","kind");

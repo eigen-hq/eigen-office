@@ -205,10 +205,10 @@ function Tools({
             {REACTIONS_BESIDE.map(({ emoji, label }) => (
               <Button
                 key={emoji}
-                variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
+                variant={reaction.mine.has(emoji) ? 'secondary' : 'ghost'}
                 size="icon-xs"
                 aria-label={label}
-                aria-pressed={reaction.mine === emoji}
+                aria-pressed={reaction.mine.has(emoji)}
                 title={label}
                 onPress={() => reaction.toggle(emoji)}
               >
@@ -320,7 +320,7 @@ function MessageBox({
   const emoji: MenuAction[] = reaction
     ? [
         ...QUICK_REACTIONS.map((quick): MenuAction => ({
-          label: reaction.mine === quick.emoji ? `${quick.label} zurücknehmen` : quick.label,
+          label: reaction.mine.has(quick.emoji) ? `${quick.label} zurücknehmen` : quick.label,
           icon: quick.emoji,
           tile: true,
           onSelect: () => reaction.toggle(quick.emoji),
@@ -491,8 +491,8 @@ export function MessageList({
   /** „Erneut senden“ / „Löschen“ under a message that was not sent. */
   onRetry?: (message: ChatMessage) => void;
   onDiscard?: (message: ChatMessage) => void;
-  /** An emoji on a message, or taken back (`null`) – where one may write. */
-  onReact?: (message: ChatMessage, emoji: string | null) => void;
+  /** An emoji on a message, or taken back (`on: false`) – where one may write. */
+  onReact?: (message: ChatMessage, emoji: string, on: boolean) => void;
   /** „Antworten“: the message quoted above the field. */
   onReply?: (message: ChatMessage) => void;
   /** „Im Thread antworten“ and „N Antworten“ under a message: its thread beside the page. */
@@ -688,8 +688,8 @@ export function MessageList({
     const reactable = !message.call && !message.deleted && settled;
     const custom = message.deleted || editing === message.id ? undefined : body?.(message);
     const reaction = reactable
-      ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (emoji) =>
-          onReact?.(message, emoji),
+      ? reactionState(message.reactions ?? [], me.id, Boolean(onReact), (emoji, on) =>
+          onReact?.(message, emoji, on),
         )
       : undefined;
     const name = message.ai

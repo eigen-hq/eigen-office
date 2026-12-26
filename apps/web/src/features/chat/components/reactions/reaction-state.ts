@@ -16,7 +16,8 @@ export const REACTIONS_BESIDE = QUICK_REACTIONS.filter(({ emoji }) =>
 );
 
 export interface ReactionState {
-  mine: string | null;
+  /** One's own, any number of them. */
+  mine: ReadonlySet<string>;
   canReact: boolean;
   toggle: (emoji: string) => void;
   /** Each emoji once, the first used first, with who chose it. */
@@ -25,21 +26,23 @@ export interface ReactionState {
 
 /**
  * Reactions as the chips and menus take them – a message's (`MessageList`): the same emoji again
- * takes one's own back (`send(null)`), another one replaces it.
+ * takes one's own back (`on: false`), another one comes beside it (the user, 2026-12-26).
  */
 export function reactionState(
   reactions: readonly ChatReaction[],
   myId: string,
   canReact: boolean,
-  send: (emoji: string | null) => void,
+  send: (emoji: string, on: boolean) => void,
 ): ReactionState {
-  const mine = reactions.find((reaction) => reaction.author.id === myId)?.kind ?? null;
+  const mine = new Set(
+    reactions.filter((each) => each.author.id === myId).map((each) => each.kind),
+  );
   const groups = new Map<string, AccountAuthor[]>();
   for (const { kind, author } of reactions) groups.set(kind, [...(groups.get(kind) ?? []), author]);
   return {
     mine,
     canReact,
-    toggle: (picked) => send(mine === picked ? null : picked),
+    toggle: (picked) => send(picked, !mine.has(picked)),
     groups: [...groups].map(([emoji, authors]) => ({ emoji, authors })),
   };
 }

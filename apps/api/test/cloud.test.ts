@@ -1656,7 +1656,7 @@ describe('Cloud – the workspace’s files', () => {
         cookie,
       });
     expect([
-      (await chatMessage(danke.id, 'PUT', { kind: '👍' }, ben.cookie)).status,
+      (await chatMessage(danke.id, 'PUT', { kind: '👍', on: true }, ben.cookie)).status,
       (await chatMessage(danke.id, 'PATCH', { text: 'Danke!' }, anna.cookie)).status,
       (await chatMessage(danke.id, 'PATCH', { text: 'Nein' }, ben.cookie)).status,
       (await chatMessage(answered, 'PATCH', { text: 'Nein' }, anna.cookie)).status,

@@ -589,7 +589,8 @@ export function Conversation({
                 moderate={channel.canManage}
                 onReact={
                   channel.canWrite
-                    ? (message, kind) => react.mutate({ before: message, kind }, { onError: fail })
+                    ? (message, kind, on) =>
+                        react.mutate({ before: message, kind, on }, { onError: fail })
                     : undefined
                 }
                 failed={(message) => failedOf(message.id)?.reason}

@@ -517,11 +517,11 @@ export function ownEmojiName(kind: string): string | null {
   return name && isEmojiName(name) ? name : null;
 }
 
-/** One's reaction on a message, any emoji, or none (`null`): another replaces it. */
+/** One's reaction on a message, any emoji, put on it or taken back (`on`) – several may stand beside each other. */
 const chatReactionSchema = z
   .string()
   .refine((kind) => isEmoji(kind) || ownEmojiName(kind) !== null, 'Das ist kein Emoji.');
-export const chatReactSchema = z.object({ kind: chatReactionSchema.nullable() });
+export const chatReactSchema = z.object({ kind: chatReactionSchema, on: z.boolean() });
 
 /** „Anpinnen“ / „Lösen“ on a message. */
 export const chatPinMessageSchema = z.object({ pinned: z.boolean() });

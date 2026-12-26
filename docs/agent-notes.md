@@ -2136,7 +2136,7 @@ list is asked anew each time „Zuletzt“ opens.
   Icons, Piktogramme, Farben and Emojis are the files' own tile (`PictureTile`, `usePickedItem` in
   `FileBrowser.tsx`; the user, 2026-12-25: one part, no behaviour told twice): a click picks, a double
   click or Enter copies, the menu is the right click's, no „…“. What a file's tile gets, goes in there.
-- Message features (2026-11-24): reactions `chat_reactions` (0177, one per person and message,
+- Message features (2026-11-24): reactions `chat_reactions` (0177; since 0243 any number per person and message, each emoji once,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /chat/messages/:id/reaction`; answers `chat_messages.reply_to` (0178, set null when the
   original goes, same channel only) – `fullDtos` adds `reactions` + `replyTo` quote to every DTO.
