@@ -565,11 +565,16 @@ function EventForm({
     setAsking(change);
   };
   const [fields, setFields] = useState(() => fieldsOf(event));
-  // Changed elsewhere (live, in another tab): the fields follow.
+  // Changed elsewhere (live, in another tab, a file put on it): the fields that changed follow,
+  // what is being typed in the others stays.
   const [seen, setSeen] = useState(event);
   if (seen !== event) {
     setSeen(event);
-    setFields(fieldsOf(event));
+    const before = fieldsOf(seen);
+    const changed = Object.entries(fieldsOf(event)).filter(
+      ([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name as keyof Fields]),
+    );
+    setFields((now) => ({ ...now, ...(Object.fromEntries(changed) as Partial<Fields>) }));
   }
   const calendar = calendars.find((each) => each.id === event.calendarId);
   const editable = calendars.filter((each) => each.canEdit);
