@@ -195,8 +195,8 @@ function rollen({ ink, run, edge, sky }: Light) {
 }
 
 /** To-dos: ticked off, one after another – the mark's right angle, turned to a tick, sliding into place. */
-function haken({ run, edge, ink, sky }: Light) {
-  const [short, long, thick, r] = [46, 98, 27, 3.4];
+function haken({ dark, run, edge, ink }: Light) {
+  const [short, long, thick, r] = [45, 92, 24, 3];
   // Its corner at 0, one leg to the left, the other up; turned by an eighth it is a tick.
   const corners: [x: number, y: number][] = [
     [0, 0],
@@ -215,16 +215,17 @@ function haken({ run, edge, ink, sky }: Light) {
       return `${i ? 'L' : 'M'}${near(bx, by)}Q${x} ${y} ${near(ax, ay)}`;
     })
     .join('')}Z`;
-  const steps = 26;
-  const way = 156;
+  const steps = 9;
+  const way = 144;
   return count(7, (i) => {
     const end = MIDDLE + 44 + (i - 3) * 290;
     const name = (['teal', 'green', 'lime', 'gold'] as const)[(i + 2) % 4]!;
-    const colors = [sunk(sky(end - way), ink(name), 0), ...run(name)];
+    // The way there is a veil on the sky, thicker the nearer: only the one that is set reads as a tick.
     return count(steps + 1, (k) => {
-      const t = k / steps;
-      const color = along(colors, t);
-      return `<path d="${tick}" transform="translate(${(end - (1 - t) * way).toFixed(2)} 122) rotate(45)" fill="${css(color)}" stroke="${edge(color)}"${k === steps ? FALL : ''}/>`;
+      const set = k === steps;
+      const color = set ? along(run(name), dark ? 0.7 : 0.85) : ink(name);
+      const at = end - (1 - k / steps) * way;
+      return `<path d="${tick}" transform="translate(${at.toFixed(2)} 110) rotate(45)" fill="${css(color, set ? 1 : 0.1)}" stroke="${edge(color)}"${set ? FALL : ` stroke-opacity="${(0.1 + (k / steps) * 0.4).toFixed(2)}"`}/>`;
     }).join('');
   }).join('');
 }
