@@ -47,7 +47,7 @@ type Filter = 'all' | 'new' | 'birthday' | 'outside';
 const VIEWS = ['list', 'tiles'] as const;
 /** The area filter's first choice. */
 const ALL_AREAS = 'all';
-/** „Neu dabei“: in the workspace for at most so many days. */
+/** „Neu“: in the workspace for at most so many days. */
 const NEW_DAYS = 90;
 const DAY = 86_400_000;
 
@@ -174,7 +174,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     { value: 'all', label: 'Alle', icon: UsersIcon, count: narrowed.length },
     {
       value: 'new',
-      label: 'Neu dabei',
+      label: 'Neu',
       icon: UserPlusIcon,
       count: narrowed.filter(isNew).length,
     },

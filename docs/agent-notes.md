@@ -676,7 +676,7 @@ the messages part of Workspace.
   with its own `filters` (one area, in the funnel's menu) and `sorts` (a ghost button's menu, over tiles only), rows as every
   page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
   (`PictureTile`: the name alone, the rest only in the list; the user, 2026-12-25); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
-  their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu dabei (≤ 90
+  their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu (≤ 90
   days) | Geburtstag bald (≤ 30 days) | Von außen (one's own mail contacts, the same rows and tiles). The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
