@@ -1,10 +1,18 @@
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { NodeSelection, Selection, type Transaction } from '@tiptap/pm/state';
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { isOverInkNode } from '../lib/ink-edit';
-import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
+import { PAGE_MARGIN } from '../lib/ink';
 import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { scrollerOf } from '@/lib/press';
 import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 
@@ -18,6 +26,10 @@ import { DotsSixVerticalIcon } from '@phosphor-icons/react';
  * goes along; such a block is not put into a column (the ink would lie over the whole row). Clicked,
  * the block is picked whole (⌫ deletes it, ⌘C copies it). One step: ⌘Z puts it back. Nothing is
  * sent by hovering.
+ *
+ * A finger does not hover (the user, 2026-12-26): there the grip stands by the block the caret is in
+ * (or that is picked). On a phone at the right, under the thumb – the page has no room left of its
+ * text – and blocks go only above and below each other: side by side they have no room there.
  */
 
 /** A block a grip may stand by, or a row of columns (a place to drop between, no grip of its own). */
@@ -106,7 +118,7 @@ function blockAt(spots: Spot[], x: number, y: number): Spot | undefined {
     y,
   );
   if (!top || !isRow(top)) return top;
-  const column = columnAt(top, x);
+  const column = columnAt(top, x, y);
   return column === null
     ? undefined
     : atHeight(
@@ -115,18 +127,21 @@ function blockAt(spots: Spot[], x: number, y: number): Spot | undefined {
       );
 }
 
-/** The column of a row nearest to `x` (where it begins). */
-function columnAt(row: Spot, x: number): number | null {
+/** The column of a row nearest to `x` (where it begins) – one under the other (a phone), to `y`. */
+function columnAt(row: Spot, x: number, y: number): number | null {
   let best: number | null = null;
   let distance = Infinity;
+  let below = Infinity;
   row.node.forEach((_col, offset) => {
     const pos = row.at + 1 + offset;
     const element = rowColumnElement(row, offset);
     if (!element) return;
     const rect = element.getBoundingClientRect();
     const d = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
-    if (d < distance) {
+    const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+    if (d < distance || (d === distance && dy < below)) {
       distance = d;
+      below = dy;
       best = pos;
     }
   });
@@ -194,14 +209,24 @@ function moveTr(editor: Editor, block: Spot, drop: Drop): Transaction | null {
 }
 
 export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElement | null }) {
-  const [grip, setGrip] = useState<{ block: Spot; top: number; left: number } | null>(null);
+  const [grip, setGrip] = useState<{
+    block: Spot;
+    top: number;
+    left: number;
+    scale: number;
+  } | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const dragging = useRef(false);
+  const touch = useMediaQuery('(pointer: coarse)');
+  const phone = useMediaQuery(NARROW_QUERY);
+  // Bumped as a drag ends: a finger's grip stands by its block again.
+  const [ended, setEnded] = useState(0);
 
   // The sheet's own pixels of a point on the screen (the sheet is drawn scaled).
+  const scaleNow = () => sheet!.getBoundingClientRect().width / sheet!.offsetWidth || 1;
   const local = (clientX: number, clientY: number) => {
     const box = sheet!.getBoundingClientRect();
-    const scale = box.width / PAGE_WIDTH || 1;
+    const scale = scaleNow();
     return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale };
   };
   const localRect = (rect: DOMRect) => {
@@ -209,6 +234,43 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     const b = local(rect.right, rect.bottom);
     return { left: a.x, top: a.y, right: b.x, bottom: b.y, width: b.x - a.x, height: b.y - a.y };
   };
+
+  /** Where a block's grip stands: by its first line, not by the block's middle. */
+  const gripAt = (block: Spot) => {
+    const first = block.node.isAtom
+      ? null
+      : Selection.findFrom(editor.state.doc.resolve(block.at + 1), 1, true);
+    const rect = block.element.getBoundingClientRect();
+    let middle = rect.top + Math.min(rect.height, 28) / 2;
+    if (first && first.from < block.to) {
+      const coords = editor.view.coordsAtPos(first.from);
+      middle = (coords.top + coords.bottom) / 2;
+    }
+    const at = local(rect.left, middle);
+    return { block, top: at.y, left: at.x, scale: scaleNow() };
+  };
+
+  // By touch it follows the caret – and the sheet, which gets wider as the phone is turned.
+  useEffect(() => {
+    if (!sheet || !touch) return;
+    const follow = () => {
+      if (dragging.current) return;
+      const spots = spotsOf(editor);
+      const { from } = editor.state.selection;
+      const block = spots.findLast((spot) => !isRow(spot) && spot.at <= from && from < spot.to);
+      // The only one has nowhere to go.
+      setGrip(block && spots.length > 1 ? gripAt(block) : null);
+    };
+    const observer = new ResizeObserver(follow);
+    observer.observe(sheet);
+    editor.on('transaction', follow);
+    return () => {
+      observer.disconnect();
+      editor.off('transaction', follow);
+    };
+    // `gripAt` reads the sheet as it is now.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, sheet, touch, ended]);
 
   // The grip follows the mouse over the sheet; typing hides it until the mouse moves again.
   useEffect(() => {
@@ -219,31 +281,18 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       const spots = spotsOf(editor);
       const block = blockAt(spots, event.clientX, event.clientY);
       if (!block || isRow(block)) return setGrip(null);
-      // By its first line, not by the block's middle.
-      const first = block.node.isAtom
-        ? null
-        : Selection.findFrom(editor.state.doc.resolve(block.at + 1), 1, true);
-      const rect = block.element.getBoundingClientRect();
-      let middle = rect.top + Math.min(rect.height, 28) / 2;
-      if (first && first.from < block.to) {
-        const coords = editor.view.coordsAtPos(first.from);
-        middle = (coords.top + coords.bottom) / 2;
-      }
-      const at = local(rect.left, middle);
       setGrip((now) =>
-        now?.block.node === block.node && now.block.at === block.at
-          ? now
-          : { block, top: at.y, left: at.x },
+        now?.block.node === block.node && now.block.at === block.at ? now : gripAt(block),
       );
     };
     const onLeave = (event: PointerEvent) => {
-      if (dragging.current) return;
+      if (dragging.current || event.pointerType === 'touch') return;
       const to = event.relatedTarget;
       if (to instanceof Node && sheet.contains(to)) return;
       setGrip(null);
     };
     const onKey = () => {
-      if (!dragging.current) setGrip(null);
+      if (!dragging.current && !touch) setGrip(null);
     };
     sheet.addEventListener('pointermove', onMove);
     sheet.addEventListener('pointerleave', onLeave);
@@ -253,9 +302,9 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       sheet.removeEventListener('pointerleave', onLeave);
       editor.view.dom.removeEventListener('keydown', onKey);
     };
-    // `local` reads the sheet as it is now.
+    // `gripAt` reads the sheet as it is now.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, sheet]);
+  }, [editor, sheet, touch]);
 
   // The grip's block has gone (someone else deleted it, it was typed away): the grip goes too.
   useEffect(() => {
@@ -279,7 +328,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     const own = spots.find((spot) => spot.node === block.node);
 
     // Beside a block: its left edge (a little into it – further in is still above/below), its right quarter.
-    if (target && !inked && target.node !== block.node && !isRow(target)) {
+    if (!phone && target && !inked && target.node !== block.node && !isRow(target)) {
       const rect = target.element.getBoundingClientRect();
       const side =
         x > rect.left + 8 && x < rect.left + Math.min(SIDE_IN, rect.width * 0.2)
@@ -319,7 +368,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     let holder: number | null = null;
     if (top && isRow(top) && !inked) {
       const rect = top.element.getBoundingClientRect();
-      if (y > rect.top + 6 && y < rect.bottom - 6) holder = columnAt(top, x);
+      if (y > rect.top + 6 && y < rect.bottom - 6) holder = columnAt(top, x, y);
     }
     const inHolder = spots.filter((spot) => spot.column === holder);
     const before = inHolder.find((spot) => {
@@ -342,7 +391,9 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
             )!.getBoundingClientRect(),
           );
     const left = area?.left ?? PAGE_MARGIN;
-    const width = area?.width ?? PAGE_WIDTH - 2 * PAGE_MARGIN;
+    const width =
+      area?.width ??
+      sheet!.offsetWidth - PAGE_MARGIN - parseFloat(getComputedStyle(editor.view.dom).paddingRight);
     if (before) {
       const box = localRect(before.element.getBoundingClientRect());
       return { kind: 'between', pos: before.from, line: { left, width, top: box.top - 3 } };
@@ -365,6 +416,8 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     const startX = event.clientX;
     const startY = event.clientY;
     const box = scrollerOf(sheet!);
+    // By touch the focus brings the keyboard: only where it was there already.
+    const focus = !touch || editor.view.hasFocus();
     let target: Drop | null = null;
     let lastX = startX;
     let lastY = startY;
@@ -377,12 +430,15 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
     const scroll = () => {
       scrolling = 0;
       if (!dragging.current || !box) return;
-      const rect = box.getBoundingClientRect();
+      const { top, bottom } = box.getBoundingClientRect();
+      // A phone's keyboard lies over its foot.
+      const view = window.visualViewport;
+      const foot = view ? Math.min(bottom, view.offsetTop + view.height) : bottom;
       const by =
-        lastY < rect.top + EDGE
-          ? -Math.min(16, rect.top + EDGE - lastY)
-          : lastY > rect.bottom - EDGE
-            ? Math.min(16, lastY - rect.bottom + EDGE)
+        lastY < top + EDGE
+          ? -Math.min(16, top + EDGE - lastY)
+          : lastY > foot - EDGE
+            ? Math.min(16, lastY - foot + EDGE)
             : 0;
       if (by === 0) return;
       box.scrollTop += by;
@@ -412,6 +468,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
       dragging.current = false;
       setDrop(null);
       setGrip(null);
+      setEnded((count) => count + 1);
       if (!put) return;
       // The block as it stands now (someone may have typed meanwhile): found by its node.
       const now = spotsOf(editor).find((spot) => spot.node === block.node);
@@ -424,7 +481,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
         const tr = moveTr(editor, now, target);
         if (tr) editor.view.dispatch(tr);
       }
-      editor.view.focus();
+      if (focus) editor.view.focus();
     };
     const onUp = () => end(true);
     const onCancel = () => end(false);
@@ -441,14 +498,24 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
   };
 
   if (!sheet) return null;
+  const place: CSSProperties | null =
+    grip &&
+    (phone
+      ? {
+          top: grip.top,
+          right: 0,
+          transform: `translateY(-50%) scale(${1 / grip.scale})`,
+          transformOrigin: 'right',
+        }
+      : { top: grip.top - 12, left: grip.left - GRIP - GRIP_GAP });
   return (
     <>
-      {grip && (
+      {place && (
         <Button
           size="icon-xs"
           aria-label="Block verschieben"
           title="Ziehen zum Verschieben, klicken zum Auswählen"
-          style={{ top: grip.top - 12, left: grip.left - GRIP - GRIP_GAP }}
+          style={place}
           onPointerDown={onPointerDown}
           variant="ghost"
           className="page-grip"
