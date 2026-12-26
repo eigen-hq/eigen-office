@@ -2,6 +2,7 @@ import type { AccentColor } from '@slider/shared';
 import { useState } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
+import { useTileHeight, type TileHeight } from '@/lib/preferences/tile-height';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
@@ -75,6 +76,25 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
         setChoice(next);
         writeString(VIEW_DEFAULT_KEY, next);
       }}
+    />
+  );
+}
+
+/** How high tiles are on every page, in this browser – the page beside follows at once. */
+export function TileHeightChoice({ color }: { color: AccentColor }) {
+  const [height, setHeight] = useTileHeight();
+  const option = (value: TileHeight, label: string) => ({
+    value,
+    label,
+    picture: <AppPicture view="tiles" tileHeight={value} color={color} />,
+  });
+  return (
+    <PictureRow
+      label="Kachelhöhe"
+      words="Kacheln Größe klein groß Ordner Vorschau"
+      options={[option('flat', 'Flach'), option('normal', 'Normal'), option('tall', 'Hoch')]}
+      value={height}
+      onChange={setHeight}
     />
   );
 }

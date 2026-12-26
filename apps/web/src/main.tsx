@@ -6,6 +6,7 @@ import { installAppUpdates } from './lib/app-version';
 import { watchEscapeFocus, watchPointer } from './lib/dom';
 import { watchInstall } from './lib/install';
 import { installOffline } from './lib/offline';
+import { installTileHeight } from './lib/preferences/tile-height';
 import { installTheme } from './lib/theme';
 import './styles/index.css';
 
@@ -15,6 +16,7 @@ watchInstall();
 // A new release while the app stays open: taken over quietly (app-version.ts).
 installAppUpdates();
 installTheme();
+installTileHeight();
 // From the start: a click before a lazy page is loaded already counts (`tabStep` in lib/dom.ts).
 watchPointer();
 watchEscapeFocus();

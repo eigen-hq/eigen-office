@@ -757,7 +757,9 @@ Aufgaben, Agenten. „Einstellungen“ → Darstellung „Seiten öffnen als“
 there last; „Liste“/„Kacheln“ open every page so, and a switch holds only until the page is left
 (it is still written, so „Wie zuletzt“ finds it again). „Kacheln“ maps to the page's own word
 (`tiles`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
-Cloud's own „Darstellung“ row is gone – one setting for all.
+Cloud's own „Darstellung“ row is gone – one setting for all. How high tiles are is one too
+(„Kachelhöhe“, `slider.tileHeight`, `lib/preferences/tile-height.ts`): `data-tiles` on `<html>`,
+the heights in index.css.
 
 ## Icons – Phosphor regular (2026-12-20, the user: „stell eigen office auch auf phosphor um“, as the console of eigen-platform)
 

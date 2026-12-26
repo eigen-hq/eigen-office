@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/settings';
 import { SettingPanel } from '@/shell/layouts/SettingPanel';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
-import { MotionChoice, SidebarChoice, ThemeChoice, ViewDefaultChoice } from './AppearanceChoices';
+import {
+  MotionChoice,
+  SidebarChoice,
+  ThemeChoice,
+  TileHeightChoice,
+  ViewDefaultChoice,
+} from './AppearanceChoices';
 import { ColorPicker } from './PreferenceSections';
 
 /**
@@ -26,6 +32,7 @@ export function PreferenceRows() {
         <ThemeChoice color={user.color} />
         <SidebarChoice color={user.color} />
         <ViewDefaultChoice color={user.color} />
+        <TileHeightChoice color={user.color} />
         <MotionChoice color={user.color} />
       </SettingGroup>
       <NotifyPreferences />

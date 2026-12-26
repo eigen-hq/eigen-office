@@ -505,11 +505,12 @@ function flapShape({
 }
 /**
  * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its left part starts with
- * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the fourth. In
- * a phone's one column – seven rows high – with the second, the third and the seventh.
+ * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the last. In
+ * a phone's one column with the second, the third and the last. As high as the tile, whichever
+ * height is chosen (`--tile-picture`).
  */
 const FLAP_HEIGHT =
-  'h-[calc(var(--row-height)*4_+_--spacing(3))] max-sm:h-[calc(var(--row-height)*6_+_--spacing(5))]';
+  'h-[calc(var(--tile-picture)_+_var(--row-height)_+_--spacing(1))] max-sm:h-(--tile-picture)';
 const FLAP_STEP = '(var(--row-height) + var(--spacing))';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
@@ -1113,10 +1114,11 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
 /**
  * A tile is four rows high in all (the user, 2026-12-24), on the row grid (36px a step,
  * design-system.md) however wide: the picture three rows (a phone's one column six), 4px under it
- * the name in the fourth. `TILE_GRID` leaves one row free, so the next tile starts on a row again.
+ * the name in the fourth – a row less or more as chosen in „Einstellungen“ (`--tile-picture`,
+ * index.css). `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
 const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
-const TILE_PICTURE = 'h-26 max-sm:h-53 pointer-coarse:h-29 max-sm:pointer-coarse:h-59';
+const TILE_PICTURE = 'h-(--tile-picture)';
 /** The name's row, a small line under the name in it too – there or not, tiles are of one height. */
 export const TILE_CAPTION = 'flex h-8 min-w-0 items-center gap-1 pointer-coarse:h-9';
 /** The words in it, in the row's middle: two lines reach 2px into the room over and under it. */
@@ -1285,7 +1287,7 @@ function FileTile({
   const { ui, pick } = item;
   const tint = useFolderTint(node);
   const fetching = ui.fetching.get(node.id);
-  // Its name alone, in the tile's fourth row (the user, 2026-12-24): who and when stand in the rows
+  // Its name alone, in the tile's last row (the user, 2026-12-24): who and when stand in the rows
   // and the details.
   const name = (
     <>

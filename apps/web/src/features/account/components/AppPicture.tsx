@@ -1,5 +1,6 @@
 import type { AccentColor } from '@slider/shared';
 import { accentColor } from '@/lib/accent';
+import type { TileHeight } from '@/lib/preferences/tile-height';
 import { cn } from '@/lib/utils';
 
 /** What of the app a small picture of it shows – as it is set now, but for the choice it stands for. */
@@ -10,6 +11,8 @@ interface AppPictureProps {
   sidebar?: 'open' | 'icons' | null;
   /** `auto`: half rows, half tiles. */
   view?: 'auto' | 'list' | 'tiles';
+  /** Tiles this high, as many as there is room for; without it they fill the picture. */
+  tileHeight?: TileHeight;
   /** One's own colour, on the row that is one's own. */
   color: AccentColor;
 }
@@ -44,6 +47,7 @@ function Window({
   look,
   sidebar = null,
   view = 'list',
+  tileHeight,
   color,
 }: AppPictureProps & { look: keyof typeof LOOKS }) {
   return (
@@ -65,7 +69,7 @@ function Window({
       )}
       <span className="flex min-w-0 flex-1 gap-2 p-2">
         {view !== 'tiles' && <Rows color={color} />}
-        {view !== 'list' && <Tiles color={color} half={view === 'auto'} />}
+        {view !== 'list' && <Tiles color={color} half={view === 'auto'} height={tileHeight} />}
       </span>
     </span>
   );
@@ -87,10 +91,31 @@ function Rows({ color }: { color: AccentColor }) {
   );
 }
 
-function Tiles({ color, half }: { color: AccentColor; half: boolean }) {
+/** As the tiles themselves: two, three, four rows of picture. */
+const TILE_ROWS: Record<TileHeight, string> = {
+  flat: 'auto-rows-[0.625rem]',
+  normal: 'auto-rows-[1rem]',
+  tall: 'auto-rows-[1.375rem]',
+};
+
+function Tiles({
+  color,
+  half,
+  height,
+}: {
+  color: AccentColor;
+  half: boolean;
+  height: TileHeight | undefined;
+}) {
   return (
-    <span className={cn('grid min-w-0 flex-1 gap-1.5', half ? 'grid-cols-2' : 'grid-cols-3')}>
-      {Array.from({ length: half ? 4 : 6 }, (_, index) => (
+    <span
+      className={cn(
+        'grid min-w-0 flex-1 gap-1.5',
+        half ? 'grid-cols-2' : 'grid-cols-3',
+        height && ['overflow-hidden', TILE_ROWS[height]],
+      )}
+    >
+      {Array.from({ length: height ? 12 : half ? 4 : 6 }, (_, index) => (
         <span
           key={index}
           className="rounded-xs bg-current/20"
