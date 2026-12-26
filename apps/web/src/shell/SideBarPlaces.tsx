@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { KeptSideBarPlaces } from '@slider/shared';
 import { Fold, GroundSlide, MovingGridListItem, useGlideOpen } from '@/components/motion';
+import { BottomNavRows } from '@/components/ui/bottom-nav';
 import { Tree, TreeCount } from '@/components/ui/tree';
 import { GridList, GridListDragHandle, GridListDropIndicator } from '@/components/ui/grid-list';
 import { useDragAndDrop } from 'react-aria-components';
@@ -39,6 +40,8 @@ export interface SideBarPlace {
   count?: number | undefined;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
+  /** The same as a phone's bar shows it: a `BottomNavItem` (`dockEnd`). */
+  tile?: ReactNode;
   /** Here at all (one's own files …); `false`: neither shown nor offered. */
   available?: boolean;
 }
@@ -80,6 +83,7 @@ export function SideBarPlaces({
   menu,
   editing,
   onEditing,
+  dockEnd,
   className,
 }: {
   places: readonly SideBarPlace[];
@@ -90,6 +94,11 @@ export function SideBarPlaces({
   /** „Anpassen“ is on – folded, the bar has no room for it. */
   editing: SideBarEditing;
   onEditing: (editing: SideBarEditing) => void;
+  /**
+   * In a phone's sheet: the places look as its bar, in several rows (`tile`), with this one last –
+   * no place of the side bar, so not under „Anpassen“.
+   */
+  dockEnd?: ReactNode;
   className?: string;
 }) {
   const switchId = useId();
@@ -275,7 +284,15 @@ export function SideBarPlaces({
   return (
     <div className={cn('flex flex-col gap-1', className)} {...menu.captureProps}>
       {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
-      {shown.length > 0 && (
+      {dockEnd && (
+        <BottomNavRows aria-label="Orte">
+          {shown.map((each) => (
+            <Fragment key={each.place.id}>{each.place.tile}</Fragment>
+          ))}
+          {dockEnd}
+        </BottomNavRows>
+      )}
+      {!dockEnd && shown.length > 0 && (
         <Tree aria-label="Orte" selectedRoute={current?.place.href ?? selectedRoute}>
           {shown.map((each) => (
             <Fragment key={each.place.id}>{each.place.row}</Fragment>
