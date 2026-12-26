@@ -1219,8 +1219,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. Swiped sideways it shows all the other places
   (the user, 2026-12-26; before: a sheet, the bar held) – those the side bar's profile has on, in its order (`arrangePlaces`) – and last
   „Profil“, there alone (no picture at the top left any more): the account's sheet, from it the settings and the workspace's.
-  Four and a half places are seen, so that one sees there are more; what is cut fades (shadcn's `scroll-fade-x`). The open place goes to the row's
-  middle (`showPlace` in motion.tsx). Folded the row does not scroll and forgets where it stood: `BarFoldMove` puts it back before it measures.
+  Five are seen, as before there were more: at its start it looks no different (the user, 2026-12-26; four and a half with a fade was tried). It stops with
+  whole places only (`snap-mandatory`), each one a finger brings by is felt on Android (`stepTick`; an iPhone lets no web page vibrate). An open place out of
+  sight comes into it by as little as it takes (`showPlace` in motion.tsx). Folded the row does not scroll and forgets where it stood: `BarFoldMove` puts it back before it measures.
   A swipe is no lifted finger (`pointercancel` comes as it begins): the wait to fold goes by `touchend`, and anew while the row glides on.
   Pinned folders and mails with colleagues only, rows of the side bar, have no place in it: on a phone the former are in „Dateien“, the latter in
   „Gesendet“, the chat with the colleague and the search. „Anpassen“ and „Schnellwechsel“ are the side bar's alone. A press on the open one

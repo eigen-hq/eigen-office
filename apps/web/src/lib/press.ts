@@ -9,6 +9,9 @@ export const LONG_PRESS_SLOP = 10;
 /** The phone's own tick (ms) as a hold counts – Android; an iPhone lets no web page have it. */
 const TICK_MS = 20;
 export const tick = () => navigator.vibrate?.(TICK_MS);
+/** A lighter one, for each step of what a finger scrolls through. */
+const STEP_TICK_MS = 10;
+export const stepTick = () => navigator.vibrate?.(STEP_TICK_MS);
 
 /**
  * The finger that opened the menu lifts: iOS clicks what lies under it by then, the row or what has

@@ -1,4 +1,11 @@
-import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
+import {
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  type UIEvent,
+} from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
@@ -8,6 +15,7 @@ import {
   type LinkProps,
 } from 'react-aria-components';
 import { BarFoldMove } from '@/components/motion';
+import { scrolledByFinger, stepTick } from '@/lib/press';
 import { cn } from '@/lib/utils';
 
 /*
@@ -54,6 +62,17 @@ function BottomNav({
   moveStyle,
   ...props
 }: BottomNavProps) {
+  // The first place seen: each one a finger brings there is felt (Android).
+  const first = useRef<number | null>(null);
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    const row = event.currentTarget;
+    const width = row.firstElementChild?.getBoundingClientRect().width;
+    if (!width) return;
+    const now = Math.round(row.scrollLeft / width);
+    if (first.current !== null && first.current !== now && scrolledByFinger(event.nativeEvent))
+      stepTick();
+    first.current = now;
+  };
   return (
     <div
       data-slot="bottom-nav"
@@ -88,13 +107,14 @@ function BottomNav({
           {...props}
         >
           {/* All places in one row, more than it is wide: swiped sideways (the user, 2026-12-26; before:
-              a sheet with the others, the bar held). Folded, no finger and no screen reader finds what is
-              not seen. The open place is brought into sight by `BarFoldMove`; on its way no fade at the ends:
-              the circle's icon lies in it. */}
+              a sheet with the others, the bar held). It stops with whole places only, five of them, so at
+              its start it looks as if there were no more. Folded, no finger and no screen reader finds what
+              is not seen. The open place is brought into sight by `BarFoldMove`. */}
           <div
             data-slot="bottom-nav-places"
             inert={folded}
-            className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full group-[:not([data-folded],[data-moving])]/bottom-nav:scroll-fade-x group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
+            onScroll={onScroll}
+            className="no-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
           >
             <SharedElementTransition>{children}</SharedElementTransition>
           </div>
@@ -287,8 +307,7 @@ function BottomNavItem({
       data-here={isCurrent || undefined}
       // Folded, the others give their room to the open one, gone before they lie on each other – and
       // that one too where the circle leads elsewhere (`foldedLink`).
-      // Open, four and a half are seen on a phone: the half one says that there are more.
-      className="group-data-leads/bottom-nav:opacity-0 relative isolate flex min-w-0 shrink-0 grow basis-[min(100%/4.5,5rem)] not-data-here:group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:basis-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
+      className="group-data-leads/bottom-nav:opacity-0 relative isolate flex min-w-0 shrink-0 grow basis-1/5 snap-start not-data-here:group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:basis-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
     >
       <SharedElement
         name="here"
