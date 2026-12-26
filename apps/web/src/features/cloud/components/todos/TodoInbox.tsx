@@ -746,6 +746,8 @@ export function TodoInbox({
   const selection = usePagePicks(picks) ?? undefined;
   const ids = ordered.map((todo) => todo.id);
   const came = useCameIn(ids);
+  // Asked once for all rows.
+  const phone = useMediaQuery(NARROW_QUERY);
   // Opened beside the page, as a file's details: the panel stays until ✕ or Esc.
   const openTodo = (id: string) => {
     if (id !== panel.id) panel.close(id, !!panel.id);
@@ -896,6 +898,7 @@ export function TodoInbox({
         <TodoInboxRow
           key={todo.id}
           todo={todo}
+          phone={phone}
           open={panel.id === todo.id}
           selection={selection}
           {...(isUnder(todo)
@@ -1214,6 +1217,7 @@ function BoardCard({ todo }: { todo: Todo }) {
 /** One to-do as Post's row: its state as the mark, then its columns. */
 function TodoInboxRow({
   todo,
+  phone,
   open: shownBeside,
   selection,
   under,
@@ -1221,6 +1225,8 @@ function TodoInboxRow({
   onPress,
 }: {
   todo: Todo;
+  /** No „…“ at its end (`rowDotsClass`): not made there at all, a long list opens sooner. */
+  phone: boolean;
   /** Open beside the page. */
   open: boolean;
   /** A sub-task under its to-do: growing in as that one opens, shrinking away as it closes. */
@@ -1302,9 +1308,11 @@ function TodoInboxRow({
         >
           {dateTimeOf(todo.updatedAt)}
         </span>
-        <span className={cn('flex w-8 shrink-0 justify-center', rowDotsClass)}>
-          <TodoActions todo={todo} button />
-        </span>
+        {!phone && (
+          <span className="flex w-8 shrink-0 justify-center">
+            <TodoActions todo={todo} button />
+          </span>
+        )}
       </span>
     </>
   );

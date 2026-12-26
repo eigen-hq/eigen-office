@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import type { Selection } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
 import { isModKey } from '@/lib/keyboard';
@@ -63,44 +71,52 @@ export function useGridSelection(
   );
   // ⇧ held at the last click or key: a range is meant (`select`).
   const shift = useRef(false);
-  const clear = () => setPicked(NONE);
-  const pickOne = (id: string) =>
-    setPicked((was) =>
-      // Already that one alone (a click picked it, then it opened): React Aria's own kept.
-      was.size === 1 && was.has(id) ? was : ariaSet ? new ariaSet([id], id, id) : new Set([id]),
-    );
-  const select: GridSelection['select'] = (keys, all) => {
-    if (keys === 'all') return setPicked(new Set(all));
-    if (!ariaSet && keys.constructor !== Set) ariaSet = keys.constructor as AriaSet;
-    let next = keys as ReadonlySet<string>;
-    if (next.size > 1 && alone.some((id) => next.has(id))) {
-      const { anchorKey, currentKey } = next as { anchorKey?: string; currentKey?: string };
-      const rest = [...next].filter((id) => !alone.includes(id));
-      const start = anchorKey && rest.includes(anchorKey) ? anchorKey : rest[0];
-      const end = currentKey && rest.includes(currentKey) ? currentKey : rest.at(-1);
-      next = ariaSet && start && end ? new ariaSet(rest, start, end) : new Set(rest);
-    }
-    setPicked((was) => {
-      // ⇧ from one picked without a start (the top row on coming, before React Aria handed over
-      // its kind of set): the range from it, in the list's order – not that row alone.
-      const [only] = was;
-      const added = [...next].filter((key) => !was.has(key));
-      const start = (was as { anchorKey?: unknown }).anchorKey;
-      const from = only === undefined ? -1 : all.indexOf(only);
-      const to = added[0] === undefined ? -1 : all.indexOf(added[0]);
-      if (
-        !shift.current ||
-        start != null ||
-        was.size !== 1 ||
-        next.size !== 2 ||
-        from < 0 ||
-        to < 0
-      )
-        return next;
-      const range = all.slice(Math.min(from, to), Math.max(from, to) + 1);
-      return ariaSet ? new ariaSet(range, only!, added[0]!) : new Set(range);
-    });
-  };
+  // The same ones at every render: what is handed on (`CloudPage`) draws a list again only when
+  // something else is picked.
+  const clear = useCallback(() => setPicked(NONE), []);
+  const pickOne = useCallback(
+    (id: string) =>
+      setPicked((was) =>
+        // Already that one alone (a click picked it, then it opened): React Aria's own kept.
+        was.size === 1 && was.has(id) ? was : ariaSet ? new ariaSet([id], id, id) : new Set([id]),
+      ),
+    [],
+  );
+  const select = useCallback<GridSelection['select']>(
+    (keys, all) => {
+      if (keys === 'all') return setPicked(new Set(all));
+      if (!ariaSet && keys.constructor !== Set) ariaSet = keys.constructor as AriaSet;
+      let next = keys as ReadonlySet<string>;
+      if (next.size > 1 && alone.some((id) => next.has(id))) {
+        const { anchorKey, currentKey } = next as { anchorKey?: string; currentKey?: string };
+        const rest = [...next].filter((id) => !alone.includes(id));
+        const start = anchorKey && rest.includes(anchorKey) ? anchorKey : rest[0];
+        const end = currentKey && rest.includes(currentKey) ? currentKey : rest.at(-1);
+        next = ariaSet && start && end ? new ariaSet(rest, start, end) : new Set(rest);
+      }
+      setPicked((was) => {
+        // ⇧ from one picked without a start (the top row on coming, before React Aria handed over
+        // its kind of set): the range from it, in the list's order – not that row alone.
+        const [only] = was;
+        const added = [...next].filter((key) => !was.has(key));
+        const start = (was as { anchorKey?: unknown }).anchorKey;
+        const from = only === undefined ? -1 : all.indexOf(only);
+        const to = added[0] === undefined ? -1 : all.indexOf(added[0]);
+        if (
+          !shift.current ||
+          start != null ||
+          was.size !== 1 ||
+          next.size !== 2 ||
+          from < 0 ||
+          to < 0
+        )
+          return next;
+        const range = all.slice(Math.min(from, to), Math.max(from, to) + 1);
+        return ariaSet ? new ariaSet(range, only!, added[0]!) : new Set(range);
+      });
+    },
+    [alone],
+  );
 
   const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.defaultPrevented || isTextTarget(event.target) || overlayOpen()) return;

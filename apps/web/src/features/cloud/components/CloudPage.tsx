@@ -602,13 +602,16 @@ export function CloudPage({
     actions: picks ? picks.actions(selection.selectedIds) : ui.actionsFor(selected),
     clear: selection.clear,
   });
-  const items: CloudItems = {
-    selected: selection.selected,
-    select: selection.select,
-    pickOne: selection.pickOne,
-    clear: selection.clear,
-    onSelectionMenu: picked.onSelectionMenu,
-  };
+  const { selected: pickedSet, select, pickOne, clear } = selection;
+  const { onSelectionMenu } = picked;
+  const items = useMemo<CloudItems>(
+    () => ({ selected: pickedSet, select, pickOne, clear, onSelectionMenu }),
+    [pickedSet, select, pickOne, clear, onSelectionMenu],
+  );
+  const pagePicks = useMemo(() => ({ register: setListPicks, selection: items }), [items]);
+  // Kept while only the page's own state changes (its list telling what is picked from as it comes):
+  // a long list is not drawn a second time for it.
+  const content = useMemo(() => children(items), [children, items]);
   const pageActions: MenuAction[] = target
     ? [
         { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
@@ -950,15 +953,15 @@ export function CloudPage({
                       : 'min-h-full',
                   )}
                 >
-                  <PagePicks value={{ register: setListPicks, selection: items }}>
+                  <PagePicks value={pagePicks}>
                     <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
                       <SelectionBarPlaceProvider value={setBarPlace}>
                         {tab ? (
                           <TabSlide tab={tab} fill={fill} className="gap-5">
-                            {children(items)}
+                            {content}
                           </TabSlide>
                         ) : (
-                          children(items)
+                          content
                         )}
                       </SelectionBarPlaceProvider>
                     </HeadRowProvider>
