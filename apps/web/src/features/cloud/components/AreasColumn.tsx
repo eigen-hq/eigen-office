@@ -28,6 +28,7 @@ import { AreaMark } from './AreaMark';
 import { CoverPicture } from './CloudPage';
 import { ColumnFrame, ColumnSort, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
+import { CoverRow, CoverRowName } from './CoverRow';
 import { AreaNameInput, NewAreaRowContent } from './NewAreaRow';
 import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
 import { useCloud } from '../hooks/useCloud';
@@ -316,21 +317,13 @@ export function AreasList({
     appear: areasCame.has(cameKey(area)) && !(area && made(area.id)),
     leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
   });
-  const markAndName = (area: CloudArea) => (
-    <>
-      <span className={cn(rowMarkClass, rowHeightClass)}>
-        <AreaMark area={area} />
-      </span>
-      {areaNaming === area.id ? (
-        // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
-        <AreaNameInput area={area} />
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-sm leading-8 pointer-coarse:leading-9">
-          {area.name}
-        </span>
-      )}
-    </>
-  );
+  const nameOf = (area: CloudArea) =>
+    areaNaming === area.id ? (
+      // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
+      <AreaNameInput area={area} />
+    ) : (
+      <CoverRowName>{area.name}</CoverRowName>
+    );
   const areaRow = ({ area, depth }: { area: CloudArea | null; depth: number }) =>
     area === null ? (
       depth > 0 ? (
@@ -383,29 +376,24 @@ export function AreasList({
           <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
         <span className={cn('flex min-w-0 flex-1 items-end gap-3', twoRowsClass)}>
-          {markAndName(area)}
+          <span className={cn(rowMarkClass, rowHeightClass)}>
+            <AreaMark area={area} />
+          </span>
+          {nameOf(area)}
         </span>
       </MovingGridListItem>
     ) : (
-      <GridListItem
+      <CoverRow
         key={area.id}
         id={area.id}
         textValue={area.name}
         {...menuProps(area)}
-        // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
-        // its mark and name in the second row, on the grid's rows.
-        className={cn(
-          pageRowClass,
-          twoRowsClass,
-          'group/area isolate flex cursor-pointer items-end gap-3 overflow-hidden',
-          ROW_MENU_CLASS,
-          area.id === areaId && openRowClass,
-        )}
+        cover={areaCover(area, areas) ?? DEFAULT_COVER}
+        mark={<AreaMark area={area} />}
+        isOpen={area.id === areaId}
+        className="group/area"
       >
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
-        </span>
-        {markAndName(area)}
+        {nameOf(area)}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(areas, area) && (
@@ -446,7 +434,7 @@ export function AreasList({
             </Button>
           </span>
         )}
-      </GridListItem>
+      </CoverRow>
     );
   return (
     <GridList

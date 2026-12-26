@@ -51,18 +51,17 @@ import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
 import { ListSplit } from '../ListSplit';
 import { SETTINGS_WIDTH } from '../../lib/settings-width';
-import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-import { pageRowClass, pageRowsClass, rowMarkClass, twoRowsClass } from '@/lib/page-row';
+import { useRowMenu } from '@/hooks/use-row-menu';
+import { pageRowsClass, rowDotsClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import {
   AccountCalendars,
   ConnectionNameInput,
-  CoverPicture,
+  CoverRow,
   RemoveCalendarsDialog,
 } from '@/features/cloud';
-import { openRowClass } from '@/lib/selection-classes';
 import { HeadButton } from '@/components/head-button';
-import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { GridList } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -614,10 +613,16 @@ export const initialsOf = (text: string) => {
   ).toUpperCase();
 };
 
+/** A mailbox's mark in a list's row: two letters of its name. */
+const rowMark = (label: string, className?: string) => (
+  <Avatar size="sm" className={cn(SQUARE_AVATAR, className)}>
+    <AvatarFallback>{initialsOf(label)}</AvatarFallback>
+  </Avatar>
+);
+
 /**
- * A mailbox in „Postfächer“ as an area in „Bereiche“'s list (the user, 2026-12-21): two of the
- * page's rows high, its picture in them as over its head (`CoverPicture`), running out downwards;
- * in the second row its mark, its name, after it muted its address and how it does, its menu.
+ * A mailbox in „Postfächer“: the same row as an area's in „Bereiche“ (`CoverRow`) – its picture, mark and
+ * name, after it muted its address or what is wrong with it; the rest stands in its details.
  */
 function MailboxRow({
   account,
@@ -641,28 +646,14 @@ function MailboxRow({
   const menu = useRowMenu();
   const broken = account.state === 'error' || account.state === 'signin';
   return (
-    <GridListItem
+    <CoverRow
       id={account.id}
       textValue={label}
       {...menu.props}
-      className={cn(
-        pageRowClass,
-        twoRowsClass,
-        'isolate flex cursor-pointer items-end gap-3 overflow-hidden',
-        ROW_MENU_CLASS,
-        isOpen && openRowClass,
-      )}
+      cover={cover}
+      mark={rowMark(label)}
+      isOpen={isOpen}
     >
-      {cover && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <CoverPicture cover={cover} />
-        </span>
-      )}
-      <span className={rowMarkClass}>
-        <Avatar size="sm" className={SQUARE_AVATAR}>
-          <AvatarFallback>{initialsOf(label)}</AvatarFallback>
-        </Avatar>
-      </span>
       <span className="flex h-8 pointer-coarse:h-9 min-w-0 flex-1 items-center gap-2 text-sm">
         {renaming ? (
           <MailboxNameInput
@@ -679,7 +670,7 @@ function MailboxRow({
         ) : account.state === 'signin' ? (
           <Badge variant="outline">Nicht verbunden</Badge>
         ) : null}
-        {!renaming && (
+        {!renaming && line !== label && (
           <span
             className={cn('min-w-0 truncate', !isOpen && 'text-muted-foreground')}
             title={broken ? (account.error ?? undefined) : undefined}
@@ -688,7 +679,7 @@ function MailboxRow({
           </span>
         )}
       </span>
-      <span className="flex h-8 pointer-coarse:h-9 shrink-0 items-center">
+      <span className={cn('flex h-8 shrink-0 items-center pointer-coarse:h-9', rowDotsClass)}>
         <ActionMenu
           label={`Aktionen für ${account.address}`}
           actions={actions}
@@ -703,7 +694,7 @@ function MailboxRow({
           onClose={menu.close}
         />
       )}
-    </GridListItem>
+    </CoverRow>
   );
 }
 
@@ -1290,13 +1281,9 @@ export function MailAccounts() {
   const sync = useSyncMailAccount(ui.workspace.id);
   const remove = useDeleteMailAccount(ui.workspace.id);
   const addMailbox = useAddMailboxToCalendars(ui.workspace.id);
-  // Its other use, said quietly in its line: its calendars in the calendar.
   const calendars = useCalendars(ui.workspace.id).data ?? [];
-  // Each its picture behind its row, and which signature it takes (the user, 2026-12-20).
+  // Each its picture behind its row (the user, 2026-12-20).
   const covers = useMailboxCovers(ui.workspace.id).data;
-  const signatures = useMailSignatures(ui.workspace.id).data ?? [];
-  const signatureOf = (account: MailAccount) =>
-    signatures.find((one) => one.id === account.signatureId)?.name;
   const connections = useCalendarConnections(ui.workspace.id).data ?? [];
   const hasCalendars = (account: MailAccount) =>
     account.calendars && calendars.some((each) => each.mailAccountId === account.id);
@@ -1409,60 +1396,34 @@ export function MailAccounts() {
                         line={
                           account.state === 'error' || account.state === 'signin'
                             ? (account.error ?? 'Nicht erreichbar')
-                            : [
-                                account.address,
-                                account.lastSyncAt
-                                  ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
-                                  : null,
-                                hasCalendars(account) ? 'Auch Kalender' : null,
-                                signatureOf(account)
-                                  ? `Signatur „${signatureOf(account)}“`
-                                  : 'Keine Signatur',
-                              ]
-                                .filter(Boolean)
-                                .join(' | ')
+                            : account.address
                         }
                       />
                     );
                   })}
                   {connections.map((connection) => {
                     const isOpen = connection.accountId === openId;
+                    const label = connection.label || connection.address;
                     return (
-                      <GridListItem
+                      <CoverRow
                         key={connection.accountId}
                         id={connection.accountId}
-                        textValue={connection.label || connection.address}
-                        className={cn(
-                          pageRowClass,
-                          twoRowsClass,
-                          'flex cursor-pointer gap-3',
-                          isOpen && openRowClass,
-                        )}
+                        textValue={label}
+                        cover={DEFAULT_COVER}
+                        mark={rowMark(label, isOpen ? undefined : 'opacity-50')}
+                        isOpen={isOpen}
                       >
-                        <Avatar className={cn(SQUARE_AVATAR, !isOpen && 'opacity-50')}>
-                          <AvatarFallback>
-                            {initialsOf(connection.label || connection.address)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div
-                          className={cn(
-                            'flex min-w-0 flex-1 flex-col',
-                            !isOpen && 'text-muted-foreground',
+                        <span className="flex h-8 min-w-0 flex-1 items-center gap-2 text-sm pointer-coarse:h-9">
+                          <span className="shrink-0 truncate">{label}</span>
+                          <Badge variant="outline">Nur Kalender</Badge>
+                          {connection.address !== label && (
+                            <span
+                              className={cn('min-w-0 truncate', !isOpen && 'text-muted-foreground')}
+                            >
+                              {connection.address}
+                            </span>
                           )}
-                        >
-                          <span className="truncate text-sm font-medium">
-                            {connection.label || connection.address}
-                          </span>
-                          <span className="truncate text-xs">
-                            {[
-                              connection.label ? connection.address : null,
-                              'Postfach nicht verbunden',
-                              'Auch Kalender',
-                            ]
-                              .filter(Boolean)
-                              .join(' | ')}
-                          </span>
-                        </div>
+                        </span>
                         {/* Its mailbox can be added here by its password alone. */}
                         {connection.signIn === 'password' && (
                           <Button
@@ -1479,7 +1440,7 @@ export function MailAccounts() {
                             Verbinden
                           </Button>
                         )}
-                      </GridListItem>
+                      </CoverRow>
                     );
                   })}
                 </GridList>

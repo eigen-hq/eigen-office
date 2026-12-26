@@ -27,11 +27,6 @@ export {
 export { Empty, LoadFailed } from './components/Empty';
 export { AreaMark } from './components/AreaMark';
 export { useAreaChoices } from './hooks/useAreaChoices';
-export {
-  CoverPicture,
-  FIELD_AT_FOOT,
-  LIST_AT_FOOT,
-  LIST_FOOT_ROOM,
-  usePagePicks,
-} from './components/CloudPage';
+export { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from './components/CloudPage';
+export { CoverRow } from './components/CoverRow';
 export { useStoredChoice } from './hooks/useStoredChoice';
