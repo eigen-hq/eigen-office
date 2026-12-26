@@ -47,7 +47,8 @@ export function Component() {
     <CloudPage
       docTitle={view === 'files' ? `${name} | Dateien` : name}
       title={channel ? name : ' '}
-      subtitle={channel ? <ChatViewTabs name={name} /> : undefined}
+      // Its row is there before the chat is: the head keeps its shape.
+      subtitle={channel ? <ChatViewTabs name={name} /> : <></>}
       lead={channel ? <ChatMark channel={channel} /> : null}
       cover={cover}
       actions={

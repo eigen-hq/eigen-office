@@ -230,7 +230,8 @@ function AgentFullPage() {
       docTitle={name}
       title={naming ?? (agent ? name : ' ')}
       lead={mark}
-      subtitle={tabs}
+      // Its row is there before the agent is: the head keeps its shape.
+      subtitle={tabs ?? <></>}
       cover={PAGE_COVERS.agents}
       actions={actions}
       crumbs={[

@@ -28,13 +28,26 @@ function BackButton({ to }: { to: string }) {
   );
 }
 
+/** The bar's folded button back alone, none at the top (`PageBack` › `barOnly`). */
+function BarBack({ to }: { to: string }) {
+  useBarBack(to);
+  return null;
+}
+
 /**
  * On a phone in the path's place (the user, 2026-12-23): one level up – the nearest page over this
  * one in its path, else the place it lies in („Team“ over a chat, „Bereiche“ over an area). A
  * place itself has nothing over it: there one's own picture stands, which opens the account's sheet
- * (`PlacesBar`).
+ * (`PlacesBar`). `barOnly`: the way back stands in the bar at the lower edge alone (a chat's head,
+ * an area's; the user, 2026-12-26).
  */
-export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) {
+export function PageBack({
+  crumbs,
+  barOnly = false,
+}: {
+  crumbs?: readonly Crumb[] | undefined;
+  barOnly?: boolean;
+}) {
   const { placeShown } = usePlaces();
   const { pathname, search } = useLocation();
   const account = useSettingsPanel('account');
@@ -51,7 +64,8 @@ export function PageBack({ crumbs }: { crumbs?: readonly Crumb[] | undefined }) 
     )?.to;
   const to = above ?? placeShown;
   const elsewhere = !!to && (!!above || parsePath(to).pathname !== pathname);
-  return elsewhere ? <BackButton to={to} /> : <AccountButton {...account.button} />;
+  if (!elsewhere) return <AccountButton {...account.button} />;
+  return barOnly ? <BarBack to={to} /> : <BackButton to={to} />;
 }
 
 /**

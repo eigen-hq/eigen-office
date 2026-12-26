@@ -691,6 +691,10 @@ export function CloudPage({
   // every page has it in the path row, beside its other tools (`PageTools`).
   const phone = useMediaQuery(PHONE_QUERY);
   const searchInTabs = coverPage && tabsUnderTitle && !phone;
+  // On a phone such a head (a chat's, an agent's, an area's) is two rows: its mark and name, then its
+  // tabs – no path row over them, the button back stands in the bar at the lower edge alone; what
+  // else stood in that row is at the right of the name (the user, 2026-12-26).
+  const twoRows = coverPage && tabsUnderTitle && phone;
   const searchSlot = (
     <div
       ref={setPathEnd}
@@ -727,6 +731,13 @@ export function CloudPage({
               <p className="min-w-0 truncate text-sm text-muted-foreground">{subtitle}</p>
             )}
           </hgroup>
+          {twoRows && (
+            <div className="ml-auto flex shrink-0 items-center gap-1 pr-1.5">
+              <PageBack crumbs={crumbs} barOnly />
+              <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
+              {actions}
+            </div>
+          )}
         </div>
         {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
         {typeof subtitle === 'string' ? null : searchInTabs ? (
@@ -894,7 +905,9 @@ export function CloudPage({
                       )}
                     </FadeSwitch>
                   </div>
-                  {coverPage ? (
+                  {twoRows ? (
+                    <div className="flex flex-col bar-over:mt-1.5">{header}</div>
+                  ) : coverPage ? (
                     <>
                       {path}
                       {/* Over a phone's keyboard the head is its two rows of words alone: the room is the

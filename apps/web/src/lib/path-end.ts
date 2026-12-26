@@ -54,13 +54,13 @@ export const useTabsEnd = () => useContext(TabsEndContext);
 
 /**
  * Where a page deeper than a place leads back to: the phone's folded bar is a button back there, as
- * the one at the top (`PageBack`; the user, 2026-12-25).
+ * the one at the top (`PageBack`; the user, 2026-12-25) – in a chat or an area the only one.
  */
 const BarBackContext = createContext<(to: string | null) => void>(() => {});
 
 export const BarBackProvider = BarBackContext.Provider;
 
-/** The button back at the top says where it leads, while it stands. */
+/** The page's `PageBack` says where it leads, while it stands. */
 export function useBarBack(to: string) {
   const setBack = useContext(BarBackContext);
   useLayoutEffect(() => {

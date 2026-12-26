@@ -1355,7 +1355,10 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
   look. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
   path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
-  – so a deeper page needs its `crumbs` right; a place itself has none. Pages without the row (a mail,
+  – so a deeper page needs its `crumbs` right; a place itself has none. A head with a picture and tabs under its name
+  (a chat's, an agent's, an area's) has no such row on a phone (`CloudPage` › `twoRows`; the user, 2026-12-26): mark and
+  name first, at their right what stood there (settings, `usePathEnd`), then the tabs; the button back is the bar's alone –
+  `PageBack barOnly` still has to be drawn, it tells the bar where to. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
   (`COVER_GROUND`), so what it shows stays below the clock – `black-translucent`, index.html) and its
