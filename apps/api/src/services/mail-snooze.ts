@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, lte } from 'drizzle-orm';
 import { mailAccounts, mailMessages, type MailFolderEntry } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
@@ -44,11 +44,9 @@ export async function snoozeMail(
   userId: string,
   threadId: string,
   until: Date | null,
-  /** Those mails alone (one's own: its reminder; or those „Rückgängig“ brings back); left out,
-   * the conversation's (the user, 2026-12-20: „ganzes Gespräch“). */
-  messageId?: string | readonly string[],
-  /** „Rückgängig“ (`until: null`): one's own named stand in the Posteingang again, reminded. */
-  again = false,
+  /** That mail alone (one's own: its reminder); left out, the conversation's (the user,
+   * 2026-12-20: „ganzes Gespräch“). */
+  messageId?: string,
 ): Promise<string[]> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   if (until && until.getTime() <= deps.clock.now().getTime())
@@ -56,27 +54,26 @@ export async function snoozeMail(
   const all = await threadMessages(deps, thread.id);
   // One's own mail named: its reminder („Erinnern, wenn keine Antwort kommt“) – at `until` in the
   // Posteingang unless an answer came; `null` takes the reminder away.
-  const named = messageId === undefined ? null : new Set<string>([messageId].flat());
   // The whole conversation put off: one's own reminded of (in the Posteingang) go along – back
   // then, unless an answer came (the user, 2026-12-21: „mitnehmen“).
-  const own = named
-    ? all.filter((one) => named.has(one.id) && one.outgoing)
+  const own = messageId
+    ? all.filter((one) => one.id === messageId && one.outgoing)
     : until
       ? all.filter((one) => one.outgoing && one.wokeAt !== null)
       : [];
   for (const one of own)
     await deps.db
       .update(mailMessages)
-      .set({ snoozedUntil: until, wokeAt: !until && again ? deps.clock.now() : null })
+      .set({ snoozedUntil: until, wokeAt: null })
       .where(eq(mailMessages.id, one.id));
   if (own.length > 0) tell(account, thread.id);
   const rows = all.filter(
     (one) =>
       (until ? one.folder === 'inbox' || one.folder === 'later' : one.folder === 'later') &&
       !one.outgoing &&
-      (!named || named.has(one.id)),
+      (!messageId || one.id === messageId),
   );
-  // What went (or came back): „Rückgängig“ names exactly these.
+  // What went (or came back).
   const moved = [...own, ...rows].map((one) => one.id);
   if (rows.length === 0) return moved;
   const to = until ? 'later' : 'inbox';
@@ -188,7 +185,7 @@ export async function pushPlaces(deps: AppDeps, accountId: string): Promise<void
   if (!mailServersOf(deps).move || pushing.has(accountId)) return;
   pushing.add(accountId);
   try {
-    // Changed again while a move was under way („Rückgängig“): that goes right after.
+    // Changed again while a move was under way (taken back): that goes right after.
     while (await pushRound(deps, accountId));
   } catch (error) {
     if (!(error instanceof MailSignInNeeded))
@@ -276,13 +273,4 @@ async function pushRound(deps: AppDeps, accountId: string): Promise<boolean> {
       .where(and(eq(mailMessages.id, row.id), eq(mailMessages.uid, row.uid!)));
   }
   return moved.length > 0;
-}
-
-/** For tests: whether anything still differs on the server. */
-export async function snoozedPending(deps: AppDeps, accountId: string): Promise<number> {
-  const [row] = await deps.db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(mailMessages)
-    .where(and(eq(mailMessages.accountId, accountId), placePending));
-  return row?.count ?? 0;
 }

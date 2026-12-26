@@ -5,10 +5,6 @@
  * direction, and the colours `classDef`/`class`/`style`/`:::` give.
  */
 
-import { isFlowchart } from '@slider/shared/page';
-
-export { isFlowchart };
-
 type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
 export type Shape =

@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import type { AccentColor, CompanionMode, Viewer } from '@slider/shared';
+import type { AccentColor, Viewer } from '@slider/shared';
 import type { Database, Executor } from '../db/client';
 import { comments, users, type UserRow } from '../db/schema';
 
@@ -40,27 +40,22 @@ export async function markActive(db: Executor, userId: string, now: Date): Promi
 
 /**
  * Renames the viewer. Comments keep a snapshot of their author, so their existing comments show
- * the new name too (BER-145: correcting one's own data, DSGVO Art. 16). Returns the decks whose
- * comments changed, for open viewers to reload.
+ * the new name too (BER-145: correcting one's own data, DSGVO Art. 16).
  */
 export async function updateViewerName(
   db: Database,
   viewer: Viewer,
   name: string,
-): Promise<{ viewer: Viewer; deckIds: string[] }> {
+): Promise<Viewer> {
   const { id } = viewer.author;
-  const rows = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await tx.update(users).set({ name }).where(eq(users.id, id));
-    return tx
+    await tx
       .update(comments)
       .set({ author: sql`jsonb_set(${comments.author}, '{name}', to_jsonb(${name}::text))` })
-      .where(sql`${comments.author}->>'id' = ${id}`)
-      .returning({ deckId: comments.deckId });
+      .where(sql`${comments.author}->>'id' = ${id}`);
   });
-  return {
-    viewer: { ...viewer, author: { ...viewer.author, name } },
-    deckIds: [...new Set(rows.map((row) => row.deckId))],
-  };
+  return { ...viewer, author: { ...viewer.author, name } };
 }
 
 /**
@@ -86,11 +81,6 @@ export async function updateViewerColor(
 /** Einstellungen › Dateien › „Dateiendungen zeigen“: Cloud's file names with their ending. */
 export async function setShowExtensions(db: Database, userId: string, shown: boolean) {
   await db.update(users).set({ showExtensions: shown }).where(eq(users.id, userId));
-}
-
-/** The phone beside the computer (Einstellungen › „Begleiter“): by itself, offered, or never. */
-export async function setCompanion(db: Database, userId: string, mode: CompanionMode) {
-  await db.update(users).set({ companion: mode }).where(eq(users.id, userId));
 }
 
 /**

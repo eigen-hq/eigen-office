@@ -569,28 +569,24 @@ export function mailRoutes(deps: AppDeps) {
       // Inbox zero: out of the inbox to the archive (or back) – `?mail=` that mail alone.
       .post('/mail/threads/:threadId/archive', viewer, async (c) => {
         const input = await readJson(c, mailArchiveSchema);
-        // `?mail=a,b`: those mails – what „Rückgängig“ brings back.
-        const mails = (c.req.query('mail') ?? '').split(',').filter(Boolean);
         const moved = await archiveMail(
           deps,
           me(c),
           c.req.param('threadId'),
           input.archive,
-          mails.length === 0 ? undefined : mails.length === 1 ? mails[0] : mails,
+          c.req.query('mail') || undefined,
         );
         return c.json({ moved });
       })
-      // „Später“: put off until a time (or back now) – the conversation; `?mail=a,b` those mails.
+      // „Später“: put off until a time (or back now) – the conversation, `?mail=` that mail alone.
       .post('/mail/threads/:threadId/snooze', viewer, async (c) => {
         const input = await readJson(c, mailSnoozeSchema);
-        const mails = (c.req.query('mail') ?? '').split(',').filter(Boolean);
         const moved = await snoozeMail(
           deps,
           me(c),
           c.req.param('threadId'),
           input.until ? new Date(input.until) : null,
-          mails.length === 0 ? undefined : mails.length === 1 ? mails[0] : mails,
-          input.again ?? false,
+          c.req.query('mail') || undefined,
         );
         return c.json({ moved });
       })

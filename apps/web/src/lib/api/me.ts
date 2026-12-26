@@ -1,5 +1,5 @@
 import type { MeResponse, UpdateMeInput } from '@slider/shared';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, isStoredAnswer, pageIsFor } from '../api-client';
 import { sawVersion } from '../app-version';
 import { queryKeys } from './keys';
@@ -75,12 +75,4 @@ export function useSetShowExtensions() {
       if (context?.before !== undefined) put(context.before);
     },
   });
-}
-
-/** A browser's choice from before the account kept it, saved to the account once. */
-export async function saveShowExtensions(queryClient: QueryClient, shown: boolean) {
-  queryClient.setQueryData(
-    queryKeys.me,
-    await api.patch<MeResponse>('/me', { showExtensions: shown }),
-  );
 }

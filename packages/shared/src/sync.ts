@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** The stored states of a deck's revisions. Imports nothing from `model.ts`, which embeds them. */
+/** The stored states of a deck's revisions. */
 
 /**
  * Why the last automatic update failed. The current revision always stays visible.
@@ -20,13 +20,6 @@ export const SYNC_ERROR_CODES = [
 export const syncErrorCodeSchema = z.enum(SYNC_ERROR_CODES);
 export type SyncErrorCode = z.infer<typeof syncErrorCodeSchema>;
 
-export const syncErrorSchema = z.object({
-  code: syncErrorCodeSchema,
-  /** German text for the banner. */
-  message: z.string(),
-  at: z.iso.datetime(),
-});
-
 const count = z.number().int().min(0);
 
 /** What one new revision changed, with a ready-made German sentence. */
@@ -43,37 +36,9 @@ export const syncSummarySchema = z.object({
 });
 export type SyncSummary = z.infer<typeof syncSummarySchema>;
 
-/** Sync state of a deck, for the "updated" / "could not update" banner. */
-export const deckSyncSchema = z.object({
-  /** `true` for decks imported from a link; uploads are never polled. */
-  enabled: z.boolean(),
-  lastCheckedAt: z.iso.datetime().nullable(),
-  /** When the last new revision was imported successfully. */
-  lastSyncAt: z.iso.datetime().nullable(),
-  lastSyncError: syncErrorSchema.nullable(),
-  /** A change was seen and is waiting for PowerPoint to settle, or is being imported. */
-  pending: z.boolean(),
-  pendingSince: z.iso.datetime().nullable(),
-  /** Summary of the current revision (`null` for revision 1). */
-  latestSummary: syncSummarySchema.nullable(),
-});
-
 /** How a slide of the current revision relates to the previous revision (BER-108). */
 export const slideDiffStatusSchema = z.enum(['unchanged', 'moved', 'modified', 'new']);
 export type SlideDiffStatus = z.infer<typeof slideDiffStatusSchema>;
-
-export const slideChangeSchema = z.object({
-  status: slideDiffStatusSchema,
-  /** Also `true` for a modified slide that changed its place. */
-  moved: z.boolean(),
-  /** 0–1: how sure the matching is that this is the same slide as before. */
-  confidence: z.number().min(0).max(1),
-  /**
-   * The slide was hidden (`hidden`) or shown again (`shown`) in this revision – apart from
-   * `status`, which only says whether its content changed. Absent when that did not change.
-   */
-  hiddenChanged: z.enum(['hidden', 'shown']).optional(),
-});
 
 export const revisionStatusSchema = z.enum(['pending', 'ready', 'failed']);
 export type RevisionStatus = z.infer<typeof revisionStatusSchema>;
@@ -84,24 +49,3 @@ export type RevisionStatus = z.infer<typeof revisionStatusSchema>;
  */
 export const revisionTriggerSchema = z.enum(['initial', 'poll', 'manual', 'upload', 'edit']);
 export type RevisionTrigger = z.infer<typeof revisionTriggerSchema>;
-
-export const revisionSchema = z.object({
-  id: z.string(),
-  number: z.number().int(),
-  createdAt: z.iso.datetime(),
-  status: revisionStatusSchema,
-  /** `null` for revisions made before automatic updates existed. */
-  trigger: revisionTriggerSchema.nullable(),
-  isCurrent: z.boolean(),
-  summary: syncSummarySchema.nullable(),
-});
-export type Revision = z.infer<typeof revisionSchema>;
-
-/** Result of a sync check or of `POST /decks/:deckId/revisions`. Failures come back here, never as HTTP errors. */
-export const syncResultSchema = z.object({
-  status: z.enum(['unchanged', 'updated', 'queued', 'error']),
-  revisionId: z.string().optional(),
-  summary: syncSummarySchema.optional(),
-  error: syncErrorSchema.optional(),
-});
-export type SyncResult = z.infer<typeof syncResultSchema>;

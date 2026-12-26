@@ -65,6 +65,7 @@ import {
   mailMessages,
   mailThreads,
   mailUploads,
+  chatChannels,
   chatDrafts,
   chatMessages,
   chatScheduled,
@@ -73,9 +74,9 @@ import {
   workspaces,
   type MailFolderEntry,
 } from '../src/db/schema';
-import { agentAvatar, personAvatar } from '@slider/shared/avatars';
+import { personAvatar } from '@slider/shared/avatars';
 import { openAgentChat } from '../src/services/agent-chats';
-import { agentAvatarUrl, forSkia, personAvatarUrl } from '../src/services/drawn-avatars';
+import { forSkia, personAvatarUrl } from '../src/services/drawn-avatars';
 import { attachmentsOf } from '../src/services/purge-attachments';
 import type {
   FetchedMail,
@@ -116,6 +117,7 @@ import {
   bareSubject,
   freshPart,
   ingestMail,
+  placePending,
   providerVouches,
   sendDueMail,
   sweepMailUploads,
@@ -128,7 +130,7 @@ import { isPublicIp, senderHop } from '../src/services/mail-filter';
 import { sweepMailInsights } from '../src/services/retention';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
-import { snoozedPending, wakeSnoozedMail } from '../src/services/mail-snooze';
+import { wakeSnoozedMail } from '../src/services/mail-snooze';
 import { chatLive } from '../src/services/chat';
 import { sendDueScheduled } from '../src/services/chat-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
@@ -229,6 +231,10 @@ beforeEach(async () => {
   });
 });
 afterEach(() => ctx.cleanup());
+
+/** The mails of a mailbox that lie elsewhere on the server than here. */
+const snoozedPending = (accountId: string) =>
+  ctx.deps.db.$count(mailMessages, and(eq(mailMessages.accountId, accountId), placePending));
 
 const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 
@@ -415,50 +421,38 @@ describe('Chat – the workspace’s messages', () => {
     await ok(send('DELETE', `/chat/messages/${seenBy.id}`, undefined, vera.cookie));
     await veraIs('viewer');
 
-    // Further channels: who may change things in the area opens them, names become „a-b“.
-    expect(
-      (
-        await send(
-          'POST',
-          `/workspaces/${ctx.workspaceId}/chat/channels`,
-          { areaId: sales.id, name: 'X' },
-          vera.cookie,
-        )
-      ).status,
-    ).toBe(403);
-    const fair = await ok<ChatChannel>(
-      send(
-        'POST',
-        `/workspaces/${ctx.workspaceId}/chat/channels`,
-        { areaId: sales.id, name: '#Messe 2027' },
-        anna.cookie,
-      ),
-      201,
-    );
-    expect(fair).toMatchObject({ kind: 'channel', name: 'messe-2027', canManage: true });
-    expect(
-      (
-        await send('POST', `/workspaces/${ctx.workspaceId}/chat/channels`, {
+    // Further channels, from before an area was its one chat: who opened one and the area's admins
+    // rename it, names become „a-b“, each once beside the area's own chat (Cloud calls it
+    // „Allgemein“, the chat as the area) in any case.
+    const [fair, twin] = await ctx.deps.db
+      .insert(chatChannels)
+      .values(
+        ['messe', 'stand'].map((name) => ({
+          id: crypto.randomUUID(),
+          workspaceId: ctx.workspaceId,
+          kind: 'channel' as const,
           areaId: sales.id,
-          name: 'messe 2027',
-        })
-      ).status,
-    ).toBe(400);
-    // Nor beside the area's own chat in another case – Cloud calls it „Allgemein“, the chat as the area.
-    for (const name of ['allgemein', 'vertrieb']) {
-      const twin = await send(
-        'POST',
-        `/workspaces/${ctx.workspaceId}/chat/channels`,
-        { areaId: sales.id, name },
-        anna.cookie,
-      );
-      expect(await twin.json()).toEqual({
+          name,
+          createdBy: anna.user.id,
+        })),
+      )
+      .returning();
+    if (!fair || !twin) throw new Error('No channels');
+    const rename = (id: string, name: string, cookie?: string) =>
+      send('PATCH', `/chat/channels/${id}`, { name }, cookie);
+    expect((await rename(fair.id, 'X', vera.cookie)).status).toBe(403);
+    expect(await ok<ChatChannel>(rename(fair.id, '#Messe 2027', anna.cookie))).toMatchObject({
+      kind: 'channel',
+      name: 'messe-2027',
+      canManage: true,
+    });
+    for (const name of ['messe-2027', 'allgemein', 'vertrieb'])
+      expect(await (await rename(twin.id, name, anna.cookie)).json()).toEqual({
         error: { code: 'bad_request', message: `Einen Kanal „${name}“ gibt es hier schon.` },
       });
-    }
-    expect(
-      (await send('PATCH', `/chat/channels/${fair.id}`, { name: 'Allgemein' }, anna.cookie)).status,
-    ).toBe(400);
+    expect((await rename(twin.id, 'messe 2027')).status).toBe(400);
+    expect((await rename(fair.id, 'Allgemein', anna.cookie)).status).toBe(400);
+    await ok(send('DELETE', `/chat/channels/${twin.id}`, undefined, anna.cookie), 204);
     expect(heard.get(vera.user.id)?.some((e) => e.type === 'channels')).toBe(true);
     expect(
       (await home(vera.cookie)).areas
@@ -1562,8 +1556,8 @@ describe('Chat – the workspace’s messages', () => {
     expect(
       (await workspaceStorage(ctx.deps.db, [ctx.workspaceId])).get(ctx.workspaceId)?.other,
     ).toBe(9 + uploaded);
-    // The list's end: older mails than all read come from the server. A mailbox kept before
-    // `oldest` counts from its lowest mail here – UID 1: none older asked for.
+    // The list's end: older mails than all read come from the server – `oldest` 1: none older
+    // asked for.
     const older = (query = '') =>
       ok<{ more: boolean; failed: boolean }>(
         send('POST', `/workspaces/${ctx.workspaceId}/mail/older${query}`),
@@ -1574,7 +1568,7 @@ describe('Chat – the workspace’s messages', () => {
       .select({ sync: mailAccounts.sync })
       .from(mailAccounts)
       .where(eq(mailAccounts.id, account.id));
-    await setSync({ inbox: { validity: '1', next: 2000 } });
+    await setSync({ inbox: { validity: '1', next: 2000, oldest: 1 } });
     expect([await older(), olderAsked.splice(0)]).toEqual([{ more: false, failed: false }, []]);
     const oldMail = (uid: number, subject: string) => ({
       folder: 'inbox',
@@ -2833,7 +2827,7 @@ describe('Chat – the workspace’s messages', () => {
     await ok(send('POST', archiveUrl, { archive: true }));
     await ctx.deps.background?.idle();
     serverAway.on = false;
-    expect(await snoozedPending(ctx.deps, account.id)).toBe(1);
+    expect(await snoozedPending(account.id)).toBe(1);
     expect(await place()).toMatchObject({ folder: 'archive', folders: ['inbox'] });
     ctx.clock.advance(61_000);
     await wakeSnoozedMail(ctx.deps);
@@ -2918,13 +2912,13 @@ describe('Chat – the workspace’s messages', () => {
       1,
       true,
     ]);
-    expect(await snoozedPending(ctx.deps, account.id)).toBe(1);
+    expect(await snoozedPending(account.id)).toBe(1);
     ctx.clock.advance(61_000);
     await wakeSnoozedMail(ctx.deps);
     expect(movedOnServer.splice(0)).toEqual([
       expect.objectContaining({ path: 'Später', to: 'INBOX' }),
     ]);
-    expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
+    expect(await snoozedPending(account.id)).toBe(0);
     // „Erinnern, wenn keine Antwort kommt“: one's own mail – in „Später“ while it waits; no answer
     // by its time, in the Posteingang until done; an answer came, nothing.
     const ownMails = await ctx.deps.db
@@ -2966,21 +2960,24 @@ describe('Chat – the workspace’s messages', () => {
     // Counted as the Posteingang shows it: one more.
     const withReminder = await shownCount();
     expect(withReminder).toBe(withoutReminder + 1);
-    // The whole conversation done: it says what went – „Rückgängig“ names exactly those.
+    // The whole conversation done: it says what went.
     const { moved: doneMails } = await ok<{ moved: string[] }>(
       send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: true }),
     );
     expect(doneMails).toContain(unanswered.id);
     expect(await shownCount()).toBeLessThan(withReminder);
     expect((await inLater()).some((one) => one.reminded)).toBe(false);
-    await ok(
-      send('POST', `/mail/threads/${unanswered.threadId}/archive?mail=${doneMails.join(',')}`, {
-        archive: false,
-      }),
-    );
+    // Back one by one: one's own stands in the Posteingang again, reminded.
+    for (const id of doneMails)
+      await ok(
+        send('POST', `/mail/threads/${unanswered.threadId}/archive?mail=${id}`, { archive: false }),
+      );
+    expect((await inLater()).filter((one) => one.reminded).map((one) => one.messageId)).toEqual([
+      unanswered.id,
+    ]);
     await ctx.deps.background?.idle();
-    // The whole conversation put off: the reminder goes along (gone from the Posteingang);
-    // „Rückgängig“ (`again`) brings it back reminded.
+    // The whole conversation put off: the reminder goes along (gone from the Posteingang) – and
+    // is taken away with the mail named.
     const { moved: putOffAll } = await ok<{ moved: string[] }>(
       send('POST', `/mail/threads/${unanswered.threadId}/snooze`, {
         until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
@@ -2988,15 +2985,11 @@ describe('Chat – the workspace’s messages', () => {
     );
     expect(putOffAll).toContain(unanswered.id);
     expect((await inLater()).find((one) => one.messageId === unanswered.id)?.reminded).toBeFalsy();
-    await ok(
-      send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${putOffAll.join(',')}`, {
-        until: null,
-        again: true,
-      }),
-    );
-    expect((await inLater()).filter((one) => one.reminded).map((one) => one.messageId)).toEqual([
-      unanswered.id,
-    ]);
+    for (const id of putOffAll)
+      await ok(
+        send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${id}`, { until: null }),
+      );
+    expect((await inLater()).some((one) => one.reminded)).toBe(false);
     await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     // An answer before its time: the reminder goes at once (not „Später“ until then).
@@ -3054,7 +3047,7 @@ describe('Chat – the workspace’s messages', () => {
       .select({ id: mailMessages.id })
       .from(mailMessages)
       .where(eq(mailMessages.threadId, offThread));
-    // The whole conversation put off: it says what went – „Rückgängig“ names exactly those.
+    // The whole conversation put off: it says what went.
     const { moved: wholePutOff } = await ok<{ moved: string[] }>(
       send('POST', `/mail/threads/${offThread}/snooze`, {
         until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
@@ -3062,7 +3055,7 @@ describe('Chat – the workspace’s messages', () => {
     );
     expect(wholePutOff).toContain(offRow!.id);
     await ctx.deps.background?.idle();
-    expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
+    expect(await snoozedPending(account.id)).toBe(0);
     await ingestMail(ctx.deps, accountRow as never, { folder: 'inbox', uid: 9202, raw: offRaw });
     expect(await snoozedOf(offRow!.id)).toEqual({ until: null, folder: 'inbox' });
     movedOnServer.splice(0);
@@ -3574,13 +3567,6 @@ describe('Chat – the workspace’s messages', () => {
       'https://cdn.news.de/plain.png',
       'https://cdn.news.de/bg.png',
     ]);
-    // Kept before mails kept their HTML: read again (`htmlRead`), it gets it.
-    await ctx.deps.db
-      .update(mailMessages)
-      .set({ html: null, inlineImages: [] })
-      .where(eq(mailMessages.id, news.id));
-    expect(await ingestMail(ctx.deps, mailbox!, newsMail)).toBeNull();
-    expect((await send('GET', framePath)).status).toBe(200);
     // Nothing to show, or too large: the mail shows as its text.
     expect(keptMailHtml('<p> &nbsp;</p><script>x</script>')).toBeNull();
     expect(keptMailHtml(`<p>${'a'.repeat(MAX_MAIL_HTML)}</p>`)).toBeNull();
@@ -4695,21 +4681,14 @@ describe('Chat – the workspace’s messages', () => {
       url: `/w/${ctx.workspaceId}/dateien/chat/${pushChat.id}`,
       icon: expect.stringMatching(/^\/files\/avatars\/[\da-f]{64}\.png\?exp=\d+&sig=/),
     });
-    // The avatar of who wrote, seeded by the name and drawn once; an agent's in either style. What
-    // Skia does not read (`forSkia`) would leave the ground alone.
+    // The avatar of who wrote, seeded by the name and drawn once. What Skia does not read
+    // (`forSkia`) would leave the ground alone.
     const pushFace = (JSON.parse(pushPlain.subarray(0, -1).toString()) as { icon: string }).icon;
     expect(await personAvatarUrl(ctx.deps, 'Anna Lenz')).toBe(pushFace);
-    for (const face of [
-      pushFace,
-      await agentAvatarUrl(ctx.deps, 'agent-1', 'flowers'),
-      await agentAvatarUrl(ctx.deps, 'agent-1', 'cameo'),
-    ]) {
-      const drawn = await ctx.request(face);
-      expect(drawn.headers.get('content-type')).toBe('image/png');
-      expect((await drawn.arrayBuffer()).byteLength).toBeGreaterThan(1500);
-    }
-    for (const avatar of [personAvatar('Anna Lenz'), agentAvatar('a'), agentAvatar('a', 'cameo')])
-      expect(forSkia(avatar.toString())).not.toMatch(/ href="|"#[\da-f]{8}"/i);
+    const drawn = await ctx.request(pushFace);
+    expect(drawn.headers.get('content-type')).toBe('image/png');
+    expect((await drawn.arrayBuffer()).byteLength).toBeGreaterThan(1500);
+    expect(forSkia(personAvatar('Anna Lenz').toString())).not.toMatch(/ href="|"#[\da-f]{8}"/i);
     // Muted: nothing – unless one is named; a gone address is dropped.
     await ok(send('PUT', `/chat/channels/${pushChat.id}/muted`, { muted: true }, ben.cookie));
     await write(pushChat.id, 'Still?', anna.cookie);

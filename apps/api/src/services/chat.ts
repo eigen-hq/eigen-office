@@ -36,7 +36,6 @@ import {
   type ChatArea,
   type ChatChannel,
   type ChatChannelAgent,
-  type ChatCreateChannel,
   type ChatEvent,
   type ChatHome,
   type ChatLastMessage,
@@ -2127,7 +2126,7 @@ async function uniqueName(
   db: Executor,
   area: Pick<CloudAreaRow, 'id' | 'name'>,
   name: string,
-  except?: string,
+  except: string,
 ) {
   const fold = (each: string) => each.toLocaleLowerCase('de');
   const rows = await db
@@ -2137,43 +2136,13 @@ async function uniqueName(
       and(
         eq(chatChannels.areaId, area.id),
         eq(chatChannels.kind, 'channel'),
-        except ? ne(chatChannels.id, except) : undefined,
+        ne(chatChannels.id, except),
       ),
     );
   const taken = [AREA_CHAT_NAME, area.name, ...rows.map((row) => row.name)].some(
     (each) => fold(each) === fold(name),
   );
   if (taken) throw badRequest(`Einen Kanal „${name}“ gibt es hier schon.`);
-}
-
-/** A further channel inside an area – for who may change things there. */
-export async function createChannel(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  input: Required<Pick<ChatCreateChannel, 'areaId' | 'name'>> & { topic: string },
-): Promise<ChatChannel> {
-  const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const area = requireArea(ctx, input.areaId, 'edit');
-  await uniqueName(deps.db, area.row, input.name);
-  const now = deps.clock.now();
-  const [row] = await deps.db
-    .insert(chatChannels)
-    .values({
-      id: crypto.randomUUID(),
-      workspaceId,
-      kind: 'channel',
-      areaId: area.row.id,
-      name: input.name,
-      topic: input.topic,
-      createdBy: userId,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
-  if (!row) throw new Error('Channel insert returned nothing');
-  await channelsChanged(deps, row);
-  return oneChannel(deps, ctx, userId, row);
 }
 
 async function workspacePeople(db: Executor, workspaceId: string, ids: readonly string[]) {

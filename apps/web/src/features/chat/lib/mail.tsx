@@ -71,21 +71,6 @@ export const withMailChats = (
     byLatest<ChatChannel | ChatAgent | MailThreadSummary>([...chats, ...mailGroupsOf(threads)]),
   );
 
-/** A web address's host, without „www.“ – under a link's name. */
-export const hostOf = (url: string): string => {
-  try {
-    const parsed = new URL(url);
-    // Outlook's Safe Links wrap every link of a mail: the host shown is where it leads.
-    const wrapped = parsed.hostname.endsWith('.safelinks.protection.outlook.com')
-      ? parsed.searchParams.get('url')
-      : null;
-    if (wrapped) return hostOf(wrapped);
-    return parsed.hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
-
 /**
  * Which mailbox and which of its folders the mail page shows: `?postfach=<id>&ordner=<key>` – the
  * folder's key (`inbox`, `sent`, `archive`, `spam`, `trash`, else its path on the server). Left

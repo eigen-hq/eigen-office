@@ -1,15 +1,8 @@
-import { and, desc, eq, gt, inArray, isNull, lt, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 import type { CloudEvent, CloudEventKind, CloudNodeKind } from '@slider/shared';
 import type { Executor } from '../../db/client';
-import { cloudEvents, cloudNodes, type CloudEventRow, type CloudNodeRow } from '../../db/schema';
-import {
-  authorIn,
-  authorsOf,
-  cloudContext,
-  loadNode,
-  requirePlace,
-  type CloudDeps,
-} from './context';
+import { cloudEvents, type CloudEventRow, type CloudNodeRow } from '../../db/schema';
+import { authorIn, authorsOf } from './context';
 
 /**
  * „Aktivität“: what happened to the files, newest first – who put what where, renamed, shared,
@@ -112,76 +105,4 @@ export async function nodeEvents(db: Executor, nodeId: string, limit = 30): Prom
     .orderBy(desc(cloudEvents.createdAt))
     .limit(limit);
   return toEventDtos(db, rows);
-}
-
-/**
- * `GET /workspaces/:id/cloud/activity`: of one file, of one area, or everything the caller may
- * see – the areas open to them and their own files.
- */
-export async function listActivity(
-  deps: CloudDeps,
-  userId: string,
-  workspaceId: string,
-  query: { area?: string; node?: string; before?: string; limit: number },
-): Promise<CloudEvent[]> {
-  const ctx = await cloudContext(deps.db, workspaceId, userId);
-  // Who it was shared with is for those who could change that (as in a file's details).
-  const notSharing = notInArray(cloudEvents.kind, [
-    'shared',
-    'unshared',
-    'link_created',
-    'link_removed',
-  ]);
-  let scope: SQL | undefined;
-  // An event stays where it was recorded; a file since moved where the caller does not look
-  // (a restricted area, someone's own files) takes its history along – gone for good: kept.
-  const open = [...ctx.areas.values()].filter((area) => area.access);
-  const stillSeen = or(
-    isNull(cloudEvents.nodeId),
-    and(isNull(cloudNodes.areaId), eq(cloudNodes.ownerId, userId)),
-    open.length
-      ? inArray(
-          cloudNodes.areaId,
-          open.map((area) => area.row.id),
-        )
-      : undefined,
-  );
-  if (query.node) {
-    const { node, access } = await loadNode(deps, userId, query.node);
-    scope = eq(cloudEvents.nodeId, node.id);
-    if (access === 'view') scope = and(scope, notSharing);
-  } else if (query.area) {
-    const area = requirePlace(ctx, query.area);
-    scope = eq(cloudEvents.areaId, query.area);
-    if (area.access === 'view') scope = and(scope, notSharing);
-  } else {
-    const changing = open.filter((area) => area.access !== 'view').map((area) => area.row.id);
-    const looking = open.filter((area) => area.access === 'view').map((area) => area.row.id);
-    const own = and(isNull(cloudEvents.areaId), eq(cloudEvents.spaceOwnerId, userId));
-    scope = or(
-      own,
-      changing.length ? inArray(cloudEvents.areaId, changing) : undefined,
-      looking.length ? and(inArray(cloudEvents.areaId, looking), notSharing) : undefined,
-    );
-  }
-  const rows = await deps.db
-    .select({ event: cloudEvents })
-    .from(cloudEvents)
-    .leftJoin(cloudNodes, eq(cloudNodes.id, cloudEvents.nodeId))
-    .where(
-      and(
-        eq(cloudEvents.workspaceId, workspaceId),
-        scope,
-        query.node ? undefined : stillSeen,
-        // Pages and what is drawn on them are no files: their making and saving is not told here.
-        query.node ? undefined : or(isNull(cloudEvents.nodeId), isNull(cloudNodes.app)),
-        query.before ? lt(cloudEvents.createdAt, new Date(query.before)) : undefined,
-      ),
-    )
-    .orderBy(desc(cloudEvents.createdAt))
-    .limit(query.limit);
-  return toEventDtos(
-    deps.db,
-    rows.map((row) => row.event),
-  );
 }

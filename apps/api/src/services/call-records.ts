@@ -1,16 +1,13 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import {
-  DELETED_ACCOUNT_NAME,
   type AccountAuthor,
-  type Author,
   type CallBrief,
   type CallRecord,
   type CallRecordLink,
   type ChatChannelKind,
   type Viewer,
 } from '@slider/shared';
-import type { Executor } from '../db/client';
-import { callRecords, chatMessages } from '../db/schema';
+import { callRecords } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, notFound } from '../http/errors';
 import { cloudContext, loadNode } from './cloud/context';
@@ -22,8 +19,7 @@ import { conversationForCall, keepCallInConversation } from './chat';
  * stands in its conversation as one message (`keepCallInConversation`) – seen by who sees the
  * conversation. Older ones hold more, shown as it was kept: what was said, notes, what was sent to
  * agents – and calls with an agent alone, seen by who sees the agent.
- * Personal data: in the account export (`callsOf`) and anonymised on deletion
- * (`anonymiseCalls`); it goes with its conversation or agent.
+ * Personal data: in the account export (`callsOf`); it goes with its conversation or agent.
  */
 
 const callNotFound = () => notFound('Diesen Anruf gibt es nicht.');
@@ -205,90 +201,4 @@ export async function callsOf(deps: Pick<AppDeps, 'db'>, userId: string) {
           }
         : null,
     }));
-}
-
-/**
- * Deleting an account: the calls the person was alone in with an agent go; in the others they
- * read as the deleted account – their name in the list, on their turns and in the notes – with
- * their words kept for who took part (as comments stay, anonymised).
- */
-export async function anonymiseCalls(
-  tx: Executor,
-  userId: string,
-  deletedId: string,
-  name: string,
-) {
-  const rows = await tx
-    .select()
-    .from(callRecords)
-    .where(sql`${callRecords.personIds} @> ${JSON.stringify([userId])}::jsonb`);
-  const deleted: Author = {
-    id: deletedId,
-    name: DELETED_ACCOUNT_NAME,
-    type: 'deleted',
-    color: 'deleted',
-  };
-  const full = name.trim();
-  const first = full.split(/\s+/)[0] ?? '';
-  const words = [full, first].filter((word) => word.length >= 2);
-  const scrub = (text: string) =>
-    words.reduce(
-      (out, word) =>
-        out.replace(
-          new RegExp(
-            `(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
-            'giu',
-          ),
-          DELETED_ACCOUNT_NAME,
-        ),
-      text,
-    );
-  for (const row of rows) {
-    const others = row.personIds.filter((id) => id !== userId);
-    if (others.length === 0) {
-      await tx.delete(callRecords).where(eq(callRecords.id, row.id));
-      continue;
-    }
-    await tx
-      .update(callRecords)
-      .set({
-        personIds: others,
-        people: row.people.map((each) => (each.id === userId ? deleted : each)),
-        lines: row.lines.map((line) =>
-          line.userId === userId
-            ? { ...line, userId: deletedId, name: DELETED_ACCOUNT_NAME }
-            : { ...line, text: scrub(line.text) },
-        ),
-        orders: row.orders.map((order) => ({
-          ...order,
-          sentBy: order.sentBy === full ? DELETED_ACCOUNT_NAME : order.sentBy,
-        })),
-        notes: row.notes
-          ? {
-              ...row.notes,
-              summary: scrub(row.notes.summary),
-              decisions: row.notes.decisions.map(scrub),
-              todos: row.notes.todos.map((todo) => ({
-                text: scrub(todo.text),
-                who:
-                  todo.who && words.some((word) => todo.who === word)
-                    ? DELETED_ACCOUNT_NAME
-                    : todo.who,
-              })),
-              open: row.notes.open.map(scrub),
-            }
-          : null,
-      })
-      .where(and(eq(callRecords.id, row.id)));
-    // Its entry in the conversation names who was in it.
-    const entries = await tx
-      .select({ id: chatMessages.id, text: chatMessages.text })
-      .from(chatMessages)
-      .where(eq(chatMessages.callId, row.id));
-    for (const entry of entries)
-      await tx
-        .update(chatMessages)
-        .set({ text: scrub(entry.text) })
-        .where(eq(chatMessages.id, entry.id));
-  }
 }

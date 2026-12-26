@@ -121,7 +121,7 @@ export async function ensurePersonalWorkspace(
   return (await createWorkspace(db, userId, PERSONAL_WORKSPACE_NAME, now)).id;
 }
 
-/** Workspace rows with the caller's role → DTOs with member count and usage. */
+/** Workspace rows with the caller's role → DTOs with their usage. */
 async function toWorkspaceDtos(
   deps: WorkspaceDeps,
   rows: { workspace: WorkspaceRow; role: WorkspaceRole }[],
@@ -136,11 +136,9 @@ async function toWorkspaceDtos(
     return {
       id: workspace.id,
       name: workspace.name,
-      slug: workspace.slug,
       logoUrl: workspace.logoKey ? fileUrl(workspace.logoKey) : null,
       createdAt: workspace.createdAt.toISOString(),
       role,
-      memberCount: usage.members,
       usage,
       blocked: workspace.blockedAt !== null,
       agentAvatars: agentAvatarsOf(workspace.agentAvatars),

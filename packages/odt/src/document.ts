@@ -17,13 +17,9 @@ import {
 } from '@slider/odp/xml';
 import {
   isWriterLink,
-  WRITER_FORMATS,
   WRITER_LIST_STEP_PT,
-  writerTableGrid,
   type WriterAlign,
   type WriterBlock,
-  type WriterFormat,
-  type WriterFormatLook,
   type WriterKind,
   type WriterList,
   type WriterLook,
@@ -36,14 +32,14 @@ import {
   type WriterRun,
   type WriterTableBlock,
 } from '@slider/shared';
-import { readCredit, writeCredit } from '@slider/odp';
+import { readCredit } from '@slider/odp';
 import { OdtArchive } from './archive';
 import { LINK_STYLE, NAMED_STYLES } from './blank';
 import { OdtError } from './errors';
 
 /*
- * A text document (.odt) as the editor sees it: its paragraphs in reading order, each with an
- * id (`xml:id`), what it is (text, title, heading, quote; in a list or not) and its runs of
+ * A text document (.odt) as it is read and changed here: its paragraphs in reading order, each with
+ * an id (`xml:id`), what it is (text, title, heading, quote; in a list or not) and its runs of
  * text – and tables with paragraphs in their cells. Everything else in the file (frames, fields,
  * notes, sections, indexes, the styles) stays as it is: an operation rewrites one paragraph, the
  * rest of the XML is written back byte for byte.
@@ -61,7 +57,7 @@ const PT_PER: Record<string, number> = {
 };
 
 /** A length of the file in points; `undefined` for none or one in another measure (`%`). */
-export function points(value: string | undefined): number | undefined {
+function points(value: string | undefined): number | undefined {
   const match = /^(-?[\d.]+)(pt|cm|mm|in|pc|px)$/.exec(value?.trim() ?? '');
   if (!match) return undefined;
   const number = Number(match[1]);
@@ -87,8 +83,6 @@ const listStyleXml = (kind: 'bullet' | 'number') =>
     return `<${tag} text:level="${index + 1}" ${own}><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="${left}" fo:text-indent="-0.75cm" fo:margin-left="${left}"/></style:list-level-properties></${tag}>`;
   }).join('')}</text:list-style>`;
 
-const TABLE_STYLES = `<style:style style:name="WTable" style:family="table"><style:table-properties style:width="100%" table:align="margins" fo:margin-top="0.2cm" fo:margin-bottom="0.3cm"/></style:style><style:style style:name="WCell" style:family="table-cell"><style:table-cell-properties fo:padding="0.15cm" fo:border="0.5pt solid #808080"/></style:style>`;
-
 function snippet(xml: string): XmlNode[] {
   const [root] = parsePart(`<w>${xml}</w>`, 'style').nodes;
   return root ? childrenOf(root).filter((node) => tagOf(node) !== null) : [];
@@ -106,6 +100,22 @@ function shellOf(node: XmlNode): XmlNode {
   return shell;
 }
 
+/** A table's columns, the cells others reach over counted – a row of merged cells holds fewer. */
+function columnCount(rows: readonly (readonly { colSpan?: number; rowSpan?: number }[])[]): number {
+  const taken: true[][] = rows.map(() => []);
+  rows.forEach((row, rowIndex) => {
+    let column = 0;
+    for (const { colSpan = 1, rowSpan = 1 } of row) {
+      while (taken[rowIndex]?.[column]) column += 1;
+      for (const line of taken.slice(rowIndex, rowIndex + rowSpan)) {
+        for (let x = column; x < column + colSpan; x += 1) line[x] = true;
+      }
+      column += colSpan;
+    }
+  });
+  return taken.reduce((most, line) => Math.max(most, line.length), 0);
+}
+
 /** How far a cell reaches over its neighbours, where it does. */
 function spansOf(cell: XmlNode): { colSpan?: number; rowSpan?: number } {
   const span = (name: string) => {
@@ -116,10 +126,6 @@ function spansOf(cell: XmlNode): { colSpan?: number; rowSpan?: number } {
   const rowSpan = span('table:number-rows-spanned');
   return { ...(colSpan ? { colSpan } : {}), ...(rowSpan ? { rowSpan } : {}) };
 }
-
-const holds = (node: XmlNode, target: XmlNode): boolean =>
-  node === target ||
-  childrenOf(node).some((child) => tagOf(child) !== null && holds(child, target));
 
 const hasElements = (node: XmlNode) => childrenOf(node).some((child) => tagOf(child) !== null);
 
@@ -368,7 +374,7 @@ interface ParagraphItem {
   list: WriterList | undefined;
   /** In an index the program writes itself: shown, never typed in. */
   generated: boolean;
-  /** The write-protected section it lies in („Ebenen“' lock, Writer's protection). */
+  /** The write-protected section it lies in. */
   protect?: XmlNode | undefined;
   /** The text or cell it belongs to. */
   scope: XmlNode;
@@ -402,25 +408,19 @@ const INLINE = new Set([
   'text:bookmark-end',
 ]);
 
-const PICTURE_TYPES: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
-const MAX_PICTURE = 40 * 1024 ** 2;
+const PICTURE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
 
-const missing = () => new OdtError('operation', 'Diesen Absatz gibt es nicht mehr.');
+const missing = () => new OdtError('Diesen Absatz gibt es nicht mehr.');
 /** Thrown for an operation whose target is gone: dropped, the rest of the step still goes in. */
 class Dropped extends Error {}
 
-/** The picture a frame shows, where it is one the browser can be handed. */
+/** The picture a frame shows, where it is one of the file's own in a known format. */
 function pictureOf(frame: XmlNode): WriterPicture | undefined {
   const image = childrenOf(frame).find((each) => tagOf(each) === 'draw:image');
   const href = image ? attr(image, 'xlink:href') : undefined;
-  const type = href ? PICTURE_TYPES[href.split('.').pop()?.toLowerCase() ?? ''] : undefined;
-  if (!href || !type || !/^(\.\/)?Pictures\/[^/]+$/.test(href)) return undefined;
+  if (!href || !PICTURE_EXTENSIONS.has(href.split('.').pop()?.toLowerCase() ?? ''))
+    return undefined;
+  if (!/^(\.\/)?Pictures\/[^/]+$/.test(href)) return undefined;
   const credit = readCredit(frame);
   return {
     path: href.replace(/^\.\//, ''),
@@ -428,16 +428,6 @@ function pictureOf(frame: XmlNode): WriterPicture | undefined {
     height: points(attr(frame, 'svg:height')) ?? 150,
     ...(credit && { credit }),
   };
-}
-
-/** The frames standing in a paragraph's lines, in their order – not what lies in one of them. */
-function lineFrames(node: XmlNode, out: XmlNode[] = []): XmlNode[] {
-  for (const child of childrenOf(node)) {
-    if (tagOf(child) === 'draw:frame') {
-      if (attr(child, 'text:anchor-type') === 'as-char' && pictureOf(child)) out.push(child);
-    } else if (tagOf(child) !== null) lineFrames(child, out);
-  }
-  return out;
 }
 
 /** The file's named style of each format that is no heading – Writer's own names. */
@@ -448,8 +438,6 @@ const NAMED_STYLE_OF = {
   quote: 'Quotations',
   preformatted: 'Preformatted_20_Text',
   caption: 'Caption',
-  header: 'Header',
-  footer: 'Footer',
 } as const;
 
 /** The words of a head's or foot's lines, one line of them – its page numbers left out. */
@@ -463,7 +451,6 @@ function wordsIn(node: XmlNode): string {
 }
 const lineOfWords = (node: XmlNode | undefined) =>
   node ? wordsIn(node).replace(/\s+/g, ' ').trim().slice(0, 500) : '';
-const isLine = (node: XmlNode) => tagOf(node) === 'text:p' || tagOf(node) === 'text:h';
 
 /** A line spacing as the file says it: a share of the font's own line. */
 const percent = (factor: number) => `${Math.round(factor * 100)}%`;
@@ -487,7 +474,6 @@ export class OdtDocument {
   private items: Item[] | null = null;
   private dirty = false;
   private stylesDirty = false;
-  private manifest: XmlPart | null = null;
   private signatures: Record<Family, Map<string, string> | null> = { paragraph: null, text: null };
 
   private constructor(
@@ -507,7 +493,7 @@ export class OdtDocument {
         return parsePart(await archive.readText(path), path);
       } catch (error) {
         if (error instanceof OdtError) throw error;
-        throw new OdtError('corrupt', error instanceof Error ? error.message : String(error));
+        throw new OdtError(error instanceof Error ? error.message : String(error));
       }
     };
     const content = await read('content.xml');
@@ -518,7 +504,7 @@ export class OdtDocument {
     const child = (node: XmlNode | undefined, tag: string) =>
       node ? childrenOf(node).find((each) => tagOf(each) === tag) : undefined;
     const body = child(child(root, 'office:body'), 'office:text');
-    if (!root || !body) throw new OdtError('unsupported', 'The file holds no text.');
+    if (!root || !body) throw new OdtError('The file holds no text.');
     let automatic = child(root, 'office:automatic-styles');
     if (!automatic) {
       automatic = element('office:automatic-styles');
@@ -526,7 +512,7 @@ export class OdtDocument {
       kids.splice(Math.max(0, kids.indexOf(child(root, 'office:body') ?? body)), 0, automatic);
     }
     const stylesRoot = stylesPart.nodes.find((node) => tagOf(node) === 'office:document-styles');
-    if (!stylesRoot) throw new OdtError('corrupt', 'styles.xml has no styles.');
+    if (!stylesRoot) throw new OdtError('styles.xml has no styles.');
     let common = child(stylesRoot, 'office:styles');
     if (!common) {
       common = element('office:styles');
@@ -810,7 +796,7 @@ export class OdtDocument {
         return;
       }
       if (picture) pictures.push(picture);
-      // What the editor cannot draw in the line, or what lies deeper: the paragraph is left alone.
+      // Another thing in the line, or one lying deeper: the paragraph is left alone.
       if (!top || inLine) locked = true;
     };
     const walk = (nodes: XmlNode[], props: Props, extra: Partial<WriterRun>, top: boolean) => {
@@ -831,7 +817,7 @@ export class OdtDocument {
           const inner = { ...props, ...this.styles.props('text', name, 'text') };
           if (isWriterLink(href)) walk(childrenOf(node), inner, { ...extra, link: href }, false);
           else {
-            // A jump inside the document: its text shows, the editor does not rewrite it.
+            // A jump inside the document: its text shows, it is not rewritten.
             locked = true;
             walk(childrenOf(node), inner, extra, false);
           }
@@ -852,7 +838,7 @@ export class OdtDocument {
       }
     };
     walk(childrenOf(item.node), text, {}, true);
-    // Pictures and not a word beside them: they stand alone, as one the editor put there.
+    // Pictures and not a word beside them: they stand alone.
     if (runs.length > 0 && runs.every((run) => run.picture)) {
       pictures.push(...runs.flatMap((run) => run.picture ?? []));
       runs.length = 0;
@@ -902,8 +888,7 @@ export class OdtDocument {
         ...spansOf(cell.node),
       })),
     );
-    // Counted through the cells others reach over – a row of merged cells holds fewer.
-    const count = Math.max(1, writerTableGrid(rows).columns);
+    const count = Math.max(1, columnCount(rows));
     const columns = widths.length >= count ? widths.slice(0, count) : Array(count).fill(1);
     const total = columns.reduce((sum: number, width: number) => sum + width, 0);
     return {
@@ -922,47 +907,6 @@ export class OdtDocument {
     );
   }
 
-  /** How each of the editor's formats looks in this file. */
-  formats(): Record<WriterFormat, WriterLook> {
-    const look = (name: string): WriterLook => {
-      const known = this.styles.get('paragraph', name);
-      if (!known) {
-        // Not in the file yet: as it will be once someone picks it.
-        const [style] = snippet(NAMED_STYLES[name] ?? NAMED_STYLES.Standard ?? '');
-        const parent = style ? attr(style, 'style:parent-style-name') : undefined;
-        const base = parent
-          ? look(parent)
-          : lookOf(this.styles, this.styles.props('paragraph', undefined, 'text'), {});
-        const text = rawProps(style, 'text');
-        const paragraph = rawProps(style, 'paragraph');
-        const marks = marksOf(text);
-        return {
-          ...base,
-          font: text['style:font-name'] || base.font,
-          size: points(text['fo:font-size']) ?? base.size,
-          bold: text['fo:font-weight'] ? marks.bold : base.bold,
-          italic: text['fo:font-style'] ? marks.italic : base.italic,
-          color: text['fo:color'] ? marks.color : base.color,
-          lineHeight: paragraph['fo:line-height']?.endsWith('%')
-            ? Number.parseFloat(paragraph['fo:line-height']) / 100
-            : base.lineHeight,
-          spaceBefore: points(paragraph['fo:margin-top']) ?? base.spaceBefore,
-          spaceAfter: points(paragraph['fo:margin-bottom']) ?? base.spaceAfter,
-          indentLeft: points(paragraph['fo:margin-left']) ?? base.indentLeft,
-          indentRight: points(paragraph['fo:margin-right']) ?? base.indentRight,
-        };
-      }
-      return lookOf(
-        this.styles,
-        this.styles.props('paragraph', name, 'text'),
-        this.styles.props('paragraph', name, 'paragraph'),
-      );
-    };
-    return Object.fromEntries(
-      WRITER_FORMATS.map((format) => [format, look(this.namedStyle(format, false))]),
-    ) as Record<WriterFormat, WriterLook>;
-  }
-
   /** All its words, a paragraph a line – for the search. */
   text(): string {
     const lines: string[] = [];
@@ -978,52 +922,24 @@ export class OdtDocument {
 
   // ── The page ──────────────────────────────────────────────────────────────
 
-  private pageParts(create: boolean): {
-    master: XmlNode | undefined;
-    layout: XmlNode | undefined;
-    props: XmlNode | undefined;
-  } {
-    const root = this.styles.stylesRoot;
+  /** The page the text is on: its master (head and foot) and its layout's sizes. */
+  private pageParts(): { master: XmlNode | undefined; props: XmlNode | undefined } {
     const section = (tag: string) => {
-      let found = childrenOf(root).find((each) => tagOf(each) === tag);
-      if (!found && create) {
-        found = element(tag);
-        childrenOf(root).push(found);
-      }
-      return found;
+      const found = childrenOf(this.styles.stylesRoot).find((each) => tagOf(each) === tag);
+      return found ? childrenOf(found) : [];
     };
-    const masters = section('office:master-styles');
-    const automatic = section('office:automatic-styles');
-    const all = masters
-      ? childrenOf(masters).filter((each) => tagOf(each) === 'style:master-page')
-      : [];
-    let master = all.find((each) => attr(each, 'style:name') === 'Standard') ?? all[0];
-    if (!master && create && masters) {
-      master = element('style:master-page', {
-        'style:name': 'Standard',
-        'style:page-layout-name': 'WPage',
-      });
-      childrenOf(masters).push(master);
-    }
+    const masters = section('office:master-styles').filter(
+      (each) => tagOf(each) === 'style:master-page',
+    );
+    const master = masters.find((each) => attr(each, 'style:name') === 'Standard') ?? masters[0];
     const layoutName = master ? attr(master, 'style:page-layout-name') : undefined;
-    let layout = automatic
-      ? childrenOf(automatic).find(
-          (each) => tagOf(each) === 'style:page-layout' && attr(each, 'style:name') === layoutName,
-        )
-      : undefined;
-    if (!layout && create && automatic && master) {
-      layout = element('style:page-layout', { 'style:name': layoutName ?? 'WPage' });
-      if (!layoutName) setAttr(master, 'style:page-layout-name', 'WPage');
-      childrenOf(automatic).push(layout);
-    }
-    let props = layout
+    const layout = section('office:automatic-styles').find(
+      (each) => tagOf(each) === 'style:page-layout' && attr(each, 'style:name') === layoutName,
+    );
+    const props = layout
       ? childrenOf(layout).find((each) => tagOf(each) === 'style:page-layout-properties')
       : undefined;
-    if (!props && create && layout) {
-      props = element('style:page-layout-properties');
-      childrenOf(layout).unshift(props);
-    }
-    return { master, layout, props };
+    return { master, props };
   }
 
   private footerOf(master: XmlNode | undefined): XmlNode | undefined {
@@ -1034,60 +950,8 @@ export class OdtDocument {
     return master ? childrenOf(master).find((each) => tagOf(each) === 'style:header') : undefined;
   }
 
-  /** The layout's room for a head or foot: none, then 0.5 cm of air to the text. */
-  private partStyle(layout: XmlNode, part: 'header' | 'footer') {
-    if (childrenOf(layout).some((each) => tagOf(each) === `style:${part}-style`)) return;
-    const air = part === 'header' ? 'fo:margin-bottom' : 'fo:margin-top';
-    const style = snippet(
-      `<style:${part}-style><style:header-footer-properties fo:min-height="0cm" ${air}="0.5cm"/></style:${part}-style>`,
-    );
-    // The head's room before the foot's, as the file's schema has them.
-    const kids = childrenOf(layout);
-    const foot = kids.findIndex((each) => tagOf(each) === 'style:footer-style');
-    kids.splice(part === 'header' && foot >= 0 ? foot : kids.length, 0, ...style);
-  }
-
-  /** A head of these words alone (none for no words) – what it held before goes. */
-  private setHeader(master: XmlNode, layout: XmlNode, words: string) {
-    const kids = childrenOf(master);
-    const old = this.headerOf(master);
-    if (old) kids.splice(kids.indexOf(old), 1);
-    if (!words) return;
-    this.namedStyle('header', true);
-    const head = element('style:header', {}, [
-      element('text:p', { 'text:style-name': 'Header' }, [textNode(words)]),
-    ]);
-    const foot = this.footerOf(master);
-    kids.splice(foot ? kids.indexOf(foot) : kids.length, 0, head);
-    this.partStyle(layout, 'header');
-  }
-
-  /** The foot's own words (over a line with the number alone, which stays). */
-  private setFooterWords(master: XmlNode, layout: XmlNode, words: string) {
-    let foot = this.footerOf(master);
-    if (foot) {
-      const lines = childrenOf(foot);
-      for (const line of lines.filter((each) => isLine(each) && lineOfWords(each) !== '')) {
-        lines.splice(lines.indexOf(line), 1);
-      }
-    }
-    if (words) {
-      this.namedStyle('footer', true);
-      const line = element('text:p', { 'text:style-name': 'Footer' }, [textNode(words)]);
-      if (foot) childrenOf(foot).unshift(line);
-      else {
-        foot = element('style:footer', {}, [line]);
-        childrenOf(master).push(foot);
-      }
-      this.partStyle(layout, 'footer');
-    } else if (foot && !childrenOf(foot).some((each) => tagOf(each) !== null)) {
-      const kids = childrenOf(master);
-      kids.splice(kids.indexOf(foot), 1);
-    }
-  }
-
   page(): WriterPage {
-    const { master, props } = this.pageParts(false);
+    const { master, props } = this.pageParts();
     const length = (name: string, fallback: number) =>
       points(props ? attr(props, name) : undefined) ?? fallback;
     const all = points(props ? attr(props, 'fo:margin') : undefined) ?? (2 * 72) / 2.54;
@@ -1107,139 +971,13 @@ export class OdtDocument {
     };
   }
 
-  private setPage(page: WriterPage): void {
-    const { master, layout, props } = this.pageParts(true);
-    if (!master || !layout || !props) throw new OdtError('corrupt', 'The file has no page.');
-    // Head and foot are written anew only where their words changed: what else they hold stays.
-    const was = this.page();
-    if ((page.header ?? '') !== (was.header ?? '')) {
-      this.setHeader(master, layout, (page.header ?? '').trim());
-    }
-    if ((page.footer ?? '') !== (was.footer ?? '')) {
-      this.setFooterWords(master, layout, (page.footer ?? '').trim());
-    }
-    removeAttr(props, 'fo:margin');
-    setAttr(props, 'fo:page-width', cm(page.width));
-    setAttr(props, 'fo:page-height', cm(page.height));
-    setAttr(props, 'fo:margin-top', cm(page.marginTop));
-    setAttr(props, 'fo:margin-right', cm(page.marginRight));
-    setAttr(props, 'fo:margin-bottom', cm(page.marginBottom));
-    setAttr(props, 'fo:margin-left', cm(page.marginLeft));
-    setAttr(props, 'style:print-orientation', page.width > page.height ? 'landscape' : 'portrait');
-    const footer = this.footerOf(master);
-    const has = footer !== undefined && JSON.stringify(footer).includes('text:page-number');
-    if (page.numbers && !has) {
-      this.namedStyle('footer', true);
-      const line = element('text:p', { 'text:style-name': 'Footer' }, [
-        element('text:page-number', { 'text:select-page': 'current' }, [textNode('1')]),
-      ]);
-      if (footer) childrenOf(footer).push(line);
-      else childrenOf(master).push(element('style:footer', {}, [line]));
-      this.partStyle(layout, 'footer');
-    } else if (!page.numbers && has && footer) {
-      // The lines that are nothing but the number go; one with words of its own stays.
-      const lines = childrenOf(footer);
-      for (const line of lines.filter(
-        (each) =>
-          isLine(each) &&
-          lineOfWords(each) === '' &&
-          JSON.stringify(each).includes('text:page-number'),
-      )) {
-        lines.splice(lines.indexOf(line), 1);
-      }
-      if (!lines.some((each) => tagOf(each) !== null)) {
-        const kids = childrenOf(master);
-        kids.splice(kids.indexOf(footer), 1);
-      }
-    }
-    this.stylesDirty = true;
-  }
-
   // ── Styles written ────────────────────────────────────────────────────────
 
-  /** The named style of a format (`header` and `footer` besides) – added to the file on demand. */
-  private namedStyle(format: WriterFormat | 'header' | 'footer', create: boolean): string {
-    const name = format.startsWith('heading')
-      ? `Heading_20_${format.slice(-1)}`
-      : NAMED_STYLE_OF[format as Exclude<WriterFormat, `heading${number}`> | 'header' | 'footer'];
-    if (create) this.ensureNamed(name);
+  /** The named style of a kind of paragraph – added to the file on demand. */
+  private namedStyle(kind: WriterKind, level = 1): string {
+    const name = kind === 'heading' ? `Heading_20_${level}` : NAMED_STYLE_OF[kind];
+    this.ensureNamed(name);
     return name;
-  }
-
-  /**
-   * A format's look changed in the file's named style of it: every paragraph of the format
-   * follows through its style's line, unless its own style says that very thing itself.
-   */
-  private setFormatLook(format: WriterFormat, change: WriterFormatLook): void {
-    const style = this.styles.get('paragraph', this.namedStyle(format, true));
-    if (!style) throw new Dropped();
-    const kids = childrenOf(style);
-    const holder = (tag: string, first: boolean) => {
-      let found = kids.find((each) => tagOf(each) === tag);
-      if (!found) {
-        found = element(tag);
-        if (first) kids.unshift(found);
-        else kids.push(found);
-      }
-      return found;
-    };
-    const paragraph = holder(PROPERTIES.paragraph, true);
-    const text = holder(PROPERTIES.text, false);
-    const set = (names: string[], value: string) => {
-      for (const each of names) setAttr(text, each, value);
-    };
-    if (change.font !== undefined) {
-      set(
-        ['style:font-name', 'style:font-name-asian', 'style:font-name-complex'],
-        this.styles.fontName(change.font, 'styles'),
-      );
-      removeAttr(text, 'fo:font-family');
-    }
-    if (change.size !== undefined) {
-      set(
-        ['fo:font-size', 'style:font-size-asian', 'style:font-size-complex'],
-        `${Number(change.size.toFixed(2))}pt`,
-      );
-    }
-    if (change.bold !== undefined) {
-      set(
-        ['fo:font-weight', 'style:font-weight-asian', 'style:font-weight-complex'],
-        change.bold ? 'bold' : 'normal',
-      );
-    }
-    if (change.italic !== undefined) {
-      set(
-        ['fo:font-style', 'style:font-style-asian', 'style:font-style-complex'],
-        change.italic ? 'italic' : 'normal',
-      );
-    }
-    if (change.color !== undefined) setAttr(text, 'fo:color', change.color.toLowerCase());
-    if (change.lineHeight !== undefined) {
-      setAttr(paragraph, 'fo:line-height', percent(change.lineHeight));
-      removeAttr(paragraph, 'style:line-height-at-least');
-      removeAttr(paragraph, 'style:line-spacing');
-    }
-    const space = (name: string, value: number | undefined) => {
-      if (value === undefined) return;
-      // All four at once would win over the one side said here.
-      const all = attr(paragraph, 'fo:margin');
-      if (all !== undefined) {
-        for (const side of ['top', 'bottom', 'left', 'right']) {
-          if (attr(paragraph, `fo:margin-${side}`) === undefined) {
-            setAttr(paragraph, `fo:margin-${side}`, all);
-          }
-        }
-        removeAttr(paragraph, 'fo:margin');
-      }
-      setAttr(paragraph, name, `${Number(value.toFixed(2))}pt`);
-    };
-    space('fo:margin-top', change.spaceBefore);
-    space('fo:margin-bottom', change.spaceAfter);
-    for (const each of [paragraph, text]) {
-      if (attributeNames(each).length === 0 && !hasElements(each))
-        kids.splice(kids.indexOf(each), 1);
-    }
-    this.stylesDirty = true;
   }
 
   private ensureNamed(name: string): void {
@@ -1362,64 +1100,7 @@ export class OdtDocument {
     return item;
   }
 
-  /** Frames a paragraph let go of in this round of steps: the one that takes their picture gets them. */
-  private spareFrames: XmlNode[] = [];
-
-  /**
-   * The frame of a picture standing in the line: the file's own where the paragraph (or one
-   * changed just before) had it – its name, its style and what else it says stay – else a new one.
-   */
-  private frameFor(picture: WriterPicture, own: XmlNode[]): XmlNode {
-    const refuse = () => new OdtError('operation', 'Dieses Bild ist nicht im Dokument.');
-    if (!/^Pictures\/[^/\\]+$/.test(picture.path) || !this.archive.has(picture.path))
-      throw refuse();
-    if (!PICTURE_TYPES[picture.path.split('.').pop()?.toLowerCase() ?? '']) throw refuse();
-    const take = (pool: XmlNode[]) => {
-      const at = pool.findIndex((each) => pictureOf(each)?.path === picture.path);
-      return at < 0 ? undefined : pool.splice(at, 1)[0];
-    };
-    const kept = take(own) ?? take(this.spareFrames);
-    if (!kept) {
-      const made = element(
-        'draw:frame',
-        {
-          'draw:name': `Bild_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
-          'text:anchor-type': 'as-char',
-          'svg:width': cm(picture.width),
-          'svg:height': cm(picture.height),
-          'draw:z-index': '0',
-        },
-        [
-          element('draw:image', {
-            'xlink:href': picture.path,
-            'xlink:type': 'simple',
-            'xlink:show': 'embed',
-            'xlink:actuate': 'onLoad',
-          }),
-        ],
-      );
-      if (picture.credit) writeCredit(made, picture.credit);
-      return made;
-    }
-    const was = pictureOf(kept);
-    if (
-      was &&
-      (Math.abs(was.width - picture.width) > 0.05 || Math.abs(was.height - picture.height) > 0.05)
-    ) {
-      setAttr(kept, 'svg:width', cm(picture.width));
-      setAttr(kept, 'svg:height', cm(picture.height));
-      // A size said as a share of the page would win over the one just set.
-      removeAttr(kept, 'style:rel-width');
-      removeAttr(kept, 'style:rel-height');
-    }
-    return kept;
-  }
-
-  private inline(
-    runs: readonly WriterRun[],
-    paragraphText: Props,
-    frames: XmlNode[] = [],
-  ): XmlNode[] {
+  private inline(runs: readonly WriterRun[], paragraphText: Props): XmlNode[] {
     const out: XmlNode[] = [];
     const textNodes = (value: string): XmlNode[] => {
       const nodes: XmlNode[] = [];
@@ -1465,14 +1146,6 @@ export class OdtDocument {
     };
     for (const run of runs) {
       if (run.text === '') continue;
-      if (run.picture) {
-        if (run.text !== WRITER_PICTURE_CHAR) {
-          throw new OdtError('operation', 'Dieses Bild ist nicht im Dokument.');
-        }
-        if (run.link) this.ensureLinkStyle();
-        place([this.frameFor(run.picture, frames)], run.link);
-        continue;
-      }
       const known = this.styles.get('text', run.style);
       const automatic = this.styles.isAutomatic(known);
       if (run.link) this.ensureLinkStyle();
@@ -1566,10 +1239,7 @@ export class OdtDocument {
     const named = sameKind
       ? ((automatic ? attr(current as XmlNode, 'style:parent-style-name') : currentName) ??
         'Standard')
-      : this.namedStyle(
-          next.kind === 'heading' ? (`heading${level ?? 1}` as WriterFormat) : next.kind,
-          true,
-        );
+      : this.namedStyle(next.kind, level);
     const inherited = this.styles.props('paragraph', named, 'paragraph');
     const styleName = this.derive(
       'paragraph',
@@ -1603,10 +1273,7 @@ export class OdtDocument {
       (each) => tagOf(each)?.startsWith('draw:') && attr(each, 'text:anchor-type') !== 'as-char',
     );
     const text = this.styles.props('paragraph', styleName, 'text');
-    const frames = lineFrames(item.node);
-    kids.splice(0, kids.length, ...floating, ...this.inline(next.runs, text, frames));
-    // A picture that left this paragraph may stand in the next one changed (parted, joined).
-    this.spareFrames.push(...frames);
+    kids.splice(0, kids.length, ...floating, ...this.inline(next.runs, text));
 
     const sameList = item.list?.kind === next.list?.kind && item.list?.level === next.list?.level;
     if (!sameList) {
@@ -1708,31 +1375,14 @@ export class OdtDocument {
 
   // ── Inserting and removing ────────────────────────────────────────────────
 
-  private taken(id: string): boolean {
-    return this.find(id) !== undefined;
-  }
-
-  /** A new, plain paragraph at the place an operation names – out of any list around it. */
+  /** A new, plain paragraph beside another one, else at the end – out of any list around it. */
   private insertPlain(
     id: string,
     place: { afterId?: string | undefined; beforeId?: string | undefined },
-  ): XmlNode {
-    if (this.taken(id)) throw new OdtError('operation', 'Diesen Absatz gibt es schon.');
-    // As the editor draws a new paragraph: in the file's format for text.
-    const node = element('text:p', {
-      'xml:id': id,
-      'text:style-name': this.namedStyle('text', true),
-    });
-    this.placeNode(node, id, place);
-    return node;
-  }
-
-  /** A block put in the text beside another one (`afterId` / `beforeId`), else at its end. */
-  private placeNode(
-    node: XmlNode,
-    id: string,
-    place: { afterId?: string | undefined; beforeId?: string | undefined },
   ): void {
+    if (this.find(id)) throw new OdtError('Diesen Absatz gibt es schon.');
+    // In the file's format for text.
+    const node = element('text:p', { 'xml:id': id, 'text:style-name': this.namedStyle('text') });
     const refId = place.afterId ?? place.beforeId;
     const after = place.afterId !== undefined;
     if (!refId) {
@@ -1764,32 +1414,6 @@ export class OdtDocument {
     this.dirty = true;
   }
 
-  /** A block of the text taken out where it is and put in beside another one, as it is. */
-  private moveBlock(op: Extract<WriterOperation, { type: 'moveBlock' }>): void {
-    const item = this.find(op.id);
-    if (!item || item.scope !== this.body || op.afterId === op.id || op.beforeId === op.id) {
-      throw new Dropped();
-    }
-    const refId = op.afterId ?? op.beforeId;
-    if (refId && !this.find(refId)) throw new Dropped();
-    // Out of its list first: it stands on its own (its paragraph says again where it keeps one).
-    if (item.type === 'paragraph' && item.chain.length > 0) this.liftOut(item);
-    const parent = this.parentOf(item.node, this.body);
-    const kids = childrenOf(parent);
-    kids.splice(kids.indexOf(item.node), 1);
-    this.items = null;
-    if (item.type === 'paragraph') {
-      this.placeNode(item.node, op.id, op);
-      return;
-    }
-    // A table goes where a paragraph would (beside a list's paragraph it splits the list).
-    const spot = `m${op.id}`.slice(0, 40);
-    const placeholder = element('text:p', { 'xml:id': spot });
-    this.placeNode(placeholder, spot, op);
-    this.replace(placeholder, item.node);
-    this.dirty = true;
-  }
-
   private remove(id: string): void {
     const item = this.find(id);
     if (!item) throw new Dropped();
@@ -1803,7 +1427,6 @@ export class OdtDocument {
     const kids = childrenOf(item.parent);
     kids.splice(kids.indexOf(item.node), 1);
     if (item.type === 'paragraph') {
-      this.spareFrames.push(...lineFrames(item.node));
       for (let index = item.chain.length - 1; index >= 0; index -= 1) {
         const holder = item.chain[index] as XmlNode;
         if (hasElements(holder)) break;
@@ -1817,417 +1440,10 @@ export class OdtDocument {
     this.dirty = true;
   }
 
-  /**
-   * Locks a block of the text in a write-protected section of its own (Writer's „Schreibschutz“
-   * on a section), or unlocks it: its own section goes, a file's section around more than it is
-   * opened as a whole.
-   */
-  private protectBlock(op: Extract<WriterOperation, { type: 'protectBlock' }>): void {
-    const item = this.find(op.id);
-    if (!item || item.scope !== this.body) throw new Dropped();
-    if (op.protect) {
-      if (item.protect) return;
-      // Out of its list first, as when it is moved: the section holds it alone.
-      if (item.type === 'paragraph' && item.chain.length > 0) this.liftOut(item);
-      const names = new Set<string>();
-      const collect = (node: XmlNode) => {
-        for (const kid of childrenOf(node)) {
-          if (tagOf(kid) === null) continue;
-          if (tagOf(kid) === 'text:section') names.add(attr(kid, 'text:name') ?? '');
-          collect(kid);
-        }
-      };
-      collect(this.body);
-      let count = names.size + 1;
-      while (names.has(`Gesperrt ${count}`)) count += 1;
-      const section = element('text:section', {
-        'text:name': `Gesperrt ${count}`,
-        'text:protected': 'true',
-      });
-      this.replace(item.node, section);
-      childrenOf(section).push(item.node);
-    } else {
-      const section = item.protect;
-      if (!section) return;
-      const blocks = childrenOf(section).filter((kid) => tagOf(kid) !== null);
-      if (blocks.length === 1 && blocks[0] === item.node) this.replace(section, item.node);
-      else removeAttr(section, 'text:protected');
-    }
-    this.items = null;
-    this.dirty = true;
-  }
-
-  private replace(placeholder: XmlNode, node: XmlNode): void {
-    const parent = this.parentOf(placeholder, this.body);
-    const kids = childrenOf(parent);
-    kids.splice(kids.indexOf(placeholder), 1, node);
-    this.items = null;
-  }
-
-  private cell(id: string, styleName = 'WCell'): XmlNode {
-    return element(
-      'table:table-cell',
-      { 'table:style-name': styleName, 'office:value-type': 'string' },
-      [element('text:p', { 'xml:id': id, 'text:style-name': this.namedStyle('text', true) })],
-    );
-  }
-
-  private insertTable(op: Extract<WriterOperation, { type: 'insertTable' }>): void {
-    const ids = op.cells.flat();
-    const columns = op.cells[0]?.length ?? 0;
-    if (
-      new Set(ids).size !== ids.length ||
-      ids.some((id) => this.taken(id)) ||
-      op.cells.some((row) => row.length !== columns)
-    ) {
-      throw new OdtError('operation', 'Diese Tabelle passt nicht in das Dokument.');
-    }
-    this.ensureAutomatic('WTable', TABLE_STYLES);
-    const placeholder = this.insertPlain(op.id, op);
-    const table = element('table:table', { 'table:name': op.id, 'table:style-name': 'WTable' }, [
-      element('table:table-column', { 'table:number-columns-repeated': String(columns) }),
-      ...op.cells.map((row) =>
-        element(
-          'table:table-row',
-          {},
-          row.map((id) => this.cell(id)),
-        ),
-      ),
-    ]);
-    this.replace(placeholder, table);
-  }
-
-  private table(id: string): TableItem {
-    const item = this.find(id);
-    if (!item || item.type !== 'table') throw new Dropped();
-    return item;
-  }
-
-  private insertRow(op: Extract<WriterOperation, { type: 'insertRow' }>): void {
-    const table = this.table(op.tableId);
-    const model = table.rows[Math.max(0, Math.min(op.after, table.rows.length - 1))];
-    if (!model) throw new Dropped();
-    if (op.cells.length !== model.cells.length || op.cells.some((id) => this.taken(id))) {
-      throw new OdtError('operation', 'Diese Zeile passt nicht in die Tabelle.');
-    }
-    const row = shellOf(model.node);
-    childrenOf(row).push(
-      ...op.cells.map((id, index) => {
-        const like = model.cells[index]?.node;
-        return this.cell(id, (like && attr(like, 'table:style-name')) || 'WCell');
-      }),
-    );
-    const kids = childrenOf(model.parent);
-    kids.splice(kids.indexOf(model.node) + (op.after < 0 ? 0 : 1), 0, row);
-    this.items = null;
-    this.dirty = true;
-  }
-
-  private removeRow(op: Extract<WriterOperation, { type: 'removeRow' }>): void {
-    const table = this.table(op.tableId);
-    const row = table.rows[op.row];
-    if (!row || table.rows.length <= 1) throw new Dropped();
-    const kids = childrenOf(row.parent);
-    kids.splice(kids.indexOf(row.node), 1);
-    this.items = null;
-    this.dirty = true;
-  }
-
-  /**
-   * The table's cells laid out anew. Paragraphs keep their nodes – a merged cell takes what its
-   * neighbours held as it is, a parted one hands it back – and rows and cells that stay keep
-   * theirs, with all the file says about them.
-   */
-  private setCells(op: Extract<WriterOperation, { type: 'setCells' }>): void {
-    const table = this.table(op.tableId);
-    const refuse = () => new OdtError('operation', 'Diese Zellen passen nicht in die Tabelle.');
-    const before = writerTableGrid(
-      table.rows.map((row) => row.cells.map((cell) => spansOf(cell.node))),
-    );
-    const grid = writerTableGrid(op.rows);
-    // The table keeps its columns, unless the step says how many there are now.
-    if (!grid.whole || grid.columns !== (op.columns?.length ?? Math.max(1, before.columns))) {
-      throw refuse();
-    }
-    const named = op.rows.flatMap((row) => row.flatMap((cell) => cell.ids));
-    const wanted = new Set(named);
-    if (wanted.size !== named.length) throw refuse();
-
-    // What a cell holds, in groups that move as one: a named paragraph (or the list, the table
-    // around it) and what stands behind it without a name of its own.
-    type OldCell = { node: XmlNode; row: number; column: number };
-    type Group = { nodes: XmlNode[]; cell: OldCell; placed: boolean };
-    const groups = new Map<string, Group>();
-    const known = new Set<string>();
-    const styleAt: (string | undefined)[] = [];
-    table.rows.forEach((row, rowIndex) => {
-      row.cells.forEach((cell, index) => {
-        const column = before.at[rowIndex]?.[index] ?? 0;
-        styleAt[column] ??= attr(cell.node, 'table:style-name');
-        const old: OldCell = { node: cell.node, row: rowIndex, column };
-        const idsIn = new Map<XmlNode, string[]>();
-        for (const item of cell.items) {
-          const id = attr(item.node, 'xml:id') ?? '';
-          known.add(id);
-          if (!wanted.has(id)) continue;
-          const top = childrenOf(cell.node).find((child) => holds(child, item.node));
-          if (top) idsIn.set(top, [...(idsIn.get(top) ?? []), id]);
-        }
-        let group: Group | null = null;
-        const ahead: XmlNode[] = [];
-        for (const child of childrenOf(cell.node)) {
-          const ids = idsIn.get(child);
-          if (ids) {
-            group = { nodes: [...ahead.splice(0), child], cell: old, placed: false };
-            for (const id of ids) groups.set(id, group);
-          } else if (group) group.nodes.push(child);
-          else ahead.push(child);
-        }
-      });
-    });
-    if (named.some((id) => !known.has(id) && this.taken(id))) {
-      throw new OdtError('operation', 'Diesen Absatz gibt es schon.');
-    }
-
-    const usedCells = new Set<XmlNode>();
-    const above: (string | undefined)[] = [];
-    let needsOwn = false;
-    const built = op.rows.map((row, rowIndex) => {
-      let from: number | undefined;
-      const cells = row.map((cell, index) => {
-        const column = grid.at[rowIndex]?.[index] ?? 0;
-        const parts: XmlNode[] = [];
-        let home: OldCell | undefined;
-        let like: string | undefined;
-        for (const id of cell.ids) {
-          const group = groups.get(id);
-          if (group && !group.placed) {
-            group.placed = true;
-            parts.push(...group.nodes);
-            like ??= attr(group.cell.node, 'table:style-name');
-            if (!home && !usedCells.has(group.cell.node)) home = group.cell;
-          } else if (!group && !known.has(id)) {
-            parts.push(
-              element('text:p', {
-                'xml:id': id,
-                'text:style-name': this.namedStyle('text', true),
-              }),
-            );
-          }
-        }
-        // A cell always has a paragraph to type in.
-        if (!parts.some((part) => tagOf(part) !== null)) throw refuse();
-        let node: XmlNode;
-        if (home) {
-          node = home.node;
-          usedCells.add(node);
-          from ??= home.row;
-        } else {
-          const style = like ?? above[column] ?? styleAt[column] ?? styleAt.findLast(Boolean);
-          if (!style) needsOwn = true;
-          node = element('table:table-cell', {
-            'table:style-name': style ?? 'WCell',
-            'office:value-type': 'string',
-          });
-        }
-        const span = (name: string, value: number | undefined) => {
-          if (value && value > 1) setAttr(node, name, String(value));
-          else removeAttr(node, name);
-        };
-        span('table:number-columns-spanned', cell.colSpan);
-        span('table:number-rows-spanned', cell.rowSpan);
-        const kids = childrenOf(node);
-        kids.splice(0, kids.length, ...parts);
-        above[column] = attr(node, 'table:style-name');
-        return { node, column };
-      });
-      return { cells, from };
-    });
-    if (needsOwn) this.ensureAutomatic('WTable', TABLE_STYLES);
-
-    // Rows: one that holds a cell that stayed is that cell's row; between those, the rows left
-    // over are taken in their order, and what is new is made like the row before it.
-    const claim: (number | undefined)[] = [];
-    let last = -1;
-    built.forEach((row, index) => {
-      if (row.from !== undefined && row.from > last) {
-        claim[index] = row.from;
-        last = row.from;
-      }
-    });
-    let free = 0;
-    built.forEach((_, index) => {
-      if (claim[index] !== undefined) {
-        free = (claim[index] ?? 0) + 1;
-        return;
-      }
-      const next = claim.slice(index + 1).find((each) => each !== undefined) ?? table.rows.length;
-      if (free < next) {
-        claim[index] = free;
-        free += 1;
-      }
-    });
-    const stays = new Set(claim.filter((each) => each !== undefined));
-    let previous: { node: XmlNode; parent: XmlNode } | undefined;
-    const first = table.rows[0];
-    built.forEach((row, index) => {
-      const old = claim[index] === undefined ? undefined : table.rows[claim[index] ?? 0];
-      let placed: { node: XmlNode; parent: XmlNode };
-      if (old) placed = { node: old.node, parent: old.parent };
-      else {
-        const model = previous ?? first;
-        if (!model) throw refuse();
-        placed = { node: shellOf(model.node), parent: model.parent };
-        const siblings = childrenOf(model.parent);
-        siblings.splice(siblings.indexOf(model.node) + (previous ? 1 : 0), 0, placed.node);
-      }
-      const places: XmlNode[] = [];
-      for (let column = 0; column < grid.columns; column += 1) {
-        const owner = grid.owner[index]?.[column];
-        const own = owner?.row === index ? row.cells[owner.index] : undefined;
-        places.push(own && own.column === column ? own.node : element('table:covered-table-cell'));
-      }
-      const kids = childrenOf(placed.node);
-      kids.splice(0, kids.length, ...places);
-      previous = placed;
-    });
-    table.rows.forEach((row, index) => {
-      if (stays.has(index)) return;
-      const siblings = childrenOf(row.parent);
-      const at = siblings.indexOf(row.node);
-      if (at >= 0) siblings.splice(at, 1);
-    });
-    this.items = null;
-    this.dirty = true;
-    if (op.columns) {
-      this.setColumns({ type: 'setColumns', tableId: op.tableId, columns: op.columns });
-    }
-  }
-
-  /** The columns' widths, each a style of its own – as a share and as a length of the table's width. */
-  private setColumns(op: Extract<WriterOperation, { type: 'setColumns' }>): void {
-    const table = this.table(op.tableId);
-    const count = Math.max(
-      1,
-      writerTableGrid(table.rows.map((row) => row.cells.map((cell) => spansOf(cell.node)))).columns,
-    );
-    if (op.columns.length !== count) {
-      throw new OdtError('operation', 'Diese Spalten passen nicht in die Tabelle.');
-    }
-    const automatic = childrenOf(this.styles.contentAutomatic);
-    const own = automatic.find(
-      (each) =>
-        attr(each, 'style:family') === 'table' &&
-        attr(each, 'style:name') === attr(table.node, 'table:style-name'),
-    );
-    const props = own ? childrenOf(own).find((each) => tagOf(each) !== null) : undefined;
-    const page = this.page();
-    const width =
-      points(props ? attr(props, 'style:width') : undefined) ??
-      Math.max(72, page.width - page.marginLeft - page.marginRight);
-    const total = op.columns.reduce((sum, share) => sum + share, 0);
-    const kids = childrenOf(table.node);
-    // What the file said of a column besides its width stays with it.
-    const shells: XmlNode[] = [];
-    const isColumns = (node: XmlNode) =>
-      tagOf(node) === 'table:table-column' ||
-      tagOf(node) === 'table:table-columns' ||
-      tagOf(node) === 'table:table-header-columns';
-    const collect = (holder: XmlNode) => {
-      for (const node of childrenOf(holder)) {
-        if (tagOf(node) === 'table:table-column') {
-          const repeat = Math.min(
-            64,
-            Math.max(1, Number(attr(node, 'table:number-columns-repeated') ?? 1) || 1),
-          );
-          for (let index = 0; index < repeat; index += 1) shells.push(node);
-        } else if (isColumns(node)) collect(node);
-      }
-    };
-    collect(table.node);
-    const at = Math.max(0, kids.findIndex(isColumns));
-    const columns = op.columns.map((share, index) => {
-      const part = share / total;
-      const length = cm(part * width);
-      const rel = Math.max(1, Math.round(part * 65535));
-      const name = `WCol${length.replace(/[^0-9]/g, '_')}r${rel}`;
-      if (!automatic.some((each) => attr(each, 'style:name') === name)) {
-        const style = element(
-          'style:style',
-          { 'style:name': name, 'style:family': 'table-column' },
-          [
-            element('style:table-column-properties', {
-              'style:column-width': length,
-              'style:rel-column-width': `${rel}*`,
-            }),
-          ],
-        );
-        automatic.push(style);
-        this.styles.add(style, true);
-      }
-      const column = shells[index]
-        ? shellOf(shells[index] as XmlNode)
-        : element('table:table-column');
-      removeAttr(column, 'table:number-columns-repeated');
-      setAttr(column, 'table:style-name', name);
-      return column;
-    });
-    const rest = kids.filter((node) => !isColumns(node));
-    kids.splice(0, kids.length, ...rest);
-    kids.splice(Math.min(at, kids.length), 0, ...columns);
-    this.items = null;
-    this.dirty = true;
-  }
-
-  private insertPicture(op: Extract<WriterOperation, { type: 'insertPicture' }>): void {
-    const { path, width, height, credit } = op.picture;
-    if (!/^Pictures\/[A-Za-z0-9_.-]+$/.test(path) || !this.archive.has(path)) {
-      throw new OdtError('operation', 'Dieses Bild ist nicht im Dokument.');
-    }
-    const node = this.insertPlain(op.id, op);
-    if (op.align) {
-      const align = op.align;
-      const styleName = this.derive(
-        'paragraph',
-        undefined,
-        attr(node, 'text:style-name'),
-        (_text, paragraph) => setAttr(paragraph, 'fo:text-align', ALIGN_OUT[align]),
-      );
-      if (styleName) setAttr(node, 'text:style-name', styleName);
-    }
-    const frame = element(
-      'draw:frame',
-      {
-        'draw:name': `Bild_${op.id}`,
-        'text:anchor-type': 'as-char',
-        'svg:width': cm(width),
-        'svg:height': cm(height),
-        'draw:z-index': '0',
-      },
-      [
-        element('draw:image', {
-          'xlink:href': path,
-          'xlink:type': 'simple',
-          'xlink:show': 'embed',
-          'xlink:actuate': 'onLoad',
-        }),
-      ],
-    );
-    // A photo service's photo names who took it, as on a slide.
-    if (credit) writeCredit(frame, credit);
-    childrenOf(node).push(frame);
-  }
-
   private applyOne(op: WriterOperation): void {
-    // A locked block (or a cell of a locked table) is changed by nothing but its unlocking.
-    if (op.type !== 'protectBlock') {
-      const target = 'tableId' in op ? op.tableId : 'id' in op ? op.id : undefined;
-      if (target && this.find(target)?.protect) throw new Dropped();
-    }
+    // What lies in a write-protected section (a table's cells too) is left as it is.
+    if (this.find(op.id)?.protect) throw new Dropped();
     switch (op.type) {
-      case 'protectBlock':
-        this.protectBlock(op);
-        return;
       case 'setParagraph': {
         const item = this.paragraph(op.id);
         if (item.generated) throw new Dropped();
@@ -2241,35 +1457,9 @@ export class OdtDocument {
       case 'remove':
         this.remove(op.id);
         return;
-      case 'insertTable':
-        this.insertTable(op);
-        return;
-      case 'insertRow':
-        this.insertRow(op);
-        return;
-      case 'removeRow':
-        this.removeRow(op);
-        return;
-      case 'setCells':
-        this.setCells(op);
-        return;
-      case 'setColumns':
-        this.setColumns(op);
-        return;
-      case 'insertPicture':
-        this.insertPicture(op);
-        return;
       case 'moveBlock':
-        this.moveBlock(op);
-        return;
-      case 'setPage':
-        this.setPage(op.page);
-        this.dirty = true;
-        return;
-      case 'setFormatLook':
-        this.setFormatLook(op.format, op.look);
-        this.dirty = true;
-        return;
+        // Only a Markdown file's lines are moved.
+        throw new Dropped();
     }
   }
 
@@ -2279,7 +1469,6 @@ export class OdtDocument {
    */
   apply(operations: readonly WriterOperation[]): number[] {
     const dropped: number[] = [];
-    this.spareFrames = [];
     operations.forEach((op, index) => {
       try {
         this.applyOne(op);
@@ -2289,48 +1478,12 @@ export class OdtDocument {
         dropped.push(index);
       }
     });
-    this.spareFrames = [];
     return dropped;
-  }
-
-  // ── Pictures ──────────────────────────────────────────────────────────────
-
-  /** Puts a picture's bytes into the file; answers its part's path for `insertPicture`. */
-  async addPicture(bytes: Uint8Array, mimeType: string): Promise<string> {
-    const extension = Object.entries(PICTURE_TYPES).find(([, type]) => type === mimeType)?.[0];
-    if (!extension) throw new OdtError('operation', 'Dieses Bildformat geht hier nicht.');
-    const path = `Pictures/${crypto.randomUUID().replace(/-/g, '')}.${extension}`;
-    this.archive.write(path, bytes, false);
-    if (this.archive.has('META-INF/manifest.xml')) {
-      this.manifest ??= parsePart(
-        await this.archive.readText('META-INF/manifest.xml'),
-        'manifest.xml',
-      );
-      const root = this.manifest.nodes.find((node) => tagOf(node) === 'manifest:manifest');
-      if (root) {
-        childrenOf(root).push(
-          element('manifest:file-entry', {
-            'manifest:full-path': path,
-            'manifest:media-type': mimeType,
-          }),
-        );
-      }
-    }
-    this.dirty = true;
-    return path;
-  }
-
-  /** A picture of the file, or `null` where the path names none the browser may be handed. */
-  async picture(path: string): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
-    const type = PICTURE_TYPES[path.split('.').pop()?.toLowerCase() ?? ''];
-    if (!type || !/^Pictures\/[^/\\]+$/.test(path) || !this.archive.has(path)) return null;
-    return { bytes: await this.archive.readBinary(path, MAX_PICTURE), mimeType: type };
   }
 
   async toBytes(): Promise<Uint8Array> {
     this.archive.write('content.xml', buildPart(this.content));
     if (this.stylesDirty) this.archive.write('styles.xml', buildPart(this.stylesPart));
-    if (this.manifest) this.archive.write('META-INF/manifest.xml', buildPart(this.manifest));
     return this.archive.toBytes();
   }
 }

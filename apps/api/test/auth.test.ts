@@ -159,21 +159,16 @@ describe('GET /api/auth/providers', () => {
         {
           id: 'oidc',
           label: 'Mit Firmen-SSO anmelden',
-          kind: 'redirect',
           loginUrl: '/api/auth/oidc/login',
         },
       ],
-      devLogin: false,
       desktop: false,
-      managed: true,
     });
     await ctx.cleanup();
     ctx = await createTestContext();
     expect(await (await ctx.request('/api/auth/providers')).json()).toEqual({
       providers: [],
-      devLogin: true,
       desktop: false,
-      managed: false,
     });
   });
 });
@@ -243,12 +238,9 @@ describe('sessions', () => {
     expect(first.status).toBe(200);
     const body = (await first.json()) as MeResponse;
     expect(body.viewer).toMatchObject({ kind: 'owner', author: { id: user.id } });
-    expect(body.user).toMatchObject({
-      email: 'robert@example.org',
-      isInstanceAdmin: false,
-    });
+    expect(body.user).toMatchObject({ email: 'robert@example.org' });
     expect(body.workspaces).toEqual([
-      expect.objectContaining({ name: 'Mein Workspace', role: 'admin', memberCount: 1 }),
+      expect.objectContaining({ name: 'Mein Workspace', role: 'admin' }),
     ]);
 
     // Only the hash is stored.
@@ -507,7 +499,7 @@ describe('sessions', () => {
     }
   }, 60_000);
 
-  it('ends a session 90 days after its login, however often it is used – old sessions too', async () => {
+  it('ends a session 90 days after its login, however often it is used', async () => {
     ctx = await createTestContext({ config: authConfig() });
     const { user, cookie } = await signedInUser(ctx, { name: 'R', email: 'robert@example.org' });
     const [created] = await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id));
@@ -529,23 +521,6 @@ describe('sessions', () => {
     expect(await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id))).toEqual(
       [],
     );
-
-    // Sessions from before the cap end on time too, and the hourly job deletes them.
-    const old = await signedInUser(ctx, { name: 'O', email: 'old@example.org' });
-    // Renewed the old way: valid for another 30 days, but its login is 91 days ago.
-    const now = ctx.clock.now().getTime();
-    await ctx.deps.db
-      .update(sessions)
-      .set({
-        createdAt: new Date(now - 91 * DAY_MS),
-        expiresAt: new Date(now + 29 * DAY_MS),
-      })
-      .where(eq(sessions.userId, old.user.id));
-    expect((await me(old.cookie)).status).toBe(401);
-    await purgeStaleRows(ctx.deps);
-    expect(
-      await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, old.user.id)),
-    ).toEqual([]);
   });
 });
 
@@ -623,7 +598,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
     await managedContext(idp, { platform: true });
     const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
-    expect(providers).toMatchObject({ managed: true });
     expect(providers.providers.map((p) => p.id)).toEqual(['oidc']);
 
     const anna = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
@@ -633,10 +607,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     // No company name from the platform: guessed from the first address's domain.
     expect(annaMe.workspaces?.map((w) => w.name)).toEqual(['Firma']);
     // On eigen-platform: the company's workspace is the only one.
-    expect(annaMe.limits).toEqual({
-      companyWorkspace: annaMe.workspaces?.[0]?.id,
-      platform: true,
-    });
+    expect(annaMe.limits).toEqual({ platform: true });
     const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
     expect(annaRow?.isInstanceAdmin).toBe(true);
     expect(await role(annaId)).toEqual(['admin']);
@@ -1432,7 +1403,6 @@ describe('first logins', () => {
     expect((await me(cookie)).body.workspaces).toEqual([
       expect.objectContaining({ id: ctx.workspaceId, role: 'admin' }),
     ]);
-    expect((await me()).body.limits?.companyWorkspace).toBe(ctx.workspaceId);
   });
 
   it('production on https: __Host- cookies, so a sibling subdomain cannot plant state or sessions', async () => {

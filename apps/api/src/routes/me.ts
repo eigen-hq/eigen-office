@@ -17,13 +17,12 @@ import { exportAccount } from '../services/account-export';
 import { keep, readKept } from '../services/kept';
 import {
   setShowExtensions,
-  setCompanion,
   setContact,
   updateViewerColor,
   updateViewerName,
 } from '../services/users';
 import { notFound } from '../http/errors';
-import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
+import { assertOwnName } from '../services/managed-accounts';
 import { listWorkspaces } from '../services/workspaces';
 
 /** The signed-in account with its workspaces. */
@@ -31,10 +30,6 @@ async function meResponse(deps: AppDeps, viewer: Viewer): Promise<MeResponse> {
   const version = deps.config.version ?? null;
   const [user] = await deps.db.select().from(users).where(eq(users.id, viewer.author.id));
   if (!user) return { viewer, version };
-  const [workspaces, companyWorkspace] = await Promise.all([
-    listWorkspaces(deps, user.id),
-    companyWorkspaceOf(deps.db),
-  ]);
   return {
     viewer,
     user: {
@@ -42,17 +37,12 @@ async function meResponse(deps: AppDeps, viewer: Viewer): Promise<MeResponse> {
       name: user.name,
       email: user.email,
       color: user.color,
-      isInstanceAdmin: user.isInstanceAdmin,
       showExtensions: user.showExtensions,
-      companion: user.companion,
       phone: user.phone,
       birthday: user.birthday,
     },
-    workspaces,
-    limits: {
-      companyWorkspace,
-      ...(deps.config.platform ? { platform: true } : {}),
-    },
+    workspaces: await listWorkspaces(deps, user.id),
+    limits: deps.config.platform ? { platform: true } : {},
     version,
   };
 }
@@ -73,7 +63,7 @@ export function meRoutes(deps: AppDeps) {
         c.json<MeResponse>(await meResponse(deps, c.var.viewer)),
       )
       .patch('/me', viewerMiddleware(deps), async (c) => {
-        const { color, name, showExtensions, companion, phone, birthday } = await readJson(
+        const { color, name, showExtensions, phone, birthday } = await readJson(
           c,
           updateMeInputSchema,
         );
@@ -83,10 +73,9 @@ export function meRoutes(deps: AppDeps) {
         if (color) viewer = await updateViewerColor(deps.db, viewer, color);
         if (showExtensions !== undefined)
           await setShowExtensions(deps.db, viewer.author.id, showExtensions);
-        if (companion !== undefined) await setCompanion(deps.db, viewer.author.id, companion);
         await setContact(deps.db, viewer.author.id, { phone, birthday });
         if (name && name !== viewer.author.name) {
-          viewer = (await updateViewerName(deps.db, viewer, name)).viewer;
+          viewer = await updateViewerName(deps.db, viewer, name);
         }
         return c.json<MeResponse>(await meResponse(deps, viewer));
       })

@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { useAccount } from '@/features/auth';
 import { BlockedWorkspace } from './components/BlockedWorkspace';
@@ -26,11 +26,8 @@ export function Component() {
   // pages keep A's state (running bulk re-render, search, tab).
   return (
     // No header: its things stand in the side bar (`SideBarHead`), on a phone in the bar at the
-    // lower edge (`PlacesBar`). `--app-header`: the room a page's height leaves for one.
-    <div
-      className="flex min-h-full flex-col bg-background"
-      style={{ '--app-header': '0px' } as CSSProperties}
-    >
+    // lower edge (`PlacesBar`).
+    <div className="flex min-h-full flex-col bg-background">
       <WorkspaceEmojiSync workspace={workspace} />
       {/* The page fills the window (its drop zone, marquee). */}
       <div className="flex flex-1 flex-col *:flex-1">

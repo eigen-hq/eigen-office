@@ -51,7 +51,6 @@ interface Handwriting {
     };
   }>;
   queryHandwritingRecognizer?: (constraint: { languages: string[] }) => Promise<unknown>;
-  queryHandwritingRecognizerSupport?: (constraint: { languages: string[] }) => Promise<unknown>;
 }
 type Stroke = { addPoint(point: HandwritingPoint): void };
 
@@ -63,8 +62,11 @@ async function browserRecognizer(): Promise<Recognize | null> {
   const Stroke = (window as { HandwritingStroke?: new () => Stroke }).HandwritingStroke;
   if (!nav.createHandwritingRecognizer || !Stroke) return null;
   try {
-    const query = nav.queryHandwritingRecognizer ?? nav.queryHandwritingRecognizerSupport;
-    if (query && !(await query.call(nav, { languages: languages() }))) return null;
+    if (
+      nav.queryHandwritingRecognizer &&
+      !(await nav.queryHandwritingRecognizer({ languages: languages() }))
+    )
+      return null;
     const recognizer = await nav.createHandwritingRecognizer({ languages: languages() });
     return (lines) =>
       Promise.all(

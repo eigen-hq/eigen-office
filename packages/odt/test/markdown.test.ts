@@ -11,7 +11,6 @@ describe('a Markdown file', () => {
       [],
       [{ text: 'Text ohne Ende' }],
     ]);
-    expect(file.page().numbers).toBe(false);
     // Untouched, it is the same file.
     expect(file.toBytes()).toEqual(bytes);
     expect(file.changed).toBe(false);
@@ -35,10 +34,9 @@ describe('a Markdown file', () => {
         paragraph: { kind: 'text', runs: [] },
       },
       { type: 'moveBlock', id: 'L2', beforeId: 'L1' },
-      { type: 'setPage', page: { ...file.page(), numbers: true } },
       { type: 'remove', id: 'nope' },
     ]);
-    expect(dropped).toEqual([2, 4, 5]);
+    expect(dropped).toEqual([2, 4]);
     expect(file.changed).toBe(true);
     expect(new TextDecoder('utf-8', { ignoreBOM: true }).decode(file.toBytes())).toBe(
       '﻿\r\n# Titel\r\n- a\r\nNeu zeile',

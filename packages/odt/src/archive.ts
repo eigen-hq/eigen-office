@@ -19,17 +19,7 @@ const MAX_ENTRIES = 10_000;
 const MAX_PART = 300 * 1024 ** 2;
 const MAX_TOTAL_DECLARED = 1024 ** 3;
 
-/** Whether bytes are a text document, told by the stored `mimetype` part ODF puts first. */
-export function isOdtBytes(bytes: Uint8Array): boolean {
-  if (bytes.length < 38 + ODT_MIME.length) return false;
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
-    return false;
-  }
-  const text = new TextDecoder().decode(bytes.subarray(30, 38 + OTT_MIME.length));
-  return text.startsWith(`mimetype${ODT_MIME}`);
-}
-
-const corrupt = (message: string) => new OdtError('corrupt', message);
+const corrupt = (message: string) => new OdtError(message);
 
 export class OdtArchive {
   private xmlLeft: number;
@@ -58,7 +48,7 @@ export class OdtArchive {
       ? new TextDecoder().decode(await inflateEntry('mimetype', mimetype, 1024, corrupt)).trim()
       : null;
     if (type !== ODT_MIME && type !== OTT_MIME) {
-      throw new OdtError(type ? 'unsupported' : 'corrupt', 'The file is not an OpenDocument text.');
+      throw new OdtError('The file is not an OpenDocument text.');
     }
     return new OdtArchive(zip, bytes.byteLength, type);
   }
@@ -76,14 +66,8 @@ export class OdtArchive {
     return new TextDecoder().decode(await inflateEntry(path, entry, MAX_XML_PART, corrupt));
   }
 
-  async readBinary(path: string, cap: number): Promise<Uint8Array> {
-    const entry = this.zip.file(path);
-    if (!entry) throw corrupt(`${path} is missing.`);
-    return inflateEntry(path, entry, cap, corrupt);
-  }
-
-  write(path: string, data: string | Uint8Array, compress = true): void {
-    this.zip.file(path, data, { compression: compress ? 'DEFLATE' : 'STORE' });
+  write(path: string, data: string): void {
+    this.zip.file(path, data, { compression: 'DEFLATE' });
   }
 
   /** The zip again, `mimetype` first and stored, always as a document (a template opened is one). */

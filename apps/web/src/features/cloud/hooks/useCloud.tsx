@@ -68,7 +68,7 @@ import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
 import { ownAreaName } from '../lib/areas';
 import { cloudBridge, useComputerChanged, useOnThisComputer } from '../lib/computer';
-import { carriedNodes, TAB_DROP_EVENT } from '../lib/drag';
+import { carriedNodes, TAB_DROP_EVENT } from '@/lib/cloud-drag';
 import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload';
 import { useUploads } from './useUploads';
 import { shownName, useShowExtensions } from './useShowExtensions';
@@ -163,7 +163,7 @@ export interface CloudUi {
   endRename: (node?: CloudNode, name?: string) => void;
   /** Dropped onto a folder or an area: moved there at once. */
   moveInto: (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) => void;
-  /** Dropped here out of another page of the app (`lib/drag.ts`): what that drag carried. */
+  /** Dropped here out of another page of the app (`@/lib/cloud-drag`): what that drag carried. */
   takeFrom: (carried: string, destination: Destination) => void;
   /** A drag out of this page ended on another: the lists here ask again. */
   sentAway: () => void;

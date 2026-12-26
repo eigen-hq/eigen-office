@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { cloudAreaColorSchema } from './cloud';
-import { companionModeSchema } from './companion';
 import { accentColorSchema, workspaceRoleSchema } from './model';
 
 /**
@@ -15,7 +14,6 @@ export const loginProviderSchema = z.object({
   /** Button text. */
   label: z.string(),
   /** A browser redirect: send the browser to `${loginUrl}?returnTo=<path>`. */
-  kind: z.literal('redirect'),
   loginUrl: z.string(),
 });
 export type LoginProvider = z.infer<typeof loginProviderSchema>;
@@ -23,22 +21,14 @@ export type LoginProvider = z.infer<typeof loginProviderSchema>;
 /** `GET /auth/providers` – what the login page offers: the platform's login, none in dev. */
 export const authProvidersSchema = z.object({
   providers: z.array(loginProviderSchema),
-  /** Development only: requests without a session act as the dev owner, no login needed. */
-  devLogin: z.boolean(),
   /** Inside the desktop app: one person on this machine, nothing to sign out of. */
   desktop: z.boolean(),
-  /**
-   * The OIDC provider runs the accounts (`OIDC_MANAGED`, a platform hosting Eigen Office): its
-   * login is the only way in, so the login page goes there at once – not after a sign-out or an
-   * error, which it shows with the one button. Account and sign-up texts don't apply.
-   */
-  managed: z.boolean(),
 });
 export type AuthProviders = z.infer<typeof authProvidersSchema>;
 
 /**
  * `POST /auth/logout`: where the browser goes next – the login
- * provider's sign-out where it runs the accounts (`AuthProviders.managed`), so its session ends
+ * provider's sign-out where it runs the accounts (`OIDC_MANAGED`), so its session ends
  * too; `null`: the page's own way on.
  */
 export const signOutResultSchema = z.object({ redirectTo: z.string().nullable() });
@@ -81,11 +71,8 @@ export const meUserSchema = z.object({
   name: z.string(),
   email: z.string(),
   color: accentColorSchema,
-  isInstanceAdmin: z.boolean(),
   /** Cloud's file names with their ending (Einstellungen › Dateien › „Dateiendungen zeigen“). */
   showExtensions: z.boolean(),
-  /** The phone beside the computer (Einstellungen › „Begleiter“). */
-  companion: companionModeSchema,
   /** Konto › Profil: a phone number as typed; `null`: none. */
   phone: z.string().nullable(),
   /** Konto › Profil: `YYYY-MM-DD`; `null`: none. */
@@ -170,22 +157,8 @@ export type StorageBreakdown = z.infer<typeof storageBreakdownSchema>;
  */
 export type DowngradeReason = 'payment_failed' | 'owner_changed' | 'canceled';
 
-/** `GET /workspaces/:id/usage` (members) – the "Nutzung" page of one workspace. */
-export const workspaceUsageDetailsSchema = z.object({
-  workspaceId: z.string(),
-  usage: workspaceUsageSchema,
-  storage: storageBreakdownSchema,
-});
-export type WorkspaceUsageDetails = z.infer<typeof workspaceUsageDetailsSchema>;
-
 /** `GET /me` → `limits`. */
 export const meLimitsSchema = z.object({
-  /**
-   * The company workspace everyone lands in (the platform's login, or the dev owner's under the
-   * dev login); `null` until noted. The provider decides its members – nobody leaves it, is
-   * removed from it or deletes it.
-   */
-  companyWorkspace: z.string().nullable(),
   /**
    * Run by eigen-platform (`EIGEN_PLATFORM`): the cell gives accounts, keys and legal texts, so the
    * office shows no settings for them – one company workspace, no instance setup, no imprint of
@@ -211,19 +184,16 @@ export const agentAvatarsOf = (value: string | null | undefined): AgentAvatarSty
   agentAvatarStyleSchema.safeParse(value).data ?? DEFAULT_AGENT_AVATARS;
 /** `PUT /workspaces/:id/agent-avatars` (admins). */
 export const updateAgentAvatarsInputSchema = z.object({ style: agentAvatarStyleSchema });
-export type UpdateAgentAvatarsInput = z.infer<typeof updateAgentAvatarsInputSchema>;
 
 /** A workspace – "Workspace" in the UI too (BER-130). */
 export const workspaceSchema = z.object({
   id: z.string(),
   name: z.string(),
-  slug: z.string(),
   /** Uploaded logo; `null` shows the monogram. Only admins change it. */
   logoUrl: z.string().nullable(),
   createdAt: z.iso.datetime(),
   /** The caller's role. */
   role: workspaceRoleSchema,
-  memberCount: z.number().int(),
   usage: workspaceUsageSchema,
   /**
    * Blocked by the instance admin (BER-167): listed so its members know, but it opens nowhere –
@@ -237,7 +207,6 @@ export type Workspace = z.infer<typeof workspaceSchema>;
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
 export const updateWorkspaceInputSchema = z.object({ name: workspaceNameSchema });
-export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceInputSchema>;
 
 /**
  * Mail providers anyone can get an address at: their domains never stand for a company – no firm's
@@ -320,14 +289,11 @@ export const workspaceMemberSchema = z.object({
   email: z.string(),
   color: accentColorSchema,
   role: workspaceRoleSchema,
-  /** Founded the workspace – can't be given or taken, only shown. */
-  isCreator: z.boolean(),
   joinedAt: z.iso.datetime(),
 });
 export type WorkspaceMember = z.infer<typeof workspaceMemberSchema>;
 
 export const updateMemberInputSchema = z.object({ role: workspaceRoleSchema });
-export type UpdateMemberInput = z.infer<typeof updateMemberInputSchema>;
 
 /**
  * An open tab posts `POST /workspaces/:id/presence` this often while visible; it answers with

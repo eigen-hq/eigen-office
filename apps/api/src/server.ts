@@ -8,7 +8,6 @@ import { systemClock } from './clock';
 import { dataPaths, loadConfig } from './config';
 import { openDatabase } from './db/client';
 import { syncPlatformKeys } from './services/platform-keys';
-import { moveAgentChats } from './db/move-agent-chats';
 import { GUARDED_EXIT_CODE, holdData } from './desktop-apps';
 import { users } from './db/schema';
 import { configurePdfJobs, stopPdfJobs, warmPdfWorker } from './import/pdf-jobs';
@@ -24,7 +23,6 @@ import { devOwnerCompany } from './services/managed-accounts';
 import { findUserByEmail } from './services/accounts';
 import { retireFileConnections } from './services/retired-connections';
 import { backfillNoteNames } from './services/cloud/note-names-backfill';
-import { backfillPageNodes } from './services/cloud/pages-backfill';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
 import { ensurePersonalWorkspace } from './services/workspaces';
@@ -60,8 +58,6 @@ async function main(): Promise<void> {
   const { db } = database;
   // Content is encrypted at rest (BER-149); a key other than the data's stops the start here.
   const dataKey = await setUpDataKey(env, config.dataDir, config.env === 'production', db, log);
-  // Agent chats from before they were chat conversations (migration 0185): moved once.
-  await moveAgentChats(db, log);
   // The data folder, or with S3_* set a bucket – on eigen-platform the cell's (`needs.bucket`).
   // Recordings (BER-116) apart – `MEDIA_DIR` may point at any linked folder.
   const blobStores = await openBlobStores({
@@ -110,12 +106,10 @@ async function main(): Promise<void> {
   backfillDeckFilesBytes({ db, storage, log }).catch((error: unknown) =>
     log.error('Measuring the storage of older decks failed', error),
   );
-  // Pages from before they belonged to „Seiten“ leave the files' lists once (`cloud_nodes.app`).
-  backfillPageNodes({ db, storage, log })
-    .catch((error: unknown) => log.error('Marking older pages as pages failed', error))
-    // Then the notes from before it was kept whether someone named them: asked once.
-    .then(() => backfillNoteNames({ db, storage, log }))
-    .catch((error: unknown) => log.error('Settling how older notes got their names failed', error));
+  // Notes from before it was kept whether someone named them: asked once.
+  backfillNoteNames({ db, storage, log }).catch((error: unknown) =>
+    log.error('Settling how older notes got their names failed', error),
+  );
   // Files kept in the data folder before the bucket are copied into it, in the background.
   blobStores
     .settle({ db, log })

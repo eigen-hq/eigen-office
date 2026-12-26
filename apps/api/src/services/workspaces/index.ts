@@ -10,12 +10,10 @@
  */
 
 export { requireRole } from './roles';
-export { getUsageDetails } from './usage';
 export {
   createWorkspace,
   deleteWorkspace,
   ensurePersonalWorkspace,
-  getWorkspace,
   listWorkspaces,
   removeWorkspaceLogo,
   renameWorkspace,

@@ -6,7 +6,7 @@ import { canUseAgents } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { useChat, type ChannelPlace } from '../hooks/useChat';
-import { newKinds, type NewKind, type PickedKind } from '../lib/new';
+import { newKinds, type NewKind } from '../lib/new';
 import { PAGE_HEADER, PAGE_TITLE } from '../lib/title';
 import { NewAgent } from './NewAgent';
 import { PeoplePicker } from './PeoplePicker';
@@ -119,7 +119,7 @@ function NewDirect() {
   );
 }
 
-const KIND_WORDS: Record<PickedKind, { label: string; icon: PhosphorIcon }> = {
+const KIND_WORDS: Record<NewKind, { label: string; icon: PhosphorIcon }> = {
   agent: { label: 'Agent', icon: RobotIcon },
   gruppe: { label: 'Gruppe', icon: UsersIcon },
 };
@@ -132,9 +132,8 @@ export function NewConversation({ kind }: { kind: NewKind }) {
   const ui = useChat();
   const navigate = useNavigate();
   const kinds = newKinds(canUseAgents(ui.workspace));
-  const asked = kind === 'direkt' || kind === 'kanal' ? 'gruppe' : kind;
-  const picked: PickedKind = kinds.includes(asked) ? asked : 'gruppe';
-  const pick = (next: PickedKind) => void navigate(ui.newPath(next), { replace: true });
+  const picked: NewKind = kinds.includes(kind) ? kind : 'gruppe';
+  const pick = (next: NewKind) => void navigate(ui.newPath(next), { replace: true });
   return (
     <section
       aria-label="Neu"

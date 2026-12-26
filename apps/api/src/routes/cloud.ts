@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import {
-  cloudActivityQuerySchema,
   cloudAreaCreateSchema,
   cloudAreaMembersInputSchema,
   cloudAreaUpdateSchema,
@@ -20,7 +19,6 @@ import {
   cloudColorInputSchema,
   cloudTemplateInputSchema,
   cloudPinInputSchema,
-  cloudNoteInputSchema,
   cloudUploadQuerySchema,
   cloudVersionLabelInputSchema,
   CLOUD_INLINE_AUDIO,
@@ -43,7 +41,6 @@ import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
 import { coverSized } from './mail';
 import { ApiError, badRequest, notFound } from '../http/errors';
-import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
 import { assertWithinLimit, rateLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
@@ -66,7 +63,6 @@ import {
   deleteVersion,
   emptyTrash,
   labelVersion,
-  listActivity,
   listNodes,
   listPeople,
   loadNode,
@@ -303,16 +299,6 @@ export function cloudRoutes(deps: AppDeps) {
           ),
         );
       })
-      .get('/workspaces/:id/cloud/activity', viewer, async (c) =>
-        c.json(
-          await listActivity(
-            deps,
-            user(c),
-            c.req.param('id'),
-            cloudActivityQuerySchema.parse(c.req.query()),
-          ),
-        ),
-      )
       .get('/workspaces/:id/cloud/people', viewer, async (c) =>
         c.json(await listPeople(deps, user(c), c.req.param('id'))),
       )
@@ -401,12 +387,6 @@ export function cloudRoutes(deps: AppDeps) {
         );
         return c.json<CloudUploadResult>(result, result.created ? 201 : 200);
       })
-      // A note from the field over one's notes (`services/notes.ts`).
-      .post('/workspaces/:id/cloud/notes', viewer, async (c) => {
-        const userId = user(c);
-        const input = await readJson(c, cloudNoteInputSchema);
-        return c.json(await createNote(deps, userId, c.req.param('id'), input), 201);
-      })
       .post('/cloud/nodes/move', viewer, async (c) => {
         const input = await readJson(c, cloudMoveInputSchema);
         return c.json<CloudBatchResult>(await moveNodes(deps, user(c), input));
@@ -491,7 +471,7 @@ export function cloudRoutes(deps: AppDeps) {
         const { node } = await loadNode(deps, user(c), c.req.param('nodeId'));
         return sendPicture(c, await thumbnailOf(node), `${node.currentVersionId}-t`);
       })
-      // The file as pages (a PDF, or an office file drawn as one): how many …
+      // The file as pages (a PDF): how many …
       .get('/cloud/nodes/:nodeId/pages', viewer, async (c) => {
         const { node } = await loadNode(deps, user(c), c.req.param('nodeId'));
         const version = await versionToServe(deps, node, c.req.query('v'));

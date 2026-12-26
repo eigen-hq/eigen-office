@@ -1,23 +1,9 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
-import {
-  cloudFileType,
-  type CloudFileType,
-  type CloudHome,
-  type CloudOverview,
-} from '@slider/shared';
+import { and, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { CloudHome, CloudOverview } from '@slider/shared';
 import { areaAgentId, ownAgentId } from '../agent-ids';
 import type { Executor } from '../../db/client';
-import {
-  cloudAreaMembers,
-  cloudNodes,
-  cloudShares,
-  cloudVersions,
-  users,
-  workspaceMembers,
-} from '../../db/schema';
+import { cloudNodes, cloudShares, cloudVersions } from '../../db/schema';
 import { forbidden } from '../../http/errors';
-import { ownerAuthor } from '../../authors';
-import { DAY_MS } from '../retention-rules';
 import {
   attachmentBytes,
   mailBytes,
@@ -34,13 +20,13 @@ import {
   type CloudCtx,
   type CloudDeps,
 } from './context';
-import { listPins, toNodeDtos, trashCount } from './nodes';
-import { anyShares, toShareDtos, unseenShares } from './shares';
+import { listPins } from './nodes';
+import { anyShares } from './shares';
 
 /**
  * Numbers about a workspace's files: what the shell shows on every page (areas, the storage
- * bar), and the admins' overview – where the storage goes, who is in which area, what is open
- * to people outside. Sizes and counts; of people's own files never more than a size.
+ * bar), and the admins' overview – where the storage goes, how much is shared. Sizes and counts;
+ * of people's own files never more than a size.
  */
 
 const num = (value: string | number | null | undefined) => Number(value ?? 0);
@@ -99,25 +85,6 @@ export async function cloudFileCounts(
   return new Map(rows.map((row) => [row.id, row.files]));
 }
 
-/** Living files by extension – what the kinds add up from, without reading a name. */
-async function byExtension(db: Executor, workspaceId: string) {
-  return db
-    .select({
-      extension: cloudNodes.extension,
-      files: count(),
-      bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
-    })
-    .from(cloudNodes)
-    .where(
-      and(
-        eq(cloudNodes.workspaceId, workspaceId),
-        eq(cloudNodes.kind, 'file'),
-        isNull(cloudNodes.deletedAt),
-      ),
-    )
-    .groupBy(cloudNodes.extension);
-}
-
 /**
  * The storage bar's parts, the way a cloud storage splits them: mail, attachments, what lies in
  * „Papierkorb“ – and the files, which take the rest (earlier versions, fonts and what is left of
@@ -160,13 +127,11 @@ export async function cloudHome(
   workspaceId: string,
 ): Promise<CloudHome> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const [areas, own, top, pins, sharedNew, trash, storage, shared] = await Promise.all([
+  const [areas, own, top, pins, storage, shared] = await Promise.all([
     listAreas(deps, ctx),
     ownArea(deps, ctx),
     topPlace(deps, ctx),
     listPins(deps, ctx),
-    unseenShares(deps, userId, workspaceId),
-    trashCount(deps.db, ctx, deps.clock.now()),
     storageOf(deps, workspaceId),
     anyShares(deps, userId, workspaceId),
   ]);
@@ -176,7 +141,6 @@ export async function cloudHome(
     top,
     pins,
     canCreateAreas: canCreateAreas(ctx),
-    counts: { sharedNew, trash },
     storage,
     maxFileBytes: cloudMaxFileBytes(deps.config),
     links: cloudPublicLinks(deps.config),
@@ -205,32 +169,9 @@ export async function cloudOverview(
   // Admins manage every area but those people made under their own (`cloudContext`).
   const seen = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
   const { db } = deps;
-  const now = deps.clock.now();
-  const inWorkspace = eq(cloudNodes.workspaceId, workspaceId);
-  const since = new Date(now.getTime() - 29 * DAY_MS);
-  since.setUTCHours(0, 0, 0, 0);
 
-  const [
-    storage,
-    extensions,
-    kinds,
-    areaRows,
-    ownRows,
-    trashRows,
-    stored,
-    shareRows,
-    members,
-    areaPeople,
-    largest,
-    days,
-  ] = await Promise.all([
+  const [storage, areaRows, shareRows] = await Promise.all([
     storageOf(deps, workspaceId),
-    byExtension(db, workspaceId),
-    db
-      .select({ kind: cloudNodes.kind, total: count() })
-      .from(cloudNodes)
-      .where(and(inWorkspace, isNull(cloudNodes.deletedAt)))
-      .groupBy(cloudNodes.kind),
     db
       .select({
         areaId: cloudNodes.areaId,
@@ -238,76 +179,20 @@ export async function cloudOverview(
         bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
       })
       .from(cloudNodes)
-      .where(and(inWorkspace, eq(cloudNodes.kind, 'file'), isNull(cloudNodes.deletedAt)))
+      .where(
+        and(
+          eq(cloudNodes.workspaceId, workspaceId),
+          eq(cloudNodes.kind, 'file'),
+          isNull(cloudNodes.deletedAt),
+        ),
+      )
       .groupBy(cloudNodes.areaId),
     db
-      .select({
-        ownerId: cloudNodes.ownerId,
-        bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
-      })
-      .from(cloudNodes)
-      .where(
-        and(
-          inWorkspace,
-          eq(cloudNodes.kind, 'file'),
-          isNull(cloudNodes.areaId),
-          isNull(cloudNodes.deletedAt),
-        ),
-      )
-      .groupBy(cloudNodes.ownerId),
-    db
-      .select({
-        files: sql<number>`count(*) filter (where ${cloudNodes.deletedRootId} = ${cloudNodes.id})::int`,
-        bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})`,
-      })
-      .from(cloudNodes)
-      .where(and(inWorkspace, isNotNull(cloudNodes.deletedAt))),
-    cloudBytes(db, [workspaceId]),
-    db.select().from(cloudShares).where(eq(cloudShares.workspaceId, workspaceId)),
-    db
-      .select({ user: users, role: workspaceMembers.role })
-      .from(workspaceMembers)
-      .innerJoin(users, eq(users.id, workspaceMembers.userId))
-      .where(eq(workspaceMembers.workspaceId, workspaceId)),
-    db
-      .select({ areaId: cloudAreaMembers.areaId, userId: cloudAreaMembers.userId })
-      .from(cloudAreaMembers)
-      .where(inArray(cloudAreaMembers.areaId, seen)),
-    db
-      .select()
-      .from(cloudNodes)
-      .where(
-        and(
-          inWorkspace,
-          eq(cloudNodes.kind, 'file'),
-          inArray(cloudNodes.areaId, seen),
-          isNull(cloudNodes.deletedAt),
-        ),
-      )
-      .orderBy(desc(cloudNodes.sizeBytes))
-      .limit(8),
-    db
-      .select({
-        day: sql<string>`to_char(${cloudVersions.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`,
-        uploads: count(),
-        bytes: sql<string | number | null>`sum(${cloudVersions.sizeBytes})`,
-      })
-      .from(cloudVersions)
-      .where(and(eq(cloudVersions.workspaceId, workspaceId), gte(cloudVersions.createdAt, since)))
-      .groupBy(sql`1`),
+      .select({ kind: cloudShares.kind })
+      .from(cloudShares)
+      .where(eq(cloudShares.workspaceId, workspaceId)),
   ]);
 
-  const liveBytes = extensions.reduce((sum, row) => sum + num(row.bytes), 0);
-  const trashBytes = num(trashRows[0]?.bytes);
-  const allBytes = stored.get(workspaceId) ?? 0;
-  const types = new Map<CloudFileType, { files: number; bytes: number }>();
-  for (const row of extensions) {
-    const type = cloudFileType(`x.${row.extension}`);
-    const entry = types.get(type) ?? { files: 0, bytes: 0 };
-    entry.files += row.files;
-    entry.bytes += num(row.bytes);
-    types.set(type, entry);
-  }
   const areaSize = new Map(areaRows.map((row) => [row.areaId, row]));
   // One's own files, and the areas people made under their own: a size only.
   const own = areaRows.filter((row) => !row.areaId || !seen.includes(row.areaId));
@@ -333,72 +218,6 @@ export async function cloudOverview(
     bytes: own.reduce((sum, row) => sum + num(row.bytes), 0),
   });
 
-  const ownBytes = new Map(ownRows.map((row) => [row.ownerId, num(row.bytes)]));
-  const areasOf = new Map<string, string[]>();
-  for (const row of areaPeople) {
-    areasOf.set(row.userId, [...(areasOf.get(row.userId) ?? []), row.areaId]);
-  }
-  // Links to files in areas are listed; of people's own files only their number counts.
-  const linkRows = shareRows.filter((row) => row.kind === 'link');
-  const linkNodes = linkRows.length
-    ? await db
-        .select()
-        .from(cloudNodes)
-        .where(
-          and(
-            inArray(
-              cloudNodes.id,
-              linkRows.map((row) => row.nodeId),
-            ),
-            inArray(cloudNodes.areaId, seen),
-            isNull(cloudNodes.deletedAt),
-          ),
-        )
-    : [];
-  const nodeDtos = await toNodeDtos(deps, ctx, [...largest, ...linkNodes], {
-    access: () => 'manage',
-    location: true,
-  });
-  const dtoOf = new Map(nodeDtos.map((dto) => [dto.id, dto]));
-  const shareDtos = await toShareDtos(
-    deps,
-    linkRows.filter((row) => linkNodes.some((node) => node.id === row.nodeId)),
-  );
-  const perDay = new Map(days.map((row) => [row.day, row]));
-
-  return {
-    totals: {
-      files: kinds.find((row) => row.kind === 'file')?.total ?? 0,
-      folders: kinds.find((row) => row.kind === 'folder')?.total ?? 0,
-      bytes: allBytes,
-      versionBytes: Math.max(0, allBytes - liveBytes - trashBytes),
-      trashBytes,
-      trashCount: num(trashRows[0]?.files),
-      links: linkRows.length,
-      shares: shareRows.length - linkRows.length,
-    },
-    storage,
-    byArea,
-    byType: [...types.entries()]
-      .map(([type, entry]) => ({ type, ...entry }))
-      .sort((a, b) => b.bytes - a.bytes),
-    byPerson: members
-      .map((member) => ({
-        person: { ...ownerAuthor(member.user), email: member.user.email, role: member.role },
-        areaIds: areasOf.get(member.user.id) ?? [],
-        ownBytes: ownBytes.get(member.user.id) ?? 0,
-        lastActiveAt: member.user.lastActiveAt.toISOString(),
-      }))
-      .sort((a, b) => a.person.name.localeCompare(b.person.name, 'de')),
-    largest: largest.flatMap((row) => dtoOf.get(row.id) ?? []),
-    links: shareDtos.flatMap((share) => {
-      const node = dtoOf.get(share.nodeId);
-      return node ? [{ share, node }] : [];
-    }),
-    days: Array.from({ length: 30 }, (_, index) => {
-      const day = new Date(since.getTime() + index * DAY_MS).toISOString().slice(0, 10);
-      const row = perDay.get(day);
-      return { day, uploads: row?.uploads ?? 0, bytes: num(row?.bytes) };
-    }),
-  };
+  const links = shareRows.filter((row) => row.kind === 'link').length;
+  return { totals: { links, shares: shareRows.length - links }, storage, byArea };
 }

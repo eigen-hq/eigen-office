@@ -15,7 +15,6 @@ import {
   createEvent,
   deleteCalendar,
   deleteEvent,
-  getEvent,
   listCalendarConnections,
   listCalendars,
   listEvents,
@@ -77,9 +76,6 @@ export function calendarRoutes(deps: AppDeps) {
       const input = await readJson(c, calendarEventInputSchema);
       return c.json(await createEvent(deps, me(c), input), 201);
     })
-    .get('/calendar-events/:eventId', viewer, async (c) =>
-      c.json(await getEvent(deps, me(c), c.req.param('eventId'))),
-    )
     .patch('/calendar-events/:eventId', viewer, async (c) => {
       const change = await readJson(c, calendarEventChangeSchema);
       return c.json(await updateEvent(deps, me(c), c.req.param('eventId'), change));

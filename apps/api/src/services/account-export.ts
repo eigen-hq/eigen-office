@@ -567,13 +567,9 @@ async function buildExport(
         )
         .orderBy(asc(cloudAgents.createdAt))
     : [];
-  /** A person's message: theirs (`null`: from before agents were shared – the owner's) or another's. */
+  /** A person's message: theirs or another's. */
   const roleOf = (message: AgentMessageRow) =>
-    message.role !== 'user'
-      ? 'KI'
-      : message.userId === userId || message.userId === null
-        ? 'du'
-        : 'andere Person';
+    message.role !== 'user' ? 'KI' : message.userId === userId ? 'du' : 'andere Person';
   zip.file(
     'agenten.json',
     json([

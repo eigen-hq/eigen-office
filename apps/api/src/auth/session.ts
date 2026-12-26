@@ -151,8 +151,6 @@ export async function loadSessionUser(
       and(
         eq(sessions.tokenHash, hashToken(token)),
         gt(sessions.expiresAt, now),
-        // Sessions from before the cap may still expire later: they end on time all the same.
-        gt(sessions.createdAt, new Date(now.getTime() - SESSION_MAX_AGE_MS)),
         // Blocking deletes the sessions too; this also ends one that slipped in meanwhile.
         isNull(users.blockedAt),
       ),

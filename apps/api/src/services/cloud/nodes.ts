@@ -332,7 +332,6 @@ export async function listNodes(
   if (query.scope === 'recent')
     return { ...across, nodes: await listRecent(deps, ctx, query.area) };
   if (query.scope === 'starred') return { ...across, nodes: await listStarred(deps, ctx) };
-  if (query.scope === 'all') return { ...across, nodes: await listAll(deps, ctx) };
   if (query.scope === 'fonts')
     return {
       ...across,
@@ -601,27 +600,6 @@ async function listStarred(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]>
 }
 
 /**
- * „Alles“: the top of everything the caller reaches in one list – their own files, the areas
- * open to them, and what others shared with them. Folders first, by name.
- */
-async function listAll(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
-  const tops = await deps.db
-    .select()
-    .from(cloudNodes)
-    .where(and(reachable(ctx), isNull(cloudNodes.parentId)));
-  const own = await toNodeDtos(deps, ctx, tops, {
-    access: (row) => baseAccess(ctx, row) ?? 'view',
-    location: true,
-  });
-  const have = new Set(own.map((node) => node.id));
-  // Looked at among everything else: still new under „Geteilt“.
-  const shared = (await listSharedWithMe(deps, ctx, false)).filter((node) => !have.has(node.id));
-  return [...own, ...shared].sort((a, b) =>
-    a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1,
-  );
-}
-
-/**
  * „Bibliothek“: every file of one kind the caller reaches, whatever folder it lies in – their own,
  * the open areas' and those shared with them one by one (in a shared folder: found there). By name.
  */
@@ -650,7 +628,7 @@ async function listOfKind(
   return [...own, ...shared].sort((a, b) => collator.compare(a.name, b.name));
 }
 
-/** A share opened – its folder stepped into, its file looked at – is seen: „Geteilt“ counts it no more. */
+/** A share opened – its folder stepped into, its file looked at – is seen. */
 export async function seeShare(
   deps: Pick<CloudDeps, 'db' | 'clock'>,
   userId: string,
@@ -770,21 +748,6 @@ async function listTrash(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
     location: true,
     trashed: true,
   });
-}
-
-/** How much lies in „Gelöscht“ for the caller – the number beside it in the side bar. */
-export async function trashCount(db: Executor, ctx: CloudCtx, now: Date): Promise<number> {
-  const rows = await db
-    .select()
-    .from(cloudNodes)
-    .where(
-      and(
-        eq(cloudNodes.workspaceId, ctx.workspaceId),
-        isNotNull(cloudNodes.deletedAt),
-        eq(cloudNodes.deletedRootId, cloudNodes.id),
-      ),
-    );
-  return (await trashRights(db, ctx, rows, now)).size;
 }
 
 // ── Opened last, pins ───────────────────────────────────────────────────────

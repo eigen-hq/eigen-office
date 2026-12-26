@@ -50,7 +50,7 @@ export function labelOf(mail: {
 }
 
 /**
- * A mail kept before 0210 (no label yet): from what was kept of it – its unsubscribe link, whether
+ * A mail kept without a label (its rules were not sure): from what was kept of it – its unsubscribe link, whether
  * it answers, its sender, subject and files. Fewer signs, the same rules.
  */
 export function keptLabelOf(mail: {

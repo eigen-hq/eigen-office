@@ -1,11 +1,7 @@
 import {
-  WRITER_FORMATS,
   WRITER_PICTURE_CHAR,
   type WriterBlock,
-  type WriterFormat,
-  type WriterLook,
   type WriterOperation,
-  type WriterPage,
   type WriterParagraphBlock,
 } from '@slider/shared';
 import { OdtError } from './errors';
@@ -37,7 +33,7 @@ export class MarkdownDocument {
     try {
       text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
-      throw new OdtError('corrupt', 'The file is not UTF-8 text.');
+      throw new OdtError('The file is not UTF-8 text.');
     }
     const bom = text.startsWith('﻿');
     if (bom) text = text.slice(1);
@@ -75,27 +71,12 @@ export class MarkdownDocument {
       id: line.id,
       kind: 'text',
       runs: line.text ? [{ text: line.text }] : [],
-      look: MARKDOWN_FORMATS.text,
     }));
-  }
-
-  formats(): Record<WriterFormat, WriterLook> {
-    return MARKDOWN_FORMATS;
-  }
-
-  /** Markdown has no pages; the editor draws it without them. */
-  page(): WriterPage {
-    return MARKDOWN_PAGE;
-  }
-
-  text(): string {
-    return this.lines.map((line) => line.text).join('\n');
   }
 
   /**
    * Writes the operations in their order, as `OdtDocument.apply`: one whose line is gone is left
-   * out (its index answered). What Markdown cannot hold – tables of cells, pictures, a page, a
-   * format's look – is left out the same way.
+   * out (its index answered).
    */
   apply(operations: readonly WriterOperation[]): number[] {
     const dropped: number[] = [];
@@ -133,7 +114,7 @@ export class MarkdownDocument {
       }
       case 'insertParagraph': {
         if (!MARKDOWN_ID.test(op.id) || this.at(op.id) >= 0) {
-          throw new OdtError('operation', 'Diesen Absatz gibt es schon.');
+          throw new OdtError('Diesen Absatz gibt es schon.');
         }
         const spot = this.spot(op);
         if (spot < 0) return false;
@@ -162,8 +143,6 @@ export class MarkdownDocument {
         if (spot !== at) this.dirty = true;
         return true;
       }
-      default:
-        return false;
     }
   }
 
@@ -174,7 +153,7 @@ export class MarkdownDocument {
   }
 }
 
-/** The ids the editor makes (`newId`) and those counted here. */
+/** The ids given to new lines and those counted here. */
 const MARKDOWN_ID = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
 
 /** A line's characters: its runs' text, without line breaks and pictures (Markdown has neither). */
@@ -184,58 +163,3 @@ const lineOf = (runs: readonly { text: string }[]) =>
     .join('')
     .replaceAll(WRITER_PICTURE_CHAR, '')
     .replace(/\r?\n/g, ' ');
-
-const TEXT_LOOK: WriterLook = {
-  font: 'Inter Variable',
-  size: 12,
-  color: '#37352f',
-  bold: false,
-  italic: false,
-  lineHeight: 1.5,
-  spaceBefore: 0,
-  spaceAfter: 0,
-  indentLeft: 0,
-  indentRight: 0,
-  indentFirst: 0,
-  align: 'left',
-};
-
-const heading = (size: number, spaceBefore: number): WriterLook => ({
-  ...TEXT_LOOK,
-  size,
-  bold: true,
-  lineHeight: 1.25,
-  spaceBefore,
-  spaceAfter: 3,
-});
-
-/** How Markdown is drawn rendered: one quiet face, headings by size, as Notion does. */
-const MARKDOWN_FORMATS: Record<WriterFormat, WriterLook> = {
-  ...(Object.fromEntries(WRITER_FORMATS.map((format) => [format, TEXT_LOOK])) as Record<
-    WriterFormat,
-    WriterLook
-  >),
-  text: { ...TEXT_LOOK, spaceBefore: 2, spaceAfter: 2 },
-  title: heading(30, 24),
-  subtitle: { ...TEXT_LOOK, size: 15, color: '#787774' },
-  heading1: heading(22.5, 24),
-  heading2: heading(18, 18),
-  heading3: heading(15, 12),
-  heading4: heading(12, 10),
-  heading5: heading(12, 8),
-  heading6: { ...heading(12, 8), color: '#787774' },
-  quote: { ...TEXT_LOOK, spaceBefore: 4, spaceAfter: 4, indentLeft: 14 },
-  preformatted: { ...TEXT_LOOK, font: 'Menlo', size: 10.5, lineHeight: 1.45 },
-  caption: { ...TEXT_LOOK, size: 10.5, color: '#787774' },
-};
-
-/** A column as wide as Notion's text (708 px), no margins: the editor draws no sheet. */
-const MARKDOWN_PAGE: WriterPage = {
-  width: 531,
-  height: 4000,
-  marginTop: 0,
-  marginRight: 0,
-  marginBottom: 0,
-  marginLeft: 0,
-  numbers: false,
-};

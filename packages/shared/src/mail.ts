@@ -836,11 +836,7 @@ export const mailSpamSchema = z.object({ spam: z.boolean() });
  * Put off („Später“, `/mail/threads/:id/snooze`, `?mail=` one mail alone): back in the inbox at
  * `until`; `null` takes it back to the inbox now.
  */
-export const mailSnoozeSchema = z.object({
-  until: z.iso.datetime({ offset: true }).nullable(),
-  /** „Rückgängig“: one's own named come back as reminded now (they were, before „Später“). */
-  again: z.boolean().optional(),
-});
+export const mailSnoozeSchema = z.object({ until: z.iso.datetime({ offset: true }).nullable() });
 /** Archived, or back in the inbox (`/mail/threads/:id/archive`, `?mail=` one mail alone). */
 export const mailArchiveSchema = z.object({ archive: z.boolean() });
 

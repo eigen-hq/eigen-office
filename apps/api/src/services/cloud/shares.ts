@@ -48,7 +48,7 @@ import { folderStats, isFileRow, live, siblingsIn } from './tree';
 const shareUrl = (deps: Pick<CloudDeps, 'config'>, token: string) =>
   `${deps.config.webOrigin}/s/${token}`;
 
-export async function toShareDtos(
+async function toShareDtos(
   deps: Pick<CloudDeps, 'db' | 'config'>,
   rows: readonly CloudShareRow[],
 ): Promise<CloudShare[]> {
@@ -316,28 +316,6 @@ export async function anyShares(
     )
     .limit(1);
   return Boolean(row);
-}
-
-/** New shares with the caller they have not looked at yet – the number beside „Geteilt“. */
-export async function unseenShares(
-  deps: Pick<CloudDeps, 'db'>,
-  userId: string,
-  workspaceId: string,
-): Promise<number> {
-  const [row] = await deps.db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(cloudShares)
-    .innerJoin(cloudNodes, eq(cloudNodes.id, cloudShares.nodeId))
-    .where(
-      and(
-        eq(cloudShares.kind, 'user'),
-        eq(cloudShares.userId, userId),
-        eq(cloudShares.workspaceId, workspaceId),
-        sql`${cloudShares.seenAt} is null`,
-        live,
-      ),
-    );
-  return Number(row?.count ?? 0);
 }
 
 // ── One file, opened ────────────────────────────────────────────────────────

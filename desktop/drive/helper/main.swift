@@ -76,11 +76,6 @@ Task {
       guard args.count == 2, let token = readLine(strippingNewline: true), !token.isEmpty else {
         fail("set <server>, the token on stdin")
       }
-      // Drives from before (one per workspace) go; what was changed in them and not yet sent
-      // stays on this computer.
-      for domain in try await domains() where domain.identifier != Drive.domain {
-        _ = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
-      }
       // No name of its own: the Finder calls the place as the app is called.
       let domain = NSFileProviderDomain(identifier: Drive.domain, displayName: "")
       domain.userInfo = DriveConfig(server: args[1], token: token).userInfo

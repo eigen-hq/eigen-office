@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { deckSyncSchema, slideChangeSchema } from './sync';
 
 /**
  * Domain model shared by API and web (BER-90).
@@ -135,8 +134,7 @@ export type ImportState = z.infer<typeof importStateSchema>;
  * Role in a workspace, strongest first. `viewer` only looks (people a deck was shared with);
  * `reviewer` views and comments; `member` also creates
  * decks, edits every deck it may open (also with the AI) and manages its own; `admin` may do everything: every deck, members, invites, renaming
- * and deleting the workspace. Who founded it (its creator) is no role but a fact – see
- * `WorkspaceMember.isCreator`.
+ * and deleting the workspace.
  */
 export const WORKSPACE_ROLES = ['admin', 'member', 'reviewer', 'viewer'] as const;
 export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES);
@@ -209,9 +207,8 @@ export const layoutGridSchema = z.object({
   columns: layoutGridAxisSchema,
   rows: layoutGridAxisSchema,
 });
-export type LayoutGrid = z.infer<typeof layoutGridSchema>;
 
-/** Colours a template may set, and colours a deck may keep of its own. */
+/** Colours a template may set. */
 export const PALETTE_MAX_COLORS = 24;
 
 /** A colour as `#rrggbb` – what the colour pickers take. */
@@ -226,20 +223,8 @@ export type TemplateColor = z.infer<typeof templateColorSchema>;
 
 export const templateColorsSchema = z.array(templateColorSchema).max(PALETTE_MAX_COLORS);
 
-/** A deck's own colours beside its template's („Eigene“ in the colour pickers). */
-export const customColorsSchema = z.array(paletteHexSchema).max(PALETTE_MAX_COLORS);
-
 /**
- * The colours a deck's pickers offer: its template's – `null` when it has none, then the
- * pickers offer a few general ones – and the deck's own.
- */
-export const deckColorsSchema = z.object({
-  template: templateColorsSchema.nullable(),
-  custom: customColorsSchema,
-});
-
-/**
- * A template being designed in the editor (`Deck.template`): each slide is a layout. What the
+ * A template being designed in the editor (`decks.template`): each slide is a layout. What the
  * file cannot say yet – the layouts’ names and guides (by page id), which elements are
  * placeholders (by element id) – until it is saved to the library as a template (`masterId`).
  */
@@ -269,75 +254,6 @@ export const deckTemplateSchema = z.object({
   savedAt: z.iso.datetime().nullable(),
 });
 export type DeckTemplate = z.infer<typeof deckTemplateSchema>;
-
-/** Where a presentation lies in the files: in words, and the folder or area to open for it. */
-export const deckPlaceSchema = z.object({
-  words: z.string(),
-  /** The folder it lies in; `null`: at the top of `areaId`, or of one's own files. */
-  folderId: z.string().nullable(),
-  areaId: z.string().nullable(),
-});
-
-export const deckSchema = z.object({
-  id: z.string(),
-  /** The workspace the deck belongs to (BER-129). */
-  workspaceId: z.string(),
-  title: z.string(),
-  fileName: z.string(),
-  source: deckSourceSchema,
-  owner: authorSchema,
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-  archivedAt: z.iso.datetime().nullable(),
-  /** In the trash since then („Papierkorb“); `null` or absent: not deleted. */
-  deletedAt: z.iso.datetime().nullable().optional(),
-  revisionNumber: z.number().int(),
-  /** Visible slides of the current revision – hidden ones (PowerPoint "Folie ausblenden") don't count. */
-  slideCount: z.number().int(),
-  openCommentCount: z.number().int(),
-  thumbnailUrl: z.string().nullable(),
-  /**
-   * Who drew the thumbnail slide: the server Chrome, a PDF's own page or the built-in SVG preview
-   * (`office`: decks drawn by Office before Slider stopped asking it). `null` when unknown.
-   * Optional for older API versions.
-   */
-  thumbnailRenderer: slideRendererSchema.nullable().optional(),
-  participants: z.array(authorSchema),
-  /**
-   * The workspace's AI: the name its admins gave it, and whether a working key is set – then it
-   * shows among the participants. Optional for older API versions.
-   */
-  ai: z.object({ name: z.string(), available: z.boolean() }).optional(),
-  import: importStateSchema,
-  /** The revision the slides belong to (BER-107). Optional for older API versions. */
-  currentRevisionId: z.string().nullable().optional(),
-  /** Automatic update state of link imports (BER-107). */
-  sync: deckSyncSchema.optional(),
-  /** The caller's rights on this deck (BER-129). */
-  permissions: deckPermissionsSchema,
-  /** The folder the deck is sorted into; `null` = none. Optional for older API versions. */
-  folderId: z.string().nullable().optional(),
-  /** Only selected accounts may open it (see `deckAccessSchema`). Optional for older API versions. */
-  restricted: z.boolean().optional(),
-  /** Its file in Cloud – where it lies; `null`/absent: no place yet. */
-  cloudNodeId: z.string().nullable().optional(),
-  /** That place in words, with what to open for it; `null`/absent: none the caller sees. */
-  place: deckPlaceSchema.nullable().optional(),
-  /**
-   * A template being designed, no review: its slides are the layouts. `null` for every review.
-   * Optional for older API versions.
-   */
-  template: deckTemplateSchema.nullable().optional(),
-  /** What its colour pickers offer. Optional for older API versions. */
-  colors: deckColorsSchema.optional(),
-  /**
-   * „Layout-Ansicht“ of a review: the layout grid of the template it is made from, where that was
-   * designed in Slider and has one; `null` – the standard grid. A template has its own in
-   * `template.grid`. Optional for older API versions.
-   */
-  grid: layoutGridSchema.nullable().optional(),
-});
-export type Deck = z.infer<typeof deckSchema>;
 
 /** A shape found in the deck's file, used to attach anchors to objects (BER-93, BER-98). */
 export const shapeSchema = z.object({
@@ -371,35 +287,6 @@ export const slideTransitionSchema = z.enum([
   'morph',
 ]);
 export type SlideTransition = z.infer<typeof slideTransitionSchema>;
-
-/** A slide as seen in the current revision. `id` is Slider's stable slide id, never its number. */
-export const slideSchema = z.object({
-  id: z.string(),
-  deckId: z.string(),
-  position: z.number().int(),
-  title: z.string().nullable(),
-  hidden: z.boolean(),
-  aspectRatio: z.number().positive(),
-  imageUrl: z.string(),
-  thumbnailUrl: z.string(),
-  shapes: z.array(shapeSchema),
-  /** Drawing guides of the slide; optional for older API versions. */
-  guides: z.array(guideSchema).optional(),
-  openCommentCount: z.number().int(),
-  /** How the slide changed against the previous revision (BER-108); `null` in revision 1. */
-  change: slideChangeSchema.nullable().optional(),
-  /**
-   * A variant of another slide (made in Slider's editor): that slide's id – it shows above it, not
-   * in the deck. `null` (or missing in older API versions) for every other slide.
-   */
-  variantOf: z.string().nullable().optional(),
-  /**
-   * How it comes in when presenting; `null` (or missing in older API versions): without one, or
-   * one Slider does not play.
-   */
-  transition: slideTransitionSchema.nullable().optional(),
-});
-export type Slide = z.infer<typeof slideSchema>;
 
 // ── Comments ────────────────────────────────────────────────────────────────
 
@@ -503,9 +390,6 @@ export type CommentStatus = z.infer<typeof commentStatusSchema>;
 export const commentSourceSchema = z.enum(['app', 'gslides']);
 export type CommentSource = z.infer<typeof commentSourceSchema>;
 
-/** `removed_in_source`: an imported comment that was deleted where it came from (BER-114). */
-export const commentSourceStatusSchema = z.enum(['present', 'removed_in_source']);
-
 // ── Voice and video (BER-116) ───────────────────────────────────────────────
 
 export const MEDIA_KINDS = ['audio', 'video'] as const;
@@ -523,34 +407,6 @@ export const TRANSCRIPT_STATUSES = ['none', 'pending', 'done', 'failed'] as cons
 export const transcriptStatusSchema = z.enum(TRANSCRIPT_STATUSES);
 export type TranscriptStatus = z.infer<typeof transcriptStatusSchema>;
 
-export const commentMediaSchema = z.object({
-  id: z.string(),
-  kind: mediaKindSchema,
-  /** Streams through the API with a permission check (`/api/media/:id`), supports Range. */
-  url: z.string(),
-  mimeType: z.string(),
-  sizeBytes: z.number().int(),
-  durationMs: z.number().int(),
-  peaks: z.array(z.number().min(0).max(1)).max(MAX_MEDIA_PEAKS),
-  /** What was said – `null` until it is `done`; empty when nothing was. */
-  transcript: z.string().nullable(),
-  transcriptStatus: transcriptStatusSchema,
-  /** The transcript in short – made when the comment goes to the AI, shown in its place. */
-  transcriptSummary: z.string().nullable(),
-});
-
-/**
- * An image of a comment, stored as PNG: a sketch drawn in the composer's Bild tab (beside an
- * optional voice memo) or pasted / picked ones (BER-174, up to `MAX_COMMENT_IMAGES`).
- */
-export const commentImageSchema = z.object({
-  id: z.string(),
-  /** Same permission-checked route as recordings (`/api/media/:id`). */
-  url: z.string(),
-  mimeType: z.string(),
-  sizeBytes: z.number().int(),
-});
-
 /**
  * How someone reacts to a comment: thumbs up, thumbs down or „egal“ (`neutral`). One reaction
  * per person and comment; reacting again changes it.
@@ -558,48 +414,6 @@ export const commentImageSchema = z.object({
 export const COMMENT_REACTIONS = ['up', 'down', 'neutral'] as const;
 export const commentReactionKindSchema = z.enum(COMMENT_REACTIONS);
 export type CommentReactionKind = z.infer<typeof commentReactionKindSchema>;
-
-export const commentReactionSchema = z.object({
-  kind: commentReactionKindSchema,
-  /** Snapshot of who reacted, as for comments. */
-  author: authorSchema,
-});
-export type CommentReaction = z.infer<typeof commentReactionSchema>;
-
-export const commentSchema = z.object({
-  id: z.string(),
-  deckId: z.string(),
-  /** `null` for gap comments. */
-  slideId: z.string().nullable(),
-  parentId: z.string().nullable(),
-  author: authorSchema,
-  body: z.string(),
-  anchor: anchorSchema,
-  strokes: z.array(strokeSchema),
-  /** A voice or video recording (BER-116); `null` for text comments. */
-  media: commentMediaSchema.nullable(),
-  /**
-   * Its images, in the order they were added: a drawn one (Bild tab; `media` then holds the voice
-   * memo recorded while drawing) or pasted / picked ones.
-   */
-  images: z.array(commentImageSchema).optional(),
-  /** Reactions to it (👍 / 👎 / egal), oldest first. */
-  reactions: z.array(commentReactionSchema).optional(),
-  status: commentStatusSchema,
-  resolvedBy: z.string().nullable(),
-  resolvedAt: z.iso.datetime().nullable(),
-  source: commentSourceSchema,
-  /** Whether the comment still exists in the PowerPoint file; always `present` for app comments. */
-  sourceStatus: commentSourceStatusSchema.optional(),
-  /**
-   * Roots only: where the thread stands, in 1–3 sentences in its language – written by the AI
-   * once the thread asked it more than three times, anew after each further request.
-   */
-  aiSummary: z.object({ text: z.string(), at: z.iso.datetime() }).nullable().optional(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
-export type Comment = z.infer<typeof commentSchema>;
 
 /**
  * Who is making a request: always a signed-in account, there are no guests (BER-129 – `owner` is

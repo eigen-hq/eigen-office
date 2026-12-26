@@ -1,33 +1,11 @@
-import { z } from 'zod';
-
 /** Bytes per kind of stored file of a review. */
-export const deckStorageBreakdownSchema = z.object({
+export interface DeckStorageBreakdown {
   /** The PowerPoint files, one per version. */
-  originals: z.number().int().nonnegative(),
+  originals: number;
   /** Slide images and thumbnails of every version. */
-  slideImages: z.number().int().nonnegative(),
+  slideImages: number;
   /** Voice and video recordings and drawn images attached to comments – never freed here. */
-  media: z.number().int().nonnegative(),
+  media: number;
   /** Anything else under the deck (left-overs of interrupted imports). */
-  other: z.number().int().nonnegative(),
-});
-export type DeckStorageBreakdown = z.infer<typeof deckStorageBreakdownSchema>;
-
-/** The file's extension in lower case, `''` without one. */
-export const extensionOf = (name: string): string => {
-  const dot = name.lastIndexOf('.');
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-};
-
-/** „2,4 MB“: a file's size for its card. */
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value.toLocaleString('de-DE', { maximumFractionDigits: value < 10 ? 1 : 0 })} ${units[unit]}`;
+  other: number;
 }

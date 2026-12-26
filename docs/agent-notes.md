@@ -62,8 +62,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   install's extra workspaces stay readable.
 - No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
   Stripe, the paying admin, downgrade grace, `OFFICE_DEMO`/`PLAN_FREE_*`/`STRIPE_*` and the
-  „Sperrmodus“ are gone – every installation is unlimited. „Nutzung“ shows plain numbers
-  (`services/workspaces/usage.ts`, `GET /workspaces/:id/usage`). The columns (`workspaces.plan`,
+  „Sperrmodus“ are gone – every installation is unlimited. `Workspace.usage` holds plain numbers
+  (`services/workspaces/usage.ts`). The columns (`workspaces.plan`,
   Stripe ids, `billing_owner_id`, grace dates …), `stripe_events` and the sync state's
   `storageBlocked` stay in `schema.ts`, unused.
 
@@ -100,12 +100,12 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   unmade admin by hand), `assertCompanyRename`, `assertOwnName` (`PATCH /me` name), code
   `managed_login`. The routes of the removed features are gone, not refused.
 - Left for a later migration with the API stopped – no feature behind them any more, but code still
-  touches most, so that goes first: `workspace_removals`, `workspace_sso` (only `schema.ts`);
-  `passkeys`, `auth_challenges`, `login_links`, `google_connections`, `microsoft_connections`,
+  touches most, so that goes first: `workspace_removals`, `workspace_sso`, `auth_challenges`,
+  `login_links` (only `schema.ts`); `passkeys`, `google_connections`, `microsoft_connections`,
   `nextcloud_connections` (export, retention, `retired-connections.ts`); `workspace_invites`
   (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts.refresh_token`
   and its `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
-  once at start, their mails stay, never read again; `mail-calendars.ts` hashes the column);
+  once at start, their mails stay, never read again);
   `workspaces.join_domain` (nothing writes it; `mail-logos.ts`,
   `instance-admin.ts` still read it) and `audience_pending`;
   `users.inactivity_notices`/`inactivity_notice_at`;
@@ -118,7 +118,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   workspace (`workspace_id` set – nothing reads them), `instance_settings` `INTEGRATION_POLICY`,
   `workspaces.integration_models`, `workspaces.call_model` (nothing writes it; `calls.ts`
   `thinksOn` still reads it, `review` unless set before), the old key columns
-  `workspaces.ai_api_key`/`ai_key_*` (`syncPlatformKeys` still moves one into an inactive row).
+  `workspaces.ai_api_key`/`ai_key_*` (only `schema.ts`).
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
@@ -169,8 +169,7 @@ a scratch clone) plus Office's tests.
   Tests put an AI key in with `addInstanceAiKey` (`test/helpers.ts`) – not via
   `config.anthropicApiKey`: `importedEnvKeys` is per process, a value repeated in a later test's
   database is never taken over.
-  `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
-  moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
+  `markKeyRefused` never marks a platform key – nothing in Office could clear it. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
 - **No AI feature is in the code, the way to the models is open** (the user, 2026-12-25: he builds each
   one anew, on purpose; no switch, no variable for it). What went: answers and work of the agents,
@@ -716,8 +715,8 @@ the messages part of Workspace.
 - An agent's own picture (its owner's to set: „Bild“ in its ⋯ menu, or in its profile;
   `services/agent-pictures.ts`): a `head_covers` row `agent:<id>` without `userId`, the file under
   `workspaces/<id>/agents/` – gone with the agent (an area's next one may get the same id) or the
-  workspace. It comes with `GET /people/pictures` into the same store; only `useAgentAvatars`,
-  `agentIcon` and `pushIcon` choose between it and the one drawn by the id. `CropPanel` must be
+  workspace. It comes with `GET /people/pictures` into the same store; only `useAgentAvatars`
+  and `agentIcon` choose between it and the one drawn by the id. `CropPanel` must be
   mounted before it opens (`useAgentPicture`): mounted open beside `?profil=`, it closes at once.
 
 ## No command panel
@@ -975,8 +974,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   answer's markdown); the agent detail serves `CloudAgentMessage` (`agentChatDtos`). Opening the
   agent reads its chats and tells one's own side bars (`readAgentHere`). `chat_channels.agent_id`
   is `set null`, so whatever deletes an agent drops its chats first (`dropAgentChats`:
-  `dropAgent`, account deletion). The old tables were moved by `db/move-agent-chats.ts` at start (re-sealed: encrypted
-  columns bind `table.column`) and dropped. Several chats side by side („Neuer Chat“) are gone
+  `dropAgent`, account deletion). Encrypted columns bind `table.column`: moved to another one, a text is sealed
+  anew. Several chats side by side („Neuer Chat“) are gone
   since 2026-11-23 (user: a new topic is a new agent). Members and admins who see the agent write (`canWrite`), others read;
   taking the desk over stays the owner's. Who is there (`here`) and who types (`typing` per chat)
   is in memory only: reading the agent counts as being there (12 s), `POST …/typing` lasts 5 s.
@@ -1066,8 +1065,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   its ending, „Einschalten“/„Ausprobieren“ → `tryNotify`, „Anhören“); a single voice is said, not offered in a select.
   Account and workspace open with who it is (`SettingHero`: picture, name, one line, its buttons), each fact said
   once; a text is kept as its field is left (no „Speichern“); a role is picked in the member's row; the storage's
-  rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's other sums
-  count something else (dev data, 2026-12-22: `totals.bytes` 2.4 MB = `cloud_versions`, `byArea` 24 MB = the nodes' own
+  rows are `CloudOverview.storage` (its parts add up), one bar in its parts; the areas are a group of their own. The overview's sums
+  count different things (dev data, 2026-12-22: `byArea` 24 MB = the nodes' own
   `size_bytes`, `storage.usedBytes` 3.3 GB = all blobs, former presentations included): never beside each other as one.
   Tabs keep their names however narrow the row and scroll sideways (the user, 2026-12-23); only the
   page's one action drops its name (`ListToolbar`, `CalendarToolbar`). List/tiles/columns stand at the row's right
@@ -1205,7 +1204,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   „Profil“ is in that sheet and, as one's picture, at a place's top left where a deeper page has its button
   back (`PageBack`): the account's sheet, from it the settings and the workspace's. While the bar is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
-  leaves it (`100dvh - --app-header - --app-foot`). It floats, and lists roll on under it: they reach
+  leaves it (`100dvh - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
   foot stands above it. It looks the same on every phone (the user, 2026-12-24; before: imitated Liquid Glass
   on an iPhone, Material 3 elsewhere – Safari cannot bend what lies under it, the drawn light looked false):
@@ -1487,9 +1486,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and switches) – the extension asks `GET /api/workspaces` itself – in each one's own files and
   the areas; deleting goes to Cloud's „Gelöscht“. Ids: `ws:<workspace>`, `root:<workspace>:<id>`,
   a node's own id (its workspace is looked up in the kept lists). Server and session reach the
-  extension in the drive's `userInfo` (`cloud-drive set <server>`, token on stdin; it removes
-  drives of the old kind with `.preserveDirtyUserData`, which leaves unsent changes in a dated
-  folder beside it in `~/Library/CloudStorage`). No app group, on purpose: macOS grants one only with a provisioning profile
+  extension in the drive's `userInfo` (`cloud-drive set <server>`, token on stdin; `signout`
+  removes it with `.preserveDirtyUserData`, which leaves unsent changes in a dated folder beside
+  it in `~/Library/CloudStorage`). No app group, on purpose: macOS grants one only with a provisioning profile
   (`taskgated-helper: Disallowing … no eligible provisioning profiles`) and an unsandboxed helper
   cannot write the group's folder. Signing asks the keychain on the user's screen: say so before
   running `build.sh`, and pass the identity by hash – `security find-identity -v` lists a revoked
@@ -1549,8 +1548,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   as a root of kind `workspace`, the extension keeps it as `Store.home` and lays what is in it
   into the workspace's folder (`ws:…`, which then takes new things: `Account.place`); an area
   under another (`CloudDriveRoot.parentId`) is a folder in that one's (`folderOf`, `Items.swift`),
-  names free per folder. A Mac that knew the flat way begins anew (`Anchor.layout`) and is told
-  the old folder went (`Store.left`). Not kept apart: a folder in no area
+  names free per folder. Not kept apart: a folder in no area
   called like an area beside it. Put on this Mac on 2026-11-19 (the recipe under „The Cloud
   app's tabs“): the drive stayed on, began anew (FP -1002 once), and `find` in
   `~/Library/CloudStorage/TheOfficeCloud` showed the old folder gone and „Website“ in „EC“.
@@ -1591,7 +1589,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Cloud's window shows two tabs side by side (`app.split` in `desktop/tabs.mjs`, the button
   top right in the bar once there are two tabs): `beside` is the tab in the other half, `active`
   the half with the keys – a pick in the bar changes that one, a click into the other half
-  swaps them. Files dragged in a page carry their ids (`features/cloud/lib/drag.ts`,
+  swaps them. Files dragged in a page carry their ids (`lib/cloud-drag.ts`,
   `application/x-cloud-nodes`), since the other page shares no memory with this one: a folder
   or the page beside takes them, a tab in the bar takes them into its folder (`tabs:drop` →
   `cloud:drop` in its page) and comes to the front when something is held over it.
@@ -1825,9 +1823,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   hand (the list, a page's title, an agent) it keeps that name for good: `cloud_nodes.named_by_hand`
   (migration 0237), set by every `renameNode` but the text's own (`fromText`), which such a node
   ignores – never guessed from the words. Reading („Ansehen“) renames nothing. From „Alle“ it goes to one's own „Notizen“. The field with the AI, voice
-  messages and files went with it (2026-12-22); its route is still there (`POST …/cloud/notes`,
-  `services/notes.ts`, plain: the words as typed), nothing in the web app
-  calls it. The notes as rows of two lines (`NoteList`), the top of their words behind them
+  messages and files went with it (2026-12-22), its route too. The notes as rows of two lines (`NoteList`), the top of their words behind them
   (`excerpt`, given on every `app=pages` list from `searchText`, kept per version – read again
   1.2 s after typing stands still beside the list; none in the trash; the open one's row reads name and
   words from the page itself as it is typed, `lib/open-note.ts`), the last changed first;
@@ -1857,15 +1853,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   gets it too via `ensurePath`). Marked by origin only: Cloud's „Neu“, uploads, MCP `write_file`
   stay files.
   Every file listing filters `asFile`/`isFileRow` (`tree.ts`): folder lists, Zuletzt, search,
-  counts, peek, archive, the desktop's changes (`accessOn` → removed), the activity feed, share
+  counts, peek, archive, the desktop's changes (`accessOn` → removed), share
   views, the agents' trees. Not filtered: trash, by-id access, storage bytes, `siblingsIn` (so a
   name check still sees the page – an upload of the same name becomes its next version). Page
   lists ask `cloud/nodes?…&app=pages` (`CloudPlace.app`). Fetched where they stand: the page's ⋯
   (`PageScreen`: Herunterladen, Löschen) and a linked diagram file's ⋯/right click (`DiagramEmbed`).
-  Pages from before: `backfillPageNodes` (`pages-backfill.ts`, at start) marks every Startseite
-  and the `.md` beside it, `.md` under own „Notizen“ (the folder too when only pages lie in it)
-  and, transitively, `.md`/`.diagram` they link in the same realm – once per workspace (skipped
-  as soon as one node there has an app).
 - New pages: `POST /workspaces/:id/cloud/files?name=…&keepBoth=1[&path=Notizen]` with the
   Markdown as raw body – `apiRequest` JSON-stringifies non-FormData bodies, hence a plain `fetch`
   in `cloud/lib/pages.ts`. Invalidate `cloudKeys.all` after (`useCreatePage`): without it the
@@ -2223,14 +2215,14 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `ChatProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
   `agentPath`, `homePath` and `newBase` – every link, notification click and „Neu“ form stays in
   Cloud (`?neu=` renders `NewConversation` in the page). An area's views are its name · „Chat“
-  · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills, „+“ for a new one; the
+  · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills; the
   workspace's own area has files · Chat). The chats outside the areas (people, groups, agents)
   stand under the areas behind a line (`ChatRow`, folded: avatars). `CloudPage`'s selection box
   would block picking text: the chat stops `mousedown`.
 - „Neu“ (the user's call 2026-11-19): Sender's bar button opens no menu – it goes to the page
-  (`?neu=`, `NewConversation`) where what is new is picked: ✨ Agent | # Kanal | 👥 Gruppe
-  (`newKinds`: agents for `canCreateDecks`, channels where an area allows, groups always; agent
-  first), the pick's form under it (`replace` on switching). Agent (`NewAgent`) = Cloud's „Agenten“:
+  (`?neu=`, `NewConversation`) where what is new is picked: ✨ Agent | 👥 Gruppe
+  (`newKinds`: groups always; agent first; an area is its one chat – no route makes a further
+  channel, those kept are read, renamed and deleted), the pick's form under it (`replace` on switching). Agent (`NewAgent`) = Cloud's „Agenten“:
   the order's field, one's own agents as `AgentList` tiles (`hrefOf`: `agentPath`), no whose filter,
   no tiles/rows toggle; in Sender wrapped in a `CloudProvider` for the cards' menu (`inCloud` where
   Cloud's own is around). No agent row of its own above the chats in either bar. The bar's
@@ -2251,7 +2243,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Bereiche's tree and
   net and on short lists (Verbindungen, Postfächer). Post's field (`?in=all`) finds by what the
   mails say too (sealed, so read per search: the newest 20 000 within 3 s, ~1 s for 20 000 of 3 KB;
-  the hit's preview is where it says so). „Neu“: „Neuer Kanal“ · „Neue Gruppe“, no „Direktnachricht“.
+  the hit's preview is where it says so). „Neu“: „Neue Gruppe“, no „Direktnachricht“.
 - Looking at it: scratch API + Vite on own ports (`AUTH_DEV_LOGIN=true`, an own `DATA_DIR`:
   signs in by itself), seed people/areas through the
   normal routes as dev-login users. Other people need no login: with the scratch API stopped, a
@@ -2287,13 +2279,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   404; 100k chars, 300 per workspace, 1200 writes/10 min; in the export as `entwuerfe.json`,
   cascades with the account). This browser's copy (`slider.sender.drafts:<user>`, dropped by
   `forgetOffline`) is what fields show and the outbox: an entry without `synced` waits to go up
-  (PUT ~0.8 s after the last key, DELETE `?at=` for one thrown away – kept empty until then), so
-  old local drafts migrate by themselves. `useDraftSync` (mounted in `ChatProvider`, both apps)
+  (PUT ~0.8 s after the last key, DELETE `?at=` for one thrown away – kept empty until then).
+  `useDraftSync` (mounted in `ChatProvider`, both apps)
   lists on start/focus/30 s and merges: the newer `at` wins (server too: `setWhere` on
   `updated_at`, a future `at` clamps to now), a synced one the server lost is gone (sent or
-  deleted elsewhere). Fields follow a change from elsewhere when not typed on.
-  Keys: a conversation's id (`target.kind` 'conversation'; legacy untargeted ones get it when
-  they are one of the workspace's channels), `mail:<thread>`, `agent:<agent>:<chat>`,
+  deleted elsewhere); one without a target (a thread's) stays in its browser. Fields follow a
+  change from elsewhere when not typed on.
+  Keys: a conversation's id (`target.kind` 'conversation'), `mail:<thread>`, `agent:<agent>:<chat>`,
   `agent-new:<workspace>` (Neu › Agent, „Agenten“, Cloud's start), `agent-new:<ws>:<area>` (an
   area's „Agenten“ field, listed „Neuer Agent · <area>“), `mail-new:<workspace>` (to/subject in
   the target, kept even with no words; `dropDraft` clears them). „Entwürfe“
@@ -2395,13 +2387,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   until the server took them. An undo before that moves nothing. Its UID is of
   `serverFolder(mail)`, not of `folder`.
 - Older mails (`readOlderMail`, `searchMailOnServer`): a mailbox is read forward from its first
-  read (`next`); each folder keeps `sync[folder].oldest`, the lowest UID read (1: none left;
-  missing: the lowest UID of its rows here). `POST …/mail/older?account=&folder=` fetches the
+  read (`next`); each folder keeps `sync[folder].oldest`, the lowest UID read (1: none left).
+  `POST …/mail/older?account=&folder=` fetches the
   newest 50 below it (read-only UID SEARCH, 50 MB, `servers.older`), `POST …/mail/search?q=&in=all`
   what each word finds below it (subject, from, to, cc, body with `in=all`) in every folder but the
   trash, `mailSearches` rate limit. Both in the mailbox's turn (`working`, `turnFor` waits 20 s),
-  through `ingestMail` only: no push, nothing told as arrived. A first
-  read again (`htmlRead`) keeps the lower mark (`keepOldest`). Deleted rows have no tombstone, so
+  through `ingestMail` only: no push, nothing told as arrived. Deleted rows have no tombstone, so
   only what lies below `oldest` is ever fetched – a mail deleted here stays deleted; a server
   search's hit lies below `oldest` (search does not move it), so `deleteMailThread` keeps the
   deleted UIDs per folder in `sync[folder].gone` (newest 2000, in the mailbox's turn, carried by
@@ -2459,10 +2450,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   then each goes through `…/messages/:m/image?src=` which fetches only a URL the mail itself
   names (404 otherwise, so no open proxy), upgrades http to https, `safeFetch` (public IPs, DNS
   pinned, no cookies/referrer), ≤ 5 MB, type sniffed from the bytes (png/jpeg/gif/webp/avif),
-  1500/h per person; nothing is stored server side. Backfill: one round per mailbox
-  (`mail_accounts.html_read`, only right after a good round within the hour) re-reads the inbox's
-  latest 30 without its state; known mails get their HTML filled in, nothing else changes.
-  Older mails stay text. Playwright logs „Blocked script execution … sandboxed“ for its own probes
+  1500/h per person; nothing is stored server side. Playwright logs „Blocked script execution … sandboxed“ for its own probes
   into such a frame (seen with no app code) – allow it in `allowConsoleErrors`.
 - Mail read state (`mail_messages.seen` / `seen_pending`, migration 0149; the user's call
   2026-11-20: „eine vernünftige Widerspiegelung“): unread = not `seen`, not outgoing, first seen in
@@ -2497,7 +2485,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   worked from a Mac (probed 2026-11-23). „Neues Postfach“ is
   a page of its own (`…/nachrichten|dateien/mail/postfaecher/neu`, `routes.*NewMailbox`,
   `ui.newMailboxPath`; `NewMailbox` in `MailAccounts.tsx`, Sender's page wraps it in a
-  `CloudProvider` for the chat): only the add form; old `#hinzufuegen` links redirect there, OAuth
+  `CloudProvider` for the chat): only the add form; OAuth
   returns (`?anmeldung=`) land there or on the new mailbox. No filter
   on what is typed into a chat (a password in the chat or in a picture is the person's mistake –
   a text filter had too many holes, so it went). The mailbox tools of connected apps (`services/mail-agent.ts` definitions,
@@ -2917,7 +2905,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   rings and the call goes on on every page of every app while one navigates in
   the page. It reads `/me` only from the cache (`skipToken`) – it never asks itself and never
   sends a signed-out page to the login; popups (`window.opener`) skip it. Outside the router, so no
-  router hook in its tree (`useAgentAvatars` → `useSearchParams` blanked the app on every call in
+  router hook in its tree (`useAgentAvatars`, then through `useSearchParams`, blanked the app on every call in
   1.6.8–1.6.9). Ring and ringback are made by WebAudio
   (`lib/sounds.ts`), a system notification when the window has no focus and may.
 - Where a call shows (the user, 2026-12-22): **small** over „Neue Gruppe“ / „Neuer Bereich“ in the
@@ -2973,7 +2961,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   for a call; where it shows: „Where a call shows“ above.
 - Media, two transports behind one `Transport` (`lib/mesh.ts`; `CallClient` picks by
   `CallJoined.sfu`, the UI is the same): **LiveKit** (`lib/sfu.ts`, the user's decision
-  2026-11-22) when the server has one (`CALL_DOMAIN` or `LIVEKIT_URL`, `config.calls.sfu`), up to
+  2026-11-22) when the server has one (`LIVEKIT_URL`, `config.calls.sfu`), up to
   50 (`MAX_SFU_CALL_PEERS`); else the **mesh** (`lib/mesh.ts`), unchanged, at most 8
   (`MAX_CALL_PEERS`). Mesh: one `RTCPeerConnection` per other tab, three fixed transceivers –
   audio, camera, screen – so turning one on or off is only `replaceTrack`, never a new offer;
@@ -2997,11 +2985,9 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `POST /api/calls/livekit` (public, signed with the key pair, `WebhookReceiver`): a
   `participant_joined` the hub does not know is sent out (leaked ticket), `participant_left` →
   after 5 s, if LiveKit says it is still not there, the hub lets it leave (backup to the 12 s
-  ping). Key pair: `LIVEKIT_API_KEY`/`_SECRET` (both, secret ≥ 32; required with `LIVEKIT_URL`
-  in production – a LiveKit elsewhere never reads the made file), else made once in
-  `DATA_DIR/livekit/keys.yaml` (`slider<hex>: <secret>`, 0600) with `CALL_DOMAIN` (production),
-  else dev's `devkey`/`secret` with a warning. API address: `LIVEKIT_API_URL`, else LIVEKIT_URL's
-  http(s), else `http://livekit:7880`. CSP: `sfuOrigins` puts its wss + https origin into the
+  ping). Key pair: `LIVEKIT_API_KEY`/`_SECRET` (both, secret ≥ 32; required in
+  production), else dev's `devkey`/`secret` with a warning. API address: `LIVEKIT_API_URL`, else LIVEKIT_URL's
+  http(s). CSP: `sfuOrigins` puts its wss + https origin into the
   page's `connect-src`.
 - Many people (`CallDock`): small view with more than 4 tiles = the speaker (`useSpokeAt`, last
   spoke wins) + a chip „{n} im Anruf“ that enlarges; large = a grid up to 4 × 4,
@@ -3072,7 +3058,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `app.ts`). It is ONE `chat_messages` row (`call_id`, migration 0144, `keepCallInConversation`),
   authored by who started it, not editable or deletable, opening `…/kanal/:id/anruf/:callId`.
   Unread: no news to who was in it (`call_records.person_ids`, `unreadOf`, `chat-news.ts`); others
-  count it once like a message. Export `anrufe.json`, deletion anonymises (`anonymiseCalls`).
+  count it once like a message. Export `anrufe.json`.
 - No agents, transcript, notes or voices in calls since 2026-12-25 (the user starts the AI anew;
   the code is in git history before that day). Older records keep what was said, ordered and noted
   then and show it read-only (`CallRecord`, `GET /calls/:id/record`); one of a call with an agent
@@ -3080,75 +3066,17 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   lines and `notes_state` „none“. `users.call_voice`, `workspaces.call_model` and `.call_notes` are
   read by nothing in the calls.
 
-## Companion – „Begleiter“ (`services/companion.ts`; web side gone)
+## Companion – „Begleiter“ (gone)
 
-> Web side removed (2026-12-16, the user's call: „die Companion App raus“) – page, button, setting,
-> watch, the show stepped from the phone. The API (`services/companion.ts`, `/calls/companion`,
-> `users.companion`) is still there, unused by the web app. What follows describes the old state.
-
-- The phone beside the computer shows what goes with the computer's page at `/begleiter`: mail →
-  „KI zur Mail“ (`MailAside`), chat → its agents, calendar → the event / the day's column, file →
-  preview + Verlauf (a page `/dateien/seite/:id` too), to-do
-  (`?aufgabe=`) → its card (tapped: its panel on the phone), area chat without a channel → the
-  area's first channel, anything else → coming events + own to-dos. Below it the workspace's AI (`CompanionChat`, Cloud's chat
-  with `here`) and the call button in the header; mail and calendar have their own „Nachfragen“,
-  so no field below there (`ASKS_ITSELF`).
-- Wire: every tab (`CompanionWatch`, in `router.tsx`) posts `POST /calls/companion`
-  `{peerId, device, active, view}` whenever that changes (page, lines, in front / left;
-  debounced); `CompanionHub` (memory) keeps the newest desktop per user and sends SSE
-  `companion` on the existing `/calls/live`. `view` comes
-  from the path (`lib/view.ts` `viewOf`) plus the page's call-here lines (`ownCallHere`) – so the
-  agent on the phone knows what the computer shows. The desk is „active“ with its tab in front and
-  input in the last 2 min (`COMPANION_RECENT_MS`), „there“ for 60 min (`COMPANION_GONE_MS`).
-  The hub is in memory: one API process (a second one would split the tabs). Bounded: reports
-  1200 per 10 min per user, 20 tabs per user (a new one takes the place of the oldest without its stream),
-  a report whose stream never came is dropped after 2 min unheard. „Nie“: tabs post `view: null`,
-  nothing of their page.
-- `lib/device.ts`: phone = coarse pointer and small (< 768 wide or < 500 high); tablet = coarse
-  pointer, bigger, no `any-pointer: fine` → reports as phone (never the desk) and is only offered
-  the companion (`CompanionButton`), never opened by itself; anything else is a desk.
-- A dead tab's stream is noticed only when a write fails – behind a proxy (the Vite dev proxy
-  holds the upstream; seen in e2e) or with a lid closed that can take minutes. So „active“ and a
-  running show count only while the tab keeps saying it: a desk in use re-posts its
-  unchanged report every `COMPANION_REFRESH_MS` (60 s), the hub drops both after 1.5× that
-  (`live()` in `services/companion.ts`). Without it a zombie that last said „active“ outranked the
-  tab really worked at once that one went idle.
-- Back channel: the phone posts `POST /calls/companion/command` (`companionCommandSchema`: a show
-  step `{type:'show', deckId, action: next|prev|black, from: slideId}` or `{type:'open', path}`);
-  the hub hands it to the one desk tab the phone shows (`deskTab`), SSE `companion-command`; 404
-  when no desk; 1200/h. `path` must be the app's own (`companionPathSchema`: starts with one `/`,
-  not `//` or `/\`) – checked on both sides. A desk with a show or call running reports `busy`:
-  `open` is refused there (409, the phone toasts why). 204 only means written into a stream that
-  may be dead unnoticed (up to a heartbeat), so the phone says „Am Computer geöffnet.“ only once
-  the desk's report shows that page (`openAtDesk`/`deskShows`, 5 s), else an error toast.
-- Touched, it holds still (`lib/hold.ts`): while the phone was touched in the last 20 s
-  (`BUSY_MS`) a new desk page waits in a bar „Am Computer: … | Zeigen“; „Am Computer öffnen“
-  (header, when the phone has `?aufgabe=` or `?termin=` open) sends that page to the desk.
-- Rest (`lib/ambient.ts`, `CompanionAmbient.tsx`): 2 min untouched with the same desk page →
-  near-black overlay, big clock, one line (the kind only, no title – passers-by), shifts a few px
-  every 3 min against burn-in; a tap or a new desk page wakes it – on `click`, not `pointerdown`
-  (gone on the touch, its click would hit ✕ below); never during
-  the AI chat or an open to-do/event panel. A web page cannot dim the screen itself.
-- Setting `users.companion` (`auto` default | `ask` | `never`), under „Einstellungen“ in its own
-  section „Begleiter“ and by the agents' `change_settings`. `auto` opens it on the phone only when it lies there (seen, untouched
-  20 s, no field focused, no call) and the computer is in use, not again after ✕ until the computer
-  was left (`lib/auto.ts` `opensByItself`) – left = not heard in use for 2 min (`deskLeft`, timed
-  on the phone: a desk tab reloading sends `desk: null` a moment, or the hub falls back to an
-  idle tab with an old `at`). A broken stream forgets the desk after
-  15 s without reconnect (`companionStreamLost`). `ask` (and `auto` once left): `CompanionButton`, an icon
-  left of the date in the header on a phone, green dot while the computer is in use – no pop-up.
-- Screen Wake Lock (`lib/wake-lock.ts`) only while the computer is there; re-taken on
-  `visibilitychange` (browsers drop it when hidden). Needs https (localhost counts).
-- Kept on the account, so the phone sees them: the mail agent mapping and hidden calendars
+- The phone beside the computer went on 2026-12-16 (the user's call: „die Companion App raus“), its
+  API (`services/companion.ts`, `/calls/companion`, SSE `companion` on `/calls/live`) after it.
+  `users.companion` is only exported (`konto.json`) until a migration drops it.
+- Kept on the account, the same on each device: hidden calendars, the side bar's places and
+  profiles, installations, mail sender labels
   (`user_kept`, `GET/PUT /me/kept/:key`, keys in `packages/shared/src/kept.ts`, web `useKept`;
-  the browser's copy is per account, an old unscoped copy goes up once only where no other account
-  is signed in; in the export as `gemerkt.json`). `set` takes a change, not a value: sent, it is
+  the browser's copy is per account; in the export as `gemerkt.json`). `set` takes a change, not a value: sent, it is
   applied to what the server keeps right then (GET, then PUT) – the other device's change made
-  meanwhile is not overwritten.
-- Check: api `calls.test.ts` (hub, SSE, commands, the zombie tab), `cloud.test.ts` „opens an area …“
-  (`here` in the prompt), `account-data.test.ts` (setting, kept, export). The web test and e2e
-  `17-companion.spec.ts` went with the web side. Other agents' edits reload the e2e dev server
-  (HMR) – a long real-time wait there is flaky, use the clock.
+  meanwhile is not overwritten. Check: api `account-data.test.ts`.
 
 ## „Installationen“ – switching between Eigen Offices (2026-12-15, the user's call)
 

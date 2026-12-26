@@ -13,12 +13,6 @@ export const RANK: Record<WorkspaceRole, number> = {
   reviewer: 1,
   viewer: 0,
 };
-/**
- * Viewers (guests) take a workspace over only as the last resort, when nobody else is left:
- * it goes only with its last member (account deletion, leaving).
- */
-export const VIEWER_LAST_RESORT =
-  'Betrachter übernehmen den Workspace nur, wenn sonst niemand mehr da ist. Wähle ein anderes Mitglied.';
 
 export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => RANK[role] >= RANK[min];
 
@@ -79,7 +73,7 @@ export async function getRole(
 /**
  * The caller's role in the workspace, or throws: non-members get 404 (no existence leak),
  * members below `min` get 403, and so do members of a blocked workspace (BER-167) – except where
- * `allowBlocked` says the way out still works: leaving it, with its members and usage to read.
+ * `allowBlocked` says the way out still works: leaving it, with its members to read.
  */
 export async function requireRole(
   db: Executor,

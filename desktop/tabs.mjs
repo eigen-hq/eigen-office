@@ -717,7 +717,7 @@ export function createTabWindow({
     if (event.sender === bar.webContents) toggleSplit();
   });
   // Files dragged out of a page onto a tab (`app.split`): its page takes them where it is
-  // (`TAB_DROP_EVENT` in apps/web/src/features/cloud/lib/drag.ts).
+  // (`TAB_DROP_EVENT` in apps/web/src/lib/cloud-drag.ts).
   ipcMain.on('tabs:drop', (event, id, carried) => {
     if (event.sender !== bar.webContents || !app?.split) return;
     const tab = tabs.find((each) => each.id === id);
@@ -784,8 +784,7 @@ export function createTabWindow({
       } catch {
         saved = null;
       }
-      // `decks`: as the file was named up to now (Cloud kept its tabs there too).
-      for (const page of saved?.pages ?? saved?.decks ?? []) {
+      for (const page of saved?.pages ?? []) {
         if (keyOf(page)) addTab('page', page);
       }
       select(tabs[saved?.active] ?? home);

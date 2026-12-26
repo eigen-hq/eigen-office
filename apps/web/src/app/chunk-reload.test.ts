@@ -5,8 +5,8 @@ import { installChunkReload, isModuleLoadError } from './chunk-reload';
 afterEach(() => vi.unstubAllGlobals());
 
 function setup(start = 100_000, broken = false) {
-  if (broken) stubBrokenStorage('sessionStorage');
-  else stubStorage({}, 'sessionStorage');
+  if (broken) stubBrokenStorage();
+  else stubStorage();
   let listener: ((event: Event) => void) | undefined;
   const target = {
     addEventListener: (type: string, fn: (event: Event) => void) => {

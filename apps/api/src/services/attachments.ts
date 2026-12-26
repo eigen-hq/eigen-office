@@ -14,7 +14,6 @@ import { ApiError, badRequest } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import {
   deleteBlobs,
-  noteBlobs,
   storageBlobs,
   type BlobDeletion,
   type BlobDeletionDeps,
@@ -224,26 +223,6 @@ export async function deleteAttachments(
     .returning({ key: attachments.key });
   // Storage failing after the rows went: noted and tried again, never a failed request.
   await deleteBlobs(deps, attachmentBlobs(gone.map((one) => one.key)));
-}
-
-/**
- * The rows of files on something deleted in the same transaction (an account, a chat moved away):
- * gone with it, their bytes noted for the hourly sweep (`noteBlobs`).
- */
-export async function dropAttachmentRows(
-  db: Executor,
-  all: readonly Pick<Attachment, 'id' | 'nodeId'>[],
-): Promise<void> {
-  const ids = all.filter((one) => !isCloudReference(one)).map((one) => one.id);
-  const keys: string[] = [];
-  for (let from = 0; from < ids.length; from += 500) {
-    const gone = await db
-      .delete(attachments)
-      .where(inArray(attachments.id, ids.slice(from, from + 500)))
-      .returning({ key: attachments.key });
-    keys.push(...gone.map((one) => one.key));
-  }
-  await noteBlobs(db, attachmentBlobs(keys));
 }
 
 /**

@@ -52,7 +52,7 @@ import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { intoArea, openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
-import { NODES_DRAG, nodesCarried } from '../lib/drag';
+import { NODES_DRAG, nodesCarried } from '@/lib/cloud-drag';
 import { pageTitle } from '../lib/pages';
 import {
   appFor,

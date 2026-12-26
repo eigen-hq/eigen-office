@@ -3,7 +3,6 @@ import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import {
   chatAddAgentSchema,
-  chatCreateChannelSchema,
   chatCreateDirectSchema,
   chatCreateGroupSchema,
   chatEditSchema,
@@ -28,7 +27,6 @@ import { readJson } from '../http/validate';
 import {
   addChannelAgent,
   addToGroup,
-  createChannel,
   createGroup,
   deleteChannel,
   deleteMessage,
@@ -166,11 +164,6 @@ export function chatRoutes(deps: AppDeps) {
       .get('/workspaces/:id/chat/unread', viewer, async (c) =>
         c.json(await chatUnread(deps, me(c).id, c.req.param('id'))),
       )
-      .post('/workspaces/:id/chat/channels', viewer, async (c) => {
-        const input = await readJson(c, chatCreateChannelSchema);
-        limitOpened(c, me(c).id);
-        return c.json(await createChannel(deps, me(c).id, c.req.param('id'), input), 201);
-      })
       .post('/workspaces/:id/chat/groups', viewer, async (c) => {
         const input = await readJson(c, chatCreateGroupSchema);
         limitOpened(c, me(c).id);

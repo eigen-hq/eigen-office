@@ -569,7 +569,6 @@ async function fileDtos(
       name: row.name,
       kind: row.kind,
       status: row.status,
-      chars: isText(row) ? row.content.length : 0,
       where: await whereOf(deps, agent, row, areas, desk, ownPlaceName(ctx)),
       // A rename keeps what the thing was called when it was put on the desk.
       from: row.kind === 'rename' ? row.content : null,

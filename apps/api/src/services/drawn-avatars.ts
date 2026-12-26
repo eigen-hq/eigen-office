@@ -1,14 +1,13 @@
 import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
-import type { AgentAvatarStyle } from '@slider/shared';
-import { agentAvatar, personAvatar } from '@slider/shared/avatars';
+import { personAvatar } from '@slider/shared/avatars';
 import type { AppDeps } from '../deps';
 import { loadImage } from '../import/load-image';
 import { fileUrl } from '../storage/file-urls';
 
 /*
- * The generated avatars as pictures, for what shows no SVG and runs no page of ours: a push while
- * no tab is open (`pushNew`). The same ones the app draws (`@slider/shared/avatars`).
+ * People's generated avatars as pictures, for what shows no SVG and runs no page of ours: a push
+ * while no tab is open (`pushNew`). The same ones the app draws (`@slider/shared/avatars`).
  */
 
 /** Width and height of a drawn avatar. */
@@ -57,10 +56,3 @@ async function linkTo(deps: Pick<AppDeps, 'storage'>, svg: string): Promise<stri
 /** The avatar of a person who chose no picture. */
 export const personAvatarUrl = (deps: Pick<AppDeps, 'storage'>, name: string): Promise<string> =>
   linkTo(deps, personAvatar(name).toString());
-
-/** An agent's picture in its workspace's style. */
-export const agentAvatarUrl = (
-  deps: Pick<AppDeps, 'storage'>,
-  agentId: string,
-  style: AgentAvatarStyle,
-): Promise<string> => linkTo(deps, agentAvatar(agentId, style).toString());

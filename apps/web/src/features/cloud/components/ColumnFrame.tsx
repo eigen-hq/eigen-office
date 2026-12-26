@@ -89,10 +89,7 @@ export function ColumnFrame({
             ? cn('relative min-h-0', LIST_AT_FOOT, LIST_FOOT_ROOM)
             : 'pb-[calc(0.5rem+var(--picked-foot,0px))]'
           : 'pb-2',
-        !inPage &&
-          (floating
-            ? 'h-full'
-            : 'h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]'),
+        !inPage && (floating ? 'h-full' : 'h-[calc(100dvh-var(--app-foot)-var(--page-top))]'),
       )}
     >
       {head}

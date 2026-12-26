@@ -11,7 +11,6 @@ import {
   lt,
   lte,
   not,
-  ne,
   or,
   sql,
   type SQL,
@@ -62,6 +61,7 @@ import {
   type MailFolderEntry,
   type MailInlineImageRow,
   type MailMessageRow,
+  type MailRetry,
   type MailSyncState,
   type MailThreadRow,
 } from '../db/schema';
@@ -123,8 +123,6 @@ const RETRY_FAILED_MS = 10 * 60_000;
 const SNIPPET = 400;
 /** The pictures a mail's HTML shows from itself, at most. */
 const MAX_INLINE_IMAGES = 30;
-/** A mailbox reads its inbox's latest mails again for their HTML only right after a good round. */
-const HTML_READ_WITHIN_MS = 60 * 60_000;
 
 export const mailServersOf = (deps: Pick<AppDeps, 'mailServers'>): MailServers =>
   deps.mailServers ?? realMailServers;
@@ -570,7 +568,6 @@ export async function deleteMailAccount(deps: AppDeps, userId: string, accountId
         calendarOnly: true,
         sync: {},
         folders: [],
-        htmlRead: false,
         lastSyncAt: null,
         ...(row.state === 'signin' ? {} : { state: 'ok' as const, error: null }),
         updatedAt: deps.clock.now(),
@@ -713,20 +710,8 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       return;
     }
     let fetched: Awaited<ReturnType<MailServers['fetch']>>;
-    // Once, since mails keep their HTML: the inbox read as the first time (its latest mails), the
-    // ones known already get their HTML (`ingestMail`). Only right after a good round – what came
-    // since is then among those latest few.
-    const htmlRead =
-      !row.htmlRead &&
-      row.state === 'ok' &&
-      !!row.lastSyncAt &&
-      deps.clock.now().getTime() - row.lastSyncAt.getTime() < HTML_READ_WITHIN_MS;
-    const { inbox: _inbox, ...withoutInbox } = row.sync;
     try {
-      fetched = await mailServersOf(deps).fetch(
-        await loginFor(deps, row),
-        htmlRead ? withoutInbox : row.sync,
-      );
+      fetched = await mailServersOf(deps).fetch(await loginFor(deps, row), row.sync);
     } catch (error) {
       // Not to be signed in to now (the cell's mailbox without its person, or one of Microsoft or
       // Google): nothing tried until then.
@@ -783,8 +768,6 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       .set({
         sync: readAgain(row.sync, keepOldest(row.sync, fetched.state), missed),
         ...(fetched.folders ? { folders: fetched.folders } : {}),
-        // A mailbox without an inbox read yet reads it whole the first time anyway.
-        ...(htmlRead || !row.sync.inbox ? { htmlRead: true } : {}),
         state: 'ok',
         error: null,
         lastSyncAt: deps.clock.now(),
@@ -801,91 +784,8 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
       tell(row, null);
     for (const threadId of touched) tell(row, threadId);
     for (const threadId of flagged) if (!touched.has(threadId)) tell(row, threadId);
-    later(deps, () => recheckAuth(deps, accountId));
   } finally {
     working.delete(accountId);
-  }
-}
-
-/** Mailboxes whose mails kept before were looked at again since this server started. */
-const rechecked = new Set<string>();
-/** Of a mailbox, at most its latest this many mails not vouched for (`recheckAuth`). */
-const RECHECK_AT_MOST = 2000;
-
-/**
- * Mails kept before the provider's word counted as it does now (`PROVIDER_RESULTS`): once per
- * mailbox each time the server starts, their `Authentication-Results` and `Message-ID` asked
- * again from the server – only those two fields – and a mail its provider vouches for
- * (`providerVouches`) is `pass` now, its firm's logo shown. Never the other way: what passed
- * stays. A mail at that UID with another `Message-ID` (the folder numbered anew) is left alone.
- */
-async function recheckAuth(deps: AppDeps, accountId: string): Promise<void> {
-  const servers = mailServersOf(deps);
-  if (!servers.headers || rechecked.has(accountId)) return;
-  rechecked.add(accountId);
-  try {
-    const [row] = await deps.db.select().from(mailAccounts).where(eq(mailAccounts.id, accountId));
-    if (!row || row.state !== 'ok' || row.calendarOnly || !providerOf(row.imapHost)) return;
-    const kept = await deps.db
-      .select({
-        id: mailMessages.id,
-        threadId: mailMessages.threadId,
-        folder: mailMessages.folder,
-        uid: mailMessages.uid,
-        messageId: mailMessages.messageId,
-        from: mailMessages.from,
-      })
-      .from(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.accountId, accountId),
-          ne(mailMessages.auth, 'pass'),
-          eq(mailMessages.outgoing, false),
-          isNotNull(mailMessages.uid),
-        ),
-      )
-      .orderBy(desc(mailMessages.sentAt))
-      .limit(RECHECK_AT_MOST);
-    const pathOf = new Map(row.folders.map((one) => [one.key, one.path]));
-    if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
-    const wanted = kept.flatMap((one) => {
-      const path = pathOf.get(one.folder);
-      return path && one.uid !== null ? [{ ...one, path, uid: one.uid }] : [];
-    });
-    // Nothing kept yet (just added): looked at again once there is.
-    if (wanted.length === 0) return void rechecked.delete(accountId);
-    const found = await servers.headers(
-      await loginFor(deps, row),
-      wanted.map(({ path, uid }) => ({ path, uid })),
-      ['message-id', 'authentication-results'],
-    );
-    const headerOf = new Map(found.map((one) => [`${one.path}\n${one.uid}`, one.header]));
-    const vouched = wanted.filter((one) => {
-      const header = headerOf.get(`${one.path}\n${one.uid}`);
-      return (
-        !!header &&
-        topField(header, 'message-id') === one.messageId &&
-        providerVouches(topField(header, 'authentication-results'), row.imapHost, one.from.address)
-      );
-    });
-    if (vouched.length === 0) return;
-    await deps.db
-      .update(mailMessages)
-      .set({ auth: 'pass' })
-      .where(
-        inArray(
-          mailMessages.id,
-          vouched.map((one) => one.id),
-        ),
-      );
-    tell(row, null);
-    for (const threadId of new Set(vouched.map((one) => one.threadId)))
-      if (threadId) tell(row, threadId);
-  } catch (error) {
-    // The server away, the sign-in ended: tried again after the next round.
-    rechecked.delete(accountId);
-    if (!(error instanceof MailSignInNeeded))
-      deps.log.warn('Mail: older mails could not be checked again', { accountId, error });
   }
 }
 
@@ -1077,56 +977,32 @@ export async function pushMoves(deps: AppDeps, accountId: string): Promise<void>
 }
 
 /**
- * The older mails fetched so far stay counted: a folder read as the first time again (the inbox's
- * `htmlRead`) starts its `oldest` at its latest few – the lower one kept was read already.
+ * What a round's state leaves out is carried on: what was deleted here (`gone`, `goneIds`), and the
+ * lower `oldest` where a folder was read as the first time again (the server's list lacked it).
  */
 function keepOldest(before: MailSyncState, after: MailSyncState): MailSyncState {
   const kept: MailSyncState = { ...after };
   for (const [folder, now] of Object.entries(after)) {
     // The deleted mails' Message-IDs hold however the folder is numbered.
-    const goneIds = (before[folder] as FolderKept | undefined)?.goneIds;
-    if (goneIds && !(kept[folder] as FolderKept).goneIds) {
-      const carried: FolderKept = { ...kept[folder]!, goneIds };
-      kept[folder] = carried;
-    }
+    const goneIds = before[folder]?.goneIds;
+    if (goneIds && !kept[folder]!.goneIds) kept[folder] = { ...kept[folder]!, goneIds };
     if (before[folder]?.validity !== now.validity) continue;
     const was = before[folder]?.oldest;
     if (was !== undefined && was < (now.oldest ?? Infinity))
       kept[folder] = { ...kept[folder]!, oldest: was };
-    // The deleted mails' UIDs too (`FolderKept.gone`) – numbered anew, they mean nothing.
-    const gone = (before[folder] as FolderKept).gone;
-    if (gone && !(kept[folder] as FolderKept).gone) {
-      const carried: FolderKept = { ...kept[folder]!, gone };
-      kept[folder] = carried;
-    }
+    // The deleted mails' UIDs too – numbered anew, they mean nothing.
+    const gone = before[folder]?.gone;
+    if (gone && !kept[folder]!.gone) kept[folder] = { ...kept[folder]!, gone };
   }
   return kept;
 }
 
-/**
- * A folder's state as kept, with the UIDs of mails deleted here (`gone`): no tombstone row, so
- * fetching older mails again (`fetchOlder`: „Ältere laden“, a search on the server) skips them –
- * else a deleted one came back. The newest `GONE_KEPT` per folder.
- */
-type FolderKept = MailSyncState[string] & {
-  gone?: number[];
-  goneIds?: string[];
-  retry?: MailRetry;
-};
-
-/** Mails that could not be kept (the file store away, …): the folder is read from them again. */
-interface MailRetry {
-  uids: number[];
-  /** Every other mail below was taken in already. */
-  upTo: number;
-  tries: number;
-}
 /** So many rounds a mail is tried again; one that never goes in must not hold up the rest. */
 const RETRY_ROUNDS = 30;
 
 /** What is tried again in a folder – not once it was numbered anew. */
 function retryOf(before: MailSyncState, now: MailSyncState, folder: string): MailRetry | undefined {
-  const kept = before[folder] as FolderKept | undefined;
+  const kept = before[folder];
   return kept && kept.validity === now[folder]?.validity ? kept.retry : undefined;
 }
 
@@ -1144,12 +1020,11 @@ function readAgain(
     if (!now || tries > RETRY_ROUNDS) continue;
     // Without its change counter: read marks set meanwhile are looked through whole.
     const { modseq: _modseq, ...place } = now;
-    const again: FolderKept = {
+    state[folder] = {
       ...place,
       next: Math.min(...uids),
       retry: { uids, upTo: Math.max(now.next, last?.upTo ?? 0), tries },
     };
-    state[folder] = again;
   }
   return state;
 }
@@ -1178,11 +1053,12 @@ function wroteToOnce(deps: AppDeps, accountId: string): () => Promise<ReadonlySe
 const WROTE_READ = 1000;
 
 /**
- * The deleted mails' Message-IDs (`FolderKept.goneIds`, kept on each folder they lay in): a copy
+ * The deleted mails' Message-IDs (`goneIds`, kept on each folder they lay in): a copy
  * in another folder (a label) or one filed later (a sent copy) has a UID `gone` never saw.
  */
 const goneMessageIds = (sync: MailSyncState) =>
-  new Set(Object.values(sync).flatMap((one) => (one as FolderKept).goneIds ?? []));
+  new Set(Object.values(sync).flatMap((one) => one.goneIds ?? []));
+/** So many deleted mails are kept per folder, the newest. */
 const GONE_KEPT = 2000;
 
 /** Older mails fetched per ask and mailbox at the list's end (`readOlderMail`). */
@@ -1203,19 +1079,6 @@ async function turnFor(accountId: string): Promise<boolean> {
   }
   working.add(accountId);
   return true;
-}
-
-/** Below which UID a folder holds nothing read yet; null: never read (its first round does it). */
-async function oldestRead(deps: AppDeps, row: MailAccountRow, folder: string) {
-  const known = row.sync[folder];
-  if (!known) return null;
-  if (known.oldest !== undefined) return known.oldest;
-  // Kept before `oldest` was: its lowest mail here.
-  const [low] = await deps.db
-    .select({ uid: sql<number | null>`min(${mailMessages.uid})` })
-    .from(mailMessages)
-    .where(and(eq(mailMessages.accountId, row.id), eq(mailMessages.folder, folder)));
-  return low?.uid ?? known.next;
 }
 
 /** One's mailboxes in a workspace, or the one asked for – those whose mails are read. */
@@ -1260,7 +1123,7 @@ async function fetchOlder(
     const path =
       row?.folders.find((one) => one.key === folder)?.path ?? (folder === 'inbox' ? 'INBOX' : null);
     if (!row || !known || !path) return false;
-    const below = (await oldestRead(deps, row, folder)) ?? 1;
+    const below = known.oldest ?? 1;
     if (below <= 1) return false;
     const read = await servers.older(await loginFor(deps, row), {
       path,
@@ -1272,7 +1135,7 @@ async function fetchOlder(
     });
     // Numbered anew meanwhile: the next round reads it as the first time.
     if (read.validity !== known.validity) return false;
-    const gone = new Set((known as FolderKept).gone ?? []);
+    const gone = new Set(known.gone ?? []);
     const goneIds = goneMessageIds(row.sync);
     const wrote = wroteToOnce(deps, accountId);
     for (const mail of read.mails.filter((one) => !gone.has(one.uid)))
@@ -1690,7 +1553,6 @@ export async function ingestMail(
       uid: mailMessages.uid,
       seen: mailMessages.seen,
       seenPending: mailMessages.seenPending,
-      noHtml: sql<boolean>`${mailMessages.html} is null`,
     })
     .from(mailMessages)
     .where(and(eq(mailMessages.accountId, account.id), eq(mailMessages.messageId, messageId)));
@@ -1719,10 +1581,6 @@ export async function ingestMail(
     // read again by the server's flag (`pushSeen`).
     const unreadBack =
       known.uid === null && known.folder === mail.folder && !known.seen && mail.uid !== null;
-    // Kept before mails kept their HTML (read again once, `htmlRead`): it gets it now.
-    const html = known.noHtml && parsed.html ? keptMailHtml(parsed.html) : null;
-    const inline = await keepInlineImages(deps, account, parsed, html);
-    const inlineBytes = inline.reduce((sum, one) => sum + one.size, 0);
     // Known already (sent from here, a copy, another label): it lies in this folder too; read
     // there, it is read here (never unread by a copy); its inbox numbered anew: its new UID.
     const change = {
@@ -1736,13 +1594,6 @@ export async function ingestMail(
       (ARRIVES.includes(mail.folder) || ['later', 'archive'].includes(mail.folder)) &&
       known.uid !== mail.uid
         ? { uid: mail.uid }
-        : {}),
-      ...(html
-        ? {
-            html,
-            inlineImages: inline,
-            attachmentBytes: sql`${mailMessages.attachmentBytes} + ${inlineBytes}`,
-          }
         : {}),
     };
     if (Object.keys(change).length > 0)
@@ -2018,11 +1869,11 @@ function messageDto(row: MailMessageRow, bySender?: Record<string, string>): Mai
           },
         }
       : {}),
-    // Its sender's label one set, else the rules' (a gone „newsletter“: none).
+    // Its sender's label one set, else the rules'.
     ...(row.outgoing
       ? {}
       : {
-          label: set ?? (row.label && row.label !== 'newsletter' ? row.label : null),
+          label: set ?? row.label,
           labelSet: !!set,
         }),
   };
@@ -2705,16 +2556,10 @@ async function mailRowsOf(
         person: otherSide(mail),
         snippet: (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET),
         unread: !mail.outgoing && ARRIVES.includes(mail.folder) && !mail.seen ? 1 : 0,
-        // Its sender's label one set, else its own (a gone „newsletter“: the conversation's).
+        // Its sender's label one set, else its own, else the conversation's.
         label: mail.outgoing
           ? null
-          : (set ??
-            (mail.label && mail.label !== 'newsletter'
-              ? mail.label
-              : summary.labelSet
-                ? null
-                : summary.label) ??
-            null),
+          : (set ?? mail.label ?? (summary.labelSet ? null : summary.label) ?? null),
         labelSet: !!set,
         outgoing: mail.outgoing,
         ...(mail.outgoing && mail.to.length > 1 ? { moreTo: mail.to.length - 1 } : {}),
@@ -2739,8 +2584,8 @@ async function mailRowsOf(
 }
 
 /**
- * A conversation's label: its latest received mail's (`mail-label`) – one kept before 0210 from
- * what was kept of it. `null`: none received, or not sure.
+ * A conversation's label: its latest received mail's (`mail-label`) – one without, from what was
+ * kept of it. `null`: none received, or not sure.
  */
 function threadLabel(
   mails: readonly {
@@ -2761,10 +2606,7 @@ function threadLabel(
       null,
     );
   if (!latest) return null;
-  // „newsletter“ is gone (split into „news“ and „promotion“, 2026-12-20): kept ones anew.
-  return latest.label && latest.label !== 'newsletter'
-    ? latest.label
-    : keptLabelOf({ ...latest, subject });
+  return latest.label ?? keptLabelOf({ ...latest, subject });
 }
 
 /** A conversation and its mailbox, for its person alone (anyone else: 404). */
@@ -2933,16 +2775,15 @@ export async function archiveMail(
   userId: string,
   threadId: string,
   archive: boolean,
-  /** Those mails alone (one, or those „Rückgängig“ brings back); left out, the conversation's. */
-  messageId?: string | readonly string[],
+  /** That mail alone; left out, the conversation's. */
+  messageId?: string,
 ): Promise<string[]> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const from = archive ? 'inbox' : 'archive';
   const to = archive ? 'archive' : 'inbox';
   const all = await threadMessages(deps, thread.id);
-  const named = messageId === undefined ? null : new Set<string>([messageId].flat());
   // One's own reminded of (no answer came), named: done – out of the Posteingang; undone – back.
-  const ownNamed = named ? all.filter((one) => named.has(one.id) && one.outgoing) : [];
+  const ownNamed = messageId ? all.filter((one) => one.id === messageId && one.outgoing) : [];
   for (const own of ownNamed)
     await deps.db
       .update(mailMessages)
@@ -2951,7 +2792,7 @@ export async function archiveMail(
   if (ownNamed.length > 0) tell(account, thread.id);
   // The whole conversation done: one's own reminded of leave the Posteingang too.
   const remindedHere =
-    archive && !named ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
+    archive && !messageId ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
   if (remindedHere.length > 0) {
     await deps.db
       .update(mailMessages)
@@ -2965,9 +2806,9 @@ export async function archiveMail(
     tell(account, thread.id);
   }
   const rows = all.filter(
-    (one) => one.folder === from && !one.outgoing && (!named || named.has(one.id)),
+    (one) => one.folder === from && !one.outgoing && (!messageId || one.id === messageId),
   );
-  // What went (or came back): „Rückgängig“ names exactly these.
+  // What went (or came back).
   const moved = [...ownNamed, ...remindedHere, ...rows].map((one) => one.id);
   if (rows.length === 0) return moved;
   const onServer = rows.some((one) => one.uid !== null);
@@ -2989,7 +2830,7 @@ export async function archiveMail(
       .where(eq(mailAccounts.id, account.id));
   }
   for (const one of rows) {
-    // On the server it lies where it did until `pushPlaces` moved it – there already („Rückgängig“
+    // On the server it lies where it did until `pushPlaces` moved it – there already (taken back
     // before it went), nothing to move.
     const there = one.uid === null || serverFolder(one) === to;
     await deps.db
@@ -3111,7 +2952,7 @@ export async function deleteMailMessage(
   );
 }
 
-/** The deleted mails' UIDs kept per folder (`FolderKept.gone`) – in the mailbox's turn. */
+/** The deleted mails' UIDs kept per folder (`gone`, `goneIds`) – in the mailbox's turn. */
 async function keepGone(
   deps: AppDeps,
   accountId: string,
@@ -3136,15 +2977,14 @@ async function keepGone(
     if (!row) return;
     const sync: MailSyncState = { ...row.sync };
     for (const folder of idsByFolder.keys()) {
-      const known = sync[folder] as FolderKept | undefined;
+      const known = sync[folder];
       if (!known) continue;
       const uids = byFolder.get(folder) ?? [];
-      const kept: FolderKept = {
+      sync[folder] = {
         ...known,
         gone: [...(known.gone ?? []), ...uids].slice(-GONE_KEPT),
         goneIds: [...(known.goneIds ?? []), ...idsByFolder.get(folder)!].slice(-GONE_KEPT),
       };
-      sync[folder] = kept;
     }
     await deps.db.update(mailAccounts).set({ sync }).where(eq(mailAccounts.id, accountId));
   } finally {

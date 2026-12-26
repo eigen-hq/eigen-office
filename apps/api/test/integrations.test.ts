@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { eq, isNull } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { aiUsage, integrationKeys, workspaces } from '../src/db/schema';
+import { aiUsage, integrationKeys } from '../src/db/schema';
 import {
   contextWindow,
   failureMessage,
@@ -257,23 +257,8 @@ describe('the keys', () => {
           active: true,
           setAt: new Date(),
         });
-        // Before the platform: a key in the old column.
-        await context.deps.db
-          .update(workspaces)
-          .set({ aiApiKey: 'sk-ant-api03-old-AbCdEfGhWxYz', aiKeySetByName: 'Alte Admin' })
-          .where(eq(workspaces.id, context.workspaceId));
         await syncPlatformKeys(context.deps);
         await syncPlatformKeys(context.deps);
-        const [workspace] = await context.deps.db
-          .select({ old: workspaces.aiApiKey })
-          .from(workspaces)
-          .where(eq(workspaces.id, context.workspaceId));
-        expect(workspace).toEqual({ old: null });
-        expect(
-          (await context.deps.db.select().from(integrationKeys))
-            .filter((row) => row.apiKey === 'sk-ant-api03-old-AbCdEfGhWxYz')
-            .map((row) => ({ active: row.active, by: row.setByName })),
-        ).toEqual([{ active: false, by: 'Alte Admin' }]);
         // Started off the platform: its keys go, nobody else's.
         const off = { ...context.deps, config: { ...context.deps.config, platform: false } };
         await syncPlatformKeys(off);

@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import type { Executor } from '../db/client';
 import { blobDeletions } from '../db/schema';
 import type { AppDeps } from '../deps';
 
@@ -45,18 +44,6 @@ export async function deleteBlobs(
         );
     }
   }
-}
-
-/**
- * Notes deletions in the transaction that deletes their rows; the hourly sweep
- * ({@link retryBlobDeletions}) deletes the files.
- */
-export async function noteBlobs(db: Executor, items: readonly BlobDeletion[]): Promise<void> {
-  if (items.length > 0)
-    await db
-      .insert(blobDeletions)
-      .values([...items])
-      .onConflictDoNothing();
 }
 
 /** Single files of the deck store. */

@@ -47,8 +47,8 @@ type StoredFile = { server: string } & Partial<Omit<StoredAccount, 'server'>>;
 interface Links {
   /** The account they belong to: another one signed in starts afresh. */
   email: string;
-  /** Its server; links from before a server could be picked: the configured one. */
-  server?: string;
+  /** Its server. */
+  server: string;
   /** The local person (the desktop's dev owner). */
   ownerId: string;
   /** local workspace id → the server's. */
@@ -122,7 +122,7 @@ export class CloudSync {
     const links = this.readLinks();
     const who = account.email ?? account.name;
     // Another account – or the same address on another server: its workspaces are others.
-    if (links?.email !== who || (links.server ?? this.configured) !== server) {
+    if (links?.email !== who || links.server !== server) {
       writeJsonFile(this.linksFile, {
         email: who,
         server,

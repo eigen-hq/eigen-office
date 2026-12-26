@@ -20,14 +20,14 @@ function useLastBeside(list: string): LastPage | null {
 
 /**
  * Where one was last in „Bereiche“ (the user, 2026-12-22): the area with its tab. `null`: nowhere
- * yet, or it is gone – or a chat, from when „Team“ was a tab there.
+ * yet, or it is gone.
  */
 export function useLastArea(): LastPage | null {
   const ui = useCloud();
   const last = useLastBeside(routes.cloudAreas(ui.workspace.id));
   if (!last) return null;
   const areaId = areaIn(last.to);
-  if (!areaId) return chatIn(last.to) ? null : last;
+  if (!areaId) return last;
   const areas = withOwnArea(ui.home);
   return !areas || areas.some((area) => area.id === areaId) ? last : null;
 }

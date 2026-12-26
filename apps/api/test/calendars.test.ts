@@ -19,6 +19,7 @@ import {
 } from '../src/services/calendar/remote';
 import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { runCalendarTool } from '../src/services/calendar/agent-tools';
+import { getEvent } from '../src/services/calendars';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { chatLive } from '../src/services/chat';
 import { addMember, createTestContext, ok, uploadAttachment, type TestContext } from './helpers';
@@ -45,6 +46,12 @@ const eventsOf = (from: string, to: string, cookie?: string) =>
       cookie,
     ),
   );
+/** One event by its id, as an agent's tools find it – `null`: not found. */
+const eventOf = (id: string, userId = ctx.ownerId) =>
+  getEvent(ctx.deps, userId, id).catch((error: { status?: number }) => {
+    expect(error.status).toBe(404);
+    return null;
+  });
 
 describe('Calendars', () => {
   it('gives every area and person a calendar, sub-calendars under them, events seen and changed as the area allows, sealed and live', async () => {
@@ -208,9 +215,7 @@ describe('Calendars', () => {
         )
       ).status,
     ).toBe(403);
-    expect(
-      (await send('GET', `/calendar-events/${doctor.id}`, undefined, anna.cookie)).status,
-    ).toBe(404);
+    expect(await eventOf(doctor.id, anna.user.id)).toBeNull();
     expect(
       (await send('PATCH', `/calendar-events/${fair.id}`, { title: 'X' }, vera.cookie)).status,
     ).toBe(403);
@@ -348,9 +353,7 @@ describe('Calendars', () => {
         )
       ).attachments?.map((one) => one.name),
     ).toEqual(['Agenda.txt', 'Plan.txt']);
-    expect(
-      (await ok<CalendarEvent>(send('GET', `/calendar-events/${doctor.id}`))).attachments,
-    ).toHaveLength(2);
+    expect((await eventOf(doctor.id))?.attachments).toHaveLength(2);
     await ok(send('PATCH', `/calendar-events/${doctor.id}`, { attachments: [plan.id] }));
     expect((await send('GET', `/attachments/${agenda.id}`)).status).toBe(404);
     expect(await (await send('GET', `/attachments/${plan.id}`)).text()).toBe('Agenda');
@@ -370,7 +373,7 @@ describe('Calendars', () => {
     );
     expect(second.attachments).toMatchObject([{ id: brief.id, name: 'Briefing.txt' }]);
     await ok(send('DELETE', `/calendars/${trips.id}`), 204);
-    expect((await send('GET', `/calendar-events/${second.id}`)).status).toBe(404);
+    expect(await eventOf(second.id)).toBeNull();
     expect((await send('GET', `/attachments/${brief.id}`)).status).toBe(404);
     await ok(send('DELETE', `/calendar-events/${doctor.id}`), 204);
     expect((await send('GET', `/attachments/${plan.id}`)).status).toBe(404);
@@ -390,7 +393,7 @@ describe('Calendars', () => {
         remoteId: 'https://dav.firma.de/cal/chef@firma.de/feiertage/',
         name: 'Feiertage',
         color: null,
-        rights: { events: false, rename: false, drop: 'remove' },
+        rights: { events: false, rename: false, drop: null },
       },
     ];
     const asked: string[] = [];
@@ -401,7 +404,6 @@ describe('Calendars', () => {
         [
           {
             id: 'uid-1/20270412T080000Z',
-            calendarRemoteId: remote[0]!.remoteId,
             title: 'Jour fixe',
             location: 'Büro',
             notes: '',
@@ -428,7 +430,6 @@ describe('Calendars', () => {
         const made = {
           ...fields,
           id: `new-${writes.length}`,
-          calendarRemoteId: remoteId,
           etag: '"1"',
         };
         atProvider.set(remoteId, [...inCalendar(remoteId), made]);
@@ -466,8 +467,8 @@ describe('Calendars', () => {
         remote = remote.map((one) => (one.remoteId === remoteId ? { ...one, ...change } : one));
         return Promise.resolve();
       },
-      deleteCalendar: (remoteId, how) => {
-        writes.push(`${how} ${remoteId.split('/').at(-2)}`);
+      deleteCalendar: (remoteId) => {
+        writes.push(`delete ${remoteId.split('/').at(-2)}`);
         remote = remote.filter((one) => one.remoteId !== remoteId);
         return Promise.resolve();
       },
@@ -495,14 +496,12 @@ describe('Calendars', () => {
         one.canEdit,
         one.canManage,
         one.canDelete,
-        one.canRemove,
         one.canAddCalendar,
-        one.signInToChange,
       ]),
     ).toEqual([
-      ['Arbeit', '#ff2968', true, true, true, false, true, false],
-      // Someone else's at the provider: only read, only taken off one's list.
-      ['Feiertage', 'blue', false, true, false, true, true, false],
+      ['Arbeit', '#ff2968', true, true, true, true],
+      // Someone else's at the provider: only read.
+      ['Feiertage', 'blue', false, true, false, true],
     ]);
     expect((await calendarsOf(anna.cookie)).some((one) => one.kind === 'mail')).toBe(false);
     const april = await eventsOf('2027-04-01T00:00:00Z', '2027-05-01T00:00:00Z');
@@ -527,7 +526,7 @@ describe('Calendars', () => {
     const jourFixeUrl = `/calendar-events/${encodeURIComponent(jourFixe.id)}`;
     expect((await send('PATCH', jourFixeUrl, { title: 'X' }, anna.cookie)).status).toBe(404);
     expect((await send('DELETE', jourFixeUrl, undefined, anna.cookie)).status).toBe(404);
-    expect((await send('GET', jourFixeUrl, undefined, anna.cookie)).status).toBe(404);
+    expect(await eventOf(jourFixe.id, anna.user.id)).toBeNull();
     expect(writes).toEqual([]);
     // Moved without an end, it keeps its old one: ending at its start is refused before asking.
     expect(
@@ -602,7 +601,7 @@ describe('Calendars', () => {
       send('PATCH', `/calendar-events/${ownCall.id}`, { calendarId: withMail[0]!.id }),
     );
     expect(back.id.startsWith(`mail:${withMail[0]!.id}:`)).toBe(true);
-    expect((await send('GET', `/calendar-events/${ownCall.id}`)).status).toBe(404);
+    expect(await eventOf(ownCall.id)).toBeNull();
     // A mail calendar's events live at the provider: no files go on them.
     expect(
       (
@@ -644,7 +643,7 @@ describe('Calendars', () => {
     expect(writes.at(-1)).toMatch(/notes/);
     await ok(send('DELETE', `/calendar-events/${encodeURIComponent(back.id)}`), 204);
     expect(writes.at(-1)).toMatch(/^remove new-\d+ /);
-    // Someone else's calendar at the provider: nothing goes in, it only comes off one's list.
+    // Someone else's calendar at the provider: nothing goes in.
     expect(
       (
         await send('POST', '/calendar-events', {
@@ -714,16 +713,16 @@ describe('Calendars', () => {
       404,
     );
     await ok(send('DELETE', `/calendars/${project.id}`), 204);
-    await ok(send('DELETE', `/calendars/${withMail[1]!.id}`), 204);
-    expect(writes.slice(-4)).toEqual([
+    // Not to be deleted there: refused, nothing asked of the provider.
+    expect((await send('DELETE', `/calendars/${withMail[1]!.id}`)).status).toBe(403);
+    expect(writes.slice(-3)).toEqual([
       'calendar Projekt',
       'rename Projekt Projekt Nord',
       'delete Projekt',
-      'remove feiertage',
     ]);
     expect(
       (await calendarsOf()).filter((one) => one.kind === 'mail').map((one) => one.name),
-    ).toEqual(['Arbeit']);
+    ).toEqual(['Arbeit', 'Feiertage']);
     const [sealed] = await ctx.deps.db
       .select({ raw: sql<string>`${calendars.remoteId}` })
       .from(calendars)
@@ -932,10 +931,8 @@ describe('Calendars', () => {
     expect(
       (await eventsOf('2027-04-05T00:00:00Z', '2027-04-06T00:00:00Z')).map((one) => one.id),
     ).toContain(`${series}@20270405T070000Z`);
-    expect((await ok<CalendarEvent>(send('GET', at('20270322T080000Z')))).title).toBe(
-      'Wochenrunde',
-    );
-    expect((await send('GET', at('20270323T080000Z'))).status).toBe(404);
+    expect((await eventOf(`${series}@20270322T080000Z`))?.title).toBe('Wochenrunde');
+    expect(await eventOf(`${series}@20270323T080000Z`)).toBeNull();
     // This one alone: an event of its own (no files of the series), the series leaves it out.
     const alone = await ok<CalendarEvent>(
       send('PATCH', at('20270329T070000Z'), { title: 'Wochenrunde (Raum B)' }),
@@ -956,9 +953,7 @@ describe('Calendars', () => {
       start: '2027-04-05T08:00:00.000Z',
       repeat: { until: '2027-04-12' },
     });
-    expect((await ok<CalendarEvent>(send('GET', at('20270315T080000Z')))).repeat?.until).toBe(
-      '2027-04-04',
-    );
+    expect((await eventOf(`${series}@20270315T080000Z`))?.repeat?.until).toBe('2027-04-04');
     // All of it: its first one moves on the wall clock as this one does.
     await ok(
       send('PATCH', at('20270322T080000Z'), {

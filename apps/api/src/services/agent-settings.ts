@@ -1,4 +1,4 @@
-import { BRAND_COLORS, type CompanionMode, type Viewer } from '@slider/shared';
+import { BRAND_COLORS, type Viewer } from '@slider/shared';
 import { eq } from 'drizzle-orm';
 import { users } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -11,7 +11,7 @@ import { ToolChatError } from './tool-error';
  * where the person sets them.
  */
 const READ_DESCRIPTION =
-  "The person's own settings: their name and colour (others see them by it), how often their mailboxes are checked, whether file names show their ending, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
+  "The person's own settings: their name and colour (others see them by it), how often their mailboxes are checked, whether file names show their ending. Says too what only the person sets, in their browser, and where.";
 export const READ_SETTINGS_TOOL = {
   name: 'read_settings',
   description: READ_DESCRIPTION,
@@ -20,13 +20,6 @@ export const READ_SETTINGS_TOOL = {
 
 const BROWSER_ONLY =
   'Kept in the person’s browser only, set by them under „Einstellungen“ (the gear at the side bar’s foot; no page of its own): light or dark, notifications, where each app’s pages open, how files open and are sorted, how the mail list looks.';
-
-const companionWord = (mode: CompanionMode) =>
-  mode === 'auto'
-    ? 'the phone turns into the companion by itself while the computer is in use'
-    : mode === 'ask'
-      ? "a sign in the phone's header offers it"
-      : 'never';
 
 const minutesWord = (minutes: number) =>
   minutes === 0
@@ -42,10 +35,7 @@ export async function readSettings(deps: AppDeps, viewer: Viewer): Promise<strin
   const [sync, [user]] = await Promise.all([
     mailSyncOf(deps, userId),
     deps.db
-      .select({
-        showExtensions: users.showExtensions,
-        companion: users.companion,
-      })
+      .select({ showExtensions: users.showExtensions })
       .from(users)
       .where(eq(users.id, userId)),
   ]);
@@ -54,7 +44,6 @@ export async function readSettings(deps: AppDeps, viewer: Viewer): Promise<strin
     `color: ${viewer.author.color} (one of ${BRAND_COLORS.join(', ')})`,
     `mail_check_minutes: ${sync.minutes} (${minutesWord(sync.minutes)})`,
     `show_extensions: ${user?.showExtensions ?? false} (file names ${user?.showExtensions ? 'with' : 'without'} their ending)`,
-    `companion: ${user?.companion ?? 'auto'} (${companionWord(user?.companion ?? 'auto')})`,
     BROWSER_ONLY,
   ].join('\n');
 }

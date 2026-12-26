@@ -162,9 +162,7 @@ function toCalendar(ctx: CloudCtx, row: CalendarRow, ownColor: AccentColor): Cal
     canEdit: access === 'edit',
     canManage,
     canDelete: row.mailAccountId ? !rights || rights.drop === 'delete' : canManage,
-    canRemove: rights?.drop === 'remove',
     canAddCalendar: Boolean(row.mailAccountId) && (rights?.create ?? true),
-    signInToChange: rights?.regrant ?? false,
   };
 }
 
@@ -341,8 +339,8 @@ export async function updateCalendar(
 }
 
 /**
- * Deletes a sub-calendar, the ones under it and all their events; a mail calendar at its provider
- * – or, someone else's, takes it off one's list there.
+ * Deletes a sub-calendar, the ones under it and all their events; a mail calendar at its
+ * provider.
  */
 export async function deleteCalendar(deps: AppDeps, userId: string, calendarId: string) {
   const mail = await mailCalendarOf(deps, userId, calendarId);

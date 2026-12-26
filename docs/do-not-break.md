@@ -101,8 +101,8 @@ test. Made something new perfect the user cares about → add a line here.
 
 - **A call from a conversation opens, never a black page** – `CallProvider` and everything it
   shows (dock, ringing card, tiles, „Hinzufügen“) stand around the router in `App.tsx`: no
-  router hook in there (`useSearchParams`, `useLocation`, `useActiveWorkspace`, `useAgentAvatars`),
-  or the first call unmounts the whole app.
+  router hook in there (`useSearchParams`, `useLocation`), or the first call unmounts the whole app;
+  `useActiveWorkspace` and `useAgentAvatars` do not see the open workspace there.
   Check: web-dom `features/calls/CallProvider.test.tsx`; a call between two browsers
   (docs/agent-notes.md, Calls).
 - **Through LiveKit only who the hub let in, and out when the hub says so** – tickets only with

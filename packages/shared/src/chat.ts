@@ -405,13 +405,6 @@ export const chatScheduleSchema = chatPostSchema.extend({
   sendAt: z.iso.datetime({ offset: true }),
 });
 
-export const chatCreateChannelSchema = z.object({
-  areaId: z.string().min(1),
-  name: z.string().transform(channelName).pipe(z.string().min(1, 'Gib dem Kanal einen Namen.')),
-  topic: z.string().trim().max(MAX_CHAT_TOPIC).default(''),
-});
-export type ChatCreateChannel = z.input<typeof chatCreateChannelSchema>;
-
 export const chatCreateGroupSchema = z.object({
   name: z.string().trim().max(MAX_CHAT_NAME).default(''),
   userIds: z.array(z.string().min(1)).min(1, 'Wähle mindestens eine Person.').max(MAX_CHAT_GROUP),

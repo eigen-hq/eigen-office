@@ -44,12 +44,8 @@ export interface Calendar {
   canManage: boolean;
   /** It may be deleted („Löschen“) – with its events, at the provider too. */
   canDelete: boolean;
-  /** A mail calendar someone else owns (subscribed): only taken off one's list („Entfernen“). */
-  canRemove: boolean;
   /** A mail calendar: new ones may be made beside it, in its account. */
   canAddCalendar: boolean;
-  /** A mail calendar whose provider would let more than the sign-in does: „Neu anmelden“. */
-  signInToChange: boolean;
 }
 
 /**

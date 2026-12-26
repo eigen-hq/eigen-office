@@ -429,16 +429,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
  * cursor.
  */
 struct Anchor: Codable {
-  /** How the folders lie in one another: a Finder that knew another way begins anew. */
-  static let layout = 2
   var workspaces: [DriveWorkspace] = []
   var cursors: [String: String] = [:]
-  var layout: Int?
 
   init(workspaces: [DriveWorkspace] = [], cursors: [String: String] = [:]) {
     self.workspaces = workspaces
     self.cursors = cursors
-    layout = Anchor.layout
   }
 
   init?(_ anchor: NSFileProviderSyncAnchor) {
@@ -488,11 +484,9 @@ final class Enumerator: NSObject, NSFileProviderEnumerator {
     Task {
       do {
         let workspaces = try await account.refreshWorkspaces()
-        // Another set of workspaces (joined, left, renamed), the folders lying another way, or
-        // the Finder knows nothing yet: it begins anew.
-        guard let since = Anchor(anchor), since.workspaces == workspaces,
-          since.layout == Anchor.layout
-        else {
+        // Another set of workspaces (joined, left, renamed), or the Finder knows nothing yet: it
+        // begins anew.
+        guard let since = Anchor(anchor), since.workspaces == workspaces else {
           observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
           return
         }

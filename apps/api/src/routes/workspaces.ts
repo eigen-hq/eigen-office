@@ -22,8 +22,6 @@ import { assertCompanyRename, assertCompanyRoleChange } from '../services/manage
 import {
   deleteDeckFiles,
   deleteWorkspace,
-  getUsageDetails,
-  getWorkspace,
   listMembers,
   listWorkspaces,
   personProfile,
@@ -50,13 +48,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
     new Hono<ViewerEnv>()
       .get('/workspaces', viewer, async (c) =>
         c.json(await listWorkspaces(deps, userId(c.var.viewer))),
-      )
-      .get('/workspaces/:id', viewer, async (c) =>
-        c.json(await getWorkspace(deps, userId(c.var.viewer), c.req.param('id'))),
-      )
-      /** "Nutzung" (BER-153): members, decks and storage – members only. */
-      .get('/workspaces/:id/usage', viewer, async (c) =>
-        c.json(await getUsageDetails(deps.db, userId(c.var.viewer), c.req.param('id'))),
       )
       .patch('/workspaces/:id', viewer, async (c) => {
         const { name } = await readJson(c, updateWorkspaceInputSchema);
@@ -141,13 +132,11 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         );
       })
       .delete('/workspaces/:id/members/:userId', viewer, async (c) => {
-        // `?successor=<userId>`: the last owner leaves and hands the workspace to them.
         const removal = await removeMember(
           deps.db,
           userId(c.var.viewer),
           c.req.param('id'),
           c.req.param('userId'),
-          c.req.query('successor') || undefined,
         );
         const removedId = c.req.param('userId');
         presence.forget(c.req.param('id'), removedId);

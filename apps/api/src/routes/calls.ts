@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import {
@@ -9,18 +8,13 @@ import {
   callPeerSchema,
   callPersonInviteSchema,
   callSignalSchema,
-  companionReportSchema,
-  COMPANION_COMMAND_SSE_EVENT,
-  COMPANION_SSE_EVENT,
-  companionCommandSchema,
 } from '@slider/shared';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest, notFound } from '../http/errors';
+import { badRequest } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import type { CallHub } from '../services/calls';
-import { CompanionHub } from '../services/companion';
 import { getCallRecord } from '../services/call-records';
 
 /**
@@ -30,9 +24,7 @@ import { getCallRecord } from '../services/call-records';
  */
 const HEARTBEAT_MS = 10_000;
 const ACCESS_CHECK_MS = 60_000;
-const HOUR_MS = 60 * 60_000;
 const CALL_EVENT = 'call';
-const COMPANION_EVENT = COMPANION_SSE_EVENT;
 /** LiveKit's webhooks are a few hundred bytes of JSON. */
 const MAX_SFU_EVENT_BYTES = 64 * 1024;
 
@@ -42,16 +34,8 @@ const MAX_SFU_EVENT_BYTES = 64 * 1024;
  * tell what is on, pass a signal to another tab. Account members only; who sees a conversation may
  * call in it.
  */
-export function callRoutes(
-  deps: AppDeps,
-  calls: CallHub,
-  companion = new CompanionHub(() => deps.clock.now().getTime()),
-) {
+export function callRoutes(deps: AppDeps, calls: CallHub) {
   const viewer = viewerMiddleware(deps);
-  // A talk of an hour stepped on from the phone: a few hundred steps.
-  const commandWindow = fixedWindow({ limit: 1_200, windowMs: HOUR_MS, clock: deps.clock });
-  // Each tab says it on every change, settled, and once a minute while in use.
-  const reportWindow = fixedWindow({ limit: 1_200, windowMs: 10 * 60_000, clock: deps.clock });
   // Each rings at the person again.
   const inviteWindow = fixedWindow({ limit: 20, windowMs: 60_000, clock: deps.clock });
   const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author;
@@ -127,36 +111,13 @@ export function callRoutes(
             if (!open()) return;
             stream.writeSSE({ event: CALL_EVENT, data: JSON.stringify(event) }).catch(() => {});
           });
-          // The phone beside the computer hears on the same stream what the computer shows.
-          const leaveCompanion = companion.connect(
-            userId,
-            peer.data,
-            (event) => {
-              if (!open()) return;
-              stream
-                .writeSSE({ event: COMPANION_EVENT, data: JSON.stringify(event) })
-                .catch(() => {});
-            },
-            (command) => {
-              if (!open()) return false;
-              stream
-                .writeSSE({ event: COMPANION_COMMAND_SSE_EVENT, data: JSON.stringify(command) })
-                .catch(() => {});
-              return true;
-            },
-          );
-          stream.onAbort(() => {
-            leave();
-            leaveCompanion();
-          });
+          stream.onAbort(leave);
           let checkedAt = Date.now();
           try {
             await stream.write(': open\n\n');
             while (open()) {
               await stream.sleep(HEARTBEAT_MS);
               if (!open()) break;
-              // In use or presenting of a tab that stopped saying so runs out: heard now.
-              companion.refresh(userId);
               if (Date.now() - checkedAt >= ACCESS_CHECK_MS) {
                 checkedAt = Date.now();
                 const current = await resolveViewer(c, deps, { readOnly: true }).catch(() => null);
@@ -166,38 +127,8 @@ export function callRoutes(
             }
           } finally {
             leave();
-            leaveCompanion();
           }
         });
-      })
-      /** What this tab is (phone or desk), whether it is in front, and what its page is about. */
-      .post('/calls/companion', viewer, async (c) => {
-        const userId = me(c).id;
-        assertWithinLimit(
-          c,
-          reportWindow.hit(userId),
-          'Zu viele Meldungen. Bitte warte einen Moment.',
-        );
-        companion.report(userId, await readJson(c, companionReportSchema));
-        return c.body(null, 204);
-      })
-      /**
-       * The phone asks the computer it shows to step a slide show on or open a page – handed to
-       * that one tab of the same person. 404: no computer of theirs is there.
-       */
-      .post('/calls/companion/command', viewer, async (c) => {
-        const userId = me(c).id;
-        assertWithinLimit(
-          c,
-          commandWindow.hit(userId),
-          'Zu viele Schritte vom Handy. Bitte warte einen Moment.',
-        );
-        const { command } = await readJson(c, z.object({ command: companionCommandSchema }));
-        const asked = companion.command(userId, command);
-        if (asked === 'none') throw notFound('Kein Computer verbunden.');
-        if (asked === 'busy')
-          throw new ApiError(409, 'bad_request', 'Am Computer läuft gerade ein Anruf.');
-        return c.body(null, 204);
       })
   );
 }

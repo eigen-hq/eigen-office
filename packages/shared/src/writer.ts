@@ -3,8 +3,8 @@ import { authorSchema } from './model';
 import { imageCreditSchema } from './editing';
 
 /*
- * Writer, the server's document service: a document is a text file (.odt, .md) in the workspace's
- * Cloud – its id is the file's. It is changed by operations on paragraph ids, made on the server
+ * Text documents, as the server reads and changes them: a document is a text file (.odt, .md) in
+ * the workspace's Cloud – its id is the file's. It is changed by operations on paragraph ids, made on the server
  * (`page-live.ts` from what is typed in a page through Yjs, MCP's `edit_document`); each step is
  * written into the file (`@slider/odt`) as its next version.
  */
@@ -29,7 +29,7 @@ const writerPictureSchema = z.object({
   path: z.string().max(300),
   width: points,
   height: points,
-  /** A photo service's photo: who took it, kept in the file as on a slide (`svg:desc`). */
+  /** A photo service's photo: who took it, read from the file (`svg:desc`). */
   credit: imageCreditSchema.optional(),
 });
 export type WriterPicture = z.infer<typeof writerPictureSchema>;
@@ -49,7 +49,7 @@ const writerRunSchema = z.object({
   /** A marker behind it. */
   highlight: colorSchema.optional(),
   link: z.string().max(2000).refine(isWriterLink).optional(),
-  /** Its own font (a family's name) and size; absent: the paragraph's. Read from the file, set by hand. */
+  /** Its own font (a family's name) and size; absent: the paragraph's. */
   font: z.string().max(200).optional(),
   size: points.optional(),
   /** The file's own style of this stretch: kept through an edit, so nothing of it is lost. */
@@ -87,7 +87,7 @@ export type WriterList = z.infer<typeof writerListSchema>;
 /** A line spacing as a factor of the font's own line. */
 const writerLineHeightSchema = z.number().finite().min(0.5).max(4);
 
-/** What a paragraph is, as the editor sets it. */
+/** What a paragraph is, as an operation sets it. */
 export const writerParagraphSchema = z
   .object({
     kind: writerKindSchema,
@@ -135,13 +135,14 @@ const writerParagraphBlockSchema = z.object({
   align: writerAlignSchema.optional(),
   list: writerListSchema.optional(),
   breakBefore: z.boolean().optional(),
-  /** Its own line spacing; absent: `look.lineHeight`, its format's. */
+  /** Its own line spacing; absent: its format's. */
   lineHeight: writerLineHeightSchema.optional(),
   runs: z.array(writerRunSchema),
-  look: writerLookSchema,
-  /** Holds what the editor does not write (a field, a note, a frame): shown, not typed in. */
+  /** Absent for a Markdown file's line: it has none. */
+  look: writerLookSchema.optional(),
+  /** Holds what no operation writes (a field, a note, a frame): shown, not changed. */
   locked: z.boolean().optional(),
-  /** Locked in „Ebenen“ (⇧⌘L): neither typed in, moved nor deleted – see `protectBlock`. */
+  /** In a write-protected section: neither changed nor deleted. */
   protect: z.boolean().optional(),
   /** Pictures in it, in their order. */
   pictures: z.array(writerPictureSchema).optional(),
@@ -159,58 +160,8 @@ export interface WriterTableBlock {
   /** Each column's share of the width, adding up to 1. */
   columns: number[];
   rows: WriterTableCell[][];
-  /** Locked in „Ebenen“ (⇧⌘L): its cells neither typed in nor changed, it not moved or deleted. */
+  /** In a write-protected section: neither its cells changed nor it deleted. */
   protect?: boolean;
-}
-/**
- * Where a table's cells stand. A row holds only the cells that are there – one a neighbour
- * reaches over (`colSpan`, `rowSpan`) is not in it – so a cell's column is counted here:
- * `at[row][index]`. `owner[row][column]` names the cell lying on a place (`null`: none), `whole`
- * says every place has exactly one.
- */
-export function writerTableGrid(
-  rows: readonly (readonly { colSpan?: number | undefined; rowSpan?: number | undefined }[])[],
-): {
-  columns: number;
-  at: number[][];
-  owner: ({ row: number; index: number } | null)[][];
-  whole: boolean;
-} {
-  const owner: ({ row: number; index: number } | null)[][] = rows.map(() => []);
-  const at: number[][] = [];
-  let columns = 0;
-  let whole = true;
-  rows.forEach((row, rowIndex) => {
-    const taken = owner[rowIndex] ?? [];
-    const places: number[] = [];
-    let column = 0;
-    row.forEach((cell, index) => {
-      while (taken[column]) column += 1;
-      places.push(column);
-      const across = Math.max(1, cell.colSpan ?? 1);
-      const down = Math.max(1, cell.rowSpan ?? 1);
-      if (rowIndex + down > rows.length) whole = false;
-      for (let y = rowIndex; y < Math.min(rows.length, rowIndex + down); y += 1) {
-        const line = owner[y] ?? [];
-        for (let x = column; x < column + across; x += 1) {
-          if (line[x]) whole = false;
-          line[x] = { row: rowIndex, index };
-        }
-      }
-      column += across;
-    });
-    at.push(places);
-  });
-  for (const line of owner) columns = Math.max(columns, line.length);
-  for (const line of owner) {
-    for (let x = 0; x < columns; x += 1) {
-      if (!line[x]) {
-        line[x] = null;
-        whole = false;
-      }
-    }
-  }
-  return { columns, at, owner, whole };
 }
 
 const writerTableBlockSchema: z.ZodType<WriterTableBlock> = z.object({
@@ -232,59 +183,26 @@ const writerTableBlockSchema: z.ZodType<WriterTableBlock> = z.object({
 const writerBlockSchema = z.union([writerParagraphBlockSchema, writerTableBlockSchema]);
 export type WriterBlock = z.infer<typeof writerBlockSchema>;
 
-const writerPageSchema = z.object({
-  width: points.min(72).max(4000),
-  height: points.min(72).max(4000),
-  marginTop: points.min(0).max(1000),
-  marginRight: points.min(0).max(1000),
-  marginBottom: points.min(0).max(1000),
-  marginLeft: points.min(0).max(1000),
+/** A document's page, its lengths in points. */
+export interface WriterPage {
+  width: number;
+  height: number;
+  marginTop: number;
+  marginRight: number;
+  marginBottom: number;
+  marginLeft: number;
   /** The page's number at its foot. */
-  numbers: z.boolean(),
-  /** A line of words over every page's text (its head) and under it (its foot, over the number). */
-  header: z.string().max(500).optional(),
-  footer: z.string().max(500).optional(),
-});
-export type WriterPage = z.infer<typeof writerPageSchema>;
-
-/** The formats of „Absatzformat“, in its order. */
-export const WRITER_FORMATS = [
-  'text',
-  'title',
-  'subtitle',
-  'heading1',
-  'heading2',
-  'heading3',
-  'heading4',
-  'heading5',
-  'heading6',
-  'quote',
-  'preformatted',
-  'caption',
-] as const;
-export type WriterFormat = (typeof WRITER_FORMATS)[number];
-
-export const writerFormatLookSchema = z
-  .object({
-    font: z.string().min(1).max(200),
-    size: points.min(1).max(400),
-    color: colorSchema,
-    bold: z.boolean(),
-    italic: z.boolean(),
-    lineHeight: writerLineHeightSchema,
-    spaceBefore: points.min(0).max(400),
-    spaceAfter: points.min(0).max(400),
-  })
-  .partial();
-export type WriterFormatLook = z.infer<typeof writerFormatLookSchema>;
+  numbers: boolean;
+  /** The words over every page's text (its head) and under it (its foot). */
+  header?: string;
+  footer?: string;
+}
 
 const writerContentSchema = z.object({
   /** The step the file stands at. */
   seq: z.number().int(),
   /** The file's version these blocks were read from. */
   versionId: z.string().nullable(),
-  page: writerPageSchema,
-  formats: z.record(z.enum(WRITER_FORMATS), writerLookSchema),
   blocks: z.array(writerBlockSchema),
 });
 export type WriterContent = z.infer<typeof writerContentSchema>;
@@ -294,15 +212,9 @@ export type WriterContent = z.infer<typeof writerContentSchema>;
 const place = {
   /** The paragraph or table it comes after … */
   afterId: writerIdSchema.optional(),
-  /** … or before (the first of the text, or of a cell). */
+  /** … or before. */
   beforeId: writerIdSchema.optional(),
 };
-
-export const MAX_TABLE_ROWS = 60;
-export const MAX_TABLE_COLUMNS = 12;
-/** What a table of a file may hold and still have its cells merged, parted or its rows changed around them. */
-export const MAX_TABLE_GRID_ROWS = 500;
-export const MAX_TABLE_GRID_COLUMNS = 64;
 
 const writerOperationSchema = z.discriminatedUnion('type', [
   z.object({
@@ -318,96 +230,11 @@ const writerOperationSchema = z.discriminatedUnion('type', [
   }),
   /** A paragraph, a picture's paragraph or a whole table. */
   z.object({ type: z.literal('remove'), id: writerIdSchema }),
-  z.object({
-    type: z.literal('insertTable'),
-    id: writerIdSchema,
-    ...place,
-    /** The ids of its cells' paragraphs, row by row. */
-    cells: z
-      .array(z.array(writerIdSchema).min(1).max(MAX_TABLE_COLUMNS))
-      .min(1)
-      .max(MAX_TABLE_ROWS),
-  }),
-  z.object({
-    type: z.literal('insertRow'),
-    tableId: writerIdSchema,
-    /** After this row (0-based); -1: first. */
-    after: z.number().int().min(-1).max(MAX_TABLE_ROWS),
-    cells: z.array(writerIdSchema).min(1).max(MAX_TABLE_COLUMNS),
-  }),
-  z.object({
-    type: z.literal('removeRow'),
-    tableId: writerIdSchema,
-    row: z.number().int().min(0).max(MAX_TABLE_ROWS),
-  }),
-  /**
-   * The table's cells as they stand now, row by row – cells merged, parted, rows come or gone
-   * in a table that has merged cells. A cell names its paragraphs: the ones the table holds move
-   * to it as they are, an id it does not know is a new, empty paragraph. A cell reached over by
-   * another is not named. A cell none of whose paragraphs is named goes. With `columns` the
-   * table has that many columns from now on (one came or went), each with its share of the width.
-   */
-  z.object({
-    type: z.literal('setCells'),
-    tableId: writerIdSchema,
-    rows: z
-      .array(
-        z
-          .array(
-            z.object({
-              ids: z.array(writerIdSchema).min(1).max(MAX_PARAGRAPH_RUNS),
-              colSpan: z.number().int().min(1).max(MAX_TABLE_GRID_COLUMNS).optional(),
-              rowSpan: z.number().int().min(1).max(MAX_TABLE_GRID_ROWS).optional(),
-            }),
-          )
-          .max(MAX_TABLE_GRID_COLUMNS),
-      )
-      .min(1)
-      .max(MAX_TABLE_GRID_ROWS),
-    columns: z.array(z.number().finite().positive()).min(1).max(MAX_TABLE_GRID_COLUMNS).optional(),
-  }),
-  /** Each column's share of the table's width. */
-  z.object({
-    type: z.literal('setColumns'),
-    tableId: writerIdSchema,
-    columns: z.array(z.number().finite().positive()).min(1).max(MAX_TABLE_GRID_COLUMNS),
-  }),
-  /**
-   * A block of the text (a paragraph, a picture's, a table) put elsewhere in the text, as it is
-   * („Ebenen“). Out of a list it stands on its own; its paragraph is told again where it keeps one.
-   */
+  /** A Markdown file's line put elsewhere, as it is. */
   z.object({
     type: z.literal('moveBlock'),
     id: writerIdSchema,
     ...place,
-  }),
-  /**
-   * A block of the text locked or unlocked, as a slide's element („Ebenen“, ⇧⌘L): in the file a
-   * write-protected section around it (`text:section text:protected`), as Writer protects.
-   */
-  z.object({
-    type: z.literal('protectBlock'),
-    id: writerIdSchema,
-    protect: z.boolean(),
-  }),
-  /** A picture already in the file (sent with `…/pictures`), in a paragraph of its own. */
-  z.object({
-    type: z.literal('insertPicture'),
-    id: writerIdSchema,
-    ...place,
-    picture: writerPictureSchema,
-    /** Where it stands across the sheet; absent: as the format for text says. */
-    align: writerAlignSchema.optional(),
-  }),
-  z.object({ type: z.literal('setPage'), page: writerPageSchema }),
-  /**
-   * A format's own look, for the whole document: what is named changes in the file's style of
-   * that format, every paragraph of it follows where it says nothing else itself.
-   */
-  z.object({
-    type: z.literal('setFormatLook'),
-    format: z.enum(WRITER_FORMATS),
-    look: writerFormatLookSchema,
   }),
 ]);
 export type WriterOperation = z.infer<typeof writerOperationSchema>;
@@ -418,7 +245,7 @@ export const writerEditInputSchema = z.object({
   operations: z.array(writerOperationSchema).min(1).max(MAX_WRITER_OPERATIONS),
   /** The step the sender had seen. */
   baseSeq: z.number().int().optional(),
-  /** Made in the browser: the same edit sent twice is written once. */
+  /** The sender's own id of this edit: it tells its step by it among those heard. */
   clientEditId: z.string().uuid(),
 });
 export type WriterEditInput = z.infer<typeof writerEditInputSchema>;
@@ -538,8 +365,6 @@ const writerDocumentSchema = z.object({
   pinned: z.boolean().optional(),
   hasThumbnail: z.boolean(),
   versionId: z.string().nullable(),
-  openComments: z.number().int(),
-  comments: z.number().int(),
   updatedBy: authorSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -553,10 +378,6 @@ export const writerOpenedSchema = z.object({
   content: writerContentSchema,
 });
 export type WriterOpened = z.infer<typeof writerOpenedSchema>;
-
-const WRITER_TEMPLATES = ['plain', 'letter', 'report', 'minutes'] as const;
-export const writerTemplateSchema = z.enum(WRITER_TEMPLATES);
-export type WriterTemplate = z.infer<typeof writerTemplateSchema>;
 
 /** A text document as Writer opens it, beside Markdown. */
 const WRITER_EXTENSION = 'odt';

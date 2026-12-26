@@ -67,7 +67,7 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   },
   smtp: null,
   contactEmail: null,
-  media: { dir: '/unused', maxBytes: 1024 * 1024 },
+  media: { dir: '/unused' },
   bucket: null,
   ...overrides,
 });

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, eq, inArray, isNotNull, lt, max } from 'drizzle-orm';
+import { and, eq, isNotNull, max } from 'drizzle-orm';
 import { MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
 import {
   cloudAccessAtLeast,
@@ -28,7 +28,6 @@ import {
   cloudNodes,
   cloudVersions,
   documentComments,
-  documentEdits,
   documents,
   type CloudNodeRow,
   type CloudVersionRow,
@@ -54,7 +53,7 @@ import { atLeast } from './workspaces/roles';
  * Writer's documents. A document is a text file (.odt) lying in Cloud: where it lies, who may
  * open it, its versions and its trash are Cloud's (`services/cloud`). Here: reading it as
  * paragraphs, writing steps into it (each a new version of the file – a stretch of typing one
- * version, not one per keystroke), its pictures, and the comments on it.
+ * version, not one per keystroke), and moving the comments on it along.
  */
 
 export type DocumentDeps = CloudDeps;
@@ -64,7 +63,6 @@ const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).')
 const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
 /** Typing by one person within this long is one version of the file. */
 const DRAFT_WINDOW_MS = 10 * 60_000;
-const EDIT_MEMORY_MS = 24 * 60 * 60_000;
 
 // ── Who has it open ─────────────────────────────────────────────────────────
 
@@ -213,38 +211,7 @@ const placeOf = (ctx: CloudCtx, node: CloudNode): string => {
     .join(' / ');
 };
 
-async function commentCounts(
-  deps: DocumentDeps,
-  ids: readonly string[],
-): Promise<Map<string, { open: number; all: number }>> {
-  const counts = new Map<string, { open: number; all: number }>();
-  if (ids.length === 0) return counts;
-  for (let at = 0; at < ids.length; at += 500) {
-    const rows = await deps.db
-      .select({
-        documentId: documentComments.documentId,
-        parentId: documentComments.parentId,
-        status: documentComments.status,
-      })
-      .from(documentComments)
-      .where(inArray(documentComments.documentId, ids.slice(at, at + 500)));
-    for (const row of rows) {
-      const count = counts.get(row.documentId) ?? { open: 0, all: 0 };
-      count.all += 1;
-      // A thread is open or done; its answers follow it.
-      if (!row.parentId && row.status === 'open') count.open += 1;
-      counts.set(row.documentId, count);
-    }
-  }
-  return counts;
-}
-
-function toDocument(
-  ctx: CloudCtx,
-  node: CloudNode,
-  counts: ReadonlyMap<string, { open: number; all: number }>,
-): WriterDocument {
-  const count = counts.get(node.id);
+function toDocument(ctx: CloudCtx, node: CloudNode): WriterDocument {
   const trashed = node.deleted !== null;
   return {
     id: node.id,
@@ -255,8 +222,6 @@ function toDocument(
     sizeBytes: node.sizeBytes,
     hasThumbnail: node.thumbnail,
     versionId: node.versionId,
-    openComments: count?.open ?? 0,
-    comments: count?.all ?? 0,
     updatedBy: node.updatedBy,
     createdAt: node.createdAt,
     updatedAt: node.updatedAt,
@@ -281,7 +246,7 @@ async function documentDto(
     trashed: Boolean(row.deletedAt),
   });
   const node = withPlace ?? (await nodeDto(deps, ctx, row, access));
-  return toDocument(ctx, node, await commentCounts(deps, [row.id]));
+  return toDocument(ctx, node);
 }
 
 async function seqOf(deps: DocumentDeps, documentId: string): Promise<number> {
@@ -290,7 +255,7 @@ async function seqOf(deps: DocumentDeps, documentId: string): Promise<number> {
 }
 
 function contentOf(file: TextFile, seq: number, versionId: string): WriterContent {
-  return { seq, versionId, page: file.page(), formats: file.formats(), blocks: file.blocks() };
+  return { seq, versionId, blocks: file.blocks() };
 }
 
 export async function openDocument(
@@ -429,17 +394,6 @@ async function editOnce(
   options: EditOptions,
 ): Promise<WriterEditResult> {
   const { node } = await loadDocument(deps, userId, documentId, 'edit');
-  const [sent] = await deps.db
-    .select()
-    .from(documentEdits)
-    .where(
-      and(
-        eq(documentEdits.documentId, node.id),
-        eq(documentEdits.clientEditId, input.clientEditId),
-      ),
-    );
-  if (sent) return { seq: sent.seq, versionId: node.currentVersionId, dropped: sent.dropped };
-
   const version = await currentVersion(deps, node);
   if (options.on !== undefined && version.id !== options.on) throw new FileMovedOn();
   const file = await openFile(deps, node, version);
@@ -569,14 +523,6 @@ async function editOnce(
         .insert(documents)
         .values({ nodeId: node.id, ...draft })
         .onConflictDoUpdate({ target: documents.nodeId, set: draft });
-      await tx.insert(documentEdits).values({
-        id: crypto.randomUUID(),
-        documentId: node.id,
-        clientEditId: input.clientEditId,
-        seq,
-        dropped,
-        createdAt: now,
-      });
       if (anchored.length > 0) {
         const textAfter = new Map<string, string>();
         for (const op of applied) {
@@ -627,15 +573,6 @@ async function editOnce(
       },
       now,
     );
-    // Now and then: what was remembered of steps sent long ago goes.
-    await deps.db
-      .delete(documentEdits)
-      .where(
-        and(
-          eq(documentEdits.documentId, node.id),
-          lt(documentEdits.createdAt, new Date(now.getTime() - EDIT_MEMORY_MS)),
-        ),
-      );
   }
   live.publish(node.id, {
     type: 'step',
@@ -648,21 +585,4 @@ async function editOnce(
     },
   });
   return { seq: outcome.seq, versionId, dropped };
-}
-
-// ── Pictures ────────────────────────────────────────────────────────────────
-
-/** A picture of the document, for the page drawn in the browser. */
-export async function documentPicture(
-  deps: DocumentDeps,
-  userId: string,
-  documentId: string,
-  path: string,
-): Promise<{ bytes: Uint8Array; mimeType: string; versionId: string }> {
-  const { node } = await loadDocument(deps, userId, documentId);
-  const version = await currentVersion(deps, node);
-  const file = await openFile(deps, node, version);
-  const picture = file instanceof OdtDocument ? await file.picture(path) : null;
-  if (!picture) throw notFound('Dieses Bild gibt es nicht.');
-  return { ...picture, versionId: version.id };
 }

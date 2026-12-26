@@ -49,7 +49,7 @@ import {
   workspaceWords,
 } from '../src/db/schema';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
-import { deleteDeck, restoreDeck, trashDeck } from '../src/services/decks';
+import { deleteDeck, trashDeck } from '../src/services/decks';
 import { blobKeys } from '../src/storage/blob-storage';
 import { loadImage } from '../src/import/load-image';
 import {
@@ -233,13 +233,6 @@ describe('data export (BER-145)', () => {
       ).status,
     ).toBe(200);
     expect((await meNow())?.showExtensions).toBe(true);
-    // „Begleiter“: „Automatisch“ until changed, only its three ways.
-    expect((await meNow())?.companion).toBe('auto');
-    const companion = (mode: string) =>
-      ctx.request('/api/me', { method: 'PATCH', json: { companion: mode }, cookie: person.cookie });
-    expect((await companion('immer')).status).toBe(400);
-    expect((await companion('ask')).status).toBe(200);
-    expect((await meNow())?.companion).toBe('ask');
     // Kept the same on each device: only known keys, each its shape.
     const kept = (key: string, value?: unknown) =>
       ctx.request(`/api/me/kept/${key}`, {
@@ -247,10 +240,9 @@ describe('data export (BER-145)', () => {
         ...(value === undefined ? {} : { json: { value } }),
         cookie: person.cookie,
       });
-    expect(await (await kept('mail-agents')).json()).toEqual({ value: null });
-    expect((await kept('mail-agents', { t1: 'a1' })).status).toBe(200);
-    expect(await (await kept('mail-agents')).json()).toEqual({ value: { t1: 'a1' } });
-    expect((await kept('mail-agents', ['a1'])).status).toBe(400);
+    expect(await (await kept(`hidden-calendars:${ctx.workspaceId}`)).json()).toEqual({
+      value: null,
+    });
     expect((await kept(`hidden-calendars:${ctx.workspaceId}`, ['c1', 'c2'])).status).toBe(200);
     // The side bar's places (right click › „Anpassen“), in order, on or off.
     const places = [
@@ -268,10 +260,6 @@ describe('data export (BER-145)', () => {
     expect(await (await kept('side-bar-profiles:cloud')).json()).toEqual({ value: profiles });
     for (const more of [[...profiles.more, profile('c')], [profile('a', ' ')]])
       expect((await kept('side-bar-profiles:cloud', { more })).status).toBe(400);
-    // One's order of an area's views (`AreaViews`): view keys, the same in every area.
-    expect((await kept('area-views', ['todos', 'home', 'chat'])).status).toBe(200);
-    expect(await (await kept('area-views')).json()).toEqual({ value: ['todos', 'home', 'chat'] });
-    expect((await kept('area-views', [{ id: 'todos' }])).status).toBe(400);
     expect((await kept('theme', 'dark')).status).toBe(404);
     // At most MAX_KEPT_KEYS keys an account: a new one past it is refused, a kept one still changes.
     const filler = Array.from({ length: MAX_KEPT_KEYS - 2 }, (_, i) => ({
@@ -510,9 +498,8 @@ describe('data export (BER-145)', () => {
       text: string,
       byAgent = false,
     ) => keepAgentMessage(ctx.deps.db, chat, ctx.deps.clock.now(), { userId, text, byAgent });
-    // From before agents were shared, her own message had nobody: hers.
     const hersChat = await chatOf(agentId, person.user.id);
-    await tell(hersChat, null, 'Schreib einen Bericht');
+    await tell(hersChat, person.user.id, 'Schreib einen Bericht');
     // Robert wrote to her agent too; she wrote to his.
     await tell(hersChat, ctx.ownerId, 'Mit Zahlen bitte');
     const robertsAgent = crypto.randomUUID();
@@ -635,7 +622,6 @@ describe('data export (BER-145)', () => {
     ).toEqual([200, 429]);
     expect(await read('gemerkt.json')).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ key: 'mail-agents', value: { t1: 'a1' } }),
         expect.objectContaining({
           key: `hidden-calendars:${ctx.workspaceId}`,
           value: ['c1', 'c2'],
@@ -650,7 +636,7 @@ describe('data export (BER-145)', () => {
       email: 'anna@firma.de',
       callVoice: 'paul',
       showExtensions: true,
-      companion: 'ask',
+      companion: 'auto',
     });
     expect(account.workspaces).toEqual([
       expect.objectContaining({ id: ctx.workspaceId, role: 'member' }),
@@ -988,14 +974,6 @@ describe('own account settings', () => {
     // An empty canvas is black: the head's words over it light.
     expect(cover.dark).toBe(true);
     expect(await coverOf()).toEqual({ [boxId]: cover });
-    // One kept before its tone was measured is measured once on the next list, and kept.
-    await ctx.deps.db.update(headCovers).set({
-      cover: {
-        key: ((await ctx.deps.db.select().from(headCovers))[0]!.cover as { key: string }).key,
-      },
-    });
-    expect(await coverOf()).toEqual({ [boxId]: cover });
-    expect((await ctx.deps.db.select().from(headCovers))[0]!.cover).toMatchObject({ dark: true });
     const coverPic = await loadImage(
       new Uint8Array(await (await ctx.request(cover.url, { cookie: ben.cookie })).arrayBuffer()),
     );
@@ -1040,8 +1018,7 @@ describe('deleting a deck (BER-143)', () => {
     await comment(deck.deckId, deck.slideIds[1] ?? '', 'Und damit');
     await recording(deck.deckId, commentId, ctx.ownerId);
 
-    // „Löschen“ puts it into the trash, yet whole – and back as it was when restored. Only out of
-    // the trash it is gone.
+    // „Löschen“ puts it into the trash, yet whole. Only out of the trash it is gone.
     const deletedAt = async () =>
       (
         await ctx.deps.db
@@ -1051,9 +1028,6 @@ describe('deleting a deck (BER-143)', () => {
       )[0]?.at ?? null;
     await trashDeck(ctx.deps, deck.deckId, ctx.ownerId);
     expect(await deletedAt()).not.toBeNull();
-    await restoreDeck(ctx.deps, deck.deckId);
-    expect(await deletedAt()).toBeNull();
-    await trashDeck(ctx.deps, deck.deckId, ctx.ownerId);
     expect(await deleteDeck(ctx.deps, deck.deckId)).toBe(true);
 
     const { db } = ctx.deps;

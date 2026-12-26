@@ -1,6 +1,7 @@
+import { isFlowchart } from '@slider/shared/page';
 import { describe, expect, it } from 'vitest';
 import { layoutDiagram } from './layout';
-import { isFlowchart, parseDiagram, type Diagram } from './parse';
+import { parseDiagram, type Diagram } from './parse';
 
 const SOURCE = [
   'flowchart TD',

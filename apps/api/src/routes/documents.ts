@@ -18,7 +18,7 @@ import { ApiError } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import { PageLive } from '../services/page-live';
-import { documentOf, documentPicture, DocumentLive, openDocument } from '../services/documents';
+import { documentOf, DocumentLive, openDocument } from '../services/documents';
 
 /** What a document's stream sends its events as. */
 const DOCUMENT_EVENT = 'document';
@@ -58,20 +58,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
       .get('/documents/:documentId', viewer, async (c) => {
         c.header('Cache-Control', 'private, no-store');
         return c.json<WriterOpened>(await openDocument(deps, user(c), c.req.param('documentId')));
-      })
-      .get('/documents/:documentId/pictures', viewer, async (c) => {
-        const picture = await documentPicture(
-          deps,
-          user(c),
-          c.req.param('documentId'),
-          c.req.query('path') ?? '',
-        );
-        c.header('Content-Type', picture.mimeType);
-        c.header('X-Content-Type-Options', 'nosniff');
-        c.header('Content-Security-Policy', "sandbox; default-src 'none'");
-        // A picture's part never changes: a new picture is a new part.
-        c.header('Cache-Control', 'private, max-age=31536000, immutable');
-        return c.body(picture.bytes as Uint8Array<ArrayBuffer>);
       })
       /** What happens in the document while it is open: steps, comments, who else is there. */
       .get('/documents/:documentId/live', viewer, async (c) => {

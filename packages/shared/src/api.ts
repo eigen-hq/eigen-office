@@ -1,21 +1,5 @@
 import { z } from 'zod';
-import { companionModeSchema } from './companion';
-import {
-  accentColorSchema,
-  anchorSchema,
-  commentReactionKindSchema,
-  commentStatusSchema,
-  customColorsSchema,
-  MAX_MEDIA_PEAKS,
-  mediaKindSchema,
-  pathStrokeSchema,
-  AROUND_SLIDE,
-  aroundPointSchema,
-  aroundRectSchema,
-  shapeRefSchema,
-  strokeSchema,
-  type Viewer,
-} from './model';
+import { accentColorSchema, type Viewer } from './model';
 import type { MailCheckFailure } from './mail';
 import type { MeLimits, MeUser, Workspace } from './workspaces';
 import { userBirthdaySchema, userPhoneSchema } from './workspaces';
@@ -34,16 +18,14 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | POST   | /auth/oidc/backchannel-logout          | logout_token (form)        | 200                   |
  * | POST   | /auth/logout                           |                            | SignOutResult (ends this browser's session) |
  * | GET    | /workspaces                            |                            | Workspace[]           |
- * | GET    | /workspaces/:id                        |                            | Workspace             |
- * | PATCH  | /workspaces/:id                        | UpdateWorkspaceInput       | Workspace (admin+)    |
+ * | PATCH  | /workspaces/:id                        | updateWorkspaceInputSchema | Workspace (admin+)    |
  * | DELETE | /workspaces/:id                        |                            | 204 (owner)           |
  * | PUT    | /workspaces/:id/logo                   | multipart `file` (PNG/JPEG/WebP) | Workspace (admin) |
  * | DELETE | /workspaces/:id/logo                   |                            | Workspace (admin)     |
- * | PUT    | /workspaces/:id/agent-avatars          | UpdateAgentAvatarsInput    | Workspace (admin)     |
- * | GET    | /workspaces/:id/usage                  |                            | WorkspaceUsageDetails (members) |
+ * | PUT    | /workspaces/:id/agent-avatars          | updateAgentAvatarsInputSchema | Workspace (admin)     |
  * | GET    | /workspaces/:id/members                |                            | WorkspaceMember[]     |
- * | PATCH  | /workspaces/:id/members/:userId        | UpdateMemberInput          | WorkspaceMember       |
- * | DELETE | /workspaces/:id/members/:userId        | ?successor=<userId>        | 204 (admin+ or self)  |
+ * | PATCH  | /workspaces/:id/members/:userId        | updateMemberInputSchema    | WorkspaceMember       |
+ * | DELETE | /workspaces/:id/members/:userId        |                            | 204 (admin+ or self)  |
  *
  * Binary files (slide images, thumbnails, avatars) are served from `/files/*`.
  */
@@ -120,18 +102,12 @@ export interface ApiError {
   };
 }
 
-/**
- * Deck files from this size go up in parts over tus (`POST /api/decks/tus`), each part well
- * under a proxy's limit per request (Cloudflare: 100 MB). Smaller ones take one request.
- */
-export const DECK_UPLOAD_IN_PARTS_FROM = 64 * 1024 * 1024;
-
 export interface MeResponse {
   viewer: Viewer;
   /** Absent only if the account vanished mid-request. */
   user?: MeUser;
   workspaces?: Workspace[];
-  /** The company workspace, and whether the platform runs this installation. */
+  /** Whether the platform runs this installation. */
   limits?: MeLimits;
   /** The release the server runs (`OFFICE_VERSION`, e.g. `1.6.3`); `null` from a checkout. */
   version?: string | null;
@@ -150,8 +126,6 @@ export const updateMeInputSchema = z
     color: accentColorSchema.optional(),
     name: z.string().trim().min(1, 'Der Name darf nicht leer sein.').max(USER_NAME_MAX).optional(),
     showExtensions: z.boolean().optional(),
-    /** Einstellungen › „Begleiter“: the phone beside the computer – by itself, offered, never. */
-    companion: companionModeSchema.optional(),
     /** Konto › Profil: how the others reach one; `null` or empty clears it. */
     phone: userPhoneSchema.optional(),
     birthday: userBirthdaySchema.optional(),
@@ -161,7 +135,6 @@ export const updateMeInputSchema = z
       input.color !== undefined ||
       input.name !== undefined ||
       input.showExtensions !== undefined ||
-      input.companion !== undefined ||
       input.phone !== undefined ||
       input.birthday !== undefined,
     { message: 'Nichts zu ändern.' },
@@ -180,140 +153,5 @@ export const contactMessageInputSchema = z.object({
 });
 export type ContactMessageInput = z.infer<typeof contactMessageInputSchema>;
 
-export const importLinkInputSchema = z.object({ url: z.url() });
-export type ImportLinkInput = z.infer<typeof importLinkInputSchema>;
-
-export const updateDeckInputSchema = z
-  .object({
-    title: z.string().trim().min(1).max(200),
-    archived: z.boolean(),
-    /** Moves the deck into a folder of its workspace; `null` takes it out. */
-    folderId: z.string().max(100).nullable(),
-    /** Its own colours beside its template's („Eigene“), in their order. */
-    customColors: customColorsSchema,
-  })
-  .partial();
-export type UpdateDeckInput = z.infer<typeof updateDeckInputSchema>;
-
-/** Longest comment text; the comment fields stop there too. */
-export const MAX_COMMENT_BODY_LENGTH = 10_000;
-
-/** Strokes one comment can carry – also a freehand drawing drawn on stroke by stroke. */
-export const MAX_DRAWING_STROKES = 50;
-
-export const createCommentInputSchema = z.object({
-  /**
-   * Made by the browser (a UUID), so a comment written offline is known by its id before the
-   * server has it – replies, edits and deletes queued after it name it. Sent again (an answer
-   * lost on the way), the comment already saved under it is the answer: never a second one.
-   */
-  id: z.uuid().optional(),
-  slideId: z.string().nullable(),
-  parentId: z.string().nullable().default(null),
-  body: z.string().trim().max(MAX_COMMENT_BODY_LENGTH),
-  anchor: anchorSchema,
-  strokes: z.array(strokeSchema).max(MAX_DRAWING_STROKES).default([]),
-});
-export type CreateCommentInput = z.input<typeof createCommentInputSchema>;
-
-// ── Voice and video comments (BER-116) ─────────────────────────────────────
-
 /** Recordings stop by themselves after five minutes. */
 export const MAX_MEDIA_DURATION_MS = 5 * 60_000;
-/**
- * Per recording. Five minutes of a screen recording (1080p, 2.5 Mbit/s) are ~95 MB; this leaves
- * room. From `DECK_UPLOAD_IN_PARTS_FROM` a recording goes up in parts over tus, like a deck.
- */
-export const MAX_MEDIA_BYTES = 512 * 1024 * 1024;
-
-/** A drawn image (PNG from the composer's canvas); a full-screen sketch is well below this. */
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-/** Images one comment can carry (pasted or picked, BER-174). */
-export const MAX_COMMENT_IMAGES = 10;
-
-/**
- * The `comment` field of the multipart upload; the recording goes in `file`, a drawn image in
- * `image`. `media` describes the recording – present exactly when `file` is sent.
- */
-/** What the upload says about its recording; the bytes go in `file`. */
-const recordingInfoSchema = z.object({
-  kind: mediaKindSchema,
-  // A little slack: the recorder stops on a timer, the container may report a few ms more.
-  durationMs: z
-    .number()
-    .int()
-    .min(1)
-    .max(MAX_MEDIA_DURATION_MS + 5_000),
-  peaks: z.array(z.number().min(0).max(1)).max(MAX_MEDIA_PEAKS).default([]),
-});
-
-export const createMediaCommentInputSchema = createCommentInputSchema.extend({
-  media: recordingInfoSchema.optional(),
-});
-export type CreateMediaCommentInput = z.input<typeof createMediaCommentInputSchema>;
-
-/**
- * The `comment` field when editing a comment with a new recording (multipart, the recording in
- * `file`): it replaces the comment's recording, `body` its text – may go empty, it is the note.
- */
-export const setCommentRecordingInputSchema = z.object({
-  body: z.string().trim().max(MAX_COMMENT_BODY_LENGTH),
-  media: recordingInfoSchema,
-});
-export type SetCommentRecordingInput = z.input<typeof setCommentRecordingInputSchema>;
-
-/** Storage of the deck's workspace (BER-151): every file of its reviews counts. */
-export interface MediaUsage {
-  usedBytes: number;
-}
-
-export const updateCommentInputSchema = z
-  .object({
-    /**
-     * May go empty when the comment keeps other content – a recording, an image or a drawing;
-     * the API checks that (a text-only comment needs text).
-     */
-    body: z.string().trim().max(MAX_COMMENT_BODY_LENGTH),
-    status: commentStatusSchema,
-    /** Moves / resizes the comment's text on the slide ("Text auf Folie"); author only. */
-    textBox: aroundRectSchema
-      .refine((box) => box.w > 0 && box.h > 0, { message: 'Das Textfeld braucht eine Größe.' })
-      .refine((box) => box.w <= 1 && box.h <= 1, {
-        message: 'Das Textfeld ist größer als die Folie.',
-      }),
-    /** Moves / resizes the comment's box on the slide; author only, rect anchors only. */
-    anchor: z.object({
-      type: z.literal('rect'),
-      rect: aroundRectSchema.refine((box) => box.w > 0 && box.h > 0, {
-        message: 'Die Box braucht eine Größe.',
-      }),
-      shapeRef: shapeRefSchema.nullable(),
-    }),
-    /** Moves a drawing (strokes and anchor) or a pin by this shift – off the slide too; author only. */
-    move: z.object({
-      dx: z.number().min(-AROUND_SLIDE.size).max(AROUND_SLIDE.size),
-      dy: z.number().min(-AROUND_SLIDE.size).max(AROUND_SLIDE.size),
-    }),
-    /**
-     * Removes the comment's drawing / text on the slide, the comment stays; author only. `pin`:
-     * where its point goes when its box was that drawing or text, else `null` (the anchor stays).
-     */
-    removeMarks: z.object({ pin: aroundPointSchema.nullable() }),
-    /**
-     * Adds freehand strokes to one's own bare freehand drawing – drawn on without a comment in
-     * between, they make one drawing. `rect`: the bounds of all its strokes, the new anchor box.
-     */
-    addStrokes: z.object({
-      strokes: z.array(pathStrokeSchema).min(1).max(MAX_DRAWING_STROKES),
-      rect: aroundRectSchema,
-    }),
-  })
-  .partial();
-export type UpdateCommentInput = z.infer<typeof updateCommentInputSchema>;
-
-/** One's own reaction to a comment or to an answer of the AI; `null` takes it back. */
-export const setCommentReactionInputSchema = z.object({
-  kind: commentReactionKindSchema.nullable(),
-});
-export type SetCommentReactionInput = z.infer<typeof setCommentReactionInputSchema>;

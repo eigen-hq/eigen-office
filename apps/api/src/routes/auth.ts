@@ -114,16 +114,13 @@ export function authRoutes(deps: AppDeps) {
               {
                 id: 'oidc',
                 label: deps.oidc.config.label,
-                kind: 'redirect',
                 loginUrl: '/api/auth/oidc/login',
               },
             ]
           : [];
         return c.json<AuthProviders>({
           providers,
-          devLogin: config.auth.devLogin,
           desktop: config.desktop ?? false,
-          managed: config.auth.managed != null,
         });
       })
 

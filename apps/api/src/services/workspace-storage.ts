@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { StorageBreakdown } from '@slider/shared';
 import type { Executor } from '../db/client';
 import {
@@ -7,9 +7,6 @@ import {
   mailAccounts,
   mailMessages,
   media,
-  revisions,
-  workspaceFonts,
-  workspaceMasters,
   type DeckFilesBytes,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -18,17 +15,10 @@ import { cloudBytes } from './cloud/overview';
 
 /**
  * Storage per workspace (BER-151): every file of its reviews counts – originals, slide images
- * and recordings – whoever uploaded them, and its own fonts. Blob files are measured per deck
- * after each import and prune (`decks.files_bytes`), recordings come from `media.size_bytes`;
- * both add up through `decks.workspace_id`, so the sums need no `stat` per file. Fonts count
- * by `workspace_fonts.size_bytes`, slide masters by `workspace_masters.size_bytes`, kept mail
- * attachments by `mail_messages.attachment_bytes` (through their mailbox's workspace), files put
- * on what one writes by `attachments.size`.
- *
- * A deck is measured only once its import ended, so the original of an import still under way
- * counts through its reservation (`revisions.reserved_bytes`) instead – as an original, the
- * same bytes the measurement finds there later, so the numbers shown don't jump. Checks and the
- * usage shown both see it: two uploads at once can't both take the last free bytes.
+ * and recordings – whoever uploaded them. Blob files are measured per deck (`decks.files_bytes`),
+ * recordings come from `media.size_bytes`; both add up through `decks.workspace_id`, so the sums
+ * need no `stat` per file. Kept mail attachments count by `mail_messages.attachment_bytes`
+ * (through their mailbox's workspace), files put on what one writes by `attachments.size`.
  */
 
 export const emptyBreakdown = (): StorageBreakdown => ({
@@ -83,60 +73,34 @@ export async function workspaceStorage(
   const result = new Map(workspaceIds.map((id) => [id, emptyBreakdown()]));
   if (workspaceIds.length === 0) return result;
   const ids = [...workspaceIds];
-  const [fileRows, reservedRows, mediaRows, fontRows, masterRows, mailRows, attachmentRows, cloud] =
-    await Promise.all([
-      db
-        .select({
-          id: decks.workspaceId,
-          originals: sql<string | number | null>`sum((${decks.filesBytes}->>'originals')::bigint)`,
-          slideImages: sql<
-            string | number | null
-          >`sum((${decks.filesBytes}->>'slideImages')::bigint)`,
-          other: sql<string | number | null>`sum((${decks.filesBytes}->>'other')::bigint)`,
-        })
-        .from(decks)
-        .where(inArray(decks.workspaceId, ids))
-        .groupBy(decks.workspaceId),
-      db
-        .select({
-          id: decks.workspaceId,
-          bytes: sql<string | number | null>`sum(${revisions.reservedBytes})`,
-        })
-        .from(revisions)
-        .innerJoin(decks, eq(decks.id, revisions.deckId))
-        .where(and(inArray(decks.workspaceId, ids), isNotNull(revisions.reservedBytes)))
-        .groupBy(decks.workspaceId),
-      db
-        .select({
-          id: decks.workspaceId,
-          kind: media.kind,
-          bytes: sql<string | number | null>`sum(${media.sizeBytes})`,
-        })
-        .from(media)
-        .innerJoin(decks, eq(decks.id, media.deckId))
-        .where(inArray(decks.workspaceId, ids))
-        .groupBy(decks.workspaceId, media.kind),
-      db
-        .select({
-          id: workspaceFonts.workspaceId,
-          bytes: sql<string | number | null>`sum(${workspaceFonts.sizeBytes})`,
-        })
-        .from(workspaceFonts)
-        .where(inArray(workspaceFonts.workspaceId, ids))
-        .groupBy(workspaceFonts.workspaceId),
-      db
-        .select({
-          id: workspaceMasters.workspaceId,
-          bytes: sql<string | number | null>`sum(${workspaceMasters.sizeBytes})`,
-        })
-        .from(workspaceMasters)
-        .where(inArray(workspaceMasters.workspaceId, ids))
-        .groupBy(workspaceMasters.workspaceId),
-      mailBytes(db, ids),
-      attachmentBytes(db, ids),
-      // Cloud: the workspace's own files, every stored version of them.
-      cloudBytes(db, ids),
-    ]);
+  const [fileRows, mediaRows, mailRows, attachmentRows, cloud] = await Promise.all([
+    db
+      .select({
+        id: decks.workspaceId,
+        originals: sql<string | number | null>`sum((${decks.filesBytes}->>'originals')::bigint)`,
+        slideImages: sql<
+          string | number | null
+        >`sum((${decks.filesBytes}->>'slideImages')::bigint)`,
+        other: sql<string | number | null>`sum((${decks.filesBytes}->>'other')::bigint)`,
+      })
+      .from(decks)
+      .where(inArray(decks.workspaceId, ids))
+      .groupBy(decks.workspaceId),
+    db
+      .select({
+        id: decks.workspaceId,
+        kind: media.kind,
+        bytes: sql<string | number | null>`sum(${media.sizeBytes})`,
+      })
+      .from(media)
+      .innerJoin(decks, eq(decks.id, media.deckId))
+      .where(inArray(decks.workspaceId, ids))
+      .groupBy(decks.workspaceId, media.kind),
+    mailBytes(db, ids),
+    attachmentBytes(db, ids),
+    // Cloud: the workspace's own files, every stored version of them.
+    cloudBytes(db, ids),
+  ]);
   for (const [id, bytes] of cloud) {
     const entry = result.get(id);
     if (entry) entry.files += bytes;
@@ -148,13 +112,8 @@ export async function workspaceStorage(
     entry.slideImages += Number(row.slideImages ?? 0);
     entry.other += Number(row.other ?? 0);
   }
-  for (const row of reservedRows) {
-    const entry = result.get(row.id);
-    if (entry) entry.originals += Number(row.bytes ?? 0);
-  }
-  // The workspace's own fonts, slide masters, mail attachments and files put on things count as
-  // other files.
-  for (const row of [...fontRows, ...masterRows, ...mailRows, ...attachmentRows]) {
+  // Mail attachments and files put on things count as other files.
+  for (const row of [...mailRows, ...attachmentRows]) {
     const entry = result.get(row.id);
     if (entry) entry.other += Number(row.bytes ?? 0);
   }
@@ -190,23 +149,11 @@ export async function remeasureDeck(
   }
 }
 
-/**
- * At start, one after the other, in the background: decks never measured (from before BER-151),
- * and decks holding a reservation – a measurement that failed after an import left it behind.
- * Imports still under way keep theirs (`measureDeckFiles`).
- */
+/** At start, one after the other, in the background: decks never measured (from before BER-151). */
 export async function backfillDeckFilesBytes(
   deps: Pick<AppDeps, 'db' | 'storage' | 'log'>,
 ): Promise<number> {
-  const rows = await deps.db
-    .select({ id: decks.id })
-    .from(decks)
-    .where(
-      or(
-        isNull(decks.filesBytes),
-        sql`exists (select 1 from ${revisions} where ${revisions.deckId} = ${decks.id} and ${revisions.reservedBytes} is not null)`,
-      ),
-    );
+  const rows = await deps.db.select({ id: decks.id }).from(decks).where(isNull(decks.filesBytes));
   for (const row of rows) await remeasureDeck(deps, row.id);
   return rows.length;
 }

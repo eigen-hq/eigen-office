@@ -26,8 +26,7 @@
     "e2e:bundle": "E2E_BUNDLE=1 playwright test -c e2e/playwright.config.ts",
     "lint": "eslint .",
     "security:secrets": "sh scripts/check-secrets.sh",
-    "format": "prettier --write .",
-    "seed": "bun run --filter @slider/api seed"
+    "format": "prettier --write ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -118,11 +118,9 @@ async function sourceFor(
   });
 }
 
-/** The sign-in an account has now, as a hash: what a refusal was for. */
+/** The password an account has now, as a hash: what a refusal was for. */
 const stampOf = (account: MailAccountRow) =>
-  createHash('sha256')
-    .update(`${account.auth}\0${account.refreshToken ?? ''}\0${account.password}`)
-    .digest('base64url');
+  createHash('sha256').update(account.password).digest('base64url');
 
 /** What a calendar lets in Slider: its server's word (none: everything may be tried). */
 function rightsOf(provider: RemoteRights | undefined): MailCalendarRights {
@@ -132,7 +130,6 @@ function rightsOf(provider: RemoteRights | undefined): MailCalendarRights {
     rename: told.rename,
     drop: told.drop,
     create: true,
-    regrant: false,
   };
 }
 
@@ -531,11 +528,10 @@ export async function updateMailCalendar(
   return after!;
 }
 
-/** Deletes it at the provider – or, someone else's, takes it off one's list there – then here. */
+/** Deletes it at the provider, then here. */
 export async function dropMailCalendar(deps: AppDeps, row: CalendarRow) {
-  const how = row.remoteRights?.drop ?? 'delete';
   await writing(deps, row.mailAccountId!, row.ownerId!, (source) =>
-    source.deleteCalendar(row.remoteId!, how),
+    source.deleteCalendar(row.remoteId!),
   );
   forgetHeld(row.id);
   await deps.db.delete(calendars).where(eq(calendars.id, row.id));

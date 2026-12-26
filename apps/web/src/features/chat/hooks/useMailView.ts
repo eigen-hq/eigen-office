@@ -20,9 +20,6 @@ import { useChat } from './useChat';
  */
 export const SPLIT_QUERY = '(min-width: 1000px)';
 
-/** Where `#hinzufuegen` points on the Postfächer page: its „Postfach hinzufügen“ form. */
-export const ADD_MAILBOX_HASH = '#hinzufuegen';
-
 export interface MailViewState {
   /** `undefined` while loading. */
   accounts: MailAccount[] | undefined;
@@ -63,13 +60,10 @@ export interface MailViewState {
 const KIND = /^[a-z]{2,20}$/;
 const kindStore = createStoredStore<readonly string[]>({
   key: 'slider.mail.label',
-  // Several (the user, 2026-12-20); one kept from before as one.
   parse: (value) =>
     Array.isArray(value)
       ? value.filter((each): each is string => typeof each === 'string' && KIND.test(each))
-      : typeof value === 'string' && KIND.test(value)
-        ? [value]
-        : [],
+      : [],
   fallback: [],
 });
 

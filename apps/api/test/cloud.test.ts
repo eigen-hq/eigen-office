@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
 import {
   COVER_BANNER_PRESETS,
@@ -45,19 +45,12 @@ import {
   cloudVersions,
   attachments,
   decks,
-  blobDeletions,
   documentComments,
-  chatChannels,
-  chatFiles,
-  chatMessages,
   workspaceMembers,
   workspaces,
 } from '../src/db/schema';
-import { sealText } from '../src/crypto/content-crypto';
-import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { backfillNoteNames } from '../src/services/cloud/note-names-backfill';
-import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
 import { sweepCloud } from '../src/services/cloud';
 import { summaryOf } from '../src/services/cloud-agents';
 import { runTool } from '../src/services/cloud-tools';
@@ -393,71 +386,15 @@ describe('Cloud – the workspace’s files', () => {
     const ownRecent = (await list({ scope: 'recent', area: 'own' })).nodes;
     expect(ownRecent.length).toBeGreaterThan(0);
     expect(ownRecent.every((node) => node.areaId === null)).toBe(true);
-    // The activity names what happened, a burst of uploads folded into one line.
-    const activity = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/activity`)
-    ).json()) as { kind: string; more: number }[];
-    expect(activity.map((event) => event.kind)).toEqual(
-      expect.arrayContaining([
-        'uploaded',
-        'version',
-        'renamed',
-        'moved',
-        'copied',
-        'folder_created',
-      ]),
+    // Its details name what happened to it, a burst of uploads folded into one line.
+    const { events } = await detail(first.node.id);
+    expect(events.map((event) => event.kind)).toEqual(
+      expect.arrayContaining(['uploaded', 'version', 'renamed', 'moved']),
     );
-    expect(activity.some((event) => event.kind === 'uploaded' && event.more > 0)).toBe(true);
-
-    // A diagram drawn in Cloud (a file of its own kind, kept as it is).
-    const drawing = (await uploaded('Ablauf.diagram', '{}')).node;
-
-    // Pages from before „Seiten“ owned them get the mark once: a Startseite where the app made
-    // one (an area's top), the page beside it – also one in the Papierkorb – and the diagram it
-    // links in its realm; not a Startseite.md in any other folder nor the files beside it, not
-    // an uploaded Markdown file nobody links, nor a diagram made in Cloud. A restart leaves the
-    // workspace alone once it has pages.
-    const wiki = await area('Wiki');
-    const sketches = await folder('Skizzen', { areaId: wiki.id });
-    const wikiDrawing = (await uploaded('Ablauf.diagram', '{}', { parentId: sketches.id })).node;
-    const oldHome = await uploaded(
-      'Startseite.md',
-      `Plan\n[[file:${wikiDrawing.id}|Ablauf.diagram]]\n[[file:${drawing.id}|Ablauf.diagram]]`,
-      { areaId: wiki.id },
-    );
-    const oldBeside = await uploaded('Neben.md', 'Daneben', { areaId: wiki.id });
-    const oldTrashed = await uploaded('Alt.md', 'Weggeworfen', { areaId: wiki.id });
-    expect((await post('/cloud/nodes/trash', { ids: [oldTrashed.node.id] })).status).toBeLessThan(
-      300,
-    );
-    const exported = await uploaded('Startseite.md', 'Website', { path: 'Export' });
-    const exportedBeside = await uploaded('Impressum.md', 'Website', {
-      parentId: exported.node.parentId!,
-    });
-    const readme = await uploaded('Liesmich.md', 'Nur eine Datei');
-    // A Startseite in the Papierkorb makes no home: the file beside it stays a file.
-    const binned = await area('Ablage');
-    const binnedHome = await uploaded('Startseite.md', 'Alt', { areaId: binned.id });
-    expect((await post('/cloud/nodes/trash', { ids: [binnedHome.node.id] })).status).toBeLessThan(
-      300,
-    );
-    const binnedBeside = await uploaded('Notiz.md', 'Noch da', { areaId: binned.id });
-    await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
-    const appOf = async (id: string) =>
-      (await ctx.deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, id)))[0]?.app ?? null;
-    expect(
-      await Promise.all(
-        [oldHome, oldBeside, oldTrashed, exported, exportedBeside, readme].map((each) =>
-          appOf(each.node.id),
-        ),
-      ),
-    ).toEqual(['pages', 'pages', 'pages', null, null, null]);
-    expect(await appOf(binnedBeside.node.id)).toBe(null);
-    // Linked in its realm a page's; one's own diagram, linked from the area, stays a file.
-    expect([await appOf(wikiDrawing.id), await appOf(drawing.id)]).toEqual(['pages', null]);
-    await uploaded('Startseite.md', 'Neu', { areaId: (await area('Woanders')).id });
-    await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
-    expect(await appOf(readme.node.id)).toBe(null);
+    expect(events.some((event) => event.kind === 'uploaded' && event.more > 0)).toBe(true);
+    const kindsOf = async (id = '') => (await detail(id)).events.map((event) => event.kind);
+    expect(await kindsOf(offers.id)).toContain('folder_created');
+    expect(await kindsOf(copied.nodes[0]?.id)).toContain('copied');
 
     // „Seiten“'s own: a page made there (and „Notizen“ made on the way) and a diagram drawn on it
     // lie in no list, count, Zuletzt or computer of the files – only among the place's pages, and
@@ -489,7 +426,7 @@ describe('Cloud – the workspace’s files', () => {
       `/api/workspaces/${ctx.workspaceId}/cloud/search?q=${encodeURIComponent('Startseite')}`,
     );
     const hitIds = ((await searched.json()) as { nodes: CloudNode[] }).nodes.map((n) => n.id);
-    expect(hitIds).toEqual(expect.arrayContaining([home.node.id, oldHome.node.id]));
+    expect(hitIds).toContain(home.node.id);
     const saying = (await (
       await ctx.request(
         `/api/workspaces/${ctx.workspaceId}/cloud/search?in=all&q=${encodeURIComponent('meine seite')}`,
@@ -505,27 +442,13 @@ describe('Cloud – the workspace’s files', () => {
     expect([...held.nodes.keys()]).not.toContain(home.node.id);
     expect([...held.nodes.keys()]).not.toContain(sketch.id);
     expect(await (await content(home.node.id)).text()).toBe('# Meine Seite');
-    // A note from the field over „Notizen“: its first line the title, the rest its words – listed
-    // with the start of them (no drawing, no `.md`), the diagram beside it without.
-    const noted = await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
-      text: 'Einkauf\nMilch und **Brot**',
-      attachments: [],
-      parentId: notes,
-    });
-    expect(noted.status).toBe(201);
-    const note = (await noted.json()) as CloudNode;
-    expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
-    // The words as typed.
-    expect(await (await content(note.id)).text()).toBe('Milch und **Brot**');
-    // On an area's tab: at the area's top as its page, never in one's own „Notizen“.
+    // A note is listed with the start of its words (below), the diagram beside it without.
+    await uploaded('Einkauf.md', 'Milch und **Brot**', { parentId: notes, app: 'pages' });
+    // In an area: at the area's top as its page, never in one's own „Notizen“.
     const lager = await area('Notizlager');
-    const areaNote = (await (
-      await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
-        text: 'Inventur\nRegale zählen',
-        attachments: [],
-        areaId: lager.id,
-      })
-    ).json()) as CloudNode;
+    const areaNote = (
+      await uploaded('Inventur.md', 'Regale zählen', { areaId: lager.id, app: 'pages' })
+    ).node;
     expect([areaNote.name, areaNote.app, areaNote.areaId, areaNote.parentId]).toEqual([
       'Inventur.md',
       'pages',
@@ -546,8 +469,6 @@ describe('Cloud – the workspace’s files', () => {
           : { areaId: null, parentId: notes },
       );
     }
-    // Its first line stands in its name alone: it never goes by the text under it.
-    expect(areaNote.namedByHand).toBe(true);
     // Called by its first line it follows it – until someone renames it, then it keeps that name.
     const { node: fresh } = await uploaded('Neue Notiz.md', 'Regale', {
       areaId: lager.id,
@@ -980,14 +901,14 @@ describe('Cloud – the workspace’s files', () => {
       (await coverOf(rootArea?.id)).status,
       (await homeOf(vera.cookie)).areas.find((each) => each.root)?.cover?.preset,
     ]).toEqual([200, 'wal-tag', 400, 404, 403, 200, 'wal-tag']);
-    // Kept from before: a fixed colouring shows its motif, a banner we no longer have none.
+    // Kept from before: a banner we no longer have shows none.
     const rootCover = async (preset: string) => {
       await ctx.deps.db.execute(
         sql`update head_covers set cover = ${JSON.stringify({ preset })}::jsonb where head = ${`area:${rootArea?.id}`}`,
       );
       return (await homeOf(vera.cookie)).areas.find((each) => each.root)?.cover ?? null;
     };
-    expect([(await rootCover('strom-glut'))?.preset, await rootCover('berge-ozean')]).toEqual([
+    expect([(await rootCover('strom-tag'))?.preset, await rootCover('berge-tag')]).toEqual([
       'strom-tag',
       null,
     ]);
@@ -1025,7 +946,6 @@ describe('Cloud – the workspace’s files', () => {
       (await cardOf(diary.node.id)).status,
       (await putCover(`nodes/${draft.node.id}`, anna.cookie)).status,
       (await putCover(`nodes/${draft.node.id}`, vera.cookie)).status,
-      // Looked at by its widget only: the share stays new (below).
       await (await cardOf(draft.node.id, vera.cookie)).json(),
       (
         await ctx.request(`/api/cloud/nodes/${diary.node.id}/cover`, {
@@ -1045,26 +965,13 @@ describe('Cloud – the workspace’s files', () => {
       204,
       null,
     ]);
-    const unseen = cloudHomeSchema.parse(
+    const verasHome = cloudHomeSchema.parse(
       await (
         await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: vera.cookie })
       ).json(),
     );
-    expect(unseen.counts.sharedNew).toBe(1);
-    // „Alles“ has it beside her own things, and leaves it new.
-    const all = await list({ scope: 'all' }, vera.cookie);
-    expect(all.nodes.find((node) => node.name === 'Entwürfe')).toMatchObject({ access: 'view' });
-    expect(names(await list({ scope: 'all' }, anna.cookie))).toContain('Entwürfe');
-    // Stepping into it is seeing it – no list of shares has to be opened for that.
     const reached = await list({ folder: drafts.id }, vera.cookie);
     expect(reached).toMatchObject({ access: 'view', sharedBy: { name: 'Anna' }, area: null });
-    expect(
-      cloudHomeSchema.parse(
-        await (
-          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie: vera.cookie })
-        ).json(),
-      ).counts.sharedNew,
-    ).toBe(0);
     const shared = await list({ scope: 'shared' }, vera.cookie);
     expect(shared.nodes).toMatchObject([
       { name: 'Entwürfe', access: 'view', owner: { name: 'Anna' } },
@@ -1079,8 +986,8 @@ describe('Cloud – the workspace’s files', () => {
     expect(drive.roots).toEqual(['Ohne Bereich', 'Mein Workspace', 'Vertrieb', 'Geteilt']);
     expect([
       (await upload('Eigenes.txt', 'x', {}, vera.cookie)).status,
-      unseen.ownFiles,
-      unseen.shared,
+      verasHome.ownFiles,
+      verasHome.shared,
     ]).toEqual([403, false, true]);
     expect([drive.nodes.get(drafts.id), drive.nodes.get(draft.node.id)]).toMatchObject([
       { rootId: 'shared', parentId: null, canEdit: false },
@@ -1157,36 +1064,19 @@ describe('Cloud – the workspace’s files', () => {
       ['Ohne Bereich', 'Mein Workspace', 'Vertrieb'],
       drive.nodes.size - 2,
     ]);
-    // Who something in an area was shared with is not for who only looks there – in the area's
-    // activity or in everything's, as in the file's details.
+    // Who something in an area was shared with is not for who only looks there.
     const memo = await uploaded('Notiz.txt', 'x', { areaId: sales.id });
     await post(`/cloud/nodes/${memo.node.id}/shares`, { userId: anna.user.id });
-    const sharingIn = async (query: string, cookie?: string) =>
-      (
-        (await (
-          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/activity?${query}`, {
-            cookie,
-          })
-        ).json()) as { kind: string; name: string }[]
-      ).some((event) => event.kind === 'shared' && event.name === 'Notiz.txt');
-    expect([
-      await sharingIn(`area=${sales.id}`),
-      await sharingIn(`area=${sales.id}`, vera.cookie),
-      await sharingIn('', vera.cookie),
-    ]).toEqual([true, false, false]);
-    // Moved where she does not look, its history goes along: not in the area it left, nor in all.
-    const memoIn = async (query: string) =>
-      (
-        (await (
-          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/activity?${query}`, {
-            cookie: vera.cookie,
-          })
-        ).json()) as { name: string }[]
-      ).some((event) => event.name === 'Notiz.txt');
-    expect([await memoIn(`area=${sales.id}`), await memoIn('')]).toEqual([true, true]);
+    const eventsOf = async (cookie?: string) =>
+      (await detail(memo.node.id, cookie)).events.map((event) => event.kind);
+    expect(await eventsOf()).toEqual(expect.arrayContaining(['uploaded', 'shared']));
+    expect(await eventsOf(vera.cookie)).toEqual(['uploaded']);
+    // Moved where she does not look, its history goes along.
     const beforeMove = await changes(undefined, vera.cookie);
     await post('/cloud/nodes/move', { ids: [memo.node.id], areaId: board.id });
-    expect([await memoIn(`area=${sales.id}`), await memoIn('')]).toEqual([false, false]);
+    expect(
+      (await ctx.request(`/api/cloud/nodes/${memo.node.id}`, { cookie: vera.cookie })).status,
+    ).toBe(404);
     // Her computer is told to drop it: she saw it where it left.
     expect((await changes(beforeMove.cursor, vera.cookie)).removed.has(memo.node.id)).toBe(true);
     await post('/cloud/nodes/trash', { ids: [memo.node.id] });
@@ -2052,126 +1942,6 @@ describe('Cloud – the workspace’s files', () => {
       last: { who: 'Ben', text: 'Angebot bis Freitag?' },
     });
 
-    // Chats from before they were chat conversations (0185) move at the start: one message that
-    // no longer opens is left out (its files deleted), not the start; a person's message without
-    // `user_id` is the owner's only from before chats were shared (else an account deleted
-    // since); a tag chat's files go with the old table, their bytes noted for the sweep – not one
-    // a conversation's message still shows. Failing as a whole, nothing moved: it throws.
-    const [agentRow] = await ctx.deps.db
-      .select({ owner: cloudAgents.userId })
-      .from(cloudAgents)
-      .where(eq(cloudAgents.id, agentId));
-    const owner = agentRow!.owner;
-    const legacy = crypto.randomUUID();
-    const tagChat = `${agentId}:${crypto.randomUUID()}`;
-    await ctx.deps.db.insert(chatChannels).values({
-      id: legacy,
-      workspaceId: ctx.workspaceId,
-      kind: 'agent',
-      agentId,
-      createdBy: owner,
-      lastSeq: 0,
-    });
-    for (const id of ['tag-file', 'shown-file', 'unread-file'])
-      await ctx.deps.db.insert(attachments).values({
-        id,
-        workspaceId: ctx.workspaceId,
-        userId: owner,
-        name: 'Notiz.txt',
-        type: 'text/plain',
-        size: 1,
-        key: `legacy/attachments/${id}`,
-        takenAt: new Date(),
-      });
-    const [shownIn] = await ctx.deps.db
-      .select({ id: chatMessages.id, channelId: chatMessages.channelId })
-      .from(chatMessages)
-      .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
-      .where(ne(chatChannels.kind, 'agent'))
-      .limit(1);
-    await ctx.deps.db.insert(chatFiles).values({
-      attachmentId: 'shown-file',
-      workspaceId: ctx.workspaceId,
-      channelId: shownIn!.channelId,
-      messageId: shownIn!.id,
-    });
-    for (const chat of [legacy, tagChat])
-      await ctx.deps.db.execute(
-        sql`insert into cloud_agent_chats (id, agent_id, user_id) values (${chat}, ${agentId}, ${owner})`,
-      );
-    const old = (
-      id: string,
-      chat: string,
-      seq: number,
-      userId: string | null,
-      text: string,
-      day: number,
-      files = '[]',
-    ) =>
-      ctx.deps.db.execute(sql`insert into cloud_agent_messages
-        (id, agent_id, chat_id, user_id, seq, role, text, attachments, created_at)
-        values (${id}, ${agentId}, ${chat}, ${userId}, ${seq}, 'user', ${text}, ${files}::jsonb,
-          ${new Date(Date.UTC(2020, 0, day)).toISOString()})`);
-    const sealed = (text: string) => sealText(text, 'cloud_agent_messages.text');
-    await old('old-1', legacy, 1, null, sealed('Vor dem Teilen'), 1);
-    await old('old-2', legacy, 2, anna.user.id, sealed('Geteilt'), 2);
-    await old('old-3', legacy, 3, null, sealed('Konto gelöscht'), 3);
-    const file = (id: string) => `{"id":"${id}","name":"Notiz.txt","type":"text/plain","size":1}`;
-    await old('old-4', legacy, 4, owner, 'slenc3:kaputt', 4, `[${file('unread-file')}]`);
-    await old(
-      'old-5',
-      tagChat,
-      5,
-      owner,
-      sealed('Im Kanal'),
-      5,
-      `[${file('tag-file')},${file('shown-file')}]`,
-    );
-    const clash = {
-      id: 'old-2',
-      channelId: legacy,
-      seq: 99,
-      userId: owner,
-      text: 'Schon da',
-      createdAt: new Date(),
-    };
-    await ctx.deps.db.insert(chatMessages).values(clash);
-    await expect(moveAgentChats(ctx.deps.db, ctx.deps.log)).rejects.toThrow();
-    expect(
-      await ctx.deps.db.select().from(attachments).where(eq(attachments.id, 'tag-file')),
-    ).toHaveLength(1);
-    await ctx.deps.db.delete(chatMessages).where(eq(chatMessages.id, clash.id));
-    await moveAgentChats(ctx.deps.db, ctx.deps.log);
-    expect(
-      await ctx.deps.db
-        .select({
-          seq: chatMessages.seq,
-          text: chatMessages.text,
-          userId: chatMessages.userId,
-        })
-        .from(chatMessages)
-        .where(eq(chatMessages.channelId, legacy))
-        .orderBy(asc(chatMessages.seq)),
-    ).toEqual([
-      { seq: 1, text: 'Vor dem Teilen', userId: owner },
-      { seq: 2, text: 'Geteilt', userId: anna.user.id },
-      { seq: 3, text: 'Konto gelöscht', userId: null },
-    ]);
-    expect(
-      (
-        await ctx.deps.db
-          .select({ id: attachments.id })
-          .from(attachments)
-          .where(inArray(attachments.id, ['tag-file', 'shown-file', 'unread-file']))
-      ).map((one) => one.id),
-    ).toEqual(['shown-file']);
-    expect(
-      (await ctx.deps.db.select({ key: blobDeletions.key }).from(blobDeletions)).map((b) => b.key),
-    ).toEqual(
-      expect.arrayContaining(['legacy/attachments/tag-file', 'legacy/attachments/unread-file']),
-    );
-    // Moved: the old tables are gone, the next start does nothing.
-    await moveAgentChats(ctx.deps.db, ctx.deps.log);
     // Outsiders see none.
     const outsider = await signedInUser(ctx, { name: 'Fremd', email: 'fremd@anders.de' });
     expect(await statusOf(agentId, outsider.cookie)).toBe(404);
@@ -2618,27 +2388,12 @@ describe('Cloud – the workspace’s files', () => {
         mailBytes: 0,
         attachmentBytes: 0,
       });
-      expect(overview.totals).toMatchObject({
-        files: 2,
-        bytes: 90,
-        trashBytes: 20,
-        trashCount: 1,
-        links: 0,
-      });
+      expect(overview.totals).toEqual({ links: 0, shares: 0 });
       expect(overview.byArea.filter((each) => each.files > 0)).toMatchObject([
         { name: 'Vertrieb', files: 1, bytes: 40 },
         { areaId: null, files: 1, bytes: 30 },
       ]);
-      expect(overview.byType.map((each) => [each.type, each.bytes])).toEqual([
-        ['text', 40],
-        ['video', 30],
-      ]);
-      expect(overview.byPerson.find((each) => each.person.name === 'Anna')).toMatchObject({
-        ownBytes: 30,
-      });
-      expect(overview.largest.map((node) => node.name)).toEqual(['A.txt']);
       expect(JSON.stringify(overview)).not.toContain('Mein.mp4');
-      expect(overview.days.at(-1)).toMatchObject({ uploads: 3, bytes: 90 });
       // An area someone made under their own is theirs alone: its size only, not even its name.
       const [annas] = await ctx.deps.db
         .select()

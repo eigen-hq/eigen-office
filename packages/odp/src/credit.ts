@@ -1,10 +1,10 @@
 import type { ImageCredit, PhotoProvider } from '@slider/shared';
-import { childrenOf, element, removeChild, tagOf, textNode, textOf, type XmlNode } from './xml';
+import { childrenOf, tagOf, textOf, type XmlNode } from './xml';
 
 /*
  * Stock photos keep their credit in the file: the frame's description (`svg:desc`, the „Alt
  * text“ of office suites) names the photographer and links the photo, so it travels with the
- * picture wherever the file goes – and Slider reads it back to show the credit.
+ * picture wherever the file goes and is read back from there.
  */
 
 /** Each photo service by the name its credits carry, and the host its links lead to. */
@@ -20,11 +20,6 @@ const CREDITS = Object.entries(SOURCES).map(([source, { name, host }]) => {
     pattern: new RegExp(String.raw`^Foto von (.+) \(${link}\) auf ${name} \(${link}\)$`),
   };
 });
-/** A description Slider wrote: it goes when the picture changes. */
-const isOwn = (text: string) => CREDITS.some(({ pattern }) => pattern.test(text));
-
-const creditText = (credit: ImageCredit): string =>
-  `Foto von ${credit.name} (${credit.profileUrl}) auf ${SOURCES[credit.source ?? 'unsplash'].name} (${credit.photoUrl})`;
 
 const descriptionsOf = (frame: XmlNode) =>
   childrenOf(frame).filter((child) => tagOf(child) === 'svg:desc');
@@ -47,22 +42,4 @@ export function readCredit(frame: XmlNode): ImageCredit | null {
     }
   }
   return null;
-}
-
-/**
- * Sets a frame's credit when its picture changed: an old one goes; a new one comes after the
- * picture and its title – where ODF puts the description – and replaces any description (it was
- * about the old picture). Without one, descriptions written by people stay.
- */
-export function writeCredit(frame: XmlNode, credit: ImageCredit | null): void {
-  const text = credit ? creditText(credit) : null;
-  for (const description of descriptionsOf(frame)) {
-    if (text || isOwn(textIn(description).trim())) removeChild(frame, description);
-  }
-  if (!text) return;
-  const children = childrenOf(frame);
-  const after = children.findLastIndex((child) =>
-    ['draw:image', 'svg:title', 'draw:text-box'].includes(tagOf(child) ?? ''),
-  );
-  children.splice(after + 1, 0, element('svg:desc', {}, [textNode(text)]));
 }

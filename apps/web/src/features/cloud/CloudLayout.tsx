@@ -150,7 +150,7 @@ function Page() {
   const chatUi = useChatOrNull();
   if (chatUi && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))] flex-col gap-1">
+      <div className="flex h-[calc(100dvh-var(--app-foot)-var(--page-top))] flex-col gap-1">
         <PageBackRow to={pathname} />
         <NewConversation kind={asked} />
       </div>

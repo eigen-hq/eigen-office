@@ -576,13 +576,11 @@ function occurrence(
   event: Vevent,
   wall: number,
   id: string,
-  calendarRemoteId: string,
   from: number,
   to: number,
 ): RemoteEvent | null {
   const base = {
     id,
-    calendarRemoteId,
     title: event.title,
     location: event.location,
     notes: event.notes,
@@ -618,12 +616,7 @@ const keyOf = (time: IcsTime, allDay: boolean) =>
  * The occurrences of the events in one iCalendar text that overlap `[from, to)`. A recurring
  * one's id is its UID plus the start it was planned for, so a moved occurrence keeps its id.
  */
-export function parseIcsEvents(
-  ics: string,
-  calendarRemoteId: string,
-  from: Date,
-  to: Date,
-): RemoteEvent[] {
+export function parseIcsEvents(ics: string, from: Date, to: Date): RemoteEvent[] {
   const fromMs = from.getTime();
   const toMs = to.getTime();
   const masters = new Map<string, Vevent>();
@@ -644,7 +637,7 @@ export function parseIcsEvents(
     const id =
       event.uid ||
       `${event.title}@${stamp(keyOf(event.start, event.start.date), event.start.date)}`;
-    const one = occurrence(event, event.start.wall, id, calendarRemoteId, fromMs, toMs);
+    const one = occurrence(event, event.start.wall, id, fromMs, toMs);
     if (one) found.push(one);
   }
 
@@ -659,7 +652,7 @@ export function parseIcsEvents(
     replaced.set(event.uid, keys);
     if (event.cancelled || master?.cancelled) continue;
     const id = `${event.uid}/${stamp(key, allDay)}`;
-    const one = occurrence(event, event.start.wall, id, calendarRemoteId, fromMs, toMs);
+    const one = occurrence(event, event.start.wall, id, fromMs, toMs);
     if (one) found.push(one);
   }
 
@@ -691,7 +684,7 @@ export function parseIcsEvents(
       if (seen.has(key) || skip.has(key)) continue;
       seen.add(key);
       const id = `${master.uid}/${stamp(key, allDay)}`;
-      const one = occurrence(master, wall, id, calendarRemoteId, fromMs, toMs);
+      const one = occurrence(master, wall, id, fromMs, toMs);
       if (!one) continue;
       found.push(one);
       if (++count >= MAX_OCCURRENCES) break;
@@ -857,13 +850,8 @@ export function changedIcsEvent(ics: string, change: Partial<IcsFields>, now: Da
 }
 
 /** The one event of a resource as it reads now (a single event; any date it lies on). */
-export function icsSingleEvent(ics: string, calendarRemoteId: string): RemoteEvent | null {
+export function icsSingleEvent(ics: string): RemoteEvent | null {
   return (
-    parseIcsEvents(
-      ics,
-      calendarRemoteId,
-      new Date(Date.UTC(1900, 0, 1)),
-      new Date(Date.UTC(2200, 0, 1)),
-    )[0] ?? null
+    parseIcsEvents(ics, new Date(Date.UTC(1900, 0, 1)), new Date(Date.UTC(2200, 0, 1)))[0] ?? null
   );
 }

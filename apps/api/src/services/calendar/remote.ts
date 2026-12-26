@@ -28,9 +28,8 @@ export interface RemoteRights {
   events: boolean;
   /** It may be renamed and coloured. */
   rename: boolean;
-  /** `delete`: deleted at the provider; `remove`: only taken off one's list there (someone
-   *  else's, subscribed); `null`: neither (the main calendar). */
-  drop: 'delete' | 'remove' | null;
+  /** `delete`: deleted at the provider; `null`: not to be deleted. */
+  drop: 'delete' | null;
 }
 
 export interface RemoteCalendar {
@@ -44,7 +43,6 @@ export interface RemoteCalendar {
 export interface RemoteEvent {
   /** Stable per occurrence: uid, plus the occurrence's start for recurring ones. */
   id: string;
-  calendarRemoteId: string;
   title: string;
   location: string;
   notes: string;
@@ -84,7 +82,7 @@ export interface CalendarWriter {
   remove(remoteId: string, eventId: string, etag?: string): Promise<void>;
   createCalendar(name: string, color: string | null): Promise<RemoteCalendar>;
   updateCalendar(remoteId: string, change: { name?: string; color?: string }): Promise<void>;
-  deleteCalendar(remoteId: string, how: 'delete' | 'remove'): Promise<void>;
+  deleteCalendar(remoteId: string): Promise<void>;
 }
 
 const TIMEOUT_MS = 15_000;
@@ -519,7 +517,7 @@ export function caldavSource(opts: {
       const data = props.get('calendar-data');
       if (!data) continue;
       const etag = etagOf(props.get('getetag'));
-      for (const event of parseIcsEvents(decodeXml(data), remoteId, from, to)) {
+      for (const event of parseIcsEvents(decodeXml(data), from, to)) {
         found.set(event.id, etag ? { ...event, etag } : event);
       }
     }
@@ -578,7 +576,7 @@ export function caldavSource(opts: {
       const found = await find(remoteId, eventId);
       if (!found) return null;
       if (found.series) throw new Error(SERIES);
-      const event = icsSingleEvent(found.ics, remoteId);
+      const event = icsSingleEvent(found.ics);
       return event && { ...event, id: eventId, ...(found.etag && { etag: found.etag }) };
     },
 
@@ -594,7 +592,7 @@ export function caldavSource(opts: {
         write: true,
       });
       written(answer.status);
-      const event = icsSingleEvent(ics, remoteId)!;
+      const event = icsSingleEvent(ics)!;
       return { ...event, ...(answer.etag && { etag: answer.etag }) };
     },
 
@@ -608,7 +606,7 @@ export function caldavSource(opts: {
         write: true,
       });
       written(answer.status);
-      const event = icsSingleEvent(ics, remoteId);
+      const event = icsSingleEvent(ics);
       if (!event) throw new Error(WRITE_REFUSED);
       return { ...event, id: eventId, ...(answer.etag && { etag: answer.etag }) };
     },

@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   MAIL_CHECK_STEPS,
   MAIL_OAUTH_LABELS,
@@ -45,7 +45,6 @@ import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import type { MailboxCover } from '@slider/shared';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useChat } from '../../hooks/useChat';
-import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
 import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
@@ -1385,7 +1384,6 @@ export function MailAccounts() {
   const connections = useCalendarConnections(ui.workspace.id).data ?? [];
   const hasCalendars = (account: MailAccount) =>
     account.calendars && calendars.some((each) => each.mailAccountId === account.id);
-  const location = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -1445,8 +1443,6 @@ export function MailAccounts() {
         ]),
   ];
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // `#hinzufuegen` was the form under the list: links with it go on to its page.
-  if (location.hash === ADD_MAILBOX_HASH) return <Navigate to={ui.newMailboxPath} replace />;
   if (!accounts.data) return null;
   const list = accounts.data;
   const labels = mailboxLabels(list);

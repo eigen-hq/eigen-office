@@ -51,7 +51,7 @@ import { useGridSelection } from '@/hooks/use-grid-selection';
 import { useDayPart } from '@/hooks/use-day-part';
 import { bannerUrl } from '@/lib/cover-banner';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { carriesNodes, NODES_DRAG } from '../lib/drag';
+import { carriesNodes, NODES_DRAG } from '@/lib/cloud-drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { useGiveWayToPanel, useRoomBesidePanel } from '../lib/panel';
@@ -842,9 +842,9 @@ export function CloudPage({
       <SearchRowProvider value={searchRow && phone ? barField : null}>
         <TabsEndProvider value={phone && tabsUnderTitle ? { slot: tabsEnd } : null}>
           <div
-            // As high as the window leaves under the app's header (none, wide) and the column's 8px.
+            // As high as the window leaves under the column's 8px and over the phone's bar.
             className={cn(
-              'relative flex h-[calc(100dvh-var(--app-header)-var(--app-foot)-var(--page-top))]',
+              'relative flex h-[calc(100dvh-var(--app-foot)-var(--page-top))]',
               !column && 'flex-col gap-5',
               // The room the bar of what is picked takes: what scrolls under it ends above it.
               picked.bar && '[--picked-foot:2.75rem]',

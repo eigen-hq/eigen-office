@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { HOSTED_URL, MAX_MEDIA_BYTES, PRODUCT_NAME, type CallIceServer } from '@slider/shared';
+import { HOSTED_URL, PRODUCT_NAME, type CallIceServer } from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
 import type { S3Config } from './storage/s3-client';
 
@@ -58,7 +58,7 @@ export interface Config {
    * else (production) generated once into `<dataDir>/secret`.
    */
   secret: string;
-  /** The public address (`OFFICE_URL`, formerly `WEB_ORIGIN`), without a trailing slash. */
+  /** The public address (`OFFICE_URL`), without a trailing slash. */
   webOrigin: string;
   /**
    * Cloud (the workspace's files): the largest file one upload may bring (`CLOUD_MAX_FILE_BYTES`,
@@ -91,10 +91,9 @@ export interface Config {
    * each other only directly (same network) – across the internet a TURN server is needed.
    * `CALL_TURN_SECRET`: coturn's `static-auth-secret` (`use-auth-secret`) – then each one who
    * joins a call gets their own TURN password for a few hours, instead of the list's static one.
-   * `sfu`: a LiveKit server that forwards the calls' sound and pictures (`LIVEKIT_URL`, or
-   * `wss://<CALL_DOMAIN>`) – then a call holds up to
-   * `MAX_SFU_CALL_PEERS` and the mesh above is not used. `null`: the mesh, up to 8 people.
-   * Absent in tests that don't care.
+   * `sfu`: a LiveKit server that forwards the calls' sound and pictures (`LIVEKIT_URL`) – then a
+   * call holds up to `MAX_SFU_CALL_PEERS` and the mesh above is not used. `null`: the mesh, up
+   * to 8 people. Absent in tests that don't care.
    */
   calls?: { iceServers: CallIceServer[]; turnSecret?: string | null; sfu?: SfuConfig | null };
   /** Self-hosting: Postgres server, built SPA, reverse proxy. Absent in tests. */
@@ -179,8 +178,8 @@ export interface AiGatewayConfig {
   key: string;
   /**
    * The model names to ask for, one per role – each an entry of `needs.models` that an admin
-   * points at a model on the office's page of the platform: `model` for review, comments, agents
-   * and chats, `createModel` for building a presentation, `quickModel` for quick work.
+   * points at a model on the office's page of the platform: `model` the usual one,
+   * `createModel` for large work, `quickModel` for quick work.
    */
   model: string;
   createModel: string;
@@ -205,8 +204,6 @@ export interface MediaConfig {
    * mounted folder, later an R2 bucket. Defaults to `<dataDir>/media`.
    */
   dir: string;
-  /** Per recording. */
-  maxBytes: number;
 }
 
 export interface AuthConfig {
@@ -329,9 +326,8 @@ const envSchema = z.object({
     .string()
     .min(32, 'OFFICE_SECRET muss mindestens 32 Zeichen lang sein.')
     .optional(),
-  /** The public address; `WEB_ORIGIN` is the older name of the same setting. */
+  /** The public address. */
   OFFICE_URL: z.url().optional(),
-  WEB_ORIGIN: z.url().optional(),
   CLOUD_MAX_FILE_BYTES: z.coerce.number().int().positive().optional(),
   CLOUD_PUBLIC_LINKS: z.enum(['true', 'false']).optional(),
   CLOUD_SHARING: z.enum(['true', 'false']).optional(),
@@ -370,7 +366,6 @@ const envSchema = z.object({
   S3_REGION: z.string().min(1).default('us-east-1'),
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-  MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
@@ -400,8 +395,8 @@ const envSchema = z.object({
   AI_ALLOW_INTERNAL_URLS: booleanEnv.optional(),
   CALL_ICE_SERVERS: z.string().optional(),
   CALL_TURN_SECRET: z.string().min(16).optional(),
-  // LiveKit for calls of many (`sfuFrom`): its address for the browsers, or `CALL_DOMAIN`;
-  // its room API; its key pair (else generated into the data volume).
+  // LiveKit for calls of many (`sfuFrom`): its address for the browsers, its room API,
+  // its key pair.
   LIVEKIT_URL: z
     .url()
     .regex(/^wss?:\/\//, 'LIVEKIT_URL beginnt mit wss:// (oder ws:// lokal).')
@@ -417,10 +412,6 @@ const envSchema = z.object({
   LIVEKIT_API_SECRET: z
     .string()
     .min(32, 'LIVEKIT_API_SECRET muss mindestens 32 Zeichen lang sein.')
-    .optional(),
-  CALL_DOMAIN: z
-    .string()
-    .regex(/^[a-z0-9.-]+$/i, 'CALL_DOMAIN ist ein Hostname, z. B. call.firma.de.')
     .optional(),
 });
 
@@ -447,13 +438,12 @@ export function loadConfig(
 ): Config {
   const parsed = envSchema.parse(stripEmpty(env));
   const dataDir = path.resolve(REPO_ROOT, parsed.DATA_DIR);
-  const configuredUrl = parsed.OFFICE_URL ?? parsed.WEB_ORIGIN;
-  if (!configuredUrl && parsed.NODE_ENV === 'production') {
+  if (!parsed.OFFICE_URL && parsed.NODE_ENV === 'production') {
     throw new Error(
       'OFFICE_URL must be set in production: the public address, e.g. OFFICE_URL=https://slider.firma.de',
     );
   }
-  const webOrigin = (configuredUrl ?? 'http://localhost:5173').replace(/\/+$/, '');
+  const webOrigin = (parsed.OFFICE_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
   if (parsed.NODE_ENV === 'production' && !isSecureOrigin(webOrigin)) {
     // Login cookies are `Secure` in production; a browser drops them on a plain-http address,
     // so nobody could ever sign in – and nothing else would say why.
@@ -562,7 +552,6 @@ export function loadConfig(
       dir: parsed.MEDIA_DIR
         ? path.resolve(REPO_ROOT, expandHome(parsed.MEDIA_DIR))
         : path.join(dataDir, 'media'),
-      maxBytes: parsed.MAX_MEDIA_BYTES,
     },
     bucket: bucketFrom(parsed),
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
@@ -595,7 +584,7 @@ export function loadConfig(
     calls: {
       iceServers: parseIceServers(parsed.CALL_ICE_SERVERS),
       turnSecret: parsed.CALL_TURN_SECRET ?? null,
-      sfu: sfuFrom(parsed, dataDir, warn),
+      sfu: sfuFrom(parsed, warn),
     },
   };
 }
@@ -665,61 +654,26 @@ function loadOrCreateSecret(dataDir: string): string {
 
 /** The key pair of `livekit-server --dev` – for a LiveKit on this computer only. */
 const LIVEKIT_DEV_KEYS = { apiKey: 'devkey', apiSecret: 'secret' };
-/** Where the generated LiveKit key pair lives, for a LiveKit that reads it from the data folder. */
-const LIVEKIT_KEY_FILE = path.join('livekit', 'keys.yaml');
 
 /**
- * The LiveKit server of the calls, if there is one: `LIVEKIT_URL`, else `wss://<CALL_DOMAIN>`
- * (its room API then at `http://livekit:7880`). Its key pair comes from `LIVEKIT_API_KEY`/`LIVEKIT_API_SECRET` (required with
- * `LIVEKIT_URL` in production), else – for the bundled one in production – it is generated on the first start into `<dataDir>/livekit/keys.yaml`, the file LiveKit reads
- * (`--key-file`), so nobody has to make one.
+ * The LiveKit server of the calls, if there is one: `LIVEKIT_URL`, its room API at
+ * `LIVEKIT_API_URL`, else at the same address. Its key pair is `LIVEKIT_API_KEY`/
+ * `LIVEKIT_API_SECRET` – required in production, else that of `livekit-server --dev`.
  */
-function sfuFrom(
-  parsed: z.infer<typeof envSchema>,
-  dataDir: string,
-  warn: (msg: string) => void,
-): SfuConfig | null {
-  const url =
-    parsed.LIVEKIT_URL ?? (parsed.CALL_DOMAIN ? `wss://${parsed.CALL_DOMAIN}` : undefined);
+function sfuFrom(parsed: z.infer<typeof envSchema>, warn: (msg: string) => void): SfuConfig | null {
+  const url = parsed.LIVEKIT_URL;
   if (!url) return null;
   if (!parsed.LIVEKIT_API_KEY !== !parsed.LIVEKIT_API_SECRET)
     throw new Error('LIVEKIT_API_KEY und LIVEKIT_API_SECRET gehören zusammen – beide oder keins.');
   let keys = { apiKey: parsed.LIVEKIT_API_KEY ?? '', apiSecret: parsed.LIVEKIT_API_SECRET ?? '' };
   if (!keys.apiKey) {
-    // A LiveKit of one's own elsewhere (LIVEKIT_URL) never reads the generated file.
-    if (parsed.NODE_ENV === 'production' && parsed.LIVEKIT_URL)
+    if (parsed.NODE_ENV === 'production')
       throw new Error('LIVEKIT_URL braucht LIVEKIT_API_KEY und LIVEKIT_API_SECRET dieses LiveKit.');
-    if (parsed.NODE_ENV === 'production') keys = loadOrCreateLivekitKeys(dataDir);
-    else {
-      warn('LIVEKIT_API_KEY is not set – using the key pair of `livekit-server --dev`.');
-      keys = LIVEKIT_DEV_KEYS;
-    }
+    warn('LIVEKIT_API_KEY is not set – using the key pair of `livekit-server --dev`.');
+    keys = LIVEKIT_DEV_KEYS;
   }
-  const apiUrl =
-    parsed.LIVEKIT_API_URL ??
-    (parsed.LIVEKIT_URL ? parsed.LIVEKIT_URL.replace(/^ws/, 'http') : 'http://livekit:7880');
+  const apiUrl = parsed.LIVEKIT_API_URL ?? url.replace(/^ws/, 'http');
   return { url: url.replace(/\/+$/, ''), apiUrl: apiUrl.replace(/\/+$/, ''), ...keys };
-}
-
-/**
- * LiveKit's key pair, made once and kept in the data volume like the secret: a YAML line
- * `<key>: <secret>` – the format of LiveKit's `--key-file`, which refuses a file others may read.
- */
-function loadOrCreateLivekitKeys(dataDir: string): { apiKey: string; apiSecret: string } {
-  const file = path.join(dataDir, LIVEKIT_KEY_FILE);
-  if (existsSync(file)) {
-    const line = /^([\w-]+):\s*(\S{32,})\s*$/m.exec(readFileSync(file, 'utf8'));
-    if (line?.[1] && line[2]) return { apiKey: line[1], apiSecret: line[2] };
-    throw new Error(`${file} holds no usable LiveKit key pair (\`<key>: <secret>\`).`);
-  }
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const keys = {
-    apiKey: `slider${randomBytes(6).toString('hex')}`,
-    apiSecret: randomBytes(36).toString('base64url'),
-  };
-  writeFileSync(file, `${keys.apiKey}: ${keys.apiSecret}\n`, { mode: 0o600, flag: 'wx' });
-  chmodSync(file, 0o600);
-  return keys;
 }
 
 export const dataPaths = (config: Pick<Config, 'dataDir'>) => ({

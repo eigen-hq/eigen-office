@@ -33,13 +33,13 @@ import {
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { areaColor } from '@/lib/accent';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { currentOf, usePlaces } from '../hooks/usePlaces';
 import { useKeepLastPage } from '../hooks/useLastPages';
 import { intoTop } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { areaColor } from './AreaDot';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
 import { ChatSign, chatName, useChatActions, useChatPath } from './ChatActions';
 import { ActionContextMenu } from '@/components/action-menu';

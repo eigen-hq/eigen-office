@@ -36,11 +36,8 @@ actor Store {
   var homeCanEdit: Bool { homeRoot?.canEdit ?? false }
   /** The top folders: one's own files, the areas, „Geteilt“. */
   var roots: [DriveRoot] { kept.roots.filter { $0.kind != "workspace" } }
-  /**
-   * The ids of top folders that are gone – an area deleted, or one the account left. The
-   * workspace's own area among them: it was a folder once, and a Mac that knew it lets it go.
-   */
-  var left: [String] { (kept.left ?? []) + (home.map { [$0] } ?? []) }
+  /** The ids of top folders that are gone – an area deleted, or one the account left. */
+  var left: [String] { kept.left ?? [] }
   /** Everything in the workspace as the Finder's items: its files and folders, and its top folders. */
   var items: [Item] { kept.nodes.values.map(item) + roots.map(item) }
   func item(_ node: DriveNode) -> Item { Item(node, in: api.workspace, home: home) }

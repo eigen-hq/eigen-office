@@ -1,17 +1,7 @@
 /**
- * `corrupt`: not a readable text document. `unsupported`: an OpenDocument file, but not a text.
- * `operation`: an operation that does not fit the document (a paragraph that is gone, …) – its
- * message is German and shown as it is.
+ * A file that is not a readable text document, or an operation that does not fit it (a paragraph
+ * that is there already, …) – an operation's message is German and shown as it is.
  */
-type OdtErrorCode = 'corrupt' | 'unsupported' | 'operation';
-
 export class OdtError extends Error {
   override name = 'OdtError';
-
-  constructor(
-    readonly code: OdtErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
 }

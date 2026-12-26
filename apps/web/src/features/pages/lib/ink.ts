@@ -67,8 +67,6 @@ export interface Ink {
   transcript: { line: number; mark: string; text: string } | null;
 }
 
-export { isInkFence };
-
 const COLORS = new Set<string>(['text', ...ACCENT_COLORS]);
 
 const numbersOf = (words: readonly string[]): number[] | null => {

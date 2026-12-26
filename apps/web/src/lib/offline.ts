@@ -18,12 +18,10 @@ type SignedOut = null | 'everyone' | { userId: string };
 
 /** Drafts kept in `localStorage` per account (`accountKey`, `<key>:<userId>`); a bare key is older. */
 const isDraftKey = (key: string) =>
-  key === 'slider.sender.drafts' ||
-  key.startsWith('slider.sender.drafts:') ||
-  key.startsWith('slider.creationDraft.');
+  key === 'slider.sender.drafts' || key.startsWith('slider.sender.drafts:');
 
 /**
- * Drops the unsent text kept in this browser (the chats' drafts, Folie 1's prompt) of whoever
+ * Drops the unsent text kept in this browser (the chats' drafts) of whoever
  * {@link SignedOut} says, and always the older ones kept for nobody in particular.
  */
 function forgetDrafts(signedOut: SignedOut): void {

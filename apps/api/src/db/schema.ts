@@ -2566,10 +2566,28 @@ export const chatChannelAgents = pgTable(
  * folder's change counter then (CONDSTORE, only where mails count unread) – the next round asks
  * the read state only of what changed since. `oldest`: the lowest UID read – what lies below is
  * older and not read yet (the list's end and a search fetch it, `readOlderMail`); 1: none left.
- * Missing (kept before it was kept): the lowest UID of the folder's mails here.
+ * `gone`: the UIDs of mails deleted here – no tombstone row, so fetching older mails again
+ * (`fetchOlder`: „Ältere laden“, a search on the server) skips them, else a deleted one came back;
+ * `goneIds`: their Message-IDs. `retry`: mails that could not be kept, read again.
  */
 export interface MailSyncState {
-  [folder: string]: { validity: string; next: number; modseq?: string; oldest?: number };
+  [folder: string]: {
+    validity: string;
+    next: number;
+    modseq?: string;
+    oldest?: number;
+    gone?: number[];
+    goneIds?: string[];
+    retry?: MailRetry;
+  };
+}
+
+/** Mails that could not be kept (the file store away, …): the folder is read from them again. */
+export interface MailRetry {
+  uids: number[];
+  /** Every other mail below was taken in already. */
+  upTo: number;
+  tries: number;
 }
 
 /** A folder of a mailbox as kept: its key (a special one's role, else its path), name, role. */
@@ -2660,10 +2678,7 @@ export const mailAccounts = pgTable(
     folders: jsonb('folders').$type<MailFolderEntry[]>().notNull().default([]),
     /** Whether the workspace's AI reads each new mail by itself (`mail-context`). */
     aiReads: boolean('ai_reads').notNull().default(true),
-    /**
-     * Its inbox's latest mails read once more since mails keep their HTML (0151): `ingestMail`
-     * fills it in for those known already (`syncMailAccount`).
-     */
+    /** Nothing reads or writes it any more. */
     htmlRead: boolean('html_read').notNull().default(false),
     /**
      * No mailbox, only its calendars (0161): „Google/Microsoft Kalender verbinden“ – the
@@ -3336,12 +3351,10 @@ export interface MailCalendarRights {
   events: boolean;
   /** Renamed, coloured. */
   rename: boolean;
-  /** Deleted at the provider, or only taken off one's list there (someone else's). */
-  drop: 'delete' | 'remove' | null;
+  /** Deleted at the provider; `null`: not to be deleted. */
+  drop: 'delete' | null;
   /** New calendars may be made in its account. */
   create: boolean;
-  /** Something its provider would let is kept back by an older sign-in: signing in anew asks. */
-  regrant: boolean;
 }
 
 /**

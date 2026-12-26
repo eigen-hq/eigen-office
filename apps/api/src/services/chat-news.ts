@@ -9,7 +9,7 @@ import { joinedAt, chatHome, unreadAnswers } from './chat';
 /*
  * What is unread in the conversations the caller reads (the side bars' count), each with its
  * latest unread line. „Unread“ is where the caller stopped reading – each conversation's read mark
- * (`chat_members.read_seq`, `sender_agent_reads`, a mail conversation's `read_at`): nothing new
+ * (`chat_members.read_seq`, a mail conversation's `read_at`): nothing new
  * is stored for it. Who may read what comes from `chatHome` (areas by Cloud's roles, groups and
  * direct ones by membership, agents by `seesAgent`, tag chats left out); mails from one's own
  * mailboxes, spam aside.

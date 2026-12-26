@@ -143,7 +143,7 @@ export function ChatProvider({
   }, [typing.size]);
 
   // Drafts, the same on every device: the server's list laid over this browser's, and back.
-  useDraftSync(workspace.id, home.data ? allChannels(home.data).map((each) => each.id) : undefined);
+  useDraftSync(workspace.id);
 
   // The count on the app's icon and in the tab's title.
   const count = badgeCount(home.data);

@@ -23,8 +23,7 @@ import type { CloudDeps } from './context';
 /**
  * What a file looks like without loading it: a small picture for its tile (pictures and PDFs),
  * made once per version, after the upload or when first asked for, and kept beside it. Office
- * files have none: their tile shows their icon (an office file's PDF drawn by an older server
- * is still shown).
+ * files have none: their tile shows their icon.
  */
 
 const THUMBNAIL_WIDTH = 480;
@@ -94,13 +93,6 @@ function remember(versions: Set<string>, version: string): void {
   versions.add(version);
 }
 
-/** The key of the version's PDF drawn by an older server; `null` when there is none. */
-function previewPdfKey(node: CloudNodeRow, version: CloudVersionRow): string | null {
-  return version.preview === 'ready'
-    ? blobKeys.cloudPreview(node.workspaceId, node.id, version.id)
-    : null;
-}
-
 // ── Pages ───────────────────────────────────────────────────────────────────
 
 /** The width a page is drawn at for the preview – sharp on a doubled screen at reading size. */
@@ -110,16 +102,14 @@ const recentPdfs = new Map<string, { bytes: Uint8Array; at: number }>();
 const RECENT_PDFS = 3;
 const RECENT_PDF_MS = 2 * 60_000;
 
-/** The version as a PDF: itself, or the one drawn of an office file; `null` when there is none. */
+/** The version's bytes when it is a PDF, else `null`. */
 async function pdfOf(
   deps: CloudDeps,
   node: CloudNodeRow,
   version: CloudVersionRow,
 ): Promise<Uint8Array | null> {
-  if (version.sizeBytes > MAX_DOCUMENT_BYTES) return null;
-  const key =
-    cloudExtension(node.name) === 'pdf' ? version.storageKey : previewPdfKey(node, version);
-  if (!key) return null;
+  if (cloudExtension(node.name) !== 'pdf' || version.sizeBytes > MAX_DOCUMENT_BYTES) return null;
+  const key = version.storageKey;
   const now = Date.now();
   for (const [each, entry] of recentPdfs) {
     if (now - entry.at > RECENT_PDF_MS) recentPdfs.delete(each);
@@ -141,8 +131,8 @@ async function pdfOf(
 }
 
 /**
- * The version's text, page by page (a PDF's, or an office file's as drawn – a text document's
- * straight from the file, in parts); `null` when it cannot be read that way. For connected
+ * The version's text, page by page (a PDF's – a text document's straight from the file, in
+ * parts); `null` when it cannot be read that way. For connected
  * apps (`services/cloud-tools.ts`) and the search.
  */
 export async function pageTexts(

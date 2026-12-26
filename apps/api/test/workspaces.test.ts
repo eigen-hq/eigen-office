@@ -4,7 +4,6 @@ import {
   workspaceMemberSchema,
   workspacePersonSchema,
   workspaceSchema,
-  workspaceUsageDetailsSchema,
   type MeResponse,
   type WorkspaceRole,
 } from '@slider/shared';
@@ -41,26 +40,11 @@ describe('workspaces', () => {
       expect.objectContaining({ id: ctx.workspaceId, name: 'Mein Workspace', role: 'admin' }),
     ]);
     // An installation is one organisation with one workspace (the user, 2026-12-15): the
-    // platform's company workspace – none noted yet here.
-    expect(me.limits).toEqual({ companyWorkspace: null });
+    // platform's company workspace.
+    expect(me.limits).toEqual({});
     expect(
       (await ctx.request('/api/workspaces', { method: 'POST', json: { name: 'Privat' } })).status,
     ).toBe(404);
-    // „Nutzung“: plain numbers, no plan, no limit.
-    const usageUrl = `/api/workspaces/${ctx.workspaceId}/usage`;
-    const usage = await (await ctx.request(usageUrl)).json();
-    expect(workspaceUsageDetailsSchema.strict().parse(usage)).toEqual({
-      workspaceId: ctx.workspaceId,
-      usage: { members: 1, decks: 0, storageBytes: 0 },
-      storage: { images: 0, videos: 0, audio: 0, originals: 0, slideImages: 0, other: 0, files: 0 },
-    });
-    expect(Object.keys((usage as { usage: object }).usage)).toEqual([
-      'members',
-      'decks',
-      'storageBytes',
-    ]);
-    const ben = await signedInUser(ctx, { name: 'Ben', email: 'ben@firma.de' });
-    expect((await ctx.request(usageUrl, { cookie: ben.cookie })).status).toBe(404);
   });
 
   it('admins rename, set the logo and delete (with decks and files); others may not, outsiders see nothing', async () => {
@@ -69,7 +53,7 @@ describe('workspaces', () => {
     const outsider = await signedInUser(ctx, { name: 'Otto', email: 'otto@example.com' });
     const path = `/api/workspaces/${ctx.workspaceId}`;
 
-    expect((await ctx.request(path, { cookie: outsider.cookie })).status).toBe(404);
+    expect((await ctx.request(`${path}/members`, { cookie: outsider.cookie })).status).toBe(404);
     expect(
       (await ctx.request(path, { method: 'PATCH', json: { name: 'X' }, cookie: reviewer.cookie }))
         .status,
@@ -82,7 +66,7 @@ describe('workspaces', () => {
     expect(workspaceSchema.parse(await renamed.json())).toMatchObject({
       name: 'Marketing',
       role: 'admin',
-      memberCount: 3,
+      usage: { members: 3 },
       agentAvatars: 'flowers',
     });
 
@@ -97,9 +81,12 @@ describe('workspaces', () => {
     expect((await setLooks('pixel-art', admin.cookie)).status).toBe(400);
     const cameo = await setLooks('cameo', admin.cookie);
     expect(workspaceSchema.parse(await cameo.json()).agentAvatars).toBe('cameo');
+    const mias = await ctx.request('/api/workspaces', { cookie: mia.cookie });
     expect(
-      workspaceSchema.parse(await (await ctx.request(path, { cookie: mia.cookie })).json())
-        .agentAvatars,
+      workspaceSchema
+        .array()
+        .parse(await mias.json())
+        .find((each) => each.id === ctx.workspaceId)?.agentAvatars,
     ).toBe('cameo');
 
     const logoPath = `/api/workspaces/${ctx.workspaceId}/logo`;
@@ -181,12 +168,12 @@ describe('workspaces', () => {
         .where(eq(cloudConnections.workspaceId, ctx.workspaceId)),
     ).toEqual([]);
     expect(await ctx.deps.storage.get(imageKeys[0] ?? '')).toBeNull();
-    expect((await ctx.request(path)).status).toBe(404);
+    expect((await ctx.request(`${path}/members`)).status).toBe(404);
   });
 });
 
 describe('members', () => {
-  it('lists members with the creator; admins change every role', async () => {
+  it('lists members; admins change every role', async () => {
     const admin = await member('Ada', 'admin');
     const memberA = await member('Mia', 'member');
     const base = `/api/workspaces/${ctx.workspaceId}/members`;
@@ -196,10 +183,10 @@ describe('members', () => {
     const list = workspaceMemberSchema
       .array()
       .parse(await (await ctx.request(base, { cookie: memberA.cookie })).json());
-    expect(list.map((m) => [m.name, m.role, m.isCreator])).toEqual([
-      ['Robert Hofmann', 'admin', true],
-      ['Ada', 'admin', false],
-      ['Mia', 'member', false],
+    expect(list.map((m) => [m.name, m.role])).toEqual([
+      ['Robert Hofmann', 'admin'],
+      ['Ada', 'admin'],
+      ['Mia', 'member'],
     ]);
 
     expect((await setRole(memberA.user.id, 'reviewer', memberA.cookie)).status).toBe(403);
@@ -297,15 +284,12 @@ describe('members', () => {
     expect(cleared.user).toMatchObject({ phone: null, birthday: null });
   });
 
-  it('admins remove members; everyone may leave, the last admin only by handing over to a successor', async () => {
+  it('admins remove members; everyone may leave but the last admin', async () => {
     const reviewer = await member('Rita', 'reviewer');
     const memberA = await member('Mia', 'member');
-    const vera = await member('Vera', 'viewer');
     const base = `/api/workspaces/${ctx.workspaceId}/members`;
     const remove = (userId: string, cookie?: string) =>
       ctx.request(`${base}/${userId}`, { method: 'DELETE', cookie });
-    const leave = (successor: string, cookie?: string, who = ctx.ownerId) =>
-      ctx.request(`${base}/${who}?successor=${successor}`, { method: 'DELETE', cookie });
     const roles = async () =>
       (
         await ctx.deps.db
@@ -319,36 +303,12 @@ describe('members', () => {
     expect((await remove(reviewer.user.id, memberA.cookie)).status).toBe(403);
     expect((await remove(ctx.ownerId)).status).toBe(400);
 
-    expect((await leave('nobody')).status).toBe(404);
-    expect((await leave(ctx.ownerId)).status).toBe(400);
-    // Only admins appoint admins, and only for themselves.
-    expect((await leave(reviewer.user.id, memberA.cookie, memberA.user.id)).status).toBe(403);
-    expect((await leave(memberA.user.id, undefined, reviewer.user.id)).status).toBe(400);
-    // A viewer only when nobody else is left.
-    const refused = await leave(vera.user.id);
-    expect(refused.status).toBe(400);
-    expect(((await refused.json()) as { error: { message: string } }).error.message).toContain(
-      'nur, wenn sonst niemand',
-    );
-
     expect((await remove(reviewer.user.id)).status).toBe(204);
     expect((await remove(memberA.user.id, memberA.cookie)).status).toBe(204);
-    expect(
-      (await ctx.request(`/api/workspaces/${ctx.workspaceId}`, { cookie: memberA.cookie })).status,
-    ).toBe(404);
-    expect((await leave(vera.user.id)).status).toBe(204);
-    expect(await roles()).toEqual([[vera.user.id, 'admin']]);
-
-    // A member successor becomes admin; the others keep their role.
-    const mia = await member('Mia2', 'member');
-    const rita = await member('Rita2', 'reviewer');
-    expect((await leave(mia.user.id, vera.cookie, vera.user.id)).status).toBe(204);
-    expect(await roles()).toEqual(
-      [
-        [mia.user.id, 'admin'],
-        [rita.user.id, 'reviewer'],
-      ].sort(),
-    );
+    expect((await ctx.request(base, { cookie: memberA.cookie })).status).toBe(404);
+    // Alone left, the last admin still cannot leave.
+    expect((await remove(ctx.ownerId)).status).toBe(400);
+    expect(await roles()).toEqual([[ctx.ownerId, 'admin']]);
   });
 
   it('two admins demoting each other or leaving at once leave one admin', async () => {

@@ -308,15 +308,9 @@ function pushAll(workspaceId: string): void {
 /**
  * Lays the server's list (asked at `asked`) over this browser's: the newer of each wins; one the
  * server no longer has was sent or thrown away elsewhere – unless it waits to go up, or the
- * server took it after the list was asked. An older draft of this browser for one of the
- * workspace's conversations (`conversations`) is given its place and goes up.
+ * server took it after the list was asked. One without a target is this browser's alone: it stays.
  */
-function mergeDrafts(
-  workspaceId: string,
-  list: readonly ChatDraft[],
-  asked: number,
-  conversations: ReadonlySet<string>,
-): void {
+function mergeDrafts(workspaceId: string, list: readonly ChatDraft[], asked: number): void {
   const drafts = store();
   const all: Record<string, Draft> = { ...drafts.getSnapshot() };
   let changed = false;
@@ -330,12 +324,7 @@ function mergeDrafts(
   }
   for (const [key, local] of Object.entries(all)) {
     if (server.has(key)) continue;
-    if (!local.target) {
-      if (!conversations.has(key)) continue;
-      all[key] = { ...local, target: { kind: 'conversation', workspaceId } };
-      changed = true;
-      continue;
-    }
+    if (!local.target) continue;
     if (local.target.workspaceId !== workspaceId || !local.synced) continue;
     if ((confirmed.get(key) ?? 0) > asked) continue;
     delete all[key];
@@ -350,9 +339,8 @@ const draftsQueryKey = (workspaceId: string) => ['chat', workspaceId, 'drafts'] 
 /**
  * Keeps this browser's drafts of the workspace and the server's the same: asks for the list on
  * start, on focus and every half minute, sends what waits when the browser is back online.
- * `conversations`: the workspace's conversations, for drafts kept before the server had them.
  */
-export function useDraftSync(workspaceId: string, conversations: readonly string[] | undefined) {
+export function useDraftSync(workspaceId: string) {
   const list = useQuery({
     queryKey: draftsQueryKey(workspaceId),
     queryFn: async () => {
@@ -362,12 +350,10 @@ export function useDraftSync(workspaceId: string, conversations: readonly string
     refetchInterval: LIST_MS,
     refetchOnWindowFocus: 'always',
   });
-  const known = conversations?.join(' ');
   const data = list.data;
   useEffect(() => {
-    if (!data || known === undefined) return;
-    mergeDrafts(workspaceId, data.drafts, data.asked, new Set(known.split(' ')));
-  }, [data, known, workspaceId]);
+    if (data) mergeDrafts(workspaceId, data.drafts, data.asked);
+  }, [data, workspaceId]);
   useEffect(() => {
     const online = () => pushAll(workspaceId);
     window.addEventListener('online', online);

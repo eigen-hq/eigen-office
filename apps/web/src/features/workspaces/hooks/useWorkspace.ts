@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { Workspace } from '@slider/shared';
 import { useMe } from '@/lib/api';
 import { useAccount } from '@/features/auth';
@@ -14,14 +14,12 @@ export function useWorkspace(): Workspace {
 }
 
 /**
- * The workspace the header and `/neu` work in: the route's, else `?workspace=`, else the last
- * used one, else the first. `null` for signed-out visitors and accounts without a workspace.
+ * The workspace the page works in: the route's, else the last used one, else the first. `null` for
+ * signed-out visitors and accounts without a workspace.
  */
 export function useActiveWorkspace(): Workspace | null {
   const { workspaceId } = useParams();
-  const [searchParams] = useSearchParams();
   const { data: me } = useMe();
   const workspaces = me?.workspaces ?? [];
-  const wanted = workspaceId ?? searchParams.get('workspace') ?? readLastWorkspaceId();
-  return pickWorkspace(workspaces, wanted);
+  return pickWorkspace(workspaces, workspaceId ?? readLastWorkspaceId());
 }

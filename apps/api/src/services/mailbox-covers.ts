@@ -35,15 +35,12 @@ export interface Kept {
   preset?: string;
 }
 /**
- * The banner a row keeps, by the name it is offered under (`COVER_BANNERS`). One kept in a fixed
- * colouring from before (`strom-glut`) is its motif's; one we no longer have (`berge-tag`) is none:
- * the head shows its default.
+ * The banner a row keeps, by the name it is offered under (`COVER_BANNERS`). One we no longer have
+ * (`berge-tag`) is none: the head shows its default.
  */
 const presetOf = (cover: unknown): string | null => {
   const preset = cover && typeof cover === 'object' ? (cover as Kept).preset : undefined;
-  if (typeof preset !== 'string') return null;
-  const [motif] = preset.split('-');
-  return COVER_BANNER_PRESETS.find((offered) => offered === `${motif}-tag`) ?? null;
+  return COVER_BANNER_PRESETS.find((offered) => offered === preset) ?? null;
 };
 /** The blob a row keeps; `null`: none, or one from before (the pages' covers had other shapes). */
 export const keyOf = (cover: unknown): string | null =>
@@ -89,30 +86,6 @@ function headIsDark(
   }
   // Where black and white words read alike well (WCAG: the luminance of equal contrast to both).
   return sum / Math.max(1, count) < 0.179;
-}
-
-/**
- * The tone of a kept picture from before it was measured, measured now and kept – `null` when its
- * blob is gone or unreadable.
- */
-async function measureKept(
-  deps: Pick<AppDeps, 'db' | 'storage'>,
-  row: CoverHead,
-  key: string,
-): Promise<boolean | null> {
-  const bytes = await deps.storage.get(key);
-  if (!bytes) return null;
-  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => null);
-  if (!image || image.width < 1 || image.height < 1) return null;
-  const canvas = createCanvas(image.width, image.height);
-  const context = canvas.getContext('2d');
-  context.drawImage(image, 0, 0);
-  const dark = headIsDark(context, image.width, image.height);
-  await deps.db
-    .update(headCovers)
-    .set({ cover: { key, dark } satisfies Kept })
-    .where(whereHead(row));
-  return dark;
 }
 
 /** An iPhone's photo (HEIC/HEIF, by its first bytes): browsers and our canvas cannot read it. */
@@ -199,7 +172,7 @@ const whereHead = ({ workspaceId, userId, head }: CoverHead) =>
 
 /** The pictures of heads starting with `prefix` (`mail:`, `area:`), by what follows it. */
 export async function listCovers(
-  deps: Pick<AppDeps, 'db' | 'storage'>,
+  deps: Pick<AppDeps, 'db'>,
   workspaceId: string,
   userId: string | null,
   prefix: string,
@@ -218,13 +191,6 @@ export async function listCovers(
   for (const row of rows) {
     const shown = shownOf(row.cover);
     if (!shown) continue;
-    // Kept before its tone was measured: measured once now (the next list has it).
-    if (shown.dark === null && !shown.preset)
-      shown.dark = await measureKept(
-        deps,
-        { workspaceId, userId, head: row.head },
-        keyOf(row.cover)!,
-      );
     covers[row.head.slice(prefix.length)] = shown;
   }
   return covers;

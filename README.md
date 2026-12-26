@@ -29,7 +29,6 @@ nothing else to install.
 ```bash
 bun install
 bun run dev        # API on :8787, web app on http://localhost:5173
-bun run seed       # optional: demo workspace (wipes the local database)
 ```
 
 Locally you are signed in as the dev owner (`AUTH_DEV_LOGIN`); copy `.env.example` to `.env` for

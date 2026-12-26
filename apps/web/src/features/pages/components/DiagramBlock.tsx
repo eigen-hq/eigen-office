@@ -1,8 +1,9 @@
+import { isFlowchart } from '@slider/shared/page';
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { layoutDiagram, type Placed } from '../lib/diagram/layout';
-import { isFlowchart, parseDiagram, type Diagram } from '../lib/diagram/parse';
+import { parseDiagram, type Diagram } from '../lib/diagram/parse';
 import { DiagramView, MIN_SCALE } from './DiagramView';
 import { useBlockPick } from './useBlockPick';
 import { WarningIcon } from '@phosphor-icons/react';

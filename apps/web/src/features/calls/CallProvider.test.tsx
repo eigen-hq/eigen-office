@@ -105,9 +105,7 @@ describe('CallProvider', () => {
       user: {
         ...me,
         email: 'r@example.test',
-        isInstanceAdmin: false,
         showExtensions: false,
-        companion: 'auto',
         phone: null,
         birthday: null,
       },

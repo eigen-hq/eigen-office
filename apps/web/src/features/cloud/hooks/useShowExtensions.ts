@@ -1,12 +1,5 @@
-import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { cloudExtension } from '@slider/shared';
-import { saveShowExtensions, useMe } from '@/lib/api';
-import { readString, writeString } from '@/lib/storage';
-
-/** Where this browser kept the choice before the account did – taken over once, then gone. */
-const BROWSER_KEY = 'slider.cloud.extensions';
-let tookOver = false;
+import { useMe } from '@/lib/api';
 
 /**
  * „Dateiendungen zeigen“ („Einstellungen“ › Dateien, set by `useSetShowExtensions`): whether a
@@ -14,19 +7,7 @@ let tookOver = false;
  * default: „Bericht“, not „Bericht.pdf“ (as on a Mac – the symbol beside it tells what it is).
  */
 export function useShowExtensions(): boolean {
-  const user = useMe().data?.user;
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    if (tookOver || !user) return;
-    tookOver = true;
-    const before = readString(BROWSER_KEY);
-    writeString(BROWSER_KEY, null);
-    if (before === 'true' && !user.showExtensions) {
-      // Not saved: kept for the next start.
-      saveShowExtensions(queryClient, true).catch(() => writeString(BROWSER_KEY, before));
-    }
-  }, [user, queryClient]);
-  return user?.showExtensions ?? false;
+  return useMe().data?.user?.showExtensions ?? false;
 }
 
 /**

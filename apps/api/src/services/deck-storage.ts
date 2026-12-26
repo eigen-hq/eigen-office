@@ -1,7 +1,6 @@
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { DeckStorageBreakdown } from '@slider/shared';
-import { type Database } from '../db/client';
-import { decks, revisions, type DeckFilesBytes, type DeckRow } from '../db/schema';
+import { decks, type DeckFilesBytes } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { blobKeys, type BlobStorage } from '../storage/blob-storage';
 
@@ -72,63 +71,15 @@ function filesBytesOf(files: StoredFile[]): DeckFilesBytes {
   return { originals, slideImages, other };
 }
 
-/** The revision's import is still under way: a pending new version, or the deck's first import. */
-function importUnderWay(
-  deck: Pick<DeckRow, 'currentRevisionId' | 'importState'>,
-  revision: { id: string; status: string },
-): boolean {
-  return (
-    revision.status === 'pending' ||
-    (revision.id === deck.currentRevisionId &&
-      (deck.importState.status === 'queued' || deck.importState.status === 'running'))
-  );
-}
-
-/**
- * Stores what `files` take up in `decks.files_bytes` and hands over from reservations
- * (`revisions.reserved_bytes`): an import that is over – ready, failed, given up – loses its
- * reservation in the same transaction that counts its real files, so the workspace's storage
- * never counts them twice nor not at all. Files of an import still under way are left out: its
- * reservation stands in for them until the measurement after it. Under a lock on the deck row,
- * so two measurements can't each decide with the other's half.
- */
-async function storeFilesBytes(
-  db: Database,
-  deckId: string,
-  files: StoredFile[],
-): Promise<DeckFilesBytes> {
-  return db.transaction(async (tx) => {
-    const [deck] = await tx
-      .select({ currentRevisionId: decks.currentRevisionId, importState: decks.importState })
-      .from(decks)
-      .where(eq(decks.id, deckId))
-      .for('update');
-    if (!deck) return filesBytesOf(files);
-    const reserved = await tx
-      .select({ id: revisions.id, status: revisions.status })
-      .from(revisions)
-      .where(and(eq(revisions.deckId, deckId), isNotNull(revisions.reservedBytes)));
-    const held = new Set(reserved.filter((row) => importUnderWay(deck, row)).map((row) => row.id));
-    const over = reserved.filter((row) => !held.has(row.id)).map((row) => row.id);
-    const filesBytes = filesBytesOf(
-      files.filter((file) => file.revisionId === null || !held.has(file.revisionId)),
-    );
-    await tx.update(decks).set({ filesBytes }).where(eq(decks.id, deckId));
-    if (over.length > 0) {
-      await tx.update(revisions).set({ reservedBytes: null }).where(inArray(revisions.id, over));
-    }
-    return filesBytes;
-  });
-}
-
 /**
  * Measures the deck's files and stores the result in `decks.files_bytes`, which the
- * workspace's storage adds up (`workspace-storage`). After every import and prune; ends the
- * reservations of imports that are over ({@link storeFilesBytes}).
+ * workspace's storage adds up (`workspace-storage`).
  */
 export async function measureDeckFiles(
   deps: Pick<AppDeps, 'db' | 'storage'>,
   deckId: string,
 ): Promise<DeckFilesBytes> {
-  return storeFilesBytes(deps.db, deckId, await listFiles(deps.storage, deckId));
+  const filesBytes = filesBytesOf(await listFiles(deps.storage, deckId));
+  await deps.db.update(decks).set({ filesBytes }).where(eq(decks.id, deckId));
+  return filesBytes;
 }

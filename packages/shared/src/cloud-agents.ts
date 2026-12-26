@@ -148,8 +148,6 @@ export interface CloudAgentFile {
   name: string;
   kind: CloudAgentFileKind;
   status: CloudAgentFileStatus;
-  /** Its text's length – `0` for what has no text to show. */
-  chars: number;
   /** Where it goes when taken over, in words („Mein Bereich“, „Vertrieb › Angebote“). */
   where: string;
   /** What it is called now – of what is to be renamed, and of a changed presentation. */

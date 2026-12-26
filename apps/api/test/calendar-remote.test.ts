@@ -82,7 +82,6 @@ describe('remote calendars', () => {
   it('expands iCal events: DST, EXDATE, overrides, whole days, monthly ordinals', () => {
     const events = parseIcsEvents(
       ICS,
-      'cal',
       new Date('2026-10-01T00:00:00Z'),
       new Date('2026-12-01T00:00:00Z'),
     );
@@ -115,7 +114,6 @@ describe('remote calendars', () => {
       ],
     ]);
     expect(weekly[0]).toMatchObject({
-      calendarRemoteId: 'cal',
       allDay: false,
       location: 'Raum 1',
       notes: 'Erste Zeile\nZweite ; Zeile mit einem sehr langen Text, der umgebrochen wird',
@@ -125,7 +123,6 @@ describe('remote calendars', () => {
     expect(byUid('allday-1')).toEqual([
       {
         id: 'allday-1',
-        calendarRemoteId: 'cal',
         title: 'Messe',
         location: '',
         notes: '',
@@ -161,7 +158,6 @@ describe('remote calendars', () => {
         'END:VEVENT',
         'END:VCALENDAR',
       ].join('\n'),
-      'cal',
       new Date('2026-11-01T00:00:00Z'),
       new Date('2026-11-05T00:00:00Z'),
     );
@@ -348,7 +344,6 @@ describe('remote calendars', () => {
     );
     expect(calls.at(-1)).toMatchObject({ method: 'REPORT', depth: '1' });
     expect(events.find((e) => e.id === 'weekly-1/20261109T080000Z')).toMatchObject({
-      calendarRemoteId: 'https://dav.example.net/dav/calendars/anna/work/',
       title: 'Verschoben',
       start: '2026-11-10T13:00:00.000Z',
     });
@@ -432,7 +427,7 @@ describe('remote calendars', () => {
       'Der Kalender-Server lässt diesen Kalender nicht umbenennen.',
     );
     await expect(
-      writer.deleteCalendar('https://dav.example.net/dav/calendars/anna/shared/', 'delete'),
+      writer.deleteCalendar('https://dav.example.net/dav/calendars/anna/shared/'),
     ).rejects.toThrow('Der Kalender-Server lässt diesen Kalender nicht löschen.');
 
     // The password goes to no other site, nor in the clear; refusals say so without it.

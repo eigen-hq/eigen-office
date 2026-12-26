@@ -201,14 +201,6 @@ export const PROGRESS_TO_TODO: Record<TaskProgress, TodoStatus> = {
 /** Ours (Linear's 0–4) → JSCalendar's 0–9 (RFC 5545: 1–4 high, 5 medium, 6–9 low). */
 export const TODO_TO_TASK_PRIORITY: Record<TodoPriority, number> = { 0: 0, 1: 1, 2: 3, 3: 5, 4: 7 };
 
-/** JSCalendar's 0–9 → ours: 1 urgent, 2–4 high, 5 medium, 6–9 low. */
-export function todoPriorityOf(priority: number | undefined): TodoPriority {
-  if (!priority || priority < 1 || priority > 9) return 0;
-  if (priority === 1) return 1;
-  if (priority <= 4) return 2;
-  return priority === 5 ? 3 : 4;
-}
-
 /**
  * „Aufgaben“'s tasks of the other apps of a cell (`GET /app-tasks`): read as the person through
  * the cell's MCP gateway from each app that speaks the contract.

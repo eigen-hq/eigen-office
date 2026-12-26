@@ -148,7 +148,7 @@ function render(state) {
   }
 }
 
-// Files dragged out of a page (apps/web/src/features/cloud/lib/drag.ts): a tab takes them into
+// Files dragged out of a page (apps/web/src/lib/cloud-drag.ts): a tab takes them into
 // its folder; held over a tab a moment, the tab comes to the front – so files from the desktop
 // find their way too.
 const NODES_DRAG = 'application/x-cloud-nodes';

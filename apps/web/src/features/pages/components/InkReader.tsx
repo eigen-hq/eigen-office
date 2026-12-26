@@ -1,14 +1,8 @@
+import { isInkFence } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Transaction } from '@tiptap/pm/state';
 import { useEffect } from 'react';
-import {
-  isInkFence,
-  parseInk,
-  setTranscript,
-  strokesMark,
-  type Ink,
-  type InkEntry,
-} from '../lib/ink';
+import { parseInk, setTranscript, strokesMark, type Ink, type InkEntry } from '../lib/ink';
 import { inkOf, inksOf, setInkText } from '../lib/ink-edit';
 import { INK_READ_TAG, inkLines, inkRecognizer, readers } from '../lib/ink-read';
 import type { InkKey } from '../lib/pen';

@@ -6,7 +6,6 @@ import {
   type CallEvent,
   type CallJoined,
   type CallRecord,
-  type CompanionEvent,
   type ChatEvent,
   type ChatHome,
   type ChatMessagePage,
@@ -15,11 +14,10 @@ import {
   type WorkspaceRole,
 } from '@slider/shared';
 import { callRecords, chatMembers, chatMessages } from '../src/db/schema';
-import { anonymiseCalls, callsOf } from '../src/services/call-records';
+import { callsOf } from '../src/services/call-records';
 import { contentSecurityPolicy, sfuOrigins } from '../src/http/csp';
 import { chatLive } from '../src/services/chat';
 import { addMember, createTestContext, type TestContext } from './helpers';
-import { CompanionHub } from '../src/services/companion';
 
 let ctx: TestContext;
 const open: (() => void)[] = [];
@@ -49,10 +47,6 @@ async function tab(peer: string, cookie: string) {
   const reader = res.body!.getReader();
   open.push(() => void reader.cancel().catch(() => {}));
   const heard: CallEvent[] = [];
-  // The phone beside the computer hears on the same stream (event `companion`).
-  const companion: CompanionEvent[] = [];
-  // What the phone asks of this tab (event `companion-command`).
-  const commands: unknown[] = [];
   const decoder = new TextDecoder();
   let buffer = '';
   void (async () => {
@@ -65,11 +59,7 @@ async function tab(peer: string, cookie: string) {
         const data = lines.find((line) => line.startsWith('data: '));
         buffer = buffer.slice(end + 2);
         if (!data) continue;
-        if (lines.includes('event: companion'))
-          companion.push(JSON.parse(data.slice(6)) as CompanionEvent);
-        else if (lines.includes('event: companion-command'))
-          commands.push(JSON.parse(data.slice(6)));
-        else heard.push(JSON.parse(data.slice(6)) as CallEvent);
+        if (lines.includes('event: call')) heard.push(JSON.parse(data.slice(6)) as CallEvent);
       }
     }
   })().catch(() => {});
@@ -79,12 +69,7 @@ async function tab(peer: string, cookie: string) {
       expect(found).toBeTruthy();
       return found as Extract<CallEvent, { type: T }>;
     });
-  const desk = () =>
-    vi.waitFor(() => {
-      expect(companion.length).toBeGreaterThan(0);
-      return companion.at(-1)!.desk;
-    });
-  return { heard, last, companion, commands, desk };
+  return { heard, last };
 }
 
 describe('Calls – in a conversation, heard on every page', () => {
@@ -147,115 +132,6 @@ describe('Calls – in a conversation, heard on every page', () => {
       ).status,
     ).toBe(404);
     expect(carls.heard.map((event) => event.type)).toEqual(['hello']);
-
-    // The phone beside the computer: Anna's desk tab says it shows a mail – her phone hears it
-    // on its call stream, Carl nothing of it; in front or not.
-    const annasPhone = await tab('anna-phone-0001', anna.cookie);
-    expect(await annasPhone.desk()).toBeNull();
-    const view = {
-      kind: 'mail' as const,
-      workspaceId: ctx.workspaceId,
-      id: 'thread-1',
-      sub: null,
-      title: 'Angebot Müller',
-      path: '/x',
-    };
-    const report = (peerId: string, body: object, cookie = anna.cookie) =>
-      send('POST', '/calls/companion', { peerId, ...body }, cookie);
-    expect(
-      (await report('anna-phone-0001', { device: 'phone', active: true, view: null })).status,
-    ).toBe(204);
-    expect((await report('anna-tab-0001', { device: 'desk', active: true, view })).status).toBe(
-      204,
-    );
-    await vi.waitFor(() =>
-      expect(annasPhone.companion.at(-1)?.desk).toMatchObject({ view, active: true }),
-    );
-    expect((await annas.desk())?.view.id).toBe('thread-1');
-    await report('anna-tab-0001', { device: 'desk', active: false, view });
-    await vi.waitFor(() => expect(annasPhone.companion.at(-1)?.desk?.active).toBe(false));
-    // A phone's own page is never what the companion shows.
-    await report('anna-phone-0001', { device: 'phone', active: true, view: { ...view, id: 'x' } });
-    expect((await annasPhone.desk())?.view.id).toBe('thread-1');
-    expect(carls.companion.every((event) => event.desk === null)).toBe(true);
-    expect(
-      (await report('anna-tab-0001', { device: 'desk', active: true, view: { kind: 'nope' } }))
-        .status,
-    ).toBe(400);
-    // A slide show there: in use though nothing is touched; the phone's steps go to that tab alone.
-    const show = {
-      deckId: 'deck-1',
-      slideId: 's2',
-      ended: false,
-      black: false,
-      startedAt: new Date().toISOString(),
-    };
-    await report('anna-tab-0001', { device: 'desk', active: false, view: { ...view, show } });
-    await vi.waitFor(() => expect(annasPhone.companion.at(-1)?.desk?.active).toBe(true));
-    const command = (body: object, cookie = anna.cookie) =>
-      send('POST', '/calls/companion/command', { command: body }, cookie);
-    const step = { type: 'show', deckId: 'deck-1', action: 'next', from: 's2' };
-    expect((await command(step)).status).toBe(204);
-    await vi.waitFor(() => expect(annas.commands).toEqual([step]));
-    expect(annasPhone.commands).toEqual([]);
-    expect((await command({ type: 'open', path: '/w/x/dateien' })).status).toBe(204);
-    // A page is not opened over the show or a call there (the phone hears why); steps still go.
-    await report('anna-tab-0001', {
-      device: 'desk',
-      active: false,
-      busy: true,
-      view: { ...view, show },
-    });
-    expect((await command({ type: 'open', path: '/w/x/dateien' })).status).toBe(409);
-    expect((await command(step)).status).toBe(204);
-    // Only the app's own addresses, only steps and pages – and only to one's own computer.
-    for (const path of ['//evil.example', 'https://evil.example', '/\\evil.example'])
-      expect((await command({ type: 'open', path })).status).toBe(400);
-    expect((await command({ type: 'delete', id: 'x' })).status).toBe(400);
-    expect((await command(step, carl.cookie)).status).toBe(404);
-    expect(carls.commands).toEqual([]);
-    // A tab gone without its stream noticing says „in use“ (or presenting) no more: once it stops
-    // saying it again, the tab really worked at wins.
-    let at = 0;
-    const hub = new CompanionHub(() => at);
-    const answers = () => true;
-    const leaveZombie = hub.connect('u', 'zombie', () => {}, answers);
-    const leaveReal = hub.connect('u', 'real', () => {}, answers);
-    hub.report('u', { peerId: 'zombie', device: 'desk', active: true, view: { ...view, show } });
-    at = 1_000;
-    hub.report('u', { peerId: 'real', device: 'desk', active: true, view: { ...view, id: 'b' } });
-    expect(hub.deskOf('u')?.view.id).toBe('thread-1');
-    at = 100_000;
-    hub.report('u', { peerId: 'real', device: 'desk', active: true, view: { ...view, id: 'b' } });
-    expect(hub.deskOf('u')).toMatchObject({ view: { id: 'b' }, active: true });
-    at = 200_000;
-    expect(hub.deskOf('u')).toMatchObject({ view: { id: 'b' }, active: false });
-    // A tab closed (after it reported) leaves; the last one gone, nothing is asked of anyone.
-    leaveReal();
-    expect(hub.deskOf('u')?.view.id).toBe('thread-1');
-    leaveZombie();
-    expect(hub.deskOf('u')).toBeNull();
-    expect(hub.command('u', { type: 'open', path: '/w/x' })).toBe('none');
-    // A stream that dropped and came back (same tab): the old one's late leave keeps the new.
-    const leaveOld = hub.connect('u', 'back', () => {}, answers);
-    hub.report('u', { peerId: 'back', device: 'desk', active: true, view });
-    hub.connect('u', 'back', () => {}, answers);
-    leaveOld();
-    expect(hub.deskOf('u')?.view.id).toBe('thread-1');
-    expect(hub.command('u', { type: 'open', path: '/w/x' })).toBe('sent');
-    // Reports of tabs whose stream never comes: a few kept, the oldest give way; long unheard
-    // ones are forgotten, the person with them once none is left.
-    const many = new CompanionHub(() => at);
-    for (let n = 0; n < 25; n += 1) {
-      at += 1;
-      many.report('v', { peerId: `tab-${n}`, device: 'desk', active: true, view });
-    }
-    expect(
-      (many as unknown as { people: Map<string, Map<string, unknown>> }).people.get('v')?.size,
-    ).toBe(20);
-    at += 3 * 60_000;
-    expect(many.deskOf('v')).toBeNull();
-    expect((many as unknown as { people: Map<string, unknown> }).people.has('v')).toBe(false);
 
     // Ben answers: he connects to Anna's tab; it rings no more.
     const answered = await joinCall(channel.id, 'ben-tab-0001', ben.cookie);
@@ -636,34 +512,12 @@ describe('Calls – in a conversation, heard on every page', () => {
       lines: older.lines,
     });
     expect((await record(ownId, tom.cookie)).status).toBe(404);
-    // In the account export with one's own words only; deleting an account anonymises it there,
-    // a call one was alone in with an agent goes.
+    // In the account export with one's own words only.
     const exported = await callsOf(ctx.deps, vera.user.id);
     expect(exported.map((each) => each.id)).toEqual(expect.arrayContaining([group.call.id, ownId]));
     expect(
       exported.find((each) => each.id === group.call.id)?.said.map((each) => each.text),
     ).toEqual(['Agent, wie spät ist es?']);
-    await anonymiseCalls(ctx.deps.db, vera.user.id, 'deleted-vera', 'Vera Voss');
-    expect((await record(ownId, vera.cookie)).status).toBe(404);
-    const [kept] = await ctx.deps.db
-      .select()
-      .from(callRecords)
-      .where(eq(callRecords.id, group.call.id));
-    expect(kept?.personIds).not.toContain(vera.user.id);
-    expect(kept?.lines.map(({ name, text }) => ({ name, text }))).toEqual([
-      { name: 'Gelöschtes Konto', text: 'Agent, wie spät ist es?' },
-      { name: 'KI', text: 'Gleich zehn, Gelöschtes Konto.' },
-      { name: 'Tom Berg', text: 'Danke.' },
-    ]);
-    expect(kept?.orders[0]?.sentBy).toBe('Gelöschtes Konto');
-    expect(JSON.stringify([kept?.people, kept?.notes?.summary, kept?.notes?.todos])).not.toContain(
-      'Vera',
-    );
-    const [named] = await ctx.deps.db
-      .select({ text: chatMessages.text })
-      .from(chatMessages)
-      .where(eq(chatMessages.callId, group.call.id));
-    expect(named?.text).not.toContain('Vera');
 
     // A guest rung in comes in by the call, nobody else does; one taken out of the workspace is out
     // of it at once, quiet as it is, and does not come back in; the caller and the other guest stay.

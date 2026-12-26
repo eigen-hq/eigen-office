@@ -80,7 +80,7 @@ export default defineConfig({
         DATA_DIR: dataDir,
         // Fresh per run: the data folder is wiped anyway, so nothing signed outlives it.
         OFFICE_SECRET: randomBytes(32).toString('base64url'),
-        WEB_ORIGIN,
+        OFFICE_URL: WEB_ORIGIN,
         AUTH_DEV_LOGIN: 'true',
         // Mails logged, never sent (the repo's .env may hold a real SMTP server; set, it is kept).
         SMTP_URL: '',

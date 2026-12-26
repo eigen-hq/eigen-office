@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { MAX_ATTACHMENTS } from './attachments';
 import { COVER_BANNER_PRESETS } from './cover-banners';
 import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSchema } from './model';
 
@@ -419,7 +418,6 @@ export type CloudNode = z.infer<typeof cloudNodeSchema>;
 /** Which list: a folder (or an area's or one's own top), or one across folders. */
 export const CLOUD_SCOPES = [
   'folder',
-  'all',
   'recent',
   'starred',
   'shared',
@@ -513,29 +511,8 @@ export type CloudPin = z.infer<typeof cloudPinSchema>;
 /** A folder's colour; `null` takes it off again. */
 export const cloudColorInputSchema = z.object({ color: cloudAreaColorSchema.nullable() });
 
-/** The most a note from the field over the notes may say (a long dictation included). */
-export const MAX_NOTE_TEXT = 20_000;
-
-/**
- * `POST …/cloud/notes`: a note from the field over one's notes – the words typed (the first line
- * its title) and the files put on it. The files go into one's own files, linked from the note.
- */
-export const cloudNoteInputSchema = z.object({
-  text: z.string().max(MAX_NOTE_TEXT),
-  attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
-  /** „Notizen“ where it is known (an older one may be a plain folder); else made on the way. */
-  parentId: z.string().min(1).optional(),
-  /**
-   * An area's note („Notizen“ on its tab): at the area's top as its pages, the files put on it in
-   * its „Notiz-Dateien“ – never in one's own, where the others could not open them.
-   */
-  areaId: z.string().min(1).optional(),
-});
 /** The folder in one's own files the notes lie in, as pages. */
 export const CLOUD_NOTES_FOLDER = 'Notizen';
-/** Where the files put on a note go, in one's own files (linked from the note). */
-export const CLOUD_NOTE_FILES_FOLDER = 'Notiz-Dateien';
-export type CloudNoteInput = z.input<typeof cloudNoteInputSchema>;
 
 /**
  * A file sent whole (`POST /workspaces/:id/cloud/files?…`, the bytes as the body) or the finish
@@ -550,8 +527,6 @@ export const cloudUploadQuerySchema = z.object({
   keepBoth: z.enum(['1']).optional(),
   /** Folders to make on the way (a dropped folder), `/`-separated, under the target. */
   path: z.string().max(2000).optional(),
-  /** The file's own time on the computer it came from (ms). */
-  modifiedAt: z.coerce.number().int().positive().optional(),
   /**
    * From a computer keeping a copy: the version its change was made on, or `none` for a file it
    * holds to be new. Another one there by now: refused (409 `cloud_conflict`), nothing stored –
@@ -730,14 +705,6 @@ export const cloudEventSchema = z.object({
 });
 export type CloudEvent = z.infer<typeof cloudEventSchema>;
 
-export const cloudActivityQuerySchema = z.object({
-  area: z.string().min(1).optional(),
-  node: z.string().min(1).optional(),
-  /** Events before this one (its `at`), for the next page. */
-  before: z.iso.datetime().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(40),
-});
-
 // ── One file, opened ────────────────────────────────────────────────────────
 
 /** `GET /cloud/nodes/:id`: everything the preview and its panel show. */
@@ -792,8 +759,8 @@ export type CloudSearchResult = z.infer<typeof cloudSearchResultSchema>;
 // ── The workspace's own overview ────────────────────────────────────────────
 
 /**
- * `GET /workspaces/:id/cloud`: what the shell needs on every page – the areas, the counts beside
- * the navigation, the storage bar.
+ * `GET /workspaces/:id/cloud`: what the shell needs on every page – the areas, the pins, the
+ * storage bar.
  */
 export const cloudHomeSchema = z.object({
   /** The areas the caller sees, one's own aside. */
@@ -806,11 +773,6 @@ export const cloudHomeSchema = z.object({
   pins: z.array(cloudPinSchema),
   /** May found areas (members and admins). */
   canCreateAreas: z.boolean(),
-  counts: z.object({
-    /** Shared with the caller and not opened yet. */
-    sharedNew: z.number().int(),
-    trash: z.number().int(),
-  }),
   storage: z.object({
     /** Everything the workspace stores (`usage.storageBytes`); the parts below add up to it. */
     usedBytes: z.number().int(),
@@ -842,18 +804,11 @@ export const cloudHomeSchema = z.object({
 export type CloudHome = z.infer<typeof cloudHomeSchema>;
 
 /**
- * `GET /workspaces/:id/cloud/overview` (admins): where the workspace's storage goes, who is in
- * which area, what is shared by link – sizes and names of files, never their content.
+ * `GET /workspaces/:id/cloud/overview` (admins): where the workspace's storage goes, and how much
+ * is shared – sizes and counts, no file by its name.
  */
 export const cloudOverviewSchema = z.object({
   totals: z.object({
-    files: z.number().int(),
-    folders: z.number().int(),
-    bytes: z.number().int(),
-    /** Older versions of files, counted in `bytes`. */
-    versionBytes: z.number().int(),
-    trashBytes: z.number().int(),
-    trashCount: z.number().int(),
     links: z.number().int(),
     shares: z.number().int(),
   }),
@@ -868,24 +823,6 @@ export const cloudOverviewSchema = z.object({
       bytes: z.number().int(),
     }),
   ),
-  byType: z.array(
-    z.object({ type: cloudFileTypeSchema, files: z.number().int(), bytes: z.number().int() }),
-  ),
-  /** Per person: what their own files take – a size, never what they are. */
-  byPerson: z.array(
-    z.object({
-      person: cloudPersonSchema,
-      areaIds: z.array(z.string()),
-      ownBytes: z.number().int(),
-      lastActiveAt: z.iso.datetime().nullable(),
-    }),
-  ),
-  /** The largest files in areas (not people's own). */
-  largest: z.array(cloudNodeSchema),
-  /** Every link that opens something to people outside. */
-  links: z.array(z.object({ share: cloudShareSchema, node: cloudNodeSchema })),
-  /** Files that came and went per day, the last 30 days, oldest first. */
-  days: z.array(z.object({ day: z.string(), uploads: z.number().int(), bytes: z.number().int() })),
 });
 export type CloudOverview = z.infer<typeof cloudOverviewSchema>;
 

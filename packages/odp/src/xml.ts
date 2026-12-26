@@ -163,13 +163,6 @@ export const textNode = (text: string): XmlNode => ({ [TEXT]: escapeText(text) }
 /** A deep copy, e.g. to clone a paragraph as the template of a new one. */
 export const cloneNode = (node: XmlNode): XmlNode => structuredClone(node);
 
-/** Removes `node` from `parent`, if it is there. */
-export function removeChild(parent: XmlNode, node: XmlNode): void {
-  const children = childrenOf(parent);
-  const index = children.indexOf(node);
-  if (index >= 0) children.splice(index, 1);
-}
-
 const ENTITY = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 

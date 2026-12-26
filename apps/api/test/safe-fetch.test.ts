@@ -3,13 +3,9 @@ import { ApiError } from '../src/http/errors';
 import {
   assertPublicHttpsUrl,
   fetchHop,
-  fileNameFor,
-  isHtmlResponse,
-  isPdfBytes,
   readBodyCapped,
   redirectTarget,
   safeFetch,
-  streamBodyCapped,
   type LookupAll,
 } from '../src/sources/safe-fetch';
 import { publicLookup } from './helpers';
@@ -242,64 +238,5 @@ describe('responses', () => {
     await expect(
       readBodyCapped(new Response(streamOf([new Uint8Array(1)], true)), 10),
     ).rejects.toThrow('Die Datei konnte nicht vollständig geladen werden.');
-
-    // Passed on as it comes (a linked file): the same cap, `ended` once.
-    let ended = 0;
-    const end = () => (ended += 1);
-    const passed = streamBodyCapped(
-      new Response(streamOf([new Uint8Array([1, 2]), new Uint8Array([3])])),
-      3,
-      end,
-    );
-    expect([...new Uint8Array(await new Response(passed).arrayBuffer())]).toEqual([1, 2, 3]);
-    expect(ended).toBe(1);
-    expect(() =>
-      streamBodyCapped(new Response('12345', { headers: { 'content-length': '5' } }), 4, end),
-    ).toThrow('Die Datei ist zu groß');
-    const over = streamBodyCapped(
-      new Response(streamOf([new Uint8Array(3), new Uint8Array(3)])),
-      4,
-      end,
-    );
-    expect(await codeOf(new Response(over).arrayBuffer())).toBe('file_too_large');
-    expect(ended).toBe(2);
-    const broken = streamBodyCapped(new Response(streamOf([new Uint8Array(1)], true)), 10, end);
-    await expect(new Response(broken).arrayBuffer()).rejects.toThrow(
-      'Die Datei konnte nicht vollständig geladen werden.',
-    );
-    const stopped = streamBodyCapped(new Response(streamOf([new Uint8Array(1)])), 10, end);
-    await stopped.cancel();
-    expect(ended).toBe(4);
-  });
-
-  it('recognises PDF and HTML content and names files safely as .odp', () => {
-    expect(isPdfBytes(new TextEncoder().encode('%PDF-1.7'))).toBe(true);
-    expect(isPdfBytes(new TextEncoder().encode('%PDF'))).toBe(false);
-    expect(isPdfBytes(new TextEncoder().encode('<html>'))).toBe(false);
-    expect(
-      isHtmlResponse(new Response('', { headers: { 'content-type': 'Text/HTML; charset=utf-8' } })),
-    ).toBe(true);
-    expect(
-      isHtmlResponse(
-        new Response(new Uint8Array(), { headers: { 'content-type': 'application/octet-stream' } }),
-      ),
-    ).toBe(false);
-
-    const url = (path: string) => new URL(`https://example.com${path}`);
-    const withHeader = (value: string) =>
-      new Response('', { headers: { 'content-disposition': value } });
-    expect(fileNameFor(withHeader('attachment; filename="Q3.odp"'), url('/x/y.odp'))).toBe(
-      'Q3.odp',
-    );
-    expect(fileNameFor(new Response(''), url('/files/Gro%C3%9Fe%20Pr%C3%A4si.odp'))).toBe(
-      'Große Präsi.odp',
-    );
-    expect(fileNameFor(new Response(''), url('/download.php'))).toBe('download.odp');
-    expect(fileNameFor(new Response(''), url('/Deck.ODP'))).toBe('Deck.ODP');
-    expect(fileNameFor(withHeader('attachment; filename="a/b\\\\c.odp"'), url('/'))).toBe(
-      'abc.odp',
-    );
-    expect(fileNameFor(new Response(''), url('/'))).toBe('Präsentation.odp');
-    expect(fileNameFor(new Response(''), url('/bad%E0name.odp'))).toBe('bad%E0name.odp');
   });
 });

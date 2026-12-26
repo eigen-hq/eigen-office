@@ -1,12 +1,10 @@
 import JSZip from 'jszip';
-import type { WriterTemplate } from '@slider/shared';
 import { ODT_MIME } from './archive';
 
 /*
- * A new document: one A4 page, upright, Literata as its face (the server Chrome and the browser
- * both have it), and the paragraph formats the editor offers – „Fließtext“, „Titel“,
- * „Überschrift 1–6“, „Zitat“ – as the file's own named styles, so every office program shows
- * and offers them under their usual names.
+ * The paragraph formats a document can have – „Fließtext“, „Titel“, „Überschrift 1–6“, „Zitat“ –
+ * as named styles, so every office program shows and offers them under their usual names; and a
+ * new document with them, which the tests start from.
  */
 
 const NAMESPACES = [
@@ -35,7 +33,7 @@ const DOCUMENT_FONT = 'Literata';
 /** „Vorformatierter Text“: Writer's own mono for Preformatted Text. */
 const MONO_FONT = 'Liberation Mono';
 
-/** The named paragraph styles of the editor's formats, as XML – also added to a file lacking one. */
+/** The named paragraph styles of the formats, as XML – added to a file lacking one. */
 export const NAMED_STYLES: Record<string, string> = {
   Standard: `<style:style style:name="Standard" style:family="paragraph" style:class="text"/>`,
   Text_20_body: `<style:style style:name="Text_20_body" style:display-name="Text body" style:family="paragraph" style:parent-style-name="Standard" style:class="text"><style:paragraph-properties fo:margin-top="0cm" fo:margin-bottom="0.3cm" fo:line-height="140%"/></style:style>`,
@@ -88,57 +86,31 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8"?>
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-type Line = [style: 'Title' | 'Text_20_body' | `Heading_20_${1 | 2}`, text: string];
-
-const heading = (style: Line[0]) => /^Heading_20_(\d)$/.exec(style)?.[1];
+type Line = [style: 'Title' | 'Text_20_body' | 'Heading_20_1', text: string];
 
 function paragraphs(lines: readonly Line[]): string {
   return lines
     .map(([style, text], index) => {
-      const level = heading(style);
       const id = `xml:id="w${index + 1}"`;
       const body = escape(text);
-      return level
-        ? `<text:h ${id} text:style-name="${style}" text:outline-level="${level}">${body}</text:h>`
+      return style === 'Heading_20_1'
+        ? `<text:h ${id} text:style-name="${style}" text:outline-level="1">${body}</text:h>`
         : `<text:p ${id} text:style-name="${style}">${body}</text:p>`;
     })
     .join('\n   ');
 }
 
-/** What a new document starts with. `plain`: one paragraph to type in. */
-const TEMPLATES: Record<WriterTemplate, (title: string) => Line[]> = {
-  plain: () => [['Text_20_body', '']],
-  letter: () => [
-    ['Text_20_body', 'Absender, Straße, Ort'],
-    ['Text_20_body', 'Empfänger\nStraße\nOrt'],
-    ['Text_20_body', 'Ort, Datum'],
-    ['Heading_20_2', 'Betreff'],
-    ['Text_20_body', 'Guten Tag,'],
-    ['Text_20_body', ''],
-    ['Text_20_body', 'Freundliche Grüße'],
-  ],
-  report: (title) => [
-    ['Title', title],
-    ['Heading_20_1', 'Zusammenfassung'],
-    ['Text_20_body', ''],
-    ['Heading_20_1', 'Ausgangslage'],
-    ['Text_20_body', ''],
-    ['Heading_20_1', 'Ergebnisse'],
-    ['Text_20_body', ''],
-    ['Heading_20_1', 'Nächste Schritte'],
-    ['Text_20_body', ''],
-  ],
-  minutes: (title) => [
-    ['Title', title],
-    ['Text_20_body', 'Datum, Ort, Teilnehmende'],
-    ['Heading_20_1', 'Themen'],
-    ['Text_20_body', ''],
-    ['Heading_20_1', 'Beschlüsse'],
-    ['Text_20_body', ''],
-    ['Heading_20_1', 'Aufgaben'],
-    ['Text_20_body', ''],
-  ],
-};
+const report = (title: string): Line[] => [
+  ['Title', title],
+  ['Heading_20_1', 'Zusammenfassung'],
+  ['Text_20_body', ''],
+  ['Heading_20_1', 'Ausgangslage'],
+  ['Text_20_body', ''],
+  ['Heading_20_1', 'Ergebnisse'],
+  ['Text_20_body', ''],
+  ['Heading_20_1', 'Nächste Schritte'],
+  ['Text_20_body', ''],
+];
 
 const content = (lines: readonly Line[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content ${NAMESPACES}>
@@ -148,7 +120,7 @@ const content = (lines: readonly Line[]) => `<?xml version="1.0" encoding="UTF-8
  <office:automatic-styles/>
  <office:body>
   <office:text>
-   ${paragraphs(lines).replace(/\n(?=[^<])/g, '<text:line-break/>')}
+   ${paragraphs(lines)}
   </office:text>
  </office:body>
 </office:document-content>`;
@@ -162,22 +134,13 @@ const meta = (created: Date, title: string) => `<?xml version="1.0" encoding="UT
  </office:meta>
 </office:document-meta>`;
 
-/**
- * The bytes of a new document. `created` lands in meta.xml, so two new documents are never the
- * same file.
- */
-export async function blankOdt(
-  created: Date,
-  {
-    title = 'Neues Dokument',
-    template = 'plain',
-  }: { title?: string; template?: WriterTemplate } = {},
-): Promise<Uint8Array> {
+/** The bytes of a new document. */
+export async function blankOdt(created: Date, title: string): Promise<Uint8Array> {
   const zip = new JSZip();
   zip.file('mimetype', ODT_MIME, { compression: 'STORE' });
   zip.file('META-INF/manifest.xml', MANIFEST);
   zip.file('styles.xml', STYLES);
-  zip.file('content.xml', content(TEMPLATES[template](title)));
+  zip.file('content.xml', content(report(title)));
   zip.file('meta.xml', meta(created, title));
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: ODT_MIME });
 }

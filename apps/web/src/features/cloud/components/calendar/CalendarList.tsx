@@ -302,17 +302,6 @@ export function AccountCalendars({ accountId, off }: { accountId: string; off: b
           )}
         </ul>
       )}
-      {own.some((each) => each.signInToChange) && (
-        <span
-          className={cn(
-            'flex items-center text-sm text-muted-foreground',
-            rowHeightClass,
-            PLAIN_ROW_INSET,
-          )}
-        >
-          Nur zum Ansehen
-        </span>
-      )}
       {!adding && own.some((each) => each.canAddCalendar) && (
         <Button variant="ghost" onPress={() => setAdding(true)}>
           <PlusIcon data-icon="inline-start" />
@@ -417,8 +406,7 @@ function Row({
   const [renaming, setRenaming] = useState(false);
   const [coloring, setColoring] = useState(false);
   const menu = useRowMenu();
-  /** Deleted – or, someone else's at a mailbox's provider, only taken off one's list there. */
-  const [deleting, setDeleting] = useState<'delete' | 'remove' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // A new one in an area: by the area's own calendar (one's own: „Meine Kalender“'s „+“).
   const canAdd = calendar.canEdit && calendar.kind === 'area' && !calendar.parentId;
@@ -443,15 +431,7 @@ function Row({
       label: 'Löschen',
       icon: <TrashIcon />,
       tone: 'danger',
-      onSelect: () => setDeleting('delete'),
-    });
-  }
-  if (calendar.canRemove) {
-    actions.push({
-      label: 'Entfernen',
-      icon: <TrashIcon />,
-      tone: 'danger',
-      onSelect: () => setDeleting('remove'),
+      onSelect: () => setDeleting(true),
     });
   }
   return (
@@ -535,19 +515,17 @@ function Row({
       )}
       {deleting && (
         <ConfirmDialog
-          onClose={() => setDeleting(null)}
-          title={`„${calendar.name}“ ${deleting === 'remove' ? 'entfernen' : 'löschen'}?`}
+          onClose={() => setDeleting(false)}
+          title={`„${calendar.name}“ löschen?`}
           description={
-            deleting === 'remove'
-              ? 'Er verschwindet aus deiner Liste. Der Kalender selbst und seine Termine bleiben.'
-              : calendar.kind === 'mail'
-                ? 'Der Kalender und alle seine Termine sind dann auch beim Anbieter weg.'
-                : 'Der Kalender und alle seine Termine sind dann für alle weg.'
+            calendar.kind === 'mail'
+              ? 'Der Kalender und alle seine Termine sind dann auch beim Anbieter weg.'
+              : 'Der Kalender und alle seine Termine sind dann für alle weg.'
           }
-          confirmLabel={deleting === 'remove' ? 'Entfernen' : 'Löschen'}
+          confirmLabel="Löschen"
           confirmIcon={TrashIcon}
           onConfirm={() => {
-            setDeleting(null);
+            setDeleting(false);
             remove.mutateAsync(calendar.id).catch(fail);
           }}
         />

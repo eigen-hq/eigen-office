@@ -7,16 +7,6 @@
   try {
     var stored = JSON.parse(localStorage.getItem('slider.theme') || 'null');
     if (stored === 'light' || stored === 'dark') pref = stored;
-    // Themes within light and dark and the background picture are gone (2026-12-17): what an
-    // older version kept for them goes too – the picture was a data URL of its own.
-    [
-      'slider.theme.palettes',
-      'slider.backdrop',
-      'slider.backdrop.transparency',
-      'slider.backdrop.credit',
-    ].forEach(function (key) {
-      localStorage.removeItem(key);
-    });
   } catch {
     // No storage (private mode, blocked) or a broken value: the default stays.
   }

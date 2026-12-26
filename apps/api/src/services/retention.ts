@@ -1,14 +1,11 @@
 import { and, lt, notExists, or, eq } from 'drizzle-orm';
 import {
-  authChallenges,
-  loginLinks,
   mailInsights,
   sessions,
   workspaceInvites,
   workspaceMembers,
   workspaces,
 } from '../db/schema';
-import { SESSION_MAX_AGE_MS } from '../auth/session';
 import type { AppDeps } from '../deps';
 import { retryBlobDeletions } from './blob-deletions';
 import { sweepMailUploads } from './mail';
@@ -28,7 +25,7 @@ import { purgeIfEmpty } from './workspaces/workspaces';
  * nobody could keep one by opening it, and a deck takes its file in Cloud with it.
  */
 
-/** Rows nobody needs any more: old invitations, expired sessions, passkey challenges, login links. */
+/** Rows nobody needs any more: old invitations, expired sessions. */
 export async function purgeStaleRows(deps: AppDeps): Promise<void> {
   const now = deps.clock.now();
   const inviteCutoff = new Date(now.getTime() - INVITE_KEEP_DAYS * DAY_MS);
@@ -41,16 +38,7 @@ export async function purgeStaleRows(deps: AppDeps): Promise<void> {
         lt(workspaceInvites.revokedAt, inviteCutoff),
       ),
     );
-  await deps.db
-    .delete(sessions)
-    .where(
-      or(
-        lt(sessions.expiresAt, now),
-        lt(sessions.createdAt, new Date(now.getTime() - SESSION_MAX_AGE_MS)),
-      ),
-    );
-  await deps.db.delete(authChallenges).where(lt(authChallenges.expiresAt, now));
-  await deps.db.delete(loginLinks).where(lt(loginLinks.expiresAt, now));
+  await deps.db.delete(sessions).where(lt(sessions.expiresAt, now));
 }
 
 /**

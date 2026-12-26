@@ -1,13 +1,9 @@
 import { z } from 'zod';
 
 /*
- * What an account keeps of how it left things – the same on each of its devices, the phone beside
- * the computer among them (`GET/PUT /me/kept/:key`, table `user_kept`). Only the keys below.
+ * What an account keeps of how it left things – the same on each of its devices
+ * (`GET/PUT /me/kept/:key`, table `user_kept`). Only the keys below.
  */
-
-/** The agent asked beside each mail (`MailAside`): thread id → agent id, the latest last. */
-export const KEPT_MAIL_AGENTS = 'mail-agents';
-export const MAX_KEPT_MAIL_AGENTS = 200;
 
 /** The calendars one hid in a workspace's calendar (`useHiddenCalendars`). */
 export const keptHiddenCalendarsKey = (workspaceId: string) => `hidden-calendars:${workspaceId}`;
@@ -28,13 +24,6 @@ export const MAX_KEPT_SIDE_BAR_PLACES = 30;
 export const KEPT_SIDE_BAR_PROFILES = 'side-bar-profiles:cloud';
 export const MAX_SIDE_BAR_PROFILES = 3;
 export const MAX_SIDE_BAR_PROFILE_NAME = 40;
-
-/**
- * The order of an area's views in its title („Dateien“, „Chat“, „Aufgaben“ …), the same in every
- * area: a view dragged, or right click › „Nach links“ (the user, 2026-12-15). None kept: the app's.
- */
-export const KEPT_AREA_VIEWS = 'area-views';
-export const MAX_KEPT_VIEWS = 20;
 
 /**
  * The other installations one goes to from the account menu („Installationen“), as their address
@@ -71,10 +60,6 @@ export const MAX_KEPT_KEYS = 100;
 
 const keptId = z.string().min(1).max(100);
 
-export const keptMailAgentsSchema = z
-  .record(keptId, keptId)
-  .refine((agents) => Object.keys(agents).length <= MAX_KEPT_MAIL_AGENTS);
-
 export const keptMailSenderLabelsSchema = z
   .record(z.string().regex(/^[\w-]{20,64}$/), z.string().regex(/^[a-z]{2,20}$/))
   .refine((labels) => Object.keys(labels).length <= MAX_KEPT_MAIL_SENDER_LABELS);
@@ -106,16 +91,12 @@ export const keptInstallationsSchema = z
   )
   .max(MAX_KEPT_INSTALLATIONS);
 
-export const keptViewOrderSchema = z.array(z.string().min(1).max(40)).max(MAX_KEPT_VIEWS);
-
 /** The value a key may hold; `null`: no such key. */
 export function keptSchema(key: string): z.ZodType | null {
-  if (key === KEPT_MAIL_AGENTS) return keptMailAgentsSchema;
   if (key === KEPT_MAIL_SENDER_LABELS) return keptMailSenderLabelsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
   if (key === KEPT_SIDE_BAR_PLACES) return keptSideBarPlacesSchema;
   if (key === KEPT_SIDE_BAR_PROFILES) return keptSideBarProfilesSchema;
-  if (key === KEPT_AREA_VIEWS) return keptViewOrderSchema;
   if (key === KEPT_INSTALLATIONS) return keptInstallationsSchema;
   return null;
 }

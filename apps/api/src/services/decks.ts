@@ -30,36 +30,6 @@ export async function trashDeck(
     .where(and(eq(cloudNodes.id, deck.nodeId), isNull(cloudNodes.deletedAt)));
 }
 
-/**
- * Back from the trash, where and as it was – its file in Cloud with it: where it lay, or at the
- * top of its place when the folder it lay in is gone or deleted.
- */
-export async function restoreDeck({ db }: Pick<AppDeps, 'db'>, deckId: string) {
-  const [deck] = await db
-    .update(decks)
-    .set({ deletedAt: null, deletedBy: null })
-    .where(eq(decks.id, deckId))
-    .returning({ nodeId: decks.cloudNodeId });
-  if (!deck?.nodeId) return;
-  const [node] = await db.select().from(cloudNodes).where(eq(cloudNodes.id, deck.nodeId));
-  if (!node?.deletedAt) return;
-  const [parent] = node.parentId
-    ? await db
-        .select({ deletedAt: cloudNodes.deletedAt, deletedRootId: cloudNodes.deletedRootId })
-        .from(cloudNodes)
-        .where(eq(cloudNodes.id, node.parentId))
-    : [];
-  await db
-    .update(cloudNodes)
-    .set({
-      deletedAt: null,
-      deletedBy: null,
-      deletedRootId: null,
-      parentId: parent && !parent.deletedAt ? node.parentId : null,
-    })
-    .where(eq(cloudNodes.id, node.id));
-}
-
 /** Clears the trash of what lay in it longer than `CLOUD_TRASH_DAYS` (hourly, `enforceRetention`). */
 export async function sweepDeckTrash(deps: AppDeps): Promise<void> {
   const before = new Date(deps.clock.now().getTime() - CLOUD_TRASH_DAYS * 86_400_000);

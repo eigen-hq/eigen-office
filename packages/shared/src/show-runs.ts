@@ -1,20 +1,13 @@
-import { z } from 'zod';
-
-export const showRunSchema = z.object({
-  at: z.string().datetime(),
-  total: z.number().finite().nonnegative(),
-  rows: z
-    .array(
-      z.object({
-        slideId: z.string().max(200),
-        number: z.number().int().positive(),
-        title: z.string().max(2000).nullable(),
-        thumbnailUrl: z.string().max(4000),
-        aspectRatio: z.number().finite().positive(),
-        ms: z.number().finite().nonnegative(),
-        skipped: z.boolean(),
-      }),
-    )
-    .max(1000),
-});
-export type ShowRun = z.infer<typeof showRunSchema>;
+export interface ShowRun {
+  at: string;
+  total: number;
+  rows: {
+    slideId: string;
+    number: number;
+    title: string | null;
+    thumbnailUrl: string;
+    aspectRatio: number;
+    ms: number;
+    skipped: boolean;
+  }[];
+}

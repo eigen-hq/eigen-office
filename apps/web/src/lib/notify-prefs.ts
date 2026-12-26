@@ -12,16 +12,13 @@ function notifyState(): NotifyState {
   return 'ask';
 }
 
-// Kept as "1" before it was a store: either counts.
-const yes = (value: unknown) => value === true || value === 1 || value === '1';
-
 /** What notifications bring – said where they are offered and in the settings. */
 export const NOTIFY_ABOUT = `${BRAND_NAME} meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.`;
 
 /** Allowed in the browser, but silenced here („Einstellungen“ › Benachrichtigungen). */
 const mutedStore = createStoredStore({
   key: 'sender:notify-muted',
-  parse: yes,
+  parse: (value) => value === true,
   fallback: false,
   crossTab: true,
 });
