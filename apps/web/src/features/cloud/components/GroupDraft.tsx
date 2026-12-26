@@ -20,7 +20,7 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { UsersIcon, XIcon } from '@phosphor-icons/react';
+import { PlusIcon, UsersIcon, XIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { NoHits } from './ColumnFrame';
 import { CloudPage } from './CloudPage';
@@ -195,6 +195,24 @@ function PersonPush({
   );
 }
 
+/** At a row's end: takes the person in, or out again. */
+function PersonButton({ draft, person }: { draft: GroupDraft; person: AccountAuthor }) {
+  const isPicked = draft.picked.includes(person.id);
+  const word = isPicked ? 'entfernen' : 'hinzufügen';
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={`${person.name} ${word}`}
+      title={isPicked ? 'Entfernen' : 'Hinzufügen'}
+      {...itemControlProps}
+      onPress={() => draft.setPicked(isPicked ? withoutPerson(person.id) : withPerson(person.id))}
+    >
+      {isPicked ? <XIcon /> : <PlusIcon />}
+    </Button>
+  );
+}
+
 /**
  * The people to pick in the column, those the search leaves: a press picks one, or takes them out.
  * Those picked stay, lit as an open chat's row (the user, 2026-12-26: no checkboxes).
@@ -241,8 +259,8 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
 }
 
 /**
- * The people not picked yet, on the narrow page (the user, 2026-12-26: no checkboxes there): a press
- * picks one, who goes from here to „Ausgewählt“.
+ * The people not picked yet, on the narrow page (the user, 2026-12-26: no checkboxes there): their button
+ * or a push picks one, who goes from here to „Ausgewählt“ – not a press on the row, too large for that.
  */
 export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?: string }) {
   const people = usePeople();
@@ -264,11 +282,11 @@ export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?
           id={person.id}
           textValue={person.name}
           appear={came.has(person.id)}
-          onAction={() => draft.setPicked(withPerson(person.id))}
-          className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+          className={cn(pageRowClass, 'flex gap-3')}
         >
           <PersonPush draft={draft} person={person} leaves>
             <PersonWords person={person} />
+            <PersonButton draft={draft} person={person} />
           </PersonPush>
         </MovingGridListItem>
       ))}
@@ -357,16 +375,7 @@ export function PickedPeople({
           >
             <PersonPush draft={draft} person={person} leaves>
               <PersonWords person={person} />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`${person.name} entfernen`}
-                title="Entfernen"
-                {...itemControlProps}
-                onPress={() => draft.setPicked(withoutPerson(person.id))}
-              >
-                <XIcon />
-              </Button>
+              <PersonButton draft={draft} person={person} />
             </PersonPush>
           </MovingGridListItem>
         ))}
