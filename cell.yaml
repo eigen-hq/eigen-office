@@ -3,9 +3,9 @@
 # accounts, database, data volume, models, system mail, TURN and the call server come from the
 # cell. The plan and the open platform issues: docs/plan-platform.md.
 #
-# Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
-# address the office runs without them (no system mail, calls without the cell's TURN) and
-# gets them once the cell has them. Keys for pictures are optional credentials an admin
+# Mail, people's mailboxes and TURN are optional (eigen-platform#410, E-987): on a cell without its
+# own mail server or public address the office runs without them (no system mail, no mailbox by
+# itself in „Post“, calls without the cell's TURN) and gets them once the cell has them. Keys for pictures are optional credentials an admin
 # enters in the console (#417); the MCP gateway hands people's assistants a token for the
 # office (#413).
 #
@@ -17,14 +17,7 @@
 # - needs.context – the office keeps content encrypted at rest; the index would get plain text.
 #
 # People's mailboxes (needs.mailboxes, #414, E-446): each person's <username>@<domain> is in „Post“
-# by itself, signed in with their own token (XOAUTH2). The platform cannot make this need optional
-# (only mail and turn): on a cell without its own mail server the office waits for one.
-# - COMPANY_NAME – the office names the company workspace after it; the cell has no company name
-#   to give yet (eigen-platform#603), so the office guesses it once from the first address.
-# - APP_TOOLS_URL, APP_TOOLS_SCOPE – the agents use other apps of the cell an admin granted
-#   (access.appTools, E-529) as the person. The grant is the cell's, set on the office's page;
-#   {{ .auth.appTools.* }} exist only once there is one, so this manifest cannot read them yet
-#   (eigen-platform#606).
+# by itself, signed in with their own token (XOAUTH2).
 apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:
@@ -77,6 +70,16 @@ spec:
         # The MCP gateway's client: the only one whose tokens /api/mcp takes (azp, E-445).
         - name: MCP_TOKEN_CLIENT
           value: '{{ .auth.gatewayClientId }}'
+        # Other apps of the cell an admin lets the office use, as the person (access.appTools, E-529):
+        # the grant is the cell's, set on the office's page. Both empty until there is one.
+        - name: APP_TOOLS_URL
+          value: '{{ .auth.appTools.url }}'
+        - name: APP_TOOLS_SCOPE
+          value: '{{ .auth.appTools.scope }}'
+        # The company workspace carries the cell's company name and follows it (E-544). Empty while
+        # the cell has none: the office guesses it once from the first address.
+        - name: COMPANY_NAME
+          value: '{{ .cell.company }}'
         - name: OIDC_LABEL
           value: Mit dem Firmenkonto anmelden
         - name: SCIM_TOKEN
@@ -147,7 +150,7 @@ spec:
               key: apiSecret
         - name: CELL_ADDRESS
           value: '{{ .cell.address }}'
-        # People's own mailboxes on the cell's mail server (needs.mailboxes).
+        # People's own mailboxes on the cell's mail server (needs.mailboxes); empty without one.
         - name: CELL_MAIL_IMAP_HOST
           value: '{{ .mailboxes.imapHost }}'
         - name: CELL_MAIL_IMAP_PORT
@@ -199,7 +202,7 @@ spec:
     # it opens a TCP and a UDP port on the cell's address: an admin approves that update.
     sfu:
       webhookPath: /api/calls/livekit
-    optional: [mail, turn]
+    optional: [mail, turn, mailboxes]
     # Keys of other services, entered by an admin in the console; each arrives as the env variable
     # of its name.
     credentials:

@@ -663,6 +663,40 @@ describe('Calls – in a conversation, heard on every page', () => {
       apiSecret: '0123456789abcdef'.repeat(3),
     });
     expect(loadConfig({ ...cell, CELL_ADDRESS: '' }).calls?.sfu).toBeNull();
+    // The cell's company name, other apps and mailboxes – and all empty, as a cell without them.
+    const mail = { CELL_MAIL_IMAP_HOST: 'mail.firma.de', CELL_MAIL_SMTP_HOST: 'mail.firma.de' };
+    const apps = {
+      APP_TOOLS_URL: 'https://mcp.firma.de/mcp/apps',
+      APP_TOOLS_SCOPE: 'cell-app-tools',
+    };
+    const given = loadConfig({
+      ...cell,
+      ...mail,
+      ...apps,
+      CELL_MAIL_IMAP_PORT: '993',
+      CELL_MAIL_SMTP_PORT: '465',
+      CELL_MAIL_DOMAIN: 'firma.de',
+      COMPANY_NAME: 'Firma GmbH',
+    });
+    expect(given.auth.managed?.companyName).toBe('Firma GmbH');
+    expect(given.appTools).toEqual({ url: apps.APP_TOOLS_URL, scope: 'cell-app-tools' });
+    expect(given.cellMailboxes).toMatchObject({ imapHost: 'mail.firma.de', domain: 'firma.de' });
+    const none = loadConfig({
+      ...cell,
+      CELL_MAIL_IMAP_HOST: '',
+      CELL_MAIL_IMAP_PORT: '',
+      CELL_MAIL_SMTP_HOST: '',
+      CELL_MAIL_SMTP_PORT: '',
+      CELL_MAIL_DOMAIN: '',
+      APP_TOOLS_URL: '',
+      APP_TOOLS_SCOPE: '',
+      COMPANY_NAME: '',
+    });
+    expect([none.auth.managed?.companyName, none.appTools, none.cellMailboxes]).toEqual([
+      null,
+      null,
+      null,
+    ]);
     const copy = { LIVEKIT_URL: '', LIVEKIT_API_URL: '', LIVEKIT_API_KEY: '' };
     expect(loadConfig({ ...cell, ...copy, LIVEKIT_API_SECRET: '' }).calls?.sfu).toBeNull();
     // The page may connect there (the policy's `connect-src`, report-only and enforced alike).

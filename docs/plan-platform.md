@@ -190,8 +190,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
 - **P11 – Apps learn the company's name** (2026-12-14, #603). Die Zelle nennt Apps keinen
   Firmennamen; Office riet ihn aus der ersten Adresse, eine Gmail-Adresse gab den Workspace
   „Gmail“. Office: `COMPANY_NAME` benennt den Firmen-Workspace und er folgt ihm (Umbenennen dann
-  abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). `cell.yaml` setzt
-  `COMPANY_NAME: '{{ .cell.company }}'`, sobald die Plattform den Platzhalter hat.
+  abgelehnt); ohne ihn einmal aus der Domain geraten, nie aus Freemail („Firma“). Seit 2026-12-26
+  setzt `cell.yaml` `COMPANY_NAME: '{{ .cell.company }}'`.
 - **P12 – Aufgaben der Katalog-Apps im Aufgaben-Vertrag `tasks/1`** (2026-12-14,
   [#604](https://github.com/eigen-hq/eigen-platform/issues/604)). Von den Katalog-Apps deklariert nur
   `office` `mcp`; Vikunja (`projects`) und Forgejo (`issues`) bieten am Gateway nichts an. Wunsch: ein
@@ -207,8 +207,8 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   Apps der Zelle als die Person (`services/app-tools.ts`, `APP_TOOLS_URL`): Access-Token aus der
   Session (ein Refresh-Weg, gesperrt pro Session), Token-Exchange mit `cell-app-tools` ohne
   Audience, MCP ans Gateway; für Agenten als `cell:<app>` unter den Verbindungen, vorerst nur
-  lesend. `{{ .auth.appTools.* }}` gibt es erst mit einer Freigabe, die nur die Zelle kennt –
-  `cell.yaml` kann die Adresse erst setzen, wenn die Plattform sie immer nennt.
+  lesend. Die Plattform nennt `{{ .auth.appTools.* }}` jetzt immer (leer ohne Freigabe); `cell.yaml`
+  reicht sie seit 2026-12-26 weiter.
 - **P15 – appTools: no app granted its own tools** (2026-12-14, #608). Heute nimmt die Plattform
   eine Freigabe einer App für sich selbst an, und das Gateway listet ihr dann ihre eigenen Tools.
   Wunsch: Selbst-Freigabe ablehnen, das Gateway lässt sie weg. Office lässt eigene Aufgaben, die
