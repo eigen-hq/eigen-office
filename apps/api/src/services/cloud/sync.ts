@@ -211,8 +211,10 @@ export async function syncChanges(
   const view = viewOf(ctx, shares.key);
   const settled = await settledNow(deps.db, workspaceId);
   const given = decode(query.cursor);
+  // On the way through everything `t` is how old the files are: its age is when the walk began.
   const tooOld =
-    given !== null && Date.parse(given.t) < Date.parse(settled) - (CLOUD_REMOVED_DAYS / 2) * DAY_MS;
+    given !== null &&
+    Date.parse(given.s ?? given.t) < Date.parse(settled) - (CLOUD_REMOVED_DAYS / 2) * DAY_MS;
   const from: Cursor =
     given && given.v === view && !tooOld ? given : { t: START, id: '', v: view, s: settled };
   const reset = Boolean(query.cursor) && from !== given;

@@ -2213,6 +2213,11 @@ describe('Cloud – the workspace’s files', () => {
     // A computer keeping a copy starts with everything it sees, page by page …
     const mine = await uploaded('Privat.txt', 'privat');
     const vera = await member('Vera', 'viewer');
+    // Files older than a cursor may get, more than one answer holds: the first walk still ends.
+    await ctx.deps.db
+      .update(cloudNodes)
+      .set({ changedAt: sql`now() - interval '90 days'` })
+      .where(eq(cloudNodes.workspaceId, ctx.workspaceId));
     const start = await changes();
     expect(start.roots).toEqual(['Mein Bereich', 'Ohne Bereich', 'Mein Workspace', 'Vertrieb']);
     expect([...start.nodes.values()].map((node) => node.name).sort()).toEqual([
