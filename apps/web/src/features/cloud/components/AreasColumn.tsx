@@ -68,13 +68,24 @@ export function AreaSortMenu({
   return <ColumnSort sorts={AREA_SORTS} sort={sort} onSort={onSort} />;
 }
 
-/** The areas in that order – each still under its own, the two from the start still first. */
+/**
+ * The areas in that order – each still under its own, the two from the start still first. As made,
+ * Unterbereiche have the newest on top, where its name was typed (the user, 2026-12-26).
+ */
 function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
-  if (sort === 'made') return [...areas];
+  if (sort === 'made')
+    return [
+      ...areas.filter((area) => !area.parentId),
+      ...areas
+        .filter((area) => area.parentId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    ];
+  // Nothing done in it yet: an Unterbereich counts from when it was made, so a new one is on top.
+  const active = (area: CloudArea) => area.activeAt ?? (area.parentId ? area.createdAt : '');
   const by =
     sort === 'name'
       ? (a: CloudArea, b: CloudArea) => a.name.localeCompare(b.name, 'de')
-      : (a: CloudArea, b: CloudArea) => (b.activeAt ?? '').localeCompare(a.activeAt ?? '');
+      : (a: CloudArea, b: CloudArea) => active(b).localeCompare(active(a));
   return [...areas].sort(by);
 }
 
@@ -82,8 +93,8 @@ function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
 const DRAFT_AREA = ':entwurf';
 
 /**
- * The rows with the new one's among them (the user, 2026-12-21): under its area after the ones
- * already there, a step in; a new one at the top level at the end, where it is then listed.
+ * The rows with the new one's among them (the user, 2026-12-21): right under its area, before the
+ * ones already there (the user, 2026-12-26); at the top level at the end, where it is then listed.
  */
 function withDraftRow(
   rows: { area: CloudArea; depth: number }[],
@@ -93,9 +104,7 @@ function withDraftRow(
   const at = draft.parentId ? rows.findIndex(({ area }) => area.id === draft.parentId) : -1;
   if (at < 0) return [...rows, { area: null, depth: 0 }];
   const depth = rows[at]!.depth + 1;
-  let end = at + 1;
-  while (end < rows.length && rows[end]!.depth >= depth) end++;
-  return [...rows.slice(0, end), { area: null, depth }, ...rows.slice(end)];
+  return [...rows.slice(0, at + 1), { area: null, depth }, ...rows.slice(at + 1)];
 }
 
 /**
