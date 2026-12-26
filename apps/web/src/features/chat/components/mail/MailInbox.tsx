@@ -364,6 +364,8 @@ const AHEAD_PX = 600;
 const searchedOnServer = new Map<string, number>();
 /** The date and the row's button, the same width in the head and each row: „17. Dez 26 08:25“. */
 const DATE_COLUMN = 'w-35 shrink-0';
+/** The room of „Erledigt“ and its gap, where a row of the Posteingang or the head has none: dates end in one line. */
+const TICK_ROOM = 'pr-9';
 
 /**
  * The columns keep their places, nothing of our own hides one (the user, 2026-12-20): narrower,
@@ -810,7 +812,11 @@ export function MailInbox({
       <ColumnLabel
         label="Datum"
         sort={byDate}
-        className={cn('ml-auto', tall ? 'shrink-0' : DATE_COLUMN)}
+        className={cn(
+          'ml-auto justify-end',
+          tall ? 'shrink-0' : DATE_COLUMN,
+          !tall && folder === INBOX && TICK_ROOM,
+        )}
       />
     </ListHeader>
   );
@@ -1370,7 +1376,7 @@ export function MailInbox({
                       <span
                         data-part="date"
                         title={stampOf(thread.sentAt ?? thread.updatedAt)}
-                        className={cn('mr-auto text-xs whitespace-nowrap tabular-nums', tone)}
+                        className={cn('ml-auto text-xs whitespace-nowrap tabular-nums', tone)}
                       >
                         {/* In „Später“: when it comes back. */}
                         {thread.snoozedUntil
@@ -1621,6 +1627,7 @@ export function MailInbox({
                               'relative ml-auto flex items-center gap-2',
                               DATE_COLUMN,
                               COLUMNS.date,
+                              folder === INBOX && !tick && TICK_ROOM,
                             )}
                           >
                             {when}

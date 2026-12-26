@@ -100,7 +100,7 @@ export function NewSignatureButton() {
 const COLUMNS = {
   name: 'w-48 min-w-0 truncate',
   mailboxes: 'w-56 min-w-0 truncate',
-  text: 'min-w-0 flex-1 truncate',
+  text: 'min-w-0 flex-1 justify-end truncate text-right',
 };
 
 /** „Name“, „Standard bei“, „Inhalt“ over the rows, as Post's list. */

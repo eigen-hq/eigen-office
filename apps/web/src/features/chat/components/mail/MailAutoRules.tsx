@@ -200,7 +200,7 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
 const COLUMNS = {
   mailbox: 'w-40 min-w-0 truncate',
   match: 'w-48 min-w-0 truncate',
-  does: 'min-w-0 flex-1 truncate',
+  does: 'min-w-0 flex-1 justify-end truncate text-right',
   state: 'w-20 min-w-0 truncate',
 };
 

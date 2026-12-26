@@ -70,9 +70,12 @@ const COLUMNS = {
   name: 'flex w-56 min-w-0 items-center gap-3 @max-xl:w-auto @max-xl:flex-1',
   email: 'flex min-w-0 flex-1 items-center text-sm text-muted-foreground @max-xl:hidden',
   areas: 'flex w-28 shrink-0 items-center text-sm text-muted-foreground @max-3xl:hidden',
-  phone: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-lg:w-auto',
-  birthday: 'flex w-44 shrink-0 items-center text-sm text-muted-foreground @max-4xl:hidden',
-  since: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-5xl:hidden',
+  phone:
+    'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-4xl:justify-end @max-lg:w-auto',
+  birthday:
+    'flex w-44 shrink-0 items-center text-sm text-muted-foreground @max-5xl:justify-end @max-4xl:hidden',
+  since:
+    'flex w-36 shrink-0 items-center justify-end text-sm text-muted-foreground @max-5xl:hidden',
 } as const;
 
 /** An address or a number in a row: a press on it writes or calls, it does not open the row. */

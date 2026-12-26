@@ -34,7 +34,7 @@ const COLUMNS = {
   name: 'flex w-56 min-w-0 items-center gap-3 @max-xl:w-auto @max-xl:flex-1',
   email: 'flex min-w-0 flex-1 items-center text-sm text-muted-foreground @max-xl:hidden',
   company: 'flex w-56 min-w-0 items-center text-sm text-muted-foreground @max-3xl:hidden',
-  phone: 'flex w-36 shrink-0 items-center text-sm text-muted-foreground @max-lg:w-auto',
+  phone: 'flex w-36 shrink-0 items-center justify-end text-sm text-muted-foreground @max-lg:w-auto',
 } as const;
 
 /** As a list: rows as the people's (`PeopleList`). */

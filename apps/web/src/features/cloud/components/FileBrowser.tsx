@@ -952,7 +952,7 @@ function FileRow({
           <NodeName node={node} className="text-sm text-foreground" onNamed={pick} />
         </NameCell>
         <Cell
-          className="min-w-0 text-sm text-muted-foreground @max-xl:hidden"
+          className="min-w-0 text-sm text-muted-foreground @max-4xl:text-right @max-xl:hidden"
           inner="block truncate"
           title={formatDateTime(when)}
         >
@@ -996,7 +996,7 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
       <ColumnLabel
         label={trash ? 'Gelöscht' : mode === 'recent' ? 'Zuletzt' : 'Geändert'}
         sort={sort('changed')}
-        className="@max-xl:hidden"
+        className="@max-4xl:justify-end @max-xl:hidden"
       />
       {saysWhere(mode) ? (
         <ColumnLabel
