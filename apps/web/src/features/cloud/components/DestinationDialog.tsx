@@ -377,7 +377,6 @@ function PlaceTile({ place, index, closed, onNear, onOpen }: PlaceProps) {
       }
     >
       <TileName name={name} />
-      {!place.area && closed && lock}
     </FolderTile>
   );
 }

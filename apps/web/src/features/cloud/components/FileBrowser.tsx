@@ -513,9 +513,11 @@ const FLAP_STEP =
   'min(var(--row-height) + var(--spacing), (var(--tile-picture) + var(--spacing)) / 2)';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
+/** How wide its high part is – on the smallest tiles as much as an area's mark and lock take. */
+const FLAP_TAB = 'max(34%, 2.75rem)';
 /** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
 const flapCut = (lines: { line?: number; rim?: number } = {}) => {
-  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: '34%', ...lines };
+  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: FLAP_TAB, ...lines };
   return { shut: flapShape(shape), open: flapShape({ ...shape, down: FLAP_STEP }) };
 };
 const CARD_FLAP = flapCut();
