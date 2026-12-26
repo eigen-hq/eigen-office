@@ -40,8 +40,8 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  * A phone's bar at the lower edge, under the thumb, on every page of Cloud, which has no
  * header there (the user, 2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche – each opens where one
  * was last in it, the open one at its start, as the side bar's rows. The bar held, wherever on it,
- * brings a sheet with all the other places and „Profil“, which also stands at a place's top left
- * (`PageBack`): the account's sheet, from it the settings and the workspace's. The count is only what
+ * brings a sheet with all the other places and „Profil“ (there alone; the user, 2026-12-26): the
+ * account's sheet, from it the settings and the workspace's. The count is only what
  * is new: Team's unread. Over it floats the page's search, where it has one (`fieldRef`,
  * `useBarField`; the user, 2026-12-24). A page chosen, both take one row (`useFoldOnScroll`): the
  * bar a circle with the open place's icon, which brings it back – on a page deeper than a place a

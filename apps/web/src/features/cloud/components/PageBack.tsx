@@ -2,11 +2,9 @@ import type { Ref } from 'react';
 import { CaretLeftIcon } from '@phosphor-icons/react';
 import { parsePath, useLocation } from 'react-router';
 import { LinkButton } from '@/components/ui/button';
-import { AccountButton } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { pressedBack } from '@/lib/next-move';
 import { PHONE_QUERY, useBarBack } from '@/lib/path-end';
-import { useSettingsPanel } from '@/lib/settings-panel';
 import { usePlaces } from '../hooks/usePlaces';
 import { SCOPE_PARAM } from '../lib/scopes';
 import type { Crumb } from './CloudPage';
@@ -35,11 +33,10 @@ function BarBack({ to }: { to: string }) {
 }
 
 /**
- * On a phone in the path's place (the user, 2026-12-23): one level up – the nearest page over this
- * one in its path, else the place it lies in („Team“ over a chat, „Bereiche“ over an area). A
- * place itself has nothing over it: there one's own picture stands, which opens the account's sheet
- * (`PlacesBar`). `barOnly`: the way back stands in the bar at the lower edge alone (a chat's head,
- * an area's; the user, 2026-12-26).
+ * One level up – the nearest page over this one in its path, else the place it lies in („Team“ over
+ * a chat, „Bereiche“ over an area); a place itself has nothing over it. On a phone in the bar at the
+ * lower edge alone (`barOnly`; the user, 2026-12-26), in a computer's window as narrow, which has no
+ * such bar, in the path's place.
  */
 export function PageBack({
   crumbs,
@@ -50,7 +47,6 @@ export function PageBack({
 }) {
   const { placeShown } = usePlaces();
   const { pathname, search } = useLocation();
-  const account = useSettingsPanel('account');
   // A note not written yet stands on „Notizen“ itself, an area's tab is where its area leads: the
   // path leads where one is. An area in „Dateien“ has the address of „Dateien“ too, at another
   // place (`?von=`).
@@ -64,7 +60,7 @@ export function PageBack({
     )?.to;
   const to = above ?? placeShown;
   const elsewhere = !!to && (!!above || parsePath(to).pathname !== pathname);
-  if (!elsewhere) return <AccountButton {...account.button} />;
+  if (!elsewhere) return null;
   return barOnly ? <BarBack to={to} /> : <BackButton to={to} />;
 }
 

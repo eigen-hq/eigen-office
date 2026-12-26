@@ -93,7 +93,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
  * - Halten: what a finger holds goes down under it until its menu opens (`holdDown`).
  * - Abheben: then it comes up out of the page, which blurs behind it while the menu is there (`liftOut`).
  * - Mit der Tastatur: a phone's page goes to its place over the keyboard as one movement, as that
- *   comes up, and back (`glideWithKeyboard`, `WITH_KEYBOARD`).
+ *   comes up, and back (`glideWithKeyboard`, `WITH_KEYBOARD`) – the same as its title goes up into the
+ *   head's first row once the list is scrolled (`useHeadFold`).
  * - Platz machen: a list at its end gets room to scroll on, for the menu under its last rows, and glides
  *   back as that closes (`makeRoom`).
  * - Blättern: pages side by side – the calendar's – glide on to the next from where a swipe let go,

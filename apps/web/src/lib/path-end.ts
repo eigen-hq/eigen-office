@@ -53,8 +53,8 @@ export const TabsEndProvider = TabsEndContext.Provider;
 export const useTabsEnd = () => useContext(TabsEndContext);
 
 /**
- * Where a page deeper than a place leads back to: the phone's folded bar is a button back there, as
- * the one at the top (`PageBack`; the user, 2026-12-25) – in a chat or an area the only one.
+ * Where a page deeper than a place leads back to: the phone's folded bar is a button back there
+ * (the user, 2026-12-25) – the only one but over a mail (`PageBack`, `PageBackRow`).
  */
 const BarBackContext = createContext<(to: string | null) => void>(() => {});
 

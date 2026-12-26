@@ -18,7 +18,7 @@ import {
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,7 +30,8 @@ import { type CloudNode } from '@slider/shared';
 import { selectionStyle } from '@/lib/accent';
 import { APP_NAME } from '@/lib/app';
 import { isTypingTarget } from '@/lib/dom';
-import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
+import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM, routes } from '@/lib/routes';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { HeadRowProvider } from '@/lib/head-row';
 import {
   PathEndProvider,
@@ -45,6 +46,7 @@ import { StatusBarGround } from './StatusBarGround';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { cn } from '@/lib/utils';
+import { useHeadFold } from '@/hooks/use-head-fold';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { SelectionBar, SelectionBarPlaceProvider } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
@@ -691,10 +693,16 @@ export function CloudPage({
   // every page has it in the path row, beside its other tools (`PageTools`).
   const phone = useMediaQuery(PHONE_QUERY);
   const searchInTabs = coverPage && tabsUnderTitle && !phone;
-  // On a phone such a head (a chat's, an agent's, an area's) is two rows: its mark and name, then its
-  // tabs – no path row over them, the button back stands in the bar at the lower edge alone; what
-  // else stood in that row is at the right of the name (the user, 2026-12-26).
-  const twoRows = coverPage && tabsUnderTitle && phone;
+  // Over a phone's bar the head has no path row, and no button at its left: back leads the bar alone
+  // (the user, 2026-12-26). In its first row are the page's buttons, at the right; the title stands
+  // in the third, on the picture, and goes up beside them as the list is scrolled (`useHeadFold`) or
+  // the keyboard comes. An area's stands in the second and stays: its tabs scroll each for
+  // themselves, and the head would change its height from one to the next.
+  const overBar = useMediaQuery(NARROW_QUERY) && phone;
+  const { pathname } = useLocation();
+  const headStays = pathname.startsWith(routes.cloudArea(ui.workspace.id, ''));
+  const pageRef = useRef<HTMLDivElement>(null);
+  useHeadFold(pageRef, overBar && !headStays, [pathname, tab?.of, ...(tab?.at ?? [])].join('|'));
   const searchSlot = (
     <div
       ref={setPathEnd}
@@ -704,6 +712,71 @@ export function CloudPage({
         !searchInTabs && 'min-w-0',
       )}
     />
+  );
+  // As high as a button (`Hochladen`): the actions beside never push the title down.
+  const heading = (
+    <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
+      {/* As high as the title's words (28px), on its line. */}
+      {lead}
+      {/* Words stand right of the title, on its line; under
+          it only where the window is too narrow. */}
+      <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="-m-1 min-w-0 truncate p-1 text-2xl font-semibold tracking-tight text-foreground">
+          {title}
+        </h1>
+        {typeof subtitle === 'string' && (
+          <p
+            className={cn(
+              'min-w-0 truncate text-sm text-muted-foreground',
+              overBar && 'head-folded:hidden',
+            )}
+          >
+            {subtitle}
+          </p>
+        )}
+      </hgroup>
+    </div>
+  );
+  const tabsRow = subtitle && (
+    <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
+      <div className="grid min-w-0 flex-1 grid-cols-1">{subtitle}</div>
+      {/* What the tabs' menu fills (`TabsEnd`), under the head's last button. */}
+      {phone && <div ref={setTabsEnd} className="flex shrink-0 pr-1.5 pl-2 empty:hidden" />}
+    </div>
+  );
+  const phoneHead = (
+    <header
+      className={cn(
+        // One element for each part, wherever it stands: moved to another row, a field in it (a
+        // name being typed) keeps the focus.
+        'relative grid grid-cols-[minmax(0,1fr)_auto] pl-2.5',
+        coverPage ? 'mt-1.5' : 'mt-1',
+      )}
+    >
+      <PageBack crumbs={crumbs} barOnly />
+      <div className="col-start-2 row-start-1 flex min-h-9 items-center gap-1 pr-1.5 pl-2">
+        <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
+        {actions}
+      </div>
+      {!headStays && (
+        <div aria-hidden className="col-span-full row-start-2 mt-1 h-9 head-folded:hidden" />
+      )}
+      <div
+        data-head-title=""
+        {...{ [WITH_KEYBOARD]: '' }}
+        className={cn(
+          'col-span-full row-start-3 mt-1 min-w-0',
+          !headStays && 'head-folded:col-end-2 head-folded:row-start-1 head-folded:mt-0',
+        )}
+      >
+        {heading}
+      </div>
+      {tabsUnderTitle && (
+        <div {...{ [WITH_KEYBOARD]: '' }} className="col-span-full row-start-4 mt-1 min-w-0">
+          {tabsRow}
+        </div>
+      )}
+    </header>
   );
   const header = (
     <header
@@ -717,28 +790,7 @@ export function CloudPage({
       )}
     >
       <div className={cn('flex min-w-0 flex-col gap-1 max-sm:flex-1', searchInTabs && 'flex-1')}>
-        {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
-        <div className="flex min-h-8 pointer-coarse:min-h-9 min-w-0 items-center gap-3">
-          {/* As high as the title's words (28px), on its line. */}
-          {lead}
-          {/* Words stand right of the title, on its line; under
-                it only where the window is too narrow. */}
-          <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="-m-1 min-w-0 truncate p-1 text-2xl font-semibold tracking-tight text-foreground">
-              {title}
-            </h1>
-            {typeof subtitle === 'string' && (
-              <p className="min-w-0 truncate text-sm text-muted-foreground">{subtitle}</p>
-            )}
-          </hgroup>
-          {twoRows && (
-            <div className="ml-auto flex shrink-0 items-center gap-1 pr-1.5">
-              <PageBack crumbs={crumbs} barOnly />
-              <div ref={setPathEnd} className="flex items-center gap-1 empty:hidden" />
-              {actions}
-            </div>
-          )}
-        </div>
+        {heading}
         {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
         {typeof subtitle === 'string' ? null : searchInTabs ? (
           <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
@@ -746,13 +798,7 @@ export function CloudPage({
             {searchSlot}
           </div>
         ) : (
-          subtitle && (
-            <div className="flex min-w-0 items-center pointer-coarse:min-h-9">
-              <div className="grid min-w-0 flex-1 grid-cols-1">{subtitle}</div>
-              {/* What the tabs' menu fills (`TabsEnd`), under the head's last button. */}
-              {phone && <div ref={setTabsEnd} className="flex shrink-0 pr-1.5 pl-2 empty:hidden" />}
-            </div>
-          )
+          tabsRow
         )}
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
@@ -764,8 +810,8 @@ export function CloudPage({
   // The path, in the row under the title – level with the side bar's fold button and search, so
   // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves –
   // then a bare row, no empty „Pfad“ for screen readers.
-  // „Zurück“ and „Vor“ before it (`HistoryButtons`), then shadcn's breadcrumb, on one line – on a
-  // phone a button back in their place (`PageBack`).
+  // „Zurück“ and „Vor“ before it (`HistoryButtons`), then shadcn's breadcrumb, on one line – in a
+  // computer's window as narrow as a phone a button back in their place (`PageBack`).
   const path = (
     <div
       style={giveWay.style}
@@ -860,6 +906,7 @@ export function CloudPage({
       <SearchRowProvider value={searchRow && phone ? barField : null}>
         <TabsEndProvider value={phone && tabsUnderTitle ? { slot: tabsEnd } : null}>
           <div
+            ref={pageRef}
             // As high as the window leaves under the column's 8px and over the phone's bar.
             className={cn(
               'relative flex h-[calc(100dvh-var(--app-foot)-var(--page-top))]',
@@ -905,13 +952,13 @@ export function CloudPage({
                       )}
                     </FadeSwitch>
                   </div>
-                  {twoRows ? (
-                    <div className="flex flex-col bar-over:mt-1.5">{header}</div>
+                  {overBar ? (
+                    phoneHead
                   ) : coverPage ? (
                     <>
                       {path}
-                      {/* Over a phone's keyboard the head is its two rows of words alone: the room is the
-                    page's. */}
+                      {/* Over a small tablet's keyboard the head is its two rows of words alone: the room
+                    is the page's. */}
                       <div
                         aria-hidden
                         className="mt-1 h-8 pointer-coarse:h-9 shrink-0 bar-over:in-data-keyboard:hidden"

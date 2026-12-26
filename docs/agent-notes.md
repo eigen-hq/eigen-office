@@ -1213,8 +1213,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   wherever on it) brings the sheet with all other places (`CloudSidebar without`); a press on the open one
   leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
   of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
-  „Profil“ is in that sheet and, as one's picture, at a place's top left where a deeper page has its button
-  back (`PageBack`): the account's sheet, from it the settings and the workspace's. While the bar is there
+  „Profil“ is in that sheet alone (no picture at the top left any more; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. While the bar is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the
@@ -1237,8 +1236,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. Loaded, or opened by hand, it waits the same and folds. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
   place itself open. `--app-foot` stays the same folded or not: another height would scroll the lists.
-  On a page deeper than a place the circle is a button back instead, to where the one at the top leads (`useBarBack`, said by
-  `PageBack`'s button; `BottomNav foldedLink`; the user, 2026-12-25): the places open again from the place itself.
+  On a page deeper than a place the circle is a button back instead, to where `PageBack` says (`useBarBack`; `BottomNav foldedLink`; the user, 2026-12-25): the places open again from the place itself.
   Folding moves only `transform` and `opacity` (`BarFoldMove`, 2026-12-25): as `width`, `left`, `flex-grow` it was laid out
   and painted in each frame. Measured in Chromium: the main thread held for 200 ms on the way, it goes on. Looked up, not tried
   on a device: WebKit draws pages at 60 a second at most, in an installed web app whatever its flag says (webkit.org/b/272226).
@@ -1353,12 +1351,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   is folded there too, and open the row is its alone (X closes it) – but what has its place beside the bar at the lower
   edge stands only there (the user, 2026-12-25). Post, Team, Bereiche and Agenten – not Aufgaben – (`CloudPage` ›
   `searchRow`; the user, 2026-12-24) have it at the lower edge instead, always open, floating over the bar in its
-  look. Never `max-sm:flex-wrap` a toolbar again. At that row's start no
-  path but a button back (`PageBack`): to the nearest page over this one in `crumbs`, else to its place
-  – so a deeper page needs its `crumbs` right; a place itself has none. A head with a picture and tabs under its name
-  (a chat's, an agent's, an area's) has no such row on a phone (`CloudPage` › `twoRows`; the user, 2026-12-26): mark and
-  name first, at their right what stood there (settings, `usePathEnd`), then the tabs; the button back is the bar's alone –
-  `PageBack barOnly` still has to be drawn, it tells the bar where to. Pages without the row (a mail,
+  look. Never `max-sm:flex-wrap` a toolbar again. No path there and no button back but the bar's
+  (`PageBack barOnly`, drawn all the same: it tells the bar where to): to the nearest page over this one in `crumbs`, else to its place
+  – so a deeper page needs its `crumbs` right; a place itself has none.
+  The head on a phone (`CloudPage` › `phoneHead`; the user, 2026-12-26): the page's buttons at the right of its first row, the
+  title in the third, on the picture – up beside the buttons once the list is scrolled or the keyboard is there
+  (`useHeadFold`, `head-folded` in index.css), back as the list is at its start; so one sees where one is. A chat opens
+  at its end, folded, and so does a day scrolled to its hour. The list is any `.overflow-y-auto` at least half the page high. A list
+  hardly longer than its room leaves the head open: folded there would be nothing to scroll and it went to and fro. An area's
+  pages (`/bereich/:id…`) do not fold, their title is in the second row: the head keeps its height from tab to tab. Pages without the row (a mail,
   „Neu“) have `PageBackRow`. The page starts at the top without a gap (`--page-top`, 8px wide; an iPhone's
   installed app: the status bar's height, behind it only the picture's ground, drawn out of its first pixels
   (`COVER_GROUND`), so what it shows stays below the clock – `black-translucent`, index.html) and its
