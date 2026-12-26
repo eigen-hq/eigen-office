@@ -39,6 +39,7 @@ import {
   SearchRowProvider,
   TabsEndProvider,
   useBarField,
+  useBarOver,
 } from '@/lib/path-end';
 import { HistoryButtons } from './HistoryButtons';
 import { PageBack } from './PageBack';
@@ -143,9 +144,9 @@ interface CloudPageProps {
   headRow?: boolean | 'if-needed';
   /**
    * On a phone the search floats over the bar at the lower edge, always open (`useBarField`; the
-   * user, 2026-12-24).
+   * user, 2026-12-24) – folded it is a circle in it; `over`: it stays a row over it.
    */
-  searchRow?: boolean;
+  searchRow?: boolean | 'over';
   /** What can be picked on this page – in the order it is shown. */
   nodes: readonly CloudNode[];
   /** The areas shown among them as folders, by their keys (`AREA_KEY`): picked too, one at a time. */
@@ -484,6 +485,7 @@ export function CloudPage({
 }: CloudPageProps) {
   const ui = useCloud();
   const barField = useBarField();
+  const barOver = useBarOver();
   const [tabsEnd, setTabsEnd] = useState<HTMLElement | null>(null);
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
@@ -1002,7 +1004,9 @@ export function CloudPage({
 
   return (
     <PathEndProvider value={pathEnd}>
-      <SearchRowProvider value={searchRow && phone ? barField : null}>
+      <SearchRowProvider
+        value={searchRow && phone ? (searchRow === 'over' ? barOver : barField) : null}
+      >
         <TabsEndProvider value={phone && tabsUnderTitle ? { slot: tabsEnd } : null}>
           <div
             ref={pageRef}

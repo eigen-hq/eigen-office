@@ -26,13 +26,13 @@ interface Page {
   level: number;
   /** The same: another view of one page (an area's tabs). */
   unit: string;
-  /** „Neu“, over what one was on (`?neu=`, a new mail). */
+  /** „Neu“, over what one was on (a new mail, a new group). */
   asks: boolean;
 }
 
-function pageOf(pathname: string, search: string): Page {
+function pageOf(pathname: string): Page {
   const [kind = '', id, more] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
-  const asks = new URLSearchParams(search).has('neu') || (kind === 'mail' && id === 'neu');
+  const asks = (kind === 'mail' || kind === 'team') && id === 'neu';
   const page = (place: string | null, level: number, unit = pathname): Page => ({
     place,
     level,
@@ -135,7 +135,7 @@ function restoreScroll(path: string, frames = FRAMES_TO_WAIT) {
 export function installPageMoves(router: typeof appRouter) {
   focusAfterMoves();
   const root = document.documentElement;
-  let here = pageOf(router.state.location.pathname, router.state.location.search);
+  let here = pageOf(router.state.location.pathname);
   let left = router.state.location;
   let at = left.key;
   let index = historyIndex();
@@ -155,7 +155,7 @@ export function installPageMoves(router: typeof appRouter) {
     const path = typeof to === 'string' ? parsePath(to) : to;
     if (path?.pathname?.startsWith('/') || (path?.search && !path.pathname)) {
       const { location } = router.state;
-      const target = pageOf(path.pathname ?? location.pathname, path.search ?? '');
+      const target = pageOf(path.pathname ?? location.pathname);
       if (moves())
         next = moveBetween(here, target, { pressed, replace: !!options?.replace, steps: 0 });
     }
@@ -171,7 +171,7 @@ export function installPageMoves(router: typeof appRouter) {
   router.subscribe((state) => {
     const { location, historyAction } = state;
     if (location.key === at) return;
-    const to = pageOf(location.pathname, location.search);
+    const to = pageOf(location.pathname);
     if (historyAction === 'POP') {
       const steps = historyIndex() - index;
       next =

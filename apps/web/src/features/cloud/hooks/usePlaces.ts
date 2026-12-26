@@ -1,11 +1,10 @@
-import { parsePath, useLocation, useSearchParams, type NavigateOptions } from 'react-router';
+import { parsePath, useLocation, type NavigateOptions } from 'react-router';
 import { ALL_MAILBOXES, waitsFor } from '@slider/shared';
 import { useMailInboxCount, useMailThreads, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
   chatsOf,
   isMailChat,
-  isNewKind,
   useChatOrNull,
   useWorkspaceDrafts,
   withMailChats,
@@ -42,9 +41,6 @@ export function usePlaces() {
   const chatUi = useChatOrNull();
   const { workspace, home } = ui;
   const { pathname } = useLocation();
-  // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
-  const [params] = useSearchParams();
-  const away = isNewKind(params.get('neu'));
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
   const inbox = useMailInboxCount(ui.workspace.id, chatUi ? ALL_MAILBOXES : '').data;
@@ -59,7 +55,7 @@ export function usePlaces() {
   // One's own too („Mein Bereich“): opened from „Bereiche“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
-  // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
+  // (`barRow`): that row, not „Agenten“.
   const placeRoutes = [
     routes.cloudAgents(workspace.id),
     routes.cloudTodos(workspace.id),
@@ -79,9 +75,7 @@ export function usePlaces() {
     ? placeRoutes.includes(barRow)
       ? barRow
       : null
-    : away
-      ? null
-      : currentOf(placeRoutes, pathname);
+    : currentOf(placeRoutes, pathname);
   const areaRoutes = areas.map((area) => routes.cloudArea(workspace.id, area.id));
   const areaRoute = barRow
     ? areaRoutes.includes(barRow)
@@ -115,9 +109,12 @@ export function usePlaces() {
   // folder … The one open now leads to its start – so does one whose last page is this one, though
   // it lies nowhere (any more): a folder deleted meanwhile.
   // Wide, their own addresses only pass on (`AreasPage`, `TeamPage`): not a page one was on.
+  // Nor is a new group's: left, nothing of it is kept.
   const passing =
-    besideColumn &&
-    (pathname === routes.cloudAreas(workspace.id) || pathname === routes.cloudTeam(workspace.id));
+    pathname === routes.cloudNewGroup(workspace.id) ||
+    (besideColumn &&
+      (pathname === routes.cloudAreas(workspace.id) ||
+        pathname === routes.cloudTeam(workspace.id)));
   const lastPages = useLastPages();
   // These two know whether the area or chat is still there, and where they start.
   const lists: Record<string, { last: LastPage | null; start: string }> = {

@@ -33,6 +33,13 @@ export const BarFieldProvider = BarFieldContext.Provider;
 
 export const useBarField = () => useContext(BarFieldContext);
 
+/** The one that stays over the bar as that folds (`searchRow="over"`): the bar has the page's action alone. */
+const BarOverContext = createContext<HTMLElement | null>(null);
+
+export const BarOverProvider = BarOverContext.Provider;
+
+export const useBarOver = () => useContext(BarOverContext);
+
 /**
  * Beside the phone's folded bar (`PlacesBar`), at the right: the open page's actions in a bar of their
  * own (`BarActions`, `PageTools`; the user, 2026-12-24). While that bar is open they are not seen,

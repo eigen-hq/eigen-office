@@ -8,7 +8,7 @@ import { AreaContextMenu } from './components/AreaSettings';
 import { AreasColumn, useAreaMenu } from './components/AreasColumn';
 import { COLUMN_MAX, COLUMN_MIN, useColumnWidth } from './components/ColumnFrame';
 import { useCommunityFloat } from './components/CommunityFloat';
-import { GroupDraftProvider, NewGroupPage, useGroupDraft } from './components/GroupDraft';
+import { GroupDraftPage, GroupDraftProvider, useGroupDraft } from './components/GroupDraft';
 import { TeamColumn } from './components/TeamColumn';
 import { useGlideOpen } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
@@ -134,5 +134,5 @@ function ColumnBeside({
 /** The page beside the column – a new group's while one is drafted there (`GroupDraft`). */
 function CommunityPage({ beside }: { beside: boolean }) {
   const { draft } = useGroupDraft();
-  return draft && beside ? <NewGroupPage draft={draft} /> : <Outlet />;
+  return draft && beside ? <GroupDraftPage draft={draft} /> : <Outlet />;
 }

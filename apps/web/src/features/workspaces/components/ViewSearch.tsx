@@ -14,7 +14,7 @@ import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 
 /** Over a phone's bar it goes over the keyboard by itself: iOS would push the whole page up for it. */
 function typeInto(field: HTMLInputElement | null) {
-  const overBar = !!field?.closest('[data-slot="bottom-nav-field"]');
+  const overBar = !!field?.closest('[data-slot="bottom-nav-field"], [data-slot="bottom-nav-over"]');
   field?.focus({ preventScroll: overBar });
   if (overBar) expectKeyboard();
 }

@@ -46,7 +46,7 @@
 :root:has([data-slot='bottom-nav']) {
   --app-foot: calc(var(--bottom-nav-height) + var(--bottom-nav-field) + var(--bottom-nav-gap));
 }
-:root:has([data-slot='bottom-nav-field']:not(:empty)) {
+:root:has(:is([data-slot='bottom-nav-field'], [data-slot='bottom-nav-over']):not(:empty)) {
   --bottom-nav-field: calc(var(--row-height) + 0.5rem);
 }
 /* The search's circle joins the page's actions as one dock: its own shadow (`groundClass`) goes. */
@@ -57,10 +57,10 @@
 }
 /* Typing in another field: the search would only take of the room over the keyboard. */
 :root[data-keyboard]:has(:is(input, textarea, [contenteditable]):focus):not(
-    :has([data-slot='bottom-nav-field'] :focus)
+    :has(:is([data-slot='bottom-nav-field'], [data-slot='bottom-nav-over']) :focus)
   ) {
   --bottom-nav-field: 0px;
-  [data-slot='bottom-nav-field'] {
+  :is([data-slot='bottom-nav-field'], [data-slot='bottom-nav-over']) {
     display: none;
   }
 }

@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 type BottomNavProps = ComponentProps<'nav'> & {
   /** Where a field floats over the bar (put there from elsewhere): a box in the bar's look, none while empty. */
   fieldRef?: Ref<HTMLDivElement>;
+  /** Where a field floats over the bar that stays there with the bar folded, a row of its own (put there from elsewhere). */
+  overRef?: Ref<HTMLDivElement>;
   /** Beside the folded bar, at the right: the open page's actions (put there from elsewhere), not seen while it is open. */
   actionsRef?: Ref<HTMLDivElement>;
   /** The keyboard is there: the field alone, over it (`--keyboard`). */
@@ -41,6 +43,7 @@ function BottomNav({
   className,
   children,
   fieldRef,
+  overRef,
   actionsRef,
   fieldOnly = false,
   folded = false,
@@ -128,7 +131,7 @@ function BottomNav({
             // Two or more have their words, and so does the search then (`ViewSearch`), a little off the
             // dock's round end: as far from the last as they are from each other.
             'group-has-[[data-slot=bottom-nav-field]:not(:empty)]/bottom-nav:has-[>:nth-child(2)]:pr-[calc(var(--bottom-nav-height)+0.5rem)]',
-            'group-has-data-wanted/bottom-nav:hidden',
+            'group-has-[[data-slot=bottom-nav-field]_[data-wanted]]/bottom-nav:hidden',
             // Come without the bar folding it fades in; folding, its buttons move (`BarFoldMove`), over
             // the field's ground.
             'transition-opacity duration-(--bottom-nav-ms) group-data-moving/bottom-nav:z-1 group-data-moving/bottom-nav:transition-none starting:opacity-0',
@@ -154,14 +157,25 @@ function BottomNav({
             'group-data-moving/bottom-nav:[clip-path:inset(0_0.75rem_0_-100vw)]',
             // On the way open it lies over the bar at first: the taps are for the places.
             'group-[[data-moving]:not([data-folded])]/bottom-nav:pointer-events-none',
-            fieldOnly
-              ? 'bottom-[calc(var(--keyboard)+0.5rem-var(--bottom-nav-gap))]'
-              : 'bottom-[calc(var(--bottom-nav-height)+0.5rem)] data-folded:bottom-0 data-folded:left-16 data-folded:h-(--bottom-nav-height)',
+            fieldOnly ? overKeyboardClass : overBarClass,
+            !fieldOnly &&
+              'data-folded:bottom-0 data-folded:left-16 data-folded:h-(--bottom-nav-height)',
             'data-folded:not-has-data-wanted:left-[calc(100%-var(--bottom-nav-height))]',
             groundClass,
             groundAwayClass,
             // On the dock its shadow is the dock's, going as that one comes.
             'group-[:not([data-moving]):has([data-slot=bottom-nav-actions]:not(:empty))]/bottom-nav:data-folded:not-has-data-wanted:animate-[bottom-nav-dock_var(--bottom-nav-ms)] group-[:has([data-slot=bottom-nav-actions]:not(:empty))]/bottom-nav:data-folded:not-has-data-wanted:shadow-none',
+          )}
+        />
+        {/* The bar folding under it, this one stays (a new group's people, the user, 2026-12-26): the
+            page's action has the bar's right end to itself. */}
+        <div
+          ref={overRef}
+          data-slot="bottom-nav-over"
+          className={cn(
+            'pointer-events-auto absolute right-0 left-0 h-(--row-height) rounded-full transition-[bottom] duration-(--bottom-nav-ms) empty:hidden',
+            fieldOnly ? overKeyboardClass : overBarClass,
+            groundClass,
           )}
         />
       </div>
@@ -174,6 +188,10 @@ function BottomNav({
  * downwards only, and on a white page the upper edge was gone.
  */
 export const groundClass = 'bg-popover text-popover-foreground shadow-[0_4px_24px_rgb(0_0_0/0.14)]';
+
+/** Where a field floats: over the bar, or right over the keyboard. */
+const overBarClass = 'bottom-[calc(var(--bottom-nav-height)+0.5rem)]';
+const overKeyboardClass = 'bottom-[calc(var(--keyboard)+0.5rem-var(--bottom-nav-gap))]';
 
 /** What the folded bar is pressed by: all of its circle. */
 const circleClass =

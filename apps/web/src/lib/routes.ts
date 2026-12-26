@@ -93,6 +93,8 @@ export const routes = {
   cloudAreas: (workspaceId: string) => `${place(workspaceId)}/bereiche`,
   /** „Team“: the chats with the workspace's people and groups. */
   cloudTeam: (workspaceId: string) => `${place(workspaceId)}/team`,
+  /** „Neue Gruppe“ as a page of its own, in a narrow window. */
+  cloudNewGroup: (workspaceId: string) => `${place(workspaceId)}/team/neu`,
 };
 
 /** `?datei=<id>` on any page of Cloud opens that file over it. */

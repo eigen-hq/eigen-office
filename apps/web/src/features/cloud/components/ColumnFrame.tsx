@@ -138,10 +138,12 @@ export function NoHits() {
 export function NewRow({
   label,
   icon: Icon,
+  isDisabled = false,
   onAction,
 }: {
   label: string;
   icon: PhosphorIcon;
+  isDisabled?: boolean;
   onAction: () => void;
 }) {
   return (
@@ -149,7 +151,11 @@ export function NewRow({
       <GridListItem
         id="neu"
         textValue={label}
-        className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+        isDisabled={isDisabled}
+        className={cn(
+          pageRowClass,
+          'flex cursor-pointer gap-3 data-disabled:pointer-events-none data-disabled:opacity-50',
+        )}
       >
         <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
         <span className={rowMarkClass}>

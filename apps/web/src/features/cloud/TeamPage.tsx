@@ -115,7 +115,7 @@ export function Component() {
                 <HeadButton
                   label="Neue Gruppe"
                   icon={PlusIcon}
-                  onPress={() => void navigate(chatUi.newPath('gruppe'))}
+                  onPress={() => void navigate(routes.cloudNewGroup(ui.workspace.id))}
                 />
               </BarMake>
             )}
@@ -143,7 +143,7 @@ export function Component() {
               if (chat) void navigate(chatPath(chat));
             }}
             className={cn(
-              'head-list head-room w-full overflow-y-auto',
+              'head-list head-room w-full overflow-y-auto *:shrink-0',
               pageRowsClass,
               LIST_AT_FOOT,
               LIST_FOOT_ROOM,

@@ -14,7 +14,7 @@ export interface LastPage {
 }
 type LastPages = Readonly<Record<string, LastPage>>;
 
-/** What is of the moment, not of the page: a panel beside it, „Neu“'s page over it, a fresh note. */
+/** What is of the moment, not of the page: a panel beside it, a fresh note. */
 const PASSING_PARAMS = [...PANEL_PARAMS, 'neu'];
 
 function without(to: string, params: readonly string[]): string {

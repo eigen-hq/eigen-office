@@ -21,7 +21,6 @@ import { useNotifyPrefs } from '@/lib/notify-prefs';
 import { syncPush } from '@/lib/push';
 import { routes } from '@/lib/routes';
 import { badgeCount, showBadge, tell, worthTelling } from '../lib/notify';
-import { newPath, type NewKind } from '../lib/new';
 import { showToast, type ShowToast } from '@/lib/toast';
 
 /** How long „X schreibt …“ stays after the last sign. */
@@ -50,8 +49,6 @@ interface ChatUi {
   mailAccountsPath: string;
   /** „Neues Postfach“: the add form as a page of its own. */
   newMailboxPath: string;
-  /** Where „Neu“ opens its form: a channel (in an area) or a conversation with people. */
-  newPath: (kind: NewKind, areaId?: string) => string;
 }
 
 /** What says where a conversation opens. */
@@ -188,7 +185,6 @@ export function ChatProvider({
         mailThreadPath,
         mailAccountsPath,
         newMailboxPath,
-        newPath: (kind, areaId) => newPath(homePath, kind, areaId),
       }
     : null;
   return <Context value={ui}>{children}</Context>;

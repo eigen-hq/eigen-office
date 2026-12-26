@@ -1,53 +1,114 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
-import { searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
+import { MAX_CHAT_NAME, searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
 import { DEFAULT_COVER, GroupMark, PersonFace, useChatOrNull } from '@/features/chat';
+import { MovingGridListItem } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FieldSeparator } from '@/components/ui/field';
-import { GridList, GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
-import { pageRowClass, pageRowsClass, rowMarkClass, rowHeightClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { UsersIcon, XIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
+import { NoHits } from './ColumnFrame';
 import { CloudPage } from './CloudPage';
 import { ColumnSearch } from './ColumnSearch';
+import { Empty } from './Empty';
 
 /*
- * „Neue Gruppe“ in „Team“'s column (the user, 2026-12-21): the column's search finds
- * people, the people get a checkbox – those picked above the line, the others under it – and
- * beside it the new group's page: its sign, its name typed where a chat's name stands. „Erstellen“
- * (or Enter in the name) makes it; one person alone opens the chat with them. Esc, or going
- * elsewhere, and it is gone.
+ * „Neue Gruppe“ (the user, 2026-12-21): the workspace's people, each with a checkbox, found by a
+ * search – the list stays as it is, whoever is picked (the user, 2026-12-26) – and the new group's
+ * page: its sign, its name typed where a chat's name stands. „Erstellen“ (or Enter in the name)
+ * makes it; one person alone opens the chat with them. Wide, the list stands in „Team“'s column with
+ * „Erstellen“ at its foot and the page beside it lists those picked; Esc, or going elsewhere, and
+ * it is gone. Narrow, the list is a page of its own (`NewPage`).
  */
 
-interface Draft {
+export interface GroupDraft {
   picked: string[];
   setPicked: (ids: string[]) => void;
   query: string;
   setQuery: (query: string) => void;
   name: string;
   setName: (name: string) => void;
+  /** Somebody is picked, and it is not being made already. */
+  ready: boolean;
+  save: () => void;
   end: () => void;
 }
 
-const GroupDraftContext = createContext<{
-  draft: Draft | null;
-  start: () => void;
-} | null>(null);
-
-export function GroupDraftProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+/** What is picked and typed for a new group. `onEnd`: it is made or left, `to` its chat. */
+export function useNewGroup(onEnd: (to: string | null) => void) {
+  const ui = useCloud();
+  const chatUi = useChatOrNull();
+  const create = useCreateChatGroup(ui.workspace.id);
+  const open = useOpenChatDirect(ui.workspace.id);
   const [picked, setPicked] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');
-  const end = () => {
-    setOpen(false);
+  const clear = () => {
     setPicked([]);
     setQuery('');
     setName('');
   };
+  const ready = !!chatUi && picked.length > 0 && !create.isPending && !open.isPending;
+  const save = () => {
+    const [first, ...more] = picked;
+    if (!chatUi || !first || !ready) return;
+    const show = (channel: ChatChannel) => {
+      clear();
+      onEnd(chatUi.pathOf(channel));
+    };
+    const failed = (error: Error) => ui.notify(error.message, 'danger');
+    if (more.length > 0) {
+      create.mutate({ name, userIds: picked }, { onSuccess: show, onError: failed });
+      return;
+    }
+    // One person alone: the chat with them – already there, straight to it.
+    const known = chatUi.home?.direct.find((each) => each.person?.id === first);
+    if (known) show(known);
+    else open.mutate(first, { onSuccess: show, onError: failed });
+  };
+  const end = () => {
+    clear();
+    onEnd(null);
+  };
+  const draft: GroupDraft = {
+    picked,
+    setPicked,
+    query,
+    setQuery,
+    name,
+    setName,
+    ready,
+    save,
+    end,
+  };
+  return { draft, clear };
+}
+
+const GroupDraftContext = createContext<{
+  draft: GroupDraft | null;
+  start: () => void;
+} | null>(null);
+
+export function GroupDraftProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const { draft, clear } = useNewGroup((to) => {
+    setOpen(false);
+    if (to) void navigate(to);
+  });
   // Another page opened: the draft goes.
   const { pathname } = useLocation();
   const [openedAt, setOpenedAt] = useState(pathname);
@@ -55,13 +116,12 @@ export function GroupDraftProvider({ children }: { children: ReactNode }) {
     setOpenedAt(pathname);
     setOpen(false);
   }
-  const draft = open ? { picked, setPicked, query, setQuery, name, setName, end } : null;
   return (
     <GroupDraftContext.Provider
       value={{
-        draft,
+        draft: open ? draft : null,
         start: () => {
-          end();
+          clear();
           setOpen(true);
         },
       }}
@@ -84,32 +144,75 @@ function usePeople(): AccountAuthor[] {
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
-/** The column while a group is drafted: the field to find people, then the people to pick. */
-export function GroupDraftList({ draft }: { draft: Draft }) {
+/** A person's sign and name in a row. */
+function PersonWords({ person }: { person: AccountAuthor }) {
   const ui = useCloud();
-  const people = usePeople();
-  const fold = searchFold(draft.query.trim());
-  const picked = people.filter((person) => draft.picked.includes(person.id));
-  const others = people.filter(
-    (person) =>
-      !draft.picked.includes(person.id) && (!fold || searchFold(person.name).includes(fold)),
-  );
-  const row = (person: AccountAuthor) => (
-    <GridListItem
-      key={person.id}
-      id={person.id}
-      textValue={person.name}
-      className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
-    >
+  return (
+    <>
       <span className={rowMarkClass}>
         <PersonFace person={person} size="sm" workspaceId={ui.workspace.id} />
       </span>
       <span className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
-      <span className={rowMarkClass}>
-        <Checkbox slot="selection" />
-      </span>
-    </GridListItem>
+    </>
   );
+}
+
+/** The people to pick, those the search leaves: a press ticks one, or takes the tick off. */
+export function GroupPeople({ draft, className }: { draft: GroupDraft; className?: string }) {
+  const people = usePeople();
+  const fold = searchFold(draft.query.trim());
+  const shown = people.filter((person) => !fold || searchFold(person.name).includes(fold));
+  return (
+    <GridList
+      aria-label="Personen der neuen Gruppe"
+      selectionMode="multiple"
+      selectedKeys={draft.picked}
+      onSelectionChange={(keys) => {
+        const now =
+          keys === 'all'
+            ? [...draft.picked, ...shown.map((person) => person.id)]
+            : [...keys].map(String);
+        // In the order picked, the last one at the end.
+        const kept = draft.picked.filter((id) => now.includes(id));
+        draft.setPicked([...new Set([...kept, ...now])]);
+      }}
+      renderEmptyState={() => (fold ? <NoHits /> : null)}
+      className={cn('w-full', pageRowsClass, className)}
+    >
+      {shown.map((person) => (
+        <GridListItem
+          key={person.id}
+          id={person.id}
+          textValue={person.name}
+          className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+        >
+          <PersonWords person={person} />
+          <span className={rowMarkClass}>
+            <Checkbox slot="selection" />
+          </span>
+        </GridListItem>
+      ))}
+    </GridList>
+  );
+}
+
+/** The field its name is typed in: Enter makes the group, Esc leaves it. */
+export const nameProps = (draft: GroupDraft) => ({
+  value: draft.name,
+  onChange: (event: ChangeEvent<HTMLInputElement>) => draft.setName(event.target.value),
+  onKeyDown: (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    if (event.key === 'Enter') draft.save();
+    else draft.end();
+  },
+  maxLength: MAX_CHAT_NAME,
+  placeholder: 'Gruppenname',
+  'aria-label': 'Name der neuen Gruppe',
+});
+
+/** The column while a group is drafted: the field to find people, then the people to pick. */
+export function GroupDraftList({ draft }: { draft: GroupDraft }) {
   return (
     <div className={cn('w-full', pageRowsClass)}>
       {/* In the column's search's place, now the field to find people. */}
@@ -121,95 +224,70 @@ export function GroupDraftList({ draft }: { draft: Draft }) {
         label="Personen für die neue Gruppe suchen"
         placeholder="Personen suchen …"
       />
-      <GridList
-        aria-label="Personen der neuen Gruppe"
-        selectionMode="multiple"
-        selectedKeys={draft.picked}
-        onSelectionChange={(keys) =>
-          draft.setPicked(
-            keys === 'all' ? people.map((person) => person.id) : [...keys].map(String),
-          )
-        }
-        className={cn('w-full', pageRowsClass)}
-      >
-        {picked.map(row)}
-        {/* Picked above, the others under the line – once some are picked. */}
-        <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
-          {picked.length > 0 && others.length > 0 ? (
-            <GridListHeader className={cn('flex items-center', rowHeightClass)}>
-              <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
-            </GridListHeader>
-          ) : null}
-          {others.map(row)}
-        </GridListSection>
-      </GridList>
+      <GroupPeople draft={draft} />
     </div>
   );
 }
 
-/** Beside the column: the new group's head – its sign, its name typed in the title's place. */
-export function NewGroupPage({ draft }: { draft: Draft }) {
+/** Beside the column: those picked, in the order they were, each with a button that takes them out. */
+function PickedPeople({ draft }: { draft: GroupDraft }) {
+  const people = usePeople();
+  const picked = draft.picked.flatMap((id) => people.find((person) => person.id === id) ?? []);
+  if (picked.length === 0)
+    return (
+      <Empty
+        icon={UsersIcon}
+        title="Noch niemand ausgewählt"
+        message="Wähle links, wer in die Gruppe soll."
+      />
+    );
+  return (
+    <GridList aria-label="Ausgewählte Personen" className={cn('w-full', pageRowsClass)}>
+      {picked.map((person) => (
+        <MovingGridListItem
+          key={person.id}
+          id={person.id}
+          textValue={person.name}
+          appear
+          className={cn(pageRowClass, 'flex gap-3')}
+        >
+          <PersonWords person={person} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${person.name} entfernen`}
+            title="Entfernen"
+            {...itemControlProps}
+            onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
+          >
+            <XIcon />
+          </Button>
+        </MovingGridListItem>
+      ))}
+    </GridList>
+  );
+}
+
+/** Beside the column: the new group's page, its head with its sign, its name typed in the title's place. */
+export function GroupDraftPage({ draft }: { draft: GroupDraft }) {
   const ui = useCloud();
-  const chatUi = useChatOrNull();
-  const navigate = useNavigate();
-  const create = useCreateChatGroup(ui.workspace.id);
-  const open = useOpenChatDirect(ui.workspace.id);
-  const busy = create.isPending || open.isPending;
-  const save = () => {
-    const [first, ...more] = draft.picked;
-    if (!chatUi || !first || busy) return;
-    const show = (channel: ChatChannel) => {
-      draft.end();
-      void navigate(chatUi.pathOf(channel));
-    };
-    const failed = (error: Error) => ui.notify(error.message, 'danger');
-    if (more.length > 0) {
-      create.mutate(
-        { name: draft.name, userIds: draft.picked },
-        { onSuccess: show, onError: failed },
-      );
-      return;
-    }
-    // One person alone: the chat with them, as „Neue Gruppe“ does.
-    const known = chatUi.home?.direct.find((each) => each.person?.id === first);
-    if (known) show(known);
-    else open.mutate(first, { onSuccess: show, onError: failed });
-  };
   return (
     <CloudPage
       docTitle="Neue Gruppe"
       title={
         <Input
-          value={draft.name}
-          onChange={(event) => draft.setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              save();
-            } else if (event.key === 'Escape') {
-              event.preventDefault();
-              draft.end();
-            }
-          }}
-          maxLength={80}
-          placeholder="Gruppenname"
-          aria-label="Name der neuen Gruppe"
+          {...nameProps(draft)}
           // As the name itself, typed where it will stand – no field around it (as `NewAreaRow`).
           className="w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
         />
       }
       lead={<GroupMark />}
       cover={DEFAULT_COVER}
-      actions={
-        <Button onPress={save} isDisabled={draft.picked.length === 0 || busy}>
-          Erstellen
-        </Button>
-      }
-      crumbs={[{ label: 'Team' }, { label: 'Neue Gruppe' }]}
+      crumbs={[{ label: 'Team', to: routes.cloudTeam(ui.workspace.id) }, { label: 'Neue Gruppe' }]}
       nodes={[]}
       fill
     >
-      {() => null}
+      {() => <PickedPeople draft={draft} />}
     </CloudPage>
   );
 }

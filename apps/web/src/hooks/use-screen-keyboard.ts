@@ -186,7 +186,7 @@ export function useRoomOverKeyboard() {
       if (!field || view.scale > 1.01 || (window.scrollY === 0 && view.offsetTop === 0)) return;
       // The page's search is on its way there (`BottomNav`).
       if (
-        field.closest('[data-slot="bottom-nav-field"]') ||
+        field.closest('[data-slot="bottom-nav-field"], [data-slot="bottom-nav-over"]') ||
         field.getBoundingClientRect().bottom - glideLeft(field) + window.scrollY <= view.height
       )
         window.scrollTo({ top: 0, behavior: 'instant' });

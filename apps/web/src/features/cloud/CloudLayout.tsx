@@ -1,24 +1,21 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import {
-  isNewKind,
-  NewConversation,
-  ChatProvider,
-  useChatOrNull,
-  ProfilePanel,
-  ThreadPanel,
-} from '@/features/chat';
+import { ChatProvider, ProfilePanel, ThreadPanel } from '@/features/chat';
 import { useWorkspace } from '@/features/workspaces';
 import { NARROW_QUERY } from '@/lib/narrow-query';
-import { BarActionsProvider, BarBackProvider, BarFieldProvider } from '@/lib/path-end';
+import {
+  BarActionsProvider,
+  BarBackProvider,
+  BarFieldProvider,
+  BarOverProvider,
+} from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useRoomOverKeyboard } from '@/hooks/use-screen-keyboard';
 import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { CommunityFloatPlace, CommunityFloatProvider } from './components/CommunityFloat';
-import { PageBackRow } from './components/PageBack';
 import { PlacesBar } from './components/PlacesBar';
 import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
@@ -50,6 +47,7 @@ export function Component() {
   useRoomOverKeyboard();
   // Where the page's search floats over that bar.
   const [barField, setBarField] = useState<HTMLElement | null>(null);
+  const [barOver, setBarOver] = useState<HTMLElement | null>(null);
   // Where the page's actions stand: beside that bar folded, not seen while it is open.
   const [barActions, setBarActions] = useState<HTMLElement | null>(null);
   // Where that bar folded leads back to, on a page deeper than a place.
@@ -115,16 +113,23 @@ export function Component() {
                 className="relative isolate min-w-0 flex-1 self-stretch px-2 pt-(--page-top)"
               >
                 <BarFieldProvider value={barField}>
-                  <BarActionsProvider value={barActions}>
-                    <BarBackProvider value={setBarBack}>
-                      <FoldForPage value={foldForPage}>{page}</FoldForPage>
-                    </BarBackProvider>
-                  </BarActionsProvider>
+                  <BarOverProvider value={barOver}>
+                    <BarActionsProvider value={barActions}>
+                      <BarBackProvider value={setBarBack}>
+                        <FoldForPage value={foldForPage}>{page}</FoldForPage>
+                      </BarBackProvider>
+                    </BarActionsProvider>
+                  </BarOverProvider>
                 </BarFieldProvider>
               </div>
             </div>
             {narrow && (
-              <PlacesBar fieldRef={setBarField} actionsRef={setBarActions} back={barBack} />
+              <PlacesBar
+                fieldRef={setBarField}
+                overRef={setBarOver}
+                actionsRef={setBarActions}
+                back={barBack}
+              />
             )}
           </CommunityFloatProvider>
         </PageBefore>
@@ -139,21 +144,7 @@ export function Component() {
   );
 }
 
-/** The page – or, while „Neu“ asks for one (`?neu=`), the form for a conversation in its place. */
 function Page() {
-  const [params] = useSearchParams();
-  // The page „Neu“ was opened over.
-  const { pathname } = useLocation();
   useCoversAhead();
-  const asked = params.get('neu');
-  const chatUi = useChatOrNull();
-  if (chatUi && isNewKind(asked)) {
-    return (
-      <div className="flex h-[calc(100dvh-var(--app-foot)-var(--page-top))] flex-col gap-1 bar-over:pt-1">
-        <PageBackRow to={pathname} />
-        <NewConversation kind={asked} />
-      </div>
-    );
-  }
   return <Outlet />;
 }

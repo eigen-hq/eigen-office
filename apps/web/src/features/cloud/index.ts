@@ -15,8 +15,6 @@ export { AgentDesk } from './components/AgentDesk';
 export { AgentWays } from './components/AgentWays';
 export { useKeptWidth } from './components/AgentAside';
 export { useGiveWayToPanel } from './lib/panel';
-export { AgentGroups, useAgentGroups } from './components/AgentGroups';
-export { OrderField, useAgentOrdering } from './components/AgentOrder';
 export {
   FileBrowserSkeleton,
   PictureTile,

@@ -48,10 +48,13 @@ const IN_BAR = ['areas', 'team', 'todos', 'mail', 'agents'];
  */
 export function PlacesBar({
   fieldRef,
+  overRef,
   actionsRef,
   back,
 }: {
   fieldRef: Ref<HTMLDivElement>;
+  /** The search that stays over the bar folded (`useBarOver`). */
+  overRef: Ref<HTMLDivElement>;
   /** Where the page's actions stand, seen while the bar is folded (`useBarActions`). */
   actionsRef: Ref<HTMLDivElement>;
   /** Where the page leads back to (`useBarBack`); `null`: it is a place itself. */
@@ -97,6 +100,7 @@ export function PlacesBar({
       <BottomNav
         aria-label="Orte"
         fieldRef={fieldRef}
+        overRef={overRef}
         actionsRef={actionsRef}
         fieldOnly={typing}
         folded={folded}

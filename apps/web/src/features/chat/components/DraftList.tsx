@@ -128,7 +128,7 @@ export function DraftList({
     if (place.kind === 'agent-new')
       return place.areaId
         ? routes.cloudAreaAgents(ui.workspace.id, place.areaId)
-        : ui.newPath('agent');
+        : routes.cloudAgents(ui.workspace.id);
     if (place.kind === 'mail-new') return ui.mailThreadPath(NEW_MAIL);
     return ui.agentPath(place.agentId);
   };

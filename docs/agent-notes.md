@@ -2178,21 +2178,16 @@ list is asked anew each time „Zuletzt“ opens.
   `agent_id` goes null.
 - In Cloud (the user's call 2026-11-19, Sender to live in Cloud): `CloudLayout` wraps
   `ChatProvider` with `pathOf` (area/channel → `cloudAreaChat`, group/direct → `cloudChat`),
-  `agentPath` and `homePath` – every link, notification click and „Neu“ form stays in
-  Cloud (`?neu=` renders `NewConversation` in the page). An area's views are its name · „Chat“
+  `agentPath` and `homePath` – every link and notification click stays in Cloud. An area's views are its name · „Chat“
   · „Agenten“ (`AreaChatPage`: own channel as „Allgemein“, others as pills; the
   workspace's own area has files · Chat). The chats outside the areas (people, groups, agents)
   stand under the areas behind a line (`ChatRow`, folded: avatars). `CloudPage`'s selection box
   would block picking text: the chat stops `mousedown`.
-- „Neu“ (the user's call 2026-11-19): Sender's bar button opens no menu – it goes to the page
-  (`?neu=`, `NewConversation`) where what is new is picked: ✨ Agent | 👥 Gruppe
-  (`newKinds`: groups always; agent first; an area is its one chat – no route makes a further
-  channel, those kept are read, renamed and deleted), the pick's form under it (`replace` on switching). Agent (`NewAgent`) = Cloud's „Agenten“:
-  the order's field, one's own agents as `AgentList` tiles (`hrefOf`: `agentPath`), no whose filter,
-  no tiles/rows toggle; in Sender wrapped in a `CloudProvider` for the cards' menu (`inCloud` where
-  Cloud's own is around). No agent row of its own above the chats in either bar. The bar's
-  „Neu“ (its plus) is gone in both apps (the user, 2026-12-22) – its row stands free; what is new is
-  made on its own page.
+- „Neue Gruppe“ (`GroupDraft`: one draft, one list of people with checkboxes, `useNewGroup`; the list stays as it is,
+  whoever is picked; the user, 2026-12-26): wide in „Team“'s column, „Erstellen“ at its foot in „Neue Gruppe“'s place, the page
+  beside it lists those picked. Narrow a page of its own (`team/neu`, `NewPage`): title, tabs Agent | Gruppe, the name a row; on a phone the
+  search a row floating over the bar (`searchRow="over"`, `useBarOver`), in the bar back and „Erstellen“ – that in the
+  head while the keyboard hides it. „Agent“ makes one, or takes an order as „Agenten“ does; a kept order opens there.
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
