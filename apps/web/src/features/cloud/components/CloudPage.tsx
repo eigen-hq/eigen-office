@@ -943,14 +943,19 @@ export function CloudPage({
           // On a phone to the screen's edges, no corners cut (the user, 2026-12-23).
           className={cn(
             'pointer-events-none absolute -inset-x-2 -top-(--page-top) bottom-0 -z-10 bar-beside:inset-x-0 bar-beside:top-0 bar-beside:rounded-t-lg',
-            // Pulled down past its list's start it goes on upwards (`StatusBarGround`).
-            rides ? '[clip-path:inset(-100dvh_0_0_0)]' : 'overflow-hidden',
+            !rides && 'overflow-hidden',
           )}
         >
           <FadeSwitch at={cover ? (cover.preset ?? cover.url) : ''}>
             {cover && (
               <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
-                <CoverPicture cover={cover} ground />
+                {/* Cut off here in a head that stands in its list: the ground drawn out of the picture
+                    would make the list longer. What goes on over it as the list is pulled down is not. */}
+                <div className="absolute inset-x-0 -top-(--page-top) bottom-0 overflow-hidden bar-beside:top-0">
+                  <div className="absolute inset-x-0 top-(--page-top) bottom-0 bar-beside:top-0">
+                    <CoverPicture cover={cover} ground />
+                  </div>
+                </div>
                 <StatusBarGround cover={cover} />
               </div>
             )}
