@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import type { CloudNodeDetail } from '@slider/shared';
+import { cloudExtension, type CloudNodeDetail } from '@slider/shared';
 import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { pageRowsClass, rowHeightClass, twoRowsClass } from '@/lib/page-row';
@@ -52,6 +52,8 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   const here = useOnThisComputer(node.workspaceId).has(node.id);
   const { userId } = useCloud();
   const folder = node.kind === 'folder';
+  // Said here even where names go without it („Dateiendungen“); a note's is said nowhere.
+  const ending = folder || node.app ? '' : cloudExtension(node.name);
   // One's own files: by one's name and picture, as an area by its mark (the side bar's).
   const own = !area && node.areaId === null && node.owner.id === userId;
   // Reached only through a share: where it lies is its owner's business.
@@ -59,7 +61,10 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   return (
     <div className={pageRowsClass}>
       <dl className="-my-0.5 flex flex-col divide-y divide-border">
-        <Fact label="Art">{folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}</Fact>
+        <Fact label="Art">
+          {folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}
+          {ending && ` | .${ending}`}
+        </Fact>
         {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
         <Fact label="Ort">
           <span className="flex items-center justify-end gap-2">
