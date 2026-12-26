@@ -229,41 +229,56 @@ export function GroupDraftList({ draft }: { draft: GroupDraft }) {
   );
 }
 
-/** Beside the column: those picked, in the order they were, each with a button that takes them out. */
-function PickedPeople({ draft }: { draft: GroupDraft }) {
+/**
+ * Those picked, in the order they were, each with a button that takes them out: beside the column,
+ * on a narrow page under its own tab, where the search finds among them too (`searched`).
+ */
+export function PickedPeople({
+  draft,
+  where,
+  searched = false,
+  className,
+}: {
+  draft: GroupDraft;
+  /** Said while nobody is picked: where to. */
+  where: string;
+  searched?: boolean;
+  className?: string;
+}) {
   const people = usePeople();
   const picked = draft.picked.flatMap((id) => people.find((person) => person.id === id) ?? []);
   if (picked.length === 0)
-    return (
-      <Empty
-        icon={UsersIcon}
-        title="Noch niemand ausgewählt"
-        message="Wähle links, wer in die Gruppe soll."
-      />
-    );
+    return <Empty icon={UsersIcon} title="Noch niemand ausgewählt" message={where} />;
+  const fold = searched ? searchFold(draft.query.trim()) : '';
   return (
-    <GridList aria-label="Ausgewählte Personen" className={cn('w-full', pageRowsClass)}>
-      {picked.map((person) => (
-        <MovingGridListItem
-          key={person.id}
-          id={person.id}
-          textValue={person.name}
-          appear
-          className={cn(pageRowClass, 'flex gap-3')}
-        >
-          <PersonWords person={person} />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`${person.name} entfernen`}
-            title="Entfernen"
-            {...itemControlProps}
-            onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
+    <GridList
+      aria-label="Ausgewählte Personen"
+      renderEmptyState={() => <NoHits />}
+      className={cn('w-full', pageRowsClass, className)}
+    >
+      {picked
+        .filter((person) => !fold || searchFold(person.name).includes(fold))
+        .map((person) => (
+          <MovingGridListItem
+            key={person.id}
+            id={person.id}
+            textValue={person.name}
+            appear
+            className={cn(pageRowClass, 'flex gap-3')}
           >
-            <XIcon />
-          </Button>
-        </MovingGridListItem>
-      ))}
+            <PersonWords person={person} />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`${person.name} entfernen`}
+              title="Entfernen"
+              {...itemControlProps}
+              onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
+            >
+              <XIcon />
+            </Button>
+          </MovingGridListItem>
+        ))}
     </GridList>
   );
 }
@@ -287,7 +302,7 @@ export function GroupDraftPage({ draft }: { draft: GroupDraft }) {
       nodes={[]}
       fill
     >
-      {() => <PickedPeople draft={draft} />}
+      {() => <PickedPeople draft={draft} where="Wähle links, wer in die Gruppe soll." />}
     </CloudPage>
   );
 }

@@ -13,11 +13,17 @@ import { PAGE_ROW_INSET, rowHeightClass, rowMarkClass } from '@/lib/page-row';
 import { PHONE_QUERY } from '@/lib/path-end';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { CheckIcon, PencilSimpleIcon, RobotIcon, UsersIcon } from '@phosphor-icons/react';
+import {
+  CheckIcon,
+  PencilSimpleIcon,
+  RobotIcon,
+  UserCheckIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 import { AgentGroups, useAgentGroups } from './components/AgentGroups';
 import { OrderField, useAgentOrdering } from './components/AgentOrder';
 import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
-import { GroupPeople, nameProps, useNewGroup } from './components/GroupDraft';
+import { GroupPeople, nameProps, PickedPeople, useNewGroup } from './components/GroupDraft';
 import { useCloud } from './hooks/useCloud';
 import { useNewAgent } from './hooks/useNewAgent';
 import { COMMUNITY_QUERY } from './lib/areas';
@@ -25,6 +31,7 @@ import { COMMUNITY_QUERY } from './lib/areas';
 const KINDS = [
   { value: 'agent', label: 'Agent', icon: RobotIcon },
   { value: 'gruppe', label: 'Gruppe', icon: UsersIcon },
+  { value: 'ausgewaehlt', label: 'Ausgewählt', icon: UserCheckIcon },
 ] as const;
 type Kind = (typeof KINDS)[number]['value'];
 
@@ -33,8 +40,8 @@ const LIST = cn('head-list head-room overflow-y-auto *:shrink-0', LIST_AT_FOOT, 
 
 /**
  * What „Neue Gruppe“ opens in a window too narrow for „Team“'s column (there it is drafted in the
- * column, `GroupDraft`): a page as every other (the user, 2026-12-26) – its title, under it the tabs, an agent or a
- * group; on a phone the search a row floating over the bar, in that back at the left and „Erstellen“
+ * column, `GroupDraft`): a page as every other (the user, 2026-12-26) – its title, under it the tabs, an agent, a
+ * group or those picked for it; on a phone the search a row floating over the bar, in that back at the left and „Erstellen“
  * at the right.
  */
 export function Component() {
@@ -52,6 +59,9 @@ export function Component() {
   const fresh = useNewAgent((id) => routes.cloudAgent(ui.workspace.id, id));
   if (wide) return <Navigate to={team} replace />;
   const isAgent = picked === 'agent';
+  const segments = KINDS.filter((each) => each.value !== 'agent' || canUseAgents(ui.workspace)).map(
+    (each) => (each.value === 'ausgewaehlt' ? { ...each, count: draft.picked.length } : each),
+  );
   const title = isAgent ? 'Neuer Agent' : 'Neue Gruppe';
   const make = (
     <HeadButton
@@ -77,15 +87,13 @@ export function Component() {
       actions={phone && typing && make}
       toolbar={
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          {canUseAgents(ui.workspace) && (
-            <SegmentedControl
-              label="Was neu"
-              segments={KINDS}
-              value={picked}
-              onChange={setPicked}
-              className="shrink-0"
-            />
-          )}
+          <SegmentedControl
+            label="Was neu"
+            segments={segments}
+            value={picked}
+            onChange={setPicked}
+            className="min-w-0"
+          />
           <PageTools className="ml-auto min-w-0">
             {isAgent ? (
               <ViewSearch
@@ -138,7 +146,16 @@ export function Component() {
                 />
               </div>
             </UnderHead>
-            <GroupPeople draft={draft} className={LIST} />
+            {picked === 'gruppe' ? (
+              <GroupPeople draft={draft} className={LIST} />
+            ) : (
+              <PickedPeople
+                draft={draft}
+                where="Wähle unter „Gruppe“, wer dabei sein soll."
+                searched
+                className={LIST}
+              />
+            )}
           </div>
         )
       }
