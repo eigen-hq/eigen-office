@@ -27,7 +27,6 @@ export const aroundRectSchema = z.object({ x: around, y: around, w: aroundSize, 
 
 // ── People ──────────────────────────────────────────────────────────────────
 
-/** Each reviewer gets a default accent colour for pins, lines and drawings (BER-99). */
 /** Ordered by hue; picked so every pair (and PowerPoint orange) stays as far apart as possible. */
 export const ACCENT_COLORS = ['red', 'yellow', 'green', 'cyan', 'blue', 'violet'] as const;
 export const accentColorSchema = z.enum(ACCENT_COLORS);
@@ -72,11 +71,11 @@ export const authorColorSchema = z.enum(AUTHOR_COLORS);
 export type AuthorColor = z.infer<typeof authorColorSchema>;
 
 /**
- * `owner`: someone with a Slider account (possibly no longer a member); `external`: PowerPoint;
+ * `owner`: someone with a Slider account (possibly no longer a member);
  * `deleted`: an account that was deleted – its comments stay, without name or avatar (BER-145);
  * `ai`: the AI, for comments it leaves where it noticed something on its own.
  */
-export const authorTypeSchema = z.enum(['owner', 'external', 'deleted', 'ai']);
+export const authorTypeSchema = z.enum(['owner', 'deleted', 'ai']);
 
 export const authorSchema = z.object({
   id: z.string(),
@@ -147,7 +146,7 @@ export const WORKSPACE_ROLES = ['admin', 'member', 'reviewer', 'viewer'] as cons
 export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES);
 export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
 
-/** What the caller may do with a deck – the web app shows/hides actions from this, not from `viewer.kind`. */
+/** What the caller may do with a deck – worked out and checked on the server. */
 export const deckPermissionsSchema = z.object({
   /** Rename, archive, delete, share (review links), new versions, sync, delete any comment. */
   canManage: z.boolean(),
@@ -252,7 +251,7 @@ export const deckTemplateSchema = z.object({
   layoutNames: templateMap(z.string().max(100)),
   placeholders: templateMap(templatePlaceholderKindSchema),
   /**
-   * The guides of the layouts without their own in `layoutGuides` ({@link layoutGuidesOf}):
+   * The guides of the layouts without their own in `layoutGuides`:
    * templates from before each layout had its own shared these; once one layout's guides change,
    * every layout has its own and this is empty.
    */
@@ -260,7 +259,7 @@ export const deckTemplateSchema = z.object({
   /** Each layout's own guides, by page id; missing in templates from before. */
   layoutGuides: templateMap(z.array(guideSchema).max(TEMPLATE_MAX_GUIDES)).optional(),
   /**
-   * The layout grid of the layouts without their own in `layoutGrids` ({@link layoutGridOf});
+   * The layout grid of the layouts without their own in `layoutGrids`;
    * missing in templates begun before there was one.
    */
   grid: layoutGridSchema.optional(),
@@ -274,22 +273,6 @@ export const deckTemplateSchema = z.object({
   savedAt: z.iso.datetime().nullable(),
 });
 export type DeckTemplate = z.infer<typeof deckTemplateSchema>;
-
-/** The grid of a template's layout (by its page id): its own, else the template's; none set: `undefined`. */
-export function layoutGridOf(
-  template: Pick<DeckTemplate, 'grid' | 'layoutGrids'>,
-  pageId: string | null,
-): LayoutGrid | undefined {
-  return (pageId === null ? undefined : template.layoutGrids?.[pageId]) ?? template.grid;
-}
-
-/** The guides of a template's layout (by its page id): its own, else the template's shared ones. */
-export function layoutGuidesOf(
-  template: Pick<DeckTemplate, 'guides' | 'layoutGuides'>,
-  pageId: string | null,
-): Guide[] {
-  return (pageId === null ? undefined : template.layoutGuides?.[pageId]) ?? template.guides;
-}
 
 /** Where a presentation lies in the files: in words, and the folder or area to open for it. */
 export const deckPlaceSchema = z.object({
@@ -491,7 +474,7 @@ export const pathStrokeSchema = z.object({
 });
 
 /** Relative font size of on-slide text: a fraction of the slide height. */
-export const TEXT_FONT_SIZE = { min: 0.01, max: 0.2, default: 0.04 } as const;
+export const TEXT_FONT_SIZE = { min: 0.01, max: 0.2 } as const;
 export const MAX_TEXT_ANNOTATION_LENGTH = 2000;
 /**
  * Text written directly on the slide ("Text auf Folie") – or beside it. The box is normalised to
@@ -623,9 +606,8 @@ export const commentSchema = z.object({
 export type Comment = z.infer<typeof commentSchema>;
 
 /**
- * Who is making a request: always a signed-in account (BER-129 – `owner` is historical; what the
- * account may do with a deck is in `Deck.permissions`). There are no guests: sharing a deck
- * invites the person into the workspace as `viewer`.
+ * Who is making a request: always a signed-in account, there are no guests (BER-129 – `owner` is
+ * historical).
  */
 export const viewerSchema = z.object({ kind: z.literal('owner'), author: accountAuthorSchema });
 export type Viewer = z.infer<typeof viewerSchema>;

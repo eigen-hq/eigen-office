@@ -67,7 +67,6 @@ export function createClassifier(options: ClassifierOptions = {}): Classifier {
   const rules = [...(options.rules ?? DEFAULT_RULES), ...(options.addRules ?? []), ...senderRules]
     .map((rule) => ({ ...rule, weight: options.weights?.[rule.id] ?? rule.weight }))
     .filter((rule) => rule.weight !== 0 && labels.includes(rule.label));
-  const order = new Map(labels.map((label, index) => [label, index]));
 
   return (input) => {
     const mail = readMail(input);
@@ -79,9 +78,8 @@ export function createClassifier(options: ClassifierOptions = {}): Classifier {
       matches.push({ rule: rule.id, label: rule.label, weight: rule.weight, reason: rule.reason });
     }
     for (const label of labels) scores[label] = Math.round((scores[label] ?? 0) * 100) / 100;
-    const ranked = [...labels].sort(
-      (a, b) => (scores[b] ?? 0) - (scores[a] ?? 0) || (order.get(a) ?? 0) - (order.get(b) ?? 0),
-    );
+    // Equal scores stay in the labels' order: the sort is stable.
+    const ranked = [...labels].sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0));
     const [best, next] = ranked;
     const score = best ? (scores[best] ?? 0) : 0;
     const lead = score - (next ? (scores[next] ?? 0) : 0);

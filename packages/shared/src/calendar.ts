@@ -15,7 +15,7 @@ import type { Author } from './model';
  * one sees it. `mail`: a calendar of one's mail account (no sub-calendars). Sub-calendars take
  * the kind of the one they stand under.
  */
-export type CalendarKind = 'area' | 'private' | 'mail';
+type CalendarKind = 'area' | 'private' | 'mail';
 
 export interface Calendar {
   id: string;
@@ -75,7 +75,7 @@ export interface CalendarConnection {
  */
 export type EventMeeting = { kind: 'call'; channelId: string } | { kind: 'link'; url: string };
 
-export const MAX_MEETING_URL = 2000;
+const MAX_MEETING_URL = 2000;
 
 /** A link one may open to join: http(s) only. */
 export const meetingUrlSchema = z
@@ -86,7 +86,7 @@ export const meetingUrlSchema = z
     message: 'Der Link zum Meeting muss mit http:// oder https:// beginnen.',
   });
 
-export const eventMeetingSchema = z.discriminatedUnion('kind', [
+const eventMeetingSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('call'), channelId: z.string().min(1).max(100) }),
   z.object({ kind: z.literal('link'), url: meetingUrlSchema }),
 ]);
@@ -160,7 +160,7 @@ export const MAX_EVENT_RANGE_DAYS = 400;
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const instant = z.string().datetime({ offset: true });
 
-export const eventRepeatSchema = z.object({
+const eventRepeatSchema = z.object({
   freq: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
   interval: z.number().int().min(1).max(99),
   days: z.array(z.number().int().min(0).max(6)).max(7).optional(),

@@ -3,16 +3,17 @@ import { authorSchema } from './model';
 import { imageCreditSchema } from './editing';
 
 /*
- * Writer: a document is a real text file (.odt) in the workspace's Cloud – its id is the file's.
- * The browser draws its paragraphs itself and changes them by operations on paragraph ids; the
- * server writes each step into the file (`@slider/odt`), as its next version.
+ * Writer, the server's document service: a document is a text file (.odt, .md) in the workspace's
+ * Cloud – its id is the file's. It is changed by operations on paragraph ids, made on the server
+ * (`page-live.ts` from what is typed in a page through Yjs, MCP's `edit_document`); each step is
+ * written into the file (`@slider/odt`) as its next version.
  */
 
 /** Lengths of a page and of a paragraph's look are points (1/72 inch), as CSS `pt`. */
 const points = z.number().finite();
 
 /** An id inside the file (`xml:id`, a table's or a picture's name): safe as an XML name. */
-export const writerIdSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/);
+const writerIdSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/);
 
 const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -20,10 +21,10 @@ const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const isWriterLink = (href: string): boolean => /^(https?:\/\/|mailto:|tel:)/i.test(href);
 
 export const MAX_PARAGRAPH_TEXT = 20_000;
-export const MAX_PARAGRAPH_RUNS = 400;
+const MAX_PARAGRAPH_RUNS = 400;
 
 /** A picture standing in a paragraph. */
-export const writerPictureSchema = z.object({
+const writerPictureSchema = z.object({
   /** Its part in the file (`Pictures/…`). */
   path: z.string().max(300),
   width: points,
@@ -37,7 +38,7 @@ export type WriterPicture = z.infer<typeof writerPictureSchema>;
 export const WRITER_PICTURE_CHAR = '\uFFFC';
 
 /** A stretch of text of one look. The marks say how it looks, not how it differs. */
-export const writerRunSchema = z.object({
+const writerRunSchema = z.object({
   text: z.string().max(MAX_PARAGRAPH_TEXT),
   bold: z.boolean().optional(),
   italic: z.boolean().optional(),
@@ -70,21 +71,21 @@ export const WRITER_KINDS = [
 export const writerKindSchema = z.enum(WRITER_KINDS);
 export type WriterKind = z.infer<typeof writerKindSchema>;
 
-export const WRITER_ALIGNS = ['left', 'center', 'right', 'justify'] as const;
+const WRITER_ALIGNS = ['left', 'center', 'right', 'justify'] as const;
 export const writerAlignSchema = z.enum(WRITER_ALIGNS);
 export type WriterAlign = z.infer<typeof writerAlignSchema>;
 
-export const MAX_LIST_LEVEL = 8;
+const MAX_LIST_LEVEL = 8;
 /** A list level's step in points (0.75 cm): the marker hangs in it. File and browser draw with the same. */
 export const WRITER_LIST_STEP_PT = (0.75 * 72) / 2.54;
-export const writerListSchema = z.object({
+const writerListSchema = z.object({
   kind: z.enum(['bullet', 'number']),
   level: z.number().int().min(0).max(MAX_LIST_LEVEL),
 });
 export type WriterList = z.infer<typeof writerListSchema>;
 
 /** A line spacing as a factor of the font's own line. */
-export const writerLineHeightSchema = z.number().finite().min(0.5).max(4);
+const writerLineHeightSchema = z.number().finite().min(0.5).max(4);
 
 /** What a paragraph is, as the editor sets it. */
 export const writerParagraphSchema = z
@@ -109,7 +110,7 @@ export const writerParagraphSchema = z
 export type WriterParagraph = z.infer<typeof writerParagraphSchema>;
 
 /** How a paragraph is drawn where its runs say nothing else – read from the file's styles. */
-export const writerLookSchema = z.object({
+const writerLookSchema = z.object({
   font: z.string(),
   size: points,
   color: colorSchema,
@@ -126,7 +127,7 @@ export const writerLookSchema = z.object({
 });
 export type WriterLook = z.infer<typeof writerLookSchema>;
 
-export const writerParagraphBlockSchema = z.object({
+const writerParagraphBlockSchema = z.object({
   type: z.literal('paragraph'),
   id: writerIdSchema,
   kind: writerKindSchema,
@@ -147,7 +148,7 @@ export const writerParagraphBlockSchema = z.object({
 });
 export type WriterParagraphBlock = z.infer<typeof writerParagraphBlockSchema>;
 
-export interface WriterTableCell {
+interface WriterTableCell {
   blocks: WriterParagraphBlock[];
   colSpan?: number | undefined;
   rowSpan?: number | undefined;
@@ -212,7 +213,7 @@ export function writerTableGrid(
   return { columns, at, owner, whole };
 }
 
-export const writerTableBlockSchema: z.ZodType<WriterTableBlock> = z.object({
+const writerTableBlockSchema: z.ZodType<WriterTableBlock> = z.object({
   type: z.literal('table'),
   id: writerIdSchema,
   columns: z.array(z.number().finite()),
@@ -228,10 +229,10 @@ export const writerTableBlockSchema: z.ZodType<WriterTableBlock> = z.object({
   protect: z.boolean().optional(),
 });
 
-export const writerBlockSchema = z.union([writerParagraphBlockSchema, writerTableBlockSchema]);
+const writerBlockSchema = z.union([writerParagraphBlockSchema, writerTableBlockSchema]);
 export type WriterBlock = z.infer<typeof writerBlockSchema>;
 
-export const writerPageSchema = z.object({
+const writerPageSchema = z.object({
   width: points.min(72).max(4000),
   height: points.min(72).max(4000),
   marginTop: points.min(0).max(1000),
@@ -277,7 +278,7 @@ export const writerFormatLookSchema = z
   .partial();
 export type WriterFormatLook = z.infer<typeof writerFormatLookSchema>;
 
-export const writerContentSchema = z.object({
+const writerContentSchema = z.object({
   /** The step the file stands at. */
   seq: z.number().int(),
   /** The file's version these blocks were read from. */
@@ -303,7 +304,7 @@ export const MAX_TABLE_COLUMNS = 12;
 export const MAX_TABLE_GRID_ROWS = 500;
 export const MAX_TABLE_GRID_COLUMNS = 64;
 
-export const writerOperationSchema = z.discriminatedUnion('type', [
+const writerOperationSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('setParagraph'),
     id: writerIdSchema,
@@ -411,7 +412,7 @@ export const writerOperationSchema = z.discriminatedUnion('type', [
 ]);
 export type WriterOperation = z.infer<typeof writerOperationSchema>;
 
-export const MAX_WRITER_OPERATIONS = 200;
+const MAX_WRITER_OPERATIONS = 200;
 
 export const writerEditInputSchema = z.object({
   operations: z.array(writerOperationSchema).min(1).max(MAX_WRITER_OPERATIONS),
@@ -519,13 +520,13 @@ export const writerText = (paragraph: { runs: readonly { text: string }[] }): st
 
 // ── The document itself ─────────────────────────────────────────────────────
 
-export const writerPermissionsSchema = z.object({
+const writerPermissionsSchema = z.object({
   canEdit: z.boolean(),
   canComment: z.boolean(),
   canManage: z.boolean(),
 });
 
-export const writerDocumentSchema = z.object({
+const writerDocumentSchema = z.object({
   /** The file's id in Cloud. */
   id: z.string(),
   workspaceId: z.string(),
@@ -553,12 +554,12 @@ export const writerOpenedSchema = z.object({
 });
 export type WriterOpened = z.infer<typeof writerOpenedSchema>;
 
-export const WRITER_TEMPLATES = ['plain', 'letter', 'report', 'minutes'] as const;
+const WRITER_TEMPLATES = ['plain', 'letter', 'report', 'minutes'] as const;
 export const writerTemplateSchema = z.enum(WRITER_TEMPLATES);
 export type WriterTemplate = z.infer<typeof writerTemplateSchema>;
 
-/** What Writer opens as it is, and what it takes in by making a document of it. */
-export const WRITER_EXTENSION = 'odt';
+/** A text document as Writer opens it, beside Markdown. */
+const WRITER_EXTENSION = 'odt';
 export const WRITER_MIME = 'application/vnd.oasis.opendocument.text';
 
 /** What a live connection of a document hears. */
@@ -572,7 +573,7 @@ export const writerStepSchema = z.object({
 export type WriterStep = z.infer<typeof writerStepSchema>;
 
 /** Markdown files Writer opens as they are – drawn raw or rendered, never made into a document. */
-export const WRITER_MARKDOWN_EXTENSIONS = ['md', 'markdown'] as const;
+const WRITER_MARKDOWN_EXTENSIONS = ['md', 'markdown'] as const;
 export const WRITER_MARKDOWN_MIME = 'text/markdown';
 export const isWriterMarkdown = (name: string): boolean => /\.(md|markdown)$/i.test(name);
 

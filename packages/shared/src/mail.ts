@@ -3,8 +3,7 @@ import { z } from 'zod';
 /*
  * Mail: a person's mailboxes (IMAP to read, SMTP to send, any provider) in a workspace.
  * What a colleague of the workspace mails them – signed by their domain – lands in their direct
- * conversation in a chat; everything else is a mail conversation beside the chats, with what the
- * AI makes of it (what it is about, which files belong to it, where its attachments could go).
+ * conversation in a chat; everything else is a mail conversation beside the chats.
  */
 
 /**
@@ -315,7 +314,6 @@ export interface MailSync {
   minutes: MailSyncMinutes;
 }
 
-/** A mail conversation in the side bar, beside the chats. */
 /**
  * Who a rule set from a conversation is about (`addMailRule`): the sender of its latest mail that
  * came in, and the firm's domain a rule may take – `null` for a mail provider's or one's own.
@@ -328,6 +326,7 @@ export interface MailRuleSender {
 /** How many of a conversation's files its row in Post's list shows (the rest a „+N“). */
 export const MAIL_LISTED_FILES = 3;
 
+/** A mail conversation in the side bar, beside the chats. */
 export interface MailThreadSummary {
   /** The conversation's id – a row per mail (`messageId`) keeps it, for opening and its actions. */
   id: string;
@@ -856,12 +855,6 @@ export function orgDomain(domain: string): string {
   return labels.slice(-take).join('.');
 }
 
-/**
- * One's own rule for a sender, in all one's mailboxes of a workspace: `block` – its mails go to
- * spam; `trust` – they never do, where its domain vouched for it (`MailAuth` `pass`), else a
- * forged sender would get through. `address` – that one address; `domain` – everyone at the firm
- * (never a mail provider's domain, where anyone has an address). The address rule wins.
- */
 /** A label for a conversation's sender (`PUT /mail/threads/:id/label`) – `null`: the rules' again. */
 export const mailSenderLabelSchema = z.object({
   label: z
@@ -877,6 +870,12 @@ export type MailRuleKind = (typeof MAIL_RULE_KINDS)[number];
 export const MAIL_RULE_MATCHES = ['address', 'domain'] as const;
 export type MailRuleMatch = (typeof MAIL_RULE_MATCHES)[number];
 
+/**
+ * One's own rule for a sender, in all one's mailboxes of a workspace: `block` – its mails go to
+ * spam; `trust` – they never do, where its domain vouched for it (`MailAuth` `pass`), else a
+ * forged sender would get through. `address` – that one address; `domain` – everyone at the firm
+ * (never a mail provider's domain, where anyone has an address). The address rule wins.
+ */
 export interface MailRule {
   id: string;
   kind: MailRuleKind;
@@ -909,9 +908,6 @@ export interface ChatMessageMail {
  * through.
  */
 export const MAIL_CHECK_STEPS = [
-  // Signed in through the provider only: access allowed there, the right account.
-  'oauth-consent',
-  'oauth-account',
   'imap-server',
   'imap-tls',
   'imap-login',
@@ -926,8 +922,6 @@ export interface MailCheckFailure {
   step: MailCheckStep;
   /** What the server answered – never the password or the username; only to a sign-in. */
   serverSays?: string;
-  /** Signed in through Microsoft or Google: its steps come first. */
-  via?: MailOAuthProvider;
 }
 
 /**

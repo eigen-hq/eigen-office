@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 // ── Integrations ─────────────────────────────────────────────────────────
 
 /*
@@ -14,9 +12,7 @@ import { z } from 'zod';
  * `live`: the words shown as they are spoken, streamed to a realtime model (Mistral's) – only
  * shown, what is said still goes through `voice`.
  */
-export const INTEGRATION_KINDS = ['ai', 'speech', 'voice', 'live', 'images'] as const;
-export const integrationKindSchema = z.enum(INTEGRATION_KINDS);
-export type IntegrationKind = z.infer<typeof integrationKindSchema>;
+export type IntegrationKind = 'ai' | 'speech' | 'voice' | 'live' | 'images';
 
 /** The kinds that turn speech into text – the same services and models. */
 export const isSpeechKind = (kind: IntegrationKind): kind is 'speech' | 'voice' =>
@@ -27,16 +23,15 @@ export const isSpeechKind = (kind: IntegrationKind): kind is 'speech' | 'voice' 
  * (Scaleway, T-Systems – both speaking OpenAI's API) – or any service
  * that speaks OpenAI's API at an address of its own (OpenRouter, Azure, Ollama, …).
  */
-export const AI_PROVIDERS = [
-  'anthropic',
-  'openai',
-  'gemini',
-  'mistral',
-  'aleph-alpha',
-  'scaleway',
-  't-systems',
-  'custom',
-] as const;
+type AiProvider =
+  | 'anthropic'
+  | 'openai'
+  | 'gemini'
+  | 'mistral'
+  | 'aleph-alpha'
+  | 'scaleway'
+  | 't-systems'
+  | 'custom';
 
 /**
  * Speech to text hosted by the customer (any Whisper speaking OpenAI's API): its
@@ -46,24 +41,15 @@ export const AI_PROVIDERS = [
 export const SERVER_PROVIDER = 'self-hosted';
 
 /** Who turns speech into text – all through OpenAI's `/audio/transcriptions`. */
-export const SPEECH_PROVIDERS = [
-  SERVER_PROVIDER,
-  'openai',
-  'mistral',
-  'scaleway',
-  'custom',
-] as const;
+type SpeechProvider = typeof SERVER_PROVIDER | 'openai' | 'mistral' | 'scaleway' | 'custom';
 
 /**
  * Who generates pictures: Black Forest Labs (FLUX, its own API) – the others through OpenAI's
  * `/images/generations`.
  */
-export const IMAGE_PROVIDERS = ['black-forest-labs', 'openai', 'gemini', 'custom'] as const;
+type ImageProvider = 'black-forest-labs' | 'openai' | 'gemini' | 'custom';
 
-export type IntegrationProvider =
-  | (typeof AI_PROVIDERS)[number]
-  | (typeof SPEECH_PROVIDERS)[number]
-  | (typeof IMAGE_PROVIDERS)[number];
+export type IntegrationProvider = AiProvider | SpeechProvider | ImageProvider;
 export const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
@@ -102,11 +88,10 @@ export const CALL_MODELS = ['review', 'create', 'quick'] as const;
 export type CallModel = (typeof CALL_MODELS)[number];
 
 /** A voice an agent may speak with in calls – a preset of the live key's service or its own. */
-export const callVoiceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
+export interface CallVoice {
+  id: string;
+  name: string;
   /** As the service names it: `de`, `en_us`, `fr_fr`. */
-  language: z.string().nullable(),
-  gender: z.enum(['female', 'male']).nullable(),
-});
-export type CallVoice = z.infer<typeof callVoiceSchema>;
+  language: string | null;
+  gender: 'female' | 'male' | null;
+}

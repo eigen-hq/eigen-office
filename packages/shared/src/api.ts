@@ -28,29 +28,6 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * |--------|----------------------------------------|----------------------------|-----------------------|
  * | GET    | /me                                    |                            | MeResponse (401 signed out) |
  * | PATCH  | /me                                    | UpdateMeInput              | MeResponse            |
- * | GET    | /decks?workspaceId=                    | (omit: all my workspaces)  | Deck[]                |
- * | POST   | /decks/upload  (multipart `file`, optional `workspaceId`) |         | Deck (201)            |
- * | POST   | /decks/link                            | ImportLinkInput            | Deck (201) / ApiError |
- * | GET    | /decks/:deckId                         |                            | Deck                  |
- * | PATCH  | /decks/:deckId                         | UpdateDeckInput            | Deck                  |
- * | DELETE | /decks/:deckId                         |                            | 204                   |
- * | GET    | /decks/:deckId/slides                  |                            | Slide[]               |
- * | GET    | /decks/:deckId/status                  |                            | DeckStatus (poll)     |
- * | POST   | /decks/:deckId/sync                    |                            | SyncResult            |
- * | GET    | /decks/:deckId/revisions               |                            | Revision[] (newest first) |
- * | POST   | /decks/:deckId/revisions (multipart `file`, uploads only) |         | SyncResult            |
- * | GET    | /decks/:deckId/revisions/:revisionId/diff (`latest` ok) |           | RevisionDiff          |
- * | GET    | /decks/:deckId/deleted-slides          |                            | DeletedSlide[]        |
- * | GET    | /decks/:deckId/comments                |                            | Comment[] (flat)      |
- * | POST   | /decks/:deckId/comments                | CreateCommentInput         | Comment (201)         |
- * | PATCH  | /comments/:commentId                   | UpdateCommentInput         | Comment               |
- * | DELETE | /comments/:commentId                   |                            | 204                   |
- * | PUT    | /comments/:commentId/reaction          | SetCommentReactionInput    | Comment               |
- * | PUT    | /decks/:deckId/ai/proposals/:proposalId/reaction | SetCommentReactionInput | CommentReaction[] |
- * | PUT    | /comments/:commentId/recording (multipart `file` + `comment` JSON, author only) | SetCommentRecordingInput | Comment |
- * | POST   | /decks/:deckId/media-comments (multipart `file` and/or `image` + `comment` JSON) | CreateMediaCommentInput | Comment (201) |
- * | GET    | /decks/:deckId/media-usage             |                            | MediaUsage            |
- * | GET    | /media/:mediaId                        | (Range supported)          | audio/video/PNG bytes |
  * | GET    | /auth/providers                        |                            | AuthProviders         |
  * | GET    | /auth/oidc/login?returnTo=             |                            | 302 to the platform's login |
  * | GET    | /auth/oidc/callback                    |                            | 302 back to the web app |
@@ -89,46 +66,28 @@ export const ERROR_CODES = [
   /** The browser is on another account than the page asking (`ACCOUNT_HEADER`). */
   'account_changed',
   'unsupported_link',
-  'source_forbidden',
   'source_not_found',
   'source_unreachable',
-  'not_a_powerpoint',
   'file_too_large',
   /** The cell's malware scanner found something in the file: it is not kept. */
   'malware_found',
   'quota_exceeded',
-  'unsupported_media',
   'link_revoked',
   'link_expired',
-  'invite_used',
   'rate_limited',
-  /** Older versions' files can't be deleted while a version is imported or rendered. */
-  'storage_busy',
-  /** The source's file changed, but the deck was edited in Slider: pulling would drop the edits. */
+  /** A mail calendar's event changed at its provider meanwhile: the edit is not written over it. */
   'edit_conflict',
-  /** The workspace has no (working) Anthropic API key for its AI (BER-183). */
-  'ai_not_configured',
-  /** Neither a key for speech to text nor the server's own Whisper for the workspace. */
-  'speech_not_configured',
-  /** Another workspace is already opened to this e-mail domain (BER-148). */
-  'domain_taken',
   /** The website's contact form is off: no `CONTACT_EMAIL` or no SMTP. */
   'contact_unavailable',
-  /** A mail (the login link, BER-168) could not be sent just now; trying again may work. */
-  'mail_failed',
   /** The instance admin blocked the workspace (BER-167): only leaving it still works. */
   'workspace_blocked',
   /** The instance admin blocked the account (BER-167): it can't sign in. */
   'account_blocked',
-  /** The address's workspace allows its company login alone („Nur Firmen-Login“). */
-  'sso_required',
   /**
    * The OIDC provider runs the accounts (`OIDC_MANAGED`): other logins, sign-up, invitations and
    * deleting or blocking accounts are its business, not Eigen Office's.
    */
   'managed_login',
-  /** Deleting the account needs a fresh sign-in: sign out and in again first. */
-  'reauth_required',
   /**
    * An edit names another account than the one signed in (signed in anew in another tab before
    * this one heard of it): refused, kept by the editor for its account.
@@ -179,7 +138,7 @@ export interface MeResponse {
 }
 
 /** Longest name a person can give themselves (`PATCH /me`). */
-export const USER_NAME_MAX = 80;
+const USER_NAME_MAX = 80;
 
 /**
  * The viewer's own settings: their accent colour (pins, lines, drawings), the name others see

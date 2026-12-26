@@ -13,14 +13,12 @@ export const DESKTOP_SCHEME = 'eigen-office';
 
 /**
  * Each desktop app has a scheme of its own, so the code lands in the one that asked:
- * `/desktop-anmelden?app=cloud` hands it to Cloud (`desktop/cloud`), `app=writer` to Writer
- * (`desktop/writer`), `app=reader` to Reader (`desktop/reader`), `app=tablet` to the iPad and Android app (`mobile/`).
+ * `/desktop-anmelden?app=cloud` hands it to Cloud (`desktop/cloud`), `app=tablet` to the iPad
+ * and Android app (`mobile/`).
  */
 export const DESKTOP_SCHEMES = {
   slider: DESKTOP_SCHEME,
   cloud: 'eigen-cloud',
-  writer: 'eigen-writer',
-  reader: 'eigen-reader',
   // The iPad and Android app (`mobile/`) still register the old name.
   tablet: 'slider-tablet',
 } as const;
@@ -70,11 +68,6 @@ export interface CloudStatus {
   account: CloudAccount | null;
   /** How bringing this machine and the account together goes; `null` while signed out. */
   sync?: CloudSync | null;
-  /**
-   * The account's decks brought here (local deck id), not the ones made here: signing out takes
-   * them off this machine unless `keep` („Auf diesem Gerät behalten“). Decks made here always stay.
-   */
-  cloudDecks?: Record<string, { keep: boolean }>;
 }
 
 /**

@@ -136,8 +136,9 @@ export type PeoplePictures = Record<string, string>;
 // ── Usage ───────────────────────────────────────────────────────────────────
 
 /**
- * What a workspace holds: its members, its decks (archived ones included) and every file of its
- * reviews – originals, slide images, recordings (BER-151). Plain numbers, nothing limits them.
+ * What a workspace holds: its members, its decks (archived ones included) and every file kept for
+ * it – Cloud's, attachments, mails', fonts, the decks' (BER-151). Plain numbers, nothing limits
+ * them.
  */
 export const workspaceUsageSchema = z.object({
   members: z.number().int(),
@@ -146,7 +147,7 @@ export const workspaceUsageSchema = z.object({
 });
 export type WorkspaceUsage = z.infer<typeof workspaceUsageSchema>;
 
-/** Bytes per kind of file a workspace stores (BER-151) – the "Nutzung" page's bar. */
+/** Bytes per kind of file a workspace stores (BER-151), as the instance admin sees them. */
 export const storageBreakdownSchema = z.object({
   /** Images drawn in comments. */
   images: z.number().int().nonnegative(),
@@ -249,9 +250,9 @@ export const updateWorkspaceInputSchema = z.object({ name: workspaceNameSchema }
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceInputSchema>;
 
 /**
- * Mail providers anyone can get an address at: their domains never stand for a company, so
- * nobody can open a workspace to them (BER-148). Only the most common ones – enough for the
- * web app's hints; the API checks against a maintained list of all of them (`isCompanyMailDomain`).
+ * Mail providers anyone can get an address at: their domains never stand for a company – no firm's
+ * logo, no company name guessed from them. Only the most common ones – enough for the web app; the
+ * API checks against a maintained list of all of them (`isCompanyMailDomain`).
  */
 export const FREEMAIL_DOMAINS: ReadonlySet<string> = new Set([
   'gmail.com',
@@ -315,7 +316,7 @@ export const emailDomain = (email: string) =>
     .trim()
     .toLowerCase();
 
-/** A domain a workspace can be opened to: not a mail provider's. */
+/** A domain that may stand for a company: not a mail provider's. */
 export const isCompanyDomain = (domain: string) =>
   domain.includes('.') && !FREEMAIL_DOMAINS.has(domain);
 

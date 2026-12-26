@@ -32,13 +32,13 @@ result.matches; // [{ rule: 'notification.service-header', label: 'notification'
 | `from`        | `"Anna <anna@acme.com>"`, a bare address or `{ address, name }`         |
 | `subject`     | the subject (else the `Subject` header)                                 |
 | `attachments` | `{ filename, contentType }` for each                                    |
-| `text`        | the plain text, for rules of your own that look at it                   |
+| `text`        | the plain text – the rules for `promotion` and `news` read it too       |
 | `known`       | someone the reader has written to – the strongest sign of a person      |
 
 ## The default rules
 
 Each rule adds its weight to one label when it matches; the label with the highest score wins if it
-reaches the threshold (default `1`) – so a label needs about two signs.
+reaches the threshold (default `1`) – a sure sign does so alone, weaker ones need a second.
 
 | Label          | Signs                                                                                                                                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

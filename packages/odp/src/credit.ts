@@ -1,12 +1,10 @@
-import type { ImageCredit, ImageSymbol, PhotoProvider } from '@slider/shared';
+import type { ImageCredit, PhotoProvider } from '@slider/shared';
 import { childrenOf, element, removeChild, tagOf, textNode, textOf, type XmlNode } from './xml';
 
 /*
  * Stock photos keep their credit in the file: the frame's description (`svg:desc`, the „Alt
  * text“ of office suites) names the photographer and links the photo, so it travels with the
- * picture wherever the file goes – and Slider reads it back to show the credit. Slider's symbols
- * keep there which they are and their colour (an alt text naming them too), so a symbol picked
- * again is offered other colours and symbols.
+ * picture wherever the file goes – and Slider reads it back to show the credit.
  */
 
 /** Each photo service by the name its credits carry, and the host its links lead to. */
@@ -22,16 +20,11 @@ const CREDITS = Object.entries(SOURCES).map(([source, { name, host }]) => {
     pattern: new RegExp(String.raw`^Foto von (.+) \(${link}\) auf ${name} \(${link}\)$`),
   };
 });
-const SYMBOL = /^Symbol „(.+)“ \(([\w.-]+\/[\w.-]+), (#[0-9a-fA-F]{6})\)$/;
 /** A description Slider wrote: it goes when the picture changes. */
-const isOwn = (text: string) =>
-  SYMBOL.test(text) || CREDITS.some(({ pattern }) => pattern.test(text));
+const isOwn = (text: string) => CREDITS.some(({ pattern }) => pattern.test(text));
 
 const creditText = (credit: ImageCredit): string =>
   `Foto von ${credit.name} (${credit.profileUrl}) auf ${SOURCES[credit.source ?? 'unsplash'].name} (${credit.photoUrl})`;
-
-const symbolText = (symbol: ImageSymbol): string =>
-  `Symbol „${symbol.label}“ (${symbol.id}, ${symbol.color.toUpperCase()})`;
 
 const descriptionsOf = (frame: XmlNode) =>
   childrenOf(frame).filter((child) => tagOf(child) === 'svg:desc');
@@ -57,16 +50,12 @@ export function readCredit(frame: XmlNode): ImageCredit | null {
 }
 
 /**
- * Sets a frame's credit (or symbol) when its picture changed: an old one goes; a new one comes
- * after the picture and its title – where ODF puts the description – and replaces any description
- * (it was about the old picture). Without either, descriptions written by people stay.
+ * Sets a frame's credit when its picture changed: an old one goes; a new one comes after the
+ * picture and its title – where ODF puts the description – and replaces any description (it was
+ * about the old picture). Without one, descriptions written by people stay.
  */
-export function writeCredit(
-  frame: XmlNode,
-  credit: ImageCredit | null,
-  symbol: ImageSymbol | null = null,
-): void {
-  const text = credit ? creditText(credit) : symbol ? symbolText(symbol) : null;
+export function writeCredit(frame: XmlNode, credit: ImageCredit | null): void {
+  const text = credit ? creditText(credit) : null;
   for (const description of descriptionsOf(frame)) {
     if (text || isOwn(textIn(description).trim())) removeChild(frame, description);
   }

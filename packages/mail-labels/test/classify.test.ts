@@ -94,7 +94,13 @@ describe('mail-labels', () => {
       }),
     ).toBe('notification');
     // Auto-Submitted: no is a person's.
-    expect(readMail({ headers: { 'Auto-Submitted': 'no' } }).header('auto-submitted')).toBe('no');
+    expect(
+      label({
+        from: 'Anna <anna@partner.de>',
+        subject: 'Re: Unser Treffen',
+        headers: { 'Auto-Submitted': 'no', 'In-Reply-To': '<1@acme.com>' },
+      }),
+    ).toBe('person');
     // An invitation.
     expect(
       label({

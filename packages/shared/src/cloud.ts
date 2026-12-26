@@ -260,7 +260,7 @@ export const cloudAreaSchema = z.object({
   top: z.boolean().default(false),
   /**
    * One's own area („Mein Bereich“): its owner's alone, not even the admins see it; its files are
-   * one's own files. Not deleted, renamed or opened; areas under it are areas as any.
+   * one's own files. Not deleted or opened; areas under it are areas as any.
    */
   personal: z.boolean().default(false),
   /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
@@ -513,11 +513,6 @@ export type CloudPin = z.infer<typeof cloudPinSchema>;
 /** A folder's colour; `null` takes it off again. */
 export const cloudColorInputSchema = z.object({ color: cloudAreaColorSchema.nullable() });
 
-/**
- * A file sent whole (`POST /workspaces/:id/cloud/files?…`, the bytes as the body) or the finish
- * of one sent in parts. With `nodeId` it becomes that file's new version; else a file of the
- * same name in the same place gets the new version (no „Bericht (1).pdf“) unless `keepBoth`.
- */
 /** The most a note from the field over the notes may say (a long dictation included). */
 export const MAX_NOTE_TEXT = 20_000;
 
@@ -542,6 +537,11 @@ export const CLOUD_NOTES_FOLDER = 'Notizen';
 export const CLOUD_NOTE_FILES_FOLDER = 'Notiz-Dateien';
 export type CloudNoteInput = z.input<typeof cloudNoteInputSchema>;
 
+/**
+ * A file sent whole (`POST /workspaces/:id/cloud/files?…`, the bytes as the body) or the finish
+ * of one sent in parts. With `nodeId` it becomes that file's new version; else a file of the
+ * same name in the same place gets the new version (no „Bericht (1).pdf“) unless `keepBoth`.
+ */
 export const cloudUploadQuerySchema = z.object({
   name: cloudNameSchema,
   parentId: z.string().min(1).optional(),

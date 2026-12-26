@@ -8,13 +8,7 @@ import { newLineId } from './write';
  * Yjs document (`collab.ts`).
  */
 
-export const PAGE_BACKGROUNDS = [
-  'none',
-  'dots',
-  'grid-small',
-  'grid-medium',
-  'grid-large',
-] as const;
+const PAGE_BACKGROUNDS = ['none', 'dots', 'grid-small', 'grid-medium', 'grid-large'] as const;
 export type PageBackground = (typeof PAGE_BACKGROUNDS)[number];
 
 const LINE = /^background:\s*(\S+)\s*$/;

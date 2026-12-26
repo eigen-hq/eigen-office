@@ -267,7 +267,7 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
       flushPara();
       continue;
     }
-    if (TABLE_RULE.test(row) && row.includes('-')) continue;
+    if (TABLE_RULE.test(row)) continue;
     if (TABLE_ROW.test(row)) {
       flushPara();
       const cells = row
@@ -287,20 +287,4 @@ export function markdownToRich(markdown: string, { spaced = false } = {}): Recor
     ? blocks.flatMap((node, index) => (index > 0 ? [paragraph([]), node] : [node]))
     : blocks;
   return { root: block('root', children.length > 0 ? children : [paragraph([])]) };
-}
-
-/** The rich text's words without formatting, a line per paragraph or item. */
-export function richPlainText(rich: Record<string, unknown>): string {
-  const out: string[] = [];
-  const walk = (node: Node) => {
-    if (node.type === 'text') out.push(node.text as string);
-    else if (node.type === 'linebreak') out.push('\n');
-    for (const child of (node.children as Node[] | undefined) ?? []) walk(child);
-    if (['paragraph', 'heading', 'listitem'].includes(node.type as string)) out.push('\n');
-  };
-  walk((rich as { root: Node }).root);
-  return out
-    .join('')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
 }

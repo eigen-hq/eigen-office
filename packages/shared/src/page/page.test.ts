@@ -602,7 +602,7 @@ describe('page file and nodes', () => {
     expect(mergedUnsent.map(kindOf).slice(0, 2)).toEqual([kindOf(children(here)[0]!), 'raw:ink']);
     expect(mergedUnsent.map((node) => node.textContent)).toContain('Von der KI');
     expect(mergedUnsent.at(-1)!.textContent).toBe('Schluss');
-    const untouched = sent.map((line) => (line.text === 'Hallo Team' ? { ...line } : line));
+    const untouched = [...sent];
     untouched.splice(5, 0, { id: 'X1', text: 'Von der KI' }, { id: 'X2', text: '' });
     const droppedHere = children(mergeFile(sent, untouched, unsent));
     expect(droppedHere.map((node) => node.textContent)).not.toContain('Ende');

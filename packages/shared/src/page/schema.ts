@@ -50,7 +50,7 @@ export const PAGE_LINK_KINDS = ['file', 'folder', 'area', 'presentation'] as con
 export type PageLinkKind = (typeof PAGE_LINK_KINDS)[number];
 
 /** What a live block shows: the pages under this one, the files beside it, the area's … */
-export const LIVE_KINDS = ['unterseiten', 'dateien', 'aufgaben', 'personen', 'termine'] as const;
+const LIVE_KINDS = ['unterseiten', 'dateien', 'aufgaben', 'personen', 'termine'] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 export const isLiveKind = (value: string): value is LiveKind =>
   (LIVE_KINDS as readonly string[]).includes(value);
@@ -70,8 +70,8 @@ export const RAW_KINDS = ['table', 'diagram', 'ink', 'raw'] as const;
 export type RawKind = (typeof RAW_KINDS)[number];
 
 /** The tones GitHub writes (`> [!NOTE]`), each with its look. */
-export const CALLOUT_TONES = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'] as const;
-export type CalloutTone = (typeof CALLOUT_TONES)[number];
+const CALLOUT_TONES = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'] as const;
+type CalloutTone = (typeof CALLOUT_TONES)[number];
 export const isCalloutTone = (value: string): value is CalloutTone =>
   (CALLOUT_TONES as readonly string[]).includes(value);
 
@@ -117,13 +117,8 @@ function atom(
   });
 }
 
-export const PageLinkNode = atom(
-  'pageLink',
-  true,
-  { kind: 'file', target: '', name: '' },
-  'page-link',
-);
-export const WebChipNode = atom('webChip', true, { url: '', pointy: false }, 'page-web');
+const PageLinkNode = atom('pageLink', true, { kind: 'file', target: '', name: '' }, 'page-link');
+const WebChipNode = atom('webChip', true, { url: '', pointy: false }, 'page-web');
 export const WebCardNode = atom('webCard', false, { url: '' }, 'page-block');
 export const LiveBlockNode = atom('liveBlock', false, { live: 'dateien' }, 'page-block');
 export const DiagramEmbedNode = atom('diagramEmbed', false, { target: '', name: '' }, 'page-block');
@@ -133,9 +128,9 @@ export const PageCardNode = atom(
   { target: '', name: '', size: 'small' },
   'page-block',
 );
-export const RawBlockNode = atom('rawBlock', false, { text: '', raw: 'raw' }, 'page-block');
+const RawBlockNode = atom('rawBlock', false, { text: '', raw: 'raw' }, 'page-block');
 
-export const CalloutNode = Node.create({
+const CalloutNode = Node.create({
   name: 'callout',
   group: 'block',
   content: 'inline*',
@@ -157,7 +152,7 @@ export const CalloutNode = Node.create({
 });
 
 /** Blocks side by side: a row of columns, as wide each (`<!-- columns -->`). */
-export const ColumnsNode = Node.create({
+const ColumnsNode = Node.create({
   name: 'columns',
   group: 'block',
   content: 'column+',
@@ -173,7 +168,7 @@ export const ColumnsNode = Node.create({
 });
 
 /** One column of a row: blocks one under the other; never typed out of (`isolating`). */
-export const ColumnNode = Node.create({
+const ColumnNode = Node.create({
   name: 'column',
   content: 'block+',
   isolating: true,

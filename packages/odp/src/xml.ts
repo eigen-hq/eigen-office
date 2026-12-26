@@ -2,13 +2,14 @@ import { XMLBuilder, XMLParser, XMLValidator } from 'fast-xml-parser';
 import { OdpError } from './errors';
 
 /**
- * A lossless XML tree for ODF parts.
+ * An XML tree for ODF parts, read to be written back.
  *
  * Folding an element's text into one string is fine for reading but loses the order of text and
- * inline elements (`text:span`, `text:s`, …). Here we write the parts back, so
- * the tree is fast-xml-parser's own `preserveOrder` output, kept as is: building it again gives
- * the source byte for byte (the XML declaration is kept aside). Entities are not processed –
- * text and attribute values stay encoded as in the file, and everything we put in is escaped.
+ * inline elements (`text:span`, `text:s`, …). So the tree is fast-xml-parser's own `preserveOrder`
+ * output: built again, elements, attributes and text stand as they stood (the XML declaration is
+ * kept aside). Not kept: comments, processing instructions, and how a tag was written (`<b></b>`
+ * becomes `<b/>`). Entities are not processed – text and attribute values stay encoded as in the
+ * file, and everything we put in is escaped.
  */
 
 /** An element (`{ 'draw:frame': [...children], ':@': { ...attributes } }`) or a text node. */
@@ -110,7 +111,6 @@ function attributesOf(node: XmlNode): Record<string, string> {
   return created;
 }
 
-/** An attribute's value, decoded. */
 /**
  * The spaces a `text:s` stands for. Its count comes from the file: capped, or a few bytes of an
  * upload become gigabytes of text.
@@ -118,6 +118,7 @@ function attributesOf(node: XmlNode): Record<string, string> {
 export const spaceRun = (count: string | undefined): string =>
   ' '.repeat(Math.min(Math.max(1, Math.floor(Number(count ?? 1)) || 1), 10_000));
 
+/** An attribute's value, decoded. */
 export function attr(node: XmlNode, name: string): string | undefined {
   const raw = (node[ATTRIBUTES] as Record<string, string> | undefined)?.[name];
   return raw === undefined ? undefined : decode(raw);
@@ -162,13 +163,11 @@ export const textNode = (text: string): XmlNode => ({ [TEXT]: escapeText(text) }
 /** A deep copy, e.g. to clone a paragraph as the template of a new one. */
 export const cloneNode = (node: XmlNode): XmlNode => structuredClone(node);
 
-/** Removes `node` from `parent`; returns whether it was there. */
-export function removeChild(parent: XmlNode, node: XmlNode): boolean {
+/** Removes `node` from `parent`, if it is there. */
+export function removeChild(parent: XmlNode, node: XmlNode): void {
   const children = childrenOf(parent);
   const index = children.indexOf(node);
-  if (index < 0) return false;
-  children.splice(index, 1);
-  return true;
+  if (index >= 0) children.splice(index, 1);
 }
 
 const ENTITY = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;

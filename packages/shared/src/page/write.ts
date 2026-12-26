@@ -14,8 +14,6 @@ import { columnParts, splitUnits, type Line, type Unit } from './units';
  * node, which two people typing at once could leave behind on changed words).
  */
 
-export type { Line, Unit } from './units';
-
 /** An id a line takes on the server (`MARKDOWN_ID` there), as Writer makes them. */
 export function newLineId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
@@ -239,7 +237,7 @@ function writeColumns(was: Unit, node: PMNode): Line[] {
 
 /**
  * The page's document with what changed in its file from elsewhere (`base` to `next`: the AI,
- * Writer, a version brought back) – what is typed here meanwhile and not written yet stays. A
+ * a version brought back) – what is typed here meanwhile and not written yet stays. A
  * three-way merge by block: a block changed in the file is taken from the file (changed here as
  * well: the file's); one put in there comes in, one taken out there goes; a block typed in here
  * stays after the block it followed, one taken out here stays out (unless the file changed it);

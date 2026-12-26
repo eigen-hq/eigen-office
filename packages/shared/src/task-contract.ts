@@ -32,17 +32,11 @@ export const TASK_TOOL_NAMES = {
   update: 'tasks_update',
   create: 'tasks_create',
 } as const;
-export type TaskToolRole = keyof typeof TASK_TOOL_NAMES;
+type TaskToolRole = keyof typeof TASK_TOOL_NAMES;
 
 /** JSCalendar's progress values (RFC 8984 5.2.5). */
-export const TASK_PROGRESS = [
-  'needs-action',
-  'in-process',
-  'completed',
-  'failed',
-  'cancelled',
-] as const;
-export type TaskProgress = (typeof TASK_PROGRESS)[number];
+const TASK_PROGRESS = ['needs-action', 'in-process', 'completed', 'failed', 'cancelled'] as const;
+type TaskProgress = (typeof TASK_PROGRESS)[number];
 
 /** A day (`YYYY-MM-DD`) or a moment (ISO 8601, with its offset or `Z`). */
 const when = z.union([
@@ -56,7 +50,7 @@ const MAX_TITLE = 1000;
 const MAX_DESCRIPTION = 100_000;
 const MAX_TASKS = 500;
 
-export const contractTaskSchema = z.object({
+const contractTaskSchema = z.object({
   /** The app's own id, the same each time; where people use a number (#12, ABC-12), that. */
   id: z.string().min(1).max(200),
   title: z.string().max(MAX_TITLE),
@@ -82,7 +76,7 @@ export const contractTaskSchema = z.object({
 });
 export type ContractTask = z.infer<typeof contractTaskSchema>;
 
-export const taskListInputSchema = z.object({
+const taskListInputSchema = z.object({
   /** Only these. */
   ids: z.array(z.string().min(1).max(200)).max(MAX_TASKS).optional(),
   /** Only those changed after this `updated`. */
@@ -92,13 +86,13 @@ export const taskListInputSchema = z.object({
   /** Of the list before: its next page. */
   cursor: z.string().min(1).max(1000).optional(),
 });
-export const taskListOutputSchema = z.object({
+const taskListOutputSchema = z.object({
   tasks: z.array(contractTaskSchema).max(MAX_TASKS),
   /** There is more: ask again with it. */
   nextCursor: z.string().min(1).max(1000).optional(),
 });
 
-export const taskUpdateInputSchema = z.object({
+const taskUpdateInputSchema = z.object({
   id: z.string().min(1).max(200),
   progress: z.enum(TASK_PROGRESS).optional(),
   title: z.string().trim().min(1).max(MAX_TITLE).optional(),
@@ -107,7 +101,7 @@ export const taskUpdateInputSchema = z.object({
   /** The `updated` it was read at: changed since, the change is refused (nothing written). */
   ifUpdated: z.iso.datetime({ offset: true }).optional(),
 });
-export const taskCreateInputSchema = z.object({
+const taskCreateInputSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE),
   description: z.string().max(MAX_DESCRIPTION).optional(),
   due: when.optional(),
@@ -115,7 +109,7 @@ export const taskCreateInputSchema = z.object({
   list: z.string().min(1).max(200).optional(),
 });
 /** What `tasks_update` and `tasks_create` answer: the task as it stands now. */
-export const taskOutputSchema = z.object({ task: contractTaskSchema });
+const taskOutputSchema = z.object({ task: contractTaskSchema });
 
 export const TASK_SCHEMAS = {
   list: { input: taskListInputSchema, output: taskListOutputSchema },
@@ -226,7 +220,7 @@ export function todoPriorityOf(priority: number | undefined): TodoPriority {
  *   `refused` (the app or the gateway turned it down), `unreachable`, `unfit` (it answered, but
  *   not in the contract's shape).
  */
-export type AppTaskError = 'refused' | 'unreachable' | 'unfit';
+type AppTaskError = 'refused' | 'unreachable' | 'unfit';
 
 export interface AppTaskSource {
   /** The app's name in the cell (`vikunja`), as its tools carry it. */

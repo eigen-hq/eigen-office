@@ -18,20 +18,6 @@ export const imageCreditSchema = z.object({
 });
 export type ImageCredit = z.infer<typeof imageCreditSchema>;
 
-/**
- * A picture that is one of Slider's symbols (an icon or pictogram, `@/features/icons`) drawn in
- * one colour – kept with it in the file (its description, like a credit), so a symbol picked
- * again offers its colours and other symbols instead of a picture's controls.
- */
-export const imageSymbolSchema = z.object({
-  /** `phosphor/house` – the same in every build of the sets. */
-  id: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
-  /** As shown: `House`. */
-  label: z.string().min(1).max(200),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
-});
-export type ImageSymbol = z.infer<typeof imageSymbolSchema>;
-
 // ── API ──────────────────────────────────────────────────────────────────
 
 /** Who made a step of a deck's edit history: `original` is the file as it came. */

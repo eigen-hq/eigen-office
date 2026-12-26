@@ -207,11 +207,10 @@ function finish(node: Json): Json {
 const raw = (text: string, kind: RawKind = 'raw'): PMNode =>
   pageSchema.nodes.rawBlock!.create({ text, raw: kind });
 
-/** Markdown read as blocks: exactly one, or none where it says nothing. */
+/** Markdown read as blocks; `null` where it cannot be read as the page's. */
 function parseBlocks(text: string): PMNode[] | null {
   try {
     const doc = parser.parse(text);
-    if (!doc) return null;
     const json = finish(doc.toJSON() as Json);
     const blocks = pageSchema.nodeFromJSON(json);
     blocks.check();
@@ -463,7 +462,7 @@ export const COLUMN_MARKS = {
 } as const;
 
 /** A column's blocks as Markdown, a blank line between two; nothing for an empty one. */
-export function serializeColumn(column: PMNode): string {
+function serializeColumn(column: PMNode): string {
   const out: string[] = [];
   column.forEach((child) => {
     if (!isEmptyBlock(child)) out.push(serializeBlock(child));

@@ -102,7 +102,7 @@ export const NOTIFICATION_SENDERS = [
  * Newspapers, magazines and other newsrooms: what they send to a list is news to read, not an
  * offer. Their own domain or one under it (`newsletter.spiegel.de`).
  */
-export const NEWS_SENDERS = [
+const NEWS_SENDERS = [
   'spiegel.de',
   'zeit.de',
   'faz.net',
@@ -161,7 +161,7 @@ export const NEWS_SENDERS = [
 ];
 
 /** Where writers and newsrooms send from – an author's issue, not a shop's mailing. */
-export const NEWS_PLATFORMS = [
+const NEWS_PLATFORMS = [
   'substack.com',
   'beehiiv.com',
   'ghost.io',
@@ -173,10 +173,10 @@ export const NEWS_PLATFORMS = [
 
 /** Sending services whose own headers mark mail sent to many at once. */
 const BULK_SERVICE_HEADER =
-  /^(x-campaign|x-campaignid|x-mc-user|x-mailchimp-|x-mailgun-|x-sg-eid|x-sib-|x-mailjet-|x-klaviyo-|x-hubspot-|x-mkto-|x-newsletter|x-cleverreach-|x-rapidmail-|x-emarsys-|x-sfmc-|x-braze-|x-customerio-)/;
+  /^(x-campaign|x-mc-user|x-mailchimp-|x-mailgun-|x-sg-eid|x-sib-|x-mailjet-|x-klaviyo-|x-hubspot-|x-mkto-|x-newsletter|x-cleverreach-|x-rapidmail-|x-emarsys-|x-sfmc-|x-braze-|x-customerio-)/;
 
 const NOREPLY =
-  /^(no-?reply|do-?not-?reply|donotreply|noreply[-.+].*|notifications?|alerts?|notify|mailer-daemon|postmaster|system|automated|auto-?confirm)$/;
+  /^(no-?reply|do-?not-?reply|noreply[-.+].*|notifications?|alerts?|notify|mailer-daemon|postmaster|system|automated|auto-?confirm)$/;
 const NEWS_SENDER =
   /^(newsletter|news|digest|weekly|daily|briefing|redaktion|editorial|editors?|morning|abendlage|morgenlage)$/;
 const PROMOTION_SENDER = /^(marketing|offers?|angebote?|promo(tions?)?|deals?|sale|shop|store)$/;
@@ -184,7 +184,7 @@ const PROMOTION_SENDER = /^(marketing|offers?|angebote?|promo(tions?)?|deals?|sa
 const PROMOTION_SUBJECT =
   /(\d\s?%|rabatt|gutschein|sale\b|black friday|cyber monday|angebot|deal|sparen|gratis|kostenlos testen|nur heute|last chance|letzte chance|discount|coupon|% off|free shipping|versandkostenfrei)/i;
 const NOTIFICATION_SUBJECT =
-  /(passwort|password|anmeldung|sign[- ]?in|login|verif|bestätig|confirm|sicherheitscode|security code|verification code|einmalcode|ihre bestellung|your order|order confirmation|bestellbestätigung|versandt|shipped|sendung|delivery|lieferung|zahlung eingegangen|payment received|reset)/i;
+  /(passwort|password|anmeldung|sign[- ]?in|login|verif|bestätig|confirm|sicherheitscode|security code|einmalcode|ihre bestellung|your order|versandt|shipped|sendung|delivery|lieferung|zahlung eingegangen|payment received|reset)/i;
 /** An issue of something one reads: numbered, a briefing, a look back at the week. */
 const NEWS_SUBJECT =
   /(ausgabe\s*(nr\.?\s*)?#?\d|issue\s*#?\d|#\d+\b|\bnr\.\s*\d|newsletter|briefing|digest|morgenlage|abendlage|wochenrückblick|wochenende|die woche|this week|weekly|daily|edition|lagebild|kolumne)/i;
@@ -193,7 +193,7 @@ const NEWS_SUBJECT =
  * starts anew at each one – a mail of them would hold the server for minutes.
  */
 const SELLING_TEXT =
-  /(jetzt (kaufen|bestellen|shoppen|sichern)|zum shop|in den warenkorb|warenkorb|gutscheincode|rabattcode|\d[,.]\d{2}\s?€|€\s?\d|shop now|buy now|add to cart|promo code|discount code)/i;
+  /(jetzt (kaufen|bestellen|shoppen|sichern)|zum shop|warenkorb|gutscheincode|rabattcode|\d[,.]\d{2}\s?€|€\s?\d|shop now|buy now|add to cart|promo code|discount code)/i;
 /** Links into articles: many of them make an issue of news. */
 const READ_ON =
   /(weiterlesen|mehr lesen|zum artikel|zum beitrag|read more|continue reading|read the full)/gi;
@@ -201,7 +201,7 @@ const INVOICE_SUBJECT =
   /(rechnung|invoice|receipt|quittung|zahlungsbeleg|beleg\b|gutschrift|credit note)/i;
 
 /** E-invoices carry their data as XML (ZUGFeRD / Factur-X in the PDF, XRechnung on its own). */
-const E_INVOICE_FILE = /^(factur-x|zugferd-invoice|zugferd|xrechnung|order-x)[^/]*\.xml$/;
+const E_INVOICE_FILE = /^(factur-x|zugferd|xrechnung|order-x)[^/]*\.xml$/;
 const INVOICE_FILE = /(rechnung|invoice|receipt|quittung|beleg|gutschrift)[^/]*\.pdf$/;
 
 const bulk: Test = any(
@@ -225,8 +225,8 @@ const readOnLinks: Test = (mail) => (mail.text.match(READ_ON)?.length ?? 0) >= 2
 const automatic: Test = any(header('auto-submitted', /^(?!no\b)/i), localPart(NOREPLY));
 
 /**
- * The default rules – start from them, change weights by `id`, add your own. Weights are tuned so
- * a label needs about two signs (the default threshold is 1).
+ * The default rules – start from them, change weights by `id`, add your own. A sure sign
+ * reaches the default threshold (1) alone, weaker ones need a second.
  */
 export const DEFAULT_RULES: readonly Rule[] = [
   // Calendar: an invitation, its answer or its change.
@@ -321,7 +321,7 @@ export const DEFAULT_RULES: readonly Rule[] = [
   },
 
   // Promotion: sent to many – an offer, unless the signs below say it is news. Mail sent to a
-  // list is selling by default (the user, 2026-12-20): news has to show it is news.
+  // list is selling by default: news has to show it is news.
   {
     id: 'promotion.bulk',
     label: 'promotion',

@@ -50,7 +50,6 @@ export class OdtArchive {
     } catch {
       throw corrupt('The file is not a zip archive.');
     }
-    if (Object.keys(zip.files).length > MAX_ENTRIES) throw corrupt('The file has too many parts.');
     const declared = Object.values(zip.files).reduce((sum, entry) => sum + declaredSize(entry), 0);
     if (declared > MAX_TOTAL_DECLARED)
       throw corrupt('The file unpacks to more data than accepted.');

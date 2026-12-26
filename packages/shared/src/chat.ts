@@ -130,7 +130,10 @@ export interface ChatChannelAgent {
   own?: boolean;
 }
 
-/** What a conversation's own agent is called. */
+/**
+ * The title a conversation's own agent is stored with, and what new agents' names start from –
+ * shown is `conversationAgentName`.
+ */
 export const CONVERSATION_AGENT_TAG = 'Agent';
 
 /**
@@ -253,7 +256,7 @@ export interface ChatThreadSummary {
   people: AccountAuthor[];
 }
 
-export interface ChatMessagePin {
+interface ChatMessagePin {
   at: string;
   /** Who pinned it; `null` when the person is gone. */
   by: string | null;
@@ -435,7 +438,7 @@ export const chatReadSchema = z.object({ seq: z.number().int().min(0) });
  * conversation (`mail`). Pinned ones stand at the top of their list, the latest pinned first.
  */
 /** `mail-message`: one mail of a conversation, pinned alone (a row per mail in Post). */
-export const CHAT_PIN_KINDS = ['channel', 'agent', 'mail', 'mail-message'] as const;
+const CHAT_PIN_KINDS = ['channel', 'agent', 'mail', 'mail-message'] as const;
 export type ChatPinKind = (typeof CHAT_PIN_KINDS)[number];
 export const chatPinSchema = z.object({
   kind: z.enum(CHAT_PIN_KINDS),
@@ -520,7 +523,7 @@ export function ownEmojiName(kind: string): string | null {
 }
 
 /** One's reaction on a message, any emoji, or none (`null`): another replaces it. */
-export const chatReactionSchema = z
+const chatReactionSchema = z
   .string()
   .refine((kind) => isEmoji(kind) || ownEmojiName(kind) !== null, 'Das ist kein Emoji.');
 export const chatReactSchema = z.object({ kind: chatReactionSchema.nullable() });
@@ -586,7 +589,7 @@ const draftId = z.string().min(1).max(200);
  * none), a new mail (from which mailbox, to whom, its subject – its words are the draft's text).
  * Names are kept with it for „Entwürfe“: a mail or an area is not in the side bar's data.
  */
-export const chatDraftTargetSchema = z.discriminatedUnion('kind', [
+const chatDraftTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('conversation') }),
   z.object({
     kind: z.literal('mail'),

@@ -133,9 +133,7 @@ function withClosing(lines: readonly string[], cut: number): number {
 /** A cut that leaves words above it and takes no more than `most` lines from the end. */
 function fits(lines: readonly string[], cut: number, most: number): boolean {
   if (cut <= 0 || lines.length - cut > most) return false;
-  const above = lines.slice(0, cut).some((line) => norm(line));
-  const below = lines.slice(cut).some((line) => norm(line));
-  return above && below;
+  return lines.slice(0, cut).some((line) => norm(line));
 }
 
 /**

@@ -1,12 +1,6 @@
 import { z } from 'zod';
 
-/**
- * Automatic updates of link-imported decks (BER-107, BER-108, BER-114).
- *
- * Only the building blocks that `model.ts` embeds as optional fields live here, so this file
- * imports nothing from the model (no import cycle). Composite payloads that contain decks or
- * comments are in `revisions.ts`.
- */
+/** The stored states of a deck's revisions. Imports nothing from `model.ts`, which embeds them. */
 
 /**
  * Why the last automatic update failed. The current revision always stays visible.

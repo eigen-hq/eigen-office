@@ -15,7 +15,7 @@ export interface MailInput {
   /** The sender: `"Anna <anna@acme.com>"`, a bare address, or `{ address, name }`. */
   from?: string | { address: string; name?: string };
   subject?: string;
-  /** The plain-text body, if a rule should look at it (the default rules do not need it). */
+  /** The plain-text body – the default rules for offers and news read it too. */
   text?: string;
   attachments?: readonly { filename?: string; contentType?: string }[];
   /**

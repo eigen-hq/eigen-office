@@ -23,7 +23,7 @@ export const PAGE_FIELD = 'default';
 /** Sent along: a browser on another schema reloads instead of writing nodes the server lacks. */
 export { PAGE_SCHEMA_VERSION };
 
-export const pageFragment = (doc: Y.Doc) => doc.getXmlFragment(PAGE_FIELD);
+const pageFragment = (doc: Y.Doc) => doc.getXmlFragment(PAGE_FIELD);
 
 /** The page as nodes, read from its Yjs document. */
 export const pageOfY = (doc: Y.Doc): PMNode =>
@@ -143,9 +143,9 @@ export const pageUpdateInputSchema = z.object({
 });
 export type PageUpdateInput = z.infer<typeof pageUpdateInputSchema>;
 
-/** Where one is in the page (y-protocols awareness update, base64). */
 /** One open page in one browser tab (`PageCollab`): its carets go when its live stream ends. */
 export const pageTabSchema = z.string().regex(/^[0-9a-z]{8,32}$/);
+/** Where one is in the page (y-protocols awareness update, base64). */
 export const pageAwarenessInputSchema = z.object({ update: base64(64 * 1024), tab: pageTabSchema });
 
 /** A Startseite's document made in the browser before its file (`PageLive.adopt`). */

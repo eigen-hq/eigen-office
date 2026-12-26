@@ -16,7 +16,7 @@ export interface Line {
   text: string;
 }
 
-export type UnitKind =
+type UnitKind =
   | 'front'
   | 'heading'
   | 'paragraph'
@@ -44,12 +44,12 @@ const HEADING = /^\s{0,3}#{1,6}(\s|$)/;
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(\s|$)/;
 const QUOTE = /^\s{0,3}>/;
-// A tag's name ends at a space, `/`, `>` or the line's end (CommonMark): `<https://…>` is a link.
 /** Words underlined, in a colour or on one (`markdown.ts`): text, also at a line's start. */
 const INLINE_TAG = new RegExp(
   `^\\s{0,3}(?:<u>|${TEXT_COLOR_OPEN.source}|${HIGHLIGHT_OPEN.source})\\s*\\S`,
   'i',
 );
+// A tag's name ends at a space, `/`, `>` or the line's end (CommonMark): `<https://…>` is a link.
 const HTML_START = /^\s{0,3}<(?:[a-zA-Z][\w-]*(?=[\s/>]|$)|!--|\/[a-zA-Z])/;
 const isHtml = (text: string) => HTML_START.test(text) && !INLINE_TAG.test(text);
 const REFERENCE = /^\s{0,3}\[[^\]]+\]:\s/;
@@ -66,9 +66,9 @@ export const PAGE_CARD_LINE = new RegExp(
 );
 
 /** Blocks side by side: the row's first line, a line between two columns, its last line. */
-export const COLUMNS_OPEN = /^\s{0,3}<!--\s*columns\s*-->\s*$/i;
-export const COLUMN_SPLIT = /^\s{0,3}<!--\s*column\s*-->\s*$/i;
-export const COLUMNS_CLOSE = /^\s{0,3}<!--\s*\/columns\s*-->\s*$/i;
+const COLUMNS_OPEN = /^\s{0,3}<!--\s*columns\s*-->\s*$/i;
+const COLUMN_SPLIT = /^\s{0,3}<!--\s*column\s*-->\s*$/i;
+const COLUMNS_CLOSE = /^\s{0,3}<!--\s*\/columns\s*-->\s*$/i;
 
 /** Where a row of columns opened at `at` ends (after its closing line); -1: never closed. */
 function columnsEnd(lines: readonly Line[], at: number): number {
@@ -130,7 +130,7 @@ function isTableStart(lines: readonly Line[], at: number): boolean {
 }
 
 /** A fenced block drawn as a diagram: ```mermaid, closed, with a flowchart in it. */
-export function isDiagramFence(lines: readonly Line[]): boolean {
+function isDiagramFence(lines: readonly Line[]): boolean {
   const open = FENCE.exec(lines[0]?.text ?? '');
   if (!open || lines.length < 2) return false;
   if (lines[0]!.text.slice(open[0].length).trim().toLowerCase() !== 'mermaid') return false;
@@ -181,7 +181,7 @@ export function splitUnits(lines: readonly Line[]): { lead: Line[]; units: Unit[
       let end = at + 1;
       while (end < lines.length) {
         const close = lines[end]!.text.trim();
-        if (close.startsWith(mark[0]!.repeat(mark.length)) && /^[`~]+$/.test(close)) {
+        if (close.startsWith(mark) && /^[`~]+$/.test(close)) {
           end += 1;
           break;
         }

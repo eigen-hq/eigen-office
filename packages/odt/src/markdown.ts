@@ -11,9 +11,9 @@ import {
 import { OdtError } from './errors';
 
 /**
- * A Markdown file (`.md`) as Writer edits it: a paragraph a line, the line's characters its one
- * run – the file is plain text, so nothing else is in it. Writer draws it as Markdown (raw or
- * rendered, `features/writer/lib/markdown.ts`); here it is only lines.
+ * A Markdown file (`.md`) as the server edits it: a paragraph a line, the line's characters its
+ * one run – the file is plain text, so nothing else is in it. What the lines mean is read by the
+ * pages (`@slider/shared/page`); here they are only lines.
  *
  * A line has no place for its id, so the ids lie beside the file (`ids`, kept with each version
  * the editor writes): read with a version that has none (made elsewhere), the lines are counted

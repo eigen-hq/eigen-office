@@ -161,6 +161,9 @@ class Styles {
     readonly contentAutomatic: XmlNode,
     readonly common: XmlNode,
     fontDecls: readonly XmlNode[],
+    /** The roots of the text and of the styles: where a font not yet named there is declared. */
+    private readonly contentRoot: XmlNode,
+    readonly stylesRoot: XmlNode,
   ) {
     for (const style of childrenOf(common)) this.add(style, false);
     for (const style of childrenOf(contentAutomatic)) this.add(style, true);
@@ -241,10 +244,6 @@ class Styles {
     return (named && (this.fonts.get(named) ?? named)) || text['fo:font-family'] || undefined;
   }
 
-  /** The roots of the text and of the styles: where a font not yet named there is declared. */
-  contentRoot: XmlNode | undefined;
-  stylesRoot: XmlNode | undefined;
-
   /**
    * The name a style says a family by (`style:font-name`): the one its part of the file
    * declares for it, else one declared there now – a style of the text names fonts of
@@ -252,7 +251,7 @@ class Styles {
    */
   fontName(family: string, part: 'content' | 'styles' = 'content'): string {
     const root = part === 'styles' ? this.stylesRoot : this.contentRoot;
-    const kids = root ? childrenOf(root) : [];
+    const kids = childrenOf(root);
     let decls = kids.find((each) => tagOf(each) === 'office:font-face-decls');
     for (const face of decls ? childrenOf(decls) : []) {
       const name = attr(face, 'style:name');
@@ -268,29 +267,27 @@ class Styles {
     ) {
       name += '1';
     }
-    if (root) {
-      if (!decls) {
-        decls = element('office:font-face-decls');
-        // Its place in the file: before the styles.
-        const at = kids.findIndex((each) =>
-          [
-            'office:styles',
-            'office:automatic-styles',
-            'office:master-styles',
-            'office:body',
-          ].includes(tagOf(each) ?? ''),
-        );
-        kids.splice(at < 0 ? kids.length : at, 0, decls);
-      }
-      childrenOf(decls).push(
-        element('style:font-face', {
-          'style:name': name,
-          'svg:font-family': /^[A-Za-z0-9-]+$/.test(family)
-            ? family
-            : `'${family.replace(/'/g, '')}'`,
-        }),
+    if (!decls) {
+      decls = element('office:font-face-decls');
+      // Its place in the file: before the styles.
+      const at = kids.findIndex((each) =>
+        [
+          'office:styles',
+          'office:automatic-styles',
+          'office:master-styles',
+          'office:body',
+        ].includes(tagOf(each) ?? ''),
       );
+      kids.splice(at < 0 ? kids.length : at, 0, decls);
     }
+    childrenOf(decls).push(
+      element('style:font-face', {
+        'style:name': name,
+        'svg:font-family': /^[A-Za-z0-9-]+$/.test(family)
+          ? family
+          : `'${family.replace(/'/g, '')}'`,
+      }),
+    );
     this.fonts.set(name, family);
     return name;
   }
@@ -543,9 +540,9 @@ export class OdtDocument {
       automatic,
       common,
       fontDecls.filter((each): each is XmlNode => each !== undefined),
+      root,
+      stylesRoot,
     );
-    styles.contentRoot = root;
-    styles.stylesRoot = stylesRoot;
     return new OdtDocument(archive, content, stylesPart, body, styles);
   }
 
@@ -981,18 +978,12 @@ export class OdtDocument {
 
   // ── The page ──────────────────────────────────────────────────────────────
 
-  private stylesRoot(): XmlNode {
-    const root = this.stylesPart.nodes.find((node) => tagOf(node) === 'office:document-styles');
-    if (!root) throw new OdtError('corrupt', 'styles.xml has no styles.');
-    return root;
-  }
-
   private pageParts(create: boolean): {
     master: XmlNode | undefined;
     layout: XmlNode | undefined;
     props: XmlNode | undefined;
   } {
-    const root = this.stylesRoot();
+    const root = this.styles.stylesRoot;
     const section = (tag: string) => {
       let found = childrenOf(root).find((each) => tagOf(each) === tag);
       if (!found && create) {
@@ -1166,7 +1157,7 @@ export class OdtDocument {
 
   // ── Styles written ────────────────────────────────────────────────────────
 
-  /** The named style of a format (`footer` and `link` besides) – added to the file on demand. */
+  /** The named style of a format (`header` and `footer` besides) – added to the file on demand. */
   private namedStyle(format: WriterFormat | 'header' | 'footer', create: boolean): string {
     const name = format.startsWith('heading')
       ? `Heading_20_${format.slice(-1)}`
