@@ -31,7 +31,7 @@ import { Empty } from './Empty';
  * page: its sign, its name typed where a chat's name stands. „Erstellen“ (or Enter in the name)
  * makes it; one person alone opens the chat with them. Wide, the list stands in „Team“'s column with
  * „Erstellen“ at its foot and the page beside it lists those picked; Esc, or going elsewhere, and
- * it is gone. Narrow, the list is a page of its own (`NewPage`).
+ * it is gone. Narrow, the list is a page of its own (`NewGroupPage`).
  */
 
 export interface GroupDraft {

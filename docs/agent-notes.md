@@ -2185,9 +2185,10 @@ list is asked anew each time „Zuletzt“ opens.
   would block picking text: the chat stops `mousedown`.
 - „Neue Gruppe“ (`GroupDraft`: one draft, one list of people with checkboxes, `useNewGroup`; the list stays as it is,
   whoever is picked; the user, 2026-12-26): wide in „Team“'s column, „Erstellen“ at its foot in „Neue Gruppe“'s place, the page
-  beside it lists those picked. Narrow a page of its own (`team/neu`, `NewPage`): title, tabs Agent | Gruppe | Ausgewählt (those picked), the name a row; on a phone the
+  beside it lists those picked. Narrow a page of its own (`team/neu`, `NewGroupPage`): title, tabs Team | Ausgewählt (those picked; no agents in a group), the name a row; on a phone the
   search a row floating over the bar (`searchRow="over"`, `useBarOver`), in the bar back and „Erstellen“ – that in the
-  head while the keyboard hides it. „Agent“ makes one, or takes an order as „Agenten“ does; a kept order opens there.
+  head while the keyboard hides it. An agent's kept order
+  opens on „Agenten“.
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).

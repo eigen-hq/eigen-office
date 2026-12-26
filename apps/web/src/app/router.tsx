@@ -67,7 +67,7 @@ const cloudPages: RouteObject[] = [
   },
   { path: 'bereiche', lazy: () => import('@/features/cloud/AreasPage') },
   { path: 'team', lazy: () => import('@/features/cloud/TeamPage') },
-  { path: 'team/neu', lazy: () => import('@/features/cloud/NewPage') },
+  { path: 'team/neu', lazy: () => import('@/features/cloud/NewGroupPage') },
   {
     // The list – wide, with the open agent's chat beside it, as Post.
     path: 'agenten',

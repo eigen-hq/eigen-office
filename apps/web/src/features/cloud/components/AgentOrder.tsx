@@ -166,14 +166,12 @@ export function AgentOrder({ ordering, onOrdered }: { ordering: Ordering; onOrde
 }
 
 /** The order's field. A new agent opens once it is sent, else `onOrdered` says where it went. */
-export function OrderField({
+function OrderField({
   ordering,
-  autoFocus = true,
   onOrdered,
   onEscape,
 }: {
   ordering: Ordering;
-  autoFocus?: boolean;
   onOrdered: Ordered;
   onEscape: () => void;
 }) {
@@ -191,7 +189,7 @@ export function OrderField({
     <AgentComposer
       key={draft}
       top
-      autoFocus={autoFocus}
+      autoFocus
       placeholder="Was soll erledigt werden?"
       onEscape={onEscape}
       leading={<AgentPicker ordering={ordering} />}
