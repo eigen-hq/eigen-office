@@ -190,7 +190,11 @@ const newParagraphId = () =>
     14,
   );
 
-function paragraphFrom(change: Change, old: WriterParagraphBlock | null): WriterParagraph {
+function paragraphFrom(
+  change: Change,
+  old: WriterParagraphBlock | null,
+  raw: boolean,
+): WriterParagraph {
   if (change.text === undefined && !old) throw new PlanError('An inserted paragraph needs "text".');
   const kind = change.kind ?? old?.kind ?? 'text';
   const list =
@@ -206,7 +210,11 @@ function paragraphFrom(change: Change, old: WriterParagraphBlock | null): Writer
     ...(list && { list }),
     ...(old?.breakBefore !== undefined && { breakBefore: old.breakBefore }),
     runs:
-      change.text === undefined ? (old?.runs ?? []) : runsOf(change.text, lookOf(old?.runs ?? [])),
+      change.text === undefined
+        ? (old?.runs ?? [])
+        : raw
+          ? [{ text: change.text }]
+          : runsOf(change.text, lookOf(old?.runs ?? [])),
   });
   if (!paragraph.success) {
     throw new PlanError(
@@ -216,10 +224,11 @@ function paragraphFrom(change: Change, old: WriterParagraphBlock | null): Writer
   return paragraph.data;
 }
 
-/** The changes as the step that writes them. */
+/** The changes as the step that writes them; `raw`: a Markdown page, its lines as they are sent. */
 export function planChanges(
   blocks: readonly WriterBlock[],
   changes: readonly Change[],
+  raw = false,
 ): WriterOperation[] {
   type Siblings = readonly { id: string }[];
   const where = new Map<string, { block: WriterParagraphBlock; siblings: Siblings }>();
@@ -247,7 +256,7 @@ export function planChanges(
       if (!where.has(change.id) && !tables.has(change.id))
         throw new PlanError(`There is no paragraph "${change.id}".`);
       const id = newParagraphId();
-      const paragraph = paragraphFrom(change, null);
+      const paragraph = paragraphFrom(change, null, raw);
       anchors.add(change.id);
       if (change.before)
         operations.push({ type: 'insertParagraph', id, beforeId: change.id, paragraph });
@@ -272,7 +281,7 @@ export function planChanges(
       operations.push({
         type: 'setParagraph',
         id: change.id,
-        paragraph: paragraphFrom(change, found.block),
+        paragraph: paragraphFrom(change, found.block, raw),
       });
     } else {
       deleted.add(change.id);

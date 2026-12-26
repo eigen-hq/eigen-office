@@ -1307,7 +1307,11 @@ async function writeChanges(
   const opened = await openDocument(call.deps, call.userId, documentId);
   let operations: ReturnType<typeof planChanges>;
   try {
-    operations = planChanges(opened.content.blocks, changes);
+    operations = planChanges(
+      opened.content.blocks,
+      changes,
+      isWriterMarkdown(opened.document.fileName),
+    );
   } catch (error) {
     if (error instanceof PlanError) throw new ToolChatError(error.message);
     throw error;

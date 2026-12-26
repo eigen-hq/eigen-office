@@ -338,7 +338,11 @@ describe('MCP behind the platform', () => {
         await call(token, 'edit_document', {
           document: docId,
           changes: [
-            { action: 'replace', id: paragraphId, text: '# Zweiter **Anlauf**' },
+            {
+              action: 'replace',
+              id: paragraphId,
+              text: '# Zweiter **Anlauf** [Doku](https://x.example) C:\\temp',
+            },
             { action: 'insert', id: paragraphId, text: 'Danach' },
             { action: 'insert', id: paragraphId, text: 'Mehr auf https://ki.example/b' },
           ],
@@ -350,7 +354,7 @@ describe('MCP behind the platform', () => {
     expect(linked).toContain('[https://ki.example/?q=geheim](https://ki.example/?q=geheim)');
     expect(linked).toContain('Mehr auf [https://ki.example/b](https://ki.example/b)');
     expect((await call(token, 'read_document', { document: docId })).text).toMatch(
-      /<p id="L1"># Zweiter Anlauf<\/p>\n(<p id="\S+"><\/p>\n)?<p id="\S+">Danach<\/p>\n/,
+      /<p id="L1"># Zweiter \*\*Anlauf\*\* \[Doku\]\(https:\/\/x\.example\) C:\\temp<\/p>\n(<p id="\S+"><\/p>\n)?<p id="\S+">Danach<\/p>\n/,
     );
     // Its versions, and the one before brought back; shared with one person, and no longer.
     const details = (await call(token, 'file_details', { item: docId })).text;
