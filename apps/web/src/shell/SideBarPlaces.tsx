@@ -20,11 +20,11 @@ import { Switch } from '@/components/ui/switch';
 import { FieldLabel } from '@/components/ui/field';
 import type { SideBarEditing } from './SideBarProfiles';
 import { useSideBarProfiles } from './useSideBarProfiles';
-import { SlidersHorizontalIcon } from '@phosphor-icons/react';
+import { SlidersHorizontalIcon, type IconWeight } from '@phosphor-icons/react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 /** A row's icon in the bar: Tabler's. */
-export type BarIcon = ComponentType<{ className?: string }>;
+export type BarIcon = ComponentType<{ className?: string; weight?: IconWeight }>;
 
 interface SideBarPlace {
   /** Kept with the account – never renamed. */
@@ -208,7 +208,10 @@ export function SideBarPlaces({
                 >
                   <GroundSlide shown={current} />
                   <div className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch p-2">
-                    <place.icon className={cn(sideBarIcon, current && 'text-current')} />
+                    <place.icon
+                      weight="fill"
+                      className={cn(sideBarIcon, current && 'text-current')}
+                    />
                     <FieldLabel
                       htmlFor={`${switchId}-${place.id}`}
                       className={cn('min-w-0 flex-1', !current && 'font-normal')}

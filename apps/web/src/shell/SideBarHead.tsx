@@ -118,7 +118,7 @@ export function SideBarFoot({
             aria-expanded={preferences.button.open}
             onPress={preferences.button.onPress}
           >
-            <GearSixIcon />
+            <GearSixIcon weight="fill" />
           </Button>
         </GlideInBar>
         <span className={cn('flex shrink-0 gap-1', folded ? 'flex-col' : 'ml-auto')}>

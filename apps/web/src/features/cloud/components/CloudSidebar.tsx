@@ -261,7 +261,7 @@ function NavRowBody({
           : undefined
       }
     >
-      <Icon className={sideBarIcon} />
+      <Icon weight="fill" className={sideBarIcon} />
       <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
       <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
       {/* Where the open row has a number at its end; under the pointer, and where one is, that number. */}
@@ -314,6 +314,7 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
       <BarRow isCurrent={isCurrent} drop={drop} title={pin.name} {...menu.captureProps}>
         <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
           <FolderIcon
+            weight="fill"
             className={sideBarIcon}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
@@ -365,7 +366,7 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
   const folded = use(Folded);
   const menu = useRowMenu();
   const actions = useChatActions(chat);
-  const mark = <ChatSign chat={chat} className={sideBarIcon} />;
+  const mark = <ChatSign chat={chat} weight="fill" className={sideBarIcon} />;
   const name = chatName(chat);
   return (
     <>

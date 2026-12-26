@@ -109,15 +109,15 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   );
 
 /**
- * A row's icon: dark, picked or not, its name grey at rest (the user, 2026-12-19) – the fold button
+ * A row's icon: filled (`weight="fill"`, the user, 2026-12-26), dark, picked or not, its name grey at
+ * rest (the user, 2026-12-19) – the fold button
  * the only grey icon of the bar.
  */
 export const sideBarIcon = 'size-4 shrink-0 text-foreground';
 
 /**
  * Folds the bar to its icons and back – at its foot (`SideBarFoot`), on the rows' icons' axis open or folded (32px square, as a folded row).
- * The icon tells the state: its left part filled while the bar is open; no
- * background.
+ * Its icon filled as the rows'; no background.
  */
 export function SideBarFoldButton({
   folded,
@@ -139,7 +139,7 @@ export function SideBarFoldButton({
       // icons at rest (`sideBarRow`), dark under the pointer.
       className="shrink-0 text-muted-foreground bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
     >
-      <SidebarSimpleIcon />
+      <SidebarSimpleIcon weight="fill" />
     </Button>
   );
 }

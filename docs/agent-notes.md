@@ -747,8 +747,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 
 ## Icons – Phosphor regular (2026-12-20, the user: „stell eigen office auch auf phosphor um“, as the console of eigen-platform)
 
-- `@phosphor-icons/react` 2.1, weight regular (the default; never mixed with fill – Phosphor Fill was
-  tried in the side bar before and was too angular for the user). `components.json` `iconLibrary`
+- `@phosphor-icons/react` 2.1, weight regular (the default) – only the side bar's own icons (rows,
+  fold button, gear) and the phone's bar are filled (`weight="fill"`) (the user, 2026-12-26; before, Fill there was too angular for them). Menus stay regular. `components.json` `iconLibrary`
   `phosphor`. Names with the `Icon` suffix (`TrashIcon`, `XIcon`); the bare names are deprecated.
   The type for data holding an icon: `import { type Icon as PhosphorIcon }` (`Icon` alone clashes with
   the `icon: Icon` destructuring in many files).
