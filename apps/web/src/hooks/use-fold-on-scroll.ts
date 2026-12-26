@@ -4,15 +4,15 @@ import { useMotionMs } from '@/lib/preferences/motion-ms';
 /** How far a finger's way goes back up before it counts (px): no trembling on the spot. */
 const WAY_MIN = 24;
 
-/** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24). */
-const WAIT_TIMES = 5;
+/** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24; ten since 2026-12-26). */
+const WAIT_TIMES = 10;
 
 /** A list that scrolls by less than this neither folds nor opens it. */
 const ROOM_MIN = 80;
 
 /**
  * Whether what floats over the page is folded (the user, 2026-12-24): a moment after a page is
- * chosen (`fold`, or another page: `at`), and it stays so. The moment is five times
+ * chosen (`fold`, or another page: `at`), and it stays so. The moment is ten times
  * the „Animationsdauer“ set, counted anew with each page: one can go through the places
  * without the bar folding under the thumb – nor does it while a finger is on it: a place opens as
  * that lifts, so the wait stands still till then. Scrolling ends the wait: it folds with the first

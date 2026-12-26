@@ -1232,7 +1232,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   The box glides there and back (the user, 2026-12-24). iOS tells of the keyboard only when it is halfway up, so a tap makes the
   room at once by the last one's height (`expectKeyboard`; the first after a load comes out from behind it), and the field is
   focused with `preventScroll` (`typeInto` in `ViewSearch`): else iOS pushes the whole page up, and taken back it drops and slides.
-  A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), five times
+  A page chosen, bar and search take one row (`useFoldOnScroll`; the user, 2026-12-24), ten times
   „Animationsdauer“ later (`WAIT_TIMES`), so one can go through the places first – or with the first step a finger scrolls: the bar a circle with the open
   place's icon, a press on it opens it (it does not lead anywhere), and from then on it goes by the scrolling – down folds,
   up opens – till the next page. Loaded, or opened by hand, it waits the same and folds. Loaded on a page deeper than a place (`deeper`, `usePlaces`) it starts folded; on a
