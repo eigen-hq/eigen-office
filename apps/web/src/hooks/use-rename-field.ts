@@ -25,6 +25,9 @@ export function useRenameField(save: () => void, onDone: () => void) {
     ref,
     onBlur: settle,
     onKeyDown: (event: KeyboardEvent) => {
+      // What is typed stays out of the list the name stands in: its search for a row by its first
+      // letters would take the letters that find one, and the spaces.
+      if (event.key.length === 1 && !event.metaKey && !event.ctrlKey) event.stopPropagation();
       if (event.key !== 'Enter' && event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
