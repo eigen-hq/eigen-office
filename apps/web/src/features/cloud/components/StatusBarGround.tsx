@@ -17,7 +17,9 @@ function edgeColor(image: HTMLImageElement): string | null {
     const shown = Math.min(width, height * 2);
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, (width - shown) / 2, 0, shown, Math.max(1, height / 50), 0, 0, 1, 1);
-    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    // Nothing drawn reads as black.
+    if (!alpha) return null;
     return `#${[red, green, blue].map((each) => each!.toString(16).padStart(2, '0')).join('')}`;
   } catch {
     return null;
@@ -43,13 +45,15 @@ export function StatusBarGround({ cover }: { cover: { url: string; preset?: stri
     if (!phone) return;
     let gone = false;
     const image = new Image();
-    image.onload = () => {
+    // Decoded, not only loaded: an iPhone draws nothing yet from a picture it still has to decode.
+    const read = () => {
       if (gone) return;
       const found = edgeColor(image);
       setColor(found);
       setChromeColor(found);
     };
     image.src = url;
+    image.decode().then(read, () => undefined);
     return () => {
       gone = true;
       setColor(null);
