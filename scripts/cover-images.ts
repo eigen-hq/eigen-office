@@ -1,7 +1,8 @@
 /**
  * Draws the banners a head can wear (`MailboxCover`) and the pages' own pictures, each in the light
  * of the hour (`<motif>-tag`): all in their own art styles from `cover-art.ts`, but `strom`, drawn
- * here, and Eigen's own three, laid out in `cover-design.ts`. Every one as a light and a dark picture of the same composition (same seed) – the head
+ * here, Eigen's own three, laid out in `cover-design.ts`, and the pages' own in their manner
+ * (`cover-pages.ts`). Every one as a light and a dark picture of the same composition (same seed) – the head
  * crosses from one to the other with the theme. Wide, and run out at the bottom by the app itself:
  * to white in the light, to the dark ground in the dark.
  *
@@ -20,6 +21,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { ART, ART_SIZE, SKIES, drawArt, type ArtPalette, type Mode } from './cover-art';
 import { DESIGNS, DESIGN_SIZE, mix as towards } from './cover-design';
+import { PAGE_DESIGNS } from './cover-pages';
 
 const OUT = 'apps/web/public/covers';
 const SHEET = 'brand/covers';
@@ -310,9 +312,9 @@ for (const [motif, { seed: artSeed, colors }] of Object.entries(ART)) {
     }),
   );
 }
-// Eigen's own: photographed at twice their size, then made WebP in the page.
+// Eigen's own and the pages': photographed at twice their size, then made WebP in the page.
 const table = await browser.newPage({ viewport: DESIGN_SIZE, deviceScaleFactor: 2 });
-for (const [motif, design] of Object.entries(DESIGNS)) {
+for (const [motif, design] of Object.entries({ ...DESIGNS, ...PAGE_DESIGNS })) {
   await draw(motif, async (part, mode) => {
     await table.setContent(design(mode, part));
     const shot = (await table.screenshot()).toString('base64');

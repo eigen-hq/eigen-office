@@ -2700,7 +2700,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   event beside, a phone), on the right the days shown (a click: the small month, dots where
   something is), „Heute“, ‹ ›, and `CalendarFilter` – which calendars/„Aufgaben“ show, per browser
   (`slider.calendar.hidden:<ws>`), then „Neuer Termin“ (the day open beside, else the one one is on). The gear at the top right is a
-  menu (2026-12-22): on „Alle“ „Bild“ – one of three (`CALENDAR_COVERS`), kept per
+  menu (2026-12-22): on „Alle“ „Bild“ – one of four (`CALENDAR_COVERS`), kept per
   browser (`slider.calendar.cover`) –, on a mailbox's calendars „Postfach verwalten“, on the
   workspace's none; no way to the calendars' settings there (the user: „den Link soll es gar nicht geben“). Gone since
   2026-12-22 (the user: „ki seiten bums soll raus“): „KI zum Kalender“, the column on the right

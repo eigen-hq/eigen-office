@@ -52,7 +52,7 @@ const BLUES: Record<
 type Point = [x: number, y: number];
 
 /** The outline of joined places in the mark's units: a block 8, the joint 2. Clockwise. */
-function outline(places: Point[]): Point[] {
+export function outline(places: Point[]): Point[] {
   const has = (x: number, y: number) => places.some(([a, b]) => a === x && b === y);
   // On twice the grid the joints have places of their own: filled between two of the block's.
   const on = (x: number, y: number) =>

@@ -20,7 +20,7 @@ import { useCloud } from './hooks/useCloud';
  * A group or direct conversation – from „Team“'s column. Its head as an area's (the
  * user, 2026-12-21): a picture over it, its name as the title, „Chat“ and „Dateien“ as tabs under
  * it, its messages filling the rest. The picture is the person's own – each sets theirs in the
- * chat with themselves (the menu at the head's end); a group's, the pencil (`DEFAULT_COVER`).
+ * chat with themselves (the menu at the head's end); a group's, the default (`DEFAULT_COVER`).
  */
 export function Component() {
   const { channelId = '' } = useParams();

@@ -66,7 +66,7 @@ export const chatKeys = {
 
 /**
  * Each person's own picture by their id (the user, 2026-12-21): over the chat with them; one's own
- * set in the chat with oneself. None: the pencil (`DEFAULT_COVER`).
+ * set in the chat with oneself. None: the default (`DEFAULT_COVER`).
  */
 export const usePeopleCovers = (workspaceId: string) =>
   useQuery({

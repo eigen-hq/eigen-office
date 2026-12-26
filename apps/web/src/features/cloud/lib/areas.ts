@@ -236,7 +236,7 @@ export const COMMUNITY_QUERY = '(min-width: 1024px)';
 /**
  * An area's picture: its own, else the one of the area it lies under – an Unterbereich takes its
  * area's by default (the user, 2026-12-21), and follows it while it has none of its own. `null`:
- * none up the line, the pencil (`DEFAULT_COVER`).
+ * none up the line, the default (`DEFAULT_COVER`).
  */
 export function areaCover(
   area: Pick<CloudArea, 'cover' | 'parentId'>,
