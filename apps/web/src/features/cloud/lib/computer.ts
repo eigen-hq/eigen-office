@@ -50,13 +50,6 @@ export function useOnThisComputer(workspaceId: string): ReadonlySet<string> {
   return data ?? NONE;
 }
 
-/** What the computer's file manager is called, for „Im … zeigen“. */
-export const fileManagerName = (): string => {
-  const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  if (/Win/i.test(agent)) return 'Explorer';
-  return /Mac/i.test(agent) ? 'Finder' : 'Dateimanager';
-};
-
 /** Asks again soon: a file just opened is being fetched. */
 export function useComputerChanged(workspaceId: string) {
   const client = useQueryClient();

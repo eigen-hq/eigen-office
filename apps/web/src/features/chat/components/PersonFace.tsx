@@ -5,7 +5,7 @@ import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
 
 /**
  * Someone one writes with, and whether they are in the workspace right now: shadcn's avatar badge
- * on the face (the header's heartbeat, `useOnlineMembers` – nothing asked twice).
+ * on the face (`useOnlineMembers`).
  */
 export function PersonFace({
   person,

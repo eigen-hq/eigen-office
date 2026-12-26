@@ -18,8 +18,6 @@ const ACCENT: Record<AuthorColor, string> = {
   cyan: 'var(--color-accent-cyan)',
   blue: 'var(--color-accent-blue)',
   violet: 'var(--color-accent-violet)',
-  // PowerPoint authors without a Slider account.
-  powerpoint: 'var(--color-powerpoint)',
   // Deleted accounts (BER-145).
   deleted: 'var(--color-accent-deleted)',
 };
@@ -31,7 +29,6 @@ const RING: Record<AuthorColor, string> = {
   cyan: 'var(--color-ring-cyan)',
   blue: 'var(--color-ring-blue)',
   violet: 'var(--color-ring-violet)',
-  powerpoint: 'var(--color-ring-powerpoint)',
   deleted: 'var(--color-ring-deleted)',
 };
 

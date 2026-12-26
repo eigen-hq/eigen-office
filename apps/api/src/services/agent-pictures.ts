@@ -48,26 +48,6 @@ export async function deleteAgentPicture(deps: AppDeps, userId: string, agentId:
 export const dropAgentPicture = (deps: AppDeps, agent: { id: string; workspaceId: string }) =>
   dropCover(deps, agentHead(agent));
 
-/** One agent's own picture as a link, `null` without one. */
-export async function agentPictureUrl(
-  deps: Pick<AppDeps, 'db'>,
-  agent: { id: string; workspaceId: string },
-): Promise<string | null> {
-  const at = agentHead(agent);
-  const [row] = await deps.db
-    .select({ cover: headCovers.cover })
-    .from(headCovers)
-    .where(
-      and(
-        eq(headCovers.workspaceId, at.workspaceId),
-        isNull(headCovers.userId),
-        eq(headCovers.head, at.head),
-      ),
-    );
-  const key = keyOf(row?.cover);
-  return key ? fileUrl(key) : null;
-}
-
 /**
  * The own pictures of the agents one meets – those one sees, and those in conversations one is in
  * (a colleague's private one brought along) – by agent id, as links.

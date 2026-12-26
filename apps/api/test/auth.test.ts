@@ -378,7 +378,6 @@ describe('sessions', () => {
       expect(await status()).toMatchObject({ sync: { state: 'idle' } });
       const ids = await session();
       expect(Object.values(ids.workspaces)).toEqual([teamSpace.id]);
-      expect(ids.decks).toEqual({});
       // Offline it says so; with the connection back it goes on.
       offline = true;
       await pass();

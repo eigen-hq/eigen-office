@@ -44,7 +44,6 @@ interface ChatUi {
   /** Where one lands once the open conversation is gone (deleted, left). */
   homePath: string;
   /** „Bereiche“ beside the workspace's own chat: the areas' people – Cloud's page. */
-  areasPath: string;
   /** „Post“, a mail conversation, „Postfächer“ – Cloud's page. */
   mailPath: string;
   mailThreadPath: (threadId: string) => string;
@@ -84,7 +83,6 @@ export function ChatProvider({
   const pathOf = (channel: ChannelPlace) => routes.cloudChatOf(workspace.id, channel);
   const agentPath = (agentId: string) => routes.cloudAgent(workspace.id, agentId);
   const homePath = routes.cloud(workspace.id);
-  const areasPath = routes.cloudAreas(workspace.id);
   const mailPath = routes.cloudMail(workspace.id);
   const mailThreadPath = (threadId: string) => routes.cloudMailThread(workspace.id, threadId);
   const mailAccountsPath = routes.cloudMailAccounts(workspace.id);
@@ -187,7 +185,6 @@ export function ChatProvider({
         pathOf,
         agentPath,
         homePath,
-        areasPath,
         mailPath,
         mailThreadPath,
         mailAccountsPath,

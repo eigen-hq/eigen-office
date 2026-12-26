@@ -4,7 +4,7 @@ import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 
 /**
- * Cloud's „Kontakte“ (a place of the side bar, off until turned on under „Anpassen“): everyone of
+ * Cloud's „Kontakte“ (a place of the side bar): everyone of
  * the workspace as tiles or a list (`usePeopleDirectory`).
  */
 export function Component() {

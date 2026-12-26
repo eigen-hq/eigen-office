@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountAuthor, CallState, MeResponse } from '@slider/shared';
 import { api } from '@/lib/api-client';
-import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
+import { HAND_OVER_EVENT } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
 import { CallProvider } from './CallProvider';
 import { CallPagePlace, CallPlace } from './components/CallPlace';
@@ -126,10 +126,9 @@ describe('CallProvider', () => {
     const { rerender } = render(app(<p>Seite</p>));
     expect(screen.getByText('Seite')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Anruf: Anna Beck' })).toBeTruthy();
-    // Taken over once it is heard of, the name read once; a window opened from here takes it on.
+    // Taken over once it is heard of, the name read once.
     expect(fake.taken).toEqual(['c1']);
     expect(window.name).toBe('');
-    expect(handOverName()).toBe('slider-call:c1');
     // The desktop app reads it off the page and names its tab in front later, again and again
     // (`desktop/tabs.mjs`): each naming is one more takeover; unmuted, nothing shared, it may move.
     expect(document.documentElement.dataset.call).toBe('c1');

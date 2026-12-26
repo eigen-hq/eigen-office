@@ -60,7 +60,7 @@ import { quoteOf } from './lib/quote';
 import { readByLine } from './lib/read-by';
 import { ChatFiles } from './components/ChatFiles';
 import { ProfileButton } from './components/ProfilePanel';
-import { useChatView } from './components/ChatTitle';
+import { useChatView } from './hooks/useChatView';
 import { TypingLine } from './components/TypingLine';
 import { useMuteAction } from './hooks/useMuteAction';
 import { useUnreadAction } from './hooks/useUnreadAction';

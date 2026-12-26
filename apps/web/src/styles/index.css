@@ -155,7 +155,6 @@
    and the brand's marks – not the theme. */
 @theme {
   --color-logo: #e3583d;
-  --color-powerpoint: #d35230;
   --color-accent-red: #fc6064;
   --color-accent-yellow: #ffb100;
   --color-accent-green: #1eaa6d;
@@ -169,7 +168,6 @@
   --color-ring-cyan: #b8f6ff;
   --color-ring-blue: #c8f1ff;
   --color-ring-violet: #dad0fc;
-  --color-ring-powerpoint: #f6c9b8;
   --color-ring-deleted: #d1d1d6;
 }
 

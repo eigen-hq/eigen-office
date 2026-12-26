@@ -259,21 +259,6 @@ export function appToolsReach(deps: AppDeps, userId: string): AppToolsReach {
   };
 }
 
-/**
- * The tools of the other apps `userId` may use from here, whole as the gateway lists them (every
- * page), kept a minute. Empty when the instance reaches none ({@link appToolsOn}).
- */
-export const appToolsOf = (deps: AppDeps, userId: string): Promise<AppTool[]> =>
-  appToolsReach(deps, userId).tools();
-
-/** Calls one tool (`<app>_<tool>`) as `userId`; its answer as MCP gives it. */
-export const callAppTool = (
-  deps: AppDeps,
-  userId: string,
-  name: string,
-  args: Record<string, unknown> = {},
-): Promise<AppToolResult> => appToolsReach(deps, userId).call(name, args);
-
 /** The app a gateway tool belongs to: `forgejo_list_issues` → `forgejo` (app names have no `_`). */
 const appOfTool = (name: string): string => name.split('_', 1)[0] ?? name;
 

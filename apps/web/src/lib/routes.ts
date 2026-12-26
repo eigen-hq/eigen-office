@@ -88,9 +88,6 @@ export const routes = {
   /** An agent – open at its first chat, or at one of its orders (`?auftrag=`). */
   cloudAgent: (workspaceId: string, agentId: string, orderId?: string | null) =>
     `${place(workspaceId)}/agenten/${agentId}${orderId ? `?${CLOUD_ORDER_PARAM}=${orderId}` : ''}`,
-  /** A call with the agent, over: what was said, and the notes after it. */
-  cloudAgentCall: (workspaceId: string, agentId: string, callId: string) =>
-    `${place(workspaceId)}/agenten/${agentId}/anruf/${callId}`,
   cloudContacts: (workspaceId: string) => `${place(workspaceId)}/kontakte`,
   /** „Bereiche“: every area with its people. */
   cloudAreas: (workspaceId: string) => `${place(workspaceId)}/bereiche`,

@@ -157,9 +157,9 @@ export class CloudSync {
   }
 
   /** Local id → the server's, for workspaces on both sides (signed out: none). */
-  ids(): { decks: Record<string, string>; workspaces: Record<string, string> } {
+  ids(): { workspaces: Record<string, string> } {
     const links = this.stored() ? this.readLinks() : null;
-    return { decks: {}, workspaces: { ...(links?.workspaces ?? {}) } };
+    return { workspaces: { ...(links?.workspaces ?? {}) } };
   }
 
   // ── Passes ────────────────────────────────────────────────────────────────────────────────

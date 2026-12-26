@@ -174,8 +174,6 @@ export interface ChatArea {
   name: string;
   color: CloudAreaColor;
   root: boolean;
-  /** The caller may open channels in it (who may change things there). */
-  canCreate: boolean;
   /** Its own channel first, then the others by name. */
   channels: ChatChannel[];
 }

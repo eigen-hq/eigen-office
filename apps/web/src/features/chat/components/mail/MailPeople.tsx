@@ -11,7 +11,7 @@ import {
   UserPlusIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import type { MailContact, MailPerson } from '@slider/shared';
+import type { MailPerson } from '@slider/shared';
 import { useAddMailContact, useMailAccounts, useMailContacts } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { AvatarGroup } from '@/components/ui/avatar';
@@ -121,7 +121,7 @@ function usePersonActions(person: Person): MenuAction[] {
           addContact.mutate(
             { name: person.name ?? '', address },
             {
-              onSuccess: (made) => openProfile('contact', (made as MailContact).id),
+              onSuccess: (made) => openProfile('contact', made.id),
               onError: (error) => ui.notify(error.message, 'danger'),
             },
           ),

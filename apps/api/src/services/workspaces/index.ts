@@ -17,7 +17,6 @@ export {
   ensurePersonalWorkspace,
   getWorkspace,
   listWorkspaces,
-  PERSONAL_WORKSPACE_NAME,
   removeWorkspaceLogo,
   renameWorkspace,
   setAgentAvatars,

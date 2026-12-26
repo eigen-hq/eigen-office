@@ -112,7 +112,6 @@ export interface CloudSession {
    * Local id → the server's, for what is on both: online the tabs show the server's pages, live
    * (the server is the truth), offline this computer's copies – Electron moves them across.
    */
-  decks: Record<string, string>;
   workspaces: Record<string, string>;
 }
 

@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState } from 'react';
 import { rowHeightClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { GLIDE_CLASS, groundColorClass } from '@/components/motion';
@@ -140,17 +140,5 @@ export function SideBarFoldButton({
     >
       <SidebarSimpleIcon />
     </Button>
-  );
-}
-
-/**
- * A row's mark (an avatar) in the icons' place and at their size (`size-4`, below shadcn's
- * smallest avatar – the user, 2026-12-19): its initials and its badge shrunk with it.
- */
-export function SideBarMark({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex size-4 shrink-0 items-center justify-center [&_[data-slot=avatar]]:size-4! [&_[data-slot=avatar-badge]]:size-1.5! [&_[data-slot=avatar-badge]]:ring-1! [&_[data-slot=avatar-fallback]]:text-[8px]!">
-      {children}
-    </span>
   );
 }

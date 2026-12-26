@@ -93,7 +93,7 @@ test. Made something new perfect the user cares about → add a line here.
   and writes the message's text (`lib/markup.ts`): what it wrote reads back the same (other
   spellings come back in its own: `* a` → `- a`, `*x*` → `_x_`), a „Bearbeiten“ left untouched is
   not saved, what it shows bold/italic/… the message shows the same; a mail's reply is the same
-  field (its column beside the mail), sent with an HTML part made of its marks and a plain part
+  field (above the mails), sent with an HTML part made of its marks and a plain part
   without them (`markupHtml`/`markupMailText`, `packages/shared/src/markup.ts`). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
   `markup.test.ts`, e2e `15-chat.spec.ts`.
 

@@ -21,6 +21,5 @@
 .env.*
 !.env.example
 docs
-packages/*/samples
 packages/*/test
 apps/*/test

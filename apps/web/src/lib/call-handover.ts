@@ -1,9 +1,7 @@
 /**
- * A call moves with the person into a window opened for another app (a desktop app opens the
- * other app's page, `windowForApp`): the window is named after the call this one is in, and the
- * new one takes it over as soon as it hears of it (`CallProvider`). The desktop app does the same
- * for the tab it shows: it reads `data-call` off the page in front before, names the page now in
- * front and tells it with {@link HAND_OVER_EVENT} (`desktop/tabs.mjs`).
+ * A call moves with the person into the page the desktop app shows next: it reads `data-call` off
+ * the page in front before, names the page now in front after the call and tells it with
+ * {@link HAND_OVER_EVENT} (`desktop/tabs.mjs`); that one takes the call over (`CallProvider`).
  */
 const PREFIX = 'slider-call:';
 
@@ -11,10 +9,7 @@ const PREFIX = 'slider-call:';
 export const HAND_OVER_EVENT = 'slider:call-handover';
 
 /** The call this window is in right now – kept up by `CallProvider`. */
-let current: string | null = null;
-
 export function setCallToHandOver(callId: string | null): void {
-  current = callId;
   // Where the desktop app reads it (a script run in the page).
   if (callId) document.documentElement.dataset.call = callId;
   else delete document.documentElement.dataset.call;
@@ -28,11 +23,6 @@ export function setCallToHandOver(callId: string | null): void {
 export function setCallStays(stays: 'sharing' | 'muted' | null): void {
   if (stays) document.documentElement.dataset.callStays = stays;
   else delete document.documentElement.dataset.callStays;
-}
-
-/** The name for a window opened for another app: it takes over the call this one is in. */
-export function handOverName(): string {
-  return current ? PREFIX + current : '';
 }
 
 /** The call this window was opened to take over – read once, then the name is cleared. */

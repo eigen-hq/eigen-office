@@ -475,9 +475,9 @@ export const useMailContacts = (workspaceId: string) =>
 type ContactFields = Pick<MailContact, 'name' | 'address' | 'company' | 'phone' | 'note'>;
 
 /** Kept at once in the list (no spinner); the server's answer replaces it, a refusal undoes it. */
-function useContactChange<T>(
+function useContactChange<T, R>(
   workspaceId: string,
-  send: (input: T) => Promise<unknown>,
+  send: (input: T) => Promise<R>,
   shown: (list: MailContact[], input: T) => MailContact[],
 ) {
   const queryClient = useQueryClient();

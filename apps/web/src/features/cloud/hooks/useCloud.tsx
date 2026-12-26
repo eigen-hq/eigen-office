@@ -229,9 +229,6 @@ export interface CloudUi {
 
 const CloudContext = createContext<CloudUi | null>(null);
 
-/** Cloud's, where there is one around (a part shown in the chats too: its own way there). */
-export const useCloudOrNull = (): CloudUi | null => use(CloudContext);
-
 export function useCloud(): CloudUi {
   const ui = use(CloudContext);
   if (!ui) throw new Error('useCloud must be used below <CloudProvider>');

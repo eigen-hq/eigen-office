@@ -84,7 +84,7 @@ function whereOf(calendar: Calendar, byId: Map<string, Calendar>) {
   return 'from one of the person’s mailboxes';
 }
 
-export function whenOf(event: CalendarEvent) {
+function whenOf(event: CalendarEvent) {
   if (event.allDay) {
     const last = dayAfter(event.end, -1);
     return last === event.start ? `${event.start} (all day)` : `${event.start} – ${last} (all day)`;

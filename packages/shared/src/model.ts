@@ -27,7 +27,7 @@ export const aroundRectSchema = z.object({ x: around, y: around, w: aroundSize, 
 
 // ── People ──────────────────────────────────────────────────────────────────
 
-/** Ordered by hue; picked so every pair (and PowerPoint orange) stays as far apart as possible. */
+/** Ordered by hue; picked so every pair stays as far apart as possible. */
 export const ACCENT_COLORS = ['red', 'yellow', 'green', 'cyan', 'blue', 'violet'] as const;
 export const accentColorSchema = z.enum(ACCENT_COLORS);
 export type AccentColor = z.infer<typeof accentColorSchema>;
@@ -61,12 +61,8 @@ export const freeBrandColor = (taken: readonly string[]): BrandColor => {
   return BRAND_COLORS.reduce((best, color) => (count(color) < count(best) ? color : best));
 };
 
-/**
- * Colours an author can show in: an accent, PowerPoint orange for whoever commented in the
- * file without being matched to a Slider account, or grey for a deleted account. Nobody picks
- * orange or grey.
- */
-export const AUTHOR_COLORS = [...ACCENT_COLORS, 'powerpoint', 'deleted'] as const;
+/** Colours an author can show in: an accent, or grey for a deleted account – nobody picks grey. */
+export const AUTHOR_COLORS = [...ACCENT_COLORS, 'deleted'] as const;
 export const authorColorSchema = z.enum(AUTHOR_COLORS);
 export type AuthorColor = z.infer<typeof authorColorSchema>;
 

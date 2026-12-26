@@ -2,12 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { AppLogo } from '@/features/cloud';
-import {
-  AccountMenu,
-  OnlineMembers,
-  useActiveWorkspace,
-  WorkspaceMenu,
-} from '@/features/workspaces';
+import { AccountMenu, useActiveWorkspace, WorkspaceMenu } from '@/features/workspaces';
 import { Logo } from '@/components/logo';
 import { ToolbarSeparator } from '@/components/ui/toolbar';
 import { PreferencesPanel } from './PreferencesPanel';
@@ -50,8 +45,7 @@ function HeaderLogo({ logoLink }: { logoLink: NonNullable<AppHeaderProps['logoLi
 
 /**
  * Top bar where a page has no side bar and no bar at the lower edge (a blocked workspace's; Cloud
- * has none, `useHeadInBar`): logo, workspace switcher and who else of it is online left, page
- * actions right, account menu behind them.
+ * has none): logo and workspace switcher left, page actions right, account menu behind them.
  */
 export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderProps) {
   const preferences = useSettingsPanel('preferences');
@@ -69,8 +63,6 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         <ToolbarSeparator className="max-sm:hidden" />
         {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}
         <WorkspaceMenu />
-        {/* Who of the workspace is here right now: beside it, not beside one's own avatar. */}
-        <OnlineMembers />
         {leading && <span className="ml-1 flex shrink-0 items-center">{leading}</span>}
       </div>
       <div className="flex items-center justify-end gap-3">

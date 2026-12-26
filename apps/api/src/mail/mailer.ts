@@ -97,16 +97,6 @@ class DevMailer implements Mailer {
   }
 }
 
-/** For tests: keeps every message. */
-export class RecordingMailer implements Mailer {
-  readonly configured = true;
-  readonly sent: MailMessage[] = [];
-
-  async send(message: MailMessage): Promise<void> {
-    this.sent.push(message);
-  }
-}
-
 /** SMTP when configured; without it a {@link DevMailer} in development, else nothing. */
 export const createMailer = (
   config: SmtpConfig | null,

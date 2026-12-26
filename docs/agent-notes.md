@@ -107,8 +107,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   and its `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
   once at start, their mails stay, never read again; `mail-calendars.ts` hashes the column);
   `workspaces.join_domain` (nothing writes it; `mail-logos.ts`,
-  `instance-admin.ts` still read it) and `audience_pending` (`workspaces.ts`);
-  `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use);
+  `instance-admin.ts` still read it) and `audience_pending`;
+  `users.inactivity_notices`/`inactivity_notice_at`;
   with the „Hintergrundbild“ (the old page covers, Unsplash/Pexels, gone 2026-12-18; a page's „Bild“
   now is something else, below) also left: `cover:` lines in pages' front matter (read as front matter, shown
   nowhere, `write_page` keeps them), the own pictures uploaded for it (`app: 'pages'`, `of` a
@@ -557,8 +557,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   `before` (`positionBefore`), `list_todos` in that order. New to-dos have no field
   at the top: each group's „+“ (status in rows/tiles, place on „Alle“, milestone line on the
   Zeitplan – of the place made in or the one filtered by) types one as its first row; „Zu tun“
-  stays shown, empty, where one may add. „Neu › Neue Aufgabe“ navigates with `state.newTodo`,
-  which opens the first group's row once.
+  stays shown, empty, where one may add.
 - Settings (`services/agent-settings.ts`): only what the server keeps – name, colour (comments
   follow), call voice, mail check interval; mailbox settings are `update_mailbox`, an area's
   `update_area`. Look, notifications, how things open live in the browser – the tool says so.
@@ -652,7 +651,7 @@ the messages part of Workspace.
   note (the user, 2026-12-22): `useLastPages.ts`, per place and workspace in localStorage
   (`slider.cloud.lastPages`), without the panel beside the page. The place one is on leads to its
   start. A page's tab or filter is kept only if it stands in the address.
-- Motion and hover: only the catalog's named classes (`motion-panel`, `motion-give`,
+- Motion and hover: only the catalog's named classes (`motion-panel`,
   `motion-morph`, `motion-fold`, `motion-follow`, `motion-pop`, design-system.md §7
   „Catalog“). `styles/motion-catalog.test.ts` fails on any other `transition-*`/`duration-*`/
   `ease-*`/`animate-*`/`.animate(` or hover form in
@@ -742,7 +741,7 @@ Aufgaben, Agenten. „Einstellungen“ → Darstellung „Seiten öffnen als“
 (`slider.view.default`, also per browser): „Wie zuletzt“ (default) opens each page as it was
 there last; „Liste“/„Kacheln“ open every page so, and a switch holds only until the page is left
 (it is still written, so „Wie zuletzt“ finds it again). „Kacheln“ maps to the page's own word
-(`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
+(`tiles`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
 Cloud's own „Darstellung“ row is gone – one setting for all.
 
 ## Icons – Phosphor regular (2026-12-20, the user: „stell eigen office auch auf phosphor um“, as the console of eigen-platform)
@@ -1008,7 +1007,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the app where the page has one; in Cloud's app (`app.newTab`) every other page
   gets a free tab as „+“ makes them (`openFree`) – never a window. A `popup` and
   `/api/…` stay a window.
-- Agents' cards are the notes' (`lib/cards.ts`: muted `Item`, four rows of the grid): under the
+- Agents' cards are the notes' (muted `Item`, four rows of the grid): under the
   title the sheets of what it made – or, with none, how its last answer begins
   (`CloudAgentSummary.summary`, `summaryOf`: links by their names, no Markdown marks, one line).
 - An agent's card shows what lies open on its desk as sheets peeking out, like a folder's files:
@@ -1874,7 +1873,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   found them late) – the rerun passed. In headless Chrome on macOS `End` does not move the caret
   in a contenteditable; `Meta+ArrowRight` does.
 - Diagrams: a ` ```mermaid ` block whose first line (after `%%` and front matter) is
-  `flowchart`/`graph` is drawn by our own code (`lib/diagram/{parse,layout,edit}.ts` +
+  `flowchart`/`graph` is drawn by our own code (`lib/diagram/{parse,layout}.ts` +
   `DiagramView.tsx`, dagre for the layout, SVG in our tokens) – no Mermaid library: it injects
   `<style>` and inline styles, which the CSP `style-src 'self'` refuses. Every other Mermaid
   (sequence, gantt …) stays a code block. The block is a `rawBlock` node (`raw: 'diagram'`) with the
@@ -2288,7 +2287,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   old local drafts migrate by themselves. `useDraftSync` (mounted in `ChatProvider`, both apps)
   lists on start/focus/30 s and merges: the newer `at` wins (server too: `setWhere` on
   `updated_at`, a future `at` clamps to now), a synced one the server lost is gone (sent or
-  deleted elsewhere). Fields follow a change from elsewhere when not typed on (`useDraftText`).
+  deleted elsewhere). Fields follow a change from elsewhere when not typed on.
   Keys: a conversation's id (`target.kind` 'conversation'; legacy untargeted ones get it when
   they are one of the workspace's channels), `mail:<thread>`, `agent:<agent>:<chat>`,
   `agent-new:<workspace>` (Neu › Agent, „Agenten“, Cloud's start), `agent-new:<ws>:<area>` (an
@@ -2508,7 +2507,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   hosts not of the address's domain (`mailServersToCheck`, shared; none for a known provider or
   OAuth) turn the form's agent notice into
   „Server prüfen“ above the password). No tool has a password field (asserted in `chat.test.ts`); no delete tool. Switching
-  mailbox: the tabs morph like `ChatViews` (`startViewSwitch` / `useViewSwitchTop` in
+  mailbox: the tabs morph (`startViewSwitch` / `useViewSwitchTop` in
   `workspaces/components/viewSwitch.ts`, names `mailbox-title-N`) and the first 12 rows flip like
   a split-flap board (`[data-mail-list] > li`, `mail-row-N` + `--flap` stagger in `index.css`, only
   while `data-transition='workspace-view'`; reduced motion: crossfade only); the other mailboxes'
@@ -2581,8 +2580,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   server keeps the answer per user/workspace/mailbox until something new comes in: only reading
   (the unread marks a subset of the kept ones) reuses it, no second AI call. No spinner (the user
   2026-11-24: „man sieht da immer kurz die lade animation für ki … soll nicht so sein“): once an
-  answer is kept, `ai=1` returns it at once (new items without their line) and remakes it in the
-  background; `chatLive.watch` remakes it ~8 s after any live event for whoever looked in the
+  answer is kept, `ai=1` returns it at once (new items without their line); `chatLive.watch` remakes it ~8 s after any live event for whoever looked in the
   last 3 days and publishes `{ type: 'triage' }`, so the page refetches. Kept in memory only: the
   first look after a server start waits for the AI (the page shows the count meanwhile). Watch
   sees only events that are published, and publishers skip when nobody has Sender open
@@ -2595,8 +2593,8 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   „Abbestellen“ = `POST /mail/unsubscribe` (`services/mail-unsubscribe.ts`): RFC 8058 one-click
   POST through `safeFetch`, else a mail to the `mailto:`, else `link` – the page handed back and
   the thread left unread, so it stays on the list with „Seite öffnen“. `List-Unsubscribe` is kept
-  per mail since 0179 (an agent's card names the host or address it goes to and pins it, `unsubscribeGoesTo`;
-  the card for an answer pins whom it reaches the same way, `answerGoesTo`)
+  per mail since 0179 (an agent's card names the host or address it goes to and pins it;
+  the card for an answer pins whom it reaches the same way)
   (`mail_messages.unsubscribe`); older mails get it once from the server
   (`MailServers.headers`). „An Agent geben“ orders a Cloud agent with the items by id (one mail:
   `mailThreadId`) and reads them; „Besprechen“ opens the direct chat with the items as its draft.
@@ -2649,7 +2647,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
 - Gaps: any member with an attachment's id can load it; attachments count against no quota and
   are not in the account export.
 - Chat files (`chat_files`, migration 0172): every file sent in Sender is noted with its
-  conversation (the title: its name, „Dateien“ beside it; `ChatTitle`/`useChatView`,
+  conversation (the title: its name, „Dateien“ beside it; `useChatView`,
   `?ansicht=dateien`; an area's chat under its area's title has no „Dateien“ – its files are the
   area's). An area's chat copies it at once into the area's top folder „Chat-Dateien“ (as its
   writer; no edit right → chat only). „Verschieben“ moves
@@ -2889,19 +2887,16 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   nur Inner Workspace-Sachen“ – no „Externer Link“ in it: a Zoom/Meet/Teams… link typed or pasted
   as the place („Ort oder Link“) is taken out of it on leaving the field (`meetingLinkIn`, a host
   list) and becomes the meeting, shown by its host, its link changed in place; not over a call;
-  a mailbox's calendar shows no meeting line until it has a link), „Neues Meeting“ (`neu-meeting`, no button since the bar's „Neu“ went 2026-12-22): an
-  area's calendar (the last one if an area's, else the workspace's), its area's call preset and
-  following the calendar while untouched. No notice of a meeting coming up anywhere (removed
+  a mailbox's calendar shows no meeting line until it has a link), no notice of a meeting coming up anywhere (removed
   2026-12-16, the user: „die anstehenden meeting hinweise können ganz weg“); „Beitreten“ is on
   the event – a call joins with video through `CallProvider`, a link opens outside
   (`window.open`, desktop: system browser).
   A new link on a mail calendar's event replaces the old one where it stands (place, else notes);
   one over 500 characters goes to the notes (also when replacing in the place: the old link leaves
   it with its separator, not twice into notes that hold it; such notes are written, cut at 20 000
-  as read); a provider's own `meetingUrl` (Meet/Teams) still wins when read back; only the place or notes the link changed are written
+  as read); only the place or notes the link changed are written
   to the provider (what is read is cut to Slider's lengths). Taking the meeting off leaves the
-  provider's own. „Neues Meeting“: once the meeting is picked by hand (also „Kein Meeting“), the
-  area's call no longer follows the calendar. `useCallPlaces` leaves out channels of areas one only
+  provider's own. `useCallPlaces` leaves out channels of areas one only
   views (Sender lets reviewers write, the calendar refuses a call there).
 
 ## Calls – audio, video, screen (`services/calls.ts`, `routes/calls.ts`, `features/calls/`)
@@ -3201,9 +3196,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
   `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
   It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
-  look no longer reach it. Still in this repo: the API routes the site calls (`/api/contact`,
-  `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
-  change both).
+  look no longer reach it. Still in this repo: the API route the site calls (`/api/contact`).
 
 ## Desktop app (`desktop/`)
 

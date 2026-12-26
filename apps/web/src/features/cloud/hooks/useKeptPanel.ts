@@ -15,7 +15,7 @@ import { SCOPE_PARAM } from '../lib/scopes';
 const PANELS = [
   [CLOUD_TODO_PARAM],
   [CLOUD_FILE_PARAM],
-  [CLOUD_EVENT_PARAM, 'neu-tag', 'neu-um', 'neu-meeting', 'am'],
+  [CLOUD_EVENT_PARAM, 'neu-tag', 'neu-um', 'am'],
   [CLOUD_CALL_PARAM],
   [CLOUD_PROFILE_PARAM],
 ] as const;

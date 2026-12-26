@@ -2,11 +2,10 @@
 export { AccountButton, AccountMenu, AccountPanel } from './components/AccountMenu';
 export { WorkspaceButton, WorkspaceMenu, WorkspacePanel } from './components/WorkspaceMenu';
 export { InstallationArrival } from './components/InstallationArrival';
-export { OnlineMembers } from './components/OnlineMembers';
 export { WorkspaceMark } from './components/WorkspaceMark';
 export { PageTools } from './components/PageTools';
 export { ViewSearch } from './components/ViewSearch';
-export { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './components/viewSwitch';
+export { startViewSwitch, useViewSwitchTop } from './components/viewSwitch';
 export { useActiveWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars } from './hooks/useAgentAvatars';
 export { canUseAgents, ROLE_LABELS } from './lib/roles';

@@ -831,7 +831,6 @@ export async function chatHome(
         Number(b.root) - Number(a.root) || a.position - b.position || a.name.localeCompare(b.name),
     )
     .map((area) => {
-      const access = ctx.areas.get(area.id)?.access;
       const channels = inAreas
         .filter((row) => row.areaId === area.id)
         .sort(
@@ -845,7 +844,6 @@ export async function chatHome(
         name: area.name,
         color: area.color,
         root: area.root,
-        canCreate: Boolean(access && cloudAccessAtLeast(access, 'edit')),
         channels,
       };
     });

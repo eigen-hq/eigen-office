@@ -14,7 +14,6 @@ import { SideBarMenu, SideBarProfileName, type SideBarEditing } from '@/shell/Si
 import { useSideBarProfiles } from '@/shell/useSideBarProfiles';
 import {
   SideBarFolded as Folded,
-  SideBarMark,
   sideBarFoldedList,
   sideBarFoldedRow,
   sideBarHide as foldedHide,
@@ -244,7 +243,7 @@ function NavRowBody({
 }) {
   const drop = useRowDrop({ enabled: !!onNodes, onNodes: onNodes ?? (() => {}), onFiles });
   const folded = use(Folded);
-  const floating = !!useCommunityFloat()?.on && areas;
+  const floating = useCommunityFloat().on && areas;
   const link = (
     <TreeLink
       // „Bereiche“'s fills its row, padding and all: the pointer anywhere on it brings the column.
@@ -367,7 +366,7 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
     <>
       <BarRow isCurrent={isCurrent} title={name} {...menu.captureProps}>
         <TreeLink className={barLinkClass} aria-label={folded ? name : undefined}>
-          <SideBarMark>{mark}</SideBarMark>
+          {mark}
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
           <span className={cn('flex', folded && foldedHide)}>

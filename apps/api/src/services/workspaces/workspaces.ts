@@ -142,8 +142,6 @@ async function toWorkspaceDtos(
       role,
       memberCount: usage.members,
       usage,
-      joinDomain: workspace.joinDomain,
-      audiencePending: workspace.audiencePending,
       blocked: workspace.blockedAt !== null,
       agentAvatars: agentAvatarsOf(workspace.agentAvatars),
     };

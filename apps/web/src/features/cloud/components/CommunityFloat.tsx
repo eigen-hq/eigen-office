@@ -87,14 +87,15 @@ function FloatingColumn() {
   );
 }
 
-export const useCommunityFloat = () => use(FloatContext);
+/** Cloud's layout always stands around it. */
+export const useCommunityFloat = () => use(FloatContext)!;
 
 /**
  * Where the card stands: over the page, under the side bar's rows (its `z-20`), from the window's
  * edge – so the bar and the column lie on one glass, no edge between them (the user, 2026-12-22).
  */
 export function CommunityFloatPlace({ folded }: { folded: boolean }) {
-  const setPlace = useCommunityFloat()?.setPlace;
+  const { setPlace } = useCommunityFloat();
   return (
     <div
       ref={setPlace}
@@ -161,14 +162,11 @@ function usePointerGone(card: HTMLElement | null, ms: number, onGone: () => void
  * once the pointer has been on neither for as long (the user, 2026-12-22).
  */
 export function CommunityFloatCard({ children }: { children: ReactNode }) {
-  const float = useCommunityFloat();
+  const { on, beside, held, slot, place, setSlot } = useCommunityFloat();
   const [peek, setPeek] = useState(false);
-  const on = !!float?.on;
-  const beside = !!float?.beside;
-  const held = !!float?.held;
   const slide = useSlideFromBar();
   const ms = useMotionMs();
-  const card = float?.slot?.closest<HTMLElement>('[data-slot=hover-card-content]') ?? null;
+  const card = slot?.closest<HTMLElement>('[data-slot=hover-card-content]') ?? null;
   const close = useCallback(() => setPeek(false), []);
   usePointerGone(peek && on && !held ? card : null, ms, close);
   // The column comes back beside the page (a new area's name is typed there), in the very place of
@@ -193,7 +191,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <UNSAFE_PortalProvider getContainer={() => float?.place ?? null}>
+      <UNSAFE_PortalProvider getContainer={() => place}>
         <HoverCard
           aria-label="Bereiche"
           // Back within half a second React Aria shows it at once: it slides every time – but gives way
@@ -207,7 +205,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
           // link, written on the element itself, count for nothing.
           style={{ ...slide.style, position: 'static' }}
         >
-          <div ref={float?.setSlot} className={cn('h-dvh px-2 pt-(--page-top)', slide.inside)} />
+          <div ref={setSlot} className={cn('h-dvh px-2 pt-(--page-top)', slide.inside)} />
         </HoverCard>
       </UNSAFE_PortalProvider>
     </HoverCardTrigger>

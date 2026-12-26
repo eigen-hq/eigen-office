@@ -1,5 +1,3 @@
-import { useLocation } from 'react-router';
-import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -27,17 +25,6 @@ import { GearSixIcon } from '@phosphor-icons/react';
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * profile's name, its toolbar with „Aktuell“ (`CloudPage`).
  */
-
-/**
- * Whether the page has no header: Cloud – wide its things stand in the side bar, on a
- * phone in the bar at the lower edge (`PlacesBar`; the user, 2026-12-23).
- */
-export function useHeadInBar() {
-  const location = useLocation();
-  const workspace = useActiveWorkspace();
-  if (!workspace) return false;
-  return location.pathname.startsWith(routes.cloud(workspace.id));
-}
 
 /**
  * The bar's first row: the app, its whole width; folded its mark – shadcn's sidebar menu button
@@ -131,7 +118,7 @@ export function SideBarFoot({
         </span>
       </div>
       <AccountPanel row="folded" {...account.panel} />
-      <WorkspacePanel row="foot" {...workspaces.panel} />
+      <WorkspacePanel {...workspaces.panel} />
       <PreferencesPanel {...preferences.panel} />
     </div>
   );

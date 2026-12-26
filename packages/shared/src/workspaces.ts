@@ -226,16 +226,6 @@ export const workspaceSchema = z.object({
   memberCount: z.number().int(),
   usage: workspaceUsageSchema,
   /**
-   * Company workspace (BER-148): everyone with a verified address at this domain finds it and
-   * may join as member. `null`: private – only invitations lead in.
-   */
-  joinDomain: z.string().nullable(),
-  /**
-   * Founded automatically at sign-up and nobody said yet whether it is private or the company's:
-   * its admins are asked once.
-   */
-  audiencePending: z.boolean(),
-  /**
    * Blocked by the instance admin (BER-167): listed so its members know, but it opens nowhere –
    * only leaving works.
    */

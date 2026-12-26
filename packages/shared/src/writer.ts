@@ -604,14 +604,3 @@ export function inkStrokeLines(lines: readonly string[]): Set<number> {
 }
 /** Every file Writer opens as it is. */
 export const WRITER_OPENS: readonly string[] = [WRITER_EXTENSION, ...WRITER_MARKDOWN_EXTENSIONS];
-
-/** Where someone's caret and selection stand in a document, as they are typing in it; `null`: nowhere. */
-export const writerPresenceInputSchema = z.object({
-  sel: z
-    .object({
-      anchor: z.object({ id: writerIdSchema, offset: z.number().int().min(0) }),
-      focus: z.object({ id: writerIdSchema, offset: z.number().int().min(0) }),
-    })
-    .nullable(),
-});
-export type WriterPresence = z.infer<typeof writerPresenceInputSchema>;

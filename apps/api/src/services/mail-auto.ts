@@ -277,7 +277,7 @@ const personLine = (one: MailPerson) => (one.name ? `${one.name} <${one.address}
 
 /** „WG: …“ once, as one passes a mail on by hand (`forwardSubject` on the web). */
 const forwardSubject = (subject: string) =>
-  /^(wg|fwd?|fw)\s*:/i.test(subject.trim()) ? subject.trim() : `WG: ${subject.trim()}`;
+  /^(wg|fwd?)\s*:/i.test(subject.trim()) ? subject.trim() : `WG: ${subject.trim()}`;
 
 /** Who wrote it, when, about what, to whom – over what it said, as one passes a mail on by hand. */
 function forwardHead(mail: AutoIncoming): string[] {
