@@ -446,14 +446,16 @@ function FolderGlyph({ node }: { node: CloudNode }) {
   );
 }
 
+/** How wide the S on a folder's flap is for its height: of the same shape on tiles of every size. */
+const SLOPE = 52 / 36;
+
 /**
- * The front of a folder as a file's: on the left it stands at full height, a soft S over
- * `slope` px leads down to the right part, lower by `drop` (of its height) – no kink where it
+ * The front of a folder as a file's: on the left it stands at full height, a soft S
+ * (`SLOPE`) leads down to the right part, lower by `drop` (of its height) – no kink where it
  * leaves the top or meets the lower edge. Corners rounded by `radius` (a CSS length).
  */
 function flapShape({
   radius,
-  slope,
   drop,
   tab,
   down = '0px',
@@ -461,7 +463,6 @@ function flapShape({
   rim = 0,
 }: {
   radius: string;
-  slope: number;
   drop: string;
   tab: string;
   /** Its upper edge this much lower: the folder open. */
@@ -485,10 +486,10 @@ function flapShape({
       const t = step / 16;
       // Smoothstep: flat where it starts and where it ends.
       const fallen = t * t * (3 - 2 * t);
-      // Square to the slope (a row's 36px over its width), so a line is as thick there as elsewhere.
-      const steep = (36 / slope) * 6 * t * (1 - t);
+      // Square to the slope, so a line is as thick there as elsewhere.
+      const steep = (6 * t * (1 - t)) / SLOPE;
       const across = inset / Math.hypot(1, steep);
-      return `calc(${tab} + ${(slope * t - across * steep).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${(lower + across).toFixed(2)}px + ${down})`;
+      return `calc(${tab} + ${drop} * ${(SLOPE * t).toFixed(4)} - ${(across * steep).toFixed(2)}px) calc(${drop} * ${fallen.toFixed(4)} + ${(lower + across).toFixed(2)}px + ${down})`;
     }),
     ...corner(far, `${drop} + ${radius} + ${down}`, 270, lower, inset),
   ];
@@ -514,7 +515,7 @@ const FLAP_STEP =
 const FLAP_RADIUS = 'var(--radius-lg)';
 /** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
 const flapCut = (lines: { line?: number; rim?: number } = {}) => {
-  const shape = { radius: FLAP_RADIUS, slope: 52, drop: FLAP_STEP, tab: '34%', ...lines };
+  const shape = { radius: FLAP_RADIUS, drop: FLAP_STEP, tab: '34%', ...lines };
   return { shut: flapShape(shape), open: flapShape({ ...shape, down: FLAP_STEP }) };
 };
 const CARD_FLAP = flapCut();
