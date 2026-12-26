@@ -241,10 +241,13 @@
 
   /* shadcn's documented snippet (Tailwind v4 leaves buttons on the arrow): the hand on what is
      clicked – and on React Aria's clicked rows, tabs, options and menu items too, everywhere
-     (the user, 2026-12-21); a list's head row (its column names) stays on the arrow. */
+     (the user, 2026-12-21); a list's head row (its column names) and a section's (a line, „Weitere
+     Personen“: React Aria makes it a row too) stay on the arrow. */
   button:not(:disabled),
   [role='button']:not(:disabled),
-  [role='row']:not(:has([role='columnheader'])):not([aria-disabled='true']),
+  [role='row']:not(:has([role='columnheader'], > [role='rowheader']:only-child)):not(
+      [aria-disabled='true']
+    ),
   [role='tab']:not([aria-disabled='true']),
   [role='option']:not([aria-disabled='true']),
   [role='menuitem']:not([aria-disabled='true']),
