@@ -169,23 +169,16 @@ function Editor({
 
 /**
  * A message's tools beside it while the pointer is on it (the user, 2026-12-26: over it they hid the
- * message before) – on a popover's surface, in the room every message leaves free at its side. In two
- * rows, the emoji at hand over the rest: level with the line of the face and the first of the words;
- * without a face around that first line.
+ * message before) – on a popover's surface, in the room every message leaves free at its side, level
+ * with its middle. In two rows, the emoji at hand over the rest.
  */
 function Tools({
   own,
-  head,
-  bubble,
   reaction,
   onReply,
   more,
 }: {
   own: boolean;
-  /** A face stands over the message. */
-  head: boolean;
-  /** Its words stand in a bubble, not bare. */
-  bubble: boolean;
   /** The usual emoji and all others, before the rest. */
   reaction?: ReactionState;
   onReply?: () => void;
@@ -199,26 +192,13 @@ function Tools({
       className={cn(
         // Seen while a menu or the emoji of theirs is open, too. The gap to the message is theirs: the
         // pointer gets there.
-        'invisible absolute inset-y-0 z-10 flex w-max items-start group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
+        'invisible absolute inset-y-0 z-10 flex w-max items-center group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
         own ? 'right-full pr-2' : 'left-full pl-2',
       )}
     >
       <div
-        className={cn(
-          // A long message scrolled past its beginning: they stay in sight.
-          'sticky top-2 flex flex-col gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10',
-          reaction
-            ? head
-              ? bubble
-                ? '-mt-6'
-                : '-mt-8'
-              : bubble
-                ? '-mt-2'
-                : '-mt-4'
-            : bubble
-              ? 'mt-1'
-              : '-mt-1',
-        )}
+        // The middle of a long message out of sight: they stay in it, over the field at the foot too.
+        className="sticky top-2 bottom-24 flex flex-col gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10"
       >
         {reaction && (
           <div className="flex gap-0.5">
@@ -905,7 +885,8 @@ export function MessageList({
                               'theme-invert bg-card text-card-foreground [&_[data-slot=avatar]]:ring-card'
                             : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
                         )
-                      : own && !jumbo && 'rounded-xl bg-muted px-3 py-2',
+                      : own &&
+                        (jumbo ? 'flex flex-col items-end' : 'rounded-xl bg-muted px-3 py-2'),
                 )}
               >
                 {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
@@ -995,20 +976,11 @@ export function MessageList({
                   </>
                 )}
                 {below?.(message)}
+                {reaction && <ReactionChips state={reaction} />}
               </div>
-              {touchable && (
-                <Tools
-                  own={own}
-                  head={head}
-                  bubble={own || bubbles}
-                  reaction={canReact}
-                  onReply={answers}
-                  more={more}
-                />
-              )}
+              {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
             </div>
           </div>
-          {reaction && <ReactionChips state={reaction} />}
           {message.thread && onThread && (
             // No frame, in the message's own font, one size smaller (the user, 2026-12-25).
             <InlineButton

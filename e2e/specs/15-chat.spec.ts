@@ -30,11 +30,15 @@ test('Messages: a message is formatted, answered with its quote, found from the 
   // „Antworten“: the quote above the field, then above the answer – it survives a reload.
   await sent.hover();
   const reply = sent.getByRole('button', { name: 'Antworten' });
-  // The tools stand beside the message, under the line of the face: they lie on nothing.
+  // The tools stand beside the message, level with its middle: they lie on nothing.
   const [tools, time] = [await reply.boundingBox(), await sent.locator('time').boundingBox()];
   const words = await sent.locator('.select-text').boundingBox();
   expect(tools!.x + tools!.width).toBeLessThan(words!.x);
   expect(tools!.y).toBeGreaterThanOrEqual(time!.y + time!.height);
+  const first = await sent.getByRole('button', { name: 'Reagieren' }).boundingBox();
+  const beside = await sent.locator('[aria-pressed]').first().boundingBox();
+  const middle = (beside!.y + first!.y + first!.height) / 2;
+  expect(Math.abs(middle - (words!.y + words!.height / 2))).toBeLessThanOrEqual(1);
   await reply.click();
   await expect(page.getByRole('button', { name: 'Nicht antworten' })).toBeVisible();
   // Typed Markdown turns into its formatting at once; ⌘B formats too.
@@ -127,7 +131,10 @@ test('Messages: a message is formatted, answered with its quote, found from the 
     'Löschen',
   ]);
   await page.getByRole('menuitem', { name: 'Herz' }).click();
-  await expect(answer.getByRole('button', { name: /❤️/ })).toBeVisible();
+  // In the message's own box, under its words.
+  await expect(
+    answer.locator('[data-hold-ground=true]').getByRole('button', { name: /❤️/ }),
+  ).toBeVisible();
   // The workspace's own emoji: added in „Bibliothek“, then in the picker and in the text.
   const here = page.url();
   await answer.hover();
