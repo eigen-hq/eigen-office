@@ -21,6 +21,7 @@ import {
   useMailAccounts,
   useMailAddressBook,
   useReadMailThread,
+  useIsMailUnread,
   useUnreadMailThread,
   useMailSignatures,
   useReplyMail,
@@ -1209,6 +1210,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // All of them open (`look.threads`): all of them read too.
     if (count > 0) markRead(asChat || allRead ? threadId : { threadId, messageId: openedMail });
   }, [threadId, count, openedMail, markRead, asChat, allRead]);
+  // What „Als ungelesen markieren“ marks: the opened mail – one's own is never new, so then the
+  // latest that came in.
+  const markTarget =
+    count > 1 && !thread?.messages.find((one) => one.id === openedMail)?.outgoing
+      ? { threadId, messageId: openedMail }
+      : threadId;
+  const isNew = useIsMailUnread(workspaceId, markTarget);
   // As a chat, the mail picked in the list: the chat stands there (`MessageList` `focusId`).
   const pickedMail = new URLSearchParams(search).get('mail');
 
@@ -1586,18 +1594,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           label: thread.pinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
         }
       : pinAction('mail', thread.id, thread.pinnedAt),
-    // New again, as a mail program does it: it closes (open, it would be read at once), its row
-    // bold in the list.
-    {
-      label: 'Als ungelesen markieren',
-      icon: <EnvelopeIcon />,
-      onSelect: () => {
-        unreadAgain.mutate(several ? { threadId, messageId: openedMail } : threadId, {
-          onError: fail,
-        });
-        void navigate(closeHref);
-      },
-    },
+    // New again: it stays open and new, as a chat (the user, 2026-12-26), its row bold in the list.
+    isNew
+      ? {
+          label: 'Als gelesen markieren',
+          icon: <EnvelopeSimpleIcon />,
+          onSelect: () => markRead(markTarget, { onError: fail }),
+        }
+      : {
+          label: 'Als ungelesen markieren',
+          icon: <EnvelopeIcon />,
+          onSelect: () => unreadAgain.mutate(markTarget, { onError: fail }),
+        },
     // Out of the inbox (inbox zero) – gone from the list, the next one opens.
     ...(latestMail && !latestMail.outgoing
       ? snoozing.actions(snoozed, listFolder, {

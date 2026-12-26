@@ -22,8 +22,10 @@ import type {
   MailUpload,
 } from '@slider/shared';
 import { ALL_MAILBOXES, withSignature } from '@slider/shared';
+import { useCallback, useSyncExternalStore } from 'react';
 import {
   keepPreviousData,
+  notifyManager,
   useMutation,
   useQuery,
   useQueryClient,
@@ -653,6 +655,24 @@ export function useReadMailThread(workspaceId: string) {
         list.map((each) => (isTarget(each, target) ? { ...each, unread: 0 } : each)),
       ),
   });
+}
+
+/** Whether it is new in a list held – kept up to date as it is marked there or in the open mail. */
+export function useIsMailUnread(workspaceId: string, target: MailTarget) {
+  const queryClient = useQueryClient();
+  return useSyncExternalStore(
+    useCallback(
+      (changed) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(changed)),
+      [queryClient],
+    ),
+    () =>
+      queryClient
+        .getQueriesData<MailThreadSummary[]>({ queryKey: mailKeys.threads(workspaceId) })
+        .some(
+          ([, list]) =>
+            Array.isArray(list) && list.some((row) => row.unread > 0 && isTarget(row, target)),
+        ),
+  );
 }
 
 /** New again (its latest mail, or that mail): the count is back at once. */
