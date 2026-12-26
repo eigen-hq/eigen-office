@@ -39,7 +39,7 @@ spec:
   # The first release with the platform settings below. A deploy pins the image by digest; the
   # catalog entry adds `digests` per version. Raise it with each release: release.yml builds no
   # image for a tag other than this version.
-  version: '0.1.18'
+  version: '0.1.19'
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
