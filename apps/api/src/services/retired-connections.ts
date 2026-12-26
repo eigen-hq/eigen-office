@@ -134,7 +134,7 @@ async function retireNextcloud(deps: {
  * revoke there, or unreadable (another secret). Never throws. The address is the one the password came from –
  * nothing else is sent there, and no redirect is followed.
  */
-export async function revokeNextcloudPassword(
+async function revokeNextcloudPassword(
   deps: { secret: string; log: Logger; fetch?: Fetch },
   row: { id: string; serverUrl: string; loginName: string; appPassword: string | null },
 ): Promise<'revoked' | 'retry' | 'gone'> {
@@ -168,7 +168,7 @@ export async function revokeNextcloudPassword(
  * Revokes one Google grant at Google. `retry`: Google could not be asked (offline, an error
  * there); `gone`: unreadable (another secret) – it can never be used or revoked. Never throws.
  */
-export async function revokeGoogleGrant(
+async function revokeGoogleGrant(
   deps: { secret: string; log: Logger; fetch?: Fetch },
   grant: { id: string; refreshToken: string | null },
 ): Promise<'revoked' | 'retry' | 'gone'> {

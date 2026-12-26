@@ -124,7 +124,7 @@ function connectionOf(
  * work, `quick` for small and fast – each the default one where the key names no other
  * (`quickModelOf`: Haiku on an Anthropic key). `runToolCall` takes the quick one by itself.
  */
-export type AiModelRole = 'default' | 'create' | 'quick';
+type AiModelRole = 'default' | 'create' | 'quick';
 
 /** The key for a workspace's AI request, with its id – or why there is none (German). */
 export async function workspaceAiConnection(
@@ -288,8 +288,7 @@ async function importEnvKeys(deps: AppDeps, kind?: IntegrationKind): Promise<voi
           ),
         )
         .orderBy(desc(integrationKeys.setAt));
-      const same = (row: IntegrationKeyRow) =>
-        row.apiKey === apiKey && (row.baseUrl ?? null) === baseUrl;
+      const same = (row: IntegrationKeyRow) => row.apiKey === apiKey && row.baseUrl === baseUrl;
       const kept = before.find(same) ?? before[0];
       if (kept) {
         // The environment's key of this kind is one: the value named now, in the place it had.

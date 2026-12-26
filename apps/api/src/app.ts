@@ -104,9 +104,9 @@ export function createApp(appDeps: AppDeps) {
     ]),
   );
   if (deps.config.hosting?.trustProxy) app.use(trustProxy());
-  // Before the instance gate: reports come from any page, also before the instance is claimed.
+  // Before the instance gate: reports come from any page, also without a session.
   app.route(API_PREFIX, cspReportRoutes(deps));
-  // No instance admin yet: signed-in accounts enter the setup token before anything else.
+  // Refuses deleting the company workspace and taking people out of it.
   const gate = new InstanceGate(deps);
   app.use(`${API_PREFIX}/*`, gate.middleware);
 

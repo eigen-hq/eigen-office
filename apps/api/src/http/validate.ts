@@ -7,7 +7,7 @@ import { ApiError, badRequest } from './errors';
  * routes need no session (presence, passkey login, setup), so without a cap anyone could make
  * the server buffer hundreds of MB. Uploads are multipart and have their own `bodyLimit`.
  */
-export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+const MAX_JSON_BODY_BYTES = 1024 * 1024;
 const bodyTooLarge = () => new ApiError(413, 'bad_request', 'Die Anfrage ist zu groß.');
 
 /** The body as text, read no further than `maxBytes` (also without or with a false Content-Length). */

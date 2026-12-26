@@ -23,7 +23,6 @@ import {
   type MailboxCover,
   type MailboxCovers,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
@@ -119,10 +118,7 @@ export const coverSized = bodyLimit({
 
 export function mailRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return (c.var.viewer.author as AccountAuthor).id;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
   // Each try reaches out to a server someone typed in: not without end.
   const tries = fixedWindow({ limit: 20, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const tried = (c: Context, userId: string) =>

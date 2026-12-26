@@ -37,7 +37,6 @@ import {
   type CloudChanges,
   type CloudUploadResult,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { type CloudNodeRow, type CloudVersionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -178,7 +177,7 @@ async function sendVersion(
 
 /**
  * A small picture or page, tagged by `tag` and what it holds: drawn anew (a presentation file's
- * PDF in its workspace's fonts, `redrawOld`) the browser takes the new one.
+ * PDF in its workspace's fonts) the browser takes the new one.
  */
 async function sendPicture(c: Context, bytes: Uint8Array | null, tag: string): Promise<Response> {
   if (!bytes) throw notFound('Davon gibt es kein Bild.');
@@ -214,21 +213,18 @@ async function* bodyOf(request: Request): AsyncGenerator<Uint8Array> {
   }
 }
 
-/**
- * Cloud – the workspace's files (`services/cloud`): areas, folders, files and their versions,
- * sharing, the trash, activity, and what a link shows to someone outside.
- */
 const noSharing = () =>
   badRequest(
     'Wer was sieht, regeln Rolle und Bereich im Workspace. Einzeln geteilt wird hier nicht.',
   );
 
+/**
+ * Cloud – the workspace's files (`services/cloud`): areas, folders, files and their versions,
+ * sharing, the trash, activity, and what a link shows to someone outside.
+ */
 export function cloudRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const user = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return c.var.viewer.author.id;
-  };
+  const user = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
   const thumbnailOf = async (node: CloudNodeRow) => {
     if (node.kind !== 'file' || !node.currentVersionId) return null;
     if (node.thumbnail === 'none') await makeThumbnail(deps, node.id);
@@ -535,7 +531,7 @@ export function cloudRoutes(deps: AppDeps) {
       // ── Versions ──
       .post('/cloud/versions/:versionId/restore', viewer, async (c) => {
         const node = await restoreVersion(deps, user(c), c.req.param('versionId'));
-        // A text document open in Writer reads itself anew (no one listens on other files).
+        // An open page reads itself anew (`page-live.ts`; no one listens on other files).
         deps.documentLive?.publish(node.id, { type: 'restored' });
         return c.json(node);
       })

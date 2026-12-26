@@ -42,74 +42,72 @@ const sameRealm = (a: CloudNodeRow, b: CloudNodeRow) =>
   a.areaId ? a.areaId === b.areaId : !b.areaId && a.ownerId === b.ownerId;
 
 /** The ids of what in this workspace is a page (or drawn on one), by the rules above. */
-function pagesAmong(
+async function pagesAmong(
   rows: readonly CloudNodeRow[],
   linksOf: (page: CloudNodeRow) => Promise<string[]>,
 ): Promise<Set<string>> {
-  return (async () => {
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    const children = new Map<string, CloudNodeRow[]>();
-    for (const row of rows) {
-      if (!row.parentId) continue;
-      children.set(row.parentId, [...(children.get(row.parentId) ?? []), row]);
-    }
-    const below = (id: string): CloudNodeRow[] =>
-      (children.get(id) ?? []).flatMap((child) => [child, ...below(child.id)]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const children = new Map<string, CloudNodeRow[]>();
+  for (const row of rows) {
+    if (!row.parentId) continue;
+    children.set(row.parentId, [...(children.get(row.parentId) ?? []), row]);
+  }
+  const below = (id: string): CloudNodeRow[] =>
+    (children.get(id) ?? []).flatMap((child) => [child, ...below(child.id)]);
 
-    const marked = new Set<string>();
-    const queue: CloudNodeRow[] = [];
-    const take = (row: CloudNodeRow) => {
-      if (marked.has(row.id)) return;
-      marked.add(row.id);
-      if (isPage(row)) queue.push(row);
-    };
-    /** One's own „Notizen“ at the top of one's files. */
-    const isNotes = (row: CloudNodeRow | undefined) =>
-      !!row &&
-      row.kind === 'folder' &&
-      !row.areaId &&
-      !row.parentId &&
-      cloudNameKey(row.name) === NOTES;
-    /** Where the app made a Startseite: an area's top, one's own „Notizen“ – never any folder. */
-    const homeAt = (row: CloudNodeRow) =>
-      row.parentId
-        ? isNotes(byId.get(row.parentId))
-          ? row.parentId
-          : null
-        : row.areaId
-          ? `area:${row.areaId}`
-          : null;
-    const placeOf = (row: CloudNodeRow) =>
-      row.parentId ?? (row.areaId ? `area:${row.areaId}` : `own:${row.ownerId ?? ''}`);
-    const homes = new Set(
-      rows
-        .filter((row) => isPage(row) && !row.deletedAt && cloudNameKey(row.name) === HOME)
-        .map(homeAt)
-        .filter((place): place is string => place !== null),
-    );
-    for (const row of rows) {
-      if (isPage(row) && homes.has(placeOf(row))) take(row);
-      if (isNotes(row) && homes.has(row.id)) {
-        const inside = below(row.id);
-        const onlyPages = inside.every(
-          (each) => each.kind === 'folder' || isPage(each) || each.extension === DIAGRAM_EXTENSION,
-        );
-        if (onlyPages) {
-          marked.add(row.id);
-          for (const each of inside) marked.add(each.id);
-        }
+  const marked = new Set<string>();
+  const queue: CloudNodeRow[] = [];
+  const take = (row: CloudNodeRow) => {
+    if (marked.has(row.id)) return;
+    marked.add(row.id);
+    if (isPage(row)) queue.push(row);
+  };
+  /** One's own „Notizen“ at the top of one's files. */
+  const isNotes = (row: CloudNodeRow | undefined) =>
+    !!row &&
+    row.kind === 'folder' &&
+    !row.areaId &&
+    !row.parentId &&
+    cloudNameKey(row.name) === NOTES;
+  /** Where the app made a Startseite: an area's top, one's own „Notizen“ – never any folder. */
+  const homeAt = (row: CloudNodeRow) =>
+    row.parentId
+      ? isNotes(byId.get(row.parentId))
+        ? row.parentId
+        : null
+      : row.areaId
+        ? `area:${row.areaId}`
+        : null;
+  const placeOf = (row: CloudNodeRow) =>
+    row.parentId ?? (row.areaId ? `area:${row.areaId}` : `own:${row.ownerId ?? ''}`);
+  const homes = new Set(
+    rows
+      .filter((row) => isPage(row) && !row.deletedAt && cloudNameKey(row.name) === HOME)
+      .map(homeAt)
+      .filter((place): place is string => place !== null),
+  );
+  for (const row of rows) {
+    if (isPage(row) && homes.has(placeOf(row))) take(row);
+    if (isNotes(row) && homes.has(row.id)) {
+      const inside = below(row.id);
+      const onlyPages = inside.every(
+        (each) => each.kind === 'folder' || isPage(each) || each.extension === DIAGRAM_EXTENSION,
+      );
+      if (onlyPages) {
+        marked.add(row.id);
+        for (const each of inside) marked.add(each.id);
       }
     }
-    while (queue.length > 0) {
-      const page = queue.shift() as CloudNodeRow;
-      for (const id of await linksOf(page)) {
-        const target = byId.get(id);
-        if (!target || target.kind !== 'file' || !sameRealm(page, target)) continue;
-        if (isPage(target) || target.extension === DIAGRAM_EXTENSION) take(target);
-      }
+  }
+  while (queue.length > 0) {
+    const page = queue.shift() as CloudNodeRow;
+    for (const id of await linksOf(page)) {
+      const target = byId.get(id);
+      if (!target || target.kind !== 'file' || !sameRealm(page, target)) continue;
+      if (isPage(target) || target.extension === DIAGRAM_EXTENSION) take(target);
     }
-    return marked;
-  })();
+  }
+  return marked;
 }
 
 export async function backfillPageNodes({ db, storage, log }: PagesBackfillOptions): Promise<void> {

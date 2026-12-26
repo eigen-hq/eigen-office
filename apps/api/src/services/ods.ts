@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 /*
  * A sheet an agent writes as CSV, made the real OpenDocument spreadsheet (.ods) when it is taken
  * over: one table, numbers as numbers, everything else as text – formulas stay text, nothing is
- * computed. (Excel files are not written since Word and Excel went, 2026-11-30.)
+ * computed.
  */
 
 const ODS_MIME = 'application/vnd.oasis.opendocument.spreadsheet';

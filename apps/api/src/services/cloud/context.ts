@@ -68,8 +68,6 @@ export interface AreaEntry {
   row: CloudAreaRow;
   /** What the caller may do in it; `null`: it is not theirs to see. */
   access: CloudAccess | null;
-  /** Named as one of its people. */
-  member: boolean;
 }
 
 /** The caller in one workspace: their role and every area with their right in it. */
@@ -352,7 +350,6 @@ export async function cloudContext(
     const access = areaAccessIn(rows, row.id, role, userId, isMember);
     areas.set(row.id, {
       row,
-      member: memberOf.has(row.id),
       access: among?.people.some((each) => !among.access(each, row.id)) ? null : access,
     });
   }

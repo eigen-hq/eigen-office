@@ -1,8 +1,8 @@
 /**
- * Encrypts Microsoft refresh tokens and stored settings at rest (AES-256-GCM, key derived from
- * OFFICE_SECRET; one key per `purpose`).
+ * Encrypts the login provider's session tokens at rest (AES-256-GCM, key derived from
+ * OFFICE_SECRET; one key per `purpose`), and reads the retired Google and Nextcloud grants.
  * Format: `v1.<iv>.<ciphertext+tag>`, both base64url. Changing OFFICE_SECRET makes stored
- * tokens unreadable – people simply sign in again.
+ * tokens unreadable – the sessions go on without them.
  */
 
 const VERSION = 'v1';

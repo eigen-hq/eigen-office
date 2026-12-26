@@ -12,7 +12,6 @@ import {
   todoInputSchema,
   type AccountAuthor,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { readJson } from '../http/validate';
@@ -50,10 +49,7 @@ const MAX_PAGE_BYTES = 8 * 1024 * 1024;
  */
 export function todoRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return (c.var.viewer.author as AccountAuthor).id;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/todos', viewer, async (c) =>
       c.json(

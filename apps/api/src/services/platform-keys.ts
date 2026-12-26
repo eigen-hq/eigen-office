@@ -18,7 +18,6 @@ const PREFIX = PLATFORM_KEY_PREFIX;
 
 const platformKeyId = (kind: IntegrationKind) => `${PREFIX}${kind}`;
 
-/** Who set them, as the settings show it. */
 const PLATFORM_KEY_NAME = 'Plattform';
 
 type PlatformKey = Pick<
@@ -89,8 +88,7 @@ export async function syncPlatformKeys(deps: Pick<AppDeps, 'db' | 'config' | 'cl
   const keys = platformKeys(deps.config);
   const now = deps.clock.now();
   await deps.db.transaction(async (tx) => {
-    // A workspace's key from before `integration_keys` (`moveOldKey` moves it on first use, which
-    // never comes here): kept as its row, inactive like every other.
+    // A workspace's key from before `integration_keys`: kept as its row, inactive like every other.
     const old = await tx
       .select()
       .from(workspaces)

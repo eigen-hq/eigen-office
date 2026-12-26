@@ -61,14 +61,13 @@ import {
   users,
   workspaceEmoji,
   workspaceMembers,
-  workspaces,
   type CloudAgentRow,
   type CloudAreaRow,
   type ChatChannelRow,
   type ChatMessageRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { badRequest, forbidden, notFound } from '../http/errors';
+import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { plainLinksAfter } from './plain-links';
 import { claimAttachments, copyAttachments, deleteAttachments } from './attachments';
 import { attachmentsOf } from './purge-attachments';
@@ -76,7 +75,7 @@ import { dropAgentChats } from './agent-chats';
 import { placeAgent, placeAgents, type PlacedAgent } from './agent-place';
 import { keepSentFiles } from './sent-files';
 import { ownerAuthor } from '../authors';
-import { agentAvatarsOf, AI_NAME, cloudAccessAtLeast, conversationAgentName } from '@slider/shared';
+import { AI_NAME, cloudAccessAtLeast, conversationAgentName } from '@slider/shared';
 import {
   areaAccessIn,
   areasWithPeople,
@@ -96,8 +95,7 @@ import {
   releaseConversationAgent,
 } from './cloud-agents';
 import { pinnedAtOf } from './chat-pins';
-import { agentPictureUrl } from './agent-pictures';
-import { agentAvatarUrl, personAvatarUrl } from './drawn-avatars';
+import { personAvatarUrl } from './drawn-avatars';
 import { pictureUrl } from './user-pictures';
 import { pushTo } from './web-push';
 
@@ -122,17 +120,6 @@ interface Listener {
  */
 class ChatLive {
   private readonly rooms = new Map<string, Set<Listener>>();
-  private readonly watchers = new Set<
-    (workspaceId: string, audience: ReadonlySet<string> | null, event: ChatEvent) => void
-  >();
-
-  /** Told of every event published (the start's AI look made anew in the background). */
-  watch(
-    watcher: (workspaceId: string, audience: ReadonlySet<string> | null, event: ChatEvent) => void,
-  ): () => void {
-    this.watchers.add(watcher);
-    return () => this.watchers.delete(watcher);
-  }
 
   join(workspaceId: string, userId: string, send: Listener['send']): () => void {
     const listener = { userId, send };
@@ -169,13 +156,6 @@ class ChatLive {
     event: ChatEvent,
     except?: string,
   ): void {
-    for (const watcher of this.watchers) {
-      try {
-        watcher(workspaceId, audience, event);
-      } catch {
-        // A watcher's slip never keeps the event from the pages.
-      }
-    }
     for (const listener of this.rooms.get(workspaceId) ?? []) {
       if (listener.userId === except) continue;
       if (audience && !audience.has(listener.userId)) continue;
@@ -233,10 +213,7 @@ export async function areaAudience(db: Executor, workspaceId: string, areaId: st
  * Who sees an agent (`seesAgent` in cloud-agents): its owner; shared, its conversation's people or
  * who sees its area – in neither, everyone (`null`).
  */
-export async function agentAudience(
-  db: Executor,
-  row: PlacedAgent,
-): Promise<ReadonlySet<string> | null> {
+async function agentAudience(db: Executor, row: PlacedAgent): Promise<ReadonlySet<string> | null> {
   if (row.conversation) return row.conversation.people;
   if (!row.shared) return new Set([row.userId]);
   return row.areaId ? areaAudience(db, row.workspaceId, row.areaId) : null;
@@ -290,8 +267,9 @@ async function seen(
   let ctx: CloudCtx;
   try {
     ctx = await cloudContext(deps.db, row.workspaceId, userId);
-  } catch {
-    throw channelNotFound();
+  } catch (error) {
+    if (error instanceof ApiError) throw channelNotFound();
+    throw error;
   }
   const [mine] = await deps.db
     .select({ readSeq: chatMembers.readSeq })
@@ -489,10 +467,7 @@ async function mutedOf(
 }
 
 /** The agent of a conversation: its own, or (an area's channel) the one of its area. */
-export async function conversationAgentId(
-  db: Executor,
-  row: ChatChannelRow,
-): Promise<string | null> {
+async function conversationAgentId(db: Executor, row: ChatChannelRow): Promise<string | null> {
   if (row.agentId || !inArea(row) || !row.areaId) return row.agentId;
   const [sibling] = await db
     .select({ agentId: chatChannels.agentId })
@@ -703,7 +678,6 @@ async function agentUnread(
   return result;
 }
 
-/** Everything the chats' side bar shows. */
 /** The conversations one sees: one's areas' channels, one's groups and direct ones. */
 async function visibleChannels(deps: Deps, ctx: CloudCtx, userId: string, workspaceId: string) {
   const areas = listed(ctx);
@@ -736,7 +710,7 @@ async function visibleChannels(deps: Deps, ctx: CloudCtx, userId: string, worksp
   return { areas, inAreas, own: mine.map((each) => each.channel) };
 }
 
-/** The agents in the conversations one sees: they write there, whoever's they are. */
+/** The agents in the conversations one sees, whoever's they are: they stand there, say nothing. */
 export async function agentsMet(
   deps: Deps,
   ctx: CloudCtx,
@@ -808,6 +782,7 @@ export async function searchMessages(
   return hits;
 }
 
+/** Everything the chats' side bar shows. */
 export async function chatHome(
   deps: AppDeps,
   userId: string,
@@ -1395,24 +1370,10 @@ async function append(
 
 /**
  * The avatar of who wrote, as an open tab's notification shows it (`lib/notification-icon.ts`):
- * the picture a person chose, else the one seeded by their name; an agent's own, else in the
- * workspace's style. `null` – the AI, a deleted account – leaves the app's mark.
+ * the picture they chose, else the one seeded by their name. `null` – a deleted account – leaves
+ * the app's mark.
  */
-async function pushIcon(
-  deps: PushDeps,
-  workspaceId: string,
-  { ai, agent, author }: ChatMessage,
-): Promise<string | null> {
-  if (ai) return null;
-  if (agent) {
-    const own = await agentPictureUrl(deps, { id: agent.id, workspaceId });
-    if (own) return own;
-    const [workspace] = await deps.db
-      .select({ style: workspaces.agentAvatars })
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId));
-    return agentAvatarUrl(deps, agent.id, agentAvatarsOf(workspace?.style));
-  }
+async function pushIcon(deps: PushDeps, { author }: ChatMessage): Promise<string | null> {
   if (!author) return null;
   const [person] = await deps.db
     .select({ picture: users.picture })
@@ -1449,7 +1410,7 @@ async function pushNew(
   if (candidates.length === 0) return;
   const muted = inArea(row) ? new Set<string>() : await mutedBy(deps.db, row.id, candidates);
   const told = candidates.filter((id) => named.has(id) || !muted.has(id));
-  const who = message.ai ? AI_NAME : (message.agent?.title ?? message.author?.name ?? 'Jemand');
+  const who = message.author?.name ?? 'Jemand';
   let where = row.name || 'Gruppe';
   if (row.kind === 'channel') where = `#${row.name}`;
   if (row.kind === 'area' && row.areaId) {
@@ -1477,7 +1438,7 @@ async function pushNew(
       tag: `chat:${row.id}`,
       url: conversationPath(row),
     },
-    () => pushIcon(deps, row.workspaceId, message),
+    () => pushIcon(deps, message),
   );
 }
 
@@ -1628,11 +1589,11 @@ export async function postMessage(
   if (!dto) throw messageNotFound();
   await announceThread(deps, row, message, people);
   await announce(deps, row, { type: 'message', channelId: row.id, message: dto });
-  void pushNew(deps, row, dto, message.mentions ?? []).catch((error: unknown) =>
+  void pushNew(deps, row, dto, message.mentions).catch((error: unknown) =>
     deps.log.warn(`Web Push for ${row.id}: ${String(error)}`),
   );
   // Its files in the conversation's „Dateien“ – in an area's chat in Cloud too.
-  await keepSentFiles(deps, row, message, userId, message.attachments ?? []);
+  await keepSentFiles(deps, row, message, userId, message.attachments);
   return dto;
 }
 
@@ -1654,7 +1615,7 @@ export async function forwardMessage(
   const { row } = await checkPost(deps, userId, channelId);
   if (row.workspaceId !== from.workspaceId)
     throw badRequest('Weiterleiten geht nur im selben Workspace.');
-  const files = await copyAttachments(deps, source.attachments ?? [], userId);
+  const files = await copyAttachments(deps, source.attachments, userId);
   if (!text.trim() && files.length === 0) throw badRequest('Hier gibt es nichts weiterzuleiten.');
   const { message, people } = await append(
     deps,
@@ -1728,7 +1689,7 @@ async function addableAgents(
 
 /** Whether a conversation has an agent of its own: all but one with oneself. */
 const hasOwnAgent = (row: ChatChannelRow) =>
-  inArea(row) ? Boolean(row.areaId) : row.kind === 'group' || !isOwnDirect(row);
+  inArea(row) ? Boolean(row.areaId) : !isOwnDirect(row);
 
 /** The agent a conversation's people share there: made when first wanted. */
 const conversationOwnAgent = (deps: AppDeps, viewer: Viewer, row: ChatChannelRow) =>
@@ -2559,7 +2520,7 @@ export async function conversationForCall(deps: Deps, userId: string, channelId:
   };
 }
 
-/** Whether the caller still sees a workspace's chats (the live stream asks on). */
+/** That the caller still sees a workspace's chats, else it throws (the live stream asks on). */
 export async function seesChat(deps: Deps, userId: string, workspaceId: string) {
   await cloudContext(deps.db, workspaceId, userId);
 }

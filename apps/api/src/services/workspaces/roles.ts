@@ -21,22 +21,20 @@ export const VIEWER_LAST_RESORT =
   'Betrachter übernehmen den Workspace nur, wenn sonst niemand mehr da ist. Wähle ein anderes Mitglied.';
 
 export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => RANK[role] >= RANK[min];
-export const stronger = (a: WorkspaceRole, b: WorkspaceRole) => (RANK[a] >= RANK[b] ? a : b);
 
 export const workspaceNotFound = () => notFound('Diesen Workspace gibt es nicht (mehr).');
 
 /**
  * Locks the workspace row until the transaction ends (Postgres `FOR UPDATE`; PGlite runs one
- * transaction at a time anyway): role changes, leaving and account deletion take it first, so two
- * of them can't both take away the last admin. `false` when the workspace is gone.
+ * transaction at a time anyway): role changes and leaving take it first, so two of them can't both
+ * take away the last admin.
  */
-export async function lockWorkspaceRow(tx: Executor, workspaceId: string): Promise<boolean> {
-  const [row] = await tx
+export async function lockWorkspaceRow(tx: Executor, workspaceId: string): Promise<void> {
+  await tx
     .select({ id: workspaces.id })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
     .for('update');
-  return row !== undefined;
 }
 
 /** The instance admin blocked the workspace (BER-167): members see why, nothing more. */
@@ -81,7 +79,7 @@ export async function getRole(
 /**
  * The caller's role in the workspace, or throws: non-members get 404 (no existence leak),
  * members below `min` get 403, and so do members of a blocked workspace (BER-167) – except where
- * `allowBlocked` says the way out still works: leaving it and handing over or cancelling paying.
+ * `allowBlocked` says the way out still works: leaving it, with its members and usage to read.
  */
 export async function requireRole(
   db: Executor,

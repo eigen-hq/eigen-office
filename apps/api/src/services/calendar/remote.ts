@@ -18,9 +18,8 @@ import {
 
 /*
  * The calendars of a person's mail account, beside Slider's own: CalDAV for accounts signed in
- * with a password (Google's and Microsoft's own APIs are gone with their sign-ins). Read, and
- * written only when the person (or an agent asked by them) makes, changes or deletes an event or a
- * calendar in Slider. No DB, no routes: the caller keeps what it needs.
+ * with a password. Read, and written only when the person (or an agent asked by them) makes,
+ * changes or deletes an event or a calendar in Slider. No DB, no routes: the caller keeps what it needs.
  */
 
 /** What the person may do with a calendar at its provider (their role there, its kind). */
@@ -55,8 +54,6 @@ export interface RemoteEvent {
   end: string;
   /** The version read: a write sent with it is refused once the event changed elsewhere. */
   etag?: string;
-  /** The provider's own meeting on it (Google Meet, Teams): its link to join. */
-  meetingUrl?: string;
 }
 
 /** An event's fields as written; days `YYYY-MM-DD` (end exclusive), times ISO instants. */

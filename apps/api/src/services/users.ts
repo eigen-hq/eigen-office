@@ -32,14 +32,10 @@ export async function upsertUser(db: Executor, person: PersonInput): Promise<Use
 }
 
 /**
- * Someone used Slider: the clock for unused accounts starts over and reminders already sent no
- * longer count (BER-147). Called on login and on the (daily) session renewal.
+ * Notes when someone last used their account. Called on login and on the (daily) session renewal.
  */
 export async function markActive(db: Executor, userId: string, now: Date): Promise<void> {
-  await db
-    .update(users)
-    .set({ lastActiveAt: now, inactivityNotices: 0, inactivityNoticeAt: null })
-    .where(eq(users.id, userId));
+  await db.update(users).set({ lastActiveAt: now }).where(eq(users.id, userId));
 }
 
 /**

@@ -53,7 +53,7 @@ export interface AppTool {
 }
 
 /** What a tool answered, as MCP has it. */
-export interface AppToolResult {
+interface AppToolResult {
   content: unknown[];
   structuredContent?: unknown;
   isError?: boolean;

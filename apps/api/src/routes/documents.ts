@@ -12,7 +12,6 @@ import {
   pageUpdateInputSchema,
   type PageSyncAnswer,
 } from '@slider/shared/page';
-import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
@@ -37,10 +36,7 @@ export const closeOpenPages = () =>
  */
 export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
   const viewer = viewerMiddleware(deps);
-  const user = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return c.var.viewer.author.id;
-  };
+  const user = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author.id;
 
   // Pages open live (`services/page-live.ts`): what is typed goes out some 30 ms after the key,
   // merged – a window of its own, wide enough for typing on and on.

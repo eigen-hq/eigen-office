@@ -55,7 +55,7 @@ import { loadImage } from '../src/import/load-image';
 import {
   createReadyDeck,
   createTestContext,
-  pinComment,
+  PIN_ANCHOR,
   signedInUser,
   type TestContext,
 } from './helpers';
@@ -89,7 +89,7 @@ async function comment(deckId: string, slideId: string, body: string, cookie?: s
     slideId,
     author: viewer.author,
     body,
-    anchor: pinComment(slideId, body).anchor,
+    anchor: PIN_ANCHOR,
     source: 'app',
   });
   return id;
@@ -684,9 +684,6 @@ describe('data export (BER-145)', () => {
       { conversationId: direct.id, agentId: null, mailThreadId: null, at: expect.any(String) },
     ]);
     expect(account.workspaceWords).toEqual([expect.objectContaining({ word: 'Umsatzziel' })]);
-    // Material went (2026-11-30): no files of it in the export.
-    for (const gone of ['fragen.json', 'material.json', 'ki-chats.json'])
-      expect(zip.file(gone)).toBeNull();
     expect(await read('agenten.json')).toEqual([
       expect.objectContaining({
         title: 'Schreib einen Bericht',
@@ -816,9 +813,7 @@ describe('data export (BER-145)', () => {
     const everything = await Promise.all(
       Object.values(zip.files).map((file) => file.async('string')),
     );
-    expect(everything.join('\n')).not.toMatch(
-      /token_hash|refreshToken|publicKey|geheim|anna-login/,
-    );
+    expect(everything.join('\n')).not.toMatch(/tokenHash|refreshToken|geheim|anna-login/);
 
     // Removed from the workspace: the upload is the workspace's now (BER-165); her mailbox
     // there stops syncing and goes, attachments and all – the one elsewhere stays. Her
@@ -1029,7 +1024,7 @@ describe('own account settings', () => {
           method: 'DELETE',
         })
       ).status,
-    ).toBeLessThan(300);
+    ).toBe(204);
     expect(await ctx.deps.db.select().from(headCovers)).toEqual([]);
     expect(await ctx.deps.storage.get(coverKey)).toBeNull();
   });

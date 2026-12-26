@@ -1,11 +1,15 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
-import { inject } from 'vitest';
-import { DESKTOP_PAGE_COOKIE, type CreateCommentInput, type Shape } from '@slider/shared';
+import { expect, inject } from 'vitest';
+import {
+  DESKTOP_PAGE_COOKIE,
+  type Attachment,
+  type Shape,
+  type WorkspaceRole,
+} from '@slider/shared';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
@@ -13,13 +17,7 @@ import { OidcClient } from '../src/auth/oidc';
 import { hashToken, newSecretToken, SESSION_COOKIE } from '../src/auth/session';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
-import {
-  migratedSnapshot,
-  migratePostgresAt,
-  openDatabase,
-  openSnapshot,
-  type DatabaseHandle,
-} from '../src/db/client';
+import { openDatabase, openSnapshot, type DatabaseHandle } from '../src/db/client';
 import {
   decks,
   integrationKeys,
@@ -28,11 +26,12 @@ import {
   slides,
   slideVersions,
   users,
+  workspaceMembers,
   type UserRow,
 } from '../src/db/schema';
 import type { AppDeps } from '../src/deps';
 import { silentLogger } from '../src/logger';
-import { NullMailer, type Mailer } from '../src/mail/mailer';
+import { NullMailer } from '../src/mail/mailer';
 import type { MailServers } from '../src/mail/servers';
 import { DocumentLive } from '../src/services/documents';
 import { upsertUser } from '../src/services/users';
@@ -43,7 +42,7 @@ import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { TEST_DATA_KEY } from './setup-data-key';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
 
-export class TestClock implements Clock {
+class TestClock implements Clock {
   private offsetMs = 0;
   now(): Date {
     return new Date(Date.now() + this.offsetMs);
@@ -96,14 +95,10 @@ export const offlineFetch: FetchLike = async (input) => {
 /** Every host resolves to a public documentation address (TEST-NET-3 is not private). */
 export const publicLookup: LookupAll = async () => [{ address: '203.0.113.10' }];
 
-/** Migrated once per run (`global-database.ts`), else once per test file; then copied per test. */
+/** Migrated once per run (`global-database.ts`), read once per test file, copied per test. */
 let snapshot: Promise<Blob> | undefined;
-let template: Promise<string> | undefined;
 
-const loadSnapshot = async () => {
-  const file = inject('databaseSnapshot');
-  return file ? new Blob([await readFile(file)]) : migratedSnapshot();
-};
+const loadSnapshot = async () => new Blob([await readFile(inject('databaseSnapshot'))]);
 
 const databaseUrl = (serverUrl: string, name: string) => {
   const url = new URL(serverUrl);
@@ -131,16 +126,8 @@ export async function openTestDatabase(
       await client.end();
     }
   };
-  template ??= (async () => {
-    const provided = inject('databaseTemplate');
-    if (provided) return provided;
-    const name = `slider_template_${crypto.randomUUID().replaceAll('-', '')}`;
-    await admin(`create database ${name}`);
-    await migratePostgresAt(databaseUrl(serverUrl, name));
-    return name;
-  })();
   const name = `slider_test_${crypto.randomUUID().replaceAll('-', '')}`;
-  await admin(`create database ${name} template ${await template}`);
+  await admin(`create database ${name} template ${inject('databaseTemplate')}`);
   const handle = await openDatabase(databaseUrl(serverUrl, name));
   return {
     db: handle.db,
@@ -156,10 +143,6 @@ export async function createTestContext(
     config?: Partial<Config>;
     fetch?: FetchLike;
     lookup?: LookupAll;
-    /** e.g. a `RecordingMailer` – mails are only sent with a configured mailer. */
-    mailer?: Mailer;
-    /** A fake Anthropic client for the workspace AI (BER-183): no network. */
-    anthropic?: (apiKey: string) => Anthropic;
     /** A fake OpenAI-compatible AI service: answers instead of the network. */
     aiFetch?: (input: string, init?: RequestInit) => Promise<Response>;
     /** The desktop app's Slider server (BER-201): answers instead of the network. */
@@ -200,7 +183,6 @@ export async function createTestContext(
     clock,
     log: silentLogger,
     oidc: config.auth.oidc ? new OidcClient(config.auth.oidc, clock, fetch) : null,
-    anthropic: options.anthropic,
     aiFetch: options.aiFetch,
     cloudFetch: options.cloudFetch,
     mailServers: options.mailServers,
@@ -210,7 +192,7 @@ export async function createTestContext(
     // Links' cards in messages: never the real web either.
     linkPreviews: { fetch, lookup: options.lookup ?? publicLookup },
     ssoNetwork: { fetch, lookup: options.lookup ?? publicLookup },
-    mailer: options.mailer ?? new NullMailer(),
+    mailer: new NullMailer(),
     ownerId: owner.id,
     background: new BackgroundWork(),
     // One for the app and the test, so steps a test writes reach pages open in the app.
@@ -267,7 +249,7 @@ export async function addInstanceAiKey(deps: Pick<AppDeps, 'db' | 'clock'>, apiK
   });
 }
 
-export interface DeckFixture {
+interface DeckFixture {
   deckId: string;
   revisionId: string;
   slideIds: string[];
@@ -314,11 +296,8 @@ export async function createReadyDeck(
   return { deckId, revisionId, slideIds, imageKeys };
 }
 
-export const pinComment = (slideId: string, body = 'Bitte prüfen.'): CreateCommentInput => ({
-  slideId,
-  body,
-  anchor: { type: 'point', point: { x: 0.5, y: 0.5 }, shapeRef: null },
-});
+/** A pin in the middle of its slide. */
+export const PIN_ANCHOR = { type: 'point', point: { x: 0.5, y: 0.5 }, shapeRef: null } as const;
 
 /** A user with a login session (BER-129); `cookie` signs requests in as them. */
 export async function signedInUser(
@@ -339,17 +318,40 @@ export async function signedInUser(
   return { user, cookie: `${SESSION_COOKIE}=${token}` };
 }
 
+/** A signed-in person (`<name>@firma.de`) with `role` in the dev owner's workspace. */
+export async function addMember(ctx: TestContext, name: string, role: WorkspaceRole) {
+  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
+  await ctx.deps.db
+    .insert(workspaceMembers)
+    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
+  return person;
+}
+
+/** The answer's JSON, its status checked (the body shown when it is another). */
+export async function ok<T>(response: Promise<Response>, status = 200): Promise<T> {
+  const res = await response;
+  expect(res.status, await res.clone().text()).toBe(status);
+  return (status === 204 ? undefined : await res.json()) as T;
+}
+
+/** A text file put up to be attached, by the dev owner or as `cookie`. */
+export function uploadAttachment(ctx: TestContext, name: string, text: string, cookie?: string) {
+  const form = new FormData();
+  form.append('file', new File([text], name, { type: 'text/plain' }));
+  return ok<Attachment>(
+    ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
+      method: 'POST',
+      body: form,
+      cookie,
+    }),
+    201,
+  );
+}
+
 /**
  * The `slider_session=…` pair a response sets (`__Host-slider_session` on an https production
  * instance), or `null` (deletions don't count).
  */
-/** `name=value` of the cookie `name` a response sets (with or without `__Host-`), else `''`. */
-export const cookiePair = (res: Response, name: string) =>
-  res.headers
-    .getSetCookie()
-    .map((header) => header.split(';')[0] ?? '')
-    .find((pair) => pair.startsWith(`${name}=`) || pair.startsWith(`__Host-${name}=`)) ?? '';
-
 export function sessionCookieFrom(response: Response): string | null {
   for (const header of response.headers.getSetCookie()) {
     const pair = header.split(';')[0] ?? '';

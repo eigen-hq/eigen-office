@@ -175,13 +175,6 @@ export class CallHub {
 
   // ── Calls ────────────────────────────────────────────────────────────────
 
-  /** The call of a conversation, if one runs. */
-  inChannel(channelId: string): CallState | null {
-    const id = this.byChannel.get(channelId);
-    const call = id ? this.calls.get(id) : undefined;
-    return call ? stateOf(call) : null;
-  }
-
   /**
    * Starts a call in a conversation or joins the one running there. The caller's other tab in a
    * call (this one or another) leaves it first: one is in one call at a time.
@@ -206,8 +199,8 @@ export class CallHub {
     const now = deps.clock.now();
     const sfuUp = !call && this.options.sfu ? await this.options.sfu.ready() : false;
     call = this.calls.get(this.byChannel.get(channelId) ?? '');
-    if (!call && !place) throw callNotFound();
-    if (!call && place) {
+    if (!call) {
+      if (!place) throw callNotFound();
       call = {
         id: randomUUID(),
         viaSfu: sfuUp,
@@ -240,14 +233,13 @@ export class CallHub {
       if (place.row.kind === 'direct' || place.row.kind === 'group') {
         for (const person of place.people) if (person.id !== me.id) this.ring(call, person.id);
       }
-    } else if (call && place) {
+    } else if (place) {
       // Who sees the conversation may have changed since it began.
       call.audience = withGuests(call, place.audience);
       call.audienceAt = this.now();
       call.people = peopleWithGuests(call, place.people);
       call.title = place.title;
     }
-    if (!call) throw callNotFound();
     return this.withTicket(call, me, input.peerId, this.enter(call, me, input, now));
   }
 
@@ -472,13 +464,6 @@ export class CallHub {
     }
   }
 
-  /** Ends every call and timer (tests, shutdown). */
-  close(): void {
-    for (const call of [...this.calls.values()]) this.end(call, 'empty');
-    for (const timer of this.leaving.values()) clearTimeout(timer);
-    this.leaving.clear();
-  }
-
   // ── Inside ───────────────────────────────────────────────────────────────
 
   /** The call a tab is in – as `userId`'s, or (with `notUserId`) as anyone else's. */
@@ -627,7 +612,7 @@ export class CallHub {
 /** A timer that keeps no process alive (tests, shutdown). */
 function later(run: () => void, ms: number): ReturnType<typeof setTimeout> {
   const timer = setTimeout(run, ms);
-  (timer as { unref?: () => void }).unref?.();
+  timer.unref();
   return timer;
 }
 

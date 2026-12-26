@@ -16,7 +16,7 @@ const NO_CACHE = 'no-cache';
 /**
  * Serves the built web app (`apps/web/dist`) from the API process, so one container is the whole
  * deployment. GET/HEAD only; `/api` and `/files` stay with the API. Unknown paths without a file
- * extension get `index.html` (client-side routes like `/d/:deck`); unknown files are 404.
+ * extension get `index.html` (client-side routes); unknown files are 404.
  */
 export function serveWebApp(
   distDir: string,

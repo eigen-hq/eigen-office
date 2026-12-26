@@ -5,7 +5,7 @@ import { createApp } from './app';
 import { BackgroundWork } from './background-work';
 import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
-import { dataPaths, loadBootConfig, loadConfig } from './config';
+import { dataPaths, loadConfig } from './config';
 import { openDatabase } from './db/client';
 import { syncPlatformKeys } from './services/platform-keys';
 import { moveAgentChats } from './db/move-agent-chats';
@@ -43,10 +43,9 @@ async function main(): Promise<void> {
   const env = adoptOldEnvNames(process.env, (message) => console.warn(message));
   // Read first: killed during the start, the supervisor must not be taken for whoever comes after.
   const supervisor = process.ppid;
-  // Data folder, database and secret come from the environment only; then the settings saved on
-  // the setup page fill in what the environment leaves open, and the whole is validated.
-  const boot = loadBootConfig(env);
-  const { dbDir, blobsDir } = dataPaths(boot);
+  // Every setting comes from the environment, validated before anything is opened.
+  const config = loadConfig(env);
+  const { dbDir, blobsDir } = dataPaths(config);
   const clock = systemClock;
   // The desktop's service: the database bears one process only. Held from before it is opened
   // until this process is gone – a second service on the same data ends here.
@@ -57,13 +56,12 @@ async function main(): Promise<void> {
     process.exit(GUARDED_EXIT_CODE);
   }
   // Self-hosting: a Postgres server when DATABASE_URL is set, else PGlite in the data folder.
-  const database = await openDatabase(boot.hosting?.databaseUrl ?? dbDir);
+  const database = await openDatabase(config.hosting?.databaseUrl ?? dbDir);
   const { db } = database;
   // Content is encrypted at rest (BER-149); a key other than the data's stops the start here.
-  const dataKey = await setUpDataKey(env, boot.dataDir, boot.env === 'production', db, log);
+  const dataKey = await setUpDataKey(env, config.dataDir, config.env === 'production', db, log);
   // Agent chats from before they were chat conversations (migration 0185): moved once.
   await moveAgentChats(db, log);
-  const config = loadConfig(env);
   // The data folder, or with S3_* set a bucket – on eigen-platform the cell's (`needs.bucket`).
   // Recordings (BER-116) apart – `MEDIA_DIR` may point at any linked folder.
   const blobStores = await openBlobStores({
@@ -95,7 +93,7 @@ async function main(): Promise<void> {
   const oidc = config.auth.oidc ? new OidcClient(config.auth.oidc, clock) : null;
   const mailer = createMailer(config.smtp, log, config.env);
   if (!config.smtp && config.env === 'development') {
-    log.info('No SMTP configured – invitation mails are logged here instead of sent.');
+    log.info('No SMTP configured – mails of the contact form are logged here instead of sent.');
   }
 
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
@@ -148,7 +146,7 @@ async function main(): Promise<void> {
     .catch((error: unknown) => log.error('Placing older presentations failed', error));
 
   const app = createApp(deps);
-  // Deletion deadlines (BER-143, BER-147): unused accounts and decks, old invites, sessions.
+  // Deletion deadlines (BER-143, BER-147): the trash, old invites, sessions.
   const sweeper = new RetentionSweeper(deps);
   sweeper.start();
   // Mail: every mailbox is read once a minute (one round at a time: `syncAllMail`).
@@ -209,7 +207,7 @@ async function main(): Promise<void> {
   );
 
   let shuttingDown = false;
-  function shutdown(signal: string, exitCode = 0) {
+  function shutdown(signal: string) {
     if (shuttingDown) return;
     shuttingDown = true;
     log.info(`${signal} received, shutting down…`);
@@ -234,7 +232,7 @@ async function main(): Promise<void> {
           .catch((error: unknown) => log.error('Closing the database failed', error)),
         new Promise((resolve) => setTimeout(resolve, 3_000).unref()),
       ]);
-      process.exit(exitCode);
+      process.exit(0);
     };
     server.close(() => void exit());
     // Idle keep-alive connections would hold `close` back; running requests may finish.

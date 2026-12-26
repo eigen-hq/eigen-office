@@ -13,9 +13,7 @@ import {
   COMPANION_COMMAND_SSE_EVENT,
   COMPANION_SSE_EVENT,
   companionCommandSchema,
-  type AccountAuthor,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, notFound } from '../http/errors';
@@ -32,6 +30,7 @@ import { getCallRecord } from '../services/call-records';
  */
 const HEARTBEAT_MS = 10_000;
 const ACCESS_CHECK_MS = 60_000;
+const HOUR_MS = 60 * 60_000;
 const CALL_EVENT = 'call';
 const COMPANION_EVENT = COMPANION_SSE_EVENT;
 /** LiveKit's webhooks are a few hundred bytes of JSON. */
@@ -43,8 +42,6 @@ const MAX_SFU_EVENT_BYTES = 64 * 1024;
  * tell what is on, pass a signal to another tab. Account members only; who sees a conversation may
  * call in it.
  */
-const HOUR_MS = 60 * 60_000;
-
 export function callRoutes(
   deps: AppDeps,
   calls: CallHub,
@@ -57,10 +54,7 @@ export function callRoutes(
   const reportWindow = fixedWindow({ limit: 1_200, windowMs: 10 * 60_000, clock: deps.clock });
   // Each rings at the person again.
   const inviteWindow = fixedWindow({ limit: 20, windowMs: 60_000, clock: deps.clock });
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return c.var.viewer.author as AccountAuthor;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author;
   return (
     new Hono<ViewerEnv>()
       /**

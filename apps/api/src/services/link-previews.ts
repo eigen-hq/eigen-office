@@ -357,15 +357,14 @@ function readPage(html: string): {
   site: string | null;
   image: string | null;
 } {
-  const head = html.slice(0, MAX_PAGE_BYTES);
   const meta = new Map<string, string>();
-  for (const match of head.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = attributes(match[0]);
     const name = (attrs.get('property') ?? attrs.get('name') ?? '').toLowerCase();
     const content = attrs.get('content');
     if (name && content !== undefined && !meta.has(name)) meta.set(name, content);
   }
-  const titleTag = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1] ?? '';
+  const titleTag = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '';
   const first = (...names: string[]) => {
     for (const name of names) {
       const value = meta.get(name);
@@ -380,17 +379,16 @@ function readPage(html: string): {
       MAX_DESCRIPTION,
     ),
     site: plain(first('og:site_name', 'application-name'), MAX_TITLE),
-    image:
-      plain(
-        first(
-          'og:image:secure_url',
-          'og:image',
-          'og:image:url',
-          'twitter:image',
-          'twitter:image:src',
-        ),
-        2000,
-      ) ?? null,
+    image: plain(
+      first(
+        'og:image:secure_url',
+        'og:image',
+        'og:image:url',
+        'twitter:image',
+        'twitter:image:src',
+      ),
+      2000,
+    ),
   };
 }
 

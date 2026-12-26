@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userViewer } from '../src/auth/viewer';
 import { cloudNodes, userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
 import { runAppTool } from '../src/services/mcp-cloud';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { addMember, createTestContext, type TestContext } from './helpers';
 
 const ISSUER = 'https://sso.example.com/realms/cell';
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -70,14 +70,6 @@ beforeEach(async () => {
 });
 afterEach(() => ctx.cleanup());
 
-async function member(name: string, role: 'reviewer' | 'viewer') {
-  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
-  await ctx.deps.db
-    .insert(workspaceMembers)
-    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
-  return person.cookie;
-}
-
 describe('MCP behind the platform', () => {
   it('serves its tools to the platform’s MCP gateway alone – no sign-in or tokens of its own, never the cookie', async () => {
     const origin = ctx.deps.config.webOrigin;
@@ -95,10 +87,7 @@ describe('MCP behind the platform', () => {
           ? ((await res.json()) as {
               result: {
                 tools?: { name: string }[];
-                content?: {
-                  text?: string;
-                  resource?: { uri: string; mimeType: string; blob: string };
-                }[];
+                content?: { text?: string }[];
                 isError?: boolean;
               };
             })
@@ -107,11 +96,9 @@ describe('MCP behind the platform', () => {
     };
     const call = async (token: string, name: string, args: object = {}) => {
       const { body } = await rpc(token, 'tools/call', { name, arguments: args });
-      const files = (body?.result.content ?? []).flatMap((part) => part.resource ?? []);
       return {
         text: (body?.result.content ?? []).map((part) => part.text ?? '').join('\n'),
         error: !!body?.result.isError,
-        ...(files.length > 0 ? { files } : {}),
       };
     };
 
@@ -164,7 +151,9 @@ describe('MCP behind the platform', () => {
     // The tools: Cloud's – none for presentations, Writer or diagrams any more.
     const { body: listed } = await rpc(token, 'tools/list');
     const names = (listed?.result.tools ?? []).map((tool) => tool.name);
-    expect(names).toEqual(expect.arrayContaining(['list_workspaces', 'list_folder', 'write_file']));
+    expect(names).toEqual(
+      expect.arrayContaining(['list_workspaces', 'list_folder', 'move_files', 'write_file']),
+    );
     for (const gone of [
       'search',
       'fetch',
@@ -177,7 +166,6 @@ describe('MCP behind the platform', () => {
       expect(names).not.toContain(gone);
     // The files (Cloud), with the same tools as the AI there: looked around, a text file
     // written, a folder made.
-    expect(names).toEqual(expect.arrayContaining(['list_folder', 'move_files', 'write_file']));
     const top = (await call(token, 'list_folder')).text;
     expect(top).toMatch(/^Mein Bereich:/);
     expect(top).toContain('Areas:');
@@ -190,12 +178,10 @@ describe('MCP behind the platform', () => {
     expect(
       await call(token, 'write_file', { name: 'a.exe', content: 'x', own: true }),
     ).toMatchObject({ error: true, text: expect.stringMatching(/^Only text files/) });
-    const folderId = /folder id (\S+)|folder (\S+) /.exec(
-      (await call(token, 'create_folder', { name: 'Ablage', own: true })).text,
-    );
+    await call(token, 'create_folder', { name: 'Ablage', own: true });
     const ablage = (await call(token, 'list_folder')).text;
     expect(ablage).toContain('Notiz.md');
-    const ablageId = /folder (\S+) „Ablage“/.exec(ablage)?.[1] ?? folderId?.[1] ?? '';
+    const ablageId = /folder (\S+) „Ablage“/.exec(ablage)?.[1] ?? '';
     // A whole new order in one call: folders in each other by their keys, moves into them, a
     // name – and what is refused is left out and named while the rest is done.
     expect(names).toEqual(expect.arrayContaining(['list_tree', 'reorganize_files']));
@@ -237,7 +223,7 @@ describe('MCP behind the platform', () => {
     expect(names).toEqual(
       expect.arrayContaining(['create_area', 'share_file', 'restore_files', 'edit_document']),
     );
-    await member('Mona', 'reviewer');
+    await addMember(ctx, 'Mona', 'reviewer');
     // The workspace's own area, no „Entwürfe“ besides it.
     expect((await call(token, 'list_areas')).text).toMatch(
       /^(?![\s\S]*Entwürfe)area \S+ „[^“]+“ – /,

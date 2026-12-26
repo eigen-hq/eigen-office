@@ -17,6 +17,8 @@ export interface FakeS3 {
     string,
     { key: string; parts: Map<number, Buffer>; initiated: Date; meta: Record<string, string> }
   >;
+  /** How many multipart uploads were begun. */
+  readonly begun: number;
   close(): Promise<void>;
 }
 
@@ -175,6 +177,9 @@ export async function startFakeS3(pageSize = 1000): Promise<FakeS3> {
     bucket,
     objects,
     uploads,
+    get begun() {
+      return uploadCount;
+    },
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

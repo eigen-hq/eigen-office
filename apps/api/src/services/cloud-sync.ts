@@ -20,7 +20,7 @@ import {
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { readJsonFile, writeJsonFile } from './desktop-json';
-import { createWorkspace, ensurePersonalWorkspace, PERSONAL_WORKSPACE_NAME } from './workspaces';
+import { createWorkspace, ensurePersonalWorkspace } from './workspaces';
 import { purgeWorkspace } from './workspaces/workspaces';
 
 /*
@@ -63,14 +63,6 @@ const cloudWorkspaceSchema = z.object({
 
 class Offline extends Error {}
 class SignedOut extends Error {}
-class Refused extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 /** The server's session cookie: `__Host-` on https, as its own cookies (auth/cookies.ts). */
 const sessionCookie = (server: string, token: string) =>
@@ -158,7 +150,7 @@ export class CloudSync {
     const token = this.token();
     this.stop();
     this.forgetSession();
-    await this.running?.catch(() => undefined);
+    await this.running;
     const links = this.readLinks();
     if (links) writeJsonFile(this.linksFile, await this.forgetCopies(links));
     return token;
@@ -298,21 +290,8 @@ export class CloudSync {
       w.role !== 'viewer' && !linkedCloud().has(w.id);
     for (const w of local) {
       if (links.workspaces[w.id]) continue;
-      // The same name, or this machine's own first workspace into the account's: one holding.
-      let target =
-        cloud.find((c) => writable(c) && c.name === w.name) ??
-        (w.name === PERSONAL_WORKSPACE_NAME ? cloud.find(writable) : undefined);
-      if (!target) {
-        const response = await this.request('POST', '/workspaces', { json: { name: w.name } });
-        if (response.ok) {
-          target = cloudWorkspaceSchema.parse(await response.json());
-          cloud.push(target);
-          cloudById.set(target.id, target);
-        } else {
-          // Not allowed another (the plan): into one of the account's.
-          target = cloud.find(writable);
-        }
-      }
+      // The one of the same name, else into another of the account's: nothing is founded there.
+      const target = cloud.find((c) => writable(c) && c.name === w.name) ?? cloud.find(writable);
       if (target) {
         links.workspaces[w.id] = target.id;
         this.writeLinks(links);
@@ -371,27 +350,14 @@ export class CloudSync {
 
   // ── The server ────────────────────────────────────────────────────────────────────────────
 
-  private async request(
-    method: string,
-    route: string,
-    body?: { json?: unknown; form?: FormData },
-  ): Promise<Response> {
+  private async request(method: string, route: string): Promise<Response> {
     const token = this.token();
     if (!token) throw new SignedOut();
-    const headers: Record<string, string> = { cookie: sessionCookie(this.server, token) };
-    let payload: string | FormData | undefined;
-    if (body?.json !== undefined) {
-      headers['content-type'] = 'application/json';
-      payload = JSON.stringify(body.json);
-    } else if (body?.form) {
-      payload = body.form;
-    }
     let response: Response;
     try {
       response = await (this.deps.cloudFetch ?? fetch)(`${this.server}/api${route}`, {
         method,
-        headers,
-        body: payload,
+        headers: { cookie: sessionCookie(this.server, token) },
         signal: AbortSignal.timeout(120_000),
       });
     } catch {
@@ -401,17 +367,13 @@ export class CloudSync {
     return response;
   }
 
-  private async json(
-    method: string,
-    route: string,
-    body?: { json?: unknown; form?: FormData },
-  ): Promise<unknown> {
-    const response = await this.request(method, route, body);
+  private async json(method: string, route: string): Promise<unknown> {
+    const response = await this.request(method, route);
     if (!response.ok) throw await this.refused(response);
     return response.json();
   }
 
-  private async refused(response: Response): Promise<Refused> {
+  private async refused(response: Response): Promise<Error> {
     const text = await response.text().catch(() => '');
     let message = `${new URL(this.server).host}: ${response.status}`;
     try {
@@ -420,7 +382,7 @@ export class CloudSync {
     } catch {
       // Not JSON: the status says it.
     }
-    return new Refused(response.status, message);
+    return new Error(message);
   }
 
   // ── Files ─────────────────────────────────────────────────────────────────────────────────

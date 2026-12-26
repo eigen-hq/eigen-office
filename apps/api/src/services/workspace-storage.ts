@@ -169,7 +169,7 @@ export async function workspaceStorage(
   return result;
 }
 
-/** `workspaceStorageUsage` of the ticket: one workspace's bytes by kind. */
+/** One workspace's bytes by kind. */
 export async function workspaceStorageUsage(
   db: Executor,
   workspaceId: string,

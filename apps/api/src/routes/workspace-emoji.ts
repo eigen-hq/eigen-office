@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import type { WorkspaceEmoji } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
@@ -17,13 +16,11 @@ export function workspaceEmojiRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/emoji', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       return c.json<WorkspaceEmoji[]>(
         await listWorkspaceEmoji(deps, c.var.viewer.author.id, c.req.param('workspaceId')),
       );
     })
     .put('/workspaces/:workspaceId/emoji/:name', viewer, sizedPicture, async (c) => {
-      requireOwner(c.var.viewer);
       const userId = c.var.viewer.author.id;
       assertWithinLimit(
         c,
@@ -36,7 +33,6 @@ export function workspaceEmojiRoutes(deps: AppDeps) {
       return c.body(null, 204);
     })
     .delete('/workspaces/:workspaceId/emoji/:name', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       const { workspaceId, name } = c.req.param();
       await deleteWorkspaceEmoji(deps, c.var.viewer.author.id, workspaceId, name);
       return c.body(null, 204);

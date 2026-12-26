@@ -16,17 +16,9 @@ export interface McpCaller {
   workspaceId: string | null;
 }
 
-export type McpContent =
-  | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string }
-  /** A file handed over: its bytes, base64. */
-  | { type: 'resource'; resource: { uri: string; mimeType: string; blob: string } }
-  /** Text for the app rather than the model. */
-  | { type: 'resource'; resource: { uri: string; mimeType: string; text: string } };
-
 export interface McpToolResult {
-  content: McpContent[];
-  /** Data for an MCP App page. */
+  content: { type: 'text'; text: string }[];
+  /** The answer as data, for a tool with an `outputSchema` (the task contract's). */
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
 }
@@ -49,7 +41,7 @@ export const MCP_INSTRUCTIONS = `${PRODUCT_NAME} is a team's suite of apps in wo
 How to work with it:
 - Files (Workspace): every workspace has its files – each person's own files (their own area) and areas („Bereiche“) shared by a team, with folders in both. list_folder looks around (without a place: the own files and the areas), list_tree shows everything below a folder or an area in one call, search_files finds by name, read_file reads PDFs, documents and text (CSV too). write_file writes a new text file; create_folder, move_files, rename_file and delete_files order them; a whole new order – many folders, moves and names – goes to reorganize_files in one call, after list_tree. A Markdown file (.md) opens in the app „Workspace“ as a page – headings, lists, check lists, tables.
 - Areas and sharing: list_areas shows the areas with their people; create_area makes one (open to the workspace, or people_only with its members; with parent an area under another, „Unterbereich“), update_area renames it, opens or closes it and says who its people are.
-- Pages („Seiten“, as Notion's): each area has its pages, the person their own. list_pages lists a place's pages, its Startseite first; create_page makes one in Markdown – tables, check lists, callouts, columns, links, live blocks – titled „Startseite“ the area's own page (its tab „Seite“), with under a sub-page of another page (linked at its end); read_document reads one, edit_document changes paragraphs, write_page writes it whole anew. file_details shows where a file lies, who reaches it, its shares and versions; share_file shares a file or folder with one person of the workspace (view or edit), unshare_file ends that – only when the person asked for it. Links for people outside are made in the app „Workspace“ by the person.
+- Pages („Seiten“, as Notion's): each area has its pages, the person their own. list_pages lists a place's pages, its Startseite first; create_page makes one in Markdown – tables, check lists, callouts, columns, links, live blocks – titled „Startseite“ the area's own page (its tab „Seite“), with under a sub-page of another page (linked at its end); read_document reads one, edit_document changes paragraphs, write_page writes it whole anew. file_details shows where a file lies, who reaches it, its shares and versions; share_file shares a file or folder with one person of the workspace (view or edit), unshare_file ends that – only when the person asked for it. share_link makes a link for people outside and end_link ends it – also only when the person asked for it.
 - Deleted and versions: delete_files only moves to the „Papierkorb“ – list_deleted shows what lies there, restore_files brings it back; restore_version makes an earlier version of a file its newest again, nothing is lost by it.
 - To-dos („Aufgaben“ in the app „Workspace“ – call them so to the person): list_todos shows the person's own to-dos (only they see them) and each area's they see – an area's list is its project plan, with status, priority, who does it, start and due date, as in Linear; a place's to-dos stand in projects (or in none – a place starts without one) and milestones, in the order put by hand (update_todo's before); update_todo's blocked_by says what one waits on („Wartet auf“). read_todo reads one (by id or number) with its sub-tasks and its thread (each change, the comments), create_todo makes one (into the backlog unless a status is given; with area: in that area; parent: a sub-task), update_todo changes and moves it – to another column (status), place, project or milestone; set its status as the work goes on; its inbox accepts (into the backlog) or declines one in the Eingang („in triage“; one a person wrote goes back to them, with a reason), only when the person says so. comment_todo writes a comment under the person's name and delete_todo deletes one for good, only when asked. Files of the workspace go on one with files; the agent it is given to (list_agents) is named with agent. list_projects, create_project, update_project, delete_project and the same for milestones keep the plans they stand in.
 - Messages: list_conversations shows the person's conversations (areas' channels, groups, direct ones), read_conversation reads one (files named, a voice message or video with what was said in it), post_message writes there under the person's name – Markdown, files of the workspace along, an answer to a message (reply_to) – only a message they asked for.
@@ -69,8 +61,6 @@ export const MCP_TOOLS: McpTool[] = [
     annotations: read,
   },
 ];
-
-const TOOL_NAMES = new Set(MCP_TOOLS.map((tool) => tool.name));
 
 /** A mistake the AI can fix by calling again – told as the tool's error. */
 export class McpToolError extends Error {}
@@ -106,8 +96,6 @@ export async function findWorkspace(deps: AppDeps, caller: McpCaller, wanted: st
   return found;
 }
 
-// ── Reading ────────────────────────────────────────────────────────────────
-
 async function listWorkspacesTool(deps: AppDeps, caller: McpCaller): Promise<McpToolResult> {
   const mine = await workspacesOf(deps, caller);
   if (mine.length === 0) return text('No workspace.');
@@ -118,8 +106,6 @@ async function listWorkspacesTool(deps: AppDeps, caller: McpCaller): Promise<Mcp
   );
 }
 
-// ── Dispatch ───────────────────────────────────────────────────────────────
-
 /** Runs a tool for the caller; mistakes and refusals come back as the tool's error. */
 export async function runMcpTool(
   deps: AppDeps,
@@ -127,8 +113,6 @@ export async function runMcpTool(
   name: string,
   _args: Record<string, unknown> = {},
 ): Promise<McpToolResult> {
-  if (!TOOL_NAMES.has(name))
-    return { content: [{ type: 'text', text: `Unknown tool ${name}.` }], isError: true };
   try {
     switch (name) {
       case 'list_workspaces':

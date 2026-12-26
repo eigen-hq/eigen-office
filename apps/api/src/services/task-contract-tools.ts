@@ -115,7 +115,10 @@ function taskOf(
 /** The caller's to-do by id, in a workspace the connection reaches; 404 otherwise. */
 async function reachable(deps: AppDeps, caller: McpCaller, id: string) {
   const workspaces = new Set((await workspacesOf(deps, caller)).map((each) => each.id));
-  const todo = await getTodo(deps, caller.viewer.author.id, id).catch(() => null);
+  const todo = await getTodo(deps, caller.viewer.author.id, id).catch((error: unknown) => {
+    if (error instanceof ApiError) return null;
+    throw error;
+  });
   if (!todo || !workspaces.has(todo.workspaceId)) throw notFound(`No task ${id}.`);
   return todo;
 }
@@ -191,9 +194,7 @@ async function run(
   const mine = await workspacesOf(deps, caller);
   const [workspaceId, place] = input.list ? input.list.split(':') : [mine[0]?.id, OWN];
   if (!workspaceId || !mine.some((each) => each.id === workspaceId) || !place)
-    throw new McpToolError(
-      `No list ${input.list ?? ''}: name one of those tasks_list gives.`.trim(),
-    );
+    throw new McpToolError(`No list ${input.list ?? ''}: name one of those tasks_list gives.`);
   const made = await createTodo(
     deps,
     userId,

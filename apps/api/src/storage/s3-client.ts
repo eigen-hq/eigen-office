@@ -95,7 +95,7 @@ export class S3Client {
     const basePath = this.base.pathname.replace(/\/$/, '');
     const url = new URL(this.base.origin);
     url.pathname = basePath + path;
-    const query = Object.entries(request.query ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+    const query = Object.entries(request.query ?? {});
     const search = query.map(([name, value]) => `${encodeSegment(name)}=${encodeSegment(value)}`);
     const href = `${url.origin}${url.pathname}${search.length ? `?${search.join('&')}` : ''}`;
     const headers = signV4({

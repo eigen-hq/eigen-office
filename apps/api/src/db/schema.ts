@@ -112,7 +112,6 @@ import type { PdfMaker } from '../import/pdf-maker';
  * how that slide looks in one revision of the deck's file.
  */
 
-/** Automatic update bookkeeping per deck (BER-107); `{}` until the first check. ISO timestamps. */
 /**
  * The last pull of a linked deck from its source. Pulls happen only by hand ("Neu rendern");
  * keys of the automatic polling from before are still in older rows and ignored.
@@ -166,10 +165,7 @@ export const users = pgTable('users', {
   /** Instance admin (BER-129): claimed with the setup token, never by signing in. */
   isInstanceAdmin: boolean('is_instance_admin').notNull().default(false),
   createdAt: createdAt(),
-  /**
-   * Last use of Slider (login, or a request on a session – renewed at most daily). Unused
-   * accounts are deleted after 18 months, with reminder mails before (BER-147).
-   */
+  /** Last use (login, or a request on a session), renewed at most daily. */
   lastActiveAt: timestamptz('last_active_at').notNull().defaultNow(),
   /** Reminder mails sent since the last use (`services/inactive-accounts`); 0 while in use. */
   inactivityNotices: integer('inactivity_notices').notNull().default(0),
@@ -345,10 +341,9 @@ export const sessions = pgTable(
 );
 
 /**
- * How an account signs in: `microsoft` (`<tid>:<oid>`), `google` (Google `sub`), `oidc` (`sub` of
- * the configured issuer), `nextcloud` (retired, deleted at start) or
- * `email` (the lower-case address, login link by mail – BER-168). One account may have several.
- * Passkeys are not identities – they live in `passkeys` and never create accounts.
+ * How an account signs in: `oidc` (`sub` of the configured issuer). Retired, in older rows only:
+ * `microsoft` (`<tid>:<oid>`), `google` (Google `sub`), `email` (the lower-case address), `sso`
+ * (`<workspace id>:<sub>`) and `nextcloud` (deleted at start). One account may have several.
  */
 export const userIdentities = pgTable(
   'user_identities',
@@ -368,7 +363,7 @@ export const userIdentities = pgTable(
   ],
 );
 
-/** `sso`: a workspace's own company login (BER-162), subject `<workspace id>:<sub>`. */
+/** Only `oidc` is written now. */
 export type IdentityProvider = 'microsoft' | 'google' | 'oidc' | 'nextcloud' | 'sso' | 'email';
 
 /**
@@ -434,7 +429,7 @@ export const workspaces = pgTable('workspaces', {
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
   createdAt: createdAt(),
-  /** Who founded it; every account may found one (BER-130). */
+  /** Whose personal or desktop workspace it is; `null` for the company's (`managed-accounts`). */
   createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
   /** `PlanId` – decides the limits (members, decks); see `services/plans`. */
   plan: text('plan').notNull().default('free'),
@@ -486,8 +481,8 @@ export const workspaces = pgTable('workspaces', {
    */
   blockedAt: timestamptz('blocked_at'),
   /**
-   * The Anthropic API key of the workspace's AI (BER-183): sealed, never sent to a browser.
-   * Set and removed by admins; every member's AI requests run on it.
+   * A workspace's own Anthropic key from before `integration_keys` (BER-183), sealed, never sent
+   * to a browser: no request runs on it, `platform-keys` moves it there as an inactive row.
    */
   aiApiKey: encryptedText('workspaces', 'ai_api_key'),
   /** `sk-ant-…AbCd` – what the settings show of the key. */
@@ -701,10 +696,9 @@ export const workspaceMasters = pgTable(
 export type WorkspaceMasterRow = typeof workspaceMasters.$inferSelect;
 
 /**
- * The API keys of the integrations – the AI's models, speech to text, pictures: per kind, the
- * instance (`workspaceId` null) and each workspace store several and set one active. A workspace
- * without an active key of a kind uses the instance's, as far as the instance's rule for it lets
- * it (`integration-keys`). Keys are sealed and never sent to a browser.
+ * The API keys of the integrations – the AI's models, speech to text, pictures: the instance's
+ * (`workspaceId` null), per kind one active, for every workspace (`integration-keys`). Rows with a
+ * `workspaceId` are leftovers nothing reads. Keys are sealed and never sent to a browser.
  */
 export const integrationKeys = pgTable(
   'integration_keys',
@@ -1397,10 +1391,7 @@ export const media = pgTable(
     commentId: text('comment_id')
       .notNull()
       .references(() => comments.id, { onDelete: 'cascade' }),
-    /**
-     * The deck owner at upload time. Storage counts per workspace now (BER-151, through the
-     * deck), so this only records who owned the deck.
-     */
+    /** The deck's owner, moved along when the deck changes hands. */
     ownerId: text('owner_id').notNull(),
     /** `Author.id` of whoever recorded it. */
     uploaderId: text('uploader_id').notNull(),
@@ -1459,9 +1450,9 @@ export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type NextcloudConnectionRow = typeof nextcloudConnections.$inferSelect;
 /**
- * Settings saved on the setup page (`/einrichtung`), keyed by their env name (`MS_CLIENT_ID`, …).
- * Secrets (`*_SECRET`) are AES-GCM encrypted with OFFICE_SECRET. The environment
- * always wins over these rows – see `services/instance-settings`.
+ * What the server notes for itself, by key: the data key's check, how far the encryption backfill
+ * is, the company workspace's id, jobs done once, hashes of the environment's keys. No settings –
+ * those come from the environment; old `NEXTCLOUD_*` rows are deleted at start.
  */
 export const instanceSettings = pgTable('instance_settings', {
   key: text('key').primaryKey(),
@@ -1884,8 +1875,8 @@ export const cloudEvents = pgTable(
 export type CloudEventRow = typeof cloudEvents.$inferSelect;
 
 /**
- * „Agenten“ (`cloud-agents.ts` in shared): an order to the AI that works across the workspace's
- * files, kept as a chat everyone in the workspace sees. It works as `user_id`, who gave it.
+ * „Agenten“ (`cloud-agents.ts` in shared): an agent of `user_id`, its owner, with its chats
+ * (`chat_channels`). Agents do nothing since 2026-12-25: written to, none answers.
  */
 export const cloudAgents = pgTable(
   'cloud_agents',
@@ -1897,9 +1888,9 @@ export const cloudAgents = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    /** The start of its first message, or what it named its chat (`name_chat`). */
+    /** Its owner's name for it, the start of its first message, or what it once named its chat. */
     title: encryptedText('cloud_agents', 'title').notNull(),
-    /** Its owner named it: the agent names it no more. */
+    /** Its owner named it. */
     named: boolean('named').notNull().default(false),
     /** Its owner's alone until they share it: with its area (`areaId`), or the workspace. */
     shared: boolean('shared').notNull().default(false),
@@ -1921,7 +1912,7 @@ export const cloudAgents = pgTable(
     watchedAt: timestamptz('watched_at'),
     /** Its owner paused what it does by itself: the repeated order and the watches stay. */
     paused: boolean('paused').notNull().default(false),
-    /** „Anweisungen“: how it is to work, set by its owner – in its prompt each run. */
+    /** „Anweisungen“: how it is to work, set by its owner; nothing runs on them now. */
     instructions: encryptedText('cloud_agents', 'instructions').notNull().default(''),
     createdAt: createdAt(),
     /** Its latest message: the list sorts by it. */
@@ -2378,8 +2369,8 @@ export const chatChannels = pgTable(
      */
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'set null' }),
     /**
-     * A chat with an agent: what it is about (the agent names it, `name_chat`, from what was
-     * said – sealed); `null`: how it began, the first chat (its id the agent's) the agent's title.
+     * A chat with an agent: what it is about (sealed; agents once named theirs from what was
+     * said); `null`: how it began, the first chat (its id the agent's) the agent's title.
      */
     title: encryptedText('sender_channels', 'title'),
     /** A chat with an agent that is an order („Auftrag“): where it came from; `null`: a person wrote it. */
@@ -2435,7 +2426,7 @@ export const chatMessages = pgTable(
     seq: integer('seq').notNull(),
     userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'set null' }),
-    /** The workspace's AI wrote it, asked in the conversation (⌘↵, `services/chat-ai.ts`). */
+    /** The workspace's AI wrote it, asked in the conversation – older messages only. */
     ai: boolean('ai').notNull().default(false),
     text: encryptedText('sender_messages', 'text').notNull(),
     /**
@@ -2590,10 +2581,6 @@ export interface MailFolderEntry {
 }
 
 /**
- * A mailbox of a person in a workspace: IMAP to read, SMTP to send. Its sign-in is theirs alone,
- * sealed. `sync`: how far each read folder is read.
- */
-/**
  * A person's mail signatures in a workspace (0213, the user, 2026-12-20): as many as they like,
  * each named; a mailbox takes one as its own (`mail_accounts.signature_id`).
  */
@@ -2616,6 +2603,10 @@ export const mailSignatures = pgTable(
 );
 export type MailSignatureRow = typeof mailSignatures.$inferSelect;
 
+/**
+ * A mailbox of a person in a workspace: IMAP to read, SMTP to send. Its sign-in is theirs alone,
+ * sealed. `sync`: how far each read folder is read.
+ */
 export const mailAccounts = pgTable(
   'mail_accounts',
   {
@@ -2653,8 +2644,8 @@ export const mailAccounts = pgTable(
     /** Empty for a mailbox signed in through its provider (`auth` not `password`). */
     password: encryptedText('mail_accounts', 'password').notNull(),
     /**
-     * `password`, or `microsoft` / `google`: „Mit Microsoft/Google anmelden“ (OAuth, XOAUTH2 to
-     * IMAP and SMTP – `mail/oauth.ts`).
+     * `password`, or `cell`: the cell's own mailbox, signed in to with its person's token.
+     * `microsoft` / `google` are retired: older rows, marked signed out (`retired-connections`).
      */
     auth: text('auth').$type<MailSignIn>().notNull().default('password'),
     /**
@@ -2699,7 +2690,7 @@ export type MailAccountRow = typeof mailAccounts.$inferSelect;
 /**
  * A mail conversation: the mails that answer one another (by `Message-ID`, `In-Reply-To`,
  * `References`). `read_at`: when its person last read or answered it here (what is unread is each
- * mail's `seen`). `context`: what the AI made of it (shown to its right).
+ * mail's `seen`). `context`: what the AI once made of it (exported only).
  */
 export const mailThreads = pgTable(
   'mail_threads',
@@ -2815,7 +2806,7 @@ export interface MailAttachmentRow {
   type: string;
   size: number;
   key: string;
-  /** Put into Cloud from the AI panel – that file (`mail-insights`: where the next one goes). */
+  /** Put into Cloud – that file. */
   nodeId?: string;
 }
 
@@ -2832,11 +2823,6 @@ export interface MailInlineImageRow {
   key: string;
 }
 
-/**
- * A mail read from (or sent through) a mailbox. A colleague's that went into a chat has no
- * conversation here (`thread_id` null) but the chat's message (`chat_message_id`) – read again,
- * it is known and not posted twice.
- */
 /** A mail's `List-Unsubscribe` (+ `List-Unsubscribe-Post`), as far as it can be used. */
 export interface MailUnsubscribeRow {
   http: string | null;
@@ -2844,6 +2830,11 @@ export interface MailUnsubscribeRow {
   oneClick: boolean;
 }
 
+/**
+ * A mail read from (or sent through) a mailbox. A colleague's that went into a chat has no
+ * conversation here (`thread_id` null) but the chat's message (`chat_message_id`) – read again,
+ * it is known and not posted twice.
+ */
 export const mailMessages = pgTable(
   'mail_messages',
   {
@@ -2898,11 +2889,6 @@ export const mailMessages = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     /**
-     * Written here and still in the outbox (`services/mail-outbox.ts`): `queued` until `sendAt`
-     * (taken back meanwhile, it goes), `sending` while it goes out, `failed` with `sendError` –
-     * sent again or taken back. `null`: sent, or received.
-     */
-    /**
      * How its sender lets one leave the list (`List-Unsubscribe`, RFC 2369/8058): a web address
      * (`oneClick`: a POST does it, no page), a mail address. `null`: none, or before 0179.
      */
@@ -2913,6 +2899,11 @@ export const mailMessages = pgTable(
      * before 0210 (then from what was kept, as it is listed).
      */
     label: text('label'),
+    /**
+     * Written here and still in the outbox (`services/mail.ts`): `queued` until `sendAt`
+     * (taken back meanwhile, it goes), `sending` while it goes out, `failed` with `sendError` –
+     * sent again or taken back. `null`: sent, or received.
+     */
     sendState: text('send_state').$type<'queued' | 'sending' | 'failed'>(),
     sendAt: timestamptz('send_at'),
     sendError: text('send_error'),
@@ -2945,9 +2936,9 @@ export const mailMessages = pgTable(
 export type MailMessageRow = typeof mailMessages.$inferSelect;
 
 /**
- * What the AI wrote about a mail conversation in its panel (`services/mail-insights.ts`), for its
- * person: kept while the latest mail is `version`, so opening it again asks the model nothing;
- * dropped after 14 days by the retention job, with the conversation and with the account.
+ * What the AI once wrote about a mail conversation (its latest mail then: `version`), for its
+ * person. Nothing writes it now, the export has it; dropped after 14 days by the retention job,
+ * with the conversation and with the account.
  */
 export const mailInsights = pgTable(
   'mail_insights',
@@ -3221,7 +3212,7 @@ export const todos = pgTable(
     status: text('status').$type<TodoStatus>().notNull().default('todo'),
     priority: integer('priority').$type<TodoPriority>().notNull().default(0),
     assigneeId: text('assignee_id').references(() => users.id, { onDelete: 'set null' }),
-    /** An agent sent on it (`sendAgentOnTodo`): it works on it, its avatar beside it. */
+    /** An agent it is assigned to: its avatar beside it – that starts nothing. */
     assigneeAgentId: text('assignee_agent_id').references(() => cloudAgents.id, {
       onDelete: 'set null',
     }),
@@ -3339,12 +3330,6 @@ export const todoEvents = pgTable(
 );
 export type TodoEventRow = typeof todoEvents.$inferSelect;
 
-/**
- * Calendars (`@slider/shared` calendar): an area's (each area has one, made when first looked at
- * – `parent_id` null, no mail account), one's private one (`owner_id`, no area), sub-calendars
- * under either (`parent_id`, area and owner taken over from the one above), and a mail account's
- * (`mail_account_id`, the provider's `remote_id`; their events are read live, never kept here).
- */
 /** What a mail account's calendar lets its person do in Slider (`calendars.remote_rights`). */
 export interface MailCalendarRights {
   /** Events made, changed, deleted. */
@@ -3359,6 +3344,12 @@ export interface MailCalendarRights {
   regrant: boolean;
 }
 
+/**
+ * Calendars (`@slider/shared` calendar): an area's (each area has one, made when first looked at
+ * – `parent_id` null, no mail account), one's private one (`owner_id`, no area), sub-calendars
+ * under either (`parent_id`, area and owner taken over from the one above), and a mail account's
+ * (`mail_account_id`, the provider's `remote_id`; their events are read live, never kept here).
+ */
 export const calendars = pgTable(
   'calendars',
   {
@@ -3534,8 +3525,11 @@ export const workspaceColors = pgTable(
 );
 
 /**
- * A page head's picture (migration 0208): since 2026-12-19 only one's mailboxes' (`mail:<id>`,
- * `services/mailbox-covers.ts`), `cover` `{ key }` – a blob we drew. The pages' went 2026-12-18.
+ * The pictures over heads (migration 0208), by `head`: a person's own for a mailbox
+ * (`mail:<id>`) and themselves (`person`), and for all who see it – no `userId` – an area's
+ * (`area:<id>`), a page's (`page:<id>`), an agent's (`agent:<id>`). `cover`: `{ key }`, a blob we
+ * drew, with `dark`, or `{ preset }` (`services/mailbox-covers.ts`). Rows from before 2026-12-18 may
+ * have other shapes.
  */
 export const headCovers = pgTable(
   'head_covers',

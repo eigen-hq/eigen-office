@@ -75,29 +75,6 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
 import { placeAgents } from './agent-place';
 
 /**
- * Everything Slider stores about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
- * portability): `konto.json` (profile, logins, passkeys, sessions, workspaces, Cloud
- * connections, areas, pins, stars, recents, chat conversations, words taught a
- * workspace), `praesentationen.json` + the original file of each deck they own in a
- * workspace they are still in,
- * `kommentare.json` (what they wrote, in any deck), `reaktionen.json` (their 👍 / 👎 / egal),
- * `ki-auftraege.json` (what they asked the AI), `agenten.json` (their agents, and what they
- * wrote to colleagues'), `nachrichten.json` (their messages), `anrufe.json` (the calls
- * they were in: their words and the notes after), `dokumente.json` (Writer
- * and Reader: comments, reactions, AI requests, their entries on PDFs, signatures in
- * `unterschriften/`), `todos.json` (their own to-dos and those they wrote in areas),
- * `meilensteine.json` (their own milestones),
- * `kalender.json` (their own calendars and the events in them or that they made elsewhere),
- * `mail.json` (their mailboxes and mail, attachments in `mail/`), `mail-regeln.json` (their rules
- * for senders),
- * `bearbeitungen.json` (their edit steps), `woerterbuch.json` (their own spelling words),
- * `gemerkt.json` (what they left as it is on each device: agents beside mails, hidden calendars),
- * `dateien.json` (their own files in Cloud, listed) and `aufnahmen/` (their recordings, with
- * transcripts, and rehearsals). Others' words stay out, except in what is one's own (a
- * colleague's message in one's agent stays, labelled as theirs). Secrets are left out: tokens,
- * passwords, passkey keys, session hashes, mailbox sign-ins.
- */
-/**
  * The archive is built in memory, files and all: so only so many at once (one per account), and
  * only so many bytes of files in one – what does not fit is named in its list without its file.
  */
@@ -106,6 +83,12 @@ const MAX_EXPORT_FILE_BYTES = 1024 ** 3;
 const LEFT_OUT = `Zu groß für dieses Archiv. In ${PRODUCT_NAME} lässt sich die Datei einzeln herunterladen.`;
 const running = new WeakMap<object, Set<string>>();
 
+/**
+ * Everything stored about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
+ * portability); {@link README} names its files. Others' words stay out, except in what is one's own
+ * (a colleague's message in one's agent stays, labelled as theirs). Secrets are left out: tokens,
+ * passwords, passkey keys, session hashes, mailbox sign-ins.
+ */
 export async function exportAccount(
   deps: AppDeps,
   userId: string,
@@ -552,7 +535,7 @@ async function buildExport(
         eq(chatMessages.userId, userId),
         isNull(chatMessages.agentId),
         isNull(chatMessages.deletedAt),
-      )!,
+      ),
     )
   ).filter((message) => !agents.some((agent) => agent.id === message.agentId));
   // Hers is what she may still read: an area's agent while she sees the area (`seesAgent`).

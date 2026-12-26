@@ -25,7 +25,7 @@ const INK_WORDS = /^text \S+ (.*)$/m;
 const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Whether the page is called as its text says – `name` without its ending. */
-export function followsItsText(name: string, markdown: string): boolean {
+function followsItsText(name: string, markdown: string): boolean {
   if (UNNAMED.test(name)) return true;
   const page = readPage(
     markdown.split(/\r?\n/).map((text, index) => ({ id: String(index), text })),

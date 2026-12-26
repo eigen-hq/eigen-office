@@ -14,9 +14,6 @@ export interface IdTokenClaims {
   email_verified?: boolean | string;
   name?: string;
   preferred_username?: string;
-  /** Microsoft: object id of the user and tenant id. */
-  oid?: string;
-  tid?: string;
   [claim: string]: unknown;
 }
 

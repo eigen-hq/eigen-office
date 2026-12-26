@@ -11,11 +11,10 @@ import {
 } from '../db/schema';
 
 /*
- * The files put on what is written about a document or a PDF – its comments. Their rows go with it through the database (cascades), the files themselves would
- * stay: nothing points at them any more (the user, 2026-11-23: „so dass solche dateien auch
- * wieder gelöscht werden können per rechtsklick auf die slider, writer, ... datei“). Gathered
- * before the final delete, removed after it (`deleteAttachments`). In the trash they stay, with
- * what they are on.
+ * The files put on what is written about a document or a PDF – its comments. Their rows go
+ * with it through the database (cascades), the files themselves would stay: nothing points at them
+ * any more. Gathered before the final delete, removed after it (`deleteAttachments`). In the trash
+ * they stay, with what they are on.
  */
 
 /** How many ids go into one query. */
@@ -45,7 +44,6 @@ export async function attachmentsOn(
     ]);
     for (const row of [...docs, ...pdfs]) found.push(...(row.attachments ?? []));
   }
-  // Cloud files and folders pointed to are no one's files to remove with it.
   return found.filter((one) => !isCloudReference(one));
 }
 

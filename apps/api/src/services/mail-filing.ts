@@ -1,5 +1,4 @@
 import type { AppDeps } from '../deps';
-import { badRequest } from '../http/errors';
 import { storeUpload } from './cloud/files';
 import { mailAttachment, ownThread } from './mail';
 
@@ -28,9 +27,6 @@ export async function fileMailAttachment(
       size: bytes.byteLength,
       mimeType: type,
     },
-  ).catch((error: unknown) => {
-    if (error instanceof Error && 'status' in error) throw error;
-    throw badRequest('Der Anhang ließ sich nicht ablegen.');
-  });
+  );
   return { nodeId: node.id, name: node.name };
 }

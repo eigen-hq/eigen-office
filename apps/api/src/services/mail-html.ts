@@ -202,8 +202,8 @@ const GENERIC_FONT =
   /\b(?:sans-serif|serif|monospace|cursive|fantasy|system-ui|ui-\w+|inherit|initial|unset|revert|var\()/i;
 
 /**
- * A list of fonts that ends in a kind of font: the fonts a mail brings are not loaded, and a list
- * of only those fell to the browser's default (Times) – now to the nearest kind of what it names.
+ * A list of fonts that ends in a kind of font, the nearest to what it names: the fonts a mail
+ * brings are not loaded, and a list of only those falls to the browser's default (Times).
  */
 function withFallbackFont(families: string): string {
   if (GENERIC_FONT.test(families)) return families;

@@ -68,14 +68,11 @@ export interface Config {
    * that don't care.
    */
   cloud?: { maxFileBytes?: number; publicLinks?: boolean; sharing?: boolean };
-  /**
-   * With `auth.devLogin`, every request without a session cookie acts as this person. Whoever
-   * claims the instance with the setup token takes over its decks – see `services/accounts`.
-   */
+  /** With `auth.devLogin`, every request without a session cookie acts as this person. */
   devOwner: { name: string; email: string };
-  /** Login, sessions and who may sign up (BER-129). */
+  /** Login and sessions (BER-129). */
   auth: AuthConfig;
-  /** Outgoing mail for invitations; `null` until SMTP_URL and MAIL_FROM are set. */
+  /** Sends the website's contact form; `null` until SMTP_URL and MAIL_FROM are set. */
   smtp: SmtpConfig | null;
   /** Where the website's contact form is mailed (`CONTACT_EMAIL`); `null`: the form is off. */
   contactEmail: string | null;
@@ -103,8 +100,8 @@ export interface Config {
   /** Self-hosting: Postgres server, built SPA, reverse proxy. Absent in tests. */
   hosting?: HostingConfig;
   /**
-   * `PDF_TIMEOUT_MS`: how long reading one PDF (and drawing its slide images) may take before it
-   * is cut off, plus a second per page. A PDF that takes longer fails its import.
+   * `PDF_TIMEOUT_MS`: how long reading or drawing one PDF may take before it is cut off, plus a
+   * second per page.
    */
   pdfTimeoutMs?: number;
   /** `ANTHROPIC_API_KEY`: taken over as one of the instance's AI keys (`integration-keys`). */
@@ -388,7 +385,7 @@ const envSchema = z.object({
   CELL_MAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
   CELL_MAIL_DOMAIN: z.string().trim().min(1).optional(),
   MALWARE_SCAN_URL: z.url({ protocol: /^icap$/ }).optional(),
-  /** The gateway's OpenAI-compatible address (`/v1`) – for speech and pictures, once it has them. */
+  /** The gateway's OpenAI-compatible address (`/v1`): the chat models and speech (`aiGateway`). */
   AI_GATEWAY_OPENAI_URL: z.url().optional(),
   AI_GATEWAY_KEY: z.string().min(1).optional(),
   AI_GATEWAY_MODEL: z.string().min(1).default('default'),
@@ -442,30 +439,6 @@ function isSecureOrigin(origin: string): boolean {
       host === '[::1]' ||
       /^127(\.\d{1,3}){3}$/.test(host))
   );
-}
-
-/** What the server needs before the database is open: data folder, secret, database. */
-type BootConfig = Pick<Config, 'env' | 'dataDir' | 'secret' | 'hosting'>;
-
-/**
- * The boot part of the config, without the cross-field checks of logins, mail and sign-up: one
- * half of a pair (e.g. SMTP_USER) may come from the environment and the other from the
- * setup page. {@link loadConfig} validates the merged settings once the database is open.
- */
-export function loadBootConfig(env: NodeJS.ProcessEnv = process.env): BootConfig {
-  const parsed = envSchema
-    .pick({ NODE_ENV: true, DATA_DIR: true, OFFICE_SECRET: true })
-    .parse(stripEmpty(env));
-  const dataDir = path.resolve(REPO_ROOT, parsed.DATA_DIR);
-  const secret =
-    parsed.OFFICE_SECRET ??
-    (parsed.NODE_ENV === 'production' ? loadOrCreateSecret(dataDir) : DEV_SECRET);
-  return {
-    env: parsed.NODE_ENV,
-    dataDir,
-    secret,
-    hosting: loadHostingConfig(env, parsed.NODE_ENV),
-  };
 }
 
 export function loadConfig(
@@ -753,8 +726,6 @@ export const dataPaths = (config: Pick<Config, 'dataDir'>) => ({
   dbDir: path.join(config.dataDir, 'db'),
   blobsDir: path.join(config.dataDir, 'blobs'),
 });
-
-// ── Self-hosting ────────────────────────────────────────────────────────────────────────────
 
 export interface HostingConfig {
   /** `postgres://…` → a Postgres server; `null` → PGlite in `<dataDir>/db`. */

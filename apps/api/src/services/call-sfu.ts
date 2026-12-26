@@ -26,7 +26,7 @@ const DOWN_KEPT_MS = 15_000;
 
 /** What LiveKit says happened in a room (its webhook), as far as the calls care. */
 export interface SfuEvent {
-  event: 'participant_joined' | 'participant_left' | 'room_finished' | string;
+  event: string;
   /** The room: the call's id. */
   room: string | null;
   /** The participant: the tab's id. */
@@ -36,7 +36,7 @@ export interface SfuEvent {
 /**
  * The server that forwards the calls' sound and pictures (LiveKit): a ticket per tab that may be
  * in a call, and the room API that sends a tab out and closes a call's room when it is over.
- * Everything else of a call – who is in it, ringing, agents, notes – stays with `CallHub`.
+ * Everything else of a call – who is in it, ringing – stays with `CallHub`.
  */
 export interface CallSfu {
   /** What the browsers connect to (`wss://…`). */

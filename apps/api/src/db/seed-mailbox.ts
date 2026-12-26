@@ -17,7 +17,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { BackgroundWork } from '../background-work';
 import { systemClock } from '../clock';
-import { dataPaths, loadBootConfig, loadConfig } from '../config';
+import { dataPaths, loadConfig } from '../config';
 import type { AppDeps } from '../deps';
 import { adoptOldEnvNames } from '../env-names';
 import { consoleLogger as log } from '../logger';
@@ -97,12 +97,11 @@ async function rawOf(mail: SeedMail): Promise<Uint8Array> {
 }
 
 const env = adoptOldEnvNames(process.env, () => {});
-const boot = loadBootConfig(env);
 const config = loadConfig(env);
-const { dbDir, blobsDir } = dataPaths(boot);
-const database = await openDatabase(boot.hosting?.databaseUrl ?? dbDir);
+const { dbDir, blobsDir } = dataPaths(config);
+const database = await openDatabase(config.hosting?.databaseUrl ?? dbDir);
 const { db } = database;
-const dataKey = await setUpDataKey(env, boot.dataDir, boot.env === 'production', db, log);
+const dataKey = await setUpDataKey(env, config.dataDir, config.env === 'production', db, log);
 const blobStores = await openBlobStores({
   blobsDir,
   mediaDir: config.media.dir,
@@ -200,5 +199,5 @@ for (const mail of seed.mails) {
     .where(and(eq(mailMessages.accountId, account.id), eq(mailMessages.messageId, mail.messageId)));
 }
 console.info(`„${seed.account.label ?? seed.account.name}“: ${made} mails kept.`);
-await database.close?.();
+await database.close();
 process.exit(0);

@@ -106,17 +106,15 @@ export async function uploadAttachment(
   await assertClean(deps, userId, name, file.bytes);
   await deps.storage.put(key, file.bytes);
   try {
-    await deps.db.transaction(async (tx) => {
-      await tx.insert(attachments).values({
-        id,
-        workspaceId,
-        userId,
-        name,
-        type,
-        size: file.bytes.byteLength,
-        key,
-        createdAt: deps.clock.now(),
-      });
+    await deps.db.insert(attachments).values({
+      id,
+      workspaceId,
+      userId,
+      name,
+      type,
+      size: file.bytes.byteLength,
+      key,
+      createdAt: deps.clock.now(),
     });
   } catch (error) {
     await deleteBlobs(deps, storageBlobs([key]));
@@ -230,13 +228,12 @@ export async function deleteAttachments(
 
 /**
  * The rows of files on something deleted in the same transaction (an account, a chat moved away):
- * gone with it, their bytes noted for after the commit (`noteBlobs`, else the hourly sweep).
- * Returns the notes, for `deleteNotedBlobs` once committed.
+ * gone with it, their bytes noted for the hourly sweep (`noteBlobs`).
  */
 export async function dropAttachmentRows(
   db: Executor,
   all: readonly Pick<Attachment, 'id' | 'nodeId'>[],
-): Promise<BlobDeletion[]> {
+): Promise<void> {
   const ids = all.filter((one) => !isCloudReference(one)).map((one) => one.id);
   const keys: string[] = [];
   for (let from = 0; from < ids.length; from += 500) {
@@ -246,9 +243,7 @@ export async function dropAttachmentRows(
       .returning({ key: attachments.key });
     keys.push(...gone.map((one) => one.key));
   }
-  const blobs = attachmentBlobs(keys);
-  await noteBlobs(db, blobs);
-  return blobs;
+  await noteBlobs(db, attachmentBlobs(keys));
 }
 
 /**
@@ -281,18 +276,16 @@ export async function copyAttachments(
       const key = `${blobKeys.workspacePrefix(row.workspaceId)}attachments/${id}`;
       await deps.storage.put(key, bytes);
       try {
-        await deps.db.transaction(async (tx) => {
-          await tx.insert(attachments).values({
-            id,
-            workspaceId: row.workspaceId,
-            userId: userId ?? row.userId,
-            name: row.name,
-            type: row.type,
-            size: row.size,
-            key,
-            takenAt: now,
-            createdAt: now,
-          });
+        await deps.db.insert(attachments).values({
+          id,
+          workspaceId: row.workspaceId,
+          userId: userId ?? row.userId,
+          name: row.name,
+          type: row.type,
+          size: row.size,
+          key,
+          takenAt: now,
+          createdAt: now,
         });
       } catch (error) {
         await deleteBlobs(deps, storageBlobs([key]));
@@ -325,7 +318,7 @@ export async function attachmentRow(
   deps: AppDeps,
   userId: string,
   id: string,
-): Promise<{ name: string; type: string; size: number; key: string; workspaceId: string }> {
+): Promise<{ name: string; type: string; size: number; key: string }> {
   const [row] = await deps.db.select().from(attachments).where(eq(attachments.id, id));
   if (!row) throw notThere();
   if (!row.takenAt && row.userId !== userId) throw notThere();
@@ -337,7 +330,6 @@ export async function attachmentRow(
     type: row.type,
     size: row.size,
     key: row.key,
-    workspaceId: row.workspaceId,
   };
 }
 

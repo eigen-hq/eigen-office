@@ -7,7 +7,6 @@ import {
   MAX_VIDEO_ATTACHMENT_BYTES,
   type AccountAuthor,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, notFound } from '../http/errors';
@@ -36,10 +35,7 @@ function sendPage(c: Context, bytes: Uint8Array | null): Response {
  */
 export function attachmentRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return (c.var.viewer.author as AccountAuthor).id;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
   // Plenty for a day's messages, not a store.
   const uploads = fixedWindow({ limit: 300, windowMs: 60 * 60 * 1000, clock: deps.clock });
   const tooBig = 'Diese Datei ist zu groß – höchstens 25 MB je Datei, 200 MB je Video.';

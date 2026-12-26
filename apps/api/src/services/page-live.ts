@@ -228,7 +228,6 @@ export class PageLive {
    */
   async adopt(userId: string, documentId: string, lineage: string, state: string): Promise<void> {
     await this.mayWrite(userId, documentId);
-    if (!/^[0-9a-f-]{36}$/.test(lineage)) throw badRequest('Ungültige Seite.');
     if (this.sessions.has(documentId)) throw pageReset();
     const file = await pageFileLines(this.deps, documentId);
     if (await this.deps.storage.get(blobKeys.pageState(file.workspaceId, documentId))) {

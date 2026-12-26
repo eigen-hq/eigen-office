@@ -72,12 +72,7 @@ const personWords = (person: { name: string; address: string }) =>
  * One of the person's conversations in this workspace – anyone else's, or one of theirs in
  * another workspace, is none (the same words, nothing told of it).
  */
-export async function theirThread(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  threadId: string,
-) {
+async function theirThread(deps: AppDeps, userId: string, workspaceId: string, threadId: string) {
   const none = () =>
     new ToolChatError(`No mail conversation "${threadId}" of the person here (search_mail).`);
   const found = await ownThread(deps, userId, threadId).catch((error: unknown) => {
@@ -154,10 +149,6 @@ function mailboxLine(account: MailAccount, label: string) {
   ].join('\n');
 }
 
-/** Microsoft's SMTP takes STARTTLS on 587 only (as the form fills it in). */
-const microsoftSmtp = (host: string | undefined) =>
-  host === 'smtp.office365.com' || host === 'smtp-mail.outlook.com';
-
 const told = (content: string) => ({ content, changed: false });
 /** Nothing done although asked – a card that ran it says „Ging nicht“, not „Gesendet“. */
 const balked = (content: string) => ({ content, changed: false, isError: true as const });
@@ -166,8 +157,8 @@ const balked = (content: string) => ({ content, changed: false, isError: true as
 const AGENT_SEND_DELAY = 60;
 
 /**
- * Runs one of the tools above for its person – only on their own mailboxes and mails in this
- * workspace.
+ * Runs one of the tools of `mail-agent.ts` for its person – only on their own mailboxes and mails
+ * in this workspace.
  */
 export async function runMailTool(
   deps: AppDeps,
@@ -220,9 +211,8 @@ export async function runMailTool(
         throw new ToolChatError(
           `Not a provider the form knows: give imapHost and smtpHost (and ports, TLS) as ${input.address.split('@')[1]} documents them.`,
         );
-      const startTls = (!!provider || !input.smtpHost) && microsoftSmtp(smtpHost);
       const imapSecure = input.imapSecure ?? true;
-      const smtpSecure = input.smtpSecure ?? !startTls;
+      const smtpSecure = input.smtpSecure ?? true;
       const value: MailPrepared = {
         address: input.address,
         name: input.name,
@@ -311,7 +301,6 @@ export async function runMailTool(
     case 'file_mail_attachment': {
       const input = MAIL_INPUTS.file_mail_attachment.parse(raw);
       const { thread } = await theirThread(deps, userId, workspaceId, input.thread);
-      // Where the person (or the model) says.
       const parentId = input.folder ?? null;
       const areaId = parentId ? null : (input.area ?? null);
       const filed = await fileMailAttachment(deps, userId, thread.id, {

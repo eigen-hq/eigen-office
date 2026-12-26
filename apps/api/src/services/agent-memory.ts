@@ -1,5 +1,5 @@
 import { and, asc, count, eq, inArray, isNull, ne, or } from 'drizzle-orm';
-import { MAX_CLOUD_AGENT_MEMORY_FILE, type CloudAgentMemory } from '@slider/shared';
+import type { CloudAgentMemory } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { agentMemories, users } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -14,8 +14,6 @@ import { badRequest } from '../http/errors';
 const MEMORY_ROOT = '/memories';
 /** The most files one agent keeps. */
 const MAX_FILES = 50;
-/** The longest a file may be (characters). */
-const MAX_MEMORY_FILE = MAX_CLOUD_AGENT_MEMORY_FILE;
 const MAX_PATH = 200;
 
 /** A path under `/memories`, made plain; anything else (`..`, odd signs, too long) `null`. */
@@ -105,10 +103,6 @@ export async function keepMemory(
       `Eine Datei des Gedächtnisses liegt unter ${MEMORY_ROOT}, etwa ${MEMORY_ROOT}/notizen.md.`,
     );
   if (path === MEMORY_ROOT) throw badRequest('Gib eine Datei an.');
-  if (content.length > MAX_MEMORY_FILE)
-    throw badRequest(
-      `Eine Datei hat höchstens ${MAX_MEMORY_FILE.toLocaleString('de-DE')} Zeichen.`,
-    );
   const files = await filesOf(deps, agentId);
   const file = files.find((each) => each.path === path);
   if (!content.trim()) {

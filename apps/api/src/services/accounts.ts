@@ -12,14 +12,14 @@ import { isUniqueViolation } from '../http/errors';
  * address, admin and the company workspace follow (`services/managed-accounts`).
  */
 
-export interface IdentityInput {
+interface IdentityInput {
   /** The provider's `sub`. */
   subject: string;
   email: string;
   name: string | null;
 }
 
-export type SignInResult = { ok: true; user: UserRow } | { ok: false; error: LoginError };
+type SignInResult = { ok: true; user: UserRow } | { ok: false; error: LoginError };
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 

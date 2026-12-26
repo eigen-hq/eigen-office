@@ -7,7 +7,6 @@ import {
   eventScopeSchema,
   type AccountAuthor,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { readJson } from '../http/validate';
@@ -31,10 +30,7 @@ import { calendarFeed, calendarFeedLink } from '../services/calendar/feed';
  */
 export function calendarRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return (c.var.viewer.author as AccountAuthor).id;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/calendars', viewer, async (c) =>
       c.json(await listCalendars(deps, me(c), c.req.param('workspaceId'))),

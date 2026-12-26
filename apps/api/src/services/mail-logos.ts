@@ -230,9 +230,8 @@ async function bimiLogo(deps: AppDeps, domain: string): Promise<Uint8Array | nul
 
 /** The icons a page names, the likeliest best first: touch icons, then the largest others. */
 export function pageIcons(html: string, base: URL): URL[] {
-  const head = html.slice(0, MAX_PAGE_BYTES);
   const found: { url: URL; rank: number }[] = [];
-  for (const [tag] of head.matchAll(/<link\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
     const attr = (name: string) =>
       new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')
         .exec(tag)

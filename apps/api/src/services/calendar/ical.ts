@@ -571,7 +571,7 @@ function vevents(ics: string): Props[] {
   return found;
 }
 
-/** Where an occurrence starting at `key` (its instant, or its day's wall time) ends. */
+/** The occurrence that starts at the wall time `wall`; `null` outside `[from, to)`. */
 function occurrence(
   event: Vevent,
   wall: number,
@@ -832,7 +832,7 @@ export function changedIcsEvent(ics: string, change: Partial<IcsFields>, now: Da
   let sequence = 0;
   for (const line of lines) {
     const parsed = parseLine(line);
-    const inEvent = stack.length > 0 && stack.at(-1) === 'VEVENT';
+    const inEvent = stack.at(-1) === 'VEVENT';
     if (parsed?.name === 'BEGIN') stack.push(parsed.value.trim().toUpperCase());
     else if (parsed?.name === 'END') {
       const ended = stack.pop();

@@ -1,6 +1,6 @@
 /**
  * Binary storage for deck files, slide renders and avatars.
- * Filesystem today, S3-compatible later – callers only see keys.
+ * In the data folder or an S3 bucket (`stores.ts`) – callers only see keys.
  */
 export interface BlobStorage {
   put(key: string, data: Uint8Array): Promise<void>;
@@ -108,39 +108,14 @@ export function contentTypeForKey(key: string): string {
  */
 export const blobKeys = {
   deckPrefix: (deckId: string) => `decks/${deckId}/`,
-  revisionPrefix: (deckId: string, revisionId: string) => `decks/${deckId}/${revisionId}/`,
   /**
    * The revision's original: an ODP or a PDF review deck. An edited ODP's working copy and its
    * undo snapshots live here too (BER-180).
    */
   deckFile: (deckId: string, revisionId: string, extension: DeckFileExtension) =>
     `decks/${deckId}/${revisionId}/source-${crypto.randomUUID()}.${extension}`,
-  slideRenderPrefix: (deckId: string, revisionId: string) =>
-    `decks/${deckId}/${revisionId}/slides/`,
   slideRender: (deckId: string, revisionId: string, extension: string) =>
     `decks/${deckId}/${revisionId}/slides/${crypto.randomUUID()}.${extension}`,
-  /**
-   * A slide drawn with one element left out – what a frosted element blurs (`backdrops`); named
-   * by what it shows (`OdpDocument.blankElement`), so an equal picture is drawn once.
-   */
-  slideBackground: (deckId: string, revisionId: string, fingerprint: string) =>
-    `decks/${deckId}/${revisionId}/backgrounds/${fingerprint}.jpg`,
-  /**
-   * A part of a slide taken apart (`plainParts`, `elementAlone`): a stand-in, the ground, or an
-   * element alone and where it goes (`json`) – named by what it shows, wherever the element lies
-   * in the stack.
-   */
-  slideLayer: (
-    deckId: string,
-    revisionId: string,
-    fingerprint: string,
-    part: 'background' | 'image' | 'box',
-  ) =>
-    `decks/${deckId}/${revisionId}/layers/${fingerprint}-${part}.${
-      part === 'background' ? 'jpg' : part === 'box' ? 'json' : 'png'
-    }`,
-  /** A picture uploaded for the editor; `imageId` is `<uuid>.<extension>` (BER-181). */
-  editImage: (deckId: string, imageId: string) => `decks/${deckId}/edit-images/${imageId}`,
   editImages: (deckId: string) => `decks/${deckId}/edit-images/`,
   /** In the media store; same deck prefix, so deleting a deck clears its recordings too. */
   media: (deckId: string, mediaId: string, extension: string) =>
@@ -172,22 +147,6 @@ export const blobKeys = {
     `workspaces/${workspaceId}/cloud/${nodeId}/${versionId}.pages.json`,
   workspaceLogo: (workspaceId: string, extension: string) =>
     `workspaces/${workspaceId}/logo-${crypto.randomUUID()}.${extension}`,
-  /** A face of a font the workspace uploaded (`workspace_fonts`). */
-  workspaceFont: (workspaceId: string, fontId: string, extension: 'ttf' | 'otf') =>
-    `workspaces/${workspaceId}/fonts/${fontId}.${extension}`,
-  /** An uploaded design's files (`workspace_masters`): the file and its layout pictures. */
-  workspaceMasterPrefix: (workspaceId: string, masterId: string) =>
-    `workspaces/${workspaceId}/masters/${masterId}/`,
-  workspaceMasterFile: (workspaceId: string, masterId: string, extension: 'otp') =>
-    `workspaces/${workspaceId}/masters/${masterId}/design.${extension}`,
-  /**
-   * The pictures of a deck's own layouts (`getDeckLayouts`), drawn once per design of its file
-   * (`designFingerprint`), with the list of them.
-   */
-  deckLayoutsPrefix: (deckId: string, fingerprint: string) =>
-    `decks/${deckId}/layouts/${fingerprint}/`,
-  workspaceMasterLayout: (workspaceId: string, masterId: string, extension: string) =>
-    `workspaces/${workspaceId}/masters/${masterId}/${crypto.randomUUID()}.${extension}`,
   demoAsset: (fileName: string) => `demo/${crypto.randomUUID()}/${fileName}`,
 };
 

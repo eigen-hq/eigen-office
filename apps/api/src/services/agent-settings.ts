@@ -11,7 +11,7 @@ import { ToolChatError } from './tool-error';
  * where the person sets them.
  */
 const READ_DESCRIPTION =
-  "The person's own settings: their name and colour (others see them by it), how often their mailboxes are checked, whether file names show their ending, how long before a meeting it shows beside the date in the header, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
+  "The person's own settings: their name and colour (others see them by it), how often their mailboxes are checked, whether file names show their ending, whether the phone turns into a companion of the computer. Says too what only the person sets, in their browser, and where.";
 export const READ_SETTINGS_TOOL = {
   name: 'read_settings',
   description: READ_DESCRIPTION,

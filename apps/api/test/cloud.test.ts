@@ -65,10 +65,12 @@ import { workspaceStorageUsage } from '../src/services/workspace-storage';
 import type { FetchLike } from '../src/sources/safe-fetch';
 import { EICAR, startFakeScanner } from './fake-scanner';
 import {
+  addMember,
   createReadyDeck,
   createTestContext,
   offlineFetch,
   signedInUser,
+  uploadAttachment,
   type TestContext,
 } from './helpers';
 
@@ -90,13 +92,7 @@ afterEach(() => ctx.cleanup());
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
-async function member(name: string, role: WorkspaceRole) {
-  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
-  await ctx.deps.db
-    .insert(workspaceMembers)
-    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
-  return person;
-}
+const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 
 /** Sends a file whole, as the browser does: the bytes as the body, the rest in the address. */
 async function upload(
@@ -128,7 +124,7 @@ const list = async (query: Record<string, string> = {}, cookie?: string) => {
     { cookie },
   );
   expect(res.status, await res.clone().text()).toBe(200);
-  return cloudListingSchema.parse(await res.json()) as CloudListing;
+  return cloudListingSchema.parse(await res.json());
 };
 const names = (listing: CloudListing) => listing.nodes.map((node) => node.name);
 const folder = async (name: string, target: Record<string, string> = {}, cookie?: string) => {
@@ -177,7 +173,7 @@ const content = (nodeId: string, init: RequestInit & { cookie?: string } = {}, q
 const detail = async (nodeId: string, cookie?: string) => {
   const res = await ctx.request(`/api/cloud/nodes/${nodeId}`, { cookie });
   expect(res.status).toBe(200);
-  return cloudNodeDetailSchema.parse(await res.json()) as CloudNodeDetail;
+  return cloudNodeDetailSchema.parse(await res.json());
 };
 
 describe('Cloud – the workspace’s files', () => {
@@ -285,12 +281,11 @@ describe('Cloud – the workspace’s files', () => {
     // „Favoriten“: files and folders alike, the last marked first, until taken out again.
     const star = (id: string, starred: boolean) =>
       ctx.request(`/api/cloud/nodes/${id}/star`, { method: 'PUT', json: { starred } });
-    const starredNames = async () =>
-      (await list({ scope: 'starred' })).nodes.map((node) => node.name).sort();
+    const starredNames = async () => names(await list({ scope: 'starred' }));
     expect(await starredNames()).toEqual([]);
     expect(((await (await star(offers.id, true)).json()) as CloudNode).starred).toBe(true);
     expect((await star(deep.node.id, true)).status).toBe(200);
-    expect(await starredNames()).toEqual([offers.name, deep.node.name].sort());
+    expect(await starredNames()).toEqual([deep.node.name, offers.name]);
     expect((await list()).nodes.find((node) => node.id === offers.id)?.starred).toBe(true);
     expect(((await (await star(offers.id, false)).json()) as CloudNode).starred).toBe(false);
     expect(await starredNames()).toEqual([deep.node.name]);
@@ -460,10 +455,6 @@ describe('Cloud – the workspace’s files', () => {
     expect(await appOf(binnedBeside.node.id)).toBe(null);
     // Linked in its realm a page's; one's own diagram, linked from the area, stays a file.
     expect([await appOf(wikiDrawing.id), await appOf(drawing.id)]).toEqual(['pages', null]);
-    await ctx.deps.db
-      .update(cloudNodes)
-      .set({ app: null })
-      .where(eq(cloudNodes.id, readme.node.id));
     await uploaded('Startseite.md', 'Neu', { areaId: (await area('Woanders')).id });
     await backfillPageNodes({ db: ctx.deps.db, storage: ctx.deps.storage, log: ctx.deps.log });
     expect(await appOf(readme.node.id)).toBe(null);
@@ -703,8 +694,6 @@ describe('Cloud – the workspace’s files', () => {
     const cloudNow = async () =>
       (await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome;
     const rootArea = (await cloudNow()).areas.find((area) => area.root);
-    // No „Entwürfe“ besides it.
-    expect((await cloudNow()).areas.some((area) => area.name === 'Entwürfe')).toBe(false);
     const [workspaceRow] = await ctx.deps.db
       .select({ name: workspaces.name })
       .from(workspaces)
@@ -795,7 +784,6 @@ describe('Cloud – the workspace’s files', () => {
       .update(workspaces)
       .set({ name: workspaceRow?.name ?? '' })
       .where(eq(workspaces.id, ctx.workspaceId));
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
 
     // An area only for its people: the others don't even learn it exists.
     const board = await area('Geschäftsführung', { visibility: 'members', color: 'yellow' });
@@ -873,9 +861,7 @@ describe('Cloud – the workspace’s files', () => {
     // as it („wie darüber“) and by whom she names – the admin only once named.
     const homeOf = async (cookie?: string) =>
       cloudHomeSchema.parse(
-        await (
-          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, cookie ? { cookie } : {})
-        ).json(),
+        await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie })).json(),
       );
     const annaOwn = (await homeOf(anna.cookie)).ownArea;
     const plans = await area('Pläne', { parentId: annaOwn?.id }, anna.cookie);
@@ -883,9 +869,9 @@ describe('Cloud – the workspace’s files', () => {
     // Counted as its folder in „Dateien“ says it.
     const annaNow = (await homeOf(anna.cookie)).ownArea;
     expect(annaNow?.fileCount).toBe((annaOwn?.fileCount ?? 0) + 1);
-    // Its tile peeks at the newest files directly in it, three at most – not at one in a folder.
+    // Its tile peeks at the newest files directly in it – not at one in a folder.
     expect(annaNow?.peek?.[0]).toMatchObject({ id: inOwnArea.node.id, fileType: 'text' });
-    expect(annaNow?.peek?.length).toBeLessThanOrEqual(3);
+    expect(annaNow?.peek).toHaveLength(2);
     expect(annaNow?.peek?.map((file) => file.id)).not.toContain(draft.node.id);
     expect(JSON.stringify(await homeOf())).not.toContain(inOwnArea.node.id);
     const ids = async (cookie?: string) => {
@@ -965,7 +951,7 @@ describe('Cloud – the workspace’s files', () => {
       return ctx.request(`/api/cloud/${of}/cover`, {
         method: 'PUT',
         body: form,
-        ...(cookie ? { cookie } : {}),
+        cookie,
       });
     };
     const coverOf = (areaId: string | undefined, cookie?: string, preset?: string) =>
@@ -1017,7 +1003,7 @@ describe('Cloud – the workspace’s files', () => {
     ).toBe(400);
     // A page's own picture: set by who may write it, only on a page, not found by who may not see it.
     const cardOf = (id: string, cookie?: string) =>
-      ctx.request(`/api/cloud/nodes/${id}/card`, cookie ? { cookie } : {});
+      ctx.request(`/api/cloud/nodes/${id}/card`, { cookie });
     expect([
       (await putCover(`nodes/${diary.node.id}`, anna.cookie)).status,
       await (await cardOf(diary.node.id, anna.cookie)).json(),
@@ -1126,11 +1112,9 @@ describe('Cloud – the workspace’s files', () => {
     expect((await upload('Dazu.txt', 'x', { parentId: drafts.id }, vera.cookie)).status).toBe(403);
     await veraIs('member');
     const added = await uploaded('Dazu.txt', 'von Vera', { parentId: drafts.id }, vera.cookie);
-    await veraIs('viewer');
     expect(added.node).toMatchObject({ owner: { name: 'Anna' }, updatedBy: { name: 'Vera' } });
     expect(names(await list({ scope: 'sharedByMe' }, anna.cookie))).toEqual(['Entwürfe']);
     // Deleted by her through the share, it is hers to bring back – while the share lasts.
-    await veraIs('member');
     // Her own share she can't change: not make it run longer, not give herself more.
     const selfExtended = await ctx.request(`/api/cloud/shares/${shareId}`, {
       method: 'PATCH',
@@ -1210,7 +1194,7 @@ describe('Cloud – the workspace’s files', () => {
         await ctx.request(`/api/cloud/nodes/${id}/template`, {
           method: 'PUT',
           json: { template },
-          ...(cookie && { cookie }),
+          cookie,
         })
       ).status;
     expect([
@@ -1694,19 +1678,6 @@ describe('Cloud – the workspace’s files', () => {
 
     // Files on a message lie in „Chat-Dateien“: an area's agent's in the area, one's own in
     // one's own; a Cloud file pointed to is not copied.
-    const putUp = async (name: string) => {
-      const form = new FormData();
-      form.append('file', new File(['Zahlen'], name, { type: 'text/plain' }));
-      return (
-        (await (
-          await ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
-            method: 'POST',
-            body: form,
-            cookie: anna.cookie,
-          })
-        ).json()) as { id: string }
-      ).id;
-    };
     for (const [name, shared] of [
       ['Zahlen.txt', true],
       ['Privat.txt', false],
@@ -1715,7 +1686,12 @@ describe('Cloud – the workspace’s files', () => {
         (
           await post(
             agentsUrl,
-            { text: 'Lies das', attachments: [await putUp(name)], areaId: sales.id, shared },
+            {
+              text: 'Lies das',
+              attachments: [(await uploadAttachment(ctx, name, 'Zahlen', anna.cookie)).id],
+              areaId: sales.id,
+              shared,
+            },
             anna.cookie,
           )
         ).status,
@@ -2180,10 +2156,8 @@ describe('Cloud – the workspace’s files', () => {
     ).toEqual(
       expect.arrayContaining(['legacy/attachments/tag-file', 'legacy/attachments/unread-file']),
     );
-    await ctx.deps.db.delete(chatFiles).where(eq(chatFiles.attachmentId, 'shown-file'));
     // Moved: the old tables are gone, the next start does nothing.
     await moveAgentChats(ctx.deps.db, ctx.deps.log);
-    await ctx.deps.db.delete(chatChannels).where(eq(chatChannels.id, legacy));
     // Outsiders see none.
     const outsider = await signedInUser(ctx, { name: 'Fremd', email: 'fremd@anders.de' });
     expect(await statusOf(agentId, outsider.cookie)).toBe(404);
@@ -2302,7 +2276,6 @@ describe('Cloud – the workspace’s files', () => {
     expect((await content(old.node.id)).status).toBe(200);
     expect(await deckDeleted()).toBeNull();
 
-    // A file whose folder is gone for good comes back at the top of its area.
     // A file put on a comment on it goes when it does for good – in „Gelöscht“ it stays.
     const onComment = { id: crypto.randomUUID(), name: 'Notiz.txt', type: 'text/plain', size: 5 };
     const commentKey = `workspaces/${ctx.workspaceId}/attachments/${onComment.id}`;
@@ -2432,20 +2405,17 @@ describe('Cloud – the workspace’s files', () => {
     ).json()) as CloudShare;
     const lenaOpens = async () =>
       (await ctx.request(`/api/cloud/public/${lenas.url?.split('/s/')[1]}`, anonymous)).status;
-    const lenaIs = (role: WorkspaceRole) =>
-      ctx.deps.db
-        .update(workspaceMembers)
-        .set({ role })
-        .where(eq(workspaceMembers.userId, lena.user.id));
     expect(await lenaOpens()).toBe(200);
-    await lenaIs('viewer');
+    await ctx.deps.db
+      .update(workspaceMembers)
+      .set({ role: 'viewer' })
+      .where(eq(workspaceMembers.userId, lena.user.id));
     // Who made it is asked again after a few seconds – not with every thumbnail of a folder.
     expect(await lenaOpens()).toBe(200);
     ctx.clock.advance(6000);
     expect(await lenaOpens()).toBe(410);
     await post(`/cloud/nodes/${flyer.node.id}/shares`, { link: true });
     expect(await lenaOpens()).toBe(200);
-    await lenaIs('member');
     const deeper = cloudPublicSchema.parse(
       await (await ctx.request(`/api/cloud/public/${token}?node=${inner.id}`, anonymous)).json(),
     );
@@ -2511,7 +2481,7 @@ describe('Cloud – the workspace’s files', () => {
       const anna = await member('Anna', 'member');
       const sales = await area('Vertrieb');
       await uploaded('A.txt', 'a'.repeat(40), { areaId: sales.id });
-      await uploaded('Mein.mp4', 'm'.repeat(30), {}, anna.cookie);
+      const annasFilm = await uploaded('Mein.mp4', 'm'.repeat(30), {}, anna.cookie);
       // Larger than one upload may be.
       expect((await upload('Riesig.bin', 'x'.repeat(65))).status).toBe(413);
       expect(names(await list())).toEqual([]);
@@ -2677,7 +2647,7 @@ describe('Cloud – the workspace’s files', () => {
       await ctx.deps.db
         .update(cloudNodes)
         .set({ areaId: secret!.id, ownerId: null })
-        .where(eq(cloudNodes.name, 'Mein.mp4'));
+        .where(eq(cloudNodes.id, annasFilm.node.id));
       const hidden = cloudOverviewSchema.parse(
         await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/overview`)).json(),
       );

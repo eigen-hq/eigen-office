@@ -14,8 +14,8 @@ import { isSealedV1, openTextV1 } from './legacy-v1';
  * between rows of the same column (or put back from an older backup) by someone who can write
  * the database.
  *
- * Blank strings (spaces only) stay as they are: they carry nothing, and SQL keeps telling empty comments apart
- * (`open-comments`). Values without a prefix are read as they are – rows written before
+ * Blank strings (spaces only) stay as they are: they carry nothing, and the backfill's SQL skips
+ * them too. Values without a prefix are read as they are – rows written before
  * encryption – and `slenc1:` values of the first format and `slenc2:` ones sealed without the
  * context are still read, until the backfill (`content-encryption`) has rewritten them all.
  */
@@ -77,7 +77,7 @@ export function sealText(
 
 /**
  * Exactly what SQL's `btrim(value) = ''` takes for blank (spaces only, not tabs or line breaks):
- * the backfill and `open-comments` test in SQL, and must see what stays plaintext the same way.
+ * the backfill tests in SQL, and must see what stays plaintext the same way.
  */
 const isBlank = (value: string) => /^ *$/.test(value);
 

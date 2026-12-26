@@ -22,7 +22,7 @@ const dto = (row: MailSignatureRow, mailboxes: string[]): MailSignature => ({
 });
 
 /** One's own signature in its workspace, or 404. */
-export async function ownSignature(deps: AppDeps, userId: string, signatureId: string) {
+async function ownSignature(deps: AppDeps, userId: string, signatureId: string) {
   const [row] = await deps.db
     .select()
     .from(mailSignatures)
@@ -33,8 +33,9 @@ export async function ownSignature(deps: AppDeps, userId: string, signatureId: s
 }
 
 /**
- * The mailboxes' signatures from before the list (0213): each made one of it, named as its
- * mailbox, and that mailbox's own.
+ * The mailboxes' signatures that are words of their own, none of the list – set with the mailbox
+ * (`addMailAccount`, `updateMailAccount`) or from before the list (0213): each made one of it,
+ * named as its mailbox, and that mailbox's own.
  */
 export async function takeOverOldSignatures(deps: AppDeps, userId: string, workspaceId: string) {
   const mailboxes = await deps.db
@@ -136,8 +137,7 @@ export async function updateMailSignature(
   const [row] = await deps.db
     .update(mailSignatures)
     .set({
-      ...(patch.name !== undefined ? { name: patch.name } : {}),
-      ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...patch,
       updatedAt: now,
     })
     .where(eq(mailSignatures.id, signatureId))
@@ -164,10 +164,6 @@ export async function deleteMailSignature(deps: AppDeps, userId: string, signatu
   await deps.db.delete(mailSignatures).where(eq(mailSignatures.id, signatureId));
 }
 
-/**
- * A mailbox's own signature (`signatureId` in its change): its words with it; `null`: none.
- * One of its person's in its workspace only.
- */
 /** One's signatures in a workspace, their words – to know which went under a mail. */
 export async function signaturesOf(deps: AppDeps, userId: string, workspaceId: string) {
   return deps.db
@@ -176,6 +172,10 @@ export async function signaturesOf(deps: AppDeps, userId: string, workspaceId: s
     .where(and(eq(mailSignatures.workspaceId, workspaceId), eq(mailSignatures.userId, userId)));
 }
 
+/**
+ * A mailbox's own signature (`signatureId` in its change): its words with it; `null`: none.
+ * One of its person's in its workspace only.
+ */
 export async function mailboxSignature(
   deps: AppDeps,
   userId: string,

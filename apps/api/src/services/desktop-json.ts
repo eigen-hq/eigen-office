@@ -1,10 +1,9 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 /* The desktop's JSON files in `<dataDir>` (BER-201): file links, sync links, the session. */
 
 /** The file's value; `null` when it is not there or not readable. */
 export function readJsonFile<T>(file: string): T | null {
-  if (!existsSync(file)) return null;
   try {
     return JSON.parse(readFileSync(file, 'utf8')) as T;
   } catch {

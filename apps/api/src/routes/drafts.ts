@@ -1,6 +1,5 @@
 import { Hono, type Context } from 'hono';
 import { chatDraftInputSchema, type AccountAuthor, type ChatDraft } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
@@ -14,10 +13,7 @@ import { deleteDraft, listDrafts, putDraft } from '../services/drafts';
  */
 export function draftsRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return (c.var.viewer.author as AccountAuthor).id;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => (c.var.viewer.author as AccountAuthor).id;
   // Typing all day in several fields stays far below; a loop filling the database does not.
   const writes = fixedWindow({ limit: 1200, windowMs: 10 * 60 * 1000, clock: deps.clock });
   const writing = (c: Context, userId: string) =>

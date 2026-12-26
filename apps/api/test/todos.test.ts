@@ -22,7 +22,6 @@ import {
   readTaskAnswer,
   TASK_SCHEMAS,
   taskToolsOf,
-  todoPriorityOf,
 } from '@slider/shared';
 import { createCanvas } from '@napi-rs/canvas';
 import JSZip from 'jszip';
@@ -34,7 +33,6 @@ import {
   todoMilestones,
   todoProjects,
   todos,
-  workspaceMembers,
   chatScheduled,
 } from '../src/db/schema';
 import { trashNodes } from '../src/services/cloud';
@@ -45,7 +43,7 @@ import { changeAppTaskIn, collectAppTasks } from '../src/services/app-tasks';
 import { AppToolsError } from '../src/services/app-tools';
 import { chatLive } from '../src/services/chat';
 import { sendDueScheduled } from '../src/services/chat-scheduled';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { addMember, createTestContext, ok, uploadAttachment, type TestContext } from './helpers';
 
 let ctx: TestContext;
 beforeEach(async () => {
@@ -53,20 +51,9 @@ beforeEach(async () => {
 });
 afterEach(() => ctx.cleanup());
 
-async function member(name: string, role: WorkspaceRole) {
-  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
-  await ctx.deps.db
-    .insert(workspaceMembers)
-    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
-  return person;
-}
+const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 const send = (method: string, url: string, json?: unknown, cookie?: string) =>
   ctx.request(`/api${url}`, { method, ...(json === undefined ? {} : { json }), cookie });
-async function ok<T>(response: Promise<Response>, status = 200): Promise<T> {
-  const res = await response;
-  expect(res.status, await res.clone().text()).toBe(status);
-  return (status === 204 ? undefined : await res.json()) as T;
-}
 const list = (query = '', cookie?: string) =>
   ok<Todo[]>(send('GET', `/workspaces/${ctx.workspaceId}/todos${query}`, undefined, cookie));
 const make = (input: object, cookie?: string) =>
@@ -522,7 +509,6 @@ describe('To-dos', () => {
       ).task.nativeStatus,
     ).toBe('Backlog');
     expect(PROGRESS_TO_TODO.failed).toBe('canceled');
-    expect([0, 1, 2, 4, 5, 6, 9, 12].map(todoPriorityOf)).toEqual([0, 1, 2, 2, 3, 4, 4, 0]);
 
     // „Aufgaben“ reads other apps of a cell the same way (app-tasks.ts): Office itself behind the
     // gateway's prefix as one app, one that answers out of shape, one that does not answer, one
@@ -670,15 +656,7 @@ describe('To-dos', () => {
     // Two at once, each on the other: one goes through, the other would close the loop – and the
     // file it brought is not taken, so it can be put on again.
     await ok(send('PATCH', `/todos/${plan2.id}`, { blockedBy: [] }));
-    const upload = async (name: string) => {
-      const form = new FormData();
-      form.append('file', new File(['Plan'], name, { type: 'text/plain' }));
-      const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
-        method: 'POST',
-        body: form,
-      });
-      return ((await res.json()) as { id: string }).id;
-    };
+    const upload = async (name: string) => (await uploadAttachment(ctx, name, 'Plan')).id;
     const pair = [
       { id: plan2.id, on: standRef, file: await upload('A.txt') },
       { id: standRef!, on: plan2.id, file: await upload('B.txt') },

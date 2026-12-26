@@ -189,8 +189,7 @@ export const CALENDAR_TOOLS: {
   {
     name: 'delete_calendar',
     title: 'Delete a calendar',
-    description:
-      'Deletes a calendar with its events for everyone who sees it. With an agent it waits for the person’s „Löschen“ on a card.',
+    description: 'Deletes a calendar with its events for everyone who sees it.',
     properties: { calendar: { type: 'string' } },
     required: ['calendar'],
     reads: false,

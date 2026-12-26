@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { loadDataKey } from '../src/crypto/data-key';
+import { silentLogger } from '../src/logger';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
 import { MovingBlobStorage } from '../src/storage/moving-blob-storage';
@@ -167,7 +168,7 @@ describe('blobs in an S3 bucket (eigen-platform needs.bucket)', () => {
 
     // A stream: small ones in one request, large ones in parts of PART_BYTES, never held whole.
     expect(await store.putStream('workspaces/w/cloud/n/v1', pieces(1000))).toBe(1000);
-    expect(s3.uploads.size).toBe(0);
+    expect(s3.begun).toBe(0);
     const large = 2 * PART_BYTES + 12345;
     expect(await store.putStream('workspaces/w/cloud/n/v2', pieces(large))).toBe(large);
     expect(await store.size('workspaces/w/cloud/n/v2')).toBe(large);
@@ -230,12 +231,11 @@ describe('blobs in an S3 bucket (eigen-platform needs.bucket)', () => {
     // A write meanwhile is not overwritten by the folder's older file.
     await store.put('decks/d1/r1/source.odp', Buffer.from('edited deck'));
 
-    const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
-    expect(await moving.copyAll(log)).toEqual({ copied: 1, failed: 0 });
+    expect(await moving.copyAll(silentLogger)).toEqual({ copied: 1, failed: 0 });
     expect(
       [...s3.objects.keys()].some((name) => name.includes('holiday') || name.includes('DS_Store')),
     ).toBe(false);
-    expect(await moving.copyAll(log)).toEqual({ copied: 0, failed: 0 });
+    expect(await moving.copyAll(silentLogger)).toEqual({ copied: 0, failed: 0 });
     // Copied as it lay on disk – ciphertext, which opens under the same key in the bucket.
     expect(s3.objects.get('blobs/decks/d1/edit-images/p.png')?.data.subarray(0, 4).toString()).toBe(
       'SLS2',

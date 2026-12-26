@@ -82,18 +82,18 @@ export interface MailMove {
 }
 
 /** Moved: its UID in the folder it went to, where the server tells it (UIDPLUS). */
-export interface MailMoved extends MailMove {
+interface MailMoved extends MailMove {
   newUid: number | null;
 }
 
 /** A mail asked for again by UID in the folder at `path` (`MailServers.headers`). */
-export interface HeaderWanted {
+interface HeaderWanted {
   path: string;
   uid: number;
 }
 
 /** The header fields asked for of one mail – only those, followed by an empty line. */
-export interface FetchedHeader extends HeaderWanted {
+interface FetchedHeader extends HeaderWanted {
   header: Uint8Array;
 }
 
@@ -120,7 +120,7 @@ export interface OlderWanted {
 /** What an IMAP SEARCH looks in, word by word. */
 export type ImapSearchField = 'subject' | 'from' | 'to' | 'cc' | 'body';
 
-export interface OlderRead {
+interface OlderRead {
   mails: FetchedMail[];
   /** The folder's numbering now – another than asked: nothing read. */
   validity: string;
@@ -448,7 +448,7 @@ const silent = (code: string, raw: string) =>
   ].includes(code) || /timeout/i.test(raw);
 
 /** How a mailbox sends: the SMTP port and whether TLS starts at once (else STARTTLS). */
-export type SmtpSetting = Pick<MailLogin, 'smtpPort' | 'smtpSecure'>;
+type SmtpSetting = Pick<MailLogin, 'smtpPort' | 'smtpSecure'>;
 
 /** The other usual way into the same SMTP server: 465 with TLS at once ↔ 587 with STARTTLS. */
 export function otherSmtp({ smtpPort, smtpSecure }: SmtpSetting): SmtpSetting | undefined {

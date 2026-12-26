@@ -13,7 +13,7 @@ const REPORT_GROUP = 'csp';
 
 /**
  * Everything else comes from the app's own origin: scripts and the frame-clock worker (Vite
- * bundles), the stylesheet and Inter (fontsource, bundled), the API, the live stream and signed
+ * bundles), the stylesheet and its fonts (fontsource, bundled), the API, the live stream and signed
  * `/files` links. The logins are top-level navigations – none of them is loaded
  * into the page. No inline scripts or `<style>` elements:
  * React sets `style` props through the CSSOM, which `style-src` does not restrict.
@@ -64,7 +64,6 @@ export function sfuOrigins(url: string | null | undefined): string[] {
     : [`wss://${host}`, `https://${host}`];
 }
 
-/** Headers for an HTML document of the web app. */
 /**
  * What holds already while the rest only reports: the page is framed by itself alone, loads no
  * plug-ins and keeps its base. None of it can break a page that works.
@@ -170,7 +169,7 @@ function blockedOf(blocked: string | null): string {
   return keyword ?? '(other)';
 }
 
-/** `/d/…` for `https://slider.example/d/abc?slide=2`: which page, not which deck or token. */
+/** The address's first part only (`/seite/…`): which page, not whose or which token. */
 function pageOf(document: string | null): string {
   const url = urlOf(document);
   if (!url) return '(unknown page)';

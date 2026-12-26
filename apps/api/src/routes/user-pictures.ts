@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { MePicture, PeoplePictures } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { users } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -52,11 +51,9 @@ export function userPicturesRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   return new Hono<ViewerEnv>()
     .get('/me/picture', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       return c.json<MePicture>(await mePicture(deps, c.var.viewer.author.id));
     })
     .put('/me/picture', viewer, sizedPicture, async (c) => {
-      requireOwner(c.var.viewer);
       assertWithinLimit(
         c,
         aiLimits(deps).pictureUploads.hit(c.var.viewer.author.id),
@@ -67,12 +64,10 @@ export function userPicturesRoutes(deps: AppDeps) {
       return c.json<MePicture>(await mePicture(deps, c.var.viewer.author.id));
     })
     .delete('/me/picture', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       await deleteUserPicture(deps, c.var.viewer.author.id);
       return c.body(null, 204);
     })
     .put('/cloud/agents/:agentId/picture', viewer, sizedPicture, async (c) => {
-      requireOwner(c.var.viewer);
       const userId = c.var.viewer.author.id;
       assertWithinLimit(
         c,
@@ -84,18 +79,13 @@ export function userPicturesRoutes(deps: AppDeps) {
       return c.json<{ url: string }>({ url });
     })
     .delete('/cloud/agents/:agentId/picture', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       await deleteAgentPicture(deps, c.var.viewer.author.id, c.req.param('agentId'));
       return c.body(null, 204);
     })
     .get('/people/pictures', viewer, async (c) =>
-      c.json<PeoplePictures>(
-        c.var.viewer.kind === 'owner'
-          ? {
-              ...(await agentPictures(deps, c.var.viewer.author.id)),
-              ...(await peoplePictures(deps, c.var.viewer.author.id)),
-            }
-          : {},
-      ),
+      c.json<PeoplePictures>({
+        ...(await agentPictures(deps, c.var.viewer.author.id)),
+        ...(await peoplePictures(deps, c.var.viewer.author.id)),
+      }),
     );
 }

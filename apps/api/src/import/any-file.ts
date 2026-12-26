@@ -1,8 +1,3 @@
-/*
- * A picture's width and height from its header, without decoding it (profile pictures, Cloud's
- * pictures, attachments' pages).
- */
-
 const startsWith = (bytes: Uint8Array, ...prefix: number[]) =>
   prefix.every((byte, i) => bytes[i] === byte);
 const ascii = (bytes: Uint8Array, from: number, to: number) =>
@@ -34,7 +29,7 @@ function isBmp(bytes: Uint8Array): boolean {
 
 /**
  * Width and height from the picture's header, without decoding it; `null` when the header does
- * not tell (then the picture is not decoded either).
+ * not tell (then only decoding does).
  */
 export function imageSize(bytes: Uint8Array): { width: number; height: number } | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

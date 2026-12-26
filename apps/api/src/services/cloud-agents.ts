@@ -349,15 +349,7 @@ async function summaries(
       updatedAt: cloudAgentFiles.updatedAt,
     })
     .from(cloudAgentFiles)
-    .where(
-      and(
-        inArray(
-          cloudAgentFiles.agentId,
-          rows.map((row) => row.id),
-        ),
-        ne(cloudAgentFiles.status, 'discarded'),
-      ),
-    )
+    .where(and(inArray(cloudAgentFiles.agentId, ids), ne(cloudAgentFiles.status, 'discarded')))
     .orderBy(asc(cloudAgentFiles.createdAt));
   // The latest first; what was put there in one go keeps its order.
   open.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
@@ -373,22 +365,11 @@ async function summaries(
     rows.flatMap((row) => shown(row.id)),
   );
   // The last word in each of its chats: a person's, nothing answered it yet.
-  const last = rows.length
-    ? await agentMessagesWhere(
-        deps.db,
-        and(
-          inArray(
-            chatChannels.agentId,
-            rows.map((row) => row.id),
-          ),
-          eq(chatMessages.seq, chatChannels.lastSeq),
-        )!,
-      )
-    : [];
-  const memoryFiles = await memoryCounts(
-    deps,
-    rows.map((row) => row.id),
+  const last = await agentMessagesWhere(
+    deps.db,
+    and(inArray(chatChannels.agentId, ids), eq(chatMessages.seq, chatChannels.lastSeq)),
   );
+  const memoryFiles = await memoryCounts(deps, ids);
   const lastIn = new Map(last.map((each) => [each.chatId, each]));
   const orderOf = (chat: AgentChatRow): CloudAgentOrder => {
     const answer = lastIn.get(chat.id);
@@ -528,7 +509,8 @@ async function whereOf(
       const names = inside ? [...above, loaded.node.name] : above;
       const top = loaded.node.areaId ? (areas.get(loaded.node.areaId) ?? 'Bereich') : own;
       return [top, ...names].join(' › ');
-    } catch {
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
       return GONE;
     }
   };
@@ -1122,7 +1104,7 @@ async function forgetOthers(deps: AppDeps, row: PlacedAgent) {
         isNull(chatMessages.agentId),
         isNotNull(chatMessages.userId),
         ne(chatMessages.userId, row.userId),
-      )!,
+      ),
     ),
   ]);
   const written = new Set(writers.map((each) => each.chatId));
@@ -1268,8 +1250,8 @@ async function textNow(deps: AppDeps, node: CloudNodeRow): Promise<string | null
 }
 
 /**
- * A desk file's text, for everyone in the workspace – and beside a change the original's, only
- * when the caller may see that file themselves.
+ * A desk file's text, for whoever sees the agent – and beside a change the original's, only when
+ * the caller may see that file themselves.
  */
 export async function readCloudAgentFile(
   deps: AppDeps,
@@ -1284,8 +1266,9 @@ export async function readCloudAgentFile(
   if (file.kind === 'change' && file.nodeId && file.status === 'open') {
     try {
       original = await textNow(deps, (await loadNode(deps, userId, file.nodeId)).node);
-    } catch {
+    } catch (error) {
       // Gone, or not the caller's to see.
+      if (!(error instanceof ApiError)) throw error;
     }
   }
   return { name: file.name, content: file.content, original };
@@ -1416,8 +1399,7 @@ async function carryOut(
 /**
  * „Übernehmen“: one thing on the desk happens – a new file or folder goes where it was written
  * for, a change becomes the next version of its file (the one before stays among its versions),
- * a move, a new name or a delete is done, a presentation is opened to the workspace or becomes
- * the next version of the one it was copied from.
+ * a move, a new name or a delete is done.
  */
 export async function takeCloudAgentFile(
   deps: AppDeps,
@@ -1466,8 +1448,7 @@ export async function takeCloudAgentDesk(
 /**
  * Takes back what the agent did, as its person: a new file, folder or presentation goes into
  * the trash, a deleted thing comes back, a moved one goes where it lay, a renamed one gets its
- * name again, a changed file its version from before – unless someone changed it since –, and
- * of a presentation the changes Slider's AI made to its slides for this agent.
+ * name again, a changed file its version from before – unless someone changed it since.
  */
 async function takeBack(deps: AppDeps, viewer: Viewer, file: CloudAgentFileRow) {
   const userId = viewer.author.id;

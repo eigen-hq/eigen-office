@@ -1,7 +1,7 @@
 /**
  * A chat with an agent is a chat conversation like any other (`chat_channels`, kind `agent`;
  * its messages `chat_messages`) – one model for people and agents. Here: an agent's chats and
- * their messages as the agent's run reads and writes them (`cloud-agents.ts`).
+ * their messages, as its page, sharing and the export read them (`cloud-agents.ts`).
  */
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Attachment, ChatAnswerState, CloudAgentOrderFrom } from '@slider/shared';
@@ -16,11 +16,10 @@ export interface AgentChatRow {
   agentId: string;
   /** Who opened it (gone: `null`). */
   userId: string | null;
-  /** What it is about (`name_chat`); `null`: how it began – the first chat: the agent's title. */
+  /** What it is about; `null`: how it began – the first chat: the agent's title. */
   title: string | null;
   /** An order's: where it came from; `null`: a person wrote it (and the first chat). */
   from: CloudAgentOrderFrom | null;
-  createdAt: Date;
   /** Its latest message. */
   updatedAt: Date;
 }
@@ -33,15 +32,11 @@ export interface AgentMessageRow {
   /** Who wrote it – on the agent's call entry, who called. */
   userId: string | null;
   callId: string | null;
-  seq: number;
   role: 'user' | 'assistant';
   text: string;
-  attachments: Attachment[];
   /** How the agent's answer ended. */
   state: ChatAnswerState | null;
   error: string | null;
-  /** „Antworten“: the message of the chat it answers. */
-  replyTo: string | null;
   deleted: boolean;
   createdAt: Date;
 }
@@ -57,7 +52,6 @@ export async function agentChatsWhere(db: Executor, where?: SQL): Promise<AgentC
       userId: chatChannels.createdBy,
       title: chatChannels.title,
       from: chatChannels.orderFrom,
-      createdAt: chatChannels.createdAt,
       updatedAt: chatChannels.updatedAt,
     })
     .from(chatChannels)
@@ -117,7 +111,6 @@ export async function openAgentChat(
     userId: input.userId,
     title,
     from,
-    createdAt: input.at,
     updatedAt: input.at,
   };
 }
@@ -135,12 +128,9 @@ export async function agentMessagesWhere(
       userId: chatMessages.userId,
       by: chatMessages.agentId,
       callId: chatMessages.callId,
-      seq: chatMessages.seq,
       text: chatMessages.text,
-      attachments: chatMessages.attachments,
       state: chatMessages.state,
       error: chatMessages.error,
-      replyTo: chatMessages.replyTo,
       deletedAt: chatMessages.deletedAt,
       createdAt: chatMessages.createdAt,
     })

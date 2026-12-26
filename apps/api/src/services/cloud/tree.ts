@@ -100,12 +100,12 @@ export async function descendantsOf(
   db: Executor,
   rootIds: readonly string[],
   { deleted = false, filesOnly = false }: { deleted?: boolean; filesOnly?: boolean } = {},
-): Promise<(CloudNodeRow & { rootId: string })[]> {
-  const result: (CloudNodeRow & { rootId: string })[] = [];
-  let frontier = new Map(rootIds.map((id) => [id, id]));
+): Promise<CloudNodeRow[]> {
+  const result: CloudNodeRow[] = [];
+  let frontier = new Set(rootIds);
   for (let depth = 0; frontier.size > 0 && depth < 128; depth++) {
-    const next = new Map<string, string>();
-    const ids = [...frontier.keys()];
+    const next = new Set<string>();
+    const ids = [...frontier];
     for (let at = 0; at < ids.length; at += 500) {
       const rows = await db
         .select()
@@ -118,9 +118,8 @@ export async function descendantsOf(
           ),
         );
       for (const row of rows) {
-        const rootId = frontier.get(row.parentId ?? '') ?? '';
-        result.push({ ...row, rootId });
-        if (row.kind === 'folder') next.set(row.id, rootId);
+        result.push(row);
+        if (row.kind === 'folder') next.add(row.id);
       }
     }
     frontier = next;

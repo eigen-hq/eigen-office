@@ -157,8 +157,8 @@ export function accountDto(row: MailAccountRow): MailAccount {
 
 /**
  * Where new mail arrives: the inbox, and the server's spam folder. Only what came in there counts
- * as new (unread), is read by the AI by itself, goes to a colleague's chat; what is first seen in
- * another folder (Gesendet, Archiv, one's own …) is taken in quietly – it was there before.
+ * as new (unread), goes to a colleague's chat; what is first seen in another folder (Gesendet,
+ * Archiv, one's own …) is taken in quietly – it was there before.
  */
 const ARRIVES = ['inbox', 'spam'];
 
@@ -229,7 +229,7 @@ export async function listMailAccounts(
 ): Promise<MailAccount[]> {
   await cloudContext(deps.db, workspaceId, userId);
   await ensureCellMailbox(deps, userId, workspaceId);
-  // Signatures from before the list (0213) made ones of it: every mailbox's is one.
+  // Signatures that are words of their own made ones of the list: every mailbox's is one.
   await takeOverOldSignatures(deps, userId, workspaceId);
   const rows = await deps.db
     .select()
@@ -429,11 +429,11 @@ export async function addMailAccount(
   return accountDto(row);
 }
 
-/** Changes a mailbox; a change of its sign-in or servers is tried before it is kept. */
 /** Server names are the same whatever their case. */
 const sameServer = (one: string | number, other: string | number) =>
   String(one).trim().toLowerCase() === String(other).trim().toLowerCase();
 
+/** Changes a mailbox; a change of its sign-in or servers is tried before it is kept. */
 export async function updateMailAccount(
   deps: AppDeps,
   userId: string,
@@ -702,7 +702,7 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
     if (!row || row.calendarOnly) return;
     // A server that cannot be (`.invalid`, RFC 2606): a test mailbox, its mails put in by hand –
     // not read, and nothing wrong with it (the user, 2026-12-20).
-    if (row.imapHost && /\.invalid$/i.test(row.imapHost)) {
+    if (/\.invalid$/i.test(row.imapHost)) {
       if (row.state !== 'ok' || row.error) {
         await deps.db
           .update(mailAccounts)
@@ -1154,10 +1154,6 @@ function readAgain(
   return state;
 }
 
-/**
- * The deleted mails' Message-IDs (`FolderKept.goneIds`, kept on each folder they lay in): a copy
- * in another folder (a label) or one filed later (a sent copy) has a UID `gone` never saw.
- */
 /** Whom a mailbox has written to (its latest sent mails) – read once a round, when first asked. */
 function wroteToOnce(deps: AppDeps, accountId: string): () => Promise<ReadonlySet<string>> {
   let asked: Promise<ReadonlySet<string>> | undefined;
@@ -1181,6 +1177,10 @@ function wroteToOnce(deps: AppDeps, accountId: string): () => Promise<ReadonlySe
 /** Sent mails `wroteToOnce` reads. */
 const WROTE_READ = 1000;
 
+/**
+ * The deleted mails' Message-IDs (`FolderKept.goneIds`, kept on each folder they lay in): a copy
+ * in another folder (a label) or one filed later (a sent copy) has a UID `gone` never saw.
+ */
 const goneMessageIds = (sync: MailSyncState) =>
   new Set(Object.values(sync).flatMap((one) => (one as FolderKept).goneIds ?? []));
 const GONE_KEPT = 2000;
@@ -1241,8 +1241,8 @@ async function readMailboxes(
 
 /**
  * Older mails than all read (`readOlder`) into the mailbox's folder – fetched in its turn, kept as
- * any (Message-ID: one known stays one), but no new mail: nothing told, the AI not asked. Returns
- * whether more are older still.
+ * any (Message-ID: one known stays one), but no new mail: nothing told. Returns whether more are
+ * older still.
  */
 async function fetchOlder(
   deps: AppDeps,
@@ -2028,7 +2028,6 @@ function messageDto(row: MailMessageRow, bySender?: Record<string, string>): Mai
   };
 }
 
-/** The other side of a mail: who sent it, or – sent from here – whom it went to. */
 /** Who a rule from a conversation is about (`addMailRule`): its latest incoming mail's sender. */
 function ruleSenderOf(
   rows: readonly Pick<MailMessageRow, 'from' | 'outgoing' | 'sentAt'>[],
@@ -2044,6 +2043,7 @@ function ruleSenderOf(
   return { address, domain: ownDomain ? null : domain };
 }
 
+/** The other side of a mail: who sent it, or – sent from here – whom it went to. */
 const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailPerson =>
   row.outgoing ? (row.to[0] ?? row.from) : row.from;
 
@@ -2076,15 +2076,15 @@ const inArchive = sql`(${mailMessages.sendState} is null and (${mailMessages.fol
 /** When a mail stands in the list: when it came back from „Später“, else when it was sent. */
 const listedAt = sql`coalesce(${mailMessages.wokeAt}, ${mailMessages.sentAt})`;
 /**
- * The Posteingang's: what came in – and one's own, gone out, in a conversation where something
- * came in, beside what it answers (the user, 2026-12-20: as its conversation and its chat show
- * it). A mail written here that no one answered: Gesendet only.
- */
-/**
  * One's own mail whose reminder came with no answer („Erinnern, wenn keine Antwort kommt“,
  * `mail-snooze`): it stands in the Posteingang until it is done.
  */
 const reminded = sql`(${mailMessages.outgoing} and ${mailMessages.wokeAt} is not null)`;
+/**
+ * The Posteingang's: what came in – and one's own, gone out, in a conversation where something
+ * came in, beside what it answers (the user, 2026-12-20: as its conversation and its chat show
+ * it). A mail written here that no one answered: Gesendet only.
+ */
 const inInbox = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded} or (${mailMessages.outgoing} and ${mailMessages.sendState} is null and exists (select 1 from ${mailMessages} as ${sql.identifier('inbound')} where ${inbound.threadId} = ${mailMessages.threadId} and ${inbound.folder} in ('inbox', 'spam') and not ${inbound.outgoing})))`;
 /** „Später“: put off – and one's own mails waiting for an answer, their reminder set. */
 const inLater = sql`(${mailMessages.folder} = 'later' or (${mailMessages.outgoing} and ${mailMessages.snoozedUntil} is not null))`;
@@ -2114,7 +2114,7 @@ interface MailThreadFilter {
 }
 
 /** What each column head of Post's list was searched for: its people, its subject, its text. */
-export interface MailColumnSearch {
+interface MailColumnSearch {
   person?: string | undefined;
   subject?: string | undefined;
   text?: string | undefined;
@@ -2970,10 +2970,8 @@ export async function archiveMail(
   // What went (or came back): „Rückgängig“ names exactly these.
   const moved = [...ownNamed, ...remindedHere, ...rows].map((one) => one.id);
   if (rows.length === 0) return moved;
-  const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
-  if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
-  const onServer = rows.filter((one) => one.uid !== null);
-  if (onServer.length > 0 && !pathOf.has('archive')) {
+  const onServer = rows.some((one) => one.uid !== null);
+  if (onServer && !account.folders.some((one) => one.key === 'archive')) {
     // None there: made, as a mail program does – in a shared mailbox too (the user, 2026-12-23).
     const make = mailServersOf(deps).makeFolder;
     const login = await loginFor(deps, account);
@@ -2983,9 +2981,8 @@ export async function archiveMail(
         `Der Archiv-Ordner ließ sich nicht anlegen: ${error instanceof Error ? error.message : error}`,
       );
     });
-    pathOf.set('archive', path);
     const entry: MailFolderEntry = { key: 'archive', path, name: 'Archiv', role: 'archive' };
-    account.folders = [...account.folders.filter((one) => one.key !== 'archive'), entry];
+    account.folders = [...account.folders, entry];
     await deps.db
       .update(mailAccounts)
       .set({ folders: account.folders })
@@ -3051,9 +3048,7 @@ export async function markMailSpam(
       const lastAt = rest.reduce((at, one) => (one.sentAt > at ? one.sentAt : at), rest[0]!.sentAt);
       await deps.db.update(mailThreads).set({ lastAt }).where(eq(mailThreads.id, thread.id));
       tell(account, thread.id);
-      [thread] = (await deps.db.select().from(mailThreads).where(eq(mailThreads.id, own.id))) as [
-        typeof thread,
-      ];
+      thread = { ...thread, ...own };
     }
   }
   await deps.db
@@ -3478,13 +3473,13 @@ function peopleFor(addresses: string[], known: MailPerson[]): MailPerson[] {
 }
 
 /** The mail an answer goes to: the one named, else the latest that came in. */
-export const answeredIn = (rows: readonly MailMessageRow[], id?: string | null) =>
+const answeredIn = (rows: readonly MailMessageRow[], id?: string | null) =>
   rows.find((row) => row.id === id && !row.sendState) ??
   rows.findLast((row) => !row.outgoing && !row.sendState) ??
   rows.at(-1);
 
 /** Whom an answer to it reaches, nobody else named. */
-export const answersTo = (row: MailMessageRow) => (row.outgoing ? row.to : [row.from]);
+const answersTo = (row: MailMessageRow) => (row.outgoing ? row.to : [row.from]);
 
 /** Answers a mail conversation – its last mail's sender, or everyone on it, or whom one set. */
 export async function replyMail(

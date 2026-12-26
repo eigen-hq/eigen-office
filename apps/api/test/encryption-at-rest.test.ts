@@ -18,7 +18,7 @@ import { blobKeys } from '../src/storage/blob-storage';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { sealBlobV1, sealTextV1 } from './fixtures/legacy-v1-seal';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
-import { createReadyDeck, createTestContext, openTestDatabase, pinComment } from './helpers';
+import { createReadyDeck, createTestContext, openTestDatabase, PIN_ANCHOR } from './helpers';
 import { TEST_DATA_KEY } from './setup-data-key';
 
 const OTHER_KEY = dataKeyFromBytes(new Uint8Array(32).fill(9));
@@ -266,7 +266,7 @@ describe('encrypted columns', () => {
         slideId: deck.slideIds[0]!,
         author,
         body: 'Zahl stimmt nicht',
-        anchor: pinComment(deck.slideIds[0]!).anchor,
+        anchor: PIN_ANCHOR,
         source: 'app',
       });
 
@@ -441,7 +441,7 @@ describe('backfill', () => {
         slideId: deck.slideIds[0]!,
         author: { id: ctx.ownerId, name: 'Robert Hofmann', type: 'owner', color: 'red' },
         body: 'Alt',
-        anchor: pinComment(deck.slideIds[0]!).anchor,
+        anchor: PIN_ANCHOR,
         source: 'app',
       });
       await ctx.deps.db.execute(

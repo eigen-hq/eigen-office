@@ -304,9 +304,6 @@ const inParts = (pages: readonly string[]): string[] =>
         ),
   );
 
-/** What a tool changed, counted. */
-type Did = 'folders' | 'moved' | 'renamed' | 'deleted';
-
 /** What a batch did, for the AI: what is done, what was left out and why. */
 const batchText = (
   verb: string,
@@ -336,7 +333,7 @@ async function mayChange(deps: AppDeps, workspaceId: string, userId: string) {
   return atLeast((await cloudContext(deps.db, workspaceId, userId)).role, 'member');
 }
 
-/** Runs one tool as the person; `changed`: files were touched. */
+/** Runs one tool as the person. */
 export async function runTool(
   deps: AppDeps,
   chat: { userId: string; workspaceId: string },
@@ -344,8 +341,8 @@ export async function runTool(
   raw: unknown,
 ): Promise<{
   content: string;
-  changed: boolean;
-  did?: Partial<Record<Did, number>>;
+  /** How many things `move` moved. */
+  moved?: number;
   /** The folder `create_folder` made. */
   made?: string;
 }> {
@@ -386,7 +383,7 @@ export async function runTool(
           content += `\n\nOn the workspace itself, in no area:\narea ${top.row.id} „${top.row.name}“`;
         content += `\n\nAreas:\n${areas.map((area) => `area ${area.id} „${area.name}“`).join('\n') || 'None.'}`;
       }
-      return { content, changed: false };
+      return { content };
     }
     case 'search_files': {
       const { query } = INPUTS.search_files.parse(raw);
@@ -403,7 +400,7 @@ export async function runTool(
                   `${line(node)} – in ${node.areaId ? `area „${areas.get(node.areaId) ?? node.areaId}“` : own}${node.parentId ? `, folder ${node.parentId}` : ', top level'}`,
               )
               .join('\n') + (found.more ? '\n… more match; search more exactly.' : '');
-      return { content, changed: false };
+      return { content };
     }
     case 'read_file': {
       const input = INPUTS.read_file.parse(raw);
@@ -437,7 +434,7 @@ export async function runTool(
         content += `\n\n[Page ${at + 1}]\n${page}`;
       }
       if (at < pages.length) content += `\n\n… continues: read on with page ${at + 1}.`;
-      return { content, changed: false };
+      return { content };
     }
     case 'rename': {
       const input = INPUTS.rename.parse(raw);
@@ -449,23 +446,14 @@ export async function runTool(
           ? `${input.name}.${extension}`
           : input.name;
       const node = await renameNode(deps, userId, input.item, name);
-      return {
-        content: `Now named „${node.name}“.`,
-        changed: true,
-        did: { renamed: 1 },
-      };
+      return { content: `Now named „${node.name}“.` };
     }
     case 'create_folder': {
       const input = INPUTS.create_folder.parse(raw);
       const into = target(input);
       if (input.folder) await here(input.folder);
       const node = await createFolder(deps, userId, workspaceId, { name: input.name, ...into });
-      return {
-        content: `Folder „${node.name}“ made: id ${node.id}.`,
-        changed: true,
-        did: { folders: 1 },
-        made: node.id,
-      };
+      return { content: `Folder „${node.name}“ made: id ${node.id}.`, made: node.id };
     }
     case 'move': {
       const input = INPUTS.move.parse(raw);
@@ -513,21 +501,13 @@ export async function runTool(
         }
       }
       const result = await moveNodes(deps, userId, { ids, ...into });
-      return {
-        content: batchText('Moved', result),
-        changed: result.nodes.length > 0,
-        did: { moved: result.nodes.length },
-      };
+      return { content: batchText('Moved', result), moved: result.nodes.length };
     }
     case 'delete': {
       const input = INPUTS.delete.parse(raw);
       await allHere(input.items);
       const result = await trashNodes(deps, userId, input.items);
-      return {
-        content: batchText('Deleted', result),
-        changed: result.nodes.length > 0,
-        did: { deleted: result.nodes.length },
-      };
+      return { content: batchText('Deleted', result) };
     }
     case 'list_tree': {
       const input = INPUTS.list_tree.parse(raw);
@@ -599,7 +579,6 @@ export async function runTool(
           all.length === 0 && (withFiles || !filesIn.get(TOP))
             ? `${where}:\nNothing here.`
             : `${where}, everything below (${count}${topFiles}):\n${out.join('\n')}`,
-        changed: false,
       };
     }
     case 'apply_plan': {
@@ -634,7 +613,7 @@ export async function runTool(
       checked(moves, keys);
 
       const made = new Map<string, string>();
-      const did: Record<Did, number> = { folders: 0, moved: 0, renamed: 0, deleted: 0 };
+      const did = { folders: 0, moved: 0, renamed: 0 };
       const left: string[] = [];
       /** One step: refused as it would be alone, and then left out – the plan goes on. */
       const step = async (what: string, run: () => Promise<void>) => {
@@ -670,7 +649,7 @@ export async function runTool(
         else
           await step(what, async () => {
             const ran = await runTool(deps, chat, 'move', { items: each.items, ...to });
-            did.moved += ran.did?.moved ?? 0;
+            did.moved += ran.moved ?? 0;
             // After „Moved: n.“: what it left out, and why.
             left.push(...ran.content.split('\n').slice(1));
           });
@@ -681,15 +660,12 @@ export async function runTool(
           did.renamed += 1;
         });
       }
-      const changed = did.folders + did.moved + did.renamed > 0;
       return {
         content: [
           `Plan carried out: ${did.folders} folders made, ${did.moved} moved, ${did.renamed} renamed.`,
           ...[...made].map(([key, folderId]) => `New folder "${key}": id ${folderId}`),
           ...(left.length > 0 ? ['Left out – everything else is done:', ...left] : []),
         ].join('\n'),
-        changed,
-        did,
       };
     }
   }

@@ -35,8 +35,6 @@ import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
 
-// ── Members ─────────────────────────────────────────────────────────────────
-
 const toMemberDto = (
   user: UserRow,
   member: { role: WorkspaceRole; createdAt: Date },
@@ -250,11 +248,10 @@ export async function updateMemberRole(
 
 /**
  * Removes a member (admins only) or lets someone leave. Their linked decks are deleted, their
- * uploads pass to the workspace owner (`departDecks`, BER-165). Someone removed comes back only with an invitation, not by domain
- * (`workspace_removals`). The last admin can neither leave nor be removed – unless they leave and name a `successorId`,
- * another member who becomes admin in the same step – a viewer only if nobody else is left
- * (`VIEWER_LAST_RESORT`). Checked under the workspace lock, so two
- * admins removing each other can't leave none. Returns the deleted decks, whose files go after
+ * uploads pass to the longest-standing admin left (`departDecks`, BER-165). The last admin can
+ * neither leave nor be removed – unless they leave and name a `successorId`, another member who
+ * becomes admin in the same step – a viewer only if nobody else is left (`VIEWER_LAST_RESORT`).
+ * Checked under the workspace lock, so two admins removing each other can't leave none. Returns the deleted decks, whose files go after
  * the commit (`deleteDeckFiles`) – as do the attachments of their mailboxes in
  * the workspace, which go with them (`mailBlobs`) – and the sign-ins of their connections in
  * Cloud there, handed back to the services (`revokeCloudConnection`).

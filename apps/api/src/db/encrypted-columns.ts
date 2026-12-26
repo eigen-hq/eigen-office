@@ -34,7 +34,7 @@ export const encryptedJson = <T>(table: string, column: string) =>
 
 /**
  * A JSON list sealed like `encryptedJson`, except that an empty list stays a plain `[]` – like
- * blank text, it carries nothing, and SQL keeps telling empty lists apart (`open-comments`).
+ * blank text, it carries nothing, and the backfill's SQL skips it (`content-encryption`).
  */
 export const encryptedJsonList = <T>(table: string, column: string) =>
   customType<{ data: T[]; driverData: unknown }>({

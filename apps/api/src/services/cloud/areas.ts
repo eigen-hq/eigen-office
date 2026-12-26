@@ -293,7 +293,7 @@ export async function createArea(
       throw forbidden('Unterbereiche legt an, wer den Bereich angelegt hat, oder ein Admin.');
     }
     let depth = 1;
-    for (let at = ctx.areas.get(input.parentId)?.row; at; depth += 1) {
+    for (let at: CloudAreaRow | undefined = parent.row; at; depth += 1) {
       at = at.parentId ? ctx.areas.get(at.parentId)?.row : undefined;
     }
     if (depth > CLOUD_AREA_MAX_DEPTH) {

@@ -10,17 +10,16 @@ import {
 import type { AppDeps } from '../deps';
 
 /*
- * An agent at its person's mailboxes („Postfächer“) – what the person does on that page, as far
- * as it goes without their password: list them, get a new one ready (servers, ports, user name,
- * names, the AI reading along), sign in to them as kept to check, rename them, switch the AI's
- * reading. The password never passes the model: no tool takes or gives one – a new mailbox
- * stands ready in the form on „Neues Postfach“ (`MailPrepared`), where the person types it and
- * adds it; Microsoft's and Google's sign-in they press there. Deleting stays the person's, on the
- * page (it asks first). And their mails: find a conversation, read it (each mail framed as
- * content from outside), put an attachment into the files – sending, answering, moving stays
- * theirs. Only in the person's own private agent, as their connections. Here what
- * the model is offered and the form reads back; `mail-agent-run.ts` does it (apart: it reaches
- * the mail services, which reach back to the agents).
+ * A connected app at its person's mailboxes („Postfächer“, over MCP: `mcp-cloud.ts`) – what the
+ * person does on that page, as far as it goes without their password: list them, get a new one
+ * ready (servers, ports, user name, names), sign in to them as kept to check, rename them. The
+ * password never passes the model: no tool takes or gives one – a new mailbox stands ready in the
+ * form on „Neues Postfach“ (`MailPrepared`), where the person types it and adds it. Deleting a
+ * mailbox stays the person's, on the page (it asks first). And their mails: find a conversation,
+ * read it (each mail framed as content from outside), put an attachment into the files, draft,
+ * mark; send and delete only on the person's own word (`asked`). Here what the model is offered
+ * and the form reads back; `mail-agent-run.ts` does it (apart: it reaches the mail services, which
+ * reach back to the agents).
  */
 
 /** How long a mailbox got ready waits for its person. */
@@ -137,7 +136,7 @@ export const MAIL_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'list_mailboxes',
     description:
-      "The person's own mailboxes in this workspace („Postfächer“): each with its id, address, name, how it signs in (password, Microsoft, Google), its servers and user name, whether it works or what went wrong, when it was last read and whether the AI reads new mails along. Never a password.",
+      "The person's own mailboxes in this workspace („Postfächer“): each with its id, address, name, how it signs in (password, Microsoft, Google), its servers and user name, whether it works or what went wrong and when it was last read. Never a password.",
     input_schema: { type: 'object', properties: {} },
   },
   {

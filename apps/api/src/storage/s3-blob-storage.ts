@@ -142,7 +142,9 @@ export class S3BlobStorage implements BlobStorage {
     const head = await this.head(key);
     if (!head) return null;
     const kept = head.get(MTIME_HEADER);
-    const date = new Date(kept ? Number(kept) : (head.get('last-modified') ?? 0));
+    const written = kept ? Number(kept) : head.get('last-modified');
+    if (written === null) return null;
+    const date = new Date(written);
     return Number.isNaN(date.getTime()) ? null : date;
   }
 
@@ -200,7 +202,7 @@ export class S3BlobStorage implements BlobStorage {
     }
   }
 
-  /** Every key under `prefix`; `''` lists the whole store (moving it, `moving-blob-storage`). */
+  /** Every key under `prefix`; `''` lists the whole store. */
   async list(prefix: string): Promise<string[]> {
     if (prefix !== '' && !prefix.endsWith('/'))
       throw new Error(`Prefix must end with "/": ${prefix}`);
@@ -234,8 +236,12 @@ export class S3BlobStorage implements BlobStorage {
         const started = xmlValue(upload, 'Initiated');
         // Without its start it may be going on: left be.
         if (!key || !uploadId || !started || new Date(started) >= olderThan) continue;
-        await this.done({ method: 'DELETE', key, query: { uploadId } }).catch(() => {});
-        swept++;
+        try {
+          await this.done({ method: 'DELETE', key, query: { uploadId } });
+          swept++;
+        } catch {
+          // The next start tries it again; the others are cancelled all the same.
+        }
       }
       if (xmlValue(text, 'IsTruncated') !== 'true') return swept;
       keyMarker = xmlValue(text, 'NextKeyMarker');

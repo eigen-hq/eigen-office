@@ -8,7 +8,6 @@ import {
   type Author,
   type Viewer,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { runInBackground } from '../background-work';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
@@ -45,10 +44,7 @@ import {
  */
 export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
   const viewer = viewerMiddleware(deps);
-  const userId = (v: Viewer) => {
-    requireOwner(v);
-    return v.author.id;
-  };
+  const userId = (v: Viewer) => v.author.id;
 
   return (
     new Hono<ViewerEnv>()

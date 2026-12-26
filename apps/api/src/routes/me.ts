@@ -22,7 +22,6 @@ import {
   updateViewerColor,
   updateViewerName,
 } from '../services/users';
-import { requireOwner } from '../auth/access';
 import { notFound } from '../http/errors';
 import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
 import { listWorkspaces } from '../services/workspaces';
@@ -59,10 +58,7 @@ async function meResponse(deps: AppDeps, viewer: Viewer): Promise<MeResponse> {
 }
 
 /** A ZIP download that is never cached (it holds personal data). */
-export function zipResponse(
-  c: Context,
-  { fileName, bytes }: { fileName: string; bytes: Uint8Array },
-) {
+function zipResponse(c: Context, { fileName, bytes }: { fileName: string; bytes: Uint8Array }) {
   return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
     'Content-Type': 'application/zip',
     'Content-Disposition': `attachment; filename="${fileName}"`,
@@ -96,7 +92,6 @@ export function meRoutes(deps: AppDeps) {
       })
       /** What the account keeps of how it left things – the same on each of its devices. */
       .get('/me/kept/:key', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
         const key = c.req.param('key');
         if (!keptSchema(key)) throw notFound();
         return c.json<KeptResponse>({
@@ -104,7 +99,6 @@ export function meRoutes(deps: AppDeps) {
         });
       })
       .put('/me/kept/:key', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
         const key = c.req.param('key');
         const schema = keptSchema(key);
         if (!schema) throw notFound();
@@ -114,7 +108,6 @@ export function meRoutes(deps: AppDeps) {
       })
       /** Everything stored about the viewer, as a ZIP (BER-145, DSGVO Art. 15/20). */
       .get('/me/export', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
         return zipResponse(c, await exportAccount(deps, c.var.viewer.author.id));
       })
   );

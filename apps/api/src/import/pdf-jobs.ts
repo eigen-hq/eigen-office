@@ -1,6 +1,5 @@
 import { Worker } from 'node:worker_threads';
 import { ConversionAborted } from './conversion';
-import { PdfFileError } from './pdf-error';
 import type { PdfText } from './pdf-text';
 
 /*
@@ -58,10 +57,9 @@ type PdfResult<T extends PdfTask> = T extends { kind: 'text' } ? PdfText : Uint8
 type AnyPdfResult = PdfText | Uint8Array;
 
 /** An error as it crosses the thread boundary: classes do not survive structured cloning. */
-export interface WorkerError {
+interface WorkerError {
   name: string;
   message: string;
-  code?: PdfFileError['code'];
 }
 
 /** Host → worker. */
@@ -82,17 +80,12 @@ export type FromPdfWorker =
   | { type: 'done'; result: AnyPdfResult }
   | { type: 'error'; error: WorkerError };
 
-export const toWorkerError = (error: unknown): WorkerError => {
-  if (error instanceof PdfFileError)
-    return { name: error.name, message: error.message, code: error.code };
-  return error instanceof Error
+export const toWorkerError = (error: unknown): WorkerError =>
+  error instanceof Error
     ? { name: error.name, message: error.message }
     : { name: 'Error', message: String(error) };
-};
 
 function fromWorkerError(error: WorkerError): Error {
-  if (error.name === 'PdfFileError' && error.code)
-    return new PdfFileError(error.code, error.message);
   const revived = new Error(error.message);
   revived.name = error.name;
   return revived;
@@ -134,9 +127,8 @@ const running = new Map<Worker, () => void>();
 let stopping = false;
 
 /**
- * Terminates every running PDF worker – for shutdown and a restart. They
- * and any PDF started afterwards end in {@link ConversionAborted}, so
- * imports and re-renders resume on the next start instead of failing.
+ * Terminates every running PDF worker, for shutdown. They and any PDF started afterwards end in
+ * {@link ConversionAborted}.
  */
 export function stopPdfJobs(): void {
   stopping = true;
@@ -223,8 +215,7 @@ export function warmPdfWorker(): void {
 
 /**
  * Reads a PDF in a worker: `text` → its pages' text and a small first page ({@link PdfText}),
- * `page` → one page drawn as a JPEG. Errors of the PDF come back as what they are
- * ({@link PdfFileError});
+ * `page` → one page drawn as a JPEG. An error of the PDF comes back with its name and message;
  * a PDF that takes longer than its deadline (`PDF_TIMEOUT_MS` plus its pages' allowance) ends
  * in {@link PdfTimedOut}.
  */

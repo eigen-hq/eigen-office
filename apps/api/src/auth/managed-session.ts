@@ -47,8 +47,8 @@ export async function managedSessionColumns(
     sub: tokens.claims.sub,
     idToken: tokens.idToken,
     refreshToken: tokens.refreshToken,
-    accessToken: tokens.accessToken ?? null,
-    accessExpiresAt: tokens.accessExpiresAt ?? null,
+    accessToken: tokens.accessToken,
+    accessExpiresAt: tokens.accessExpiresAt,
   };
   return {
     oidcSid: typeof tokens.claims['sid'] === 'string' ? tokens.claims['sid'] : null,

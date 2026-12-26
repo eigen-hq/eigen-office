@@ -54,7 +54,7 @@ function describeZodError(error: ZodError): string {
     case 'too_big': {
       const max = Number(issue.maximum);
       if (issue.origin === 'string') return `Zu lang (höchstens ${max} Zeichen).`;
-      if (issue.origin === 'array' || issue.origin === 'set') {
+      if (issue.origin === 'array') {
         return `Zu viele Einträge (höchstens ${max}).`;
       }
       return generic;
@@ -64,7 +64,7 @@ function describeZodError(error: ZodError): string {
       if (issue.origin === 'string') {
         return min <= 1 ? 'Bitte fülle das Feld aus.' : `Zu kurz (mindestens ${min} Zeichen).`;
       }
-      if (issue.origin === 'array' || issue.origin === 'set') {
+      if (issue.origin === 'array') {
         return `Zu wenige Einträge (mindestens ${min}).`;
       }
       return generic;

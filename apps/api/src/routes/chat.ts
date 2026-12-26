@@ -17,10 +17,8 @@ import {
   chatReadSchema,
   chatScheduleSchema,
   chatUpdateChannelSchema,
-  type AccountAuthor,
   sentFilePlaceSchema,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { ApiError, notFound } from '../http/errors';
@@ -83,10 +81,7 @@ const addSchema = z.object({ userIds: z.array(z.string().min(1)).min(1).max(50) 
  */
 export function chatRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
-  const me = (c: { var: ViewerEnv['Variables'] }) => {
-    requireOwner(c.var.viewer);
-    return c.var.viewer.author as AccountAuthor;
-  };
+  const me = (c: { var: ViewerEnv['Variables'] }) => c.var.viewer.author;
   // Far above what a person types, far below a script flooding a conversation.
   const writes = fixedWindow({ limit: 120, windowMs: 60 * 1000, clock: deps.clock });
   const opened = fixedWindow({ limit: 60, windowMs: 60 * 60 * 1000, clock: deps.clock });

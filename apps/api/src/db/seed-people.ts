@@ -10,7 +10,7 @@
  */
 import { and, asc, eq, or } from 'drizzle-orm';
 import type { AccentColor } from '@slider/shared';
-import { dataPaths, loadBootConfig, loadConfig } from '../config';
+import { dataPaths, loadConfig } from '../config';
 import { adoptOldEnvNames } from '../env-names';
 import { upsertUser } from '../services/users';
 import { openDatabase } from './client';
@@ -28,10 +28,9 @@ const DEMO_PEOPLE: { name: string; email: string; color: AccentColor }[] = [
 ];
 
 const env = adoptOldEnvNames(process.env, () => {});
-const boot = loadBootConfig(env);
 const config = loadConfig(env);
-const { dbDir } = dataPaths(boot);
-const database = await openDatabase(boot.hosting?.databaseUrl ?? dbDir);
+const { dbDir } = dataPaths(config);
+const database = await openDatabase(config.hosting?.databaseUrl ?? dbDir);
 const { db } = database;
 
 const [owner] = await db.select().from(users).where(eq(users.email, config.devOwner.email));
@@ -66,5 +65,5 @@ for (const person of DEMO_PEOPLE) {
 console.info(
   `„${workspace.name}“: ${joined} people joined, ${DEMO_PEOPLE.length - joined} were there.`,
 );
-await database.close?.();
+await database.close();
 process.exit(0);

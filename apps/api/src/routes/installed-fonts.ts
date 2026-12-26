@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import type { InstalledFont } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { notFound } from '../http/errors';
@@ -12,11 +11,9 @@ export function installedFontRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   return new Hono<ViewerEnv>()
     .get('/fonts', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       return c.json<InstalledFont[]>(await listInstalledFonts());
     })
     .get('/fonts/:file', viewer, async (c) => {
-      requireOwner(c.var.viewer);
       const file = c.req.param('file');
       const bytes = await installedFontFile(file);
       if (!bytes) throw notFound();

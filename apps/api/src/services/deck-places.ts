@@ -2,8 +2,6 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { ODP_MIME } from '@slider/odp';
 import type { Viewer } from '@slider/shared';
 import {
-  cloudNodes,
-  cloudShares,
   deckFolders,
   decks,
   instanceSettings,
@@ -13,18 +11,9 @@ import {
   type DeckRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { badRequest } from '../http/errors';
 import { userViewer } from '../auth/viewer';
-import {
-  cloudContext,
-  ownPlaceName,
-  createFolder,
-  createShare,
-  moveNodes,
-  removeShare,
-  storeUpload,
-} from './cloud';
-import { findByName, resolveTarget, siblingsIn } from './cloud/tree';
+import { cloudContext, createFolder, createShare, storeUpload } from './cloud';
+import { findByName, siblingsIn } from './cloud/tree';
 import { sha256Hex } from '../import/common';
 import { getDeckAccess } from './deck-access';
 
@@ -44,17 +33,18 @@ const plainName = (name: string) =>
 async function fileToPlace(
   deps: AppDeps,
   deck: DeckRow,
-): Promise<{ bytes: Uint8Array; fileName: string; mimeType: string | null; key: string | null }> {
+): Promise<{ bytes: Uint8Array; fileName: string; mimeType: string | null; key: string }> {
   const [revision] = deck.currentRevisionId
     ? await deps.db.select().from(revisions).where(eq(revisions.id, deck.currentRevisionId))
     : [];
-  const bytes = revision?.fileKey ? await deps.storage.get(revision.fileKey) : null;
-  if (!bytes) throw new Error('Die Datei der Präsentation fehlt.');
-  const extension = /\.[a-z0-9]+$/i.exec(revision?.fileKey ?? '')?.[0] ?? '.odp';
+  const key = revision?.fileKey;
+  const bytes = key ? await deps.storage.get(key) : null;
+  if (!key || !bytes) throw new Error('Die Datei der Präsentation fehlt.');
+  const extension = /\.[a-z0-9]+$/i.exec(key)?.[0] ?? '.odp';
   return {
     bytes,
     // The presentation's own file: its file in Cloud points at it, there is no second one.
-    key: revision?.fileKey ?? null,
+    key,
     // Named as the presentation is called now – what its file was called at its upload, or
     // „Neue Präsentation“ a dozen times, would tell nobody which is which.
     // A name here is 200 characters at most, its ending included.
@@ -72,67 +62,38 @@ async function placeDeck(
   deck: DeckRow,
   target: { parentId?: string | null; areaId?: string | null },
 ): Promise<void> {
-  const userId = viewer.author.id;
-  const ctx = await cloudContext(deps.db, deck.workspaceId, userId);
-  const where = await resolveTarget(deps, ctx, target, 'edit');
-  if (where.place.areaId === null && where.place.ownerId !== deck.ownerId) {
-    throw badRequest(`In „${ownPlaceName(ctx)}“ liegt nur, was dir gehört.`);
-  }
-  const [there] = deck.cloudNodeId
-    ? await deps.db
-        .select()
-        .from(cloudNodes)
-        .where(and(eq(cloudNodes.id, deck.cloudNodeId), isNull(cloudNodes.deletedAt)))
-    : [];
-  if (there) {
-    const result = await moveNodes(deps, userId, { ids: [there.id], ...target });
-    const [skipped] = result.skipped;
-    if (skipped) throw badRequest(skipped.reason);
-  } else {
-    const { bytes, fileName, mimeType, key } = await fileToPlace(deps, deck);
-    const { node } = await storeUpload(
-      deps,
-      userId,
-      deck.workspaceId,
-      {
-        // A presentation's file name comes from an upload as it was: a file's name here must
-        // not carry a path.
-        name: plainName(fileName),
-        keepBoth: true,
-        ...(target.parentId ? { parentId: target.parentId } : {}),
-        ...(target.areaId ? { areaId: target.areaId } : {}),
-      },
-      {
-        data: (async function* () {
-          yield bytes;
-        })(),
-        size: bytes.byteLength,
-        mimeType,
-        ...(key ? { held: { key, sha256: sha256Hex(bytes) } } : {}),
-      },
-    );
-    await deps.db.update(decks).set({ cloudNodeId: node.id }).where(eq(decks.id, deck.id));
-  }
+  const { bytes, fileName, mimeType, key } = await fileToPlace(deps, deck);
+  const { node } = await storeUpload(
+    deps,
+    viewer.author.id,
+    deck.workspaceId,
+    {
+      name: fileName,
+      keepBoth: true,
+      ...(target.parentId ? { parentId: target.parentId } : {}),
+      ...(target.areaId ? { areaId: target.areaId } : {}),
+    },
+    {
+      data: (async function* () {
+        yield bytes;
+      })(),
+      size: bytes.byteLength,
+      mimeType,
+      held: { key, sha256: sha256Hex(bytes) },
+    },
+  );
+  await deps.db.update(decks).set({ cloudNodeId: node.id }).where(eq(decks.id, deck.id));
 }
 
-/** The file is shared by name with exactly `userIds` (its owner needs no share). */
+/** The file just made is shared by name with `userIds` (its owner needs no share). */
 async function shareWith(
   deps: AppDeps,
   userId: string,
   nodeId: string,
   userIds: readonly string[],
 ): Promise<void> {
-  const shares = await deps.db
-    .select()
-    .from(cloudShares)
-    .where(and(eq(cloudShares.nodeId, nodeId), eq(cloudShares.kind, 'user')));
-  const wanted = new Set(userIds.filter((id) => id !== userId));
-  for (const share of shares) {
-    if (share.userId && !wanted.has(share.userId)) await removeShare(deps, userId, share.id);
-  }
-  const have = new Set(shares.map((share) => share.userId));
-  for (const id of wanted) {
-    if (!have.has(id)) await createShare(deps, userId, nodeId, { userId: id, role: 'view' });
+  for (const id of new Set(userIds)) {
+    if (id !== userId) await createShare(deps, userId, nodeId, { userId: id, role: 'view' });
   }
 }
 

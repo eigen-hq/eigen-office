@@ -44,7 +44,7 @@ import {
 
 /** How often an account's calendars are compared with the provider's. */
 const SYNC_EVERY_MS = 15 * 60_000;
-/** After a refusal (no CalDAV server, no consent to calendars): tried again much later. */
+/** After a refusal (no CalDAV server, the sign-in refused): tried again much later. */
 const REFUSED_FOR_MS = 12 * 3_600_000;
 /** After an error that may pass (the server did not answer). */
 const FAILED_FOR_MS = 30 * 60_000;
@@ -139,13 +139,9 @@ function rightsOf(provider: RemoteRights | undefined): MailCalendarRights {
 const sameRights = (a: MailCalendarRights | null, b: MailCalendarRights) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** A refusal that will not pass by itself: no server found, no consent, the sign-in refused. */
+/** A refusal that will not pass by itself: no server found, the sign-in refused. */
 const isRefusal = (error: unknown) =>
-  error instanceof Error &&
-  (/kein Kalender-Server|abgelehnt|consent|scope|insufficient|forbidden|Anmeldung/i.test(
-    error.message,
-  ) ||
-    error.name === 'MailSignInNeeded');
+  error instanceof Error && /kein Kalender-Server|abgelehnt/i.test(error.message);
 
 function keepCalendar(
   deps: AppDeps,
@@ -281,10 +277,7 @@ export async function syncMailCalendarsBriefly(deps: AppDeps, workspaceId: strin
   clearTimeout(timer);
 }
 
-/**
- * The caller's calendars without a mailbox („Google/Microsoft Kalender verbinden“, or a mailbox
- * removed while its calendars stayed).
- */
+/** The caller's calendars without a mailbox (one removed while its calendars stayed). */
 export async function calendarConnections(
   deps: AppDeps,
   workspaceId: string,
@@ -382,9 +375,9 @@ function fromRemote(row: CalendarRow, event: RemoteEvent): CalendarEvent {
   };
 }
 
-/** The provider's meeting (Meet, Teams), else a meeting's link in where or notes (an invitation's). */
+/** A meeting's link in where or notes (an invitation's). */
 function meetingOf(event: RemoteEvent): EventMeeting | null {
-  const url = event.meetingUrl ?? meetingLinkIn(event.location, event.notes);
+  const url = meetingLinkIn(event.location, event.notes);
   return url ? { kind: 'link', url } : null;
 }
 
@@ -408,7 +401,7 @@ function refusal(error: unknown): Error {
 
 /**
  * The account behind a mail calendar (already the caller's: `services/calendars.ts` checked the
- * calendar is theirs) and how to write to it; tells its person's views once written.
+ * calendar is theirs) and how to write to it.
  */
 async function writing<T>(
   deps: AppDeps,

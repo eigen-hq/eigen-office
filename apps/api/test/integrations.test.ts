@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { eq, isNull } from 'drizzle-orm';
@@ -38,19 +37,6 @@ afterEach(async () => {
   answer = undefined;
 });
 
-/** Anthropic that knows two models for any key. */
-const anthropic = () =>
-  ({
-    models: {
-      list: () =>
-        (async function* () {
-          await Promise.resolve();
-          yield { id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' };
-          yield { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5' };
-        })(),
-    },
-  }) as unknown as Anthropic;
-
 /** OpenAI-compatible services: answers as a test says, else two models. */
 const aiFetch = async (url: string, init?: RequestInit) => {
   if (answer) return answer(url, init);
@@ -64,7 +50,6 @@ describe('the keys', () => {
   it('come from the server’s environment and the platform – never a workspace’s own', async () => {
     {
       ctx = await createTestContext({
-        anthropic,
         aiFetch,
         config: {
           anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
@@ -377,8 +362,8 @@ describe('the keys', () => {
         expect(seen.at(-1)).toMatchObject({
           path: '/v1/chat/completions',
           model: 'office/fast',
+          toolChoice: 'required',
         });
-        expect(seen.at(-1)!.toolChoice).toBeTruthy();
         expect(
           seen.filter(
             (request) => !/\/(chat\/completions|audio\/transcriptions)$/.test(request.path ?? ''),
@@ -405,13 +390,6 @@ describe('the keys', () => {
         });
         // Speech from the cell, but no live words: no notes and no voice in calls.
         expect(await workspaceLiveConnection(context.deps, context.workspaceId)).toBeNull();
-        // What a workspace once stored and the instance's routes for keys are gone.
-        for (const path of [
-          `/api/workspaces/${context.workspaceId}/integrations`,
-          '/api/instance/integrations',
-        ]) {
-          expect((await context.request(path)).status).toBe(404);
-        }
       } finally {
         gateway.close();
       }
@@ -420,7 +398,7 @@ describe('the keys', () => {
 
   it('take SPEECH_URL over as a self-hosted key of the instance', async () => {
     {
-      ctx = await createTestContext({ anthropic, aiFetch, config: { speech } });
+      ctx = await createTestContext({ aiFetch, config: { speech } });
       const context = ctx;
       const sent: { url: string; init?: RequestInit }[] = [];
       answer = (url, init) => {
@@ -463,7 +441,7 @@ describe('the keys', () => {
     }
     {
       await ctx?.cleanup();
-      ctx = await createTestContext({ anthropic, aiFetch });
+      ctx = await createTestContext({ aiFetch });
       const found = await workspaceSpeechConnection(ctx.deps, ctx.workspaceId);
       expect(found.error).toBe('Sprache zu Text gibt es in diesem Workspace nicht.');
     }

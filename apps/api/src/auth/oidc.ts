@@ -6,8 +6,7 @@ import type { OidcConfig } from '../config';
 import { decodeJwtPayload, validateIdToken, type IdTokenClaims } from './id-token';
 
 /**
- * Generic OpenID Connect login (BER-129) – Authentik, Keycloak, Zitadel, … – and the built-in
- * Google login, which is the same flow against `https://accounts.google.com`.
+ * Generic OpenID Connect login (BER-129) – Authentik, Keycloak, Zitadel, …
  * Authorization code flow with PKCE, state and nonce; the endpoints come from discovery.
  */
 
@@ -30,8 +29,8 @@ export interface OidcTokens {
   /** `null`: the provider gave none (or, on a refresh, kept the old one valid). */
   refreshToken: string | null;
   /** The access token of the sign-in and when it ends (ms) – `null` when none came. */
-  accessToken?: string | null;
-  accessExpiresAt?: number | null;
+  accessToken: string | null;
+  accessExpiresAt: number | null;
 }
 
 /** What a refresh gave: the ID token's claims when it sent one, and the access token. */
@@ -159,12 +158,10 @@ export class OidcClient {
     return url.toString();
   }
 
-  /** Trades the code for tokens and returns the validated ID token claims. */
-  async exchangeCode(code: string, verifier: string, nonce: string): Promise<IdTokenClaims> {
-    return (await this.exchangeCodeForTokens(code, verifier, nonce)).claims;
-  }
-
-  /** {@link exchangeCode}, keeping the tokens too (managed accounts bind their session to them). */
+  /**
+   * Trades the code for the tokens and the validated ID token claims (managed accounts bind their
+   * session to the tokens).
+   */
   async exchangeCodeForTokens(code: string, verifier: string, nonce: string): Promise<OidcTokens> {
     const body = await this.tokenRequest(
       {

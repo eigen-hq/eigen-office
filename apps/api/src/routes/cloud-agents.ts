@@ -11,7 +11,6 @@ import {
   cloudAgentStandingSchema,
   cloudAgentTitleSchema,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
@@ -53,29 +52,24 @@ export function cloudAgentRoutes(deps: AppDeps) {
   return (
     new Hono<ViewerEnv>()
       .get('/workspaces/:id/cloud/agents', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(await listCloudAgents(deps, c.var.viewer.author.id, c.req.param('id')));
       })
       // One's own agent, named as the workspace names its AI – made when first wanted.
       .post('/workspaces/:id/cloud/agents/own', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(await ownCloudAgent(deps, c.var.viewer, c.req.param('id')));
       })
       // An area's agent (the workspace's: its root area's) – made the first time it is wanted.
       .post('/workspaces/:id/cloud/agents/standing', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { areaId } = await readJson(c, cloudAgentStandingSchema);
         const agentId = await standingAgent(deps, c.var.viewer, c.req.param('id'), areaId);
         return c.json(await getCloudAgent(deps, c.var.viewer.author, agentId));
       })
       // One the person names and keeps, with nothing to do yet.
       .post('/workspaces/:id/cloud/agents/named', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { title } = await readJson(c, cloudAgentTitleSchema);
         return c.json(await namedCloudAgent(deps, c.var.viewer, c.req.param('id'), title), 201);
       })
       .post('/workspaces/:id/cloud/agents', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { text, attachments, areaId, shared } = await readJson(c, cloudAgentOrderSchema);
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
@@ -89,7 +83,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .get('/cloud/agents/:agentId', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(
           await getCloudAgent(
             deps,
@@ -101,7 +94,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
       })
       // „Auftrag“: something to do, in a chat of its own with this agent.
       .post('/cloud/agents/:agentId/orders', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { text, attachments } = await readJson(c, cloudAgentNewOrderSchema);
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
@@ -113,7 +105,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .post('/cloud/agents/:agentId/messages', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { text, attachments, chatId, replyTo } = await readJson(c, cloudAgentInputSchema);
         assertWithinLimit(c, asks.hit(c.var.viewer.author.id), TOO_MANY);
         return c.json(
@@ -126,13 +117,11 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .post('/cloud/agents/:agentId/typing', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { chatId } = await readJson(c, cloudAgentChatRefSchema);
         await typingInCloudAgent(deps, c.var.viewer.author, c.req.param('agentId'), chatId);
         return c.body(null, 204);
       })
       .patch('/cloud/agents/:agentId', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { shared, areaId } = await readJson(c, cloudAgentShareSchema);
         await shareCloudAgent(
           deps,
@@ -144,13 +133,11 @@ export function cloudAgentRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       .patch('/cloud/agents/:agentId/title', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { title } = await readJson(c, cloudAgentTitleSchema);
         await renameCloudAgent(deps, c.var.viewer.author.id, c.req.param('agentId'), title);
         return c.body(null, 204);
       })
       .put('/cloud/agents/:agentId/memories', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { path, content } = await readJson(c, cloudAgentMemorySchema);
         await rememberCloudAgent(
           deps,
@@ -162,7 +149,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       .put('/cloud/agents/:agentId/instructions', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { instructions } = await readJson(c, cloudAgentInstructionsSchema);
         await instructCloudAgent(
           deps,
@@ -173,12 +159,10 @@ export function cloudAgentRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       .delete('/cloud/agents/:agentId', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         await deleteCloudAgent(deps, c.var.viewer.author.id, c.req.param('agentId'));
         return c.body(null, 204);
       })
       .get('/cloud/agents/:agentId/files/:fileId', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(
           await readCloudAgentFile(
             deps,
@@ -189,7 +173,6 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .post('/cloud/agents/:agentId/files/:fileId/take', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(
           await takeCloudAgentFile(
             deps,
@@ -200,11 +183,9 @@ export function cloudAgentRoutes(deps: AppDeps) {
         );
       })
       .post('/cloud/agents/:agentId/take', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         return c.json(await takeCloudAgentDesk(deps, c.var.viewer, c.req.param('agentId')));
       })
       .patch('/cloud/agents/:agentId/files/:fileId', viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const { aside } = await readJson(c, asideSchema);
         return c.json(
           await setCloudAgentFileAside(

@@ -40,7 +40,7 @@ import {
 } from '../db/schema';
 import { advisoryXactLock, type Executor } from '../db/client';
 import type { AppDeps } from '../deps';
-import { badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
+import { ApiError, badRequest, forbidden, isUniqueViolation, notFound } from '../http/errors';
 import { areaNotFound, authorsOf, cloudContext, type CloudCtx } from './cloud/context';
 import { claimAttachments, deleteAttachments } from './attachments';
 import { plainLinksAfter } from './plain-links';
@@ -225,12 +225,22 @@ function sortTodos<T extends Pick<Todo, 'status' | 'priority' | 'dueOn' | 'creat
   );
 }
 
+/** What a refusal comes to (`answer`); any other failure – the database's – goes on. */
+const refusedAs =
+  <T>(answer: () => T) =>
+  (error: unknown): T => {
+    if (error instanceof ApiError) return answer();
+    throw error;
+  };
+
 async function loadTodo(deps: AppDeps, userId: string, todoId: string) {
   const [row] = await deps.db.select().from(todos).where(eq(todos.id, todoId));
   if (!row) throw todoNotFound();
-  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(() => {
-    throw todoNotFound();
-  });
+  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
+    refusedAs((): never => {
+      throw todoNotFound();
+    }),
+  );
   const access = accessTo(ctx, row);
   if (!access) throw todoNotFound();
   return { row, ctx, access };
@@ -487,7 +497,7 @@ export async function updateTodo(
   const may = (check: Promise<unknown>) =>
     check.then(
       () => true,
-      () => false,
+      refusedAs(() => false),
     );
   // Moved to another area, it leaves its project (unless one of the new area's is named).
   const projectId =
@@ -518,7 +528,6 @@ export async function updateTodo(
   let milestoneId = change.milestoneId !== undefined ? change.milestoneId : row.milestoneId;
   if (change.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, change.milestoneId);
   else if (replaced && change.milestoneId === undefined) milestoneId = null;
-  if (change.blockedBy !== undefined) await checkBlockers(deps.db, row, place, change.blockedBy);
   // Moved elsewhere it leaves the one above it (sub-tasks stand where theirs does).
   const parentId = change.parentId !== undefined ? change.parentId : moved ? null : row.parentId;
   if (change.parentId) await checkParent(deps.db, row.id, place, change.parentId);
@@ -581,7 +590,7 @@ export async function updateTodo(
     change.attachments !== undefined
       ? row.attachments.filter((one) => !wantedFiles.has(one.id))
       : [];
-  // What it waits on is checked again and written in one go, one change at a time per place: two
+  // What it waits on is checked and written in one go, one change at a time per place: two
   // at once never close a loop (A on B, B on A) nor write the same link twice. Moved, its old place
   // and its new one both (in one order, so two such moves never wait on each other).
   const linkKey = (at: Pick<TodoRow, 'areaId' | 'ownerId' | 'projectId'>) =>
@@ -745,7 +754,7 @@ export async function declineTodo(
     writer &&
     (await cloudContext(deps.db, row.workspaceId, writer.id).then(
       (theirs) => accessTo(theirs, row) === 'edit',
-      () => false,
+      refusedAs(() => false),
     ));
   if (!writer || !back) {
     const dropped = await updateTodo(
@@ -1333,9 +1342,11 @@ async function loadMilestone(deps: AppDeps, userId: string, milestoneId: string)
     .from(todoMilestones)
     .where(eq(todoMilestones.id, milestoneId));
   if (!row) throw milestoneNotFound();
-  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(() => {
-    throw milestoneNotFound();
-  });
+  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
+    refusedAs((): never => {
+      throw milestoneNotFound();
+    }),
+  );
   const access = accessTo(ctx, row);
   if (!access) throw milestoneNotFound();
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
@@ -1499,9 +1510,11 @@ export async function createProject(
 async function loadProject(deps: AppDeps, userId: string, projectId: string) {
   const [row] = await deps.db.select().from(todoProjects).where(eq(todoProjects.id, projectId));
   if (!row) throw projectNotFound();
-  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(() => {
-    throw projectNotFound();
-  });
+  const ctx = await cloudContext(deps.db, row.workspaceId, userId).catch(
+    refusedAs((): never => {
+      throw projectNotFound();
+    }),
+  );
   const access = accessTo(ctx, row);
   if (!access) throw projectNotFound();
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');

@@ -31,8 +31,6 @@ type WorkspaceDeps = Pick<AppDeps, 'db' | 'config' | 'clock'>;
 
 export const PERSONAL_WORKSPACE_NAME = 'Mein Workspace';
 
-// ── Workspaces ──────────────────────────────────────────────────────────────
-
 const slugify = (name: string) =>
   name
     .toLowerCase()
@@ -258,8 +256,7 @@ async function replaceLogoKey(deps: AppDeps, workspaceId: string, key: string | 
 }
 
 /**
- * Admins only – while a subscription runs, only the admin paying for it: deleting ends it
- * (BER-154). Deletes every deck with its files, then the workspace (members, invites).
+ * Admins only. Deletes every deck with its files, then the workspace (members, invites).
  */
 export async function deleteWorkspace(
   deps: AppDeps,

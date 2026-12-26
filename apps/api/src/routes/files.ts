@@ -11,8 +11,8 @@ import { requireRole } from '../services/workspaces/roles';
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 
 /**
- * How long the browser keeps a deck's file without asking again: as long as a source check
- * holds (`ALLOWED_TTL_MS`), so a revocation there closes the browser cache as quickly too.
+ * How long the browser keeps a deck's file without asking again: access taken away closes the
+ * browser's copy within minutes too.
  */
 const DECK_FILE_MAX_AGE_S = 5 * 60;
 
@@ -20,7 +20,7 @@ const DECK_FILE_MAX_AGE_S = 5 * 60;
  * Serves blobs at `/files/<key>?exp=…&sig=…` (BER-94). Without a valid, unexpired signature
  * there is nothing to see. A deck's files (`decks/<id>/…`: slides, thumbnails, originals)
  * additionally need a signed-in account that may view the deck right now, through the same
- * check as the deck itself, the source's included (`deckAccess`). So a link passed on opens
+ * check as the deck itself (`deckAccess`). So a link passed on opens
  * nothing, and access taken away closes the files with the deck. Images
  * load same-origin, so the session cookie comes along. Workspace logos stay signature-only:
  * the invitation page shows them before anyone is signed in. Workspace fonts and the slide

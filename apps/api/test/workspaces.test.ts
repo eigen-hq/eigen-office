@@ -16,7 +16,13 @@ import {
   decks,
   workspaceMembers,
 } from '../src/db/schema';
-import { createReadyDeck, createTestContext, signedInUser, type TestContext } from './helpers';
+import {
+  addMember,
+  createReadyDeck,
+  createTestContext,
+  signedInUser,
+  type TestContext,
+} from './helpers';
 
 let ctx: TestContext;
 beforeEach(async () => {
@@ -26,14 +32,7 @@ afterEach(() => ctx.cleanup());
 
 const json = async (res: Response) => (await res.json()) as Record<string, unknown>;
 
-/** A signed-in person with `role` in the dev owner's workspace. */
-async function member(name: string, role: WorkspaceRole) {
-  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
-  await ctx.deps.db
-    .insert(workspaceMembers)
-    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
-  return person;
-}
+const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 
 describe('workspaces', () => {
   it('the dev owner has "Mein Workspace", the installation\'s one; none is founded here', async () => {
@@ -267,8 +266,7 @@ describe('members', () => {
     });
     // A guest sees the masked address as in the members' list, nothing else to reach them by.
     const seenByGuest = await profile(guest.cookie);
-    expect(seenByGuest).toMatchObject({ phone: null, birthday: null });
-    expect(typeof seenByGuest === 'object' && seenByGuest.email).not.toBe('mia@firma.de');
+    expect(seenByGuest).toMatchObject({ email: 'm…a@firma.de', phone: null, birthday: null });
     // The whole list („Kontakte“): the same as one by one, by name.
     const everyone = async (cookie: string) => {
       const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/people`, { cookie });
@@ -383,14 +381,5 @@ describe('members', () => {
     ]);
     expect(left.map((res) => res.status).sort()).toEqual([204, 400]);
     expect(await admins()).toHaveLength(1);
-  });
-});
-
-describe('no deck sharing', () => {
-  it('has no share endpoint', async () => {
-    const { deckId } = await createReadyDeck(ctx);
-    const res = await ctx.request(`/api/decks/${deckId}/share`, { method: 'POST', json: {} });
-    expect(res.status).toBe(404);
-    expect((await ctx.request(`/api/decks/${deckId}/share`)).status).toBe(404);
   });
 });

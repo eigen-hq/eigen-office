@@ -1429,7 +1429,7 @@ export async function searchNodes(
     ctx,
     narrowed.filter((row) => !named.has(row.id)),
     words,
-    { limit: Math.max(0, query.limit - byName.nodes.length) },
+    { limit: query.limit - byName.nodes.length },
   );
   return {
     nodes: [...byName.nodes, ...said.nodes],

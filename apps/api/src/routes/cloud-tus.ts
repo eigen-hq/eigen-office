@@ -9,7 +9,6 @@ import {
   cloudUploadQuerySchema,
   type CloudUploadResult,
 } from '@slider/shared';
-import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { Clock } from '../clock';
 import type { AppDeps } from '../deps';
@@ -26,9 +25,8 @@ import {
 import { resolveTarget } from '../services/cloud/tree';
 
 /*
- * Cloud: large files in parts over tus 1.0.0 (creation, termination, expiration) – the same
- * protocol as deck files (`deck-tus.ts`), with a store of its own: a folder dropped into the
- * browser is hundreds of uploads at once, far more than the few a deck upload keeps. The parts
+ * Cloud: large files in parts over tus 1.0.0 (creation, termination, expiration). A folder
+ * dropped into the browser is hundreds of uploads at once ({@link UPLOADS_PER_USER}). The parts
  * go straight into a file in `<dataDir>/tmp/cloud-uploads`; `POST …/:id/finish` then stores it
  * as `POST /workspaces/:id/cloud/files` does. An upload belongs to the account that began it.
  */
@@ -102,11 +100,10 @@ class CloudUploads {
     await writeFile(`${this.file(upload.id)}.json`, JSON.stringify(upload));
   }
 
+  /** Starts the file of an upload already in the list ({@link all}). */
   async create(upload: CloudUpload): Promise<void> {
-    await this.all();
     await writeFile(this.file(upload.id), new Uint8Array());
     await this.save(upload);
-    (await this.all()).set(upload.id, upload);
   }
 
   async remove(id: string): Promise<void> {
@@ -193,7 +190,6 @@ export function cloudTusRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       .post(CLOUD_TUS_PATH, viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const userId = c.var.viewer.author.id;
         const size = Number(c.req.header('upload-length'));
         if (!Number.isSafeInteger(size) || size < 0) throw badRequest('Upload-Length fehlt.');
@@ -314,7 +310,6 @@ export function cloudTusRoutes(deps: AppDeps) {
       // All parts there: the file is stored as a whole upload would be. Asked again (the answer
       // lost on the way), the same answer comes again.
       .post(`${CLOUD_TUS_PATH}/:id/finish`, viewer, async (c) => {
-        requireOwner(c.var.viewer);
         const userId = c.var.viewer.author.id;
         const again = store.finishedAnswer(c.req.param('id'), userId);
         if (again) return c.json(again.body, again.status);

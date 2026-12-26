@@ -17,7 +17,7 @@ import type { CalendarSource } from './services/calendar/remote';
 import type { FetchLike, LookupAll } from './sources/safe-fetch';
 
 /** How requests to other servers (AI apps' and file connections' providers) reach the network. */
-export interface SsoNetwork {
+interface SsoNetwork {
   fetch?: FetchLike;
   lookup?: LookupAll;
 }
@@ -64,7 +64,7 @@ export interface AppDeps {
   senderLogos?: SenderLogoNetwork;
   /** The web for the cards of links in messages; absent → the real one (tests: fakes). */
   linkPreviews?: Pick<SenderLogoNetwork, 'fetch' | 'lookup'>;
-  /** Invitation mails; without SMTP a `DevMailer` in development, else a `NullMailer`. */
+  /** Sends the contact form; without SMTP a `DevMailer` in development, else a `NullMailer`. */
   mailer: Mailer;
   /**
    * The `users.id` of the dev owner (see {@link Config.devOwner}) – only with `auth.devLogin`,

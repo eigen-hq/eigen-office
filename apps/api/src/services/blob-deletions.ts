@@ -48,8 +48,8 @@ export async function deleteBlobs(
 }
 
 /**
- * Notes deletions in the transaction that deletes their rows: should the process end before
- * {@link deleteNotedBlobs} ran, the hourly sweep still finds them.
+ * Notes deletions in the transaction that deletes their rows; the hourly sweep
+ * ({@link retryBlobDeletions}) deletes the files.
  */
 export async function noteBlobs(db: Executor, items: readonly BlobDeletion[]): Promise<void> {
   if (items.length > 0)
@@ -57,26 +57,6 @@ export async function noteBlobs(db: Executor, items: readonly BlobDeletion[]): P
       .insert(blobDeletions)
       .values([...items])
       .onConflictDoNothing();
-}
-
-/**
- * Deletes what {@link noteBlobs} noted, each note once its files are gone; what fails stays
- * noted for the sweep. Never throws.
- */
-export async function deleteNotedBlobs(
-  deps: BlobDeletionDeps,
-  items: readonly BlobDeletion[],
-): Promise<void> {
-  for (const item of items) {
-    try {
-      await run(deps, item);
-      await deps.db
-        .delete(blobDeletions)
-        .where(and(eq(blobDeletions.store, item.store), eq(blobDeletions.key, item.key)));
-    } catch (error) {
-      deps.log.warn(`Could not delete ${item.store} ${item.key}, retried later: ${String(error)}`);
-    }
-  }
 }
 
 /** Single files of the deck store. */

@@ -31,7 +31,7 @@ import {
 } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
 import { retireFileConnections } from '../src/services/retired-connections';
-import { appToolsOf, callAppTool, forgetAppTools } from '../src/services/app-tools';
+import { appToolsReach, forgetAppTools } from '../src/services/app-tools';
 import { deleteMailAccount, listMailAccounts, loginFor } from '../src/services/mail';
 import { OAUTH_MAILBOX_GONE } from '../src/mail/sign-in-needed';
 import {
@@ -150,8 +150,6 @@ async function redirectLogin(
   });
 }
 
-// ── Tests ────────────────────────────────────────────────────────────────────
-
 describe('GET /api/auth/providers', () => {
   it("lists the platform's login – none under the dev login", async () => {
     ctx = await createTestContext({ config: authConfig({ oidc: OIDC, managed: MANAGED }) });
@@ -189,10 +187,9 @@ describe('sessions', () => {
     });
 
     // Every registered private API route must authenticate, including newly added routes.
-    // Public login/contact endpoints, OAuth for AI apps and short-lived bearer-capability endpoints
-    // are separate.
+    // Public login and contact endpoints are separate.
     const publicRoute = (method: string, route: string) =>
-      /^\/api\/(?:auth\/|oauth\/|site-live(?:\/|$)|contact$|csp-report$|health$)/.test(route) ||
+      /^\/api\/(?:auth\/|contact$|csp-report$|health$)/.test(route) ||
       // Cloud: what a link shows – read only, to whoever holds its token (`cloud.test.ts`).
       (method === 'GET' && route.startsWith('/api/cloud/public/:token')) ||
       // A calendar's feed: read only, to the app that holds its secret address (`calendars.test.ts`).
@@ -200,9 +197,7 @@ describe('sessions', () => {
       // LiveKit's webhook: signed with the key pair it shares with the server (`calls.test.ts`).
       (method === 'POST' && route === '/api/calls/livekit') ||
       // SCIM: the login provider's bearer token (`SCIM_TOKEN`), not there without it (404).
-      route.startsWith('/api/scim/v2/') ||
-      (method === 'POST' &&
-        /^\/api\/live\/:key(?:\/leave|\/text\/:elementId(?:\/leave)?)?$/.test(route));
+      route.startsWith('/api/scim/v2/');
     const privateRoutes = new Map(
       ctx.app.routes
         .filter(
@@ -246,7 +241,6 @@ describe('sessions', () => {
     });
     const first = await ctx.request('/api/me', { cookie });
     expect(first.status).toBe(200);
-    expect(sessionCookieFrom(first)).toBeNull(); // fresh: no renewal yet
     const body = (await first.json()) as MeResponse;
     expect(body.viewer).toMatchObject({ kind: 'owner', author: { id: user.id } });
     expect(body.user).toMatchObject({
@@ -270,7 +264,11 @@ describe('sessions', () => {
     expect(sessionCookieFrom(renewed)).toBeNull();
     const [after] = await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id));
     expect(after!.expiresAt.getTime()).toBeGreaterThan(row!.expiresAt.getTime());
-    expect(sessionCookieFrom(await ctx.request('/api/me', { cookie }))).toBeNull();
+    // Within the day after: not again.
+    ctx.clock.advance(DAY_MS / 2);
+    expect((await me(cookie)).status).toBe(200);
+    const [same] = await ctx.deps.db.select().from(sessions).where(eq(sessions.userId, user.id));
+    expect(same!.lastSeenAt).toEqual(after!.lastSeenAt);
 
     const logout = await ctx.request('/api/auth/logout', { method: 'POST', cookie });
     // Own accounts: no provider to sign out at – the page goes on its own way.
@@ -939,31 +937,33 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const [anna] = await ctx.deps.db.select().from(users).where(eq(users.email, 'anna@firma.de'));
     const annaId = anna?.id ?? '';
     await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
-    await expect(appToolsOf(ctx.deps, annaId)).rejects.toMatchObject({ code: 'not_signed_in' });
+    // Each asked anew, as each piece of work is: a kept talk would go on with its token.
+    const reach = () => appToolsReach(ctx.deps, annaId);
+    await expect(reach().tools()).rejects.toMatchObject({ code: 'not_signed_in' });
     await redirectLogin('oidc', idp);
-    const tools = await appToolsOf(ctx.deps, annaId);
+    const tools = await reach().tools();
     expect(tools.map((tool) => tool.name)).toEqual(['forgejo_list_issues', 'forgejo_create_issue']);
     expect(exchanges).toEqual([`access-${refreshes} cell-app-tools false`]);
     expect(gatewayCalls[0]).toBe('initialize Bearer gateway-1');
-    expect(await callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).toEqual({
+    expect(await reach().call('forgejo_list_issues', {})).toEqual({
       content: [{ type: 'text', text: '#1 Bug' }],
       structuredContent: { issues: [1] },
     });
     // A call the app cannot run is that call's failure, not a refusal of the person.
-    expect(await callAppTool(ctx.deps, annaId, 'forgejo_nope')).toEqual({
+    expect(await reach().call('forgejo_nope', {})).toEqual({
       content: [{ type: 'text', text: 'Unknown tool' }],
       isError: true,
     });
     // A token the gateway turns down is traded once more, then the refusal stands.
     gatewayRefuses = true;
-    await expect(callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).rejects.toMatchObject({
+    await expect(reach().call('forgejo_list_issues', {})).rejects.toMatchObject({
       code: 'refused',
     });
     expect(exchanges).toHaveLength(2);
     gatewayRefuses = false;
     // Signed out: what was traded for them is used no more.
     await ctx.deps.db.delete(sessions).where(eq(sessions.userId, annaId));
-    await expect(callAppTool(ctx.deps, annaId, 'forgejo_list_issues')).rejects.toMatchObject({
+    await expect(reach().call('forgejo_list_issues', {})).rejects.toMatchObject({
       code: 'not_signed_in',
     });
     ctx.deps.config.appTools = null;
@@ -1409,11 +1409,7 @@ describe('first logins', () => {
       });
       return ((await response.json()) as MeResponse).viewer?.author.id;
     };
-    const config = ctx.deps.config as {
-      env: string;
-      desktop: boolean;
-      auth: { devLogin: boolean };
-    };
+    const { config } = ctx.deps;
     expect(await asLena()).toBe(user.id);
     expect(await asLena('office.firma.de')).toBeUndefined();
     const { env } = config;

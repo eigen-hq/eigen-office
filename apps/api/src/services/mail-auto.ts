@@ -16,7 +16,7 @@ import {
   type MailAutoRuleRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { notFound } from '../http/errors';
+import { ApiError, notFound } from '../http/errors';
 import { cloudContext } from './cloud/context';
 import { bareSubject, loginFor, mailServersOf, ownAccount } from './mail';
 import { MailSignInNeeded } from '../mail/sign-in-needed';
@@ -55,8 +55,9 @@ const FIRST_REPLY =
 async function ownRule(deps: AppDeps, userId: string, ruleId: string) {
   const [row] = await deps.db.select().from(mailAutoRules).where(eq(mailAutoRules.id, ruleId));
   if (!row) throw notFound('Diese Regel gibt es nicht.');
-  await ownAccount(deps, userId, row.accountId).catch(() => {
-    throw notFound('Diese Regel gibt es nicht.');
+  await ownAccount(deps, userId, row.accountId).catch((error: unknown) => {
+    if (error instanceof ApiError) throw notFound('Diese Regel gibt es nicht.');
+    throw error;
   });
   return row;
 }
@@ -153,23 +154,13 @@ export async function updateMailAutoRule(
     if (from.workspaceId !== to.workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
   }
   const now = deps.clock.now();
+  const { startsAt, endsAt, ...fields } = patch;
   const [changed] = await deps.db
     .update(mailAutoRules)
     .set({
-      ...(patch.accountId !== undefined ? { accountId: patch.accountId } : {}),
-      ...(patch.match !== undefined ? { match: patch.match } : {}),
-      ...(patch.value !== undefined ? { value: patch.value } : {}),
-      ...(patch.text !== undefined ? { text: patch.text } : {}),
-      ...(patch.html !== undefined ? { html: patch.html } : {}),
-      ...(patch.to !== undefined ? { to: patch.to } : {}),
-      ...(patch.on !== undefined ? { on: patch.on } : {}),
-      ...(patch.startsAt !== undefined
-        ? { startsAt: patch.startsAt ? new Date(patch.startsAt) : null }
-        : {}),
-      ...(patch.endsAt !== undefined
-        ? { endsAt: patch.endsAt ? new Date(patch.endsAt) : null }
-        : {}),
-      ...(patch.againDays !== undefined ? { againDays: patch.againDays } : {}),
+      ...fields,
+      ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
+      ...(endsAt !== undefined ? { endsAt: endsAt ? new Date(endsAt) : null } : {}),
       // Switched on again: for what comes from now on; the answer new: everyone gets it once more.
       ...(patch.on && !row.on ? { onSince: now, replied: {} } : {}),
       ...((patch.text !== undefined && patch.text !== row.text) ||
@@ -190,7 +181,7 @@ export async function deleteMailAutoRule(deps: AppDeps, userId: string, ruleId: 
 // ── Doing it ─────────────────────────────────────────────────────────────────
 
 /** A mail just come in, as `ingestMail` read it. */
-export interface AutoIncoming {
+interface AutoIncoming {
   /** Its header fields, lower case (`headerPairs`). */
   headers: ReadonlyMap<string, string>;
   messageId: string;

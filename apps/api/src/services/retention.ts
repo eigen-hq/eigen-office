@@ -139,8 +139,6 @@ export class RetentionSweeper {
     this.running = true;
     try {
       await enforceRetention(this.deps);
-    } catch (error) {
-      this.deps.log.error('Enforcing deletion deadlines failed', error);
     } finally {
       this.running = false;
     }

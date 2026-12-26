@@ -153,8 +153,7 @@ async function ofTheFirm(deps: AppDeps, account: MailAccountRow, address: string
 
 /**
  * How the list of one mail conversation is left, as its latest mail offers it: a click at `click`,
- * else – or where that fails – a mail (`leave`), else only its page. Decided here alone: an
- * agent's card names it, its pin holds it, and the deed does it.
+ * else – or where that fails – a mail (`leave`), else only its page.
  */
 async function wayOut(deps: AppDeps, userId: string, threadId: string) {
   const { thread, account } = await ownThread(deps, userId, threadId);

@@ -1,5 +1,5 @@
 import { createHmac, hkdfSync, randomBytes } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sodium } from './sodium';
@@ -36,11 +36,8 @@ const EMAIL_HASH_SUBKEY = 3;
 /** Like `config.ts`: `.env` lives in the repo root, so a relative `OFFICE_DATA_KEY_FILE` is meant from there. */
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 
-/** Needs libsodium loaded (`loadSodium`). */
+/** From the key's 32 bytes; needs libsodium loaded (`loadSodium`). */
 export function dataKeyFromBytes(raw: Uint8Array): DataKey {
-  if (raw.length !== DATA_KEY_BYTES) {
-    throw new Error(`The data key must be ${DATA_KEY_BYTES} bytes (got ${raw.length}).`);
-  }
   const legacy = (purpose: string) =>
     Buffer.from(hkdfSync('sha256', raw, 'slider-data-key', purpose, 32));
   return {
@@ -101,6 +98,5 @@ export function loadDataKey(env: NodeJS.ProcessEnv, dataDir: string): LoadedData
   mkdirSync(dataDir, { recursive: true });
   const text = generateDataKey();
   writeFileSync(file, `${text}\n`, { mode: 0o600, flag: 'wx' });
-  chmodSync(file, 0o600);
   return { key: parseDataKey(text, file), source: 'data-dir', file, created: true };
 }

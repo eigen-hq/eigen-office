@@ -67,7 +67,6 @@ export async function sweepDeckTrash(deps: AppDeps): Promise<void> {
   for (const { id } of old) await deleteDeck(deps, id, lt(decks.deletedAt, before));
 }
 
-/** Deletes the deck with everything in it, files included (BER-121). */
 /** Deletes the deck and its files – with `condition`, only if that holds; `false` if not. */
 export async function deleteDeck(deps: AppDeps, deckId: string, condition?: SQL): Promise<boolean> {
   const gone = await deps.db

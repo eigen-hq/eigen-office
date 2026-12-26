@@ -36,9 +36,9 @@ export interface Mailer {
 }
 
 /**
- * Invites wait for the mail inside the request, so a blocked port (many hosters drop outgoing
- * 25/465) must fail within seconds – nodemailer's defaults wait 2 minutes, longer than proxies
- * like Cloudflare keep the request open. The invite stands either way; the link is shown.
+ * The contact form waits for the mail inside the request, so a blocked port (many hosters drop
+ * outgoing 25/465) must fail within seconds – nodemailer's defaults wait 2 minutes, longer than
+ * proxies like Cloudflare keep the request open.
  */
 const SMTP_TIMEOUTS = {
   connectionTimeout: 10_000,
@@ -77,8 +77,8 @@ export class NullMailer implements Mailer {
 }
 
 /**
- * Development without SMTP: logs every mail (with its link) to the console instead of sending
- * it, so invitations can be tried right away. Never used in production.
+ * Development without SMTP: logs every mail to the console instead of sending it. Never used in
+ * production.
  */
 class DevMailer implements Mailer {
   readonly configured = true;

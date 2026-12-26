@@ -248,8 +248,10 @@ export async function updateShare(
   return dto;
 }
 
-/** Ends it at once: the person no longer reaches it, the link opens nothing. */
-/** Returns the file or folder it was on. */
+/**
+ * Ends it at once: the person no longer reaches it, the link opens nothing. Returns the file or
+ * folder it was on.
+ */
 export async function removeShare(
   deps: CloudDeps,
   userId: string,
@@ -294,7 +296,6 @@ export async function listPeople(
   }));
 }
 
-/** New shares with the caller they have not looked at yet – the number beside „Geteilt“. */
 /** Something is shared with the caller or by them: „Geteilt“ has something in it. */
 export async function anyShares(
   deps: Pick<CloudDeps, 'db'>,
@@ -317,6 +318,7 @@ export async function anyShares(
   return Boolean(row);
 }
 
+/** New shares with the caller they have not looked at yet – the number beside „Geteilt“. */
 export async function unseenShares(
   deps: Pick<CloudDeps, 'db'>,
   userId: string,
@@ -530,9 +532,10 @@ export async function publicView(
     expiresAt: share.expiresAt?.toISOString() ?? null,
     root: { id: root.id, name: root.name, kind: root.kind },
     node: publicNode(node, stats.get(node.id)),
-    path: [...(node.id === root.id ? [] : [root]), ...path]
-      .filter((each) => each.id !== node.id)
-      .map((each) => ({ id: each.id, name: each.name })),
+    path: [...(node.id === root.id ? [] : [root]), ...path].map((each) => ({
+      id: each.id,
+      name: each.name,
+    })),
     children: children
       .sort((a, b) =>
         a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1,

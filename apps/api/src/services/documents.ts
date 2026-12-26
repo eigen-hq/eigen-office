@@ -19,7 +19,6 @@ import {
   type WriterEditResult,
   type WriterOperation,
   type WriterOpened,
-  type WriterPresence,
   type WriterParagraphBlock,
   type WriterStep,
 } from '@slider/shared';
@@ -60,7 +59,6 @@ import { atLeast } from './workspaces/roles';
 
 export type DocumentDeps = CloudDeps;
 
-/** A text without a byte-order mark and control characters (but tab and line breaks). */
 const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).');
 /** The largest text file opened here: it is read whole for every step. */
 const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
@@ -72,14 +70,8 @@ const EDIT_MEMORY_MS = 24 * 60 * 60_000;
 
 export type DocumentEvent =
   | { type: 'step'; step: WriterStep }
-  /** The comments changed, or what the AI does under them: read them again. */
-  | { type: 'comments' }
   /** An earlier version was brought back (`restoreVersion`): read the document anew. */
   | { type: 'restored' }
-  /** A diagram was saved (`services/diagrams.ts`): joined into what is open, but by who saved it. */
-  | { type: 'diagram'; versionId: string; clientId: string }
-  /** Where someone's caret stands now (`POST …/presence`); gone with them from `people`. */
-  | { type: 'cursor'; author: Author; sel: WriterPresence['sel'] }
   | { type: 'people'; people: Author[] }
   /** Typed into an open page (`page-live.ts`): a Yjs update of its lineage, base64. */
   | { type: 'page-update'; lineage: string; update: string; client: number }
@@ -148,7 +140,7 @@ export class DocumentLive {
 const isDocument = (node: Pick<CloudNodeRow, 'kind' | 'extension'>) =>
   node.kind === 'file' && node.extension !== null && WRITER_OPENS.includes(node.extension);
 
-export const titleOf = (name: string) => name.replace(/\.(odt|md|markdown)$/i, '');
+const titleOf = (name: string) => name.replace(/\.(odt|md|markdown)$/i, '');
 
 /** A text document or a Markdown file, as Writer reads and writes it. */
 type TextFile = OdtDocument | MarkdownDocument;
@@ -655,7 +647,6 @@ async function editOnce(
       authorId: userId,
     },
   });
-  if (anchored.length > 0) live.publish(node.id, { type: 'comments' });
   return { seq: outcome.seq, versionId, dropped };
 }
 

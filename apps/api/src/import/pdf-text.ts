@@ -2,7 +2,6 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { getDocument, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { PdfFileError } from './pdf-error';
 
 /*
  * The text of a PDF (a file in Cloud, an attachment) and pictures of its pages – in the PDF worker
@@ -48,9 +47,11 @@ const open = (bytes: Uint8Array) =>
 
 async function openDocument(loading: ReturnType<typeof open>) {
   return loading.promise.catch((error: unknown) => {
-    throw (error as { name?: string } | null)?.name === 'PasswordException'
-      ? new PdfFileError('encrypted', 'PDF is password protected')
-      : new PdfFileError('corrupt', 'PDF could not be read');
+    throw new Error(
+      (error as { name?: string } | null)?.name === 'PasswordException'
+        ? 'PDF is password protected'
+        : 'PDF could not be read',
+    );
   });
 }
 

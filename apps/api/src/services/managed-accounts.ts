@@ -89,11 +89,11 @@ async function companyWorkspaceId(
 
 /**
  * Puts `user` into the company workspace (as member) unless they are in it already, and gives it
- * the company's name when the platform changed it (`COMPANY_NAME`).
+ * the company's name when the platform changed it (`COMPANY_NAME`). Returns the workspace's id.
  */
 export async function joinCompany(deps: AppDeps, user: { id: string; email: string }) {
   const named = deps.config.auth.managed?.companyName;
-  await deps.db.transaction(async (tx) => {
+  return deps.db.transaction(async (tx) => {
     const workspaceId = await companyWorkspaceId(deps, tx, user);
     await tx
       .insert(workspaceMembers)
@@ -105,6 +105,7 @@ export async function joinCompany(deps: AppDeps, user: { id: string; email: stri
         .set({ name: named })
         .where(and(eq(workspaces.id, workspaceId), ne(workspaces.name, named)));
     }
+    return workspaceId;
   });
 }
 
@@ -139,15 +140,13 @@ export async function applyProfile(deps: AppDeps, userId: string, profile: Provi
   const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
   if (!user) return;
   await updateNameAndEmail(deps.db, user, profile, deps);
-  await joinCompany(deps, user);
+  const workspaceId = await joinCompany(deps, user);
   if (!profile.groups) return;
   const admin = profile.groups.includes(managed.adminGroup);
   if (user.isInstanceAdmin !== admin) {
     await deps.db.update(users).set({ isInstanceAdmin: admin }).where(eq(users.id, userId));
     deps.log.info(`Managed accounts: ${userId} is ${admin ? 'now' : 'no longer'} instance admin`);
   }
-  const workspaceId = await companyWorkspaceOf(deps.db);
-  if (!workspaceId) return;
   const [member] = await deps.db
     .select({ role: workspaceMembers.role })
     .from(workspaceMembers)

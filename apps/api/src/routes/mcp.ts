@@ -47,7 +47,7 @@ export function mcpRoutes(deps: AppDeps, live = new DocumentLive()) {
         401,
         { 'WWW-Authenticate': given ? 'Bearer error="invalid_token"' : 'Bearer' },
       );
-    // Per person, whatever the tool – the costly ones count in the page's windows too.
+    // Per person, whatever the tool – the page's windows do not count these.
     const hit = aiLimits(deps).mcpCalls.hit(person.id);
     if (!hit.allowed)
       return c.json(

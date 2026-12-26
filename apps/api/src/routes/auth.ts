@@ -34,7 +34,7 @@ const COOKIE_MAX_AGE = 10 * 60;
 const oauthStateSchema = z.object({
   state: z.string(),
   verifier: z.string(),
-  nonce: z.string().optional(),
+  nonce: z.string(),
   returnTo: z.string(),
 });
 type OAuthState = z.infer<typeof oauthStateSchema>;
@@ -153,7 +153,6 @@ export function authRoutes(deps: AppDeps) {
         return c.body(null, 200);
       })
 
-      // ── The platform's login ─────────────────────────────────────────────
       .get('/auth/oidc/login', async (c) => {
         const client = deps.oidc;
         if (!client) throw notFound('Die Anmeldung per SSO ist nicht eingerichtet.');
@@ -181,7 +180,7 @@ export function authRoutes(deps: AppDeps) {
         const query = c.req.query();
         const returnTo = saved?.returnTo ?? DEFAULT_LOGIN_RETURN_TO;
         const fail = (error: LoginError) => loginFailed(c, error, returnTo);
-        if (!client || !saved?.nonce || !query['state'] || query['state'] !== saved.state) {
+        if (!client || !saved || !query['state'] || query['state'] !== saved.state) {
           return fail('failed');
         }
         if (query['error']) {
@@ -214,8 +213,8 @@ export function authRoutes(deps: AppDeps) {
                 : null,
         });
         if (!signIn.ok) return fail(signIn.error);
-        // The session lives no longer than the provider's (`auth/managed-session`).
         await applyProfile(deps, signIn.user.id, profileOf(claims));
+        // The session lives no longer than the provider's (`auth/managed-session`).
         await startSession(c, deps, signIn.user.id, { oidc: tokens });
         return toWeb(c, returnTo);
       })

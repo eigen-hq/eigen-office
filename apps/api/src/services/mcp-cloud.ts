@@ -123,10 +123,9 @@ import { ToolChatError } from './tool-error';
 import { atLeast } from './workspaces/roles';
 
 /*
- * Cloud in Slider's MCP server: the files of a workspace – own files and areas – for an AI app,
- * as its person. The tools are those of `cloud-tools.ts`; a text file is written besides. Named for
- * an app that sees them among Slider's others (`move_files`, not `move`). A connection held to one
- * workspace works in that one.
+ * What an AI app gets of a workspace over MCP, as its person: the files' tools of `cloud-tools.ts`
+ * (named so that an app knows them among other servers': `move_files`, not `move`), writing files,
+ * pages, areas and shares, chats, mail, to-dos and calendars.
  */
 
 /** Characters of one file an app writes. */
@@ -525,7 +524,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'unshare_file',
     'Stop sharing with a person',
-    'Files (Workspace): ends a share with one person at once (file_details shows the shares). Links for people outside are the person’s own to end, in the app „Workspace“.',
+    'Files (Workspace): ends a share with one person at once (file_details shows the shares). A link for people outside is ended by end_link.',
     {
       item: { type: 'string', description: 'A file or folder id.' },
       person: { type: 'string', description: 'Name, e-mail address or id.' },
@@ -634,7 +633,7 @@ const MORE_TOOLS: McpTool[] = [
     'read_document',
     'Read a text document',
     'Pages and documents: a page’s whole text, a paragraph a line – `<p id kind …>` with **bold**, *italic*, <u>underlined</u> and [links](…), tables with their cells. The ids are what edit_document names.',
-    { document: { type: 'string', description: 'The document’s id (list_documents).' } },
+    { document: { type: 'string', description: 'The document’s id (list_pages).' } },
     ['document'],
     read,
   ),
@@ -997,7 +996,6 @@ const PERSON_TOOLS: McpTool[] = [
   // Reading only: an app does not change the person's settings – they do, in Slider.
   asAppTool(READ_SETTINGS_TOOL, 'Read the settings', read),
 ];
-const PERSON_NAMES = new Set<string>(Object.keys(PERSON_INPUTS));
 const MAIL_NAMES = new Set<string>(Object.keys(MAIL_INPUTS));
 const ALL_PERSON = new Set<string>(PERSON_TOOLS.map((each) => each.name));
 
@@ -1073,7 +1071,7 @@ const areaLine = (area: CloudArea) =>
   `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : area.visibility === 'parent' ? 'whoever sees the area above sees it, and its people' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}`;
 /** An area the call may reach, as the person sees it. */
 async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
-  const workspaceId = call.held ?? (await call.workspaceId());
+  const workspaceId = await call.workspaceId();
   const ctx = await cloudContext(call.deps.db, workspaceId, call.userId);
   const found = (await listAreas(call.deps, ctx)).find((each) => each.id === areaId);
   if (!found) throw new ToolChatError(`No area with id ${areaId} – list_areas shows them.`);
@@ -1960,12 +1958,10 @@ async function runPerson(
 ): Promise<string> {
   const { viewer } = caller;
   const userId = viewer.author.id;
-  if (viewer.kind !== 'owner') throw new ToolChatError('Only for a signed-in person.');
   if (name === READ_SETTINGS_TOOL.name) return readSettings(deps, viewer);
   if (MAIL_NAMES.has(name))
     return (await runMailTool(deps, userId, await workspaceOf(), name as MailToolName, raw))
       .content;
-  if (!PERSON_NAMES.has(name)) throw new ToolChatError(`No tool "${name}".`);
   /** A conversation the person sees, in the workspace the call may reach. */
   const conversationIn = async (conversation: string) => {
     const [row] = await deps.db

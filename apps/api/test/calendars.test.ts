@@ -2,7 +2,6 @@ import { eq, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
-  Attachment,
   Calendar,
   CalendarEvent,
   CloudArea,
@@ -22,38 +21,19 @@ import { SEALED_PREFIX } from '../src/crypto/content-crypto';
 import { runCalendarTool } from '../src/services/calendar/agent-tools';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { chatLive } from '../src/services/chat';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { addMember, createTestContext, ok, uploadAttachment, type TestContext } from './helpers';
 
 let ctx: TestContext;
 /** What mail accounts' calendars answer (`deps.mailCalendars`). */
 let mailSource: (CalendarSource & Partial<CalendarWriter>) | null = null;
-/** A provider that keeps the calendars from Slider: its grant has no consent to them. */
-const noConsent: CalendarSource = {
-  list: () =>
-    Promise.reject(Object.assign(new Error('insufficient scope'), { name: 'MailOAuthError' })),
-  events: () => Promise.resolve([]),
-};
 beforeEach(async () => {
-  ctx = await createTestContext({
-    mailCalendars: (account) => (account.refreshToken === 'alt' ? noConsent : mailSource),
-  });
+  ctx = await createTestContext({ mailCalendars: () => mailSource });
 });
 afterEach(() => ctx.cleanup());
 
-async function member(name: string, role: WorkspaceRole) {
-  const person = await signedInUser(ctx, { name, email: `${name.toLowerCase()}@firma.de` });
-  await ctx.deps.db
-    .insert(workspaceMembers)
-    .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
-  return person;
-}
+const member = (name: string, role: WorkspaceRole) => addMember(ctx, name, role);
 const send = (method: string, url: string, json?: unknown, cookie?: string) =>
   ctx.request(`/api${url}`, { method, ...(json === undefined ? {} : { json }), cookie });
-async function ok<T>(response: Promise<Response>, status = 200): Promise<T> {
-  const res = await response;
-  expect(res.status, await res.clone().text()).toBe(status);
-  return (status === 204 ? undefined : await res.json()) as T;
-}
 const calendarsOf = (cookie?: string) =>
   ok<Calendar[]>(send('GET', `/workspaces/${ctx.workspaceId}/calendars`, undefined, cookie));
 const eventsOf = (from: string, to: string, cookie?: string) =>
@@ -359,19 +339,8 @@ describe('Calendars', () => {
 
     // Files on an event (Slider's own calendars): up first, taken when it is made or changed,
     // deleted when left out – or with the event, or with its calendar.
-    const upload = async (name: string) => {
-      const form = new FormData();
-      form.append('file', new File(['Agenda'], name, { type: 'text/plain' }));
-      return ok<Attachment>(
-        ctx.request(`/api/workspaces/${ctx.workspaceId}/attachments`, {
-          method: 'POST',
-          body: form,
-        }),
-        201,
-      );
-    };
-    const agenda = await upload('Agenda.txt');
-    const plan = await upload('Plan.txt');
+    const agenda = await uploadAttachment(ctx, 'Agenda.txt', 'Agenda');
+    const plan = await uploadAttachment(ctx, 'Plan.txt', 'Agenda');
     expect(
       (
         await ok<CalendarEvent>(
@@ -387,7 +356,7 @@ describe('Calendars', () => {
     expect(await (await send('GET', `/attachments/${plan.id}`)).text()).toBe('Agenda');
 
     // Deleting a sub-calendar takes its events (and their files); deleting an event, it alone.
-    const brief = await upload('Briefing.txt');
+    const brief = await uploadAttachment(ctx, 'Briefing.txt', 'Agenda');
     const second = await ok<CalendarEvent>(
       send('POST', '/calendar-events', {
         calendarId: trips.id,
@@ -558,10 +527,7 @@ describe('Calendars', () => {
     const jourFixeUrl = `/calendar-events/${encodeURIComponent(jourFixe.id)}`;
     expect((await send('PATCH', jourFixeUrl, { title: 'X' }, anna.cookie)).status).toBe(404);
     expect((await send('DELETE', jourFixeUrl, undefined, anna.cookie)).status).toBe(404);
-    expect(
-      (await send('GET', `/calendar-events/mail:${withMail[0]!.id}:x`, undefined, anna.cookie))
-        .status,
-    ).toBe(404);
+    expect((await send('GET', jourFixeUrl, undefined, anna.cookie)).status).toBe(404);
     expect(writes).toEqual([]);
     // Moved without an end, it keeps its old one: ending at its start is refused before asking.
     expect(
@@ -778,7 +744,7 @@ describe('Calendars', () => {
       ]),
     );
     expect(exported.events.some((one) => one.title === 'Hannover Messe')).toBe(true);
-    expect(exported.events.some((one) => one.title === 'Jour fixe')).toBe(false);
+    expect(exported.events.some((one) => one.title.startsWith('Jour fixe'))).toBe(false);
     // The AI's tools (the chat, agents, apps): calendars, events in Berlin time, made, moved,
     // found, deleted – a mailbox's read only; a shared agent keeps to areas' calendars.
     const app = async (name: string, args: Record<string, unknown>) => {
@@ -923,7 +889,6 @@ describe('Calendars', () => {
       username: 'chef@gmail.com',
       password: '',
       auth: 'google',
-      refreshToken: 'alt',
     });
     expect((await calendarsOf()).filter((one) => one.mailAccountId === gmail)).toEqual([]);
     // Compared again a while later: renamed, one gone.

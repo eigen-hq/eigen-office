@@ -272,7 +272,7 @@ export async function cloudOverview(
     db
       .select({ areaId: cloudAreaMembers.areaId, userId: cloudAreaMembers.userId })
       .from(cloudAreaMembers)
-      .where(inArray(cloudAreaMembers.areaId, ['', ...seen])),
+      .where(inArray(cloudAreaMembers.areaId, seen)),
     db
       .select()
       .from(cloudNodes)
@@ -280,7 +280,7 @@ export async function cloudOverview(
         and(
           inWorkspace,
           eq(cloudNodes.kind, 'file'),
-          inArray(cloudNodes.areaId, ['', ...seen]),
+          inArray(cloudNodes.areaId, seen),
           isNull(cloudNodes.deletedAt),
         ),
       )
@@ -350,7 +350,7 @@ export async function cloudOverview(
               cloudNodes.id,
               linkRows.map((row) => row.nodeId),
             ),
-            inArray(cloudNodes.areaId, ['', ...seen]),
+            inArray(cloudNodes.areaId, seen),
             isNull(cloudNodes.deletedAt),
           ),
         )

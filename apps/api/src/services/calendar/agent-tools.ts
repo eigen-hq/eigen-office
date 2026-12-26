@@ -25,7 +25,7 @@ import {
 import { zonedToUtc } from './ical';
 
 /*
- * The calendars as tools for the AI – the chat beside the files, agents and apps (MCP) alike:
+ * The calendars as tools for connected apps (MCP):
  * the calendars one sees, their events in a range, events made, changed and deleted with one's
  * rights (`services/calendars.ts`). Times as the app's people read them (Europe/Berlin).
  */
