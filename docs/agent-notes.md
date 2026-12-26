@@ -1311,7 +1311,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   message (`after`), no line is kept free for it. In a side panel (`ThreadPanel`) `--app-foot` is 0; in the phone's sheet the room under its field.
 - A phone's keyboard lies over the page (`useRoomOverKeyboard`, called in `CloudLayout`): `--app-foot` becomes its
   height, `data-keyboard` stands on `html`, and iOS' push of the whole page is taken back where the field is seen without
-  it. Counted by `html`'s `offsetHeight`: in an iPhone's installed app `clientHeight` is a status bar short.
+  it – a field in a list's row under it: the list scrolls the row over it first (`scrollRowOverKeyboard`; the user,
+  2026-12-26). Counted by `html`'s `offsetHeight`: in an iPhone's installed app `clientHeight` is a status bar short.
   Another height scrolls a list by itself and that scroll event comes before the ResizeObserver: `MessageList`
   compares heights (`seen`) before it takes one for a finger's. The bar with arrows and a tick over an iPhone's
   keyboard is WebKit's, for every field of a web page; only a native app can take it away. The codes and

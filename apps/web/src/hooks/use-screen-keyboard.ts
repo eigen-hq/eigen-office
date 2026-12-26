@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { glideLeft, glideWithKeyboard, holdForKeyboard } from '@/components/motion';
+import { scrollerOf } from '@/lib/press';
 import { readJson, writeJson } from '@/lib/storage';
 
 /** Less than any keyboard on the screen, more than a browser's bars take as they come and go (px). */
@@ -95,6 +96,24 @@ export function tapOverKeyboard(event: MouseEvent, field: HTMLElement): boolean 
 
 const covered = () => coveredHeight() > KEYBOARD_MIN;
 
+/** Left between the row typed in and the keyboard (px). */
+const ROOM_UNDER_ROW = 8;
+
+/**
+ * A field in a list's row that would lie under the keyboard („Neuer Bereich“ at the list's end): its
+ * list scrolls it over that, the whole row – there is room under it now. iOS pushes the page up for it
+ * instead, by the field alone, and the row was cut off at the page's foot (the user, 2026-12-26).
+ */
+function scrollRowOverKeyboard(field: Element, seen: number) {
+  if (!(field instanceof HTMLInputElement)) return;
+  const row = field.closest('[role="row"]');
+  const list = row instanceof HTMLElement ? scrollerOf(row) : null;
+  if (!row || !list) return;
+  const under =
+    row.getBoundingClientRect().bottom - glideLeft(row) + window.scrollY + ROOM_UNDER_ROW - seen;
+  if (under > 0) list.scrollTop += under;
+}
+
 /** Where no keyboard was seen yet: this much of the window's height; none in its place takes more than `MOST`. */
 const SHARE = 0.42;
 const MOST = 0.6;
@@ -183,7 +202,9 @@ export function useRoomOverKeyboard() {
       }
       const field = document.activeElement;
       // Zoomed in, the view is where the fingers put it.
-      if (!field || view.scale > 1.01 || (window.scrollY === 0 && view.offsetTop === 0)) return;
+      if (!field || view.scale > 1.01) return;
+      scrollRowOverKeyboard(field, view.height);
+      if (window.scrollY === 0 && view.offsetTop === 0) return;
       // The page's search is on its way there (`BottomNav`).
       if (
         field.closest('[data-slot="bottom-nav-field"], [data-slot="bottom-nav-over"]') ||
