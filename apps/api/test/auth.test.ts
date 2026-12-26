@@ -410,13 +410,24 @@ describe('sessions', () => {
           })
         ).status,
       ).toBe(400);
-      // „Abmelden“ forgets the account here and ends the app's session there – the browser stays.
+      // „Abmelden“ forgets the account here and ends the app's session there – the browser stays,
+      // and what was made on this machine too.
+      const [here] = (await (await local.request('/api/workspaces')).json()) as { id: string }[];
+      const kept = await local.request(
+        `/api/workspaces/${here?.id}/cloud/files?${new URLSearchParams({ name: 'Nur hier.txt' })}`,
+        { method: 'POST', body: 'nur hier', headers: { 'content-type': 'text/plain' } },
+      );
+      expect(kept.status, await kept.clone().text()).toBeLessThan(300);
+      const { node: madeHere } = (await kept.json()) as { node: { id: string } };
       expect(
         await (await local.request('/api/desktop/cloud', { method: 'DELETE' })).json(),
       ).toEqual({ server: 'http://cloud.test', account: null, sync: null });
       expect(await sessionsOf()).toHaveLength(1);
       expect(await sessionsOf()).not.toContain(DESKTOP_USER_AGENT);
       expect(await (await local.request('/api/workspaces')).json()).toHaveLength(1);
+      expect(await (await local.request(`/api/cloud/nodes/${madeHere.id}/content`)).text()).toBe(
+        'nur hier',
+      );
       // Signed in again: the same account, the same workspaces.
       const again = await start();
       const { code: againCode } = (await (

@@ -1,10 +1,22 @@
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { type CloudAccount, type CloudSync as CloudSyncStatus } from '@slider/shared';
 import { openText, sealText } from '../crypto/content-crypto';
-import { decks, workspaceMembers, workspaces } from '../db/schema';
+import {
+  calendarEvents,
+  chatChannels,
+  chatMessages,
+  cloudAgents,
+  cloudNodes,
+  decks,
+  mailAccounts,
+  todoProjects,
+  todos,
+  workspaceMembers,
+  workspaces,
+} from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { readJsonFile, writeJsonFile } from './desktop-json';
@@ -317,13 +329,33 @@ export class CloudSync {
     }
   }
 
-  /** A workspace gone on the server: its copy goes, unless presentations of its own lie in it. */
+  /** A workspace gone on the server: its copy goes, unless something made here lies in it. */
   private async dropLocalWorkspace(localId: string): Promise<void> {
-    const [left] = await this.deps.db
-      .select({ n: count() })
-      .from(decks)
-      .where(eq(decks.workspaceId, localId));
-    if ((left?.n ?? 0) === 0) await purgeWorkspace(this.deps, localId);
+    if (!(await this.holdsOwn(localId))) await purgeWorkspace(this.deps, localId);
+  }
+
+  /** Whether anything a person makes lies in it: only the workspaces are synced, so it is here alone. */
+  private async holdsOwn(localId: string): Promise<boolean> {
+    const { db } = this.deps;
+    const made = [
+      cloudNodes,
+      todos,
+      todoProjects,
+      calendarEvents,
+      cloudAgents,
+      mailAccounts,
+      decks,
+    ];
+    for (const table of made) {
+      if ((await db.$count(table, eq(table.workspaceId, localId))) > 0) return true;
+    }
+    const [message] = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .innerJoin(chatChannels, eq(chatChannels.id, chatMessages.channelId))
+      .where(eq(chatChannels.workspaceId, localId))
+      .limit(1);
+    return !!message;
   }
 
   /** Signed out: the account's workspaces leave this machine – empty ones; one's own stays. */
