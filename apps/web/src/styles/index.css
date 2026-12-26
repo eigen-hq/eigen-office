@@ -325,32 +325,43 @@
       --row-height: calc(var(--spacing) * 9);
     }
   }
-  /* Tiles, always clearly wider than high (the user, 2026-12-27). The picture is three of the grid's
-     rows high with the room between them, one less or more as chosen („Kachelhöhe“,
-     `lib/preferences/tile-height.ts`); the name's row comes under it (`--tile-height`). A tile is at
-     least a third wider than that. Where rows are higher and the page narrower – touch, a phone – it
-     is two rows, by half a row less or more. */
+  /* Tiles in three sizes („Kachelgröße“, `lib/preferences/tile-size.ts`), each of the same shape, a
+     third wider than high at least (the user, 2026-12-27). The picture is so many of the grid's rows
+     high with the room between them, the name's row comes under it (`--tile-height`). On touch, whose
+     rows are higher, a row less; on a phone three, two or one stand side by side. */
   :root {
     --tile-rows: 3;
     --tile-picture: calc(var(--tile-rows) * (var(--row-height) + var(--spacing)) - var(--spacing));
     --tile-height: calc(var(--tile-picture) + var(--spacing) + var(--row-height));
-    --tile-width: max(188px, var(--tile-height) * 4 / 3);
+    --tile-columns: repeat(auto-fill, minmax(min(100%, var(--tile-height) * 4 / 3), 1fr));
   }
-  :root[data-tiles='flat'] {
+  :root[data-tiles='small'] {
     --tile-rows: 2;
   }
-  :root[data-tiles='tall'] {
+  :root[data-tiles='large'] {
     --tile-rows: 4;
   }
   @media (pointer: coarse), (width < 40rem) {
     :root {
       --tile-rows: 2;
     }
-    :root[data-tiles='flat'] {
-      --tile-rows: 1.5;
+    :root[data-tiles='small'] {
+      --tile-rows: 1;
     }
-    :root[data-tiles='tall'] {
-      --tile-rows: 2.5;
+    :root[data-tiles='large'] {
+      --tile-rows: 3;
+    }
+  }
+  @media (width < 40rem) {
+    :root {
+      --tile-columns: repeat(2, minmax(0, 1fr));
+    }
+    :root[data-tiles='small'] {
+      --tile-columns: repeat(3, minmax(0, 1fr));
+    }
+    :root[data-tiles='large'] {
+      --tile-rows: 4;
+      --tile-columns: minmax(0, 1fr);
     }
   }
   #root {

@@ -1429,12 +1429,12 @@ function AreaFolder({
 // ── The collection ──────────────────────────────────────────────────────────
 
 /**
- * Tiles side by side on every page – files, notes, agents, to-dos, people: one size. On a phone two,
- * as far from each other downwards as sideways: no side bar beside them to stand level with (the
- * user, 2026-12-27).
+ * Tiles side by side on every page – files, notes, agents, to-dos, people: one size, the one
+ * chosen in „Einstellungen“ (`--tile-columns`, index.css). On a phone as far from each other
+ * downwards as sideways: no side bar beside them to stand level with (the user, 2026-12-27).
  */
 export const TILE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--tile-width)),1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11 max-sm:grid-cols-2 max-sm:gap-y-4 max-sm:pointer-coarse:gap-y-4';
+  'grid grid-cols-(--tile-columns) gap-x-4 gap-y-10 pointer-coarse:gap-y-11 max-sm:gap-y-4 max-sm:pointer-coarse:gap-y-4';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in

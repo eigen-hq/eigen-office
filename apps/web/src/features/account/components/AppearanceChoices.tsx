@@ -2,7 +2,7 @@ import type { AccentColor } from '@slider/shared';
 import { useState } from 'react';
 import { SIDEBAR_KEY, SIDEBAR_STATES, useStoredChoice } from '@/features/cloud';
 import { MOTION_MS, storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
-import { useTileHeight, type TileHeight } from '@/lib/preferences/tile-height';
+import { useTileSize, type TileSize } from '@/lib/preferences/tile-size';
 import { writeString } from '@/lib/storage';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
@@ -80,21 +80,21 @@ export function ViewDefaultChoice({ color }: { color: AccentColor }) {
   );
 }
 
-/** How high tiles are on every page, in this browser – the page beside follows at once. */
-export function TileHeightChoice({ color }: { color: AccentColor }) {
-  const [height, setHeight] = useTileHeight();
-  const option = (value: TileHeight, label: string) => ({
+/** How large tiles are on every page, in this browser – the page beside follows at once. */
+export function TileSizeChoice({ color }: { color: AccentColor }) {
+  const [size, setSize] = useTileSize();
+  const option = (value: TileSize, label: string) => ({
     value,
     label,
-    picture: <AppPicture view="tiles" tileHeight={value} color={color} />,
+    picture: <AppPicture view="tiles" tileSize={value} color={color} />,
   });
   return (
     <PictureRow
-      label="Kachelhöhe"
-      words="Kacheln Größe klein groß Ordner Vorschau"
-      options={[option('flat', 'Flach'), option('normal', 'Normal'), option('tall', 'Hoch')]}
-      value={height}
-      onChange={setHeight}
+      label="Kachelgröße"
+      words="Kacheln Höhe Breite Ordner Vorschau"
+      options={[option('small', 'Klein'), option('normal', 'Normal'), option('large', 'Groß')]}
+      value={size}
+      onChange={setSize}
     />
   );
 }

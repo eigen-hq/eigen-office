@@ -10,7 +10,7 @@ import {
   MotionChoice,
   SidebarChoice,
   ThemeChoice,
-  TileHeightChoice,
+  TileSizeChoice,
   ViewDefaultChoice,
 } from './AppearanceChoices';
 import { ColorPicker } from './PreferenceSections';
@@ -32,7 +32,7 @@ export function PreferenceRows() {
         <ThemeChoice color={user.color} />
         <SidebarChoice color={user.color} />
         <ViewDefaultChoice color={user.color} />
-        <TileHeightChoice color={user.color} />
+        <TileSizeChoice color={user.color} />
         <MotionChoice color={user.color} />
       </SettingGroup>
       <NotifyPreferences />

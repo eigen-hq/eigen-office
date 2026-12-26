@@ -23,10 +23,10 @@ at the default size, ours say `h-(--row-height)` (index.css: 32px, on touch shad
 sizes (`sm`, `xs`) stay as they are.
 Tiles stand on it too, however wide they get (the user, 2026-12-23 and 24): four rows high in all, the picture
 three and the name the fourth, one row free, so five rows from tile to tile – `TILE_GRID`, `TILE_CAPTION`.
-A tile is always clearly wider than high (the user, 2026-12-27): `--tile-width` is at least a third more than `--tile-height`; on touch
-and on a phone the picture is two rows, there two tiles stand side by side, `gap-4` both ways.
-„Einstellungen“ → „Kachelhöhe“ (the user, 2026-12-27) makes the picture a row lower („Flach“) or higher („Hoch“) – on touch half a row –, everywhere at
-once: `--tile-picture` (index.css) – what is as high as a tile takes its height from that, never a number of its own.
+„Einstellungen“ → „Kachelgröße“ (the user, 2026-12-27) makes them „Klein“ or „Groß“, everywhere at once: the picture a row
+lower or higher and the tile narrower or wider with it, always of the same shape, at least a third wider than high. On touch the
+picture is a row less; on a phone three, two or one stand side by side, `gap-4` both ways. All of it in index.css (`--tile-picture`,
+`--tile-height`, `--tile-columns`) – what is as high as a tile takes its height from there, never a number of its own.
 Two parts, everywhere the same (the user, 2026-12-25; `FileBrowser`): `PictureTile` (files, people and contacts, Bibliothek, an agent's desk)
 and `FolderTile` (folders, areas, the places in „Verschieben“), in a `GridList` – never a tile built at a place. A name alone (`TileName`), no line under it (the user, 2026-12-24); the picture out to the tile's edges, no mat around it, and without one the kind's colour and „ZIP“ on it; never a height that follows the width (`aspect-*`).
 A folder's steps stand on it too (the user, 2026-12-24 and 25): its flap's left part starts with the first row, the right one
