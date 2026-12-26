@@ -342,7 +342,10 @@ const BANNER_POSITION = 'object-[50%_25%]';
 const COVER_GROUND =
   'linear-gradient(to bottom, black var(--page-top), transparent calc(var(--page-top) * 1.25))';
 
-/** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
+/**
+ * A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). Neither mask repeats: where a row
+ * ends within a pixel, the next one's top drew the picture there again – a thin line under the row.
+ */
 function CoverLayers({
   url,
   position,
@@ -368,7 +371,7 @@ function CoverLayers({
         alt=""
         draggable={false}
         className={cn(
-          'absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75',
+          'absolute inset-0 size-full scale-110 mask-no-repeat object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75',
           position,
         )}
         style={{ maskImage: COVER_GLOW }}
@@ -377,7 +380,7 @@ function CoverLayers({
         src={url}
         alt=""
         draggable={false}
-        className={cn('absolute inset-0 size-full object-cover', position)}
+        className={cn('absolute inset-0 size-full mask-no-repeat object-cover', position)}
         style={{ maskImage: COVER_FADE }}
       />
       {ground && (
