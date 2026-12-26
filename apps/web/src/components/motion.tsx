@@ -3335,6 +3335,9 @@ export function TabSlide({ className, fill = false, ...props }: TabSlideProps) {
   );
 }
 
+/** Cloud's place in the address (`/w/…/dateien/<place>`): the tabs of one row never lie in two. */
+const placeNow = () => window.location.pathname.split('/')[4];
+
 /** A class: only that is told while the last page still stands as it was, before it changes. */
 class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }> {
   private page = createRef<HTMLDivElement>();
@@ -3344,8 +3347,10 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   private coming: Animation | null = null;
   private frame = 0;
   private timer = 0;
+  private place: string | undefined;
 
   override componentDidMount() {
+    this.place = placeNow();
     this.arrive();
   }
 
@@ -3355,12 +3360,15 @@ class TabStage extends Component<TabSlideProps & { ms: number; still: boolean }>
   }
 
   override componentDidUpdate(before: TabSlideProps) {
+    this.place = placeNow();
     if (!sameTab(before.tab, this.props.tab)) this.arrive();
     else if (before.tab.waits && !this.props.tab.waits && this.held) this.whenDrawn();
   }
 
   override componentWillUnmount() {
-    this.leave(this.props.tab);
+    // On to another place nothing slides: a long page is not copied for it.
+    if (placeNow() === this.place) this.leave(this.props.tab);
+    else leftTab = null;
     this.stopWaiting();
     if (comingTab && sameTab(comingTab, this.props.tab)) comingTab = null;
   }
