@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
-import type { WriterOperation, WriterParagraphBlock } from '@slider/shared';
+import { zipEntriesAtMost, type WriterOperation, type WriterParagraphBlock } from '@slider/shared';
 import { blankOdt, isOdtBytes, OdtDocument, OdtError } from '../src';
 
 const paragraph = (document: OdtDocument, id: string) => {
@@ -21,6 +21,23 @@ describe('a text document', () => {
   it('reads as paragraphs with ids and writes steps back into the file: formats, lists, tables, the page – the rest stays', async () => {
     const bytes = await blankOdt(new Date(0), { template: 'report', title: 'Bericht' });
     expect(isOdtBytes(bytes)).toBe(true);
+    // Counts a zip's entries in its bytes, before any is read – whatever its end record claims.
+    {
+      const many = new JSZip();
+      for (let index = 0; index < 30; index += 1) many.file(`p${index}.xml`, '');
+      const bytes = await many.generateAsync({ type: 'uint8array' });
+      expect(zipEntriesAtMost(bytes, 30)).toBe(true);
+      expect(zipEntriesAtMost(bytes, 29)).toBe(false);
+      const end = bytes.length - 22;
+      const forged = bytes.slice();
+      // „One entry, a directory of 50 bytes“.
+      forged.set([1, 0, 1, 0, 50, 0, 0, 0], end + 8);
+      expect(zipEntriesAtMost(forged, 29)).toBe(false);
+      // „Look in the zip64 record“, with none where one is looked for.
+      forged.set([255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], end + 8);
+      expect(zipEntriesAtMost(forged, 29)).toBe(false);
+      expect(zipEntriesAtMost(new Uint8Array([1, 2, 3]), 1)).toBe(true);
+    }
     const document = await OdtDocument.open(bytes);
     expect(document.page()).toMatchObject({ numbers: false });
     expect(document.page().width).toBeCloseTo(595.3, 0);

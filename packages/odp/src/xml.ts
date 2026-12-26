@@ -100,12 +100,6 @@ export function childrenOf(node: XmlNode): XmlNode[] {
   return created;
 }
 
-export const elementChildren = (node: XmlNode): XmlNode[] =>
-  childrenOf(node).filter((child) => tagOf(child) !== null);
-
-export const firstChild = (node: XmlNode, tag: string): XmlNode | undefined =>
-  childrenOf(node).find((child) => tagOf(child) === tag);
-
 function attributesOf(node: XmlNode): Record<string, string> {
   const existing = node[ATTRIBUTES];
   if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
@@ -168,38 +162,6 @@ export const textNode = (text: string): XmlNode => ({ [TEXT]: escapeText(text) }
 /** A deep copy, e.g. to clone a paragraph as the template of a new one. */
 export const cloneNode = (node: XmlNode): XmlNode => structuredClone(node);
 
-/** Every element below `node` (not `node` itself), depth first, in document order. */
-export function* descendants(node: XmlNode): Generator<XmlNode> {
-  for (const child of childrenOf(node)) {
-    if (tagOf(child) === null) continue;
-    yield child;
-    yield* descendants(child);
-  }
-}
-
-export function findDescendant(node: XmlNode, tag: string): XmlNode | undefined {
-  for (const child of descendants(node)) if (tagOf(child) === tag) return child;
-  return undefined;
-}
-
-/** Path from a root list to `target`: the parents, outermost first. */
-export function parentsOf(roots: XmlNode[], target: XmlNode): XmlNode[] | null {
-  const walk = (node: XmlNode, trail: XmlNode[]): XmlNode[] | null => {
-    if (node === target) return trail;
-    for (const child of childrenOf(node)) {
-      if (tagOf(child) === null) continue;
-      const found = walk(child, [...trail, node]);
-      if (found) return found;
-    }
-    return null;
-  };
-  for (const root of roots) {
-    const found = walk(root, []);
-    if (found) return found;
-  }
-  return null;
-}
-
 /** Removes `node` from `parent`; returns whether it was there. */
 export function removeChild(parent: XmlNode, node: XmlNode): boolean {
   const children = childrenOf(parent);
@@ -207,12 +169,6 @@ export function removeChild(parent: XmlNode, node: XmlNode): boolean {
   if (index < 0) return false;
   children.splice(index, 1);
   return true;
-}
-
-export function insertAfter(parent: XmlNode, reference: XmlNode, node: XmlNode): void {
-  const children = childrenOf(parent);
-  const index = children.indexOf(reference);
-  children.splice(index < 0 ? children.length : index + 1, 0, node);
 }
 
 const ENTITY = /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g;

@@ -65,7 +65,6 @@ import type {
   RevisionTrigger,
   Shape,
   SlideDiffStatus,
-  SlideOperation,
   SlideRenderer,
   SlideTransition,
   Stroke,
@@ -1175,7 +1174,7 @@ export const deckEdits = pgTable(
     seq: integer('seq').notNull(),
     /** The whole file after this step. */
     fileKey: text('file_key').notNull(),
-    operations: encryptedJsonList<SlideOperation>('deck_edits', 'operations').notNull(),
+    operations: encryptedJsonList<unknown>('deck_edits', 'operations').notNull(),
     source: text('source').$type<DeckEditSource>().notNull(),
     authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
     /**

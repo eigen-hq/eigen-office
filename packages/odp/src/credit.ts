@@ -1,15 +1,5 @@
 import type { ImageCredit, ImageSymbol, PhotoProvider } from '@slider/shared';
-import {
-  attr,
-  childrenOf,
-  descendants,
-  element,
-  removeChild,
-  tagOf,
-  textNode,
-  textOf,
-  type XmlNode,
-} from './xml';
+import { childrenOf, element, removeChild, tagOf, textNode, textOf, type XmlNode } from './xml';
 
 /*
  * Stock photos keep their credit in the file: the frame's description (`svg:desc`, the „Alt
@@ -66,15 +56,6 @@ export function readCredit(frame: XmlNode): ImageCredit | null {
   return null;
 }
 
-/** The symbol a picture frame shows, if it is one of Slider's. */
-export function readSymbol(frame: XmlNode): ImageSymbol | null {
-  for (const description of descriptionsOf(frame)) {
-    const match = SYMBOL.exec(textIn(description).trim());
-    if (match) return { label: match[1]!, id: match[2]!, color: match[3]!.toLowerCase() };
-  }
-  return null;
-}
-
 /**
  * Sets a frame's credit (or symbol) when its picture changed: an old one goes; a new one comes
  * after the picture and its title – where ODF puts the description – and replaces any description
@@ -95,15 +76,4 @@ export function writeCredit(
     ['draw:image', 'svg:title', 'draw:text-box'].includes(tagOf(child) ?? ''),
   );
   children.splice(after + 1, 0, element('svg:desc', {}, [textNode(text)]));
-}
-
-/** The frames below `root` that show the picture `path`. */
-export function framesShowing(root: XmlNode, path: string): XmlNode[] {
-  return [root, ...descendants(root)].filter(
-    (node) =>
-      tagOf(node) === 'draw:frame' &&
-      childrenOf(node).some(
-        (child) => tagOf(child) === 'draw:image' && attr(child, 'xlink:href') === path,
-      ),
-  );
 }
