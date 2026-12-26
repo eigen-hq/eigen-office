@@ -152,9 +152,10 @@ export const router = createBrowserRouter([
                   {
                     // Cloud – the workspace's files, with a side bar of its own.
                     path: 'dateien',
-                    lazy: () => {
+                    lazy: async () => {
+                      const layout = await import('@/features/cloud/CloudLayout');
                       whenIdle(() => void loadPagesAhead(cloudPages));
-                      return import('@/features/cloud/CloudLayout');
+                      return layout;
                     },
                     // „Bereiche“'s column beside an area's pages, „Team“'s beside a chat's (the user, 2026-12-21).
                     children: [
