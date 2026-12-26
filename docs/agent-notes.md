@@ -636,8 +636,8 @@ the messages part of Workspace.
 - „Bereiche“ (`…/bereiche`, `AreasPage`, `AreasColumn`) and „Team“ (`…/team`, `TeamPage`,
   `TeamColumn`: people and groups, `useTeam`; a chat two rows of the grid high (`twoRowsClass`), in them as one:
   the small picture beside the name, level with the grid's first row, under both over the whole width the last message,
-  up to two lines of `text-xs` – `ChatChannel.last`, `ChatLines` (the user, 2026-12-24). The open one in the column has the
-  picture of its page behind it, faint (`opacity-40`): its words stand on it. No line
+  up to two lines of `text-xs` – `ChatChannel.last`, `ChatLines` (the user, 2026-12-24). The open one in the column is
+  lit as any open row (`openRowClass`), no picture behind it (the user, 2026-12-26: tried, taken out). No line
   between two chats (the user, 2026-12-23: tried, taken out); their menu held or
   by a right click, no „…“ – as in the mail list. Names of people, mails' senders,
   to-dos, agents and notes in lists are `font-medium`, never semibold; a mail's subject plain – the user, 2026-12-23). Below 1024px `AreasPage` shows the column's own `AreasList`: pictures, Unterbereiche folding (all open at first there, `openFirst`), the held menu) are two rows of the bar – one page
