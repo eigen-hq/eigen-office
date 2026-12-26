@@ -194,39 +194,27 @@ function rollen({ ink, run, edge, sky }: Light) {
     .join('');
 }
 
-/** To-dos: ticked off, one after another – the mark's right angle, turned to a tick, sliding into place. */
-function haken({ dark, run, edge, ink }: Light) {
-  const [short, long, thick, r] = [45, 92, 24, 3];
-  // Its corner at 0, one leg to the left, the other up; turned by an eighth it is a tick.
-  const corners: [x: number, y: number][] = [
-    [0, 0],
-    [0, -long],
-    [-thick, -long],
-    [-thick, -thick],
-    [-short, -thick],
-    [-short, 0],
-  ];
-  const tick = `${corners
-    .map(([x, y], i) => {
-      const [bx, by] = corners.at(i - 1)!;
-      const [ax, ay] = corners[(i + 1) % corners.length]!;
-      const near = (px: number, py: number) =>
-        `${x + Math.sign(px - x) * r} ${y + Math.sign(py - y) * r}`;
-      return `${i ? 'L' : 'M'}${near(bx, by)}Q${x} ${y} ${near(ax, ay)}`;
-    })
-    .join('')}Z`;
-  const steps = 9;
-  const way = 144;
-  return count(7, (i) => {
-    const end = MIDDLE + 44 + (i - 3) * 290;
-    const name = (['teal', 'green', 'lime', 'gold'] as const)[(i + 2) % 4]!;
-    // The way there is a veil on the sky, thicker the nearer: only the one that is set reads as a tick.
-    return count(steps + 1, (k) => {
-      const set = k === steps;
-      const color = set ? along(run(name), dark ? 0.7 : 0.85) : ink(name);
-      const at = end - (1 - k / steps) * way;
-      return `<path d="${tick}" transform="translate(${at.toFixed(2)} 110) rotate(45)" fill="${css(color, set ? 1 : 0.1)}" stroke="${edge(color)}"${set ? FALL : ` stroke-opacity="${(0.1 + (k / steps) * 0.4).toFixed(2)}"`}/>`;
-    }).join('');
+/**
+ * To-dos: one sets off the next – slats tipping over in a long swell, in the hour's sky a few tones and
+ * a little of its hue apart. No tick, no tiles: those told too much (the user, 2026-12-26).
+ */
+function kippen({ dark, sky, edge }: Light) {
+  const pitch = 21;
+  const [wide, high] = [20, 140];
+  const foot = 176;
+  // From the right: each leans on the one after it.
+  return count(100, (n) => {
+    const x = W + 60 - n * pitch;
+    const down = 0.5 + 0.5 * Math.sin((x - MIDDLE) / 185);
+    const [l, c, h] = sky(x);
+    const color: Ink = [
+      l + (dark ? 0.07 + 0.2 * (1 - down) : -0.03 - 0.1 * (1 - down)),
+      c + 0.035 + 0.05 * (1 - down),
+      h + 12 + 44 * (1 - down),
+    ];
+    return bar([x, foot - high / 2], [wide, high], css(color), edge(color), {
+      radius: 4,
+    }).replace('<rect', `<rect transform="rotate(${(6 + 64 * down).toFixed(2)} ${x} ${foot})"`);
   }).join('');
 }
 
@@ -581,7 +569,7 @@ function winkel({ dark, run, edge }: Light) {
 /** Each picture's name, its drawing and its own paper's hue by light and in the dark (noon's ground). */
 const PAGES: Record<string, { draw: (light: Light) => string; paper: [number, number] }> = {
   rollen: { draw: rollen, paper: [165, 165] },
-  haken: { draw: haken, paper: [100, 190] },
+  kippen: { draw: kippen, paper: [100, 190] },
   stapel: { draw: stapel, paper: [70, 15] },
   schachteln: { draw: schachteln, paper: [250, 255] },
   faecher: { draw: faecher, paper: [60, 300] },
