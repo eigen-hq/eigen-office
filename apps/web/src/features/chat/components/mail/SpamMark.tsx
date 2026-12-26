@@ -3,11 +3,7 @@ import { spamMarkOf } from '../../lib/mail';
 import { Badge } from '@/components/ui/badge';
 
 /** The mark in a mail's row and head, its reason on hover. */
-export function SpamMark({
-  thread,
-}: {
-  thread: Pick<MailThreadSummary, 'spam' | 'spamBy' | 'spamSymbols'>;
-}) {
+export function SpamMark({ thread }: { thread: Pick<MailThreadSummary, 'spam' | 'spamBy'> }) {
   const mark = spamMarkOf(thread);
   if (!mark) return null;
   return (
