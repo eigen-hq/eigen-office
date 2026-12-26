@@ -170,16 +170,23 @@ function Editor({
 
 /**
  * A message's tools beside it while the pointer is on it (the user, 2026-12-26: over it they hid the
- * message before) – on a popover's surface, in the room every message leaves free at its side
- * (`BESIDE`), so they never lie on anything. In a narrow column without the emoji at hand.
+ * message before) – on a popover's surface, in the room every message leaves free at its side. In two
+ * rows, the emoji at hand over the rest: level with the line of the face and the first of the words;
+ * without a face around that first line.
  */
 function Tools({
   own,
+  head,
+  bubble,
   reaction,
   onReply,
   more,
 }: {
   own: boolean;
+  /** A face stands over the message. */
+  head: boolean;
+  /** Its words stand in a bubble, not bare. */
+  bubble: boolean;
   /** The usual emoji and all others, before the rest. */
   reaction?: ReactionState;
   onReply?: () => void;
@@ -193,74 +200,84 @@ function Tools({
       className={cn(
         // Seen while a menu or the emoji of theirs is open, too. The gap to the message is theirs: the
         // pointer gets there.
-        'invisible absolute inset-y-0 z-10 flex w-max items-center group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
+        'invisible absolute inset-y-0 z-10 flex w-max items-start group-focus-within/message:visible group-hover/message:visible has-aria-expanded:visible',
         own ? 'right-full pr-2' : 'left-full pl-2',
       )}
     >
-      <div className="flex items-center gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10">
+      <div
+        className={cn(
+          // A long message scrolled past its beginning: they stay in sight.
+          'sticky top-2 flex flex-col gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10',
+          reaction
+            ? head
+              ? bubble
+                ? '-mt-6'
+                : '-mt-8'
+              : bubble
+                ? '-mt-2'
+                : '-mt-4'
+            : bubble
+              ? 'mt-1'
+              : '-mt-1',
+        )}
+      >
         {reaction && (
-          <>
-            <div className="hidden gap-0.5 @xl:flex">
-              {REACTIONS_BESIDE.map(({ emoji, label }) => (
-                <Button
-                  key={emoji}
-                  variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
-                  size="icon-xs"
-                  aria-label={label}
-                  aria-pressed={reaction.mine === emoji}
-                  title={label}
-                  onPress={() => reaction.toggle(emoji)}
-                >
-                  {emoji}
-                </Button>
-              ))}
-            </div>
+          <div className="flex gap-0.5">
+            {REACTIONS_BESIDE.map(({ emoji, label }) => (
+              <Button
+                key={emoji}
+                variant={reaction.mine === emoji ? 'secondary' : 'ghost'}
+                size="icon-xs"
+                aria-label={label}
+                aria-pressed={reaction.mine === emoji}
+                title={label}
+                onPress={() => reaction.toggle(emoji)}
+              >
+                {emoji}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="flex gap-0.5">
+          {reaction && (
             <PopoverTrigger>
               <Button variant="ghost" size="icon-xs" aria-label="Reagieren" title="Reagieren">
                 <SmileyIcon />
               </Button>
               <EmojiPopover label="Reagieren" onPick={reaction.toggle} />
             </PopoverTrigger>
-          </>
-        )}
-        {onReply && (
-          <Button
-            aria-label="Antworten"
-            size="icon-xs"
-            variant="ghost"
-            onPress={onReply}
-            title="Antworten"
-          >
-            <ArrowUUpLeftIcon />
-          </Button>
-        )}
-        {more.length > 1 ? (
-          <ActionMenu label="Mehr" actions={more} triggerSize="icon-xs" align="start" />
-        ) : (
-          only && (
+          )}
+          {onReply && (
             <Button
-              aria-label={only.label}
+              aria-label="Antworten"
               size="icon-xs"
               variant="ghost"
-              onPress={only.onSelect}
-              title={only.label}
+              onPress={onReply}
+              title="Antworten"
             >
-              {only.icon}
+              <ArrowUUpLeftIcon />
             </Button>
-          )
-        )}
+          )}
+          {more.length > 1 ? (
+            <ActionMenu label="Mehr" actions={more} triggerSize="icon-xs" align="start" />
+          ) : (
+            only && (
+              <Button
+                aria-label={only.label}
+                size="icon-xs"
+                variant="ghost"
+                onPress={only.onSelect}
+                title={only.label}
+              >
+                {only.icon}
+              </Button>
+            )
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
-/** The room beside a message, at the side away from its edge: `Tools` stand in it. */
-const BESIDE = {
-  own: 'ml-12 pointer-fine:ml-24 sm:ml-24',
-  other: 'mr-12 pointer-fine:mr-24 sm:mr-24',
-};
-/** With the emoji at hand among them, where the column has the width. */
-const BESIDE_EMOJI = { own: '@xl:pointer-fine:ml-44', other: '@xl:pointer-fine:mr-44' };
 
 /** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
 const keepsOwnMenu: RowMenuOptions['unless'] = (target, row, by) => {
@@ -842,8 +859,8 @@ export function MessageList({
             editing === message.id || (message.call && !message.deleted)
               ? 'self-stretch'
               : own
-                ? cn('items-end self-end', BESIDE.own, onReact && BESIDE_EMOJI.own)
-                : cn('items-start self-start', BESIDE.other, onReact && BESIDE_EMOJI.other),
+                ? 'ml-12 items-end self-end pointer-fine:ml-24 sm:ml-24'
+                : 'mr-12 items-start self-start pointer-fine:mr-24 sm:mr-24',
             isPending(message) && notSent === undefined && 'opacity-60',
             answering && message.id !== answering && 'opacity-50',
             searching && 'cursor-pointer',
@@ -988,7 +1005,16 @@ export function MessageList({
                 )}
                 {below?.(message)}
               </div>
-              {touchable && <Tools own={own} reaction={canReact} onReply={answers} more={more} />}
+              {touchable && (
+                <Tools
+                  own={own}
+                  head={head}
+                  bubble={own || bubbles}
+                  reaction={canReact}
+                  onReply={answers}
+                  more={more}
+                />
+              )}
             </div>
           </div>
           {reaction && <ReactionChips state={reaction} />}
@@ -1060,7 +1086,7 @@ export function MessageList({
         ref={listRef}
         onScroll={inline ? undefined : onScroll}
         className={cn(
-          '@container flex flex-col',
+          'flex flex-col',
           !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
           // To the window's edge, or the field's shadow was cut off in a line beside it.
           !inline && 'max-md:-mx-2 max-md:px-2',
