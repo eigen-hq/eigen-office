@@ -305,6 +305,9 @@ export function CloudProvider({
   const ownName = ownAreaName(home);
   const ownFiles = useMemo<CloudTarget>(() => ({ name: ownName }), [ownName]);
   const uploads = useUploads(workspace.id);
+  // Only what the pages need of it: `uploads` itself is new at every step of an upload, and would
+  // draw every list again with it.
+  const { add: addUploads, makePdfs } = uploads;
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const areasUnder =
     dialog?.kind === 'deleteArea' &&
@@ -676,9 +679,9 @@ export function CloudProvider({
         );
       }
       const { name: _name, ...where } = target;
-      uploads.add(fits, where);
+      addUploads(fits, where);
     },
-    [home?.maxFileBytes, uploads],
+    [home?.maxFileBytes, addUploads],
   );
   const createFolderNow = createFolder.mutate;
   const newFolder = useCallback(
@@ -895,7 +898,7 @@ export function CloudProvider({
         actions.push({
           label: 'Als PDF ablegen',
           icon: <FileTextIcon />,
-          onSelect: () => void uploads.makePdfs(nodes),
+          onSelect: () => void makePdfs(nodes),
         });
       }
       if (editable) {
@@ -909,7 +912,7 @@ export function CloudProvider({
       return actions;
     },
     [
-      uploads,
+      makePdfs,
       toComputer,
       hasMailbox,
       navigate,
