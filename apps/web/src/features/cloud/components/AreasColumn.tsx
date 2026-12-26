@@ -425,8 +425,8 @@ export function AreasList({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Unterbereiche von „${area.name}“`}
-              aria-expanded={isOpenArea(area.id)}
+              // Said in its name, as the agents' – `aria-expanded` would give it a ground, unlike the plus.
+              aria-label={`Unterbereiche von „${area.name}“ ${isOpenArea(area.id) ? 'zuklappen' : 'aufklappen'}`}
               title={isOpenArea(area.id) ? 'Zuklappen' : 'Aufklappen'}
               onPress={() => toggleArea(area.id)}
             >
