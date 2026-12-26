@@ -1,7 +1,6 @@
 import type { ChatMessage, ChatReplyQuote } from '@slider/shared';
 import { DELETED_ACCOUNT_NAME } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { markupPlain } from '../lib/markup';
 import { quoteOf } from '../lib/quote';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -26,7 +25,7 @@ export function ReplyQuote({
         {quote.name ?? DELETED_ACCOUNT_NAME}
       </span>
       <span className={cn('line-clamp-2 break-words', quote.deleted && 'italic')}>
-        {quote.deleted ? 'Nachricht gelöscht' : markupPlain(quote.text) || 'Dateien'}
+        {quote.deleted ? 'Nachricht gelöscht' : quote.text || 'Dateien'}
       </span>
     </>
   );
