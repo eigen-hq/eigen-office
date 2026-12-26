@@ -827,14 +827,15 @@ function Person({ node }: { node: CloudNode }) {
 
 /** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
 const ACROSS_GRID =
-  'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_minmax(0,220px)_80px_72px]';
+  'grid-cols-[minmax(0,1fr)] @xl:grid-cols-[minmax(0,1fr)_112px] @4xl:grid-cols-[minmax(0,1fr)_112px_minmax(0,220px)_80px]';
 const ROW_GRID: Record<BrowserMode, string> = {
   folder:
-    'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)] @xl:grid-cols-[minmax(0,1fr)_112px] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_80px]',
   across: ACROSS_GRID,
   recent: ACROSS_GRID,
+  // „Wiederherstellen“ in the last column, before how long it stays; narrow, alone there.
   trash:
-    'grid-cols-[minmax(0,1fr)_72px] bar-over:@max-xl:grid-cols-[minmax(0,1fr)_auto] @xl:grid-cols-[minmax(0,1fr)_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_80px_72px]',
+    'grid-cols-[minmax(0,1fr)_var(--row-height)] @xl:grid-cols-[minmax(0,1fr)_112px_var(--row-height)] @4xl:grid-cols-[minmax(0,1fr)_112px_184px_112px]',
 };
 
 /**
@@ -961,15 +962,18 @@ function FileRow({
         <span className="min-w-0 @max-4xl:hidden">
           {saysWhere(mode) ? <Where node={node} /> : <Person node={node} />}
         </span>
-        <Cell className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
-          {node.deleted
-            ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
-            : node.kind === 'folder' && node.sizeBytes === 0
-              ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
-              : formatFileSize(node.sizeBytes)}
-        </Cell>
-        <Cell>
+        <Cell
+          className={cn(!node.deleted && '@max-4xl:hidden')}
+          inner="flex items-center justify-end gap-2"
+        >
           <ItemControls node={node} />
+          <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-4xl:hidden">
+            {node.deleted
+              ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
+              : node.kind === 'folder' && node.sizeBytes === 0
+                ? pluralize(node.fileCount ?? 0, 'Datei', 'Dateien')
+                : formatFileSize(node.sizeBytes)}
+          </span>
         </Cell>
       </WipeRow>
       {menu}
@@ -1018,7 +1022,6 @@ function FilesHeader({ mode, heads }: { mode: BrowserMode; heads: ListHeads }) {
       ) : (
         <ColumnLabel label="Größe" sort={sort('size')} className="justify-end @max-4xl:hidden" />
       )}
-      <span aria-hidden />
     </ListHeader>
   );
 }
@@ -1525,7 +1528,6 @@ function AreaFolder({
           <Cell className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
             {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
           </Cell>
-          <span aria-hidden />
         </WipeRow>
       </GridListItem>
     );
