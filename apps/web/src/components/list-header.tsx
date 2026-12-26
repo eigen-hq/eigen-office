@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -11,9 +11,18 @@ import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor
  * hidden where its column is. Tiles have none and leave no
  * room for it: they start right under the page's head (the user, 2026-12-24).
  */
-export function ListHeader({ className, children }: { className?: string; children: ReactNode }) {
+export function ListHeader({
+  ref,
+  className,
+  children,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <div
+      ref={ref}
       role="row"
       className={cn('mb-1 items-center select-none', rowHeightClass, PAGE_ROW_INSET, className)}
     >
