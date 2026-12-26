@@ -673,7 +673,7 @@ export function MailCompose() {
           </p>
         )}
       </form>
-      {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
+      {/* The format bar's row: at the column's bottom whatever its height (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
       {deleting && (
         <ConfirmDialog

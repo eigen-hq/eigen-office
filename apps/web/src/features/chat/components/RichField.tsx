@@ -180,7 +180,7 @@ export function RichField({
   barOpen?: boolean;
   /**
    * Where the open bar stands instead of under the words: a place of the page's (a mail's column,
-   * its rows at the bottom, in line with its head; the user, 2026-12-20).
+   * its row at the bottom, in line with its head; the user, 2026-12-20).
    */
   barTarget?: HTMLElement | null;
   /** The words over all the room it is given (a column's whole), not a few lines. */
@@ -283,7 +283,20 @@ export function RichField({
           Gmail's and Outlook's (the user, 2026-12-20). */}
       {barOpen &&
         (barTarget ? (
-          createPortal(<RichFormatToolbar mail={styled} bare />, barTarget)
+          createPortal(
+            styled ? (
+              // One row, as a message's in the row of its tools (the user, 2026-12-26): narrower
+              // than it, it scrolls – a link's address does not, its focus ring would be cut.
+              <div className="flex h-(--row-height) items-center has-[[role=toolbar]]:overflow-x-auto">
+                <div className="w-max shrink-0">
+                  <RichFormatToolbar mail bare />
+                </div>
+              </div>
+            ) : (
+              <RichFormatToolbar bare />
+            ),
+            barTarget,
+          )
         ) : (
           <InputGroupAddon align="block-end" className="border-t">
             <RichFormatToolbar mail={styled} bare />

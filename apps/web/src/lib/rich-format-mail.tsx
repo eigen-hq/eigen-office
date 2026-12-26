@@ -17,7 +17,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog } from 'react-aria-components';
 import type { CloudAreaColor } from '@slider/shared';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { AreaColorPicker } from '@/components/area-color-picker';
@@ -127,7 +126,7 @@ function cssColor(color: CloudAreaColor): string {
   return value;
 }
 
-/** A button of the bar, in a button group (`ButtonGroup`): the caret stays in the words. */
+/** A button of the bar, as a message's (`RichFormatToolbar`): the caret stays in the words. */
 function BarButton({
   icon: Icon,
   label,
@@ -143,7 +142,7 @@ function BarButton({
       size="icon-sm"
       onMouseDown={(event) => event.preventDefault()}
       onPress={run}
-      variant="outline"
+      variant="ghost"
       title={label}
     >
       <Icon />
@@ -174,7 +173,7 @@ function useBackToWords() {
 
 /**
  * A button opening a menu of choices – shadcn's dropdown menu straight on the button, as
- * `ActionMenu`'s (its wrapper would part the button group's joined corners).
+ * `ActionMenu`'s.
  */
 export function MailMenuButton({
   icon: Icon,
@@ -199,7 +198,7 @@ export function MailMenuButton({
         ref={button}
         aria-label={text ? `${label}: ${text}` : label}
         size={text ? 'sm' : 'icon-sm'}
-        variant="outline"
+        variant="ghost"
         title={label}
         onMouseDown={(event) => event.preventDefault()}
       >
@@ -234,13 +233,13 @@ function useStyle(editor: LexicalEditor) {
   };
 }
 
-/** Schriftart, Schriftgröße – one group. */
+/** Schriftart, Schriftgröße. */
 export function MailFontMenus() {
   const [editor] = useLexicalComposerContext();
   const picked = usePicked(editor);
   const style = useStyle(editor);
   return (
-    <ButtonGroup>
+    <>
       <MailMenuButton
         icon={TextAaIcon}
         label="Schriftart"
@@ -260,7 +259,7 @@ export function MailFontMenus() {
           run: () => style({ 'font-size': css || null }),
         }))}
       />
-    </ButtonGroup>
+    </>
   );
 }
 
@@ -293,7 +292,7 @@ function ColorButton({
         ref={button}
         aria-label={label}
         size="icon-sm"
-        variant="outline"
+        variant="ghost"
         title={label}
         onMouseDown={(event) => event.preventDefault()}
       >
@@ -326,7 +325,7 @@ export function MailColorButtons() {
   const picked = usePicked(editor);
   const style = useStyle(editor);
   return (
-    <ButtonGroup>
+    <>
       <ColorButton
         icon={TextAUnderlineIcon}
         label="Textfarbe"
@@ -339,7 +338,7 @@ export function MailColorButtons() {
         value={picked.ground}
         onChange={(color) => style({ 'background-color': color })}
       />
-    </ButtonGroup>
+    </>
   );
 }
 
@@ -349,7 +348,7 @@ export function MailParagraphButtons() {
   const picked = usePicked(editor);
   const current = ALIGNS.find((one) => one.format === picked.align) ?? ALIGNS[0]!;
   return (
-    <ButtonGroup>
+    <>
       <MailMenuButton
         icon={current.icon}
         label="Ausrichtung"
@@ -372,7 +371,7 @@ export function MailParagraphButtons() {
         label="Einzug vergrößern"
         run={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)}
       />
-    </ButtonGroup>
+    </>
   );
 }
 
@@ -380,30 +379,28 @@ export function MailParagraphButtons() {
 export function MailClearButton() {
   const [editor] = useLexicalComposerContext();
   return (
-    <ButtonGroup>
-      <BarButton
-        icon={TextTSlashIcon}
-        label="Formatierung entfernen"
-        run={() =>
-          editor.update(() => {
-            const selection = $getSelection();
-            if (!$isRangeSelection(selection)) return;
-            for (const node of selection.getNodes()) {
-              if ($isTextNode(node)) {
-                node.setFormat(0);
-                node.setStyle('');
-              }
-              const block = $isElementNode(node)
-                ? node
-                : $findMatchingParent(node, (one) => $isElementNode(one) && !one.isInline());
-              if ($isElementNode(block) && !$isRootOrShadowRoot(block)) {
-                block.setFormat('left');
-                block.setIndent(0);
-              }
+    <BarButton
+      icon={TextTSlashIcon}
+      label="Formatierung entfernen"
+      run={() =>
+        editor.update(() => {
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection)) return;
+          for (const node of selection.getNodes()) {
+            if ($isTextNode(node)) {
+              node.setFormat(0);
+              node.setStyle('');
             }
-          })
-        }
-      />
-    </ButtonGroup>
+            const block = $isElementNode(node)
+              ? node
+              : $findMatchingParent(node, (one) => $isElementNode(one) && !one.isInline());
+            if ($isElementNode(block) && !$isRootOrShadowRoot(block)) {
+              block.setFormat('left');
+              block.setIndent(0);
+            }
+          }
+        })
+      }
+    />
   );
 }
