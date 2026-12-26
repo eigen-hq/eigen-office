@@ -18,7 +18,6 @@ export * from './cloud-agents';
 export * from './cloud-connections';
 export * from './markdown-rich';
 export * from './mcp';
-export * from './deck-creation';
 
 export * from './show-runs';
 export * from './desktop';
@@ -29,7 +28,6 @@ export * from './writer-ai';
 export * from './reader';
 export * from './chat';
 export * from './calls';
-export * from './companion';
 export * from './kept';
 export * from './mail';
 export * from './todos';

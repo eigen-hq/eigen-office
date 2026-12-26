@@ -154,107 +154,6 @@ export const deckPermissionsSchema = z.object({
 });
 export type DeckPermissions = z.infer<typeof deckPermissionsSchema>;
 
-/**
- * Who drew a slide's picture: Office's PDF (old rows), the SVG preview, the PDF it came as,
- * or the server Chrome (`eigen`: the file's own renderer, as Prüfen composes the slide).
- */
-export const slideRendererSchema = z.enum(['office', 'svg', 'pdf', 'eigen']);
-export type SlideRenderer = z.infer<typeof slideRendererSchema>;
-
-/**
- * A PowerPoint drawing guide ("Führungslinie"): a horizontal line at `position` = y, or a
- * vertical one at `position` = x, normalised to the slide. From the presentation, its slide
- * master or the slide's layout.
- */
-export const guideSchema = z.object({
-  orientation: z.enum(['horizontal', 'vertical']),
-  position: unit,
-});
-export type Guide = z.infer<typeof guideSchema>;
-
-/** What a placeholder of a layout holds: a title, subtitle or text to type, or a picture. */
-export const templatePlaceholderKindSchema = z.enum(['title', 'subtitle', 'outline', 'picture']);
-
-/** Guides a template may have. */
-export const TEMPLATE_MAX_GUIDES = 40;
-/** Named layouts and marked placeholders a template may have (each a map by id). */
-export const TEMPLATE_MAX_ENTRIES = 10_000;
-
-/** A map by page or element id, bounded: it is stored with the deck and sent with it. */
-const templateMap = <T extends z.ZodType>(value: T) =>
-  z
-    .record(z.string().max(200), value)
-    .refine((map) => Object.keys(map).length <= TEMPLATE_MAX_ENTRIES, {
-      message: `At most ${TEMPLATE_MAX_ENTRIES} entries`,
-    });
-
-/** Columns or rows a layout grid may have. */
-export const LAYOUT_GRID_MAX_TRACKS = 24;
-
-/**
- * One direction of a layout grid („Layout-Ansicht“, as in Figma): `count` columns (or rows) of
- * equal size, `gutter` between them and `margin` before the first and after the last – both in
- * cm. `count` 0: none that way.
- */
-export const layoutGridAxisSchema = z.object({
-  count: z.number().int().min(0).max(LAYOUT_GRID_MAX_TRACKS),
-  gutter: z.number().min(0).max(100),
-  margin: z.number().min(0).max(100),
-});
-
-/** A template's layout grid: its columns and its rows. */
-export const layoutGridSchema = z.object({
-  columns: layoutGridAxisSchema,
-  rows: layoutGridAxisSchema,
-});
-
-/** Colours a template may set. */
-export const PALETTE_MAX_COLORS = 24;
-
-/** A colour as `#rrggbb` – what the colour pickers take. */
-export const paletteHexSchema = z.string().regex(/^#[0-9a-f]{6}$/i, 'Farbe als #rrggbb.');
-
-/** One of a template's colours: its value and, if given, what it is for („Primär“, „Text“). */
-export const templateColorSchema = z.object({
-  color: paletteHexSchema,
-  name: z.string().max(60),
-});
-export type TemplateColor = z.infer<typeof templateColorSchema>;
-
-export const templateColorsSchema = z.array(templateColorSchema).max(PALETTE_MAX_COLORS);
-
-/**
- * A template being designed in the editor (`decks.template`): each slide is a layout. What the
- * file cannot say yet – the layouts’ names and guides (by page id), which elements are
- * placeholders (by element id) – until it is saved to the library as a template (`masterId`).
- */
-export const deckTemplateSchema = z.object({
-  layoutNames: templateMap(z.string().max(100)),
-  placeholders: templateMap(templatePlaceholderKindSchema),
-  /**
-   * The guides of the layouts without their own in `layoutGuides`:
-   * templates from before each layout had its own shared these; once one layout's guides change,
-   * every layout has its own and this is empty.
-   */
-  guides: z.array(guideSchema).max(TEMPLATE_MAX_GUIDES),
-  /** Each layout's own guides, by page id; missing in templates from before. */
-  layoutGuides: templateMap(z.array(guideSchema).max(TEMPLATE_MAX_GUIDES)).optional(),
-  /**
-   * The layout grid of the layouts without their own in `layoutGrids`;
-   * missing in templates begun before there was one.
-   */
-  grid: layoutGridSchema.optional(),
-  /** Each layout's own grid, by page id – a slide made from it starts with it. */
-  layoutGrids: templateMap(layoutGridSchema).optional(),
-  /** Its colours – the only ones decks made from it offer; missing in templates from before. */
-  colors: templateColorsSchema.optional(),
-  /** The template in the library it was saved as; `null` = not yet. */
-  masterId: z.string().nullable(),
-  /** When it was last saved to the library. */
-  savedAt: z.iso.datetime().nullable(),
-});
-export type DeckTemplate = z.infer<typeof deckTemplateSchema>;
-
 /** A shape found in the deck's file, used to attach anchors to objects (BER-93, BER-98). */
 export const shapeSchema = z.object({
   /** `p:cNvPr/@id` – stable within a slide. */
@@ -269,24 +168,6 @@ export const shapeSchema = z.object({
   tilt: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 export type Shape = z.infer<typeof shapeSchema>;
-
-/**
- * How a slide comes in when presenting – the few transitions Impress and PowerPoint play
- * alike, and `morph`: Slider's own (elements of the slide before glide to their place on this
- * one), in the file a crossfade, which is what Impress and PowerPoint play.
- */
-export const slideTransitionSchema = z.enum([
-  'none',
-  'fade',
-  'fadeBlack',
-  'push',
-  'cover',
-  'wipe',
-  'dissolve',
-  'zoom',
-  'morph',
-]);
-export type SlideTransition = z.infer<typeof slideTransitionSchema>;
 
 // ── Comments ────────────────────────────────────────────────────────────────
 
@@ -398,14 +279,6 @@ export type MediaKind = z.infer<typeof mediaKindSchema>;
 
 /** Bars of the audio waveform stored with a recording (0–1, drawn as the player's scrubber). */
 export const MAX_MEDIA_PEAKS = 64;
-
-/**
- * A recording's transcript, made on the server after the upload (the workspace's key for speech
- * to text, else the server's own Whisper): `none` where neither was there.
- */
-export const TRANSCRIPT_STATUSES = ['none', 'pending', 'done', 'failed'] as const;
-export const transcriptStatusSchema = z.enum(TRANSCRIPT_STATUSES);
-export type TranscriptStatus = z.infer<typeof transcriptStatusSchema>;
 
 /**
  * How someone reacts to a comment: thumbs up, thumbs down or „egal“ (`neutral`). One reaction

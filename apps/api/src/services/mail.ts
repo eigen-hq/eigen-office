@@ -1710,7 +1710,7 @@ export async function ingestMail(
         attachments.length > 0
           ? `\n\n${attachments.length === 1 ? 'Anhang' : 'Anhänge'}: ${attachments.map((one) => one.name).join(', ')}`
           : '';
-      const message = await postFromMail(deps, {
+      await postFromMail(deps, {
         fromUserId: colleague,
         toUserId: account.userId,
         workspaceId: account.workspaceId,
@@ -1719,7 +1719,7 @@ export async function ingestMail(
       });
       const [added] = await deps.db
         .insert(mailMessages)
-        .values({ ...row, threadId: null, chatMessageId: message.id })
+        .values({ ...row, threadId: null })
         .onConflictDoNothing()
         .returning({ id: mailMessages.id });
       if (!added) await unkeep();

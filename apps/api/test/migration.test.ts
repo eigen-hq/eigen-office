@@ -110,7 +110,6 @@ describe('data migrations', () => {
       expect(await ids('workspace_invites')).toEqual(['i-odp', 'i-plain']);
       expect(await ids('cloud_nodes')).toEqual(['n-odp', 'n-plain']);
       expect(await ids('comments')).toEqual(['c-app']);
-      expect(await ids('workspace_masters')).toEqual(['m-odp']);
       const files = await client.query<{ file_key: string | null }>(
         `SELECT file_key FROM revisions WHERE deck_id = 'd-pdf'`,
       );

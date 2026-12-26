@@ -169,7 +169,6 @@ const account =
         password: 'demo',
         state: 'ok',
         folders: seed.account.folders,
-        aiReads: false,
       })
       .returning()
   )[0];

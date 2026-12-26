@@ -83,10 +83,6 @@ export const QUICK_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 export const defaultQuickModel = (provider: IntegrationProvider, model: string): string =>
   provider === 'anthropic' ? QUICK_ANTHROPIC_MODEL : model;
 
-/** The values of a workspace's `call_model` (a call's agent once thought on it); nothing reads it. */
-export const CALL_MODELS = ['review', 'create', 'quick'] as const;
-export type CallModel = (typeof CALL_MODELS)[number];
-
 /** A voice an agent may speak with in calls – a preset of the live key's service or its own. */
 export interface CallVoice {
   id: string;

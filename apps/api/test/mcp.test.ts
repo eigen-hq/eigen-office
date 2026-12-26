@@ -410,7 +410,7 @@ describe('MCP behind the platform', () => {
 
     // A caller held to another workspace (an agent there) sees nothing of this one.
     const other = { id: crypto.randomUUID() };
-    await ctx.deps.db.insert(workspaces).values({ id: other.id, name: 'Andere', slug: 'andere' });
+    await ctx.deps.db.insert(workspaces).values({ id: other.id, name: 'Andere' });
     await ctx.deps.db
       .insert(workspaceMembers)
       .values({ workspaceId: other.id, userId: ctx.ownerId, role: 'admin' });

@@ -36,7 +36,7 @@ import {
 } from './context';
 import { nodeEvents, recordEvent } from './events';
 import { versionToServe, versionsOf } from './files';
-import { nodeDto, seeShare, touchRecent } from './nodes';
+import { nodeDto, touchRecent } from './nodes';
 import { folderStats, isFileRow, live, siblingsIn } from './tree';
 
 /**
@@ -328,7 +328,6 @@ export async function nodeDetail(
 ): Promise<CloudNodeDetail> {
   const { node, ctx, access, chain, sharedRoot } = await loadNode(deps, userId, nodeId);
   if (node.kind === 'file') await touchRecent(deps.db, userId, node.id, deps.clock.now());
-  if (sharedRoot) await seeShare(deps, userId, sharedRoot);
   const line = [...chain].reverse();
   const from = sharedRoot ? line.findIndex((each) => each.id === sharedRoot.id) : 0;
   // Reached through a share on the file itself: none of the folders above is the caller's to see.

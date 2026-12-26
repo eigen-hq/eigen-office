@@ -1,4 +1,4 @@
-import { asc, count, eq, sql } from 'drizzle-orm';
+import { asc, count, eq } from 'drizzle-orm';
 import {
   agentAvatarsOf,
   type AgentAvatarStyle,
@@ -16,7 +16,7 @@ import {
   headCovers,
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
-import { badRequest, isUniqueViolation } from '../../http/errors';
+import { badRequest } from '../../http/errors';
 import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
@@ -31,57 +31,6 @@ type WorkspaceDeps = Pick<AppDeps, 'db' | 'config' | 'clock'>;
 
 export const PERSONAL_WORKSPACE_NAME = 'Mein Workspace';
 
-const slugify = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/ä/g, 'ae')
-    .replace(/ö/g, 'oe')
-    .replace(/ü/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || 'workspace';
-
-async function uniqueSlug(db: Executor, name: string): Promise<string> {
-  const base = slugify(name);
-  const taken = new Set(
-    (
-      await db
-        .select({ slug: workspaces.slug })
-        .from(workspaces)
-        .where(sql`${workspaces.slug} = ${base} or ${workspaces.slug} like ${`${base}-%`}`)
-    ).map((row) => row.slug),
-  );
-  if (!taken.has(base)) return base;
-  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
-}
-
-/**
- * Inserts the workspace under the first free slug. Two workspaces of the same name founded at
- * once both see it free: the loser takes the next one (each try in a savepoint, so a clash leaves
- * the caller's transaction usable).
- */
-async function insertWithFreeSlug(
-  db: Executor,
-  values: Omit<typeof workspaces.$inferInsert, 'slug'> & { name: string },
-): Promise<WorkspaceRow> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const [row] = await db.transaction(async (sp) =>
-        sp
-          .insert(workspaces)
-          .values({ ...values, slug: await uniqueSlug(sp, values.name) })
-          .returning(),
-      );
-      if (!row) throw new Error('Workspace insert returned no row');
-      return row;
-    } catch (error) {
-      if (attempt >= 3 || !isUniqueViolation(error)) throw error;
-    }
-  }
-}
-
 /** Creates a workspace with `userId` as its creator and admin. */
 export async function createWorkspace(
   db: Executor,
@@ -89,12 +38,11 @@ export async function createWorkspace(
   name: string,
   now = new Date(),
 ): Promise<WorkspaceRow> {
-  const row = await insertWithFreeSlug(db, {
-    id: crypto.randomUUID(),
-    name,
-    createdAt: now,
-    createdBy: userId,
-  });
+  const [row] = await db
+    .insert(workspaces)
+    .values({ id: crypto.randomUUID(), name, createdAt: now, createdBy: userId })
+    .returning();
+  if (!row) throw new Error('Workspace insert returned no row');
   await db
     .insert(workspaceMembers)
     .values({ workspaceId: row.id, userId, role: 'admin', createdAt: now });

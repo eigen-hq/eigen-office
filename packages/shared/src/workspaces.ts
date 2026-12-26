@@ -151,12 +151,6 @@ export const storageBreakdownSchema = z.object({
 });
 export type StorageBreakdown = z.infer<typeof storageBreakdownSchema>;
 
-/**
- * Only the type of the unused `workspaces.downgrade_reason` column (the paid plan went on
- * 2026-12-15; the column stays so no migration is needed).
- */
-export type DowngradeReason = 'payment_failed' | 'owner_changed' | 'canceled';
-
 /** `GET /me` → `limits`. */
 export const meLimitsSchema = z.object({
   /**

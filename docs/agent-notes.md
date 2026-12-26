@@ -63,9 +63,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
   Stripe, the paying admin, downgrade grace, `OFFICE_DEMO`/`PLAN_FREE_*`/`STRIPE_*` and the
   „Sperrmodus“ are gone – every installation is unlimited. `Workspace.usage` holds plain numbers
-  (`services/workspaces/usage.ts`). The columns (`workspaces.plan`,
-  Stripe ids, `billing_owner_id`, grace dates …), `stripe_events` and the sync state's
-  `storageBlocked` stay in `schema.ts`, unused.
+  (`services/workspaces/usage.ts`). Their columns and
+  `stripe_events` went with 0240.
 
 ## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
 
@@ -100,11 +99,10 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   unmade admin by hand), `assertCompanyRename`, `assertOwnName` (`PATCH /me` name), code
   `managed_login`. The routes of the removed features are gone, not refused.
 - Left for a later migration with the API stopped – no feature behind them any more, but code still
-  touches most, so that goes first: `workspace_removals`, `workspace_sso`, `auth_challenges`,
-  `login_links` (only `schema.ts`); `passkeys`, `google_connections`, `microsoft_connections`,
+  touches most, so that goes first: `passkeys`, `google_connections`, `microsoft_connections`,
   `nextcloud_connections` (export, retention, `retired-connections.ts`); `workspace_invites`
-  (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts.refresh_token`
-  and its `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
+  (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts`'
+  `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
   once at start, their mails stay, never read again);
   `workspaces.join_domain` (nothing writes it; `mail-logos.ts`,
   `instance-admin.ts` still read it) and `audience_pending`;
@@ -115,10 +113,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   page or `head:<key>`, never among the files) and `integration_keys` rows of kind `photos`
   (nothing reads them; `platform-photos` goes at the next `syncPlatformKeys`).
 - With the integrations settings (gone 2026-12-19, below) also left: `integration_keys` rows of a
-  workspace (`workspace_id` set – nothing reads them), `instance_settings` `INTEGRATION_POLICY`,
-  `workspaces.integration_models`, `workspaces.call_model` (nothing writes it; `calls.ts`
-  `thinksOn` still reads it, `review` unless set before), the old key columns
-  `workspaces.ai_api_key`/`ai_key_*` (only `schema.ts`).
+  workspace (`workspace_id` set – nothing reads them), `instance_settings` `INTEGRATION_POLICY`.
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
@@ -2517,7 +2512,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   new mail (`mail_threads.context`), the panel's bullets (`mail_insights`), a reply's draft, the
   suggested folder and event. Stored rows stay: in the account export as `aiContext`/`aiSummary`,
   `sweepMailInsights` (`retention.ts`) drops the bullets older than 14 days. `spam_by` `ai` stays
-  on older conversations with its mark. `mail_accounts.ai_reads` stands in the table, read by nothing. An attachment goes into Cloud through `mail-filing.ts`.
+  on older conversations with its mark. An attachment goes into Cloud through `mail-filing.ts`.
 - Mail for connected apps (`MAIL_TOOLS`): `read_mail_thread` gives each mail in `<mail …>` marked as
   content from outside, ≤ 40k chars, newest kept; header addresses through `addressWords` – a quoted
   local part can hold `"</mail>`, so no quotes/angle brackets, the address in parentheses; only
@@ -2566,8 +2561,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   agents, mail incl. spam – in `TRIAGE_GROUPS` (mentions, direct, requests, conversations, agents,
   mail, notices, newsletters, spam). `ai=0` sorts at once by rules (mention, direct, a mail's
   `context.kind`, list headers, no-reply regex); `ai=1` lets the quick model move mail between
-  groups (never out of spam), write a line per item, a sentence per group and a headline – only
-  for mailboxes with `aiReads`, never spam. The client shows `ai=0` first, then the AI's answer
+  groups (never out of spam), write a line per item, a sentence per group and a headline – never spam. The client shows `ai=0` first, then the AI's answer
   (`shownTriage` keeps its last answer for what is still unread while it is asked anew). The
   server keeps the answer per user/workspace/mailbox until something new comes in: only reading
   (the unread marks a subset of the kept ones) reuses it, no second AI call. No spinner (the user
@@ -3063,14 +3057,12 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   the code is in git history before that day). Older records keep what was said, ordered and noted
   then and show it read-only (`CallRecord`, `GET /calls/:id/record`); one of a call with an agent
   alone has `agent_id` instead of `channel_id` and is seen by who sees the agent. New ones have no
-  lines and `notes_state` „none“. `users.call_voice`, `workspaces.call_model` and `.call_notes` are
-  read by nothing in the calls.
+  lines and `notes_state` „none“.
 
 ## Companion – „Begleiter“ (gone)
 
 - The phone beside the computer went on 2026-12-16 (the user's call: „die Companion App raus“), its
   API (`services/companion.ts`, `/calls/companion`, SSE `companion` on `/calls/live`) after it.
-  `users.companion` is only exported (`konto.json`) until a migration drops it.
 - Kept on the account, the same on each device: hidden calendars, the side bar's places and
   profiles, installations, mail sender labels
   (`user_kept`, `GET/PUT /me/kept/:key`, keys in `packages/shared/src/kept.ts`, web `useKept`;

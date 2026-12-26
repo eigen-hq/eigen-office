@@ -270,7 +270,6 @@ export async function createReadyDeck(
   await db.insert(decks).values({
     id: deckId,
     ownerId: ctx.ownerId,
-    linkedById: ctx.ownerId,
     workspaceId: ctx.workspaceId,
     title,
     fileName: `${title}.odp`,

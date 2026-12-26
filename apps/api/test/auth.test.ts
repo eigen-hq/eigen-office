@@ -429,9 +429,7 @@ describe('sessions', () => {
       await pass();
       expect(Object.values((await session()).workspaces)).toEqual([teamSpace.id]);
       // A copy only looked into holds nothing of its own: it goes when one signs out.
-      await cloud.deps.db
-        .insert(workspaces)
-        .values({ id: 'zweiter', name: 'Zweiter', slug: 'zweiter' });
+      await cloud.deps.db.insert(workspaces).values({ id: 'zweiter', name: 'Zweiter' });
       await cloud.deps.db
         .insert(workspaceMembers)
         .values({ workspaceId: 'zweiter', userId: desktop.user.id, role: 'member' });

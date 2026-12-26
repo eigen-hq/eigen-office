@@ -158,7 +158,7 @@ async function mailbox(userId: string, workspaceId: string, signIn?: 'microsoft'
     smtpSecure: true,
     username: 'anna-login',
     password: 'postfach-geheim',
-    ...(signIn ? { auth: signIn, refreshToken: 'ms-refresh-geheim' } : {}),
+    ...(signIn ? { auth: signIn } : {}),
     folders: [{ key: 'Kunden', path: 'Kunden', name: 'Kunden', role: null }],
   });
   const threadId = crypto.randomUUID();
@@ -218,7 +218,6 @@ describe('data export (BER-145)', () => {
   it('zips profile, own and taken-over decks with their files, own comments and recordings – no secrets; uploads passed on with a removal stay out', async () => {
     const person = await anna();
     let plannedFile: string;
-    await ctx.deps.db.update(users).set({ callVoice: 'paul' }).where(eq(users.id, person.user.id));
     // „Dateiendungen zeigen“ is the account's: off until switched on, then on wherever one signs in.
     const meNow = async () =>
       ((await (await ctx.request('/api/me', { cookie: person.cookie })).json()) as MeResponse).user;
@@ -299,9 +298,7 @@ describe('data export (BER-145)', () => {
       .update(decks)
       .set({
         ownerId: person.user.id,
-        linkedById: ctx.ownerId,
         source: 'sharepoint',
-        sourceRef: `drives/b!lib/items/${inherited.deckId}`,
         // Linked before links with credentials were refused: they stay stored, never shown.
         sourceUrl: 'https://anna:geheim@firma.sharepoint.com/Geerbt',
       })
@@ -316,7 +313,7 @@ describe('data export (BER-145)', () => {
     await recording(other.deckId, commentId, person.user.id);
     await ctx.deps.db
       .update(media)
-      .set({ transcript: 'Die Folie ist zu voll.', transcriptStatus: 'done' })
+      .set({ transcript: 'Die Folie ist zu voll.' })
       .where(eq(media.commentId, commentId));
     await rehearsal(other.deckId, person.user.id);
     await rehearsal(other.deckId, ctx.ownerId);
@@ -634,9 +631,7 @@ describe('data export (BER-145)', () => {
     expect(account.profile).toMatchObject({
       name: 'Anna Schmidt',
       email: 'anna@firma.de',
-      callVoice: 'paul',
       showExtensions: true,
-      companion: 'auto',
     });
     expect(account.workspaces).toEqual([
       expect.objectContaining({ id: ctx.workspaceId, role: 'member' }),
@@ -810,9 +805,7 @@ describe('data export (BER-145)', () => {
       return new Response(null, { status: 200 });
     };
     const elsewhereId = crypto.randomUUID();
-    await ctx.deps.db
-      .insert(workspaces)
-      .values({ id: elsewhereId, name: 'Privat', slug: 'privat' });
+    await ctx.deps.db.insert(workspaces).values({ id: elsewhereId, name: 'Privat' });
     await join(person.user.id, elsewhereId, 'admin');
     const keptBox = await mailbox(person.user.id, elsewhereId);
     // Her own projects and milestones here go with her own to-dos – back again, none show.

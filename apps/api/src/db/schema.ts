@@ -17,7 +17,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type {
-  CallModel,
   Attachment,
   SentFileFiling,
   CloudAreaColor,
@@ -48,30 +47,16 @@ import type {
   IntegrationProvider,
   Anchor,
   DeckEditSource,
-  DeckTemplate,
-  DowngradeReason,
   Author,
   CommentReactionKind,
   CommentSource,
   CommentStatus,
   DeckSource,
-  Guide,
   ImportState,
   MediaKind,
-  DeckCreationStatus,
-  DeckKind,
-  OutlineSlide,
   RevisionStatus,
-  RevisionTrigger,
   Shape,
-  SlideDiffStatus,
-  SlideRenderer,
-  SlideTransition,
   Stroke,
-  SyncErrorCode,
-  SyncSummary,
-  TemplateColor,
-  TranscriptStatus,
   WorkspaceRole,
   WriterAiState,
   WriterAnchor,
@@ -101,10 +86,8 @@ import type {
   TodoSource,
   TodoStatus,
   TodoEventField,
-  CompanionMode,
 } from '@slider/shared';
 import { encryptedJson, encryptedJsonList, encryptedText } from './encrypted-columns';
-import type { PdfMaker } from '../import/pdf-maker';
 
 /**
  * Database schema (BER-90). Designed for revisions from day one:
@@ -112,45 +95,11 @@ import type { PdfMaker } from '../import/pdf-maker';
  * how that slide looks in one revision of the deck's file.
  */
 
-/**
- * The last pull of a linked deck from its source. Pulls happen only by hand ("Neu rendern");
- * keys of the automatic polling from before are still in older rows and ignored.
- */
-export interface DeckSyncStateRow {
-  lastCheckedAt?: string;
-  lastSyncAt?: string;
-  lastSyncError?: { code: SyncErrorCode; message: string; at: string } | null;
-  importingRevisionId?: string | null;
-  /**
-   * A version too big for the storage left (`storage_full`): its token and size, so the next
-   * pull does not download it again until there is room for that many bytes.
-   */
-  storageBlocked?: { token: string; bytes: number } | null;
-}
-
 /** `decks.files_bytes`: what a review's files take up in blob storage, by kind. */
 export interface DeckFilesBytes {
   originals: number;
   slideImages: number;
   other: number;
-}
-
-/** Slide diff of a revision against the one before (BER-108). */
-export interface RevisionDiffRecord {
-  previousRevisionId: string;
-  slides: {
-    slideId: string;
-    status: SlideDiffStatus;
-    moved: boolean;
-    confidence: number;
-    /** `sourceId`: only in old rows – Google Slides' `objectId` (BER-157, retired). */
-    matchedBy: 'sourceId' | 'sldId' | 'content' | null;
-    position: number;
-    previousPosition: number | null;
-    /** Hidden / shown again in this revision; absent when that did not change (and in old rows). */
-    hiddenChanged?: 'hidden' | 'shown';
-  }[];
-  deleted: { slideId: string; previousPosition: number; confidence: number }[];
 }
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
@@ -177,11 +126,6 @@ export const users = pgTable('users', {
    */
   blockedAt: timestamptz('blocked_at'),
   /**
-   * The voice agents speak with in the calls where this person called them or brought them in
-   * (a Mistral voice's slug, personal settings); `null`: a German one.
-   */
-  callVoice: text('call_voice'),
-  /**
    * How often this person's mailboxes are read from their servers, in minutes (Einstellungen ›
    * Mail › Aktualisieren): `null` the clock's round, every minute; 0 only when asked.
    */
@@ -204,11 +148,6 @@ export const users = pgTable('users', {
    * „Dateiendungen zeigen“); off: „Bericht“, the symbol beside it tells what it is.
    */
   showExtensions: boolean('show_extensions').notNull().default(false),
-  /**
-   * The phone beside the computer (Einstellungen › „Begleiter“, migration
-   * 0198): `auto` turns into it by itself, `ask` offers it beside the date, `never`.
-   */
-  companion: text('companion').$type<CompanionMode>().notNull().default('auto'),
 });
 
 /**
@@ -393,46 +332,13 @@ export const passkeys = pgTable(
   (t) => [index('passkeys_user_idx').on(t.userId)],
 );
 
-/** Pending WebAuthn challenges (5 minutes, single use); a signed cookie names the row. */
-export const authChallenges = pgTable('auth_challenges', {
-  id: text('id').primaryKey(),
-  purpose: text('purpose').$type<'passkey_register' | 'passkey_login'>().notNull(),
-  /** Registration only: the account the passkey is for. */
-  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
-  challenge: text('challenge').notNull(),
-  createdAt: createdAt(),
-  expiresAt: timestamptz('expires_at').notNull(),
-});
-
-/**
- * Mailed login links (BER-168, `services/email-login`): 15 minutes, single use, only in the
- * browser that asked. Only hashes of the link's token and of that browser's key are kept.
- */
-export const loginLinks = pgTable('login_links', {
-  /** SHA-256 of the token in the link (hex). */
-  tokenHash: text('token_hash').primaryKey(),
-  /** Lower-case address the link was sent to. */
-  email: text('email').notNull(),
-  /** SHA-256 of the signed cookie's key of the browser that asked (hex). */
-  browserHash: text('browser_hash').notNull(),
-  /** From a `/join/<token>` return path: lets invited people sign up. */
-  inviteToken: text('invite_token'),
-  returnTo: text('return_to').notNull(),
-  createdAt: createdAt(),
-  expiresAt: timestamptz('expires_at').notNull(),
-  usedAt: timestamptz('used_at'),
-});
-
 /** A team space: decks belong to a workspace, people to workspaces with a role (BER-129). */
 export const workspaces = pgTable('workspaces', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  slug: text('slug').notNull().unique(),
   createdAt: createdAt(),
   /** Whose personal or desktop workspace it is; `null` for the company's (`managed-accounts`). */
   createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
-  /** `PlanId` – decides the limits (members, decks); see `services/plans`. */
-  plan: text('plan').notNull().default('free'),
   /** Uploaded logo in blob storage (`workspaces/<id>/logo-<uuid>.<ext>`); `null` shows the monogram. */
   logoKey: text('logo_key'),
   /**
@@ -443,118 +349,13 @@ export const workspaces = pgTable('workspaces', {
   /** Founded at sign-up, its admins not yet asked whether it is private or the company's. */
   audiencePending: boolean('audience_pending').notNull().default(false),
   /**
-   * The one admin who pays (BER-154), apart from the admin role; the founder at first. Passes
-   * on by itself when they leave (`services/billing-owner`).
-   */
-  billingOwnerId: text('billing_owner_id').references((): AnyPgColumn => users.id, {
-    onDelete: 'set null',
-  }),
-  /** Admin the billing owner asked to take over paying; effective once they paid (BER-154). */
-  billingTransferToId: text('billing_transfer_to_id').references((): AnyPgColumn => users.id, {
-    onDelete: 'set null',
-  }),
-  billingTransferAt: timestamptz('billing_transfer_at'),
-  /** Stripe customer of the billing owner for this workspace (BER-152). */
-  stripeCustomerId: text('stripe_customer_id'),
-  stripeSubscriptionId: text('stripe_subscription_id').unique(),
-  /** Stripe's subscription status (`active`, `past_due`, `canceled`, …). */
-  subscriptionStatus: text('subscription_status'),
-  currentPeriodEnd: timestamptz('current_period_end'),
-  /** Cancelled to the end of the period: free from `current_period_end` on. */
-  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-  /**
-   * Paid without a working payment (BER-155): falls back to free at this time unless someone
-   * pays. The hourly sweep reminds the admins and switches (`services/downgrade`).
-   */
-  downgradeAt: timestamptz('downgrade_at'),
-  downgradeReason: text('downgrade_reason').$type<DowngradeReason>(),
-  /** Reminder mails sent for the current `downgrade_at` (first, 7 days in, 1 day before). */
-  downgradeNotices: integer('downgrade_notices').notNull().default(0),
-  /**
-   * Paid without Stripe, granted by the instance admin (BER-167), e.g. paid by invoice. Only
-   * without a running subscription; checkout is closed meanwhile.
-   */
-  planGrantedAt: timestamptz('plan_granted_at'),
-  /**
    * Blocked by the instance admin (BER-167): nobody opens it, nobody joins; its members can
    * still leave. Nothing is deleted for it.
    */
   blockedAt: timestamptz('blocked_at'),
-  /**
-   * A workspace's own Anthropic key from before `integration_keys` (BER-183), sealed, never sent
-   * to a browser: no request runs on it, `platform-keys` moves it there as an inactive row.
-   */
-  aiApiKey: encryptedText('workspaces', 'ai_api_key'),
-  /** `sk-ant-…AbCd` – what the settings show of the key. */
-  aiKeyHint: text('ai_key_hint'),
-  aiKeySetById: text('ai_key_set_by_id').references((): AnyPgColumn => users.id, {
-    onDelete: 'set null',
-  }),
-  aiKeySetByName: text('ai_key_set_by_name'),
-  aiKeySetAt: timestamptz('ai_key_set_at'),
-  /** Why Anthropic refused the key last (removed, no credit, …); `null` while it works. */
-  aiKeyError: text('ai_key_error'),
-  /** No longer read: the AI is „KI“ everywhere (`AI_NAME`). */
-  aiName: text('ai_name'),
-  /** No longer read: calls have notes wherever the models for it are there (`notesIn`). */
-  callNotes: boolean('call_notes').notNull().default(true),
-  /** Which of the AI's models a call's agent thinks on (`CALL_MODELS`), picked by its admins. */
-  callModel: text('call_model').$type<CallModel>().notNull().default('review'),
   /** How its agents look (`AGENT_AVATAR_STYLES`), picked by its admins. */
   agentAvatars: text('agent_avatars').notNull().default('flowers'),
-  /**
-   * Per kind, the model it runs the instance's key on, where the instance lets it pick one – for
-   * that key only: once the instance sets another active, the instance's model applies again.
-   * `createModel` (AI): the one a deck is created on, `quickModel` (AI) the one of quick
-   * requests; each left out: the instance's.
-   */
-  integrationModels: jsonb('integration_models')
-    .$type<
-      Partial<
-        Record<
-          IntegrationKind,
-          { keyId: string; model?: string; createModel?: string; quickModel?: string }
-        >
-      >
-    >()
-    .notNull()
-    .default({}),
 });
-
-/** Stripe events already handled – webhooks arrive at least once, some twice (BER-152). */
-export const stripeEvents = pgTable('stripe_events', {
-  id: text('id').primaryKey(),
-  type: text('type').notNull(),
-  createdAt: createdAt(),
-});
-
-/**
- * A workspace's own company login (BER-162): its OpenID Connect provider, for people at its
- * company domain (`workspaces.join_domain`). Works only once a DNS TXT record proved the domain
- * (`verified_domain` equal to `join_domain`) – changing the domain turns it off by itself.
- */
-export const workspaceSso = pgTable('workspace_sso', {
-  workspaceId: text('workspace_id')
-    .primaryKey()
-    .references(() => workspaces.id, { onDelete: 'cascade' }),
-  /** Without a trailing slash, like the instance's `OIDC_ISSUER`. */
-  issuer: text('issuer').notNull(),
-  clientId: text('client_id').notNull(),
-  clientSecret: encryptedText('workspace_sso', 'client_secret').notNull(),
-  /** Expected in the TXT record `_slider-sso.<domain>` as `slider-sso=<token>`. */
-  verifyToken: text('verify_token').notNull(),
-  /** The domain the TXT record was found for, and when. */
-  verifiedDomain: text('verified_domain'),
-  verifiedAt: timestamptz('verified_at'),
-  /**
-   * „Nur Firmen-Login“: addresses at the domain sign in through the provider alone – no mailed
-   * link, Google, Microsoft or passkey – while the login is active.
-   */
-  required: boolean('required').notNull().default(false),
-  createdAt: createdAt(),
-  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-});
-export type WorkspaceSsoRow = typeof workspaceSso.$inferSelect;
 
 export const workspaceMembers = pgTable(
   'workspace_members',
@@ -573,40 +374,6 @@ export const workspaceMembers = pgTable(
     index('workspace_members_user_idx').on(t.userId),
   ],
 );
-
-/**
- * A font a workspace uploaded – one face (family, weight, italic) each. Slides of its decks are
- * drawn in it: the browser and the server Chrome load it. The bytes live in the blob store; the
- * metrics are the font's hhea, as Impress lays out with them.
- */
-export const workspaceFonts = pgTable(
-  'workspace_fonts',
-  {
-    id: text('id').primaryKey(),
-    workspaceId: text('workspace_id')
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
-    /** The family a deck names it by (the file's typographic family). */
-    family: text('family').notNull(),
-    weight: integer('weight').notNull(),
-    italic: boolean('italic').notNull(),
-    format: text('format').$type<'ttf' | 'otf'>().notNull(),
-    sizeBytes: integer('size_bytes').notNull(),
-    upm: integer('upm').notNull(),
-    ascent: integer('ascent').notNull(),
-    descent: integer('descent').notNull(),
-    storageKey: text('storage_key').notNull(),
-    uploadedById: text('uploaded_by_id').references(() => users.id, { onDelete: 'set null' }),
-    /**
-     * The deck (its title then) the face was taken from, as the file brought it; `null`: uploaded.
-     * Encrypted at rest, like the deck's title.
-     */
-    sourceFile: encryptedText('workspace_fonts', 'source_file'),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('workspace_fonts_face_idx').on(t.workspaceId, t.family, t.weight, t.italic)],
-);
-export type WorkspaceFontRow = typeof workspaceFonts.$inferSelect;
 
 /**
  * What an account keeps of how it left things, the same on each of its devices (`services/kept.ts`,
@@ -652,49 +419,6 @@ export const workspaceWords = pgTable(
   (t) => [primaryKey({ columns: [t.workspaceId, t.word] })],
 );
 
-/** A layout of a design, as stored: its pictures in the blob store. */
-export interface WorkspaceMasterLayoutRow {
-  name: string | null;
-  master: string | null;
-  imageKey: string;
-  thumbnailKey: string;
-}
-
-/**
- * A company design a workspace uploaded as slide masters, a template (`.otp`, `.potx`): the
- * file as kept, and a picture of each layout – drawn by the server Chrome with placeholders saying
- * "Titel" and "Text", or as Slider's own preview without it. All under
- * `workspaces/<id>/masters/<masterId>/`.
- */
-export const workspaceMasters = pgTable(
-  'workspace_masters',
-  {
-    id: text('id').primaryKey(),
-    workspaceId: text('workspace_id')
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
-    /** The file's name without its extension. Encrypted at rest, like a deck's title. */
-    name: encryptedText('workspace_masters', 'name').notNull(),
-    format: text('format').$type<'odp'>().notNull(),
-    fileKey: text('file_key').notNull(),
-    /** The file and the layout pictures together. */
-    sizeBytes: integer('size_bytes').notNull(),
-    aspectRatio: doublePrecision('aspect_ratio').notNull(),
-    /** Encrypted at rest: the layout names come from the file. */
-    layouts: encryptedJson<WorkspaceMasterLayoutRow[]>('workspace_masters', 'layouts').notNull(),
-    uploadedById: text('uploaded_by_id').references(() => users.id, { onDelete: 'set null' }),
-    /** Designed in Slider: the template deck (`decks.is_template`) it is edited in. */
-    draftDeckId: text('draft_deck_id').references((): AnyPgColumn => decks.id, {
-      onDelete: 'set null',
-    }),
-    /** Its colours – the only ones decks made from it offer. Set where it is designed. */
-    colors: jsonb('colors').$type<TemplateColor[]>().notNull().default([]),
-    createdAt: createdAt(),
-  },
-  (t) => [index('workspace_masters_workspace_idx').on(t.workspaceId)],
-);
-export type WorkspaceMasterRow = typeof workspaceMasters.$inferSelect;
-
 /**
  * The API keys of the integrations – the AI's models, speech to text, pictures: the instance's
  * (`workspaceId` null), per kind one active, for every workspace (`integration-keys`). Rows with a
@@ -739,29 +463,6 @@ export const integrationKeys = pgTable(
   ],
 );
 export type IntegrationKeyRow = typeof integrationKeys.$inferSelect;
-
-/**
- * People an admin removed from a workspace: they don't come back by domain (`joinByDomain`),
- * only with an invitation – joining by one ends the entry. Leaving on one's own leaves none.
- * Also by a keyed hash of the address (`emailHash`): deleting the account and signing up again
- * must not lift it, so the row outlives the account (`user_id` set null) and goes with the
- * workspace. Rows from before the hash have none until their account is deleted.
- */
-export const workspaceRemovals = pgTable(
-  'workspace_removals',
-  {
-    workspaceId: text('workspace_id')
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
-    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
-    emailHash: text('email_hash'),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    uniqueIndex('workspace_removals_user_idx').on(t.workspaceId, t.userId),
-    uniqueIndex('workspace_removals_email_idx').on(t.workspaceId, t.emailHash),
-  ],
-);
 
 /**
  * E-mail invites (`email` set, single use) and invite links (`email` null, multi use). Sharing a
@@ -815,11 +516,6 @@ export const decks = pgTable(
     ownerId: text('owner_id')
       .notNull()
       .references(() => users.id),
-    /**
-     * Who linked or uploaded the file; uploads keep it when they pass to the workspace owner
-     * (`services/workspaces/departure`). `null` once they are deleted.
-     */
-    linkedById: text('linked_by_id').references(() => users.id, { onDelete: 'set null' }),
     /** Access is decided by membership in this workspace (BER-129). */
     workspaceId: text('workspace_id')
       .notNull()
@@ -833,18 +529,6 @@ export const decks = pgTable(
      * often names the file.
      */
     sourceUrl: encryptedText('decks', 'source_url'),
-    /**
-     * Provider reference for re-sync: Graph `drives/{d}/items/{i}` or the final file URL. Stays
-     * plaintext: it is looked up as a key.
-     */
-    sourceRef: text('source_ref'),
-    /**
-     * Who worked on the linked file, by name, most recent first – as the source tells: everyone
-     * in its version history, its owner, whoever shared it, its creator. Shown as participants
-     * and suggested for `@`. Read at import and with every new revision; `null` until first read
-     * (uploads, decks linked before it was recorded), `[]` when the source could not tell.
-     */
-    sourceContributors: jsonb('source_contributors').$type<string[]>(),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     archivedAt: timestamptz('archived_at'),
@@ -855,10 +539,6 @@ export const decks = pgTable(
     currentRevisionId: text('current_revision_id').references((): AnyPgColumn => revisions.id, {
       onDelete: 'set null',
     }),
-    /** Polling, debounce and error state of the automatic update (BER-107). */
-    syncState: jsonb('sync_state').$type<DeckSyncStateRow>().notNull().default({}),
-    /** Last time someone opened the deck; only decks active in the last 7 days are polled. */
-    lastViewedAt: timestamptz('last_viewed_at'),
     /** The folder it is sorted into; `null` = not in a folder. Deleting the folder keeps the deck. */
     folderId: text('folder_id').references(() => deckFolders.id, { onDelete: 'set null' }),
     /**
@@ -894,12 +574,6 @@ export const decks = pgTable(
       { onDelete: 'set null' },
     ),
     /**
-     * Reminder mails to the owner before an unused deck is deleted (`services/unused-decks`,
-     * BER-143); they count only while nobody opened or changed it since `deletion_notice_at`.
-     */
-    deletionNotices: integer('deletion_notices').notNull().default(0),
-    deletionNoticeAt: timestamptz('deletion_notice_at'),
-    /**
      * Bytes of its files in blob storage – originals, slide images, the rest – measured after
      * every import and prune (`services/workspace-storage`, BER-151), so a workspace's storage
      * adds up without a `stat` per file. Recordings count from `media.size_bytes`. `null` until
@@ -918,22 +592,11 @@ export const decks = pgTable(
      */
     editImagesSince: timestamptz('edit_images_since'),
     /**
-     * The workspace's design (`workspace_masters`) the deck is built on: made from it, or found
-     * in its file on import (`linkDeckMaster`). The editor offers its layouts. `null` = none.
-     */
-    masterId: text('master_id').references((): AnyPgColumn => workspaceMasters.id, {
-      onDelete: 'set null',
-    }),
-    /**
      * A template being designed in the editor, no review: left out of the projects, their
      * search and the plan's deck count. Its slides are the layouts; `template_design` keeps what
      * the file cannot say yet (layout names, placeholders, guides).
      */
     isTemplate: boolean('is_template').notNull().default(false),
-    /** Encrypted at rest: the layout names are the members' words. `null` for a review. */
-    templateDesign: encryptedJson<DeckTemplate>('decks', 'template_design'),
-    /** Its own colours beside its template's („Eigene“ in the colour pickers), `#rrggbb`. */
-    customColors: jsonb('custom_colors').$type<string[]>().notNull().default([]),
   },
   (t) => [
     index('decks_owner_updated_idx').on(t.ownerId, t.updatedAt),
@@ -948,7 +611,6 @@ export const decks = pgTable(
     index('decks_current_revision_idx').on(t.currentRevisionId),
     uniqueIndex('decks_cloud_node_idx').on(t.cloudNodeId),
     index('decks_folder_idx').on(t.folderId),
-    index('decks_master_idx').on(t.masterId),
   ],
 );
 
@@ -991,71 +653,8 @@ export const revisions = pgTable(
     createdAt: createdAt(),
     /** The deck's file (an ODP, or the PDF it came as); `null` only for demo data without one. */
     fileKey: text('file_key'),
-    slideWidthEmu: integer('slide_width_emu'),
-    slideHeightEmu: integer('slide_height_emu'),
-    /** Graph cTag/eTag or HTTP ETag of the source file this revision was made from (BER-107). */
-    sourceChangeToken: text('source_change_token'),
     /** `pending` while a sync import runs; the deck keeps showing its current revision. */
     status: text('status').$type<RevisionStatus>().notNull().default('ready'),
-    /** What created the revision; `null` for revisions from before BER-107. */
-    trigger: text('trigger').$type<RevisionTrigger>(),
-    /**
-     * SHA-256 (hex) of the original file, to skip re-imports of identical bytes – the file as it
-     * came, also when it was turned into a PDF (a Word file, a picture).
-     */
-    contentSha256: text('content_sha256'),
-    /** Who last saved the file, else its creator (the file's properties) – shown as a participant. */
-    fileAuthor: text('file_author'),
-    /** Slide diff against the previous revision; `null` for revision 1. */
-    diff: jsonb('diff').$type<RevisionDiffRecord>(),
-    summary: jsonb('summary').$type<SyncSummary>(),
-    /**
-     * Retired with Office's PDF (BER-94): why it was tried and not used, on old rows only. Nothing
-     * writes or reads it any more.
-     */
-    officeFailure: text('office_failure'),
-    /**
-     * Who made the PDF this revision's file became (`import/pdf-maker`): the server Chrome
-     * (`office` only on old rows). Its pages are the slide images under that renderer instead of
-     * `pdf`; `null` for a PowerPoint, a PDF as it came, or a picture.
-     */
-    pdfRenderer: text('pdf_renderer').$type<PdfMaker>(),
-    /**
-     * Import runs of this revision that started and never finished – the process died (OOM
-     * kill, native crash). Back to 0 when a run ends; past the limit the import gives up
-     * instead of crash-looping the server on every start.
-     */
-    importAttempts: integer('import_attempts').notNull().default(0),
-    /**
-     * `FINGERPRINT_VERSION` of the code that computed this revision's slide hashes; `null` for
-     * revisions from before it was recorded. A sync rebuilds the hashes from the file only when
-     * it differs from the current version.
-     */
-    fingerprintVersion: integer('fingerprint_version'),
-    /**
-     * When "Alles außer der neuesten Version löschen" removed this (older) revision's stored files
-     * – original and slide images, unless a newer revision still uses them. Its rows, slides and
-     * comments stay. `null` while its files are there.
-     */
-    filesDeletedAt: timestamptz('files_deleted_at'),
-    /**
-     * Storage held for this revision while it is imported (BER-151): the original's size,
-     * recorded under the workspace lock in the same transaction whose storage check let it in.
-     * A deck is measured (`decks.files_bytes`) only after its import, so without this two uploads
-     * at once would both fit into the same rest. The workspace's storage counts it as an
-     * original until the measurement after the import takes over the real sizes and clears it
-     * (`measureDeckFiles`); a revision removed on failure takes it along. Slide images rendered
-     * meanwhile are not reserved – the original is the one size known up front. `null` = nothing
-     * held.
-     */
-    reservedBytes: integer('reserved_bytes'),
-    /**
-     * Edits made in Slider on top of the revision's file (BER-180), see `deck_edits`: the one
-     * the revision shows now (`file_key` is its file) – 0 = the file as it came …
-     */
-    editSeq: integer('edit_seq').notNull().default(0),
-    /** … and the one last saved back to the deck's cloud (0 = nothing saved since it came). */
-    savedSeq: integer('saved_seq').notNull().default(0),
   },
   (t) => [
     unique('revisions_deck_number_unique').on(t.deckId, t.number),
@@ -1070,14 +669,9 @@ export const slides = pgTable(
     deckId: text('deck_id')
       .notNull()
       .references(() => decks.id, { onDelete: 'cascade' }),
-    /**
-     * `revisionId:xml:id` of its `draw:page` once an edit in Slider removed or added it (BER-183):
-     * the slide a page coming back (undo, redo) is, comments and all.
-     */
-    pageId: text('page_id'),
     createdAt: createdAt(),
   },
-  (t) => [index('slides_deck_idx').on(t.deckId), index('slides_page_idx').on(t.deckId, t.pageId)],
+  (t) => [index('slides_deck_idx').on(t.deckId)],
 );
 
 export const slideVersions = pgTable(
@@ -1092,16 +686,6 @@ export const slideVersions = pgTable(
       .references(() => revisions.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
     hidden: boolean('hidden').notNull().default(false),
-    /**
-     * A variant of another slide of the revision (made in the editor, `slider:variant-of` in the
-     * ODP): that slide's id. It shows above that slide, not in the deck.
-     */
-    variantOf: text('variant_of'),
-    /**
-     * How the slide comes in when presenting (ODP's page transition), for every viewer of the slide
-     * show; `null`: none Slider plays, or not read yet (rows from before it, PDF).
-     */
-    transition: text('transition').$type<SlideTransition>(),
     /** Encrypted at rest (BER-149), like `shapes` – the slide's text. */
     title: encryptedText('slide_versions', 'title'),
     layoutName: text('layout_name'),
@@ -1111,32 +695,6 @@ export const slideVersions = pgTable(
     thumbnailKey: text('thumbnail_key').notNull(),
     aspectRatio: doublePrecision('aspect_ratio').notNull(),
     shapes: encryptedJson<Shape[]>('slide_versions', 'shapes').notNull().default([]),
-    /** PowerPoint drawing guides; empty for rows imported before they were read. */
-    guides: jsonb('guides').$type<Guide[]>().notNull().default([]),
-    /** SHA-256 of the rendered image, for slide matching (BER-108); filled lazily for old rows. */
-    renderHash: text('render_hash'),
-    /**
-     * `ParsedSlide.contentHash`: what the SVG preview cannot see (charts, SmartArt, media, fills),
-     * compared next to `render_hash` (BER-108). `null` for rows from before it.
-     */
-    contentHash: text('content_hash'),
-    /** `p14:creationId` of the slide (unsigned 32 bit), tells a reused sldId apart. */
-    creationId: bigint('creation_id', { mode: 'number' }),
-    /**
-     * Retired with Google Slides (BER-157): its `objectId`, set only on old rows of Google decks.
-     * Nothing writes or reads it any more; the column stays for those rows.
-     */
-    sourceSlideId: text('source_slide_id'),
-    /**
-     * What drew `image_key` (BER-94): the server Chrome (`eigen`), a PDF's page, or the in-house
-     * SVG preview. `svg` means a better renderer was tried and failed; `null` means the SVG preview
-     * and nothing better tried yet (rows from before this column, uploads without the server Chrome) –
-     * those are re-rendered in the background once a better renderer is available.
-     * `render_hash` stays the hash of the SVG preview either way.
-     */
-    renderer: text('renderer').$type<SlideRenderer>(),
-    /** Its image or thumbnail was deleted with the files of older versions (`revisions.files_deleted_at`). */
-    filesDeleted: boolean('files_deleted').notNull().default(false),
   },
   (t) => [
     unique('slide_versions_revision_slide_unique').on(t.revisionId, t.slideId),
@@ -1223,7 +781,7 @@ export interface AiSlideChange {
 
 /** A template's layout the AI took into its copy of the deck. */
 export interface AiTakenLayout {
-  /** The workspace's template (`workspace_masters.id`) and its master page. */
+  /** The workspace's template (its id) and its master page. */
   template: string;
   master: string;
   /** The master page's name in the AI's copy – the slides name it so. */
@@ -1308,16 +866,6 @@ export const comments = pgTable(
     source: text('source').$type<CommentSource>().notNull(),
     /** Id in the source file, so re-importing PowerPoint comments is idempotent (BER-114). */
     externalId: text('external_id'),
-    /** PowerPoint comments: the status last seen in the file, to tell PPT changes from Slider ones. */
-    externalStatus: text('external_status').$type<CommentStatus>(),
-    /** PowerPoint comments deleted in the file are kept and flagged, never deleted (BER-114). */
-    removedInSourceAt: timestamptz('removed_in_source_at'),
-    /**
-     * Roots only: where the thread stands, in short, once it asked the AI more than three times –
-     * written by the AI after each further request settles (`thread-summaries.ts`). Encrypted.
-     */
-    aiSummary: encryptedText('comments', 'ai_summary'),
-    aiSummaryAt: timestamptz('ai_summary_at'),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
@@ -1399,14 +947,12 @@ export const media = pgTable(
     mimeType: text('mime_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     durationMs: integer('duration_ms').notNull(),
-    peaks: jsonb('peaks').$type<number[]>().notNull().default([]),
     /** Order of a comment's images (0, 1, …); always 0 for a recording. */
     position: integer('position').notNull().default(0),
     storageKey: text('storage_key').notNull(),
     sha256: text('sha256').notNull(),
     /** What a recording says (`transcriptStatus` `done`); made on the server after the upload. */
     transcript: encryptedText('media', 'transcript'),
-    transcriptStatus: text('transcript_status').$type<TranscriptStatus>().notNull().default('none'),
     /** The transcript in short, made when the comment goes to the AI; shown in its place. */
     transcriptSummary: encryptedText('media', 'transcript_summary'),
     createdAt: createdAt(),
@@ -1418,37 +964,8 @@ export const media = pgTable(
   ],
 );
 
-/**
- * A new deck built by the AI from the prompt on Folie 1 (`services/deck-creation`): offered when
- * a deck is made blank, then what was asked and how far the run got. One per deck.
- */
-export const deckCreations = pgTable('deck_creations', {
-  deckId: text('deck_id')
-    .primaryKey()
-    .references(() => decks.id, { onDelete: 'cascade' }),
-  status: text('status').$type<DeckCreationStatus>().notNull(),
-  kind: text('kind').$type<DeckKind>(),
-  pages: integer('pages'),
-  /** The workspace's template (`workspace_masters`) asked for; `null`: Slider's own look. */
-  templateId: text('template_id'),
-  /** What the deck is to be about, as typed or said; encrypted. */
-  description: encryptedText('deck_creations', 'description'),
-  outline: encryptedJson<OutlineSlide[]>('deck_creations', 'outline'),
-  built: integer('built').notNull().default(0),
-  /**
-   * The deck's edit step when it was last idle with nothing built (offered, or ended before a
-   * slide): any step since means someone started on the deck, and the prompt no longer shows.
-   */
-  idleSeq: integer('idle_seq').notNull().default(0),
-  error: text('error'),
-  createdAt: createdAt(),
-  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-});
-export type DeckCreationRow = typeof deckCreations.$inferSelect;
-
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
-export type NextcloudConnectionRow = typeof nextcloudConnections.$inferSelect;
 /**
  * What the server notes for itself, by key: the data key's check, how far the encryption backfill
  * is, the company workspace's id, jobs done once, hashes of the environment's keys. No settings –
@@ -1504,15 +1021,7 @@ export const aiUsage = pgTable(
 );
 
 export type WorkspaceRow = typeof workspaces.$inferSelect;
-export type WorkspaceInviteRow = typeof workspaceInvites.$inferSelect;
 export type DeckRow = typeof decks.$inferSelect;
-export type RevisionRow = typeof revisions.$inferSelect;
-export type SlideVersionRow = typeof slideVersions.$inferSelect;
-export type DeckEditRow = typeof deckEdits.$inferSelect;
-/** Who drew a slide image – see `slide_versions.renderer`. */
-export type { SlideRenderer };
-export type CommentRow = typeof comments.$inferSelect;
-export type MediaRow = typeof media.$inferSelect;
 
 /** Completed presentations; at most five per deck, recording in the deck's blob folder. */
 export const showRuns = pgTable(
@@ -1747,8 +1256,6 @@ export const cloudVersions = pgTable(
     label: encryptedText('cloud_versions', 'label'),
     /** Made by bringing this earlier version back. */
     restoredFrom: integer('restored_from'),
-    /** The PDF drawn of an office file to show it: not tried, there, or not possible. */
-    preview: text('preview').$type<'none' | 'ready' | 'failed'>().notNull().default('none'),
     createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
@@ -1830,8 +1337,6 @@ export const cloudShares = pgTable(
     expiresAt: timestamptz('expires_at'),
     /** A link: how often it was opened. */
     opens: integer('opens').notNull().default(0),
-    /** A person's share: when they first saw it in „Geteilt“. */
-    seenAt: timestamptz('seen_at'),
     createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
@@ -1949,7 +1454,6 @@ export const agentTranscripts = pgTable('agent_transcripts', {
   model: text('model'),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 });
-export type AgentTranscriptRow = typeof agentTranscripts.$inferSelect;
 
 /**
  * An agent's memory („Gedächtnis“): notes it keeps for itself across its chats and runs, as files
@@ -1971,7 +1475,6 @@ export const agentMemories = pgTable(
   },
   (t) => [index('agent_memories_agent_idx').on(t.agentId)],
 );
-export type AgentMemoryRow = typeof agentMemories.$inferSelect;
 
 /**
  * What an agent wants done that cannot be undone or reaches out (delete, send, a public link):
@@ -2010,7 +1513,6 @@ export const cloudAgentAsks = pgTable(
     index('cloud_agent_asks_user_state_idx').on(t.userId, t.state),
   ],
 );
-export type CloudAgentAskRow = typeof cloudAgentAsks.$inferSelect;
 
 /**
  * A call that is over, as it was written down (`services/call-records.ts`): who was in it, every
@@ -2047,7 +1549,6 @@ export const callRecords = pgTable(
     index('call_records_agent_idx').on(t.agentId),
   ],
 );
-export type CallRecordRow = typeof callRecords.$inferSelect;
 
 /**
  * An agent's desk („Desktop“): what it wrote and what it wants done, apart from the files until
@@ -2150,23 +1651,6 @@ export const documents = pgTable('documents', {
   draftBy: text('draft_by').references(() => users.id, { onDelete: 'set null' }),
   draftAt: timestamptz('draft_at'),
 });
-export type DocumentRow = typeof documents.$inferSelect;
-
-/** Steps written, by the id their browser gave them: one sent twice is written once. */
-export const documentEdits = pgTable(
-  'document_edits',
-  {
-    id: text('id').primaryKey(),
-    documentId: text('document_id')
-      .notNull()
-      .references(() => cloudNodes.id, { onDelete: 'cascade' }),
-    clientEditId: text('client_edit_id').notNull(),
-    seq: integer('seq').notNull(),
-    dropped: jsonb('dropped').$type<number[]>().notNull().default([]),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('document_edits_client_idx').on(t.documentId, t.clientEditId)],
-);
 
 export const documentComments = pgTable(
   'document_comments',
@@ -2194,7 +1678,6 @@ export const documentComments = pgTable(
   },
   (t) => [index('document_comments_document_idx').on(t.documentId, t.createdAt)],
 );
-export type DocumentCommentRow = typeof documentComments.$inferSelect;
 
 /** Reactions to a text document's comments (👍 / 👎 / egal), as `commentReactions`. */
 export const documentCommentReactions = pgTable(
@@ -2240,7 +1723,6 @@ export const documentAiProposals = pgTable(
   },
   (t) => [index('document_ai_proposals_document_idx').on(t.documentId, t.createdAt)],
 );
-export type DocumentAiProposalRow = typeof documentAiProposals.$inferSelect;
 
 // ── Reader: PDFs ────────────────────────────────────────────────────────────
 /*
@@ -2264,7 +1746,6 @@ export const pdfMarks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.pdfId, t.id] })],
 );
-export type PdfMarkRow = typeof pdfMarks.$inferSelect;
 
 export const pdfComments = pgTable(
   'pdf_comments',
@@ -2290,7 +1771,6 @@ export const pdfComments = pgTable(
   },
   (t) => [index('pdf_comments_pdf_idx').on(t.pdfId, t.createdAt)],
 );
-export type PdfCommentRow = typeof pdfComments.$inferSelect;
 
 /** A mark as it stood before and after the AI filled it in: `null` is none. */
 export interface PdfAiChange {
@@ -2320,7 +1800,6 @@ export const pdfAiProposals = pgTable(
   },
   (t) => [index('pdf_ai_proposals_pdf_idx').on(t.pdfId, t.createdAt)],
 );
-export type PdfAiProposalRow = typeof pdfAiProposals.$inferSelect;
 
 /** Signatures a person keeps, to put down on any PDF again. */
 export const readerSignatures = pgTable(
@@ -2337,7 +1816,6 @@ export const readerSignatures = pgTable(
   },
   (t) => [index('reader_signatures_user_idx').on(t.userId, t.createdAt)],
 );
-export type ReaderSignatureRow = typeof readerSignatures.$inferSelect;
 
 /**
  * The conversations (`packages/shared/src/chat.ts`): an area's own channel (`area`, one
@@ -2666,20 +2144,11 @@ export const mailAccounts = pgTable(
      * `microsoft` / `google` are retired: older rows, marked signed out (`retired-connections`).
      */
     auth: text('auth').$type<MailSignIn>().notNull().default('password'),
-    /**
-     * The provider's refresh token, sealed like the password; `null` once the provider refused
-     * it (state `signin`: its person signs in anew). The access token lives in memory only.
-     */
-    refreshToken: encryptedText('mail_accounts', 'refresh_token'),
     state: text('state').$type<MailAccountState>().notNull().default('new'),
     error: text('error'),
     sync: jsonb('sync').$type<MailSyncState>().notNull().default({}),
     /** Its folders as the last round found them (`mail/servers.ts` `foldersToRead`), in order. */
     folders: jsonb('folders').$type<MailFolderEntry[]>().notNull().default([]),
-    /** Whether the workspace's AI reads each new mail by itself (`mail-context`). */
-    aiReads: boolean('ai_reads').notNull().default(true),
-    /** Nothing reads or writes it any more. */
-    htmlRead: boolean('html_read').notNull().default(false),
     /**
      * No mailbox, only its calendars (0161): „Google/Microsoft Kalender verbinden“ – the
      * provider's tokens for its calendars alone, no IMAP/SMTP – or a mailbox removed in Post
@@ -2847,8 +2316,7 @@ export interface MailUnsubscribeRow {
 
 /**
  * A mail read from (or sent through) a mailbox. A colleague's that went into a chat has no
- * conversation here (`thread_id` null) but the chat's message (`chat_message_id`) – read again,
- * it is known and not posted twice.
+ * conversation here (`thread_id` null) – read again, it is known and not posted twice.
  */
 export const mailMessages = pgTable(
   'mail_messages',
@@ -2858,9 +2326,6 @@ export const mailMessages = pgTable(
       .notNull()
       .references(() => mailAccounts.id, { onDelete: 'cascade' }),
     threadId: text('thread_id').references(() => mailThreads.id, { onDelete: 'cascade' }),
-    chatMessageId: text('chat_message_id').references(() => chatMessages.id, {
-      onDelete: 'set null',
-    }),
     /** Where it came in first: a folder's key (`inbox`, `spam`, `sent` … or its path). */
     folder: text('folder').notNull(),
     /** Every folder it lies in – a mail can lie in several (Gmail's labels, a copy). */
@@ -2941,8 +2406,6 @@ export const mailMessages = pgTable(
       .on(t.sendAt)
       .where(sql`${t.sendState} is not null`),
     index('mail_messages_thread_idx').on(t.threadId, t.sentAt),
-    // Deleting a message looks for the mail it came as.
-    index('mail_messages_chat_message_idx').on(t.chatMessageId),
     index('mail_messages_seen_pending_idx')
       .on(t.accountId)
       .where(sql`${t.seenPending}`),
@@ -3016,7 +2479,6 @@ export const attachments = pgTable(
   },
   (t) => [index('attachments_waiting_idx').on(t.takenAt, t.createdAt)],
 );
-export type AttachmentRow = typeof attachments.$inferSelect;
 
 /**
  * A file sent in a conversation (`services/sent-files.ts`): its conversation's „Dateien“, where
@@ -3049,7 +2511,6 @@ export const chatFiles = pgTable(
     index('chat_files_node_idx').on(t.nodeId),
   ],
 );
-export type SentFileRow = typeof chatFiles.$inferSelect;
 
 /**
  * What a person wrote and did not send – in a conversation, to an agent, as a mail – kept for
@@ -3318,7 +2779,6 @@ export const todoComments = pgTable(
   },
   (t) => [index('todo_comments_todo_idx').on(t.todoId, t.createdAt)],
 );
-export type TodoCommentRow = typeof todoComments.$inferSelect;
 
 /**
  * What was changed on a to-do, by whom („Anna hat den Status auf Erledigt gesetzt“): the field
@@ -3343,7 +2803,6 @@ export const todoEvents = pgTable(
   },
   (t) => [index('todo_events_todo_idx').on(t.todoId, t.createdAt)],
 );
-export type TodoEventRow = typeof todoEvents.$inferSelect;
 
 /** What a mail account's calendar lets its person do in Slider (`calendars.remote_rights`). */
 export interface MailCalendarRights {

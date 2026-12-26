@@ -1647,7 +1647,7 @@ describe('Chat – the workspace’s messages', () => {
       .select()
       .from(mailMessages)
       .where(eq(mailMessages.messageId, '<m-old@firma.de>'));
-    expect([miaOld?.auth, miaOld?.chatMessageId, !!miaOld?.threadId]).toEqual(['pass', null, true]);
+    expect([miaOld?.auth, !!miaOld?.threadId]).toEqual(['pass', true]);
     await ctx.deps.db.execute(sql`delete from mail_threads where id = ${miaOld?.threadId}`);
     expect((await subjects()).slice(-2)).toEqual(['Rechnung März', 'Lieferschein']);
     // A hit deleted here stays deleted: the same search on the server again skips its UID.
@@ -2582,7 +2582,7 @@ describe('Chat – the workspace’s messages', () => {
       .set({ outgoing: fake!.outgoing, from: fake!.from })
       .where(eq(mailMessages.id, fake!.id));
     const elsewhere = 'ws-andere';
-    await ctx.deps.db.insert(workspaces).values({ id: elsewhere, name: 'Andere', slug: 'andere' });
+    await ctx.deps.db.insert(workspaces).values({ id: elsewhere, name: 'Andere' });
     await ctx.deps.db
       .insert(workspaceMembers)
       .values({ workspaceId: elsewhere, userId: ctx.ownerId, role: 'member' });

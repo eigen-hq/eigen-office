@@ -408,7 +408,6 @@ async function listFolder(
     ? authorIn(await authorsOf(deps.db, [target.sharedRoot.ownerId]), target.sharedRoot.ownerId)
     : null;
   if (target.folder) await touchRecent(deps.db, ctx.userId, target.folder.id, deps.clock.now());
-  if (target.sharedRoot) await seeShare(deps, ctx.userId, target.sharedRoot);
   return {
     scope: 'folder',
     area: target.sharedRoot ? null : (area ?? null),
@@ -622,33 +621,14 @@ async function listOfKind(
   });
   const have = new Set(own.map((node) => node.id));
   // Looked at among everything else: still new under „Geteilt“.
-  const shared = (await listSharedWithMe(deps, ctx, false)).filter(
+  const shared = (await listSharedWithMe(deps, ctx)).filter(
     (node) => node.kind === 'file' && isOne(node) && !have.has(node.id),
   );
   return [...own, ...shared].sort((a, b) => collator.compare(a.name, b.name));
 }
 
-/** A share opened – its folder stepped into, its file looked at – is seen. */
-export async function seeShare(
-  deps: Pick<CloudDeps, 'db' | 'clock'>,
-  userId: string,
-  root: CloudNodeRow,
-): Promise<void> {
-  await deps.db
-    .update(cloudShares)
-    .set({ seenAt: deps.clock.now() })
-    .where(
-      and(
-        eq(cloudShares.nodeId, root.id),
-        eq(cloudShares.kind, 'user'),
-        eq(cloudShares.userId, userId),
-        isNull(cloudShares.seenAt),
-      ),
-    );
-}
-
-/** What others shared with the caller; listing it marks it as seen (`seen`). */
-async function listSharedWithMe(deps: CloudDeps, ctx: CloudCtx, seen = true): Promise<CloudNode[]> {
+/** What others shared with the caller. */
+async function listSharedWithMe(deps: CloudDeps, ctx: CloudCtx): Promise<CloudNode[]> {
   const now = deps.clock.now();
   const rows = await deps.db
     .select({ node: cloudNodes, share: cloudShares })
@@ -664,10 +644,6 @@ async function listSharedWithMe(deps: CloudDeps, ctx: CloudCtx, seen = true): Pr
     )
     .orderBy(desc(cloudShares.createdAt));
   const valid = rows.filter((row) => !row.share.expiresAt || row.share.expiresAt > now);
-  const unseen = valid.filter((row) => !row.share.seenAt).map((row) => row.share.id);
-  if (seen && unseen.length) {
-    await deps.db.update(cloudShares).set({ seenAt: now }).where(inArray(cloudShares.id, unseen));
-  }
   const access = new Map<string, CloudAccess>();
   const nodes = new Map<string, CloudNodeRow>();
   for (const row of valid) {
