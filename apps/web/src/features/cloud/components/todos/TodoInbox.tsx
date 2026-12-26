@@ -1052,7 +1052,7 @@ function BoardColumn({
   };
   const phone = useMediaQuery(NARROW_QUERY);
   const { dragAndDropHooks } = useDragAndDrop({
-    // Not on a phone: held, a card opens its menu, as a file's row – the status is in it.
+    // Not on a phone: held, a card opens its menu, as a file's row – its mark sets the status.
     isDisabled: phone,
     getItems: (keys) =>
       todos
