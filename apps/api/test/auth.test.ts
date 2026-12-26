@@ -439,6 +439,19 @@ describe('sessions', () => {
       });
       await pass();
       expect(Object.values((await session()).workspaces)).toEqual([teamSpace.id]);
+      // A copy only looked into holds nothing of its own: it goes when one signs out.
+      await cloud.deps.db
+        .insert(workspaces)
+        .values({ id: 'zweiter', name: 'Zweiter', slug: 'zweiter' });
+      await cloud.deps.db
+        .insert(workspaceMembers)
+        .values({ workspaceId: 'zweiter', userId: desktop.user.id, role: 'member' });
+      await pass();
+      const spaces = async () =>
+        (await (await local.request('/api/workspaces')).json()) as { id: string; name: string }[];
+      const copy = (await spaces()).find((one) => one.name === 'Zweiter');
+      for (const part of ['cloud', 'chat', 'calendars', 'todos', 'mail/accounts', 'cloud/agents'])
+        await local.request(`/api/workspaces/${copy?.id}/${part}`);
       // Another server, like Bitwarden: typed as an address, checked to be a Slider before the
       // browser opens – and only once signed out.
       const startAt = (server: string) =>
@@ -447,6 +460,8 @@ describe('sessions', () => {
       // Off the desktop there is no such route.
       expect((await cloud.request('/api/desktop/cloud')).status).toBe(404);
       await local.request('/api/desktop/cloud', { method: 'DELETE' });
+      expect(copy).toBeDefined();
+      expect((await spaces()).map((one) => one.id)).toEqual([here?.id]);
       const refusal = async (server: string) => {
         const answer = await startAt(server);
         return [
