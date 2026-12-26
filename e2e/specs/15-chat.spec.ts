@@ -1,5 +1,9 @@
 import { expect, test } from '../support';
 
+// One long way through the messages: 40 s on a quick CI machine, over 60 s on a slow one – and a
+// retry finds the first run's messages, so it can't pass.
+test.describe.configure({ timeout: 120_000 });
+
 test('Messages: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, an area has its views as tabs, „Bereiche“ and „Team“ open where one was last, and an agent opens its chat beside the list in Cloud', async ({
   page,
 }) => {
