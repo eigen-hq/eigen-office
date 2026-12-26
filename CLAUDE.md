@@ -62,6 +62,21 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   established library or the platform's own way; build it yourself only if none fits, and say so to the user
   before you start.
 
+## Never rebuild what the platform has
+
+Office runs only as an app of an eigen-platform cell (the user, 2026-12-26): what the cell offers is used through
+its interface, never built again here.
+
+- Before building or changing anything that needs a running service, a key, accounts, rights, mail, files, search,
+  models, calls, scanning, other apps' data or an admin's setting: look at what the platform has **today** –
+  `docs/app-manifest.md` and `api/openapi.yaml` in eigen-hq/eigen-platform (a shallow clone in the scratch folder,
+  read only). Our notes and the comments in `cell.yaml` may be older than it.
+- It has it: declare it in `cell.yaml` (`needs.*`, `access.*`), read its values in `config.ts`, and take out what
+  Office did itself – no second way beside it. Only `bun run dev` may stand in for a missing cell.
+- It lacks it: say so to the user before building. The feature stays off in a cell or becomes an issue there (only
+  when the user asks for one) – no service, key field or settings page of our own instead.
+- What it means in detail and what is wired: `docs/agent-notes.md`, „eigen-platform“.
+
 ## Product rules
 
 - One behaviour everywhere: before building a menu/dialog/shortcut/route, copy how Cloud's files
