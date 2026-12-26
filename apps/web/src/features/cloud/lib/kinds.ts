@@ -9,7 +9,6 @@ import {
   FileIcon,
   FileTextIcon,
   FileZipIcon,
-  FilesIcon,
   FilmStripIcon,
   GraphIcon,
   ImageIcon,
@@ -93,28 +92,6 @@ export function appFor(node: Pick<CloudNode, 'name' | 'fileType'>): 'page' | nul
   return isWriterMarkdown(node.name) ? 'page' : null;
 }
 
-/** The chips over a list: which kinds each lets through. */
-export const TYPE_FILTERS = [
-  { value: 'all', label: 'Alle', icon: FilesIcon, types: null },
-  { value: 'documents', label: 'Dokumente', icon: FileTextIcon, types: ['document', 'text'] },
-  {
-    value: 'presentations',
-    label: 'Präsentationen',
-    icon: PresentationIcon,
-    types: ['presentation'],
-  },
-  { value: 'pdf', label: 'PDF', icon: FileTextIcon, types: ['pdf'] },
-  { value: 'spreadsheets', label: 'Tabellen', icon: TableIcon, types: ['spreadsheet'] },
-  { value: 'diagrams', label: 'Diagramme', icon: GraphIcon, types: ['diagram'] },
-  { value: 'media', label: 'Medien', icon: ImageIcon, types: ['image', 'video', 'audio'] },
-] as const satisfies readonly {
-  value: string;
-  label: string;
-  icon: PhosphorIcon;
-  types: readonly CloudFileType[] | null;
-}[];
-export type TypeFilter = (typeof TYPE_FILTERS)[number]['value'];
-
 export const CLOUD_SORTS = ['changed', 'name', 'size', 'type', 'person', 'place'] as const;
 export type CloudSort = (typeof CLOUD_SORTS)[number];
 const SORT_LABELS: Record<CloudSort, string> = {
@@ -139,7 +116,7 @@ export const CLOUD_VIEW_KEY = 'slider.cloud.view';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
-/** The order of „Typ“ among files: the kinds as `FILE_KINDS` lists them (as the chips). */
+/** The order of „Typ“ among files: the kinds as `FILE_KINDS` lists them. */
 const KIND_ORDER = Object.keys(FILE_KINDS);
 const kindRank = (node: CloudNode) => KIND_ORDER.indexOf(node.fileType ?? 'other');
 
@@ -203,15 +180,6 @@ export function sortAreas(
     (a, b) =>
       Number(b.personal) - Number(a.personal) ||
       (turn === 'reversed' ? ordered(b, a) : ordered(a, b)),
-  );
-}
-
-export function filterNodes(nodes: readonly CloudNode[], filter: TypeFilter): CloudNode[] {
-  const types: readonly CloudFileType[] | null =
-    TYPE_FILTERS.find((each) => each.value === filter)?.types ?? null;
-  if (!types) return [...nodes];
-  return nodes.filter(
-    (node) => node.kind === 'file' && node.fileType && types.includes(node.fileType),
   );
 }
 

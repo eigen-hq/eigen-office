@@ -4,13 +4,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { PageAction } from '@/components/page-action';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import {
-  SORT_OPTIONS,
-  TYPE_FILTERS,
-  type CloudSort,
-  type CloudView,
-  type TypeFilter,
-} from '../lib/kinds';
+import { SORT_OPTIONS, type CloudSort, type CloudView } from '../lib/kinds';
 import { PageTools } from '@/features/workspaces';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useTightRow } from '@/hooks/use-tight-row';
@@ -51,18 +45,18 @@ const ROOM_FOR_NAME = 800;
 
 /**
  * The row under the title, as „Aufgaben“'s (`TodoToolbar`) and Post's: on the left the page's tabs
- * (`lead`), on the right the search, what kind of files (`ListMenu`), the page's one action and,
+ * (`lead`), on the right the search, a page's own filter (`ListMenu`), the page's one action and,
  * always last (the user, 2026-12-24), how the list is drawn – on a phone in the menu, or without
  * tabs in their place. Without room – a file's details beside, a phone – the tabs keep their names
- * and scroll sideways (the user, 2026-12-23); only the action is asked for `tight`. Files unless a
- * page names its own filters and orders („Kontakte“).
+ * and scroll sideways (the user, 2026-12-23); only the action is asked for `tight`. Files have no
+ * filter by kind (the user, 2026-12-27); „Kontakte“ names its own filters and orders.
  */
-export function ListToolbar<Filter extends string = TypeFilter, Sort extends string = CloudSort>({
+export function ListToolbar<Filter extends string = string, Sort extends string = CloudSort>({
   lead,
   search,
   filter,
-  filters = TYPE_FILTERS as unknown as readonly ListFilter<Filter>[],
-  filterLabel = 'Art',
+  filters,
+  filterLabel,
   onFilterChange,
   sort,
   sorts = SORT_OPTIONS as unknown as readonly { value: Sort; label: string }[],
@@ -142,7 +136,7 @@ export function ListToolbar<Filter extends string = TypeFilter, Sort extends str
 }
 
 /**
- * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with the kinds (`filters`) –
+ * „Filter“ as on „Aufgaben“ (`TodoFilter`) and in Post: its icon, a menu with its choices (`filters`) –
  * one picked, the icon stands on its ground, which one its tooltip says. On a phone the order is in
  * it too – or alone, where nothing filters –, and beside tabs how the list is drawn.
  */

@@ -39,15 +39,7 @@ import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredSort } from './hooks/useStoredChoice';
 import { EMPTY_LIST, FILE_LISTS, joined, useFileList } from './lib/file-lists';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
-import {
-  CLOUD_SORTS,
-  CLOUD_VIEW_KEY,
-  CLOUD_VIEWS,
-  filterNodes,
-  sortAreas,
-  sortNodes,
-  type TypeFilter,
-} from './lib/kinds';
+import { CLOUD_SORTS, CLOUD_VIEW_KEY, CLOUD_VIEWS, sortAreas, sortNodes } from './lib/kinds';
 import { ALL_SCOPE, OWN_SCOPE, SCOPE_PARAM, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { ActionMenu } from '@/components/action-menu';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -57,7 +49,6 @@ import {
   CloudIcon,
   FolderIcon,
   FolderOpenIcon,
-  FunnelIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
@@ -68,7 +59,7 @@ import {
 /** The columns' folders last open in each place. */
 const lastTrails = new Map<string, readonly string[]>();
 
-/** A place of its own each: the filter picked in one does not follow into the next. */
+/** A place of its own each: what is searched for in one does not follow into the next. */
 export function Component() {
   const { areaId, folderId } = useParams();
   const { home, workspace } = useCloud();
@@ -179,7 +170,6 @@ function Place({
   const { showRefused } = ui;
   const inTrash = listed === 'trash';
   useEffect(() => (inTrash ? showRefused() : undefined), [inTrash, showRefused]);
-  const [filter, setFilter] = useState<TypeFilter>('all');
   // The page's own field: only what lies here with it in its name.
   const [query, setQuery] = useState('');
   const needle = searchFold(query.trim());
@@ -301,38 +291,23 @@ function Place({
     here,
   );
   const named = needle ? all.filter((node) => searchFold(node.name).includes(needle)) : all;
-  const shown = sortNodes(filterNodes(named, filter), sort, turn);
-  // Filtered by kind, folders step aside: the chips ask for files.
-  const ofKind = filter === 'all' ? shown : shown.filter((node) => node.kind === 'file');
+  const shown = sortNodes(named, sort, turn);
   const visible = asRows
-    ? columnSearch.within(ofKind, (node, name) => fileColumnText(node, name, ui.userId))
-    : ofKind;
+    ? columnSearch.within(shown, (node, name) => fileColumnText(node, name, ui.userId))
+    : shown;
 
-  // As columns: the folders opened one after the other, each one's content beside it. Folders
-  // stay whatever the filter – they are the way on.
+  // As columns: the folders opened one after the other, each one's content beside it.
   const trailKey = `${workspace.id}:${overview ? `dateien:${overview.place}` : (folderId ?? areaId)}`;
   const [trail, setTrail] = useState<readonly string[]>(() => lastTrails.get(trailKey) ?? []);
   // Back here they stand open as they were (the user, 2026-12-22) – until the app is loaded anew.
   useEffect(() => void lastTrails.set(trailKey, trail), [trailKey, trail]);
-  const inColumns = (nodes: readonly CloudNode[]) =>
-    sortNodes(
-      filter === 'all'
-        ? nodes
-        : [...nodes.filter((node) => node.kind === 'folder'), ...filterNodes(nodes, filter)],
-      sort,
-      turn,
-    );
   // The areas under it stand first among its files as folders – the way on, as in the side bar;
-  // filtered by kind they step aside as folders do, a search finds them by name.
-  // As columns they stay, as folders there.
-  const areasFound =
-    filter === 'all' || asColumns
-      ? sortAreas(
-          under.filter((each) => !needle || searchFold(each.name).includes(needle)),
-          sort,
-          turn,
-        )
-      : [];
+  // a search finds them by name.
+  const areasFound = sortAreas(
+    under.filter((each) => !needle || searchFold(each.name).includes(needle)),
+    sort,
+    turn,
+  );
   const areasShown = asRows
     ? columnSearch.within(areasFound, (each, name) => (name === 'name' ? each.name : ''))
     : areasFound;
@@ -346,11 +321,9 @@ function Place({
       ),
     ),
   });
-  const columns: BrowserColumn[] = [
-    { id: 'top', nodes: inColumns(named), areas: areasFound, into: target },
-  ];
+  const columns: BrowserColumn[] = [{ id: 'top', nodes: shown, areas: areasFound, into: target }];
   for (const [depth, id] of (asColumns ? trail : []).entries()) {
-    // Gone from the column before (moved, deleted, filtered away): the columns end there.
+    // Gone from the column before (moved, deleted, not searched for): the columns end there.
     const before = columns[depth];
     const inArea = before?.areas.find((each) => `${AREA_KEY}${each.id}` === id);
     const inFolder = before?.nodes?.find((node) => node.id === id);
@@ -358,7 +331,7 @@ function Place({
     const list = opened[depth];
     columns.push({
       id,
-      nodes: list?.data ? inColumns(list.data.nodes) : null,
+      nodes: list?.data ? sortNodes(list.data.nodes, sort, turn) : null,
       areas: inArea ? sortAreas(areasUnder(areas, inArea), sort, turn) : [],
       into: inArea ? intoArea(inArea) : inFolder ? { parentId: id, name: inFolder.name } : null,
       error: list?.isLoadingError ? list.error.message : undefined,
@@ -484,8 +457,6 @@ function Place({
               fill
             />
           }
-          filter={filter}
-          onFilterChange={setFilter}
           // As rows, the header over them sorts instead (`FileBrowser`'s `heads`).
           {...(view === 'tiles' || asColumns ? { sort, onSortChange: pickSort } : {})}
           view={view}
@@ -551,12 +522,7 @@ function Place({
                 at: instead ? null : `${list}:${across ? 'all' : (folderId ?? areaId ?? 'own')}`,
                 loading: pending,
                 instead,
-                none: noHits ?? (
-                  <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-                    <FunnelIcon className="size-4 shrink-0" />
-                    Hier liegt nichts von dieser Art.
-                  </p>
-                ),
+                none: noHits,
               }}
             />
           )}
