@@ -517,8 +517,11 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   is `data-own-drag` (no page selection box). Agents/apps: `update_todo`'s `blocked_by` (the whole
   list, ids or numbers, `blockersByRef`); lines say „waits on #n“, `read_todo` „Waiting on it“.
 - To-do threads (migration 0219, user's call 2026-12-21, Linear's core): sub-tasks (`todos.parent_id`,
-  one level, same area or same owner – `checkParent`; moved, a to-do leaves its parent and its
-  sub-tasks stand alone; parent deleted: `set null`), „Eingang“ (`todos.triage`: made by an agent or
+  one level, same area or same owner – `checkParent`; moved, a sub-task leaves its parent, a to-do
+  takes its sub-tasks along; parent deleted: `set null`; person, agent, priority, dates, project and
+  milestone are the to-do's unless set on the sub-task, and go along as that changes: what is empty or
+  still as the to-do had it, `followsParent`, no column says which – the user, 2026-12-26; in the
+  list they stand folded under it, `useOpenSubtasks`, while searched each hit alone), „Eingang“ (`todos.triage`: made by an agent or
   for another person, not by an app over MCP for oneself – a sub-task takes its to-do's state, and
   goes with it when that one is taken in or declined). One's own only (`waitsFor`: given to one or to
   no one; another's stands by its status, its mark violet). The user, 2026-12-24: taken in it goes to the

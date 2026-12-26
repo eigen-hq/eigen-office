@@ -158,7 +158,7 @@ export interface Todo {
   agent: { id: string; title: string } | null;
   /** Whether the caller may change it (an area they only view: not). */
   canEdit: boolean;
-  /** A sub-task of that one (of its place); one level deep. */
+  /** A sub-task of that one (of its place); one level deep. What it does not say itself is that one's (`followsParent`). */
   parentId: string | null;
   /**
    * In the „Eingang“ (Linear's triage) until taken in or declined: made by an agent, or by
@@ -266,6 +266,17 @@ export const declinedTo = (
   todo.createdBy.id !== todo.assignee?.id
     ? todo.createdBy
     : null;
+
+/**
+ * Whether a sub-task's field goes along as its to-do's changes (the user, 2026-12-26): nothing set
+ * on it (none, priority 0), or still what its to-do had `before`. Set to something else, it stays.
+ * So who does it, its agent, priority, start, due day, project and milestone; where it stands
+ * always does. Status, words, files and what it waits on are its own.
+ */
+export const followsParent = (
+  own: string | number | null | undefined,
+  before: string | number | null | undefined,
+): boolean => !own || own === before;
 
 /** Declined: why – needed where it goes back to who wrote it. */
 export const todoDeclineSchema = z.object({

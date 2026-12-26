@@ -695,7 +695,7 @@ const MORE_TOOLS: McpTool[] = [
       parent: {
         type: 'string',
         description:
-          'Makes it a sub-task of this to-do (id or number) – one of the same place, itself no sub-task.',
+          'Makes it a sub-task of this to-do (id or number), itself no sub-task: it stands in its place and has its person, agent, priority, dates, project and milestone unless you say otherwise – and follows them as they change.',
       },
     },
     ['title'],
@@ -1418,13 +1418,15 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
     }
     case 'create_todo': {
       const input = INPUTS.create_todo.parse(raw);
-      const projectId = await projectNamed(
-        deps,
-        userId,
-        workspaceId,
-        input.area ?? null,
-        input.project,
-      );
+      // A sub-task stands where its to-do does and has what that one has, unless said otherwise.
+      const parent = input.parent
+        ? await todoByRef(deps, userId, workspaceId, input.parent)
+        : undefined;
+      const areaId = input.area ?? parent?.areaId ?? null;
+      const projectId =
+        parent && input.project === undefined
+          ? (parent.project?.id ?? null)
+          : await projectNamed(deps, userId, workspaceId, areaId, input.project);
       const todo = await createTodo(
         deps,
         userId,
@@ -1432,7 +1434,7 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
         {
           title: input.title,
           description: input.description,
-          areaId: input.area ?? null,
+          areaId,
           projectId,
           // Planned, not begun, unless it is said (the user, 2026-12-24).
           status: input.status ?? 'backlog',
@@ -1442,18 +1444,9 @@ async function runTodoTool(call: Call, name: TodoToolName, raw: unknown): Promis
           startOn: input.start,
           dueOn: input.due,
           milestoneId: input.milestone
-            ? await milestoneNamed(
-                deps,
-                userId,
-                workspaceId,
-                input.area ?? null,
-                input.milestone,
-                projectId,
-              )
+            ? await milestoneNamed(deps, userId, workspaceId, areaId, input.milestone, projectId)
             : undefined,
-          parentId: input.parent
-            ? (await todoByRef(deps, userId, workspaceId, input.parent)).id
-            : undefined,
+          parentId: parent?.id,
           attachments: input.files,
         },
         { ai: true, viewer: call.caller.viewer },

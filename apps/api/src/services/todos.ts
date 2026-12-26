@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   declinedTo,
   DEFAULT_PROJECT_NAME,
+  followsParent,
   isOpenTodo,
   LEGACY_DEFAULT_PROJECT_NAME,
   TAKEN_IN,
@@ -318,13 +319,28 @@ export async function createTodo(
   const agentId = by.agentId ?? null;
   if (input.assigneeAgentId && !by.viewer) throw badRequest(NO_SENDING);
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const place = await placeIn(deps, ctx, input.areaId, input.projectId);
+  const parent = input.parentId
+    ? await checkParent(deps.db, null, placeOf(ctx, input.areaId), input.parentId)
+    : undefined;
+  // A sub-task has what its to-do has, unless said otherwise (`null` too).
+  const place = await placeIn(
+    deps,
+    ctx,
+    input.areaId,
+    input.projectId === undefined ? parent?.projectId : input.projectId,
+  );
   await checkAssignee(deps, ctx, place.areaId, input.assigneeId);
   if (input.assigneeAgentId) await givable(deps, ctx, place.areaId, input.assigneeAgentId);
   if (input.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, input.milestoneId);
-  const parent = input.parentId
-    ? await checkParent(deps.db, null, place, input.parentId)
-    : undefined;
+  const above = parent && {
+    ...parent,
+    milestoneId: place.projectId === parent.projectId ? parent.milestoneId : null,
+  };
+  const asked = <
+    K extends 'priority' | 'assigneeId' | 'assigneeAgentId' | 'startOn' | 'dueOn' | 'milestoneId',
+  >(
+    field: K,
+  ) => (input[field] === undefined ? above?.[field] : input[field]);
   // From a mail: one of the writer's own – nobody names another's thread as its source.
   if (input.source) {
     const [own] = await deps.db
@@ -355,12 +371,12 @@ export async function createTodo(
             description: input.description ?? '',
             ...plainLinksAfter(input.description, agentId !== null || !!by.ai),
             status,
-            priority: input.priority ?? 0,
-            assigneeId: input.assigneeId ?? null,
-            assigneeAgentId: input.assigneeAgentId ?? null,
-            startOn: input.startOn ?? null,
-            dueOn: input.dueOn ?? null,
-            milestoneId: input.milestoneId ?? null,
+            priority: asked('priority') ?? 0,
+            assigneeId: asked('assigneeId') ?? null,
+            assigneeAgentId: asked('assigneeAgentId') ?? null,
+            startOn: asked('startOn') ?? null,
+            dueOn: asked('dueOn') ?? null,
+            milestoneId: asked('milestoneId') ?? null,
             source: input.source ?? null,
             attachments: files,
             createdBy: userId,
@@ -388,16 +404,96 @@ export async function createTodo(
   }
 }
 
+/** What one becoming a sub-task does not say itself: its new to-do's (`followsParent`). */
+async function leftToParent(
+  deps: AppDeps,
+  row: TodoRow,
+  asked: TodoChange,
+  parentId: string,
+): Promise<TodoChange> {
+  const [parent] = await deps.db.select().from(todos).where(eq(todos.id, parentId));
+  if (!parent) return {};
+  // Moved with it, its old place's project and milestone are none of the new one's.
+  const moved = asked.areaId !== undefined && asked.areaId !== row.areaId;
+  const left = <K extends 'priority' | 'assigneeId' | 'assigneeAgentId' | 'startOn' | 'dueOn'>(
+    field: K,
+  ) => (asked[field] === undefined && !row[field] ? { [field]: parent[field] } : {});
+  const projectId =
+    asked.projectId !== undefined ? asked.projectId : (!moved && row.projectId) || parent.projectId;
+  return {
+    ...left('priority'),
+    ...left('assigneeId'),
+    ...left('assigneeAgentId'),
+    ...left('startOn'),
+    ...left('dueOn'),
+    projectId,
+    ...(asked.milestoneId === undefined &&
+      (moved || !row.milestoneId) &&
+      projectId === parent.projectId && { milestoneId: parent.milestoneId }),
+  };
+}
+
+/** What a to-do's change leaves of a sub-task as it was, and what goes along. */
+type Followed = Partial<
+  Pick<
+    TodoRow,
+    | 'areaId'
+    | 'ownerId'
+    | 'projectId'
+    | 'milestoneId'
+    | 'assigneeId'
+    | 'assigneeAgentId'
+    | 'priority'
+    | 'startOn'
+    | 'dueOn'
+  >
+>;
+
+/**
+ * What of a to-do's change (`was` → `now`) goes on to a sub-task: each field it leaves to its
+ * to-do (`followsParent`); its place always – a sub-task stands where its to-do does.
+ */
+function followed(child: TodoRow, was: TodoRow, now: Required<Followed>): Followed {
+  const set: Followed = {};
+  const take = <K extends keyof Followed & keyof TodoRow>(field: K) => {
+    if (now[field] !== was[field] && followsParent(child[field], was[field]))
+      (set as Pick<Required<Followed>, K>)[field] = now[field];
+  };
+  take('assigneeId');
+  take('assigneeAgentId');
+  take('priority');
+  take('startOn');
+  take('dueOn');
+  if (now.areaId !== was.areaId) {
+    set.areaId = now.areaId;
+    set.ownerId = now.ownerId;
+    set.projectId = now.projectId;
+  } else take('projectId');
+  // A milestone is its project's: in another one it has its to-do's.
+  if (set.areaId !== undefined || set.projectId !== undefined) set.milestoneId = now.milestoneId;
+  else if (child.projectId === now.projectId) take('milestoneId');
+  return set;
+}
+
 export async function updateTodo(
   deps: AppDeps,
   userId: string,
   todoId: string,
-  change: TodoChange,
+  asked: TodoChange,
   by: By = {},
 ): Promise<Todo> {
   const { row, ctx, access } = await loadTodo(deps, userId, todoId);
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
+  const change: TodoChange =
+    asked.parentId && asked.parentId !== row.parentId
+      ? { ...asked, ...(await leftToParent(deps, row, asked, asked.parentId)) }
+      : asked;
   const moved = change.areaId !== undefined && change.areaId !== row.areaId;
+  const may = (check: Promise<unknown>) =>
+    check.then(
+      () => true,
+      () => false,
+    );
   // Moved to another area, it leaves its project (unless one of the new area's is named).
   const projectId =
     change.projectId !== undefined ? change.projectId : moved ? null : row.projectId;
@@ -409,26 +505,18 @@ export async function updateTodo(
   // Moved where the one doing it does not see it: no one does it.
   let assigneeId = change.assigneeId !== undefined ? change.assigneeId : row.assigneeId;
   if (moved && change.assigneeId === undefined && assigneeId) {
-    const kept = await checkAssignee(deps, ctx, place.areaId, assigneeId).then(
-      () => true,
-      () => false,
-    );
-    if (!kept) assigneeId = null;
-  } else if (change.assigneeId !== undefined) {
+    if (!(await may(checkAssignee(deps, ctx, place.areaId, assigneeId)))) assigneeId = null;
+  } else if (asked.assigneeId !== undefined) {
     await checkAssignee(deps, ctx, place.areaId, assigneeId);
   }
   // An agent stays on it only where it may be given it.
   let assigneeAgentId =
     change.assigneeAgentId !== undefined ? change.assigneeAgentId : row.assigneeAgentId;
-  const given = !!change.assigneeAgentId && change.assigneeAgentId !== row.assigneeAgentId;
+  const given = !!asked.assigneeAgentId && asked.assigneeAgentId !== row.assigneeAgentId;
   if (given && !by.viewer) throw badRequest(NO_SENDING);
-  if (given) await givable(deps, ctx, place.areaId, change.assigneeAgentId!);
+  if (given) await givable(deps, ctx, place.areaId, asked.assigneeAgentId!);
   else if (moved && assigneeAgentId) {
-    const kept = await givable(deps, ctx, place.areaId, assigneeAgentId).then(
-      () => true,
-      () => false,
-    );
-    if (!kept) assigneeAgentId = null;
+    if (!(await may(givable(deps, ctx, place.areaId, assigneeAgentId)))) assigneeAgentId = null;
   }
   // A milestone is its place's (area and project): moved, it leaves it (unless one of the new
   // place's is named).
@@ -443,9 +531,14 @@ export async function updateTodo(
   const triage = change.triage ?? row.triage;
   const now = deps.clock.now();
   // What its history tells (`todo_events`): what changed, from what to what.
-  const events: { field: TodoEventField; from: string | null; to: string | null }[] = [];
-  const note = (field: TodoEventField, from: string | null, to: string | null) => {
-    if (from !== to) events.push({ field, from, to });
+  const events: {
+    todoId: string;
+    field: TodoEventField;
+    from: string | null;
+    to: string | null;
+  }[] = [];
+  const note = (field: TodoEventField, from: string | null, to: string | null, todoId = row.id) => {
+    if (from !== to) events.push({ todoId, field, from, to });
   };
   if (row.triage && !triage) note('triage', 'triage', status === 'canceled' ? 'declined' : 'taken');
   if (!row.triage && triage) note('triage', null, 'triage');
@@ -457,6 +550,36 @@ export async function updateTodo(
   if (moved) note('area', row.areaId, place.areaId);
   else note('project', row.projectId, place.projectId);
   note('parent', row.parentId, parentId);
+  // Its sub-tasks go along in what they leave to it.
+  const after = {
+    ...place,
+    milestoneId,
+    assigneeId,
+    assigneeAgentId,
+    priority: change.priority ?? row.priority,
+    startOn: change.startOn !== undefined ? change.startOn : row.startOn,
+    dueOn: change.dueOn !== undefined ? change.dueOn : row.dueOn,
+  };
+  const below: { child: TodoRow; set: Followed }[] = [];
+  for (const child of await deps.db.select().from(todos).where(eq(todos.parentId, row.id))) {
+    const set = followed(child, row, after);
+    // Where the one doing it (or its agent) would not see it: no one does.
+    if (moved && set.assigneeId === undefined && child.assigneeId)
+      if (!(await may(checkAssignee(deps, ctx, place.areaId, child.assigneeId))))
+        set.assigneeId = null;
+    if (moved && set.assigneeAgentId === undefined && child.assigneeAgentId)
+      if (!(await may(givable(deps, ctx, place.areaId, child.assigneeAgentId))))
+        set.assigneeAgentId = null;
+    if (Object.keys(set).length === 0) continue;
+    below.push({ child, set });
+    if (set.priority !== undefined)
+      note('priority', String(child.priority), String(set.priority), child.id);
+    if (set.assigneeId !== undefined) note('assignee', child.assigneeId, set.assigneeId, child.id);
+    if (set.dueOn !== undefined) note('due', child.dueOn, set.dueOn, child.id);
+    if (set.areaId !== undefined) note('area', child.areaId, set.areaId, child.id);
+    else if (set.projectId !== undefined) note('project', child.projectId, set.projectId, child.id);
+  }
+  const placedAnew = below.filter(({ set }) => set.projectId !== undefined);
   // Its files as asked: the ones left out deleted after, the new ones taken below.
   const wantedFiles = new Set(change.attachments ?? []);
   const gone =
@@ -472,6 +595,7 @@ export async function updateTodo(
     const locks = new Set([
       ...(change.blockedBy !== undefined || replaced ? [linkKey(place)] : []),
       ...(replaced ? [linkKey(row)] : []),
+      ...placedAnew.map(({ child }) => linkKey(child)),
     ]);
     for (const key of [...locks].sort()) await advisoryXactLock(tx, key);
     if (change.blockedBy !== undefined) await checkBlockers(tx, row, place, change.blockedBy);
@@ -520,8 +644,15 @@ export async function updateTodo(
       })
       .where(eq(todos.id, row.id))
       .returning();
-    // Moved, its sub-tasks stay where they stand – on their own.
-    if (moved) await tx.update(todos).set({ parentId: null }).where(eq(todos.parentId, row.id));
+    for (const { child, set } of below)
+      await tx
+        .update(todos)
+        .set({
+          ...set,
+          ...(set.milestoneId !== undefined && { position: lastPosition(row.workspaceId) }),
+          updatedAt: now,
+        })
+        .where(eq(todos.id, child.id));
     // Taken in (or declined), its sub-tasks go with it: none stays behind in the „Eingang“, those
     // open planned or dropped as it is.
     if (row.triage && !triage) {
@@ -549,7 +680,7 @@ export async function updateTodo(
       await tx.insert(todoEvents).values(
         events.map((event) => ({
           id: crypto.randomUUID(),
-          todoId: row.id,
+          todoId: event.todoId,
           actorId: userId,
           actorAgentId: by.agentId ?? null,
           field: event.field,
@@ -559,10 +690,13 @@ export async function updateTodo(
         })),
       );
     // Another place: a place's to-dos wait on each other alone – its links go, both ways.
-    if (replaced)
+    const left = [...(replaced ? [row.id] : []), ...placedAnew.map(({ child }) => child.id)];
+    if (left.length)
       await tx
         .delete(todoDependencies)
-        .where(or(eq(todoDependencies.todoId, row.id), eq(todoDependencies.blockedById, row.id)));
+        .where(
+          or(inArray(todoDependencies.todoId, left), inArray(todoDependencies.blockedById, left)),
+        );
     if (change.blockedBy !== undefined) {
       const wanted = [...new Set(change.blockedBy)];
       await tx.delete(todoDependencies).where(eq(todoDependencies.todoId, row.id));
@@ -671,15 +805,7 @@ async function checkParent(
   parentId: string,
 ) {
   if (parentId === todoId) throw badRequest('Eine Aufgabe ist nicht ihre eigene Unteraufgabe.');
-  const [parent] = await db
-    .select({
-      areaId: todos.areaId,
-      ownerId: todos.ownerId,
-      parentId: todos.parentId,
-      triage: todos.triage,
-    })
-    .from(todos)
-    .where(eq(todos.id, parentId));
+  const [parent] = await db.select().from(todos).where(eq(todos.id, parentId));
   if (
     !parent ||
     parent.areaId !== place.areaId ||
@@ -905,17 +1031,10 @@ async function checkBlockers(
  */
 export async function newTodoAgent(deps: AppDeps, viewer: Viewer, todoId: string): Promise<Todo> {
   const userId = viewer.author.id;
-  const { row, ctx, access } = await loadTodo(deps, userId, todoId);
+  const { row, access } = await loadTodo(deps, userId, todoId);
   if (access !== 'edit') throw forbidden('In diesem Bereich darfst du nur ansehen.');
   const agent = await createIdleCloudAgent(deps, viewer, row.workspaceId, 'Agent', row.areaId);
-  const [updated] = await deps.db
-    .update(todos)
-    .set({ assigneeAgentId: agent.id, updatedAt: deps.clock.now() })
-    .where(eq(todos.id, row.id))
-    .returning();
-  await tellTodos(deps, row);
-  const [todo] = await toTodos(deps, ctx, [updated!]);
-  return todo!;
+  return updateTodo(deps, userId, row.id, { assigneeAgentId: agent.id }, { viewer });
 }
 
 /**

@@ -1,6 +1,7 @@
 import { deleteEach } from './delete-each';
 import {
   declinedTo,
+  followsParent,
   type Attachment,
   type CloudNode,
   type MilestoneChange,
@@ -51,6 +52,45 @@ function updateLists(
   );
 }
 
+/** What a sub-task shows once its to-do changed (`was` → `now`), as the server sets it (`followed`). */
+function following(child: Todo, was: Todo, now: Todo): Todo {
+  const said = (value: Todo[Followed]) =>
+    value !== null && typeof value === 'object' ? value.id : value;
+  const take = (field: Followed) =>
+    said(now[field]) !== said(was[field]) && followsParent(said(child[field]), said(was[field]))
+      ? { [field]: now[field] }
+      : {};
+  const moved = now.areaId !== was.areaId;
+  const project = moved ? { areaId: now.areaId, project: now.project } : take('project');
+  const placedAnew = 'project' in project;
+  return {
+    ...child,
+    ...take('assignee'),
+    ...take('assigneeAgent'),
+    ...take('priority'),
+    ...take('startOn'),
+    ...take('dueOn'),
+    ...project,
+    // A milestone is its project's; another place's to-dos it does not wait on.
+    ...(placedAnew
+      ? { milestone: now.milestone, blockedBy: [] }
+      : said(child.project) === said(now.project)
+        ? take('milestone')
+        : {}),
+  };
+}
+type Followed =
+  'assignee' | 'assigneeAgent' | 'priority' | 'startOn' | 'dueOn' | 'project' | 'milestone';
+
+/** A list with a to-do as it is now, its sub-tasks gone along. */
+function withChanged(list: Todo[], now: Todo): Todo[] {
+  const was = list.find((each) => each.id === now.id);
+  if (!was) return list;
+  return list.map((each) =>
+    each.id === now.id ? now : each.parentId === now.id ? following(each, was, now) : each,
+  );
+}
+
 const settle = (queryClient: QueryClient, workspaceId: string) => () => {
   // A change is told in its history.
   void queryClient.invalidateQueries({ queryKey: activityKeys.all(workspaceId) });
@@ -83,52 +123,47 @@ export function useUpdateTodo(workspaceId: string) {
       files?: Attachment[];
     }) => api.patch<Todo>(`/todos/${id}`, change),
     onMutate: ({ id, change, files }) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => {
-          if (each.id !== id) return each;
-          const { assigneeId, assigneeAgentId, milestoneId, projectId, attachments, ...rest } =
-            change;
-          // Another area or project: its project and milestone as the server will set them.
-          const moved = rest.areaId !== undefined && rest.areaId !== each.areaId;
-          const project =
-            projectId === undefined
-              ? moved
-                ? null
-                : each.project
-              : projectId === null
-                ? null
-                : (projectOf(queryClient, workspaceId, projectId) ?? each.project);
-          const replaced = moved || (project?.id ?? null) !== (each.project?.id ?? null);
-          return {
-            ...each,
-            ...rest,
-            project: project ?? null,
-            ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
-            // A place's to-dos wait on each other alone: another place, its links go.
-            ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),
-            ...(attachments && files ? { attachments: files } : {}),
-            ...(assigneeId === null ? { assignee: null } : {}),
-            ...(assigneeAgentId === null ? { assigneeAgent: null } : {}),
-            // Into another milestone (or place) without a place among its lines: last there.
-            ...(rest.position === undefined &&
-            (replaced ||
-              (milestoneId !== undefined && milestoneId !== (each.milestone?.id ?? null)))
-              ? { position: Math.max(0, ...list.map((one) => one.position)) + 1 }
+      updateLists(queryClient, workspaceId, (list) => {
+        const each = list.find((one) => one.id === id);
+        if (!each) return list;
+        const { assigneeId, assigneeAgentId, milestoneId, projectId, attachments, ...rest } =
+          change;
+        // Another area or project: its project and milestone as the server will set them.
+        const moved = rest.areaId !== undefined && rest.areaId !== each.areaId;
+        const project =
+          projectId === undefined
+            ? moved
+              ? null
+              : each.project
+            : projectId === null
+              ? null
+              : (projectOf(queryClient, workspaceId, projectId) ?? each.project);
+        const replaced = moved || (project?.id ?? null) !== (each.project?.id ?? null);
+        return withChanged(list, {
+          ...each,
+          ...rest,
+          project: project ?? null,
+          ...(replaced && milestoneId === undefined ? { milestone: null } : {}),
+          // A place's to-dos wait on each other alone: another place, its links go.
+          ...(replaced && rest.blockedBy === undefined ? { blockedBy: [] } : {}),
+          ...(attachments && files ? { attachments: files } : {}),
+          ...(assigneeId === null ? { assignee: null } : {}),
+          ...(assigneeAgentId === null ? { assigneeAgent: null } : {}),
+          // Into another milestone (or place) without a place among its lines: last there.
+          ...(rest.position === undefined &&
+          (replaced || (milestoneId !== undefined && milestoneId !== (each.milestone?.id ?? null)))
+            ? { position: Math.max(0, ...list.map((one) => one.position)) + 1 }
+            : {}),
+          ...(milestoneId === null
+            ? { milestone: null }
+            : milestoneId
+              ? {
+                  milestone: milestoneOf(queryClient, workspaceId, milestoneId) ?? each.milestone,
+                }
               : {}),
-            ...(milestoneId === null
-              ? { milestone: null }
-              : milestoneId
-                ? {
-                    milestone: milestoneOf(queryClient, workspaceId, milestoneId) ?? each.milestone,
-                  }
-                : {}),
-          };
-        }),
-      ),
-    onSuccess: (todo) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === todo.id ? todo : each)),
-      ),
+        });
+      }),
+    onSuccess: (todo) => updateLists(queryClient, workspaceId, (list) => withChanged(list, todo)),
     onSettled: settle(queryClient, workspaceId),
   });
 }
@@ -163,9 +198,7 @@ export function useNewTodoAgent(workspaceId: string) {
   return useMutation({
     mutationFn: (id: string) => api.post<Todo>(`/todos/${id}/agent`),
     onSuccess: (todo) => {
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === todo.id ? todo : each)),
-      );
+      updateLists(queryClient, workspaceId, (list) => withChanged(list, todo));
       void queryClient.invalidateQueries({ queryKey: cloudAgentKeys.list(workspaceId) });
     },
     onSettled: settle(queryClient, workspaceId),

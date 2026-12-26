@@ -1103,6 +1103,56 @@ describe('To-dos', () => {
     );
     expect(moves).toMatchObject([{ kind: 'event', field: 'area', to: 'Vertrieb' }]);
     expect(JSON.stringify(moves)).not.toContain('Geheim');
+    {
+      // A sub-task has what its to-do has, unless it says otherwise – and goes along as that changes,
+      // in what it left to it; its status is its own.
+      const fair = await make({
+        title: 'Messe',
+        areaId: sales.id,
+        assigneeId: ctx.ownerId,
+        dueOn: '2027-03-01',
+        priority: 2,
+      });
+      const under = { areaId: sales.id, parentId: fair.id };
+      const plain1 = await make({ title: 'Stand buchen', ...under });
+      expect(plain1).toMatchObject({
+        assignee: { id: ctx.ownerId },
+        dueOn: '2027-03-01',
+        priority: 2,
+        status: 'todo',
+      });
+      const ownWay = await make({ title: 'Flug', ...under, assigneeId: null, dueOn: '2027-02-01' });
+      expect(ownWay).toMatchObject({ assignee: null, dueOn: '2027-02-01', priority: 2 });
+      const change = (id: string, body: object) => ok<Todo>(send('PATCH', `/todos/${id}`, body));
+      const read = (id: string) => ok<Todo>(send('GET', `/todos/${id}`));
+      await change(fair.id, { dueOn: '2027-04-01', startOn: '2027-01-10', status: 'in_progress' });
+      expect(await read(plain1.id)).toMatchObject({
+        dueOn: '2027-04-01',
+        startOn: '2027-01-10',
+        status: 'todo',
+      });
+      expect(await read(ownWay.id)).toMatchObject({ dueOn: '2027-02-01', startOn: '2027-01-10' });
+      await change(fair.id, { assigneeId: anna.user.id });
+      expect((await read(plain1.id)).assignee?.id).toBe(anna.user.id);
+      expect((await read(ownWay.id)).assignee?.id).toBe(anna.user.id);
+      // Moved, they move with it – and nobody does what they would not see there.
+      await change(fair.id, { areaId: null });
+      expect(await read(plain1.id)).toMatchObject({
+        areaId: null,
+        parentId: fair.id,
+        assignee: null,
+      });
+      expect((await send('GET', `/todos/${plain1.id}`, undefined, anna.cookie)).status).toBe(404);
+      // One that becomes a sub-task takes over what it leaves empty.
+      const late = await make({ title: 'Hotel', priority: 4 });
+      expect(await change(late.id, { parentId: fair.id })).toMatchObject({
+        priority: 4,
+        dueOn: '2027-04-01',
+      });
+      for (const { id } of [plain1, ownWay, late, fair])
+        await ok(send('DELETE', `/todos/${id}`), 204);
+    }
+
     // An app works the thread as the person: a sub-task, a comment, taking one in.
     const leaflet = await make({ title: 'Flyer', areaId: sales.id, assigneeId: anna.user.id });
     const flyerRef = String(leaflet.number);
