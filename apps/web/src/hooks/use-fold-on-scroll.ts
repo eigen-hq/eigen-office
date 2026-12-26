@@ -7,6 +7,8 @@ const WAY_MIN = 24;
 /** How many times „Animationsdauer“ the bar waits before it folds (the user, 2026-12-24; ten since 2026-12-26). */
 const WAIT_TIMES = 10;
 
+const BAR = '[data-slot="bottom-nav"]';
+
 /** A list that scrolls by less than this neither folds nor opens it. */
 const ROOM_MIN = 80;
 
@@ -57,8 +59,7 @@ export function useFoldOnScroll(at: string, atFirst: boolean) {
       }, wait);
     };
     const onDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[data-slot="bottom-nav"]'))
-        return;
+      if (!(event.target instanceof Element) || !event.target.closest(BAR)) return;
       held = true;
       window.clearTimeout(timer);
     };
@@ -67,15 +68,24 @@ export function useFoldOnScroll(at: string, atFirst: boolean) {
       held = false;
       start();
     };
+    // Its places gliding on after a swipe: only once they stand.
+    const onGlide = (event: Event) => {
+      if (!held && event.target instanceof Element && event.target.closest(BAR)) start();
+    };
     start();
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointerup', onLift, true);
-    document.addEventListener('pointercancel', onLift, true);
+    // Not `pointercancel`: that comes as a swipe through the places begins, the finger still down.
+    document.addEventListener('touchend', onLift, true);
+    document.addEventListener('touchcancel', onLift, true);
+    document.addEventListener('scroll', onGlide, true);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('pointerup', onLift, true);
-      document.removeEventListener('pointercancel', onLift, true);
+      document.removeEventListener('touchend', onLift, true);
+      document.removeEventListener('touchcancel', onLift, true);
+      document.removeEventListener('scroll', onGlide, true);
     };
   }, [waiting, wait]);
   useEffect(() => {

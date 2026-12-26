@@ -1212,12 +1212,15 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   drops `fill` there: its chat keeps a fixed height (`100svh-20rem`)
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
-  2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, `holdMs`,
-  wherever on it) brings the sheet with all other places (`CloudSidebar without`) – as the bar itself, icon over word,
-  in several rows (`BottomNavRows`, `dockEnd`; the user, 2026-12-26: not a list); pins and mails under them stay rows; a press on the open one
-  leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
-  of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
-  „Profil“ is in that sheet alone (no picture at the top left any more; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. While the bar is there
+  2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. Swiped sideways it shows all the other places
+  (the user, 2026-12-26; before: a sheet, the bar held) – those the side bar's profile has on, in its order (`arrangePlaces`) – and last
+  „Profil“, there alone (no picture at the top left any more): the account's sheet, from it the settings and the workspace's.
+  Four and a half places are seen, so that one sees there are more; what is cut fades (shadcn's `scroll-fade-x`). The open place goes to the row's
+  middle (`showPlace` in motion.tsx). Folded the row does not scroll and forgets where it stood: `BarFoldMove` puts it back before it measures.
+  A swipe is no lifted finger (`pointercancel` comes as it begins): the wait to fold goes by `touchend`, and anew while the row glides on.
+  Pinned folders and mails with colleagues only, rows of the side bar, have no place in it: on a phone the former are in „Dateien“, the latter in
+  „Gesendet“, the chat with the colleague and the search. „Anpassen“ and „Schnellwechsel“ are the side bar's alone. A press on the open one
+  leads to its start. While the bar is there
   `--app-foot` (index.css) is the room it takes: whatever is as high as the window, or stands at its foot,
   leaves it (`100dvh - --app-foot`). It floats, and lists roll on under it: they reach
   down over it (`LIST_AT_FOOT`) and end above it (`LIST_FOOT_ROOM`, or `pb-(--app-foot)`); a field at the

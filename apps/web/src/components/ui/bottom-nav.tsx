@@ -85,8 +85,15 @@ function BottomNav({
           )}
           {...props}
         >
-          {/* Folded, no finger and no screen reader finds what is not seen. */}
-          <div inert={folded} className="flex min-w-0 flex-1">
+          {/* All places in one row, more than it is wide: swiped sideways (the user, 2026-12-26; before:
+              a sheet with the others, the bar held). Folded, no finger and no screen reader finds what is
+              not seen. The open place is brought into sight by `BarFoldMove`; on its way no fade at the ends:
+              the circle's icon lies in it. */}
+          <div
+            data-slot="bottom-nav-places"
+            inert={folded}
+            className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-full select-none [-webkit-touch-callout:none] group-[:not([data-folded],[data-moving])]/bottom-nav:scroll-fade-x group-[[data-folded]:not([data-moving=open])]/bottom-nav:overflow-visible"
+          >
             <SharedElementTransition>{children}</SharedElementTransition>
           </div>
           {folded &&
@@ -234,17 +241,43 @@ function Ground({ of }: { of: 'bar' | 'field' | 'dock' }) {
 const itemClass =
   'relative isolate flex min-w-0 flex-1 flex-col items-center justify-center rounded-full text-[0.625rem]/4 font-medium text-muted-foreground ring-ring/50 outline-none transition-colors ring-inset focus-visible:ring-[3px] [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0';
 
-type BottomNavItemProps = Omit<LinkProps, 'children' | 'className'> & {
-  href: string;
+type BottomNavItemProps = Pick<LinkProps, 'routerOptions' | 'onPress' | 'aria-label'> & {
+  /** None: it opens something over the page (a button). */
+  href?: string;
   icon: ReactNode;
   children: string;
   /** What is new there: on the icon's corner (`IconDot`). */
   mark?: React.ReactNode;
   /** Where one is. */
-  isCurrent: boolean;
+  isCurrent?: boolean;
 };
 
-function BottomNavItem({ icon, children, mark, isCurrent, ...props }: BottomNavItemProps) {
+function BottomNavItem({
+  icon,
+  children,
+  mark,
+  isCurrent = false,
+  href,
+  routerOptions,
+  ...props
+}: BottomNavItemProps) {
+  const look = cn(
+    itemClass,
+    // Black as the side bar's open place; folded, its icon stands on the bar's own ground.
+    isCurrent && 'text-primary-foreground group-data-folded/bottom-nav:text-foreground',
+  );
+  const content = (
+    <>
+      {/* No taps on what is drawn: on the bar's way open it is not where its place is (`BarFoldMove`). */}
+      <span className="pointer-events-none relative flex h-6 w-14 items-center justify-center">
+        {icon}
+        {mark}
+      </span>
+      <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
+        {children}
+      </span>
+    </>
+  );
   return (
     // The mark stands beside the link, not in it: made anew with it, it stayed where it slid from.
     <div
@@ -252,52 +285,31 @@ function BottomNavItem({ icon, children, mark, isCurrent, ...props }: BottomNavI
       data-here={isCurrent || undefined}
       // Folded, the others give their room to the open one, gone before they lie on each other – and
       // that one too where the circle leads elsewhere (`foldedLink`).
-      className="group-data-leads/bottom-nav:opacity-0 relative isolate flex min-w-0 flex-1 not-data-here:group-data-folded/bottom-nav:opacity-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
+      // Open, four and a half are seen on a phone: the half one says that there are more.
+      className="group-data-leads/bottom-nav:opacity-0 relative isolate flex min-w-0 shrink-0 grow basis-[min(100%/4.5,5rem)] not-data-here:group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:basis-0 not-data-here:group-[[data-folded]:not([data-moving=open])]/bottom-nav:grow-0"
     >
       <SharedElement
         name="here"
         isVisible={isCurrent}
         className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary transition-[translate,width,height,opacity] duration-200 ease-out group-data-folded/bottom-nav:opacity-0"
       />
-      <LinkPrimitive
-        data-slot="bottom-nav-item"
-        aria-current={isCurrent ? 'page' : undefined}
-        className={cn(
-          itemClass,
-          // Black as the side bar's open place; folded, its icon stands on the bar's own ground.
-          isCurrent && 'text-primary-foreground group-data-folded/bottom-nav:text-foreground',
-        )}
-        {...props}
-      >
-        {/* No taps on what is drawn: on the bar's way open it is not where its place is (`BarFoldMove`). */}
-        <span className="pointer-events-none relative flex h-6 w-14 items-center justify-center">
-          {icon}
-          {mark}
-        </span>
-        <span className="pointer-events-none h-4 max-w-full truncate group-data-folded/bottom-nav:opacity-0 group-[[data-folded]:not([data-moving=open])]/bottom-nav:h-0">
-          {children}
-        </span>
-      </LinkPrimitive>
-    </div>
-  );
-}
-
-/**
- * The bar in several rows, for what has no room in it (the user, 2026-12-26: not a list): its places
- * under each other's, five in a row as the bar holds, each as high and wide as there. Around it stands
- * a `SharedElementTransition`, for the open place's mark.
- */
-function BottomNavRows({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      role="group"
-      data-slot="bottom-nav-rows"
-      className={cn(
-        'grid auto-rows-[calc(var(--bottom-nav-height)-0.5rem)] grid-cols-5 gap-y-2 px-1',
-        className,
+      {href === undefined ? (
+        <ButtonPrimitive data-slot="bottom-nav-item" className={look} {...props}>
+          {content}
+        </ButtonPrimitive>
+      ) : (
+        <LinkPrimitive
+          data-slot="bottom-nav-item"
+          href={href}
+          routerOptions={routerOptions}
+          aria-current={isCurrent ? 'page' : undefined}
+          className={look}
+          {...props}
+        >
+          {content}
+        </LinkPrimitive>
       )}
-      {...props}
-    />
+    </div>
   );
 }
 
@@ -350,4 +362,4 @@ function BottomNavAction({
   );
 }
 
-export { BottomNav, BottomNavAction, BottomNavItem, BottomNavRows };
+export { BottomNav, BottomNavAction, BottomNavItem };

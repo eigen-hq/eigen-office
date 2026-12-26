@@ -1,5 +1,18 @@
 import { parsePath, useLocation, type NavigateOptions } from 'react-router';
+import {
+  AddressBookTabsIcon,
+  BooksIcon,
+  ChatsCircleIcon,
+  FoldersIcon,
+  ListChecksIcon,
+  MailboxIcon,
+  NotepadIcon,
+  PencilSimpleIcon,
+  PersonSimpleTaiChiIcon,
+  UsersFourIcon,
+} from '@phosphor-icons/react';
 import { ALL_MAILBOXES, waitsFor } from '@slider/shared';
+import { TodayIcon } from '@/components/today-icon';
 import { useMailInboxCount, useMailThreads, useTodos } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import {
@@ -10,6 +23,7 @@ import {
   withMailChats,
 } from '@/features/chat';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import type { SideBarPlace } from '@/shell/SideBarPlaces';
 import { conversationOf, useChatPath, withoutAgents } from '../components/ChatActions';
 import { COMMUNITY_QUERY, listedAreas, withOwnArea } from '../lib/areas';
 import { useCloud } from './useCloud';
@@ -128,7 +142,98 @@ export function usePlaces() {
       ? { to, href: last.to, routerOptions: { state: lastPageState(last) } }
       : { to, href: list ? list.start : to };
   };
+  // In the order as it ships (the user, 2026-12-24).
+  const list: Omit<SideBarPlace, 'row' | 'href'>[] = [
+    {
+      id: 'agents',
+      route: routes.cloudAgents(workspace.id),
+      label: 'Agenten',
+      icon: PersonSimpleTaiChiIcon,
+    },
+    {
+      // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
+      // for them, folded or not – no area of its own in it.
+      id: 'areas',
+      route: routes.cloudAreas(workspace.id),
+      label: 'Bereiche',
+      icon: UsersFourIcon,
+    },
+    {
+      // The chats with people and groups, and how much in them is unread – a row of
+      // its own (the user, 2026-12-22).
+      id: 'team',
+      route: routes.cloudTeam(workspace.id),
+      count: team.unread,
+      label: 'Team',
+      icon: ChatsCircleIcon,
+      available: !!chatUi,
+    },
+    {
+      id: 'todos',
+      route: routes.cloudTodos(workspace.id),
+      count: todosWaiting,
+      label: 'Aufgaben',
+      icon: ListChecksIcon,
+    },
+    {
+      id: 'files',
+      route: routes.cloudFiles(workspace.id),
+      label: 'Dateien',
+      icon: FoldersIcon,
+      available: home?.ownFiles !== false,
+    },
+    {
+      // One's own notes – a folder in one's own files, so only where there are those
+      // (the id from when they were „Seiten“, so kept orders keep them).
+      id: 'pages',
+      route: routes.cloudNotes(workspace.id),
+      label: 'Notizen',
+      icon: NotepadIcon,
+      available: home?.ownFiles !== false,
+    },
+    {
+      // Mail from outside – a colleague's lands in the chat with them.
+      id: 'mail',
+      route: routes.cloudMail(workspace.id),
+      count: inbox?.count,
+      label: 'Post',
+      icon: MailboxIcon,
+      available: !!chatUi,
+    },
+    {
+      // Everyone of the workspace.
+      id: 'contacts',
+      route: routes.cloudContacts(workspace.id),
+      label: 'Kontakte',
+      icon: AddressBookTabsIcon,
+    },
+    {
+      // Besides the button in the side bar's head.
+      id: 'calendar',
+      route: routes.cloudCalendar(workspace.id),
+      label: 'Kalender',
+      icon: TodayIcon,
+    },
+    {
+      // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
+      id: 'library',
+      route: routes.cloudLibrary(workspace.id),
+      label: 'Bibliothek',
+      icon: BooksIcon,
+    },
+    {
+      // What was written in any chat and not sent – across areas, groups and people.
+      id: 'drafts',
+      route: routes.cloudDrafts(workspace.id),
+      count: drafts.length,
+      label: 'Entwürfe',
+      icon: PencilSimpleIcon,
+      available: !!chatUi,
+    },
+  ];
   return {
+    /** All of them, in the app's own order – one's own is `arrangePlaces`'. */
+    list,
     /** The place one is in, by its route; `null`: in none. */
     placeShown,
     /** On a page deeper than a place's own (a mail, a chat, an area) – `routes.cloud` only passes on. */
@@ -138,9 +243,6 @@ export function usePlaces() {
     /** Where a place's row leads. */
     way,
     chats,
-    drafts,
-    todosWaiting,
-    inboxCount: inbox?.count,
     inboxUnread: inbox?.unread,
     team,
   };

@@ -1,12 +1,4 @@
-import { TodayIcon } from '@/components/today-icon';
-import {
-  use,
-  useState,
-  type ComponentProps,
-  type DragEvent,
-  type HTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { use, useState, type ComponentProps, type DragEvent, type HTMLAttributes } from 'react';
 import { useLocation, type NavigateOptions } from 'react-router';
 import { SharedElementTransition } from 'react-aria-components';
 import { type CloudNode, type CloudPin, type MailThreadSummary } from '@slider/shared';
@@ -31,7 +23,6 @@ import {
 } from '@/shell/SideBar';
 import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
 import { IconDot } from '@/components/icon-dot';
-import { BottomNavItem } from '@/components/ui/bottom-nav';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -51,20 +42,7 @@ import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { CommunityFloatCard, useCommunityFloat } from './CommunityFloat';
 import { ChatSign, chatName, useChatActions, useChatPath } from './ChatActions';
 import { ActionContextMenu } from '@/components/action-menu';
-import {
-  BooksIcon,
-  PersonSimpleTaiChiIcon,
-  FolderIcon,
-  FoldersIcon,
-  ListChecksIcon,
-  MailboxIcon,
-  NotepadIcon,
-  PencilSimpleIcon,
-  PushPinIcon,
-  UsersFourIcon,
-  AddressBookTabsIcon,
-  ChatsCircleIcon,
-} from '@phosphor-icons/react';
+import { FolderIcon, PushPinIcon } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 
 /**
@@ -234,40 +212,6 @@ function NavRow({
 type BarPlace = Omit<SideBarPlace, 'row'> &
   Pick<ComponentProps<typeof NavRow>, 'unread' | 'areas' | 'onNodes' | 'onFiles'>;
 
-/** The same place as a phone's bar shows it, in the sheet over that (`dockEnd`): icon over word. */
-function NavTile({
-  to,
-  href = to,
-  routerOptions,
-  icon: Icon,
-  count,
-  isCurrent,
-  children,
-}: Pick<
-  ComponentProps<typeof NavRow>,
-  'to' | 'href' | 'routerOptions' | 'icon' | 'count' | 'children'
-> & { isCurrent: boolean }) {
-  return (
-    <BottomNavItem
-      href={href}
-      routerOptions={routerOptions}
-      icon={<Icon />}
-      aria-label={count ? `${children}, ${count}` : undefined}
-      mark={
-        count !== undefined && (
-          <IconDot
-            shown={count > 0}
-            className={cn('-top-0.5 left-9', isCurrent ? 'ring-primary' : 'ring-popover')}
-          />
-        )
-      }
-      isCurrent={isCurrent}
-    >
-      {children}
-    </BottomNavItem>
-  );
-}
-
 function NavRowBody({
   icon: Icon,
   count,
@@ -433,39 +377,26 @@ function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: bool
 }
 
 /**
- * Cloud's side bar: its places, what is pinned, the mails a colleague is on, and at its foot one's
+ * Cloud's side bar, beside the page (wide, no header; a phone has `PlacesBar`): at its head what the
+ * header held – the app (`SideBarHead`), no „Neu“ (the user, 2026-12-22): what is new is made on its
+ * own page –, its places, what is pinned, the mails a colleague is on, and at its foot one's
  * profile, the workspace and the settings.
  */
 export function CloudSidebar({
   className,
   folded = false,
   onFold,
-  head = false,
-  without,
-  dockEnd,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
   folded?: boolean;
   onFold: (folded: boolean) => void;
-  /**
-   * Beside the page (wide, no header): the bar holds what the header did – the app
-   * (`SideBarHead`). No „Neu“ there (the user, 2026-12-22): what is new is made on its own
-   * page.
-   */
-  head?: boolean;
-  /** Places that stand elsewhere, by their ids: a phone's bar at the lower edge (`PlacesBar`). */
-  without?: readonly string[];
-  /** In the sheet over that bar: the places as it shows them, in several rows, this one last. */
-  dockEnd?: ReactNode;
 }) {
   const ui = useCloud();
   const chatUi = useChatOrNull();
   const { pathname } = useLocation();
-  const { placeShown, placeKept, way, chats, drafts, todosWaiting, inboxCount, inboxUnread, team } =
-    usePlaces();
-  // On a phone the bar at the lower edge keeps it (`PlacesBar`): it is always there.
-  useKeepLastPage(head ? placeKept : null);
+  const { list, placeShown, placeKept, way, chats, inboxUnread, team } = usePlaces();
+  useKeepLastPage(placeKept);
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   const filesTop = intoTop(home);
@@ -494,106 +425,20 @@ export function CloudSidebar({
   const profileName = customizing && !folded && (
     <SideBarProfileName key={profile.id} editing={customizing} onEditing={customize} />
   );
-  const places: readonly BarPlace[] = [
-    {
-      // The order as it ships (the user, 2026-12-24).
-      id: 'agents',
-      route: routes.cloudAgents(workspace.id),
-      label: 'Agenten',
-      icon: PersonSimpleTaiChiIcon,
-      available: true,
-    },
-    {
-      // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
-      // for them, folded or not – no area of its own in it.
-      id: 'areas',
-      route: routes.cloudAreas(workspace.id),
-      label: 'Bereiche',
-      icon: UsersFourIcon,
-      href: way(routes.cloudAreas(workspace.id)).href,
-      areas: true,
-    },
-    {
-      // The chats with people and groups, and how much in them is unread – a row of
-      // its own (the user, 2026-12-22).
-      id: 'team',
-      route: routes.cloudTeam(workspace.id),
-      count: team.unread,
-      unread: team.unread,
-      label: 'Team',
-      icon: ChatsCircleIcon,
-      href: way(routes.cloudTeam(workspace.id)).href,
-      available: !!chatUi,
-    },
-    {
-      id: 'todos',
-      route: routes.cloudTodos(workspace.id),
-      count: todosWaiting,
-      label: 'Aufgaben',
-      icon: ListChecksIcon,
-    },
-    {
-      // Dropped on, it goes to its top, the workspace's own – as what comes in there.
-      id: 'files',
-      route: routes.cloudFiles(workspace.id),
-      label: 'Dateien',
-      icon: FoldersIcon,
-      available: home?.ownFiles !== false,
-      ...(filesTop && {
-        onNodes: (nodes) => ui.moveInto(nodes, filesTop),
-        onFiles: (data) => filesInto(data, filesTop),
-      }),
-    },
-    {
-      // One's own notes – a folder in one's own files, so only where there are those
-      // (the id from when they were „Seiten“, so kept orders keep them).
-      id: 'pages',
-      route: routes.cloudNotes(workspace.id),
-      label: 'Notizen',
-      icon: NotepadIcon,
-      available: home?.ownFiles !== false,
-    },
-    {
-      // Mail from outside – a colleague's lands in the chat with them.
-      id: 'mail',
-      route: routes.cloudMail(workspace.id),
-      count: inboxCount,
-      unread: inboxUnread,
-      label: 'Post',
-      icon: MailboxIcon,
-      available: !!chatUi,
-    },
-    {
-      // Everyone of the workspace.
-      id: 'contacts',
-      route: routes.cloudContacts(workspace.id),
-      label: 'Kontakte',
-      icon: AddressBookTabsIcon,
-    },
-    {
-      // Besides the button in the side bar's head.
-      id: 'calendar',
-      route: routes.cloudCalendar(workspace.id),
-      label: 'Kalender',
-      icon: TodayIcon,
-    },
-    {
-      // Fonts, presentations, colours, symbols, emoji (the user, 2026-12-22).
-      id: 'library',
-      route: routes.cloudLibrary(workspace.id),
-      label: 'Bibliothek',
-      icon: BooksIcon,
-    },
-    {
-      // What was written in any chat and not sent – across areas, groups and people.
-      id: 'drafts',
-      route: routes.cloudDrafts(workspace.id),
-      count: drafts.length,
-      label: 'Entwürfe',
-      icon: PencilSimpleIcon,
-      available: !!chatUi,
-    },
-  ];
+  // What a row of this bar alone has: where it leads by itself, what may be dropped on it.
+  const own: Record<string, Partial<BarPlace>> = {
+    areas: { href: way(routes.cloudAreas(workspace.id)).href, areas: true },
+    team: { href: way(routes.cloudTeam(workspace.id)).href, unread: team.unread },
+    mail: { unread: inboxUnread },
+    // Dropped on, it goes to its top, the workspace's own – as what comes in there.
+    files: filesTop
+      ? {
+          onNodes: (nodes) => ui.moveInto(nodes, filesTop),
+          onFiles: (data) => filesInto(data, filesTop),
+        }
+      : {},
+  };
+  const places: readonly BarPlace[] = list.map((place) => ({ ...place, ...own[place.id] }));
   return (
     <Folded value={look}>
       <nav
@@ -604,21 +449,15 @@ export function CloudSidebar({
       >
         {/* The app, then a free row: the places stay level with the page's rows. In it which
           profile is shown, where there are several – and its name to type under „Anpassen“. */}
-        {head ? (
-          <>
-            <SideBarHead menu={placesMenu} />
-            <div className="h-8 pointer-coarse:h-9 shrink-0">
-              {profileName ||
-                (profiles.length > 1 && !look && (
-                  <SidebarGroupLabel>
-                    <span className="truncate">{profile.name}</span>
-                  </SidebarGroupLabel>
-                ))}
-            </div>
-          </>
-        ) : (
-          profileName
-        )}
+        <SideBarHead menu={placesMenu} />
+        <div className="h-8 pointer-coarse:h-9 shrink-0">
+          {profileName ||
+            (profiles.length > 1 && !look && (
+              <SidebarGroupLabel>
+                <span className="truncate">{profile.name}</span>
+              </SidebarGroupLabel>
+            ))}
+        </div>
         {/* Under its head one list that scrolls as a whole – places, pins, mails, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). The ground
           of the open one glides through all of it, under the rows (`isolate`). */}
@@ -636,32 +475,19 @@ export function CloudSidebar({
                 menu={placesMenu}
                 editing={customizing}
                 onEditing={customize}
-                dockEnd={dockEnd}
-                places={places
-                  .filter((place) => !without?.includes(place.id))
-                  .map(({ unread, areas, onNodes, onFiles, ...place }) => ({
-                    ...place,
-                    row: (
-                      <NavRow
-                        {...way(place.route)}
-                        {...{ unread, areas, onNodes, onFiles }}
-                        icon={place.icon}
-                        count={place.count}
-                      >
-                        {place.label}
-                      </NavRow>
-                    ),
-                    tile: dockEnd && (
-                      <NavTile
-                        {...way(place.route)}
-                        icon={place.icon}
-                        count={place.count}
-                        isCurrent={place.route === placeShown}
-                      >
-                        {place.label}
-                      </NavTile>
-                    ),
-                  }))}
+                places={places.map(({ unread, areas, onNodes, onFiles, ...place }) => ({
+                  ...place,
+                  row: (
+                    <NavRow
+                      {...way(place.route)}
+                      {...{ unread, areas, onNodes, onFiles }}
+                      icon={place.icon}
+                      count={place.count}
+                    >
+                      {place.label}
+                    </NavRow>
+                  ),
+                }))}
               />
               {home && home.pins.length > 0 && (
                 <>
@@ -702,12 +528,12 @@ export function CloudSidebar({
         </SharedElementTransition>
         {/* On a page without a column of its own the call stands here, the bar unfolded (the user,
             2026-12-22) – in the free row over the foot (its `pt-8`), level with the column's. */}
-        {head && !folded && (
+        {!folded && (
           <CallPlace name="bar" className="relative z-10 -mb-8 px-px pointer-coarse:-mb-9" />
         )}
-        {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`); on narrow
-          screens (the panel) nothing – no storage (the user, 2026-12-21). */}
-        {head && <SideBarFoot folded={folded} onFold={onFold} />}
+        {/* At its foot: one's profile, the workspace, the settings (`SideBarFoot`) – no storage
+          (the user, 2026-12-21). */}
+        <SideBarFoot folded={folded} onFold={onFold} />
       </nav>
       <SideBarMenu menu={placesMenu} onEditing={customize} />
     </Folded>
