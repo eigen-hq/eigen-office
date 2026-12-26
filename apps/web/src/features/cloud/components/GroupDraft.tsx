@@ -7,11 +7,13 @@ import { MovingGridListItem } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import { SwipeRow } from '@/components/ui/swipe-row';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { UsersIcon, XIcon } from '@phosphor-icons/react';
+import { CheckIcon, UsersIcon, XIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { NoHits } from './ColumnFrame';
 import { CloudPage } from './CloudPage';
@@ -150,6 +152,52 @@ function PersonWords({ person }: { person: AccountAuthor }) {
   );
 }
 
+/**
+ * What is in a person's row, swiped to the right by a finger (the user, 2026-12-26): picks them, or
+ * takes them out again – then the row `leaves`, where only those picked are listed.
+ */
+function PersonSwipe({
+  draft,
+  person,
+  leaves = false,
+  children,
+}: {
+  draft: GroupDraft;
+  person: AccountAuthor;
+  leaves?: boolean;
+  children: ReactNode;
+}) {
+  const touch = useMediaQuery('(pointer: coarse)');
+  if (!touch) return children;
+  const { picked, setPicked } = draft;
+  return (
+    <SwipeRow
+      lead={[
+        picked.includes(person.id)
+          ? {
+              label: 'Entfernen',
+              icon: <XIcon />,
+              tone: 'red',
+              leaves,
+              onSelect: () => setPicked(picked.filter((id) => id !== person.id)),
+            }
+          : {
+              label: 'Auswählen',
+              icon: <CheckIcon />,
+              tone: 'green',
+              onSelect: () => setPicked([...picked, person.id]),
+            },
+      ]}
+      trail={[]}
+      lines="one"
+      enabled
+      className="gap-3"
+    >
+      {children}
+    </SwipeRow>
+  );
+}
+
 /** The people to pick, those the search leaves: a press ticks one, or takes the tick off. */
 export function GroupPeople({ draft, className }: { draft: GroupDraft; className?: string }) {
   const people = usePeople();
@@ -179,10 +227,12 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
           textValue={person.name}
           className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
         >
-          <PersonWords person={person} />
-          <span className={rowMarkClass}>
-            <Checkbox slot="selection" />
-          </span>
+          <PersonSwipe draft={draft} person={person}>
+            <PersonWords person={person} />
+            <span className={rowMarkClass}>
+              <Checkbox slot="selection" />
+            </span>
+          </PersonSwipe>
         </GridListItem>
       ))}
     </GridList>
@@ -267,17 +317,19 @@ export function PickedPeople({
             appear
             className={cn(pageRowClass, 'flex gap-3')}
           >
-            <PersonWords person={person} />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`${person.name} entfernen`}
-              title="Entfernen"
-              {...itemControlProps}
-              onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
-            >
-              <XIcon />
-            </Button>
+            <PersonSwipe draft={draft} person={person} leaves>
+              <PersonWords person={person} />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${person.name} entfernen`}
+                title="Entfernen"
+                {...itemControlProps}
+                onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
+              >
+                <XIcon />
+              </Button>
+            </PersonSwipe>
           </MovingGridListItem>
         ))}
     </GridList>

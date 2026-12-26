@@ -60,9 +60,13 @@ export function SwipeRow({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const of = { lead, trail };
+  // What was just done stands there till the row is back, though it is another by then (picked:
+  // „Entfernen“ in „Auswählen“'s place).
+  const [done, setDone] = useState<typeof of | null>(null);
   // How far from its middle a tall row's words stand: where the finger is.
   const [aside, setAside] = useState(0);
   const onPointerDownCapture = ({ target, clientY }: PointerEvent<HTMLElement>) => {
+    setDone(null);
     if (!box.current || (target as Element).closest('[data-swipe-actions]')) return;
     const { top, height } = box.current.getBoundingClientRect();
     const most = height < TALL_PX ? 0 : height / 2 - WORD_ROOM;
@@ -72,6 +76,7 @@ export function SwipeRow({
     const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
     if (action.leaves) swipe.goOut(side);
     else swipe.close();
+    setDone(of);
     action.onSelect({ x: left, y: bottom });
   };
   const swipe = useRowSwipe(box, {
@@ -86,6 +91,8 @@ export function SwipeRow({
     },
   });
   const { side } = swipe;
+  if (done && !side) setDone(null);
+  const shown = done ?? of;
   return (
     <motion.div
       ref={box}
@@ -111,7 +118,7 @@ export function SwipeRow({
             side === 'lead' ? 'left-0' : 'right-0 flex-row-reverse',
           )}
         >
-          {of[side].map((action, index) => (
+          {shown[side].map((action, index) => (
             <motion.div
               key={action.label}
               style={{ flexGrow: index === 0 ? 1 : swipe.others }}
@@ -130,7 +137,7 @@ export function SwipeRow({
                 <ActionWord
                   swipe={swipe}
                   index={index}
-                  count={of[side].length}
+                  count={shown[side].length}
                   aside={aside}
                   className={cn(
                     'flex items-center',
