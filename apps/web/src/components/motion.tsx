@@ -1971,6 +1971,16 @@ function takesSwipe(
   return false;
 }
 
+/** Whether something in the panel under the finger scrolls up and down: at its end it springs itself. */
+function scrollsIn(target: Element, panel: HTMLElement): boolean {
+  for (let at: Element | null = target; at && at !== panel; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight - at.clientHeight > 1)
+      return true;
+  }
+  return false;
+}
+
 /** The panel closed by a swipe: what the trackpad still runs on moves nothing under it. */
 function swallowSwipe(way: number) {
   let quiet = 0;
@@ -2030,7 +2040,8 @@ export function usePanelSwipe(
     let quiet = 0;
     let axis: 'x' | 'y' | null = null;
     let wheeled = false;
-    let finger: { x: number; y: number; axis: 'x' | 'y' | null } | null = null;
+    /** `held`: up on a sheet where nothing scrolls – it moves nothing, the page behind neither. */
+    let finger: { x: number; y: number; axis: 'x' | 'y' | null; held?: boolean } | null = null;
     /** The swipe's steps this way: when, and how far (px towards out). */
     let steps: { at: number; by: number }[] = [];
     /** Its top speed, and when it last had (about) that. */
@@ -2261,12 +2272,17 @@ export function usePanelSwipe(
             // Up, a sheet's list scrolls.
             ((along === 'x' || by > 0) && !takesSwipe(target, panel, -by, along === 'y'));
           finger.axis = Math.abs(by) > Math.abs(across) && mine ? along : along === 'y' ? 'x' : 'y';
+          finger.held =
+            along === 'y' &&
+            finger.axis !== along &&
+            Math.abs(dy) > Math.abs(dx) &&
+            !scrollsIn(target, panel);
           // The button it began on goes along under the finger: let go there it is no press.
           if (finger.axis === along)
             target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
         }
+        if ((finger.axis === along || finger.held) && moved.cancelable) moved.preventDefault();
         if (finger.axis !== along) return;
-        if (moved.cancelable) moved.preventDefault();
         finger = { ...finger, x: now.clientX, y: now.clientY };
         move(along === 'y' ? dy : dx, moved.timeStamp);
       };
