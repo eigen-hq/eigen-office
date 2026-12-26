@@ -2291,7 +2291,11 @@ export function usePanelSwipe(
         on.removeEventListener('touchcancel', onEnd);
       };
     };
+    // There before the touch: Safari asks only then whether the finger is the panel's. By the listener
+    // added in `onTouchStart` alone it was often too late – the whole page was pulled along.
+    const claim = () => {};
     panel.addEventListener('wheel', onPanelWheel, { passive: false });
+    panel.addEventListener('touchmove', claim, { passive: false });
     window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
     return () => {
       window.clearTimeout(quiet);
@@ -2299,6 +2303,7 @@ export function usePanelSwipe(
       // Closed by the caret or Esc meanwhile: it goes on out from where it is.
       reset();
       panel.removeEventListener('wheel', onPanelWheel);
+      panel.removeEventListener('touchmove', claim);
       window.removeEventListener('touchstart', onTouchStart, true);
     };
   }, [ref, side, there]);

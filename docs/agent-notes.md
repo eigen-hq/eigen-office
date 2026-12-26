@@ -1124,6 +1124,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   from anywhere once what is under the finger is scrolled to its top. The button the swipe began on moves along
   under the finger, so React Aria would press it: the swipe sends it a `pointercancel`. Not shadcn's
   Drawer (Vaul): a modal dialog of its own beside `SidePanel`. Tried in the simulator with `touch_path`.
+  Its `touchmove` listener, not passive, is on the panel from the start (2026-12-26): one added only in `touchstart`
+  Safari often noticed too late – no move could be prevented (`cancelable: false`), the whole page came along down.
 - The phone's sheet is opaque (`panel-sheet`, index.css), not glass (2026-12-25). The keyboard lies over its foot
   (`pb` = `--keyboard`) and it is marked `WITH_KEYBOARD`: its head stays in the window, and it glides along. Going down
   its lower edge would be seen, so it goes on below the window as shadows of its own colour. A panel's head
