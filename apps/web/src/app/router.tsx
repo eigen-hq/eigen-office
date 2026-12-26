@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { InstallationArrival } from '@/features/workspaces';
 import { routes } from '@/lib/routes';
+import { whenIdle } from '@/lib/when-idle';
 import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
 import { OldAreaFiles } from './OldAreaFiles';
@@ -82,6 +83,17 @@ const cloudPages: RouteObject[] = [
 ];
 
 /**
+ * The code of Cloud's pages ahead, one after the other: the next page opened does not wait for its
+ * own (the user, 2026-12-26). One that fails is asked for again as its page opens.
+ */
+async function loadPagesAhead(pages: readonly RouteObject[]) {
+  for (const { lazy, children } of pages) {
+    if (typeof lazy === 'function') await lazy().catch(() => {});
+    if (children) await loadPagesAhead(children);
+  }
+}
+
+/**
  * Feature pages are lazy-loaded so a page doesn't ship the whole app.
  * Each page module exports `Component` (React Router lazy-route convention).
  *
@@ -140,7 +152,10 @@ export const router = createBrowserRouter([
                   {
                     // Cloud – the workspace's files, with a side bar of its own.
                     path: 'dateien',
-                    lazy: () => import('@/features/cloud/CloudLayout'),
+                    lazy: () => {
+                      whenIdle(() => void loadPagesAhead(cloudPages));
+                      return import('@/features/cloud/CloudLayout');
+                    },
                     // „Bereiche“'s column beside an area's pages, „Team“'s beside a chat's (the user, 2026-12-21).
                     children: [
                       {

@@ -325,6 +325,11 @@ a scratch clone) plus Office's tests.
   what a page loads and when it stands, in the built app, with the network and the CPU held back.
 - `codeSplitting` (`vite.config.ts`): what 12 pages or more share lies in `framework`, `libraries`, `common`.
 - Code fetched ahead waits for the page (`lib/when-idle.ts`): a page waiting for its own code counts as idle.
+- The heads' pictures come ahead too and are **held** (`useCoversAhead`): one no one holds is asked about again, and the page
+  stood without it meanwhile. Built app, WebKit, 80 ms a picture: a page change asks for none (before: 2, up to 270 ms). A new
+  kind of cover: add it there. `decoding="sync"` changed no painted frame. `/covers` go out with `stale-while-revalidate`
+  (`http/static.ts`): a redrawn one shows the time after next.
+- The code of Cloud's pages comes ahead, one after the other, once Cloud stands (`loadPagesAhead`, `app/router.tsx`).
 - `/assets` go out as the build's `.br` (`http/static.ts`), else gzip per request.
 - Measured at 9 Mbit/s, 60 ms, CPU ÷ 4, largest paint before → after: Aufgaben 2.74 → 2.11 s, Team 2.43 → 2.10 s, Post 2.74 → 2.5 s.
 - Left alone: Phosphor's weights we do not use (45 kB gzip) – cut out, one used later would be missing in the built app only.
