@@ -60,13 +60,9 @@ export function SwipeRow({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const of = { lead, trail };
-  // What was just done stands there till the row is back, though it is another by then (picked:
-  // „Entfernen“ in „Auswählen“'s place).
-  const [done, setDone] = useState<typeof of | null>(null);
   // How far from its middle a tall row's words stand: where the finger is.
   const [aside, setAside] = useState(0);
   const onPointerDownCapture = ({ target, clientY }: PointerEvent<HTMLElement>) => {
-    setDone(null);
     if (!box.current || (target as Element).closest('[data-swipe-actions]')) return;
     const { top, height } = box.current.getBoundingClientRect();
     const most = height < TALL_PX ? 0 : height / 2 - WORD_ROOM;
@@ -76,7 +72,6 @@ export function SwipeRow({
     const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
     if (action.leaves) swipe.goOut(side);
     else swipe.close();
-    setDone(of);
     action.onSelect({ x: left, y: bottom });
   };
   const swipe = useRowSwipe(box, {
@@ -91,8 +86,6 @@ export function SwipeRow({
     },
   });
   const { side } = swipe;
-  if (done && !side) setDone(null);
-  const shown = done ?? of;
   return (
     <motion.div
       ref={box}
@@ -118,7 +111,7 @@ export function SwipeRow({
             side === 'lead' ? 'left-0' : 'right-0 flex-row-reverse',
           )}
         >
-          {shown[side].map((action, index) => (
+          {of[side].map((action, index) => (
             <motion.div
               key={action.label}
               style={{ flexGrow: index === 0 ? 1 : swipe.others }}
@@ -137,7 +130,7 @@ export function SwipeRow({
                 <ActionWord
                   swipe={swipe}
                   index={index}
-                  count={shown[side].length}
+                  count={of[side].length}
                   aside={aside}
                   className={cn(
                     'flex items-center',
@@ -152,6 +145,54 @@ export function SwipeRow({
           ))}
         </motion.div>
       )}
+    </motion.div>
+  );
+}
+
+/**
+ * A row pushed over to a side by a finger, as it is – no action uncovered beside it (a new group's
+ * people, between „Team“ and „Ausgewählt“; the user, 2026-12-26). Done once it is out (`leaves`), or
+ * at once and the row goes back to its place.
+ */
+export function PushRow({
+  onRight,
+  onLeft,
+  leaves,
+  className,
+  children,
+}: {
+  /** Pushed to the right; without it the row does not go there. */
+  onRight?: (() => void) | undefined;
+  onLeft?: (() => void) | undefined;
+  leaves: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const of = { lead: onRight, trail: onLeft };
+  const swipe = useRowSwipe(box, {
+    enabled: true,
+    push: true,
+    room: (side) => (of[side] ? (box.current?.offsetWidth ?? 0) : 0),
+    onFar: (side, speed) => {
+      if (leaves) return swipe.goOut(side, speed, of[side]);
+      swipe.close();
+      of[side]?.();
+    },
+  });
+  return (
+    <motion.div
+      ref={box}
+      data-slot="push-row"
+      {...swipe.pan}
+      className={cn('flex min-w-0 flex-1 self-stretch', swipe.side && 'overflow-x-clip')}
+    >
+      <motion.div
+        style={{ x: swipe.x }}
+        className={cn('flex min-w-0 flex-1 items-center', className)}
+      >
+        {children}
+      </motion.div>
     </motion.div>
   );
 }

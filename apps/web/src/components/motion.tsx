@@ -2391,17 +2391,21 @@ const SIGN = { lead: 1, trail: -1 } as const;
  * goes to 0, the first takes all the room) and letting go does it (`onFar`). Touching anything else
  * closes it. By touch only: Motion's pan gesture, its direction told apart from a scroll by
  * `touch-action: pan-y` and the first px. Not Motion's `drag`: that measures every row for its layout.
+ * `push`: the row alone is pushed over to a side, no actions beside it: it never stands open, let go
+ * a third of the way or flicked it is meant.
  */
 export function useRowSwipe(
   box: RefObject<HTMLElement | null>,
   {
     enabled,
+    push = false,
     room,
     onFar,
   }: {
     enabled: boolean;
+    push?: boolean;
     room: (side: SwipeSide) => number;
-    onFar: (side: SwipeSide) => void;
+    onFar: (side: SwipeSide, speed: number) => void;
   },
 ) {
   const { ms, still, transition } = useMotionTiming();
@@ -2420,6 +2424,13 @@ export function useRowSwipe(
   } | null>(null);
   const spring = useRef<{ stop: () => void } | null>(null);
   const timer = useRef(0);
+  /** What is done once the row is out – taken hold of again before that, it is not. */
+  const outThen = useRef<(() => void) | null>(null);
+  const isOut = () => {
+    const then = outThen.current;
+    outThen.current = null;
+    then?.();
+  };
 
   /** To its place, on from the speed it has – no faster than it can still come to rest there. */
   const settle = (to: number, speed = 0) => {
@@ -2428,6 +2439,7 @@ export function useRowSwipe(
     const arrive = () => {
       x.set(to);
       if (to === 0) setSide(null);
+      else isOut();
     };
     const way = to - x.get();
     if (still || !way) return arrive();
@@ -2446,19 +2458,20 @@ export function useRowSwipe(
     setOpen(false);
     settle(0, speed);
   };
-  /** Out of the list with what was done; still there after a while (it did not go), back again. */
-  const goOut = (to: SwipeSide, speed = 0) => {
+  /** Out of the list with what was done (or is, once out: `then`); still there after a while, back again. */
+  const goOut = (to: SwipeSide, speed = 0, then: (() => void) | null = null) => {
     setOpen(false);
+    outThen.current = then;
     settle(SIGN[to] * (box.current?.offsetWidth ?? 0), speed);
     timer.current = window.setTimeout(() => settle(0), 1000 + ms);
   };
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current);
-      spring.current?.stop();
-    },
-    [],
-  );
+  // Gone before it was out (another tab): done all the same.
+  const ended = useEffectEvent(() => {
+    window.clearTimeout(timer.current);
+    spring.current?.stop();
+    isOut();
+  });
+  useEffect(() => () => ended(), []);
 
   // Open: a touch anywhere but on its actions closes it, and in its list does nothing else.
   const touched = useEffectEvent((event: PointerEvent) => {
@@ -2520,6 +2533,7 @@ export function useRowSwipe(
       if (at.target) cancelPress(at.target);
       window.clearTimeout(timer.current);
       spring.current?.stop();
+      outThen.current = null;
       others.set(1);
       wide.set(room(to));
       at.side = to;
@@ -2536,9 +2550,15 @@ export function useRowSwipe(
     const at = finger.current;
     finger.current = null;
     if (!at?.side) return;
-    if (at.far && event.type !== 'pointercancel') return onFar(at.side);
-    setFar(at, false);
     const speed = SIGN[at.side] * velocity.x;
+    if (push) {
+      const third = (box.current?.offsetWidth ?? 0) / 3;
+      const goes = Math.abs(speed) > ROW_KICK ? speed > 0 : Math.abs(x.get()) > third;
+      if (!goes || event.type === 'pointercancel') return close(velocity.x);
+      return onFar(at.side, velocity.x);
+    }
+    if (at.far && event.type !== 'pointercancel') return onFar(at.side, velocity.x);
+    setFar(at, false);
     const opens = Math.abs(speed) > ROW_KICK ? speed > 0 : Math.abs(x.get()) > room(at.side) / 2;
     if (!opens) return close(velocity.x);
     setOpen(true);

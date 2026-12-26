@@ -1,19 +1,26 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Input } from 'react-aria-components';
 import { MAX_CHAT_NAME, searchFold, type AccountAuthor, type ChatChannel } from '@slider/shared';
 import { DEFAULT_COVER, GroupMark, PersonFace, useChatOrNull } from '@/features/chat';
 import { MovingGridListItem, useCameIn } from '@/components/motion';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
-import { SwipeRow } from '@/components/ui/swipe-row';
+import { PushRow } from '@/components/ui/swipe-row';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useCreateChatGroup, useOpenChatDirect } from '@/lib/api';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { openRowClass } from '@/lib/selection-classes';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { CheckIcon, UsersIcon, XIcon } from '@phosphor-icons/react';
+import { UsersIcon, XIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { NoHits } from './ColumnFrame';
 import { CloudPage } from './CloudPage';
@@ -21,7 +28,7 @@ import { ColumnSearch } from './ColumnSearch';
 import { Empty } from './Empty';
 
 /*
- * „Neue Gruppe“ (the user, 2026-12-21): the workspace's people, each with a checkbox, found by a
+ * „Neue Gruppe“ (the user, 2026-12-21): the workspace's people, found by a
  * search – the list stays as it is, whoever is picked (the user, 2026-12-26) – and the new group's
  * page: its sign, its name typed where a chat's name stands. „Erstellen“ (or Enter in the name)
  * makes it; one person alone opens the chat with them. Wide, the list stands in „Team“'s column with
@@ -31,7 +38,7 @@ import { Empty } from './Empty';
 
 export interface GroupDraft {
   picked: string[];
-  setPicked: (ids: string[]) => void;
+  setPicked: Dispatch<SetStateAction<string[]>>;
   query: string;
   setQuery: (query: string) => void;
   name: string;
@@ -152,54 +159,46 @@ function PersonWords({ person }: { person: AccountAuthor }) {
   );
 }
 
+/** Picks a person, at the end of those picked, or takes them out. */
+const withPerson = (id: string) => (picked: string[]) =>
+  picked.includes(id) ? picked : [...picked, id];
+const withoutPerson = (id: string) => (picked: string[]) => picked.filter((each) => each !== id);
+
 /**
- * What is in a person's row, swiped to the right by a finger (the user, 2026-12-26): picks them, or
- * takes them out again; the row `leaves` a list they are no longer in then.
+ * What is in a person's row, pushed over by a finger (the user, 2026-12-26): to the right picks them,
+ * to the left takes them out, as the tabs „Team“ and „Ausgewählt“ stand. `leaves`: they go from this
+ * list by it.
  */
-function PersonSwipe({
-  draft,
-  person,
-  leaves = false,
+function PersonPush({
+  draft: { picked, setPicked },
+  person: { id },
+  leaves,
   children,
 }: {
   draft: GroupDraft;
   person: AccountAuthor;
-  leaves?: boolean;
+  leaves: boolean;
   children: ReactNode;
 }) {
   const touch = useMediaQuery('(pointer: coarse)');
   if (!touch) return children;
-  const { picked, setPicked } = draft;
+  const isPicked = picked.includes(id);
   return (
-    <SwipeRow
-      lead={[
-        picked.includes(person.id)
-          ? {
-              label: 'Entfernen',
-              icon: <XIcon />,
-              tone: 'red',
-              leaves,
-              onSelect: () => setPicked(picked.filter((id) => id !== person.id)),
-            }
-          : {
-              label: 'Auswählen',
-              icon: <CheckIcon />,
-              tone: 'green',
-              leaves,
-              onSelect: () => setPicked([...picked, person.id]),
-            },
-      ]}
-      trail={[]}
-      lines="one"
-      enabled
+    <PushRow
+      onRight={isPicked ? undefined : () => setPicked(withPerson(id))}
+      onLeft={isPicked ? () => setPicked(withoutPerson(id)) : undefined}
+      leaves={leaves}
       className="gap-3"
     >
       {children}
-    </SwipeRow>
+    </PushRow>
   );
 }
 
-/** The people to pick in the column, those the search leaves: a press ticks one, or takes the tick off. */
+/**
+ * The people to pick in the column, those the search leaves: a press picks one, or takes them out.
+ * Those picked stay, lit as an open chat's row (the user, 2026-12-26: no checkboxes).
+ */
 export function GroupPeople({ draft, className }: { draft: GroupDraft; className?: string }) {
   const people = usePeople();
   const fold = searchFold(draft.query.trim());
@@ -226,14 +225,15 @@ export function GroupPeople({ draft, className }: { draft: GroupDraft; className
           key={person.id}
           id={person.id}
           textValue={person.name}
-          className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+          className={cn(
+            pageRowClass,
+            'flex cursor-pointer gap-3',
+            draft.picked.includes(person.id) && openRowClass,
+          )}
         >
-          <PersonSwipe draft={draft} person={person}>
+          <PersonPush draft={draft} person={person} leaves={false}>
             <PersonWords person={person} />
-            <span className={rowMarkClass}>
-              <Checkbox slot="selection" />
-            </span>
-          </PersonSwipe>
+          </PersonPush>
         </GridListItem>
       ))}
     </GridList>
@@ -264,12 +264,12 @@ export function PeopleLeft({ draft, className }: { draft: GroupDraft; className?
           id={person.id}
           textValue={person.name}
           appear={came.has(person.id)}
-          onAction={() => draft.setPicked([...draft.picked, person.id])}
+          onAction={() => draft.setPicked(withPerson(person.id))}
           className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
         >
-          <PersonSwipe draft={draft} person={person} leaves>
+          <PersonPush draft={draft} person={person} leaves>
             <PersonWords person={person} />
-          </PersonSwipe>
+          </PersonPush>
         </MovingGridListItem>
       ))}
     </GridList>
@@ -355,7 +355,7 @@ export function PickedPeople({
             appear={came.has(person.id)}
             className={cn(pageRowClass, 'flex gap-3')}
           >
-            <PersonSwipe draft={draft} person={person} leaves>
+            <PersonPush draft={draft} person={person} leaves>
               <PersonWords person={person} />
               <Button
                 variant="ghost"
@@ -363,11 +363,11 @@ export function PickedPeople({
                 aria-label={`${person.name} entfernen`}
                 title="Entfernen"
                 {...itemControlProps}
-                onPress={() => draft.setPicked(draft.picked.filter((id) => id !== person.id))}
+                onPress={() => draft.setPicked(withoutPerson(person.id))}
               >
                 <XIcon />
               </Button>
-            </PersonSwipe>
+            </PersonPush>
           </MovingGridListItem>
         ))}
     </GridList>

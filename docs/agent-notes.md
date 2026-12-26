@@ -2183,9 +2183,9 @@ list is asked anew each time „Zuletzt“ opens.
   workspace's own area has files · Chat). The chats outside the areas (people, groups, agents)
   stand under the areas behind a line (`ChatRow`, folded: avatars). `CloudPage`'s selection box
   would block picking text: the chat stops `mousedown`.
-- „Neue Gruppe“ (`GroupDraft`: one draft, one list of people with checkboxes, `useNewGroup`; the list stays as it is,
+- „Neue Gruppe“ (`GroupDraft`: one draft, one list of people, no checkboxes, `useNewGroup`; wide the list stays as it is, those picked lit in it,
   whoever is picked; the user, 2026-12-26): wide in „Team“'s column, „Erstellen“ at its foot in „Neue Gruppe“'s place, the page
-  beside it lists those picked. Narrow a page of its own (`team/neu`, `NewGroupPage`): the name typed in the title, tabs Team | Ausgewählt (those picked, who are gone from „Team“ then: no checkboxes there; no agents in a group); by touch a row swiped to the right picks, or takes out again (`PersonSwipe`); on a phone the
+  beside it lists those picked. Narrow a page of its own (`team/neu`, `NewGroupPage`): the name typed in the title, tabs Team | Ausgewählt (those picked, who are gone from „Team“ then: no checkboxes there; no agents in a group); by touch a row is pushed over (`PushRow`, no action beside it), to the right picks, to the left takes out; on a phone the
   search a row floating over the bar (`searchRow="over"`, `useBarOver`), in the bar back and „Erstellen“ – only there,
   not in the head while the keyboard hides the bar. An agent's kept order
   opens on „Agenten“.

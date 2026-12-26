@@ -99,6 +99,7 @@ and „Bewegung reduzieren“ are settled there:
   it (Post, the user, 2026-12-24; a chat's messages, 2026-12-25): `SwipeRow` (`components/ui/swipe-row.tsx`) around what is in the row, on
   `useRowSwipe`. A little way: it stands open, its actions to press; past half: the first of that side.
   Icon and word come out of a blur only once their action is wide enough for them (`useSwipeWord`).
+  Nothing beside it, the row itself pushed over to the next tab's list (a new group's people, 2026-12-26): `PushRow`.
 - **Rechtsklick = Halten** (the user, 2026-12-26) – a menu by a right click opens held on touch everywhere, by
   `useRowMenu` alone (ESLint refuses an own `onContextMenu`): `props` on a link, `captureProps` around a
   React Aria part, `groundProps` on empty ground, `clickProps` where a finger marks words (with
