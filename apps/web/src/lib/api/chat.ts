@@ -737,11 +737,18 @@ function bumpChannel(
 }
 
 const readAt = new Map<string, number>();
-/** The caller read a conversation up to `seq`: its count goes at once. */
+/** „Als ungelesen markieren“: up to where each conversation stood then. */
+const newAgainAt = new Map<string, number>();
+/**
+ * The caller read a conversation up to `seq`: its count goes at once. Only the tab coming `back`
+ * to it, nothing written since: one marked unread while open stays so.
+ */
 export function useReadChatChannel(workspaceId: string) {
   const queryClient = useQueryClient();
   return useCallback(
-    (channelId: string, seq: number) => {
+    (channelId: string, seq: number, back = false) => {
+      if (back && (newAgainAt.get(channelId) ?? 0) >= seq) return;
+      newAgainAt.delete(channelId);
       patchChannel(queryClient, workspaceId, channelId, (channel) =>
         channel.unread === 0 && !channel.mentioned
           ? channel
@@ -941,6 +948,9 @@ export function useMarkChatChannel(workspaceId: string) {
     onMutate: ({ id, unread }) => {
       // Read again later: told to the server anew.
       readAt.delete(id);
+      const stood = queryClient.getQueryData<Pages>(chatKeys.messages(workspaceId, id))?.pages[0];
+      if (unread && stood) newAgainAt.set(id, stood.lastSeq);
+      else newAgainAt.delete(id);
       patchChannel(queryClient, workspaceId, id, (channel) => ({
         ...channel,
         unread: unread ? Math.max(1, channel.unread) : 0,

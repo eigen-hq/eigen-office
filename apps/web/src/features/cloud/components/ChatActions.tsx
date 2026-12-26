@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useLocation } from 'react-router';
 import type { MailThreadSummary, ChatAgent, ChatChannel } from '@slider/shared';
 import {
   GroupMark,
@@ -14,7 +13,6 @@ import {
 } from '@/features/chat';
 import type { MenuAction } from '@/components/action-menu';
 import { rowMarkClass, twoRowsClass } from '@/lib/page-row';
-import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
@@ -124,23 +122,14 @@ export function ChatSign({ chat, className }: { chat: Chat; className?: string }
  * What can be done with a chat – pin it, unread, mute: one menu wherever it is
  * listed (the side bar, „Team“).
  */
-export function useChatActions(chat: Chat, to: string): MenuAction[] {
+export function useChatActions(chat: Chat): MenuAction[] {
   const ui = useCloud();
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const muteAction = useMuteAction(ui.workspace.id, ui.notify);
   const unreadAction = useUnreadAction(ui.workspace.id, ui.notify);
-  const { pathname } = useLocation();
   const conversation = conversationOf(chat);
   return [
     pinAction(pinKindOf(chat), chat.id, chat.pinnedAt),
-    ...(conversation
-      ? [
-          unreadAction(
-            conversation,
-            pathname.startsWith(to) ? routes.cloud(ui.workspace.id) : undefined,
-          ),
-          muteAction(conversation),
-        ]
-      : []),
+    ...(conversation ? [unreadAction(conversation), muteAction(conversation)] : []),
   ];
 }

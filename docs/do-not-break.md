@@ -82,7 +82,8 @@ test. Made something new perfect the user cares about → add a line here.
   write, its files as copies. Where: `services/chat.ts`, `routes/chat.ts`. Check: api
   `chat.test.ts`.
 - **Nothing typed is lost** – sending is optimistic, a refused send stays in the list with „Erneut
-  senden“ (text, files and quote kept); unread and mentions count only others' messages. Where:
+  senden“ (text, files and quote kept); unread and mentions count only others' messages
+  (marked unread by hand, a chat of one's own words alone counts one). Where:
   `lib/api/chat.ts`, `features/chat/components/MessageList.tsx`. Check: api `chat.test.ts`,
   e2e `15-chat.spec.ts`; stop the API, send, start it, „Erneut senden“.
 - **A message shows as written** – formatting and links only rendered, never changed in the text;

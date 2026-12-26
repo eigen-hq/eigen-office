@@ -357,9 +357,17 @@ interface Unread {
   mentioned: boolean;
 }
 
+/** A call is no news to who was in it. */
+const notOwnCall = (userId: string) =>
+  or(
+    isNull(chatMessages.callId),
+    sql`not exists (select 1 from call_records r where r.id = ${chatMessages.callId} and r.person_ids @> ${JSON.stringify([userId])}::jsonb)`,
+  );
+
 /**
  * Messages of others after what the caller read; in a conversation never read, those since the
- * caller joined the workspace (an area's history is no news to a new colleague).
+ * caller joined the workspace (an area's history is no news to a new colleague). One's own right
+ * after the read mark counts too: writing reads up to it, so only `markUnread` puts the mark there.
  */
 async function unreadOf(
   db: Executor,
@@ -373,7 +381,7 @@ async function unreadOf(
     .select({
       channelId: chatMessages.channelId,
       count: sql<number>`count(*)::int`,
-      mentioned: sql<boolean>`bool_or(${chatMessages.mentions} @> ${JSON.stringify([userId])}::jsonb)`,
+      mentioned: sql<boolean>`bool_or(${chatMessages.userId} is distinct from ${userId} and ${chatMessages.mentions} @> ${JSON.stringify([userId])}::jsonb)`,
     })
     .from(chatMessages)
     .leftJoin(
@@ -384,12 +392,12 @@ async function unreadOf(
       and(
         inArray(chatMessages.channelId, [...channelIds]),
         isNull(chatMessages.deletedAt),
-        or(isNull(chatMessages.userId), ne(chatMessages.userId, userId)),
-        // A call is no news to who was in it.
         or(
-          isNull(chatMessages.callId),
-          sql`not exists (select 1 from call_records r where r.id = ${chatMessages.callId} and r.person_ids @> ${JSON.stringify([userId])}::jsonb)`,
+          isNull(chatMessages.userId),
+          ne(chatMessages.userId, userId),
+          eq(chatMessages.seq, sql`${chatMembers.readSeq} + 1`),
         ),
+        notOwnCall(userId),
         or(
           gt(chatMessages.seq, chatMembers.readSeq),
           and(isNull(chatMembers.readSeq), gt(chatMessages.createdAt, joinedAt)),
@@ -2099,8 +2107,8 @@ export async function readChannel(
 }
 
 /**
- * „Als ungelesen markieren“: the last message someone else wrote is new again for the caller –
- * counted in the side bar until the conversation is opened.
+ * „Als ungelesen markieren“: the last message someone else wrote is new again for the caller (none
+ * there: one's own last) – counted in the side bar until the conversation is opened.
  */
 export async function markUnread(deps: AppDeps, userId: string, channelId: string): Promise<void> {
   const { row } = await seen(deps, userId, channelId);
@@ -2108,13 +2116,9 @@ export async function markUnread(deps: AppDeps, userId: string, channelId: strin
     .select({ seq: chatMessages.seq })
     .from(chatMessages)
     .where(
-      and(
-        eq(chatMessages.channelId, row.id),
-        isNull(chatMessages.deletedAt),
-        or(isNull(chatMessages.userId), ne(chatMessages.userId, userId)),
-      ),
+      and(eq(chatMessages.channelId, row.id), isNull(chatMessages.deletedAt), notOwnCall(userId)),
     )
-    .orderBy(desc(chatMessages.seq))
+    .orderBy(desc(sql`${chatMessages.userId} is distinct from ${userId}`), desc(chatMessages.seq))
     .limit(1);
   if (!last) return;
   const readSeq = last.seq - 1;

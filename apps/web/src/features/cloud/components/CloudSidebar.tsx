@@ -364,23 +364,15 @@ function ChatItem({ chat, to }: { chat: MailThreadSummary; to: string }) {
       className={barItemClass(folded, (state) =>
         cn(chat.unread > 0 && !state.isCurrent && 'font-semibold text-foreground', ROW_MENU_CLASS),
       )}
-      row={({ isCurrent }) => <ChatRow chat={chat} to={to} isCurrent={isCurrent} />}
+      row={({ isCurrent }) => <ChatRow chat={chat} isCurrent={isCurrent} />}
     />
   );
 }
 
-function ChatRow({
-  chat,
-  to,
-  isCurrent,
-}: {
-  chat: MailThreadSummary;
-  to: string;
-  isCurrent: boolean;
-}) {
+function ChatRow({ chat, isCurrent }: { chat: MailThreadSummary; isCurrent: boolean }) {
   const folded = use(Folded);
   const menu = useRowMenu();
-  const actions = useChatActions(chat, to);
+  const actions = useChatActions(chat);
   const mark = <ChatSign chat={chat} className={sideBarIcon} />;
   const name = chatName(chat);
   return (

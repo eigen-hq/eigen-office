@@ -297,12 +297,13 @@ export function Conversation({
   const lastSeq = page?.lastSeq ?? 0;
   useEffect(() => {
     if (!reads) return;
-    const mark = () => {
-      if (document.visibilityState === 'visible' && lastSeq > 0) read(channelId, lastSeq);
+    const mark = (back: boolean) => {
+      if (document.visibilityState === 'visible' && lastSeq > 0) read(channelId, lastSeq, back);
     };
-    mark();
-    document.addEventListener('visibilitychange', mark);
-    return () => document.removeEventListener('visibilitychange', mark);
+    mark(false);
+    const onVisible = () => mark(true);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [channelId, lastSeq, read, reads]);
 
   const toField = () =>
@@ -449,7 +450,7 @@ export function Conversation({
               }) satisfies MenuAction,
           )
       : []),
-    unreadAction(channel, ui.homePath),
+    unreadAction(channel),
     muteAction(channel),
     ...(channel.kind === 'group'
       ? [

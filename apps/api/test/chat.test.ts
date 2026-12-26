@@ -590,7 +590,14 @@ describe('Chat – the workspace’s messages', () => {
     expect(await lastToMe()).toBe('Brot und Butter');
     await ok(send('DELETE', `/chat/messages/${bold.id}`));
     expect(await lastToMe()).toBe('Milch kaufen');
-    expect((await home()).direct.find((each) => each.id === toMe.id)).toMatchObject({ unread: 0 });
+    const unreadToMe = async () =>
+      (await home()).direct.find((each) => each.id === toMe.id)?.unread;
+    expect(await unreadToMe()).toBe(0);
+    // „Als ungelesen markieren“ marks a chat of one's own words alone too – until it is read.
+    await ok(send('PUT', `/chat/channels/${toMe.id}/unread`, {}), 204);
+    expect(await unreadToMe()).toBe(1);
+    await ok(send('POST', `/chat/channels/${toMe.id}/read`, { seq: 2 ** 31 - 1 }), 204);
+    expect(await unreadToMe()).toBe(0);
     expect(
       (await send('GET', `/chat/channels/${toMe.id}/messages`, undefined, anna.cookie)).status,
     ).toBe(404);
