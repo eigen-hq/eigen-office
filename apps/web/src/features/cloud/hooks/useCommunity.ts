@@ -20,7 +20,7 @@ function useLastBeside(list: string): LastPage | null {
 
 /**
  * Where one was last in „Bereiche“ (the user, 2026-12-22): the area with its tab. `null`: nowhere
- * yet, or it is gone.
+ * yet, or it is gone – into „Archiv“ too.
  */
 export function useLastArea(): LastPage | null {
   const ui = useCloud();
@@ -29,7 +29,7 @@ export function useLastArea(): LastPage | null {
   const areaId = areaIn(last.to);
   if (!areaId) return last;
   const areas = withOwnArea(ui.home);
-  return !areas || areas.some((area) => area.id === areaId) ? last : null;
+  return !areas || areas.some((area) => area.id === areaId && !area.archived) ? last : null;
 }
 
 /** Where one was last in „Team“: the chat. `null`: nowhere yet, or it is gone – a group left. */

@@ -586,6 +586,10 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   picks one. `MCP_TOOLS` in `mcp.ts` holds only
   `list_workspaces`. No `search`/`fetch` pair and no presentation, Writer or diagram tools any more
   (`test/mcp.test.ts` checks they stay gone).
+- An area in „Archiv“ (`cloud_areas.archived_at`, for everyone, by who manages it; the areas under it go along:
+  `CloudArea.archived`, itself: `archivedItself`) stays in `CloudHome.areas` – a lookup by id must still name
+  its to-dos, chats and notes. Whatever lists or offers areas leaves it out (`useAreaChoices`, `scopeTabs`,
+  `areasUnder`, `DestinationDialog`). Rights, chat, to-dos and calendar in it go on as before.
 - Areas, sharing, „Gelöscht“, versions and pages over MCP (`mcp-cloud.ts` `MORE_TOOLS` /
   `runMore`): these call the services straight (`createArea`, `createShare`, `restoreNodes`,
   `restoreVersion`, `documents.ts`), so the route's follow-ups are theirs to do too. Ids

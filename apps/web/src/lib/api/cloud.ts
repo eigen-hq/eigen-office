@@ -400,6 +400,37 @@ export function useUpdateCloudArea(workspaceId: string) {
   });
 }
 
+/** Into „Archiv“ or out of it – listed so at once, with the areas under it. */
+export function useArchiveCloudArea(workspaceId: string) {
+  const { refresh, queryClient } = useListPatch(workspaceId);
+  const key = cloudKeys.home(workspaceId);
+  return useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+      api.patch<CloudArea>(`/cloud/areas/${id}`, { archived }),
+    onMutate: async ({ id, archived }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<CloudHome>(key);
+      queryClient.setQueryData<CloudHome>(
+        key,
+        (home) =>
+          home && {
+            ...home,
+            areas: home.areas.map((area) =>
+              area.id === id
+                ? { ...area, archived, archivedItself: archived }
+                : area.parentId === id
+                  ? { ...area, archived: archived || area.archivedItself }
+                  : area,
+            ),
+          },
+      );
+      return { before };
+    },
+    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
+    onSettled: refresh,
+  });
+}
+
 export function useDeleteCloudArea(workspaceId: string) {
   const { refresh } = useListPatch(workspaceId);
   return useMutation({

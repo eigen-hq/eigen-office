@@ -320,6 +320,7 @@ const INPUTS = {
     name: cloudAreaNameSchema.optional(),
     people_only: z.boolean().optional(),
     members: people.optional(),
+    archived: z.boolean().optional(),
   }),
   file_details: z.object({ item: id }),
   share_file: z.object({
@@ -475,13 +476,14 @@ const MORE_TOOLS: McpTool[] = [
   ),
   tool(
     'update_area',
-    'Rename an area, say who sees it',
-    'Files (Workspace): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it). For whoever made the area, or an admin.',
+    'Rename or archive an area, say who sees it',
+    'Files (Workspace): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it), or puts it into „Archiv“ for everyone, with the areas under it, and back out (`archived`; nothing in it is lost or closed). For whoever made the area, or an admin.',
     {
       area: { type: 'string', description: 'The area’s id.' },
       name: { type: 'string', maxLength: 60 },
       people_only: { type: 'boolean' },
       members: peopleProperty,
+      archived: { type: 'boolean' },
     },
     ['area'],
   ),
@@ -1032,7 +1034,7 @@ async function personNamed(call: Call, workspaceId: string, wanted: string) {
 
 const day = (iso: string) => iso.slice(0, 10);
 const areaLine = (area: CloudArea) =>
-  `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : area.visibility === 'parent' ? 'whoever sees the area above sees it, and its people' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}`;
+  `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : area.visibility === 'parent' ? 'whoever sees the area above sees it, and its people' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}${area.archived ? '; archived' : ''}`;
 /** An area the call may reach, as the person sees it. */
 async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
   const workspaceId = await call.workspaceId();
@@ -1619,16 +1621,24 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       if (
         input.name === undefined &&
         input.people_only === undefined &&
-        input.members === undefined
+        input.members === undefined &&
+        input.archived === undefined
       )
-        throw new ToolChatError('Say what to change: `name`, `people_only` or `members`.');
+        throw new ToolChatError(
+          'Say what to change: `name`, `people_only`, `members` or `archived`.',
+        );
       let area = await areaOf(call, input.area);
       // Named before anything is changed: a name that fits nobody changes nothing.
       const members = [];
       for (const each of input.members ?? [])
         members.push(await personNamed(call, area.workspaceId, each));
-      if (input.name !== undefined || input.people_only !== undefined)
+      if (
+        input.name !== undefined ||
+        input.people_only !== undefined ||
+        input.archived !== undefined
+      )
         area = await updateArea(deps, userId, area.id, {
+          archived: input.archived,
           ...(input.name !== undefined && { name: input.name }),
           ...(input.people_only !== undefined && {
             visibility: input.people_only ? ('members' as const) : ('workspace' as const),

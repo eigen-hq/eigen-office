@@ -11,25 +11,33 @@ import { HeadButton } from '@/components/head-button';
 import { PageTools, ViewSearch } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AreaContextMenu } from './components/AreaSettings';
-import { AreasList, AreaSortMenu, useAreaMenu, useAreaSort } from './components/AreasColumn';
+import {
+  AreaListTabs,
+  AreasList,
+  AreaSortMenu,
+  areaTabPlace,
+  useAreaMenu,
+  useAreaSort,
+} from './components/AreasColumn';
 import { CloudPage, LIST_AT_FOOT, LIST_FOOT_ROOM } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 import { useLastArea } from './hooks/useCommunity';
 import { lastPageState } from './hooks/useLastPages';
 import { PageBefore } from './hooks/useOpenedFrom';
-import { foundAreas, listedAreas, withOwnArea } from './lib/areas';
+import { areaTabOf, foundAreas, listedAreas, withOwnArea } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
 
-/** „Bereiche“: every area open to the caller, with its people – who works where. */
+/** „Bereiche“: every area open to the caller, those in „Archiv“ on a tab of their own. */
 export function Component() {
   const ui = useCloud();
   // Left, the draft goes: back here it is a new area at the top again. Here, not in its field –
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
-  const areas = withOwnArea(ui.home) ?? [];
+  const inArchive = ui.areaTab === 'archive';
+  const areas = (withOwnArea(ui.home) ?? []).filter((area) => areaTabOf(area) === ui.areaTab);
   // Typed where it stands, in the bar: leaves the tree the areas named so.
   const [query, setQuery] = useState('');
   const fold = searchFold(query.trim());
@@ -64,12 +72,14 @@ export function Component() {
       crumbs={[{ label: 'Bereiche' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}
+      tab={areaTabPlace(ui.areaTab)}
       // The list scrolls in itself, as Post's (the user, 2026-12-21).
       fill
-      // The search, the order and what is made here on the right; a new one's name is typed in the
+      // The tabs; the search, the order and what is made here on the right; a new one's name is typed in the
       // list, where it will stand, as in the column.
       toolbar={
         <div className="flex min-w-0 shrink-0 items-center gap-2 empty:hidden">
+          <AreaListTabs />
           <PageTools>
             {fold !== '' && (
               <span
@@ -81,7 +91,7 @@ export function Component() {
             )}
             <ViewSearch label="Bereiche durchsuchen" value={query} onChange={setQuery} fill />
             <AreaSortMenu sort={sort} onSort={setSort} />
-            {ui.home?.canCreateAreas && (
+            {ui.home?.canCreateAreas && !inArchive && (
               <BarMake>
                 <HeadButton label="Neuer Bereich" icon={PlusIcon} onPress={() => ui.newArea()} />
               </BarMake>
@@ -98,6 +108,12 @@ export function Component() {
                 <Skeleton key={card} className="h-56" />
               ))}
             </div>
+          ) : !shows && inArchive ? (
+            <Empty
+              icon={ArchiveIcon}
+              title="Nichts im Archiv"
+              message="Hier liegen Bereiche, die gerade niemand braucht. „Archivieren“ steht im Menü eines Bereichs."
+            />
           ) : !shows ? (
             <Empty
               icon={UsersFourIcon}
@@ -115,6 +131,7 @@ export function Component() {
           ) : (
             // The column's own list, pictures, Unterbereiche and all (the user, 2026-12-23).
             <AreasList
+              key={ui.areaTab}
               query={query}
               onQuery={setQuery}
               sort={sort}

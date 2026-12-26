@@ -377,7 +377,7 @@ export async function runTool(
         const top = topPlaceOf(ctx);
         if (top)
           content += `\n\nOn the workspace itself, in no area:\narea ${top.row.id} „${top.row.name}“`;
-        content += `\n\nAreas:\n${areas.map((area) => `area ${area.id} „${area.name}“`).join('\n') || 'None.'}`;
+        content += `\n\nAreas:\n${areas.map((area) => `area ${area.id} „${area.name}“${area.archived ? ' (archived)' : ''}`).join('\n') || 'None.'}`;
       }
       return { content };
     }

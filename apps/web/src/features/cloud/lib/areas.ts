@@ -41,6 +41,11 @@ export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root'
   areas: readonly A[],
 ): A[] => listedAreaRows(areas).map(({ area }) => area);
 
+/** „Bereiche“'s two lists, the tabs over them: the areas, and those put away (the user, 2026-12-26). */
+export type AreaTab = 'areas' | 'archive';
+export const areaTabOf = (area: Pick<CloudArea, 'archived'>): AreaTab =>
+  area.archived ? 'archive' : 'areas';
+
 /** Some of the areas, each with those it lies under. */
 export function withAreasAbove(
   areas: readonly CloudArea[],
@@ -215,7 +220,10 @@ export const intoTop = (home: { top: CloudArea | null } | undefined) => {
  * area's folder alone, as in any file system (the user, 2026-12-24).
  */
 export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
-  return areas.filter((each) => each.parentId === (area.top ? null : area.id));
+  return areas.filter(
+    // One in „Archiv“ only in the folder of one that is there too.
+    (each) => each.parentId === (area.top ? null : area.id) && (!each.archived || area.archived),
+  );
 }
 
 /**
@@ -226,6 +234,7 @@ export const isWorkspaceOwn = (area: Pick<CloudArea, 'root'>) => area.root;
 
 /** Whether an area may still get one under it. */
 export const canHaveAreasUnder = (areas: readonly CloudArea[], area: CloudArea) =>
+  !area.archived &&
   // Under the workspace's own, anyone who edits there; else whoever manages it.
   (area.root ? cloudAccessAtLeast(area.access, 'edit') : area.access === 'manage') &&
   areasAbove(areas, area).length + 1 < CLOUD_AREA_MAX_DEPTH;

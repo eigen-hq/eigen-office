@@ -658,6 +658,44 @@ describe('Cloud – the workspace’s files', () => {
       visibility: 'members',
       description: 'Nur wir',
     });
+    // „Archiv“: for who manages it; the areas under it go along and come back with it, nothing in
+    // it closes. The workspace's own stays, and one there gets none under it.
+    const shelved = await area('Alt', { visibility: 'workspace' });
+    const below = await area('Alt darunter', { parentId: shelved.id });
+    const putAway = async (id: string | undefined, archived: boolean, cookie?: string) =>
+      (
+        await ctx.request(`/api/cloud/areas/${id}`, {
+          method: 'PATCH',
+          json: { archived },
+          ...(cookie && { cookie }),
+        })
+      ).status;
+    const archivedNow = async () =>
+      (await homeOf()).areas
+        .filter((each) => each.archived)
+        .map((each) => [each.name, each.archivedItself]);
+    expect([
+      await putAway(shelved.id, true, anna.cookie),
+      await putAway(rootArea?.id, true),
+      await putAway(shelved.id, true),
+    ]).toEqual([403, 400, 200]);
+    expect(await archivedNow()).toEqual([
+      ['Alt', true],
+      ['Alt darunter', false],
+    ]);
+    await uploaded('Trotzdem.txt', 'x', { areaId: below.id }, anna.cookie);
+    expect(
+      (
+        await post(`/workspaces/${ctx.workspaceId}/cloud/areas`, {
+          name: 'Noch darunter',
+          color: 'cyan',
+          parentId: shelved.id,
+        })
+      ).status,
+    ).toBe(400);
+    expect([await putAway(shelved.id, false), await archivedNow()]).toEqual([200, []]);
+    for (const each of [below, shelved])
+      await ctx.request(`/api/cloud/areas/${each.id}`, { method: 'DELETE' });
     await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'DELETE' });
     // Files in no area: a place of the workspace's for them alone, seen by all, no area anywhere –
     // nothing under it, no to-dos, not renamed, coloured or deleted.

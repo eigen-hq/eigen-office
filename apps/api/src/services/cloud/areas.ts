@@ -29,6 +29,7 @@ import {
   areaNotFound,
   cloudContext,
   giveFirstCover,
+  inArchive,
   inOwnArea,
   ownAreaOf,
   placeAreas,
@@ -213,6 +214,8 @@ export async function toAreaDtos(
       top: row.top,
       personal: row.personal,
       inOwn: inOwnArea(all, row),
+      archived: inArchive(all, row),
+      archivedItself: row.archivedAt !== null,
       cover: covers[row.id] ?? null,
       // Whoever leads comes first, as on an organisation chart.
       members: (members.get(row.id) ?? []).sort((a, b) => RANK[b.role] - RANK[a.role]),
@@ -291,6 +294,9 @@ export async function createArea(
     if (!parent?.access || parent.row.top) throw areaNotFound();
     if (!parent.row.root && parent.access !== 'manage') {
       throw forbidden('Unterbereiche legt an, wer den Bereich angelegt hat, oder ein Admin.');
+    }
+    if (inArchive(new Map([...ctx.areas].map(([id, each]) => [id, each.row])), parent.row)) {
+      throw badRequest(`„${parent.row.name}“ liegt im Archiv.`);
     }
     let depth = 1;
     for (let at: CloudAreaRow | undefined = parent.row; at; depth += 1) {
@@ -407,11 +413,27 @@ export async function updateArea(
   deps: CloudDeps,
   userId: string,
   areaId: string,
-  asked: Partial<Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility'>>,
+  {
+    archived,
+    ...asked
+  }: Partial<Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility'>> & {
+    archived?: boolean | undefined;
+  },
 ): Promise<CloudArea> {
   const { row, ctx } = await loadArea(deps, userId, areaId, true);
+  // There from the start, always listed.
+  if (archived && (row.root || row.personal)) {
+    throw badRequest(`„${row.name}“ lässt sich nicht archivieren.`);
+  }
   // One's own: called as one likes (the user, 2026-12-21), but one's own alone – who sees it stays.
-  const input = row.personal ? { ...asked, visibility: undefined } : asked;
+  const input = {
+    ...asked,
+    ...(row.personal && { visibility: undefined }),
+    // Archived again, it stays there since when it was.
+    ...(archived !== undefined && {
+      archivedAt: archived ? (row.archivedAt ?? deps.clock.now()) : null,
+    }),
+  };
   // The workspace's own: its colour and words can change, not what it is.
   if (
     row.root &&
