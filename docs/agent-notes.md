@@ -675,8 +675,8 @@ the messages part of Workspace.
   with its own `filters` (one area, in the funnel's menu) and `sorts` (a ghost button's menu, over tiles only), rows as every
   page's (`pageRowClass`) under heads that sort (name, birthday, since when) and search, or tiles as a file's
   (`PictureTile`: the name alone, the rest only in the list; the user, 2026-12-25); `slider.contacts.view`/`.sort`/`.sort-turn`. A person's areas in
-  their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu dabei (≤ 90
-  days) | Geburtstag bald (≤ 30 days) | Von außen (one's own mail contacts, the same rows and tiles). The page's search is client-side over name,
+  their row are an avatar group of the marks, up to four, each naming itself on hover. Tabs Alle | Neu (≤ 90
+  days) | Geburtstag bald (≤ 30 days) | Intern (the workspace's people, guests too) | Extern (one's own mail contacts, the same rows and tiles); Alle is both, contacts without area, birthday and since when. The page's search is client-side over name,
   mail, role, areas and titles, birthday and joined date as written, and a phone's digits (≥ 3
   typed digits). A click opens the chat with them with its column open; oneself: Konto.
 - The places at the top of the bar are `SideBarPlaces` (`shell/`): right click
@@ -747,7 +747,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 ## Icons – Phosphor regular (2026-12-20, the user: „stell eigen office auch auf phosphor um“, as the console of eigen-platform)
 
 - `@phosphor-icons/react` 2.1, weight regular (the default; never mixed with fill – Phosphor Fill was
-  tried in the side bar before and was too angular for the user). `components.json` `iconLibrary`
+  tried in the side bar twice, last 2026-12-26, and the user went back to regular both times). `components.json` `iconLibrary`
   `phosphor`. Names with the `Icon` suffix (`TrashIcon`, `XIcon`); the bare names are deprecated.
   The type for data holding an icon: `import { type Icon as PhosphorIcon }` (`Icon` alone clashes with
   the `icon: Icon` destructuring in many files).
@@ -1800,8 +1800,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `column`, `ColumnFrame inPage`) – the tabs „Notizen“ and „Papierkorb“ (`?liste=papierkorb`: the pages in
   the trash, a click opens nothing) in its first row, search, the places as a filter (`PlaceFilter`, `?von=`; the user, 2026-12-26: as the title „Alle“
   over an open note said nothing) and order under them, „Neue Notiz“ at its foot –,
-  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – words, no choice –, the
-  open note's tools. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
+  the head beside it: the picture of the place filtered by (`useScopeCover`), the open note's area as title – a click
+  moves the note to another (`TitleChoice`, the user, 2026-12-26; an unwritten one is made there;
+  a filtered list goes along to the new place; `NotesPage` `putInto`), words alone where one may not –, the
+  open note's tools. One's own pages moved or copied to no area go into „Notizen“ (`targetOf` in
+  `services/cloud/nodes.ts`): at the top of one's files no list shows them. Only the note
+  itself moves: pages made from it („/Seite“) stay where they lie. The list has its width shared with Bereiche and Team, no head of columns, no tiles. From 1000px
   (`SPLIT_QUERY`) one note is always
   open beside it (`PageScreen` `beside`) – the address's, else the one last
   open while on the page, else the last changed; below, list (the tabs under its head) and note take turns.

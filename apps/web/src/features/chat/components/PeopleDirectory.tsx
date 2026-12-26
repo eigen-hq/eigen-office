@@ -22,9 +22,12 @@ import { GridList } from '@/components/ui/grid-list';
 import { useChatOrNull } from '../hooks/useChat';
 import {
   BIRTHDAY_DAYS,
+  entryId,
+  isPerson,
   nameOf,
   NO_PEOPLE_COLUMNS,
   PEOPLE_SORTS,
+  type Entry,
   type PeopleColumn,
   type PeopleSort,
 } from '../lib/people';
@@ -35,6 +38,7 @@ import { useOpenProfile } from './ProfilePanel';
 import {
   AddressBookIcon,
   AddressBookTabsIcon,
+  BuildingsIcon,
   CalendarBlankIcon,
   MagnifyingGlassIcon,
   UserPlusIcon,
@@ -42,12 +46,12 @@ import {
   UsersIcon,
 } from '@phosphor-icons/react';
 
-type Filter = 'all' | 'new' | 'birthday' | 'outside';
+type Filter = 'all' | 'new' | 'birthday' | 'internal' | 'external';
 
 const VIEWS = ['list', 'tiles'] as const;
 /** The area filter's first choice. */
 const ALL_AREAS = 'all';
-/** „Neu dabei“: in the workspace for at most so many days. */
+/** „Neu“: in the workspace for at most so many days. */
 const NEW_DAYS = 90;
 const DAY = 86_400_000;
 
@@ -91,9 +95,13 @@ function contactCell(contact: MailContact, column: PeopleColumn): string {
   return column === 'company' ? contact.company : '';
 }
 
+const cellOf = (entry: Entry, column: PeopleColumn) =>
+  isPerson(entry) ? personCell(entry, column) : contactCell(entry, column);
+
 /**
- * „Kontakte“ – everyone of the workspace (a place of Cloud's side bar, `ContactsPage`): as tiles
- * with their picture or as a list, found by name, mail, phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
+ * „Kontakte“ – everyone of the workspace („Intern“) and one's own contacts („Extern“), a place of
+ * Cloud's side bar (`ContactsPage`): as tiles with their picture or as a list, found by name, mail,
+ * phone (its digits), area, title, role or birthday; narrowed to newcomers, coming
  * birthdays or one area; by name, by who came last or by the next birthday. Laid out as „Dateien“
  * (`ListToolbar`, rows under heads that sort and search, tiles). What one sees of each is the server's (`workspacePeople`: guests no phone, birthday, whole address). A click
  * opens the chat with them, their profile beside it (`ProfilePanel`) – oneself: the account.
@@ -116,8 +124,8 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const [words, setWords] = useState('');
   const [view, setView] = useViewChoice('slider.contacts.view', VIEWS, 'tiles');
   const tiles = view === 'tiles';
-  const outside = filter === 'outside';
-  const columnSearch = useColumnSearch(NO_PEOPLE_COLUMNS, outside ? 'outside' : 'people');
+  const external = filter === 'external';
+  const columnSearch = useColumnSearch(NO_PEOPLE_COLUMNS, external ? 'external' : 'people');
 
   const [now] = useState(() => Date.now());
   const isNew = (person: WorkspacePerson) =>
@@ -137,25 +145,6 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const inArea = (person: WorkspacePerson) =>
     area === ALL_AREAS || person.areas.some((each) => each.id === area);
   const narrowed = everyone.filter(inArea).filter(found);
-  // „Von außen“ knows neither birthday nor since when: by name.
-  const order = outside ? 'name' : sort;
-  const way = turn === 'reversed' && order === sort ? -1 : 1;
-  const filtered = narrowed
-    .filter((person) =>
-      filter === 'new' ? isNew(person) : filter === 'birthday' ? birthdaySoon(person) : true,
-    )
-    .sort((a, b) => {
-      if (order === 'joined') return way * b.joinedAt.localeCompare(a.joinedAt);
-      if (order === 'birthday' && (a.birthday || b.birthday)) {
-        // Without one: last, either way round.
-        if (!a.birthday || !b.birthday) return a.birthday ? -1 : 1;
-        const by = daysToBirthday(a.birthday) - daysToBirthday(b.birthday);
-        if (by !== 0) return way * by;
-      }
-      return (order === 'name' ? way : 1) * a.name.localeCompare(b.name, 'de');
-    });
-  const people = tiles ? filtered : columnSearch.within(filtered, personCell);
-
   const foundContacts = (contactsQuery.data ?? []).filter(
     (contact) =>
       !wanted ||
@@ -164,16 +153,41 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       ) ||
       (wantedDigits.length >= 3 && digits(contact.phone).includes(wantedDigits)),
   );
-  const contacts = (
-    tiles ? foundContacts : columnSearch.within(foundContacts, contactCell)
-  ).toSorted((a, b) => way * nameOf(a).localeCompare(nameOf(b), 'de'));
-  const shownCount = outside ? contacts.length : people.length;
+  // Contacts are in no area.
+  const all: Entry[] = area === ALL_AREAS ? [...narrowed, ...foundContacts] : narrowed;
+  const filtered: Entry[] = {
+    all,
+    new: narrowed.filter(isNew),
+    birthday: narrowed.filter(birthdaySoon),
+    internal: narrowed,
+    external: foundContacts,
+  }[filter];
+
+  // „Extern“ knows neither birthday nor since when: by name.
+  const order = external ? 'name' : sort;
+  const way = turn === 'reversed' && order === sort ? -1 : 1;
+  const sorted = filtered.toSorted((a, b) => {
+    if (order !== 'name') {
+      const key = order === 'joined' ? 'joinedAt' : 'birthday';
+      const ofA = isPerson(a) ? a[key] : null;
+      const ofB = isPerson(b) ? b[key] : null;
+      // Without one: last, either way round.
+      if (!ofA !== !ofB) return ofA ? -1 : 1;
+      if (ofA && ofB) {
+        const by =
+          order === 'joined' ? ofB.localeCompare(ofA) : daysToBirthday(ofA) - daysToBirthday(ofB);
+        if (by !== 0) return way * by;
+      }
+    }
+    return (order === 'name' ? way : 1) * nameOf(a).localeCompare(nameOf(b), 'de');
+  });
+  const entries = tiles ? sorted : columnSearch.within(sorted, cellOf);
 
   const segments: Segment<Filter>[] = [
-    { value: 'all', label: 'Alle', icon: UsersIcon, count: narrowed.length },
+    { value: 'all', label: 'Alle', icon: UsersIcon, count: all.length },
     {
       value: 'new',
-      label: 'Neu dabei',
+      label: 'Neu',
       icon: UserPlusIcon,
       count: narrowed.filter(isNew).length,
     },
@@ -183,7 +197,8 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       icon: CalendarBlankIcon,
       count: narrowed.filter(birthdaySoon).length,
     },
-    { value: 'outside', label: 'Von außen', icon: AddressBookIcon, count: foundContacts.length },
+    { value: 'internal', label: 'Intern', icon: BuildingsIcon, count: narrowed.length },
+    { value: 'external', label: 'Extern', icon: AddressBookIcon, count: foundContacts.length },
   ];
 
   const heads: PeopleHeads = {
@@ -199,7 +214,8 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     search: columnSearch,
   };
 
-  const open = (person: WorkspacePerson) => {
+  const open = (person: Entry) => {
+    if (!isPerson(person)) return openProfile('contact', person.id);
     if (person.userId === myId) return openSettings('account');
     if (!chatUi) return;
     // Their chat, their profile beside it (`ProfilePanel`).
@@ -229,12 +245,14 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           label="Kontakte durchsuchen"
           value={words}
           onChange={setWords}
-          count={wanted ? (shownCount === 1 ? '1 Person' : `${shownCount} Personen`) : undefined}
+          count={
+            wanted ? (entries.length === 1 ? '1 Person' : `${entries.length} Personen`) : undefined
+          }
           fill
         />
       }
       {...(areas.length > 0 &&
-        !outside && {
+        !external && {
           filter: area,
           filters: [
             { value: ALL_AREAS, label: 'Alle Bereiche', icon: UsersFourIcon },
@@ -245,9 +263,9 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           filterLabel: 'Bereich',
           onFilterChange: setArea,
         })}
-      // As rows, the heads over them sort instead; „Von außen“ by name only.
+      // As rows, the heads over them sort instead; „Extern“ by name only.
       {...(tiles &&
-        !outside && {
+        !external && {
           sort,
           sorts: SORTS,
           onSortChange: (next: PeopleSort) => {
@@ -260,10 +278,12 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     />
   );
 
-  const shownQuery = outside ? contactsQuery : query;
+  const shownQuery = external ? contactsQuery : query;
   // Nothing there, or nothing by the page's own search – a column's leaves its heads standing.
-  const none = outside ? foundContacts.length === 0 : filtered.length === 0;
-  const body: ReactNode = shownQuery.isPending ? (
+  const none = filtered.length === 0;
+  // „Alle“ comes whole, not its contacts a moment later.
+  const waits = shownQuery.isPending || (filter === 'all' && contactsQuery.isPending);
+  const body: ReactNode = waits ? (
     <FileBrowserSkeleton view={view} />
   ) : shownQuery.isLoadingError ? (
     <LoadFailed message={shownQuery.error.message} onRetry={() => void shownQuery.refetch()} />
@@ -276,10 +296,10 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           title={`Keine Treffer für „${words.trim()}“`}
           message="Gesucht wird in allem, was hier über jemanden steht."
         />
-      ) : outside ? (
+      ) : external ? (
         <Empty
           icon={AddressBookIcon}
-          title="Noch keine Kontakte von außen"
+          title="Noch keine externen Kontakte"
           message="An einer Mail: auf den Namen einer Person, dann „Als Kontakt speichern“."
         />
       ) : (
@@ -296,48 +316,45 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
         />
       )}
     </div>
-  ) : outside ? (
-    tiles ? (
-      <GridList
-        aria-label="Kontakte von außen"
-        layout="grid"
-        onAction={(key) => openProfile('contact', String(key))}
-        className={TILE_GRID}
-      >
-        {contacts.map((contact, index) => (
-          <ContactTile key={contact.id} contact={contact} index={index} />
-        ))}
-      </GridList>
-    ) : (
-      <ContactList
-        contacts={contacts}
-        heads={heads}
-        onOpen={(contact) => openProfile('contact', contact.id)}
-      />
-    )
   ) : tiles ? (
     <GridList
       aria-label="Kontakte"
       layout="grid"
       onAction={(key) => {
-        const person = people.find((each) => each.userId === key);
-        if (person) open(person);
+        const entry = entries.find((each) => entryId(each) === key);
+        if (entry) open(entry);
       }}
       className={TILE_GRID}
     >
-      {people.map((person, index) => (
-        <PersonTile key={person.userId} person={person} me={person.userId === myId} index={index} />
-      ))}
+      {entries.map((entry, index) =>
+        isPerson(entry) ? (
+          <PersonTile key={entry.userId} person={entry} me={entry.userId === myId} index={index} />
+        ) : (
+          <ContactTile key={entry.id} contact={entry} index={index} />
+        ),
+      )}
     </GridList>
+  ) : external ? (
+    <ContactList
+      contacts={entries.filter((entry): entry is MailContact => !isPerson(entry))}
+      heads={heads}
+      onOpen={open}
+    />
   ) : (
-    <PeopleList people={people} myId={myId} workspaceId={workspaceId} heads={heads} onOpen={open} />
+    <PeopleList
+      entries={entries}
+      myId={myId}
+      workspaceId={workspaceId}
+      heads={heads}
+      onOpen={open}
+    />
   );
 
   /** Which filter's tab shows, and of its people as tiles or rows (`TabSlide`). */
   const tab = {
     of: 'kontakte',
     at: [segments.findIndex((each) => each.value === filter), VIEWS.indexOf(view)],
-    waits: shownQuery.isPending,
+    waits,
   };
 
   return { toolbar, body, tab };

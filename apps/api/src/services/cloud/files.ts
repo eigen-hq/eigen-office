@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, isNull, max, ne } from 'drizzle-orm';
 import {
-  CLOUD_MAX_DEPTH,
   CLOUD_UPLOAD_IN_PARTS_FROM,
   cloudExtension,
   cloudFreeName,
-  cloudNameSchema,
   type CloudApp,
   type CloudBatchResult,
   type CloudNode,
@@ -32,12 +30,11 @@ import {
   cloudMaxFileBytes,
   loadNode,
   nodeNotFound,
-  type CloudCtx,
   type CloudDeps,
 } from './context';
 import { isDeckKey } from './blobs';
 import { recordEvent } from './events';
-import { insertFolder, nodeDto } from './nodes';
+import { ensurePath, insertFolder, nodeDto, placeKey, targetOf } from './nodes';
 import { scheduleThumbnail } from './pictures';
 import {
   assertDepth,
@@ -50,7 +47,6 @@ import {
   siblingsIn,
   targetName,
   type Place,
-  type Target,
 } from './tree';
 
 /**
@@ -101,9 +97,6 @@ export function mimeOf(name: string, given?: string | null): string {
   return MIME_BY_EXTENSION[cloudExtension(name)] ?? 'application/octet-stream';
 }
 
-const placeKey = (place: Place) =>
-  `cloud:${place.workspaceId}:${place.parentId ?? place.areaId ?? place.ownerId ?? ''}`;
-
 interface UploadSource {
   /** The bytes as they come in. */
   data: AsyncIterable<Uint8Array>;
@@ -141,40 +134,6 @@ interface UploadInput {
 
 const changedMeanwhile = () =>
   new ApiError(409, 'cloud_conflict', 'Die Datei wurde inzwischen an anderer Stelle geändert.');
-
-/** The folders of `path` under `target`, made where they are missing; the innermost as target. */
-async function ensurePath(
-  deps: CloudDeps,
-  ctx: CloudCtx,
-  target: Target,
-  path: string,
-  userId: string,
-  app: CloudApp | null,
-): Promise<Target> {
-  const names = path
-    .split('/')
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (names.length > CLOUD_MAX_DEPTH) throw badRequest('Der Ordner ist zu tief verschachtelt.');
-  let current = target;
-  for (const raw of names) {
-    const name = cloudNameSchema.parse(raw);
-    assertDepth(current);
-    const folder = await deps.db.transaction(async (tx) => {
-      await advisoryXactLock(tx, placeKey(current.place));
-      const existing = findByName(await siblingsIn(tx, current.place), name);
-      if (existing && existing.kind !== 'folder') throw nameTaken(name);
-      // Never into a folder of an app the new file is not of („Notizen“ of „Seiten“): the files'
-      // lists, their counts and sync hide it, and all in it. A page may go into a plain folder.
-      if (existing?.app && existing.app !== app) throw nameTaken(name);
-      return (
-        existing ?? (await insertFolder(tx, current.place, name, userId, deps.clock.now(), app))
-      );
-    });
-    current = await resolveTarget(deps, ctx, { parentId: folder.id }, 'edit');
-  }
-  return current;
-}
 
 /**
  * Stores an upload: a new file, or – a file of that name being there, or `nodeId` naming one –
@@ -750,7 +709,7 @@ export async function copyNodes(
   for (const id of [...new Set(input.ids)]) {
     try {
       const { node, ctx } = await loadNode(deps, userId, id);
-      const target = await resolveTarget(deps, ctx, input, 'edit');
+      const target = await targetOf(deps, ctx, input, node, userId);
       assertDepth(target);
       const inside = node.kind === 'folder' ? await descendantsOf(deps.db, [node.id]) : [];
       const siblings = await siblingsIn(deps.db, target.place);

@@ -11,7 +11,7 @@ import { telHref } from '../lib/person';
 import { RowLink, type PeopleHeads } from './PeopleViews';
 import { Portrait } from './PersonProfile';
 
-/** „Kontakte“ › „Von außen“: one's own contacts as tiles and as a list, as the workspace's people. */
+/** „Kontakte“ › „Extern“: one's own contacts as tiles and as a list, as the workspace's people. */
 
 /** As a person's tile (`PersonTile`). */
 export function ContactTile({ contact, index }: { contact: MailContact; index: number }) {
@@ -70,7 +70,7 @@ export function ContactList({
         <NoColumnHits />
       ) : (
         <GridList
-          aria-label="Kontakte von außen"
+          aria-label="Externe Kontakte"
           onAction={(key) => {
             const contact = contacts.find((each) => each.id === key);
             if (contact) onOpen(contact);

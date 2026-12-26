@@ -12,7 +12,7 @@ export const PAGE_ROW_INSET = 'pr-1 pl-1';
  * Its buttons (tick, menu) a step past the row's own ground under the pointer and while open: the
  * ghost's `bg-muted` is the hovered row's, so it showed nothing there (the user, 2026-12-20).
  */
-const ROW_BUTTONS =
+export const ROW_BUTTONS =
   '[&_[data-slot=button]]:hover:bg-foreground/8 [&_[data-slot=button]]:aria-expanded:bg-foreground/8';
 /**
  * On a touch screen its icon buttons take a finger's 44px, unseen: as large as before, the room around
