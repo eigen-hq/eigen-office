@@ -325,18 +325,33 @@
       --row-height: calc(var(--spacing) * 9);
     }
   }
-  /* How high a tile's picture is, in the grid's rows with the room between them: three – one
-     less or more as chosen („Kachelhöhe“, `lib/preferences/tile-height.ts`; the user,
-     2026-12-27). Its name's row comes under it (`TILE_PICTURE`, `FLAP_HEIGHT` in FileBrowser). */
+  /* Tiles, always clearly wider than high (the user, 2026-12-27). The picture is three of the grid's
+     rows high with the room between them, one less or more as chosen („Kachelhöhe“,
+     `lib/preferences/tile-height.ts`); the name's row comes under it (`--tile-height`). A tile is at
+     least a third wider than that. Where rows are higher and the page narrower – touch, a phone – it
+     is two rows, by half a row less or more. */
   :root {
     --tile-rows: 3;
     --tile-picture: calc(var(--tile-rows) * (var(--row-height) + var(--spacing)) - var(--spacing));
+    --tile-height: calc(var(--tile-picture) + var(--spacing) + var(--row-height));
+    --tile-width: max(188px, var(--tile-height) * 4 / 3);
   }
   :root[data-tiles='flat'] {
     --tile-rows: 2;
   }
   :root[data-tiles='tall'] {
     --tile-rows: 4;
+  }
+  @media (pointer: coarse), (width < 40rem) {
+    :root {
+      --tile-rows: 2;
+    }
+    :root[data-tiles='flat'] {
+      --tile-rows: 1.5;
+    }
+    :root[data-tiles='tall'] {
+      --tile-rows: 2.5;
+    }
   }
   #root {
     overflow-x: clip;

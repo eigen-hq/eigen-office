@@ -506,10 +506,10 @@ function flapShape({
 /**
  * A tile's flap, its steps on the row grid (the user, 2026-12-24 and 25): its left part starts with
  * the first row, its right one with the second (`FLAP_STEP` lower), the name stands in the last.
- * As high as the tile, whichever height is chosen (`--tile-picture`).
+ * Under two rows of picture its steps are smaller: open too, they end above the name.
  */
-const FLAP_HEIGHT = 'h-[calc(var(--tile-picture)_+_var(--row-height)_+_--spacing(1))]';
-const FLAP_STEP = '(var(--row-height) + var(--spacing))';
+const FLAP_STEP =
+  'min(var(--row-height) + var(--spacing), (var(--tile-picture) + var(--spacing)) / 2)';
 /** As round as the folder's back (`rounded-lg`, shadcn's buttons and fields). */
 const FLAP_RADIUS = 'var(--radius-lg)';
 /** Shut, and open: a row lower, so its steps stand on the rows then too (the user, 2026-12-25). */
@@ -1002,7 +1002,7 @@ function FolderBack({
         <Sheet key={file.id} file={file} place={SHEETS[at] ?? SHEETS[0]} open={open} />
       ))}
       {/* The flap, cut as a file’s front. */}
-      <span className={cn('absolute inset-x-0 bottom-0', FLAP_HEIGHT)}>
+      <span className="absolute inset-0">
         {/* Glass at the top – one guesses what is inside – denser towards the bottom. */}
         <FolderPart
           open={open}
@@ -1112,7 +1112,7 @@ function TileFrame({ index, children }: { index: number; children: ReactNode }) 
 /**
  * A tile is four rows high in all (the user, 2026-12-24), on the row grid (36px a step,
  * design-system.md) however wide: the picture three rows, 4px under it
- * the name in the fourth – a row less or more as chosen in „Einstellungen“ (`--tile-picture`,
+ * the name in the fourth – less or more as chosen in „Einstellungen“ and on touch (`--tile-picture`,
  * index.css). `TILE_GRID` leaves one row free, so the next tile starts on a row again.
  */
 const TILE_LAYOUT = 'relative flex min-w-0 flex-1 flex-col gap-1';
@@ -1434,7 +1434,7 @@ function AreaFolder({
  * user, 2026-12-27).
  */
 export const TILE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11 max-sm:grid-cols-2 max-sm:gap-y-4 max-sm:pointer-coarse:gap-y-4';
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--tile-width)),1fr))] gap-x-4 gap-y-10 pointer-coarse:gap-y-11 max-sm:grid-cols-2 max-sm:gap-y-4 max-sm:pointer-coarse:gap-y-4';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
