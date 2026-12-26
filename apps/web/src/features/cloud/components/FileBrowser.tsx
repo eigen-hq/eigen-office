@@ -8,14 +8,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
-import {
-  API_PREFIX,
-  cloudAccessAtLeast,
-  cloudExtension,
-  cloudPaths,
-  type CloudArea,
-  type CloudNode,
-} from '@slider/shared';
+import { cloudAccessAtLeast, cloudExtension, type CloudArea, type CloudNode } from '@slider/shared';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudList, prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
@@ -68,6 +61,7 @@ import {
   type CloudView,
   type SortTurn,
 } from '../lib/kinds';
+import { mayHaveThumbnail, thumbnailUrl } from '../lib/thumbnails';
 import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { areaColor } from '@/lib/accent';
 import { AreaMark } from './AreaMark';
@@ -926,10 +920,9 @@ function Sheet({
   place: (typeof SHEETS)[number];
   open: boolean;
 }) {
-  const picture = usePictureRetry(`${API_PREFIX}${cloudPaths.thumbnail(file.id, file.versionId)}`);
+  const picture = usePictureRetry(thumbnailUrl(file));
   const look = FILE_KINDS[file.fileType];
-  const pictured =
-    (file.thumbnail || file.fileType === 'image' || file.fileType === 'pdf') && !picture.failed;
+  const pictured = mayHaveThumbnail(file) && !picture.failed;
   return (
     <FolderPart
       open={open}
@@ -1054,9 +1047,7 @@ export function KindFace({
  * its small picture, a page's words, else its kind's colour with what it is („ZIP“) written on it.
  */
 function FilePicture({ node, className }: { node: CloudNode; className?: string }) {
-  const { src, failed, onError } = usePictureRetry(
-    `${API_PREFIX}${cloudPaths.thumbnail(node.id, node.versionId)}`,
-  );
+  const { src, failed, onError } = usePictureRetry(thumbnailUrl(node));
   // Did not load, asked for again: what it is stands there meanwhile, never a broken picture.
   const [broken, setBroken] = useState(false);
   // A page (a note) by its words, as it reads.
@@ -1070,9 +1061,7 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
       </span>
     );
   }
-  // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
-  const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
-  const pictured = may && !failed && !node.deleted;
+  const pictured = mayHaveThumbnail(node) && !failed && !node.deleted;
   const kind = <KindFace name={node.name} type={node.fileType} className={className} />;
   if (!pictured) return kind;
   return (

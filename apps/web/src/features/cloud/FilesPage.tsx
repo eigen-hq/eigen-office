@@ -38,6 +38,7 @@ import { filesInto } from './hooks/useNewActions';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredSort } from './hooks/useStoredChoice';
 import { EMPTY_LIST, FILE_LISTS, joined, useFileList } from './lib/file-lists';
+import { useFoldersAhead } from './hooks/useFoldersAhead';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { CLOUD_SORTS, CLOUD_VIEW_KEY, CLOUD_VIEWS, sortAreas, sortNodes } from './lib/kinds';
 import { ALL_SCOPE, OWN_SCOPE, SCOPE_PARAM, useScope, WORKSPACE_SCOPE } from './lib/scopes';
@@ -311,6 +312,7 @@ function Place({
   const areasShown = asRows
     ? columnSearch.within(areasFound, (each, name) => (name === 'name' ? each.name : ''))
     : areasFound;
+  useFoldersAhead(areasShown, visible, (nodes) => sortNodes(nodes, sort, turn));
   const opened = useQueries({
     queries: (asColumns ? trail : []).map((id) =>
       cloudListQuery(
