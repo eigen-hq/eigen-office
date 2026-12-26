@@ -33,6 +33,8 @@ export const rowMinHeightClass = 'min-h-8 pointer-coarse:min-h-9';
  * Two of the grid's rows and the room between: after `pageRowClass`.
  */
 export const twoRowsClass = 'h-17 pointer-coarse:h-19';
+/** Three of them (a card on the to-dos' board). */
+export const threeRowsClass = 'h-26 pointer-coarse:h-29';
 /** The same rows for what counts them in px: a row, the room after it, both together. */
 export function rowSizes() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

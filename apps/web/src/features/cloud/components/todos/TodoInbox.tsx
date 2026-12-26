@@ -78,6 +78,7 @@ import {
   rowDotsClass,
   rowHeightClass,
   rowMarkClass,
+  threeRowsClass,
 } from '@/lib/page-row';
 import { ROW_MENU_CLASS } from '@/hooks/use-row-menu';
 import { UnderHead } from '@/lib/head-row';
@@ -841,7 +842,12 @@ export function TodoInbox({
     );
   if (inbox.view === 'timeline')
     return (
-      <div className={cn('head-room head-wide flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
+      <div
+        className={cn(
+          'head-room head-wide flex min-h-0 flex-1 flex-col overflow-y-auto',
+          LIST_AT_FOOT,
+        )}
+      >
         {newRow && <UnderHead>{newRow}</UnderHead>}
         {empty && !inbox.adding ? (
           empty
@@ -1081,7 +1087,9 @@ function BoardColumn({
     acceptedDragTypes: column === 'triage' ? [] : [TODO_DRAG],
     getDropOperation: () => 'move',
     // An empty card where it would land, not a line (the user, 2026-12-21).
-    renderDropIndicator: (target) => <GridListDropBox target={target} className="h-26 shrink-0" />,
+    renderDropIndicator: (target) => (
+      <GridListDropBox target={target} className={cn('shrink-0', threeRowsClass)} />
+    ),
     onRootDrop: (event) => void dropped(event.items),
     onInsert: (event) => void dropped(event.items),
   });
@@ -1125,7 +1133,7 @@ function BoardColumn({
         dragAndDropHooks={dragAndDropHooks}
         renderEmptyState={() => null}
         onAction={(key) => onOpen(String(key))}
-        className="flex min-h-26 flex-1 flex-col gap-1 overflow-y-auto rounded-xl pb-(--app-foot) data-drop-target:ring-2 data-drop-target:ring-primary"
+        className="flex min-h-26 pointer-coarse:min-h-29 flex-1 flex-col gap-1 overflow-y-auto rounded-xl pb-(--app-foot) data-drop-target:ring-2 data-drop-target:ring-primary"
       >
         {(todo) => <BoardCard todo={todo} />}
       </GridList>
@@ -1155,7 +1163,7 @@ function BoardCard({ todo }: { todo: Todo }) {
       {...(todo.canEdit && menuProps)}
       // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
       // room and rows (header, title, footer); the row round it only what is dragged and focused.
-      className={cn('h-26 shrink-0', ROW_MENU_CLASS)}
+      className={cn('shrink-0', threeRowsClass, ROW_MENU_CLASS)}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <Item
