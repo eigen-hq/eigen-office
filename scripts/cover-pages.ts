@@ -223,15 +223,15 @@ function stapel({ dark, run, edge }: Light) {
   const pads: [x: number, y: number, dx: number, dy: number, ink: InkName][] = [
     [70, 118, 7, -3.6, 'orange'],
     [345, 14, 7, 3.2, 'yellow'],
-    [585, 122, 7.6, -3.6, 'pink'],
+    [585, 122, 7.6, -3.6, 'violet'],
     [850, 12, 7.6, 3.2, 'gold'],
     [1130, 124, 7, -3.8, 'yellow'],
     [1405, 10, 7, 3.4, 'orange'],
     [1680, 120, 7, -3.6, 'gold'],
   ];
   const sheets = 20;
-  // The newest is the brightest, by light and in the dark.
-  const colors = (name: InkName) => (dark ? run(name) : [...run(name)].reverse());
+  // The newest is the brightest – in the dark no paler than its ink: the head writes in white on it.
+  const colors = (name: InkName) => (dark ? run(name).slice(0, 2) : [...run(name)].reverse());
   return pads
     .map(([x, y, dx, dy, name]) =>
       count(sheets, (i) => {
@@ -556,12 +556,13 @@ function felder({ run, edge }: Light) {
 }
 
 /** Where none was picked: the mark's right angle, one broad band turning through the picture. */
-function winkel({ run, edge }: Light) {
+function winkel({ dark, run, edge }: Light) {
   const way =
     'M-80 158H226Q278 158 278 106V106Q278 54 330 54H838Q890 54 890 106V106Q890 158 942 158H1420Q1472 158 1472 106V106Q1472 54 1524 54H1900';
   const bands = 8;
   return count(bands, (k) => {
-    const t = k / (bands - 1);
+    // In the dark never pale: the head writes in white on it.
+    const t = (k / (bands - 1)) * (dark ? 0.55 : 1);
     const stops = (['violet', 'blue', 'sky', 'teal'] as const).map((name) => along(run(name), t));
     const wide = 100 - k * 12.6;
     return [stops.map(edge), stops.map((stop) => css(stop))]
