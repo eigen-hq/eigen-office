@@ -26,8 +26,8 @@ export const PAGE_COVERS = {
   library: banner('faecher'),
   /** A year of days through its seasons, one of them today – unless one picked another (`CALENDAR_COVERS`). */
   calendar: banner('tage'),
-  /** Bars going to and fro, each on its lane. */
-  mail: banner('bahnen'),
+  /** Folds one behind the other, as envelopes' flaps. */
+  mail: banner('falten'),
   /** Loose tiles falling into place. */
   drafts: banner('anlauf'),
   /** Links of a chain. */
