@@ -234,7 +234,7 @@ function NavRow({
 type BarPlace = Omit<SideBarPlace, 'row'> &
   Pick<ComponentProps<typeof NavRow>, 'unread' | 'areas' | 'onNodes' | 'onFiles'>;
 
-/** The same place as a phone's bar shows it, in the sheet over that (`dockEnd`): icon over word. */
+/** The same place as a phone's bar shows it, in the card over that (`dockEnd`): icon over word. */
 function NavTile({
   to,
   href = to,
@@ -456,7 +456,7 @@ export function CloudSidebar({
   head?: boolean;
   /** Places that stand elsewhere, by their ids: a phone's bar at the lower edge (`PlacesBar`). */
   without?: readonly string[];
-  /** In the sheet over that bar: the places as it shows them, in several rows, this one last. */
+  /** In the card over that bar: the places as it shows them, in several rows, this one last. */
   dockEnd?: ReactNode;
 }) {
   const ui = useCloud();
@@ -617,7 +617,7 @@ export function CloudSidebar({
             </div>
           </>
         ) : (
-          profileName
+          profileName && <div className={cn(dockEnd && 'px-3 pt-3')}>{profileName}</div>
         )}
         {/* Under its head one list that scrolls as a whole – places, pins, mails, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). The ground
@@ -668,6 +668,7 @@ export function CloudSidebar({
                   <div
                     className={cn(
                       'flex shrink-0 items-center pointer-coarse:h-9',
+                      dockEnd && 'px-3',
                       look && foldedHide,
                     )}
                   >
@@ -678,7 +679,11 @@ export function CloudSidebar({
                       <div className="flex-1 border-t border-border" />
                     </div>
                   )}
-                  <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
+                  <Tree
+                    aria-label="Angepinnt"
+                    selectedRoute={pinRoute}
+                    className={cn(dockEnd && 'px-3 pb-3')}
+                  >
                     {home.pins.map((pin) => (
                       <PinItem key={pin.id} pin={pin} />
                     ))}
@@ -691,7 +696,11 @@ export function CloudSidebar({
             {chatUi && chats.length > 0 && (
               <>
                 <div className="h-8 pointer-coarse:h-9 shrink-0" />
-                <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
+                <Tree
+                  aria-label="Chats"
+                  selectedRoute={chatRoute}
+                  className={cn('shrink-0', dockEnd && 'px-3 pb-3')}
+                >
                   {chats.map((chat) => (
                     <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                   ))}
