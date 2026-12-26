@@ -183,7 +183,10 @@ export function installPageMoves(router: typeof appRouter) {
     }
     const narrow = window.matchMedia(NARROW_QUERY).matches && location.pathname !== left.pathname;
     if (narrow) keepScroll(left.pathname);
-    root.dataset.pageMove = next ?? 'none';
+    // A page that writes itself into its own entry as it comes (`useOpenedFrom`) goes nowhere: the
+    // movement to it runs just then, and without its direction it stood still until its time was over.
+    if (next || historyAction !== 'REPLACE' || location.pathname !== left.pathname)
+      root.dataset.pageMove = next ?? 'none';
     root.style.setProperty('--page-move-ms', `${motionMs()}ms`);
     arrival = {
       state,
