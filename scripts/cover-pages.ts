@@ -194,27 +194,39 @@ function rollen({ ink, run, edge, sky }: Light) {
     .join('');
 }
 
-/** To-dos: one after another turns to its done side. */
-function wenden({ dark, ink, sky, edge }: Light) {
-  const [size, pitch] = [36, 45];
-  return count(5, (row) =>
-    count(41, (column) => {
-      const x = MIDDLE + (column - 20) * pitch;
-      const y = 27 + row * pitch;
-      const at = smooth(MIDDLE + 640, MIDDLE - 560, x + (row - 1.5) * 74);
-      const done = along([ink('yellow'), ink('lime'), ink('green'), ink('teal')], (at - 0.5) * 2);
-      const open = sunk(sky(x), ink('orange'), dark ? 0.26 : 0.36);
-      // The states it turned through stay behind it, paler.
-      return count(6, (k) => {
-        const angle = Math.max(0, at * Math.PI - (5 - k) * 0.17);
-        const wide = Math.max(1.6, Math.abs(Math.cos(angle)) * size);
-        const color = sunk(sky(x), angle > Math.PI / 2 ? done : open, 0.25 + 0.15 * k);
-        return bar([x, y], [wide, size], css(color), edge(color), {
-          radius: Math.min(4.5, wide / 2),
-        });
-      }).join('');
-    }).join(''),
-  ).join('');
+/** To-dos: ticked off, one after another – the mark's right angle, turned to a tick, sliding into place. */
+function haken({ run, edge, ink, sky }: Light) {
+  const [short, long, thick, r] = [46, 98, 27, 3.4];
+  // Its corner at 0, one leg to the left, the other up; turned by an eighth it is a tick.
+  const corners: [x: number, y: number][] = [
+    [0, 0],
+    [0, -long],
+    [-thick, -long],
+    [-thick, -thick],
+    [-short, -thick],
+    [-short, 0],
+  ];
+  const tick = `${corners
+    .map(([x, y], i) => {
+      const [bx, by] = corners.at(i - 1)!;
+      const [ax, ay] = corners[(i + 1) % corners.length]!;
+      const near = (px: number, py: number) =>
+        `${x + Math.sign(px - x) * r} ${y + Math.sign(py - y) * r}`;
+      return `${i ? 'L' : 'M'}${near(bx, by)}Q${x} ${y} ${near(ax, ay)}`;
+    })
+    .join('')}Z`;
+  const steps = 26;
+  const way = 156;
+  return count(7, (i) => {
+    const end = MIDDLE + 44 + (i - 3) * 290;
+    const name = (['teal', 'green', 'lime', 'gold'] as const)[(i + 2) % 4]!;
+    const colors = [sunk(sky(end - way), ink(name), 0), ...run(name)];
+    return count(steps + 1, (k) => {
+      const t = k / steps;
+      const color = along(colors, t);
+      return `<path d="${tick}" transform="translate(${(end - (1 - t) * way).toFixed(2)} 122) rotate(45)" fill="${css(color)}" stroke="${edge(color)}"${k === steps ? FALL : ''}/>`;
+    }).join('');
+  }).join('');
 }
 
 /** Notes: one thought on another – sheets laid one on the next, the newest on top. */
@@ -504,19 +516,17 @@ function schnitt({ dark }: Light) {
   }).join('')}</g>`;
 }
 
-/** Areas: each its own field, wall to wall, worked its own way. */
-const FIELDS = [
-  'aabbbccddeeeffggghhiijjj',
-  'akkblcmmdenffogphhqirrjs',
-  'ttkullmvvnnwooppxqqiryss',
-  'tzzuuAAvBBnwwCCpxxDDryyE',
-];
-function felder({ run, edge }: Light) {
-  const scale = 7.6;
+/**
+ * Areas: each its own field, wall to wall – broad and quiet, no ink of their own but the hour's sky, a few
+ * tones and a little of its hue apart: with inks they shouted (the user, 2026-12-26).
+ */
+const FIELDS = ['aaabbbbcccddddkkk', 'aeeebffccggddhhkl', 'eeiiiffjjggmmhhll'];
+function felder({ dark, sky, edge }: Light) {
+  const scale = 11;
   const left = (W / scale - (FIELDS[0]!.length * 10 - 2)) / 2;
-  const names = ['green', 'teal', 'lime', 'gold', 'sky'] as const;
+  const hues = [16, 4, 24, 9, -14];
   const letters = [...new Set(FIELDS.join(''))];
-  return `<g transform="scale(${scale}) translate(${left} .8)">${letters
+  return `<g transform="scale(${scale}) translate(${left} -3)">${letters
     .map((letter, i) => {
       const places = FIELDS.flatMap((row, y) =>
         [...row].flatMap((c, x) => (c === letter ? [[x, y] as [number, number]] : [])),
@@ -531,26 +541,15 @@ function felder({ run, edge }: Light) {
           return `${k ? 'L' : 'M'}${x + from[0]} ${y + from[1]}Q${x} ${y} ${x + to[0]} ${y + to[1]}`;
         })
         .join('');
-      const [x0, x1, y0, y1] = [
-        Math.min(...corners.map(([x]) => x)),
-        Math.max(...corners.map(([x]) => x)),
-        Math.min(...corners.map(([, y]) => y)),
-        Math.max(...corners.map(([, y]) => y)),
+      const middle = (left + Math.min(...corners.map(([x]) => x)) + 12) * scale;
+      const [l, c, h] = sky(middle);
+      const tone = (t: number): Ink => [
+        l + (dark ? 0.1 : -0.06) * t,
+        c + 0.032 * t,
+        h + hues[i % hues.length]!,
       ];
-      const colors = run(names[(i * 3) % 5]!);
-      const lying = i % 2 === 0;
-      const far = lying ? y1 - y0 : x1 - x0;
-      const rows = Math.round(far / 1.5);
-      return `<clipPath id="f${i}"><path d="${d}Z"/></clipPath><g clip-path="url(#f${i})">${count(
-        rows + 1,
-        (k) => {
-          const color = along(colors, (k / rows) * 0.9);
-          const at = (k / rows) * far;
-          return lying
-            ? `<rect x="${x0 - 1}" y="${y0 + at}" width="${x1 - x0 + 2}" height="${far}" fill="${css(color)}" stroke="${edge(color)}" stroke-width=".11"/>`
-            : `<rect x="${x0 + at}" y="${y0 - 1}" width="${far}" height="${y1 - y0 + 2}" fill="${css(color)}" stroke="${edge(color)}" stroke-width=".11"/>`;
-        },
-      ).join('')}</g>`;
+      const strong = [1, 0.55, 0.85, 0.7][i % 4]!;
+      return `<linearGradient id="f${i}" x1="0" y1="0" x2="${i % 2}" y2="1"><stop stop-color="${css(tone(strong * 0.5))}"/><stop offset="1" stop-color="${css(tone(strong))}"/></linearGradient><path d="${d}Z" fill="url(#f${i})" stroke="${edge(tone(strong))}" stroke-width=".07"/>`;
     })
     .join('')}</g>`;
 }
@@ -581,7 +580,7 @@ function winkel({ dark, run, edge }: Light) {
 /** Each picture's name, its drawing and its own paper's hue by light and in the dark (noon's ground). */
 const PAGES: Record<string, { draw: (light: Light) => string; paper: [number, number] }> = {
   rollen: { draw: rollen, paper: [165, 165] },
-  wenden: { draw: wenden, paper: [100, 190] },
+  haken: { draw: haken, paper: [100, 190] },
   stapel: { draw: stapel, paper: [70, 15] },
   schachteln: { draw: schachteln, paper: [250, 255] },
   faecher: { draw: faecher, paper: [60, 300] },

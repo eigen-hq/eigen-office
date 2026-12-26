@@ -16,8 +16,8 @@ const banner = (motif: string): MailboxCover => ({
 export const PAGE_COVERS = {
   /** Blocks rolling along, each by itself. */
   agents: banner('rollen'),
-  /** Tiles turning to their done side, one after another. */
-  todos: banner('wenden'),
+  /** Ticked off, one after another. */
+  todos: banner('haken'),
   /** Sheets laid one on the next. */
   notes: banner('stapel'),
   /** Boxes in boxes in boxes. */
@@ -34,7 +34,7 @@ export const PAGE_COVERS = {
   contacts: banner('kette'),
   /** Colours overlapping to new ones. */
   team: banner('schnitt'),
-  /** Fields wall to wall, each worked its own way. */
+  /** Broad fields wall to wall, a few tones of the hour's sky apart. */
   areas: banner('felder'),
 } satisfies Record<string, MailboxCover>;
 
