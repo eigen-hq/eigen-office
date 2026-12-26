@@ -147,6 +147,9 @@ export class Sfu implements Transport {
     const slot = this.slotOf(publication);
     if (!slot) return;
     const before = this.remotes.get(participant.identity) ?? NO_MEDIA;
+    // A camera switched off and on fast: the old track's going can come after the new one's coming.
+    const shown = before[slot]?.getTracks()[0];
+    if (!on && shown && shown !== track.mediaStreamTrack) return;
     const attach = { ...before.attach };
     if (slot !== 'audio') {
       if (on) attach[slot] = track;
