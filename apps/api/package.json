@@ -9,6 +9,7 @@
     "seed:mail": "bun --env-file=../../.env src/db/seed-mailbox.ts",
     "seed:people": "bun --env-file=../../.env src/db/seed-people.ts",
     "seed:todos": "bun --env-file=../../.env src/db/seed-todos.ts",
+    "seed:chats": "bun --env-file=../../.env src/db/seed-chats.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc -p tsconfig.json"
   },

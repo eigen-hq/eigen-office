@@ -25,6 +25,9 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   `bun run --cwd apps/api seed:todos [-- --workspace <id|name>]` – API stopped, joins the demo
   people it needs, again adds nothing (by title in its place; titles are sealed, so it compares
   what `listTodos` reads, not the column).
+- Demo conversations (the colleagues' chats, a group, the areas' own – and who is in which area):
+  `bun run --cwd apps/api seed:chats [-- --workspace <id|name>]` – API stopped, again adds nothing. Written
+  straight into the tables (`postMessage` would send Web Push), in the past, a conversation numbered anew by time.
 - Writing the live DB (test data, e.g. the demo mailbox, whose `.invalid` server has no IMAP): stop
   the API and wait until no `src/server.ts` process is left – port 8787 frees before PGlite has
   closed, and a write in that gap was half lost (a thread row without its mails, a broken index on
