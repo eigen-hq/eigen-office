@@ -141,7 +141,7 @@ export function createApp(appDeps: AppDeps) {
   // Self-hosting: the built web app from the same origin as the API.
   const webDist = deps.config.hosting?.webDistDir;
   if (webDist) {
-    // The head pictures are asked again on every load, but sent only when they changed.
+    // The head pictures are asked about again now and then (`static.ts`), but sent only when they changed.
     app.use('/covers/*', etag());
     app.use(
       serveWebApp(

@@ -25,6 +25,7 @@ import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
 import { CloudProvider } from './hooks/useCloud';
+import { useCoversAhead } from './hooks/useCoversAhead';
 import { useKeptPanel } from './hooks/useKeptPanel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
@@ -146,6 +147,7 @@ function Page() {
   const [params] = useSearchParams();
   // The page „Neu“ was opened over.
   const { pathname } = useLocation();
+  useCoversAhead();
   const asked = params.get('neu');
   const chatUi = useChatOrNull();
   if (chatUi && isNewKind(asked)) {

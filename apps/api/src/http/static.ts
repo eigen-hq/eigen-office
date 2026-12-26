@@ -12,6 +12,12 @@ const HASHED_ASSETS = '/assets/';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 /** `index.html` names the current hashed assets, so it must be revalidated on every load. */
 const NO_CACHE = 'no-cache';
+/**
+ * The heads' pictures: shown at once from the browser's copy, which is asked about behind it – a
+ * redrawn one keeps its name and stands the next time (`ETag`, `app.ts`).
+ */
+const COVERS = '/covers/';
+const COVER_CACHE = 'public, max-age=3600, stale-while-revalidate=31536000';
 
 /**
  * Serves the built web app (`apps/web/dist`) from the API process, so one container is the whole
@@ -52,7 +58,11 @@ export function serveWebApp(
           });
         }
       }
-      const cache = pathname.startsWith(HASHED_ASSETS) ? IMMUTABLE : NO_CACHE;
+      const cache = pathname.startsWith(HASHED_ASSETS)
+        ? IMMUTABLE
+        : pathname.startsWith(COVERS)
+          ? COVER_CACHE
+          : NO_CACHE;
       return sendFile(
         method,
         file,

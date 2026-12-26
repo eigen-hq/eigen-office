@@ -10,6 +10,10 @@ import { WORKSPACE_SOURCE } from './sources';
 
 const PRESETS = CALENDAR_COVERS.map((banner) => banner.preset);
 
+/** The calendar's own picture picked in this browser, and its setter. */
+export const useCalendarBanner = () =>
+  useStoredChoice('slider.calendar.cover', PRESETS, PRESETS[0]!);
+
 /**
  * The picture over the calendar's head by the source open in it (`sources.ts`): the workspace's as
  * on Aufgaben, a mailbox's as on Post, changed only there; „Alle“ the page's own – one of three
@@ -18,7 +22,7 @@ const PRESETS = CALENDAR_COVERS.map((banner) => banner.preset);
  */
 export function useSourceCover(source: string | null) {
   const ui = useCloud();
-  const [worn, wear] = useStoredChoice('slider.calendar.cover', PRESETS, PRESETS[0]!);
+  const [worn, wear] = useCalendarBanner();
   const { actions, preview } = useCoverActions(
     false,
     (choice) => {
