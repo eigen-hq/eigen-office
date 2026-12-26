@@ -1989,7 +1989,7 @@ export const chatScheduled = pgTable(
 );
 export type ChatScheduledRow = typeof chatScheduled.$inferSelect;
 
-/** One reaction per person on a message; gone with either. */
+/** A person's reactions on a message, each emoji once; gone with either. */
 export const chatReactions = pgTable(
   'chat_reactions',
   {
@@ -2004,7 +2004,7 @@ export const chatReactions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    primaryKey({ columns: [t.messageId, t.userId] }),
+    primaryKey({ columns: [t.messageId, t.userId, t.kind] }),
     index('chat_reactions_user_idx').on(t.userId),
   ],
 );

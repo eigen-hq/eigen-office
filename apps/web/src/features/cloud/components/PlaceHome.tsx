@@ -14,6 +14,7 @@ import { useAreaHead } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
 import { PageRow } from './PageRow';
 import { PageScreen } from './PageScreen';
+import { LoadFailed } from './Empty';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
 
@@ -47,6 +48,7 @@ export interface PlaceChrome {
 
 export function PlaceHome({
   homeId,
+  failed,
   onTaken,
   place,
   make,
@@ -56,6 +58,8 @@ export function PlaceHome({
 }: {
   /** Its page; `null`: none written yet, `undefined` while that is read. */
   homeId: string | null | undefined;
+  /** It could not be read (`homeId` undefined): said, with another try – not a spinner. */
+  failed?: { message: string; onRetry: () => void } | undefined;
   /** Someone wrote the first one meanwhile: the list is read anew, theirs opens. */
   onTaken?: () => void;
   /** Where its pages lie – `null` while that folder is not made yet (nothing in it to show). */
@@ -128,11 +132,17 @@ export function PlaceHome({
     <CloudPage
       {...frame}
       crumbs={crumbs}
-      tab={frame.tab && { ...frame.tab, waits: homeId === undefined }}
+      tab={frame.tab && { ...frame.tab, waits: homeId === undefined && !failed }}
       nodes={[]}
       // The row a written one has, so the page stands where it will – the tools' place kept while
       // the list is read for who may write here.
-      toolbar={<PageRow root={null} start={rowStart} tools={canWrite ? keepPlace : undefined} />}
+      toolbar={
+        failed ? (
+          rowStart
+        ) : (
+          <PageRow root={null} start={rowStart} tools={canWrite ? keepPlace : undefined} />
+        )
+      }
     >
       {() =>
         homeId !== undefined ? (
@@ -140,6 +150,8 @@ export function PlaceHome({
           <div className="page-frame w-full">
             <div className="page-body" />
           </div>
+        ) : failed ? (
+          <LoadFailed {...failed} />
         ) : (
           <Empty aria-busy>
             <Spinner />
@@ -188,6 +200,11 @@ export function AreaHome({ areaId }: { areaId: string }) {
     <PlaceHome
       homeId={
         nodes && (nodes.find((node) => node.kind === 'file' && isHomePage(node.name))?.id ?? null)
+      }
+      failed={
+        !nodes && list.error
+          ? { message: list.error.message, onRetry: () => void list.refetch() }
+          : undefined
       }
       onTaken={() => void list.refetch()}
       place={{ areaId, parentId: null }}

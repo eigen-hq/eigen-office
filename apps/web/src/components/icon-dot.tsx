@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { DotGrow } from '@/components/motion';
+import { CountSign } from '@/components/ui/count-badge';
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useOwnColor } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -37,7 +38,7 @@ export function IconDot({
       )}
       style={{ '--dot': color ? accentColor(color) : 'var(--color-logo)' } as CSSProperties}
     >
-      {count === undefined ? undefined : count > 99 ? '99+' : count}
+      {count === undefined ? undefined : <CountSign count={count} />}
     </DotGrow>
   );
 }

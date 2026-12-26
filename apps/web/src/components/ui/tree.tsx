@@ -11,6 +11,7 @@ import {
   type NavigationTreeProps,
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
+import { CountSign } from '@/components/ui/count-badge';
 import { SidebarMenuBadge } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
@@ -125,5 +126,9 @@ export function TreeLink({
 /** A row's count at its end (what is open, unread) – shadcn's sidebar menu badge. */
 export function TreeCount({ count, className }: { count: number; className?: string }) {
   if (!count) return null;
-  return <SidebarMenuBadge className={className}>{count}</SidebarMenuBadge>;
+  return (
+    <SidebarMenuBadge className={className}>
+      <CountSign count={count} />
+    </SidebarMenuBadge>
+  );
 }

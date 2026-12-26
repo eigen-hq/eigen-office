@@ -29,7 +29,7 @@ import {
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { api } from '../api-client';
 import { sendCover } from './cloud';
 import { CLOUD_THREAD_PARAM } from '../routes';
@@ -608,8 +608,9 @@ export function useEditChatMessage(workspaceId: string, channelId: string, place
 }
 
 /**
- * An emoji on a message (`:name:`: the workspace's own), or taken back (`null`): shown at once, put
- * back if refused.
+ * An emoji on a message (`:name:`: the workspace's own), or taken back (`on: false`): shown at once,
+ * put back if refused. Several pressed quickly go one after the other; only the last one's answer is
+ * shown, or an earlier one would take the later ones away for a moment.
  */
 export function useReactChatMessage(
   workspaceId: string,
@@ -618,16 +619,32 @@ export function useReactChatMessage(
   place?: PlaceMessage,
 ) {
   const put = usePlace(workspaceId, channelId, place);
+  /** By message: how the server last had it, and how many presses it has not answered yet. */
+  const open = useRef(new Map<string, { known: ChatMessage; waiting: number }>());
   return useMutation({
     mutationKey: inChannel(channelId, 'react'),
-    mutationFn: ({ before, kind }: { before: ChatMessage; kind: string | null }) =>
-      api.put<ChatMessage>(`/chat/messages/${before.id}/reaction`, { kind }),
-    onMutate: ({ before, kind }) => {
-      const others = (before.reactions ?? []).filter((each) => each.author.id !== me.id);
-      put({ ...before, reactions: kind ? [...others, { kind, author: me }] : others });
+    scope: { id: `react ${channelId}` },
+    mutationFn: ({ before, kind, on }: { before: ChatMessage; kind: string; on: boolean }) =>
+      api.put<ChatMessage>(`/chat/messages/${before.id}/reaction`, { kind, on }),
+    onMutate: ({ before, kind, on }) => {
+      const { known, waiting } = open.current.get(before.id) ?? { known: before, waiting: 0 };
+      open.current.set(before.id, { known, waiting: waiting + 1 });
+      const others = (before.reactions ?? []).filter(
+        (each) => each.kind !== kind || each.author.id !== me.id,
+      );
+      put({ ...before, reactions: on ? [...others, { kind, author: me }] : others });
     },
-    onSuccess: (message) => put(message),
-    onError: (_error, { before }) => put(before),
+    onSettled: (message, _error, { before }) => {
+      const now = open.current.get(before.id);
+      if (!now) return;
+      const known = message ?? now.known;
+      if (now.waiting > 1) {
+        open.current.set(before.id, { known, waiting: now.waiting - 1 });
+        return;
+      }
+      open.current.delete(before.id);
+      put(known);
+    },
   });
 }
 

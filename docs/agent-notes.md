@@ -712,7 +712,7 @@ the messages part of Workspace.
   bar: at rest the folded bar cuts nothing (`sideBarFoldedRow`, `sideBarFoldedList`). The dot is in one's own colour
   („Meine Farbe“), unread or merely open, the number too – hovered and picked as well. It grows
   in as something comes and shrinks away with the last (`shown`). „Aufgaben“ counts what waits in one's „Eingang“
-  (`waitsFor`; the user, 2026-12-24), not all that is open. A phone's bar has the same dot. A number elsewhere is `CountBadge`: one digit a circle.
+  (`waitsFor`; the user, 2026-12-24), not all that is open. A phone's bar has the same dot. A number elsewhere is `CountBadge`: a circle. Over 9 every count is a sign, not „9+“ (`CountSign`; the user, 2026-12-26).
 
 ## Own picture – Konto › Profil (`services/user-pictures.ts`, `routes/user-pictures.ts`)
 
@@ -2139,7 +2139,7 @@ list is asked anew each time „Zuletzt“ opens.
   Icons, Piktogramme, Farben and Emojis are the files' own tile (`PictureTile`, `usePickedItem` in
   `FileBrowser.tsx`; the user, 2026-12-25: one part, no behaviour told twice): a click picks, a double
   click or Enter copies, the menu is the right click's, no „…“. What a file's tile gets, goes in there.
-- Message features (2026-11-24): reactions `chat_reactions` (0177, one per person and message,
+- Message features (2026-11-24): reactions `chat_reactions` (0177; since 0243 any number per person and message, each emoji once,
   not on deleted messages or call entries; area viewers can't) via `PUT
 /chat/messages/:id/reaction`; answers `chat_messages.reply_to` (0178, set null when the
   original goes, same channel only) – `fullDtos` adds `reactions` + `replyTo` quote to every DTO.

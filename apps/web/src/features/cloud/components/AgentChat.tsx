@@ -224,7 +224,7 @@ export function AgentChat({
           readOnly={!canWrite}
           onReact={
             canWrite
-              ? (each, kind) => react.mutate({ before: each, kind }, { onError: fail })
+              ? (each, kind, on) => react.mutate({ before: each, kind, on }, { onError: fail })
               : undefined
           }
           onReply={canWrite ? reply : undefined}

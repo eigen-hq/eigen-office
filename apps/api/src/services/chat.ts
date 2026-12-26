@@ -1916,36 +1916,40 @@ export async function pinMessage(
 }
 
 /**
- * A reaction of the caller on a message (any emoji, the workspace's own too), or none (`null`) –
- * one each, another replaces it. Who may write in the conversation; everyone there sees it at once.
+ * A reaction of the caller on a message (any emoji, the workspace's own too), or taken back
+ * (`on: false`) – as many as they like, each emoji once (the user, 2026-12-26). Who may write in the conversation; everyone there sees it at once.
  */
 export async function reactToMessage(
   deps: AppDeps,
   userId: string,
   messageId: string,
-  kind: string | null,
+  kind: string,
+  on: boolean,
 ): Promise<ChatMessage> {
   const { message, row } = await messageToMark(deps, userId, messageId);
-  const own = kind && ownEmojiName(kind);
-  if (own) {
+  const own = ownEmojiName(kind);
+  if (own && on) {
     const [there] = await deps.db
       .select({ name: workspaceEmoji.name })
       .from(workspaceEmoji)
       .where(and(eq(workspaceEmoji.workspaceId, row.workspaceId), eq(workspaceEmoji.name, own)));
     if (!there) throw badRequest('Dieses Emoji gibt es hier nicht (mehr).');
   }
-  if (kind) {
+  if (on) {
     await deps.db
       .insert(chatReactions)
       .values({ messageId, userId, kind, createdAt: deps.clock.now() })
-      .onConflictDoUpdate({
-        target: [chatReactions.messageId, chatReactions.userId],
-        set: { kind },
-      });
+      .onConflictDoNothing();
   } else {
     await deps.db
       .delete(chatReactions)
-      .where(and(eq(chatReactions.messageId, messageId), eq(chatReactions.userId, userId)));
+      .where(
+        and(
+          eq(chatReactions.messageId, messageId),
+          eq(chatReactions.userId, userId),
+          eq(chatReactions.kind, kind),
+        ),
+      );
   }
   return tellChanged(deps, row, message, await peopleOf(deps.db, row.workspaceId));
 }

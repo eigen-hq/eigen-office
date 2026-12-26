@@ -308,11 +308,11 @@ export function chatRoutes(deps: AppDeps) {
         limitWrites(c, me(c).id);
         return c.json(await editMessage(deps, me(c).id, c.req.param('messageId'), text));
       })
-      /** An emoji on a message, or taken back (`kind: null`). */
+      /** An emoji on a message, or taken back (`on: false`). */
       .put('/chat/messages/:messageId/reaction', viewer, async (c) => {
-        const { kind } = await readJson(c, chatReactSchema);
+        const { kind, on } = await readJson(c, chatReactSchema);
         limitWrites(c, me(c).id);
-        return c.json(await reactToMessage(deps, me(c).id, c.req.param('messageId'), kind));
+        return c.json(await reactToMessage(deps, me(c).id, c.req.param('messageId'), kind, on));
       })
       /** A message's thread: it and what was answered there. */
       .get('/chat/messages/:messageId/thread', viewer, async (c) =>
