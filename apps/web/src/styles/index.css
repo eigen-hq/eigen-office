@@ -400,8 +400,8 @@
 }
 
 /* Seiten schieben (`app/page-moves.ts`, a phone only): the page opened comes in from the right over
-   the last one, which gives way a third as far and dims; back, it goes off to the right again. „Neu“
-   comes up from below. As an iPhone's own apps (the user, 2026-12-23). The curve is `MOTION_EASE`. */
+   the last one, which gives way a third as far and dims; back, it goes off to the right again. A new
+   mail comes up from below. As an iPhone's own apps (the user, 2026-12-23). The curve is `MOTION_EASE`. */
 html[data-page-move]::view-transition-group(*) {
   animation-duration: var(--page-move-ms);
 }
@@ -418,6 +418,18 @@ html[data-page-move]::view-transition-new(root) {
 html[data-page-move]:not([data-page-move='none']):active-view-transition [data-slot='bottom-nav'] {
   view-transition-name: places;
 }
+/* The row floating over it is its page's: always along with that one. */
+html[data-page-move]:not([data-page-move='none']):active-view-transition
+  [data-slot='bottom-nav-over'] {
+  view-transition-name: page-field;
+}
+/* Narrower than its page, as far as that all the same. */
+html[data-page-move]::view-transition-old(page-field),
+html[data-page-move]::view-transition-new(page-field) {
+  --page-way: 100vw;
+}
+html[data-page-move]::view-transition-old(page-field),
+html[data-page-move]::view-transition-new(page-field),
 html[data-page-move]::view-transition-old(places),
 html[data-page-move]::view-transition-new(places) {
   animation: none;
@@ -427,7 +439,8 @@ html[data-page-move]::view-transition-old(places):not(:only-child) {
   display: none;
 }
 html[data-page-move='forward']::view-transition-new(root),
-html[data-page-move='forward']::view-transition-new(places):only-child {
+html[data-page-move='forward']::view-transition-new(places):only-child,
+html[data-page-move='forward']::view-transition-new(page-field) {
   animation: page-over-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 html[data-page-move='forward']::view-transition-old(root),
@@ -435,13 +448,18 @@ html[data-page-move='forward']::view-transition-old(places):only-child {
   animation: page-under-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 html[data-page-move='back']::view-transition-old(root),
-html[data-page-move='back']::view-transition-old(places):only-child {
+html[data-page-move='back']::view-transition-old(places):only-child,
+html[data-page-move='back']::view-transition-old(page-field) {
   z-index: 1;
   animation: page-over-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 html[data-page-move='back']::view-transition-new(root),
 html[data-page-move='back']::view-transition-new(places):only-child {
   animation: page-under-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+/* It stands over both pages, so under the next one it cannot stay: gone before that is there. */
+html[data-page-move='forward']::view-transition-old(page-field) {
+  animation: page-field-out calc(var(--page-move-ms) / 3) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 html[data-page-move='up']::view-transition-new(root) {
   animation: page-up-in var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -450,14 +468,19 @@ html[data-page-move='down']::view-transition-old(root) {
   z-index: 1;
   animation: page-down-out var(--page-move-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
+@keyframes page-field-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes page-over-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--page-way, 100%));
   }
 }
 @keyframes page-over-out {
   to {
-    transform: translateX(100%);
+    transform: translateX(var(--page-way, 100%));
   }
 }
 @keyframes page-under-in {

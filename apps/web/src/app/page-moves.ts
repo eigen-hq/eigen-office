@@ -11,7 +11,7 @@ import type { router as appRouter } from './router';
  * On a phone every page fills the screen, so going from one to the next moves the pages themselves,
  * as its own apps do (the user, 2026-12-23: „als ob die volle E-Mail einfach rechts von der Liste
  * ist“): deeper, the next one comes over from the right; back, the page goes off to the right again;
- * „Neu“ comes up from below. The bar's places change at once, as tabs do. The browser's view
+ * a new mail comes up from below. The bar's places change at once, as tabs do. The browser's view
  * transition moves two pictures of the pages (index.css, „Seiten schieben“) – the page left is not
  * kept alive for it, it would read the next one's address. Which way is a matter of what lies in
  * what, not of the history: the button back is a step forward there.
@@ -26,18 +26,22 @@ interface Page {
   level: number;
   /** The same: another view of one page (an area's tabs). */
   unit: string;
-  /** „Neu“, over what one was on (a new mail, a new group). */
+  /** Over what one was on: a new mail. */
   asks: boolean;
+  /** What it makes opens in its place: a new group – itself opened as a mail is (the user, 2026-12-26). */
+  makes: boolean;
 }
 
 function pageOf(pathname: string): Page {
   const [kind = '', id, more] = pathname.split('/dateien')[1]?.split('/').slice(1) ?? [];
-  const asks = (kind === 'mail' || kind === 'team') && id === 'neu';
+  const asks = kind === 'mail' && id === 'neu';
+  const makes = kind === 'team' && id === 'neu';
   const page = (place: string | null, level: number, unit = pathname): Page => ({
     place,
     level,
     unit,
     asks,
+    makes,
   });
   if (!id) return page(kind, 0);
   if (kind === 'bereich') return page('bereiche', 1, `bereich/${id}`);
@@ -65,7 +69,7 @@ function moveBetween(
   if (to.level === 0) return from.level > 0 && from.place === to.place ? 'back' : null;
   if (to.level < from.level) return 'back';
   // The next mail in the place of the one ticked off, a redirect.
-  return how.replace ? null : 'forward';
+  return how.replace && !from.makes ? null : 'forward';
 }
 
 type Way = { currentLocation: Location; nextLocation: Location };

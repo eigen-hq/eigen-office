@@ -1407,7 +1407,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the glass sharp for a moment (2026-12-16). Measure it in a headless Chrome, a hidden pane draws one frame a second.
 - A phone's pages move as in its own apps (the user, 2026-12-23): `app/page-moves.ts` wraps
   `router.navigate`, so every way there passes it, and decides by what lies in what – deeper from the right,
-  back to the right, „Neu“ from below, the bar's places and an area's tabs at once. The movement is a view
+  back to the right, a new mail from below (a new group from the right as a mail, on into its chat; the user, 2026-12-26), the bar's places and an area's tabs at once. The movement is a view
   transition in index.css („Seiten schieben“), as long as „Animationsdauer“ says. A button that leads back says
   so (`pressedBack`), a place in the bar too (`pressedTab`): by the address alone both look like a step forward.
   A head's picture does not fade over there (`FadeSwitch`). A phone's own back gesture that moved the page already
@@ -2184,7 +2184,7 @@ list is asked anew each time „Zuletzt“ opens.
   stand under the areas behind a line (`ChatRow`, folded: avatars). `CloudPage`'s selection box
   would block picking text: the chat stops `mousedown`.
 - „Neue Gruppe“ (`GroupDraft`: one draft, one list of people, no checkboxes, `useNewGroup`; wide the list stays as it is, those picked lit in it,
-  whoever is picked; the user, 2026-12-26): wide in „Team“'s column, „Erstellen“ at its foot in „Neue Gruppe“'s place, the page
+  whoever is picked; the user, 2026-12-26): wide in „Team“'s column, „Erstellen“ at its foot in „Neue Gruppe“'s place, „Abbrechen“ over it, the page
   beside it lists those picked. Narrow a page of its own (`team/neu`, `NewGroupPage`): the name typed in the title, tabs Team | Ausgewählt (those picked, who are gone from „Team“ then: no checkboxes there; no agents in a group); by touch a row is pushed over (`PushRow`, no action beside it), to the right picks, to the left takes out – or by the button at its end, narrow never by a press on the row; on a phone the
   search a row floating over the bar (`searchRow="over"`, `useBarOver`), in the bar back and „Erstellen“ – only there,
   not in the head while the keyboard hides the bar. An agent's kept order
