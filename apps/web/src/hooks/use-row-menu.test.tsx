@@ -12,6 +12,20 @@ function Row() {
   );
 }
 
+/** A page's ground, on it a row, a field and one of several picked. */
+function Page({ shared }: { shared: (at: MenuPlace) => void }) {
+  const ground = useRowMenu();
+  const row = useRowMenu();
+  const picked = useRowMenu({ instead: shared });
+  return (
+    <main {...ground.groundProps} data-open={ground.at ? 'ja' : 'nein'}>
+      <button {...row.captureProps}>{row.at ? 'Menü' : 'Eine Zeile'}</button>
+      <button {...picked.props}>{picked.at ? 'Menü' : 'Eine von mehreren'}</button>
+      <input />
+    </main>
+  );
+}
+
 function Held({ at, onClose }: { at: MenuPlace; onClose: () => void }) {
   useHeldMenu(at, onClose);
   return null;
@@ -86,23 +100,9 @@ it('opens the menu of a row held still, never while or as a finger scrolls the l
   wait(200);
   expect(row.textContent).toBe('Menü');
   fireEvent.touchEnd(row);
-});
 
-/** A page's ground, on it a row, a field and one of several picked. */
-function Page({ shared }: { shared: (at: MenuPlace) => void }) {
-  const ground = useRowMenu();
-  const row = useRowMenu();
-  const picked = useRowMenu({ instead: shared });
-  return (
-    <main {...ground.groundProps} data-open={ground.at ? 'ja' : 'nein'}>
-      <button {...row.captureProps}>{row.at ? 'Menü' : 'Eine Zeile'}</button>
-      <button {...picked.props}>{picked.at ? 'Menü' : 'Eine von mehreren'}</button>
-      <input />
-    </main>
-  );
-}
-
-it('opens held what a right click opens: the innermost menu, the one of several picked, none in a field', () => {
+  cleanup();
+  // Held as by a right click: the innermost menu, the one of several picked, none in a field.
   const shared = vi.fn();
   const ways = {
     clicked: (part: HTMLElement) => void fireEvent.contextMenu(part),
