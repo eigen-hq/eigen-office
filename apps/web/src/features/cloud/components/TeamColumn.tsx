@@ -1,19 +1,49 @@
 import { useState, type Ref } from 'react';
 import { useNavigate } from 'react-router';
-import { searchFold } from '@slider/shared';
+import { searchFold, type ChatChannel } from '@slider/shared';
 import { Unread } from '@/features/chat';
+import { ActionContextMenu } from '@/components/action-menu';
 import { GridList } from '@/components/ui/grid-list';
 import { MovingGridListItem, useCameIn } from '@/components/motion';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTeam } from '../hooks/useTeam';
-import { ChatLines, chatName, chatRowClass, useChatPath } from './ChatActions';
+import { ChatLines, chatName, chatRowClass, useChatActions, useChatPath } from './ChatActions';
 import { ColumnFrame, NewRow, NoHits } from './ColumnFrame';
 import { ColumnSearch } from './ColumnSearch';
 import { GroupDraftList, useGroupDraft } from './GroupDraft';
 import { PeopleWithoutChat, personRowId, useChatWithPerson } from './PeopleWithoutChat';
+
+/** A chat's row: held or by a right click its menu, as on „Team“'s page (`TeamPage`). */
+function ChatItem({ chat, open, appear }: { chat: ChatChannel; open: boolean; appear: boolean }) {
+  const menu = useRowMenu();
+  const actions = useChatActions(chat);
+  const name = chatName(chat);
+  return (
+    <MovingGridListItem
+      id={chat.id}
+      appear={appear}
+      textValue={name}
+      {...menu.props}
+      className={cn(pageRowClass, chatRowClass, ROW_MENU_CLASS, open && openRowClass)}
+    >
+      <ChatLines chat={chat} open={open}>
+        <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
+      </ChatLines>
+      {menu.at && (
+        <ActionContextMenu
+          label={`Aktionen für „${name}“`}
+          actions={actions}
+          at={menu.at}
+          onClose={menu.close}
+        />
+      )}
+    </MovingGridListItem>
+  );
+}
 
 /** „Team“'s column: the chats with people and groups, under a line everyone else. */
 export function TeamColumn({
@@ -86,17 +116,12 @@ export function TeamColumn({
           className={cn('w-full', pageRowsClass)}
         >
           {shown.chats.map((chat) => (
-            <MovingGridListItem
+            <ChatItem
               key={chat.id}
-              id={chat.id}
+              chat={chat}
+              open={chat.id === chatId}
               appear={came.has(chat.id)}
-              textValue={chatName(chat)}
-              className={cn(pageRowClass, chatRowClass, chat.id === chatId && openRowClass)}
-            >
-              <ChatLines chat={chat} open={chat.id === chatId}>
-                <Unread count={chat.muted ? 0 : chat.unread} mentioned={Boolean(chat.mentioned)} />
-              </ChatLines>
-            </MovingGridListItem>
+            />
           ))}
           <PeopleWithoutChat people={shown.people} openChatId={chatId} came={came} />
         </GridList>
