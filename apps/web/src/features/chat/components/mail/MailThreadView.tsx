@@ -1065,7 +1065,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [look] = useMailListLook();
   // The opened mail (`mail`), or the whole conversation (`thread`).
   const [deleting, setDeleting] = useState<false | 'mail' | 'thread' | 'draft'>(false);
-  const [all, setAll] = useState(true);
+  // „Antworten“ picked: to its sender only – kept with its draft, or it opened again to everyone.
+  const [all, setAll] = useState(() => {
+    const target = draftFor(draftKeys.mail(threadId))?.target;
+    return target?.kind !== 'mail' || target.all !== false;
+  });
   // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – kept with its
   // draft – and its fields open.
   const [custom, setCustom] = useState<MailRecipients | null>(() => {
@@ -1121,6 +1125,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     subject?: string;
     signatureId?: string | null | undefined;
     recipients?: MailRecipients | undefined;
+    all?: false | undefined;
   }) => {
     const draft = draftFor(replyKey);
     const target = draft?.target;
@@ -1134,6 +1139,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               threadId: thread.id,
               name: thread.subject,
               uploads,
+              ...(!all && { all }),
             } as const)
           : null;
     if (!base) return;
@@ -1162,6 +1168,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           threadId: thread.id,
           name: thread.subject,
           uploads: next,
+          ...(!all && { all }),
         });
     },
     notify: ui.notify,
@@ -1351,7 +1358,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     setAnswering(message === lastIn ? null : message.id);
     if (message === lastIn) {
       setAll(toEveryone);
-      pick();
+      setCustom(null);
+      keepReply({ recipients: undefined, all: toEveryone ? undefined : false });
     } else {
       const to = message.outgoing ? message.to.map((one) => one.address) : [message.from.address];
       const cc = toEveryone ? othersOn(message).filter((address) => !to.includes(address)) : [];
@@ -1434,6 +1442,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     : undefined;
   const send = (text: string, _files?: unknown, html?: string | null) => {
     const chosen = recipients;
+    if (files.pending.length > 0) {
+      setDraft(conversationId, text, draftTarget, html);
+      setRound((now) => now + 1);
+      ui.notify(STILL_UPLOADING, 'danger');
+      return;
+    }
     if (!group) {
       const wrong = [...chosen.to, ...chosen.cc, ...chosen.bcc].find(
         (one) => !MAIL_ADDRESS.test(one),
@@ -1442,12 +1456,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         chosen.to.length === 0
           ? 'Gib an, an wen sie geht.'
           : wrong
-    if (files.pending.length > 0) {
-      setDraft(conversationId, text, draftTarget, html);
-      setRound((now) => now + 1);
-      ui.notify(STILL_UPLOADING, 'danger');
-      return;
-    }
             ? `„${wrong}“ ist keine E-Mail-Adresse.`
             : null;
       if (refusal) {
@@ -1517,6 +1525,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // Its own only where they differ (`hasWords`): else an emptied reply would stay a draft.
     ...(replySubject !== reSubject(thread.subject) && { subject: replySubject }),
     ...(custom && { recipients: custom }),
+    ...(!all && { all }),
     signatureId,
   };
   const several = thread.messages.length > 1;

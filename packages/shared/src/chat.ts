@@ -598,6 +598,8 @@ export const chatDraftTargetSchema = z.discriminatedUnion('kind', [
     subject: z.string().max(500).optional(),
     /** The signature picked for it (`SignatureChoice`): `null` none; not there, the mailbox's. */
     signatureId: z.string().max(100).nullable().optional(),
+    /** `false`: „Antworten“ picked – to its sender only, not to everyone on it. */
+    all: z.boolean().optional(),
     /** Whom it goes to, as set by hand (none: as „Allen antworten“ picks). */
     recipients: z
       .object({
