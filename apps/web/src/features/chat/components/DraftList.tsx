@@ -1,5 +1,6 @@
-import { useState, type MouseEvent } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { ROW_MENU_CLASS, useRowMenu, type RowMenuOptions } from '@/hooks/use-row-menu';
 import { AreaMark, Empty, usePagePicks } from '@/features/cloud';
 import { dropDraft } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
@@ -14,7 +15,7 @@ import { DRAFT_KINDS, draftsOf, kindOf, summary, type DraftKind } from '../lib/d
 import { NEW_MAIL } from '../lib/mail';
 import { dateTimeOf } from '../lib/time';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { ActionMenu } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { MagnifyingGlassIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 
@@ -87,18 +88,6 @@ export function DraftList({
   const isPicked = (key: string) => selection?.selected.has(key) ?? false;
   // One picked alone is the one in hand: lit, not marked as one of several (as a file).
   const alone = (key: string) => isPicked(key) && selection?.selected.size === 1;
-  // An item of the list: its id for the box, its menu at a right click – on one of several
-  // picked their shared one (its own: `Menu` at its end).
-  const itemOf = (key: string, title: string) => ({
-    id: key,
-    textValue: title,
-    [SELECT_ID]: key,
-    onContextMenu: (event: MouseEvent) => {
-      if (!selection || !isPicked(key) || selection.selected.size < 2) return;
-      event.preventDefault();
-      selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
-    },
-  });
   if (!ui.home) return null;
   if (all.length === 0) {
     return (
@@ -153,21 +142,10 @@ export function DraftList({
       if (entry) void navigate(pathOf(entry.place));
     },
   };
-  const menuOf = (key: string, title: string) => (
-    <ActionMenu
-      label={`Aktionen für den Entwurf in „${title}“`}
-      // At a row's end as small as every row's (`pageRowClass`).
-      triggerSize="icon-sm"
-      actions={[
-        {
-          label: 'Löschen',
-          icon: <TrashIcon />,
-          tone: 'danger',
-          onSelect: () => setDeleting([key]),
-        },
-      ]}
-    />
-  );
+  const labelOf = (title: string) => `Aktionen für den Entwurf in „${title}“`;
+  const actionsOf = (key: string): MenuAction[] => [
+    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting([key]) },
+  ];
   return (
     <>
       <div className="@container">
@@ -183,9 +161,13 @@ export function DraftList({
             written, to whom or what, where that lies, when – its menu at the end. */}
         <GridList aria-label="Entwürfe" {...listProps} className={pageRowsClass}>
           {entries.map(({ key, place, name: title, draft }) => (
-            <GridListItem
+            <DraftRow
               key={key}
-              {...itemOf(key, title)}
+              id={key}
+              textValue={title}
+              menuLabel={labelOf(title)}
+              actions={actionsOf(key)}
+              instead={isPicked(key) && !alone(key) && selection?.onSelectionMenu}
               className={cn(
                 pageRowClass,
                 'flex gap-3',
@@ -219,9 +201,16 @@ export function DraftList({
                 <span className="mr-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
                   {dateTimeOf(draft.at)}
                 </span>
-                <span className="flex w-8 shrink-0 justify-center">{menuOf(key, title)}</span>
+                <span className="flex w-8 shrink-0 justify-center">
+                  {/* At a row's end as small as every row's (`pageRowClass`). */}
+                  <ActionMenu
+                    label={labelOf(title)}
+                    triggerSize="icon-sm"
+                    actions={actionsOf(key)}
+                  />
+                </span>
               </span>
-            </GridListItem>
+            </DraftRow>
           ))}
         </GridList>
       </div>
@@ -245,5 +234,40 @@ export function DraftList({
         />
       )}
     </>
+  );
+}
+
+/** A draft's row: its id for the box, its menu – on one of several picked their shared one. */
+function DraftRow({
+  id,
+  menuLabel,
+  actions,
+  instead,
+  className,
+  children,
+  ...props
+}: {
+  id: string;
+  textValue: string;
+  menuLabel: string;
+  actions: readonly MenuAction[];
+  instead: RowMenuOptions['instead'];
+  className: string;
+  children: ReactNode;
+}) {
+  const menu = useRowMenu({ instead });
+  return (
+    <GridListItem
+      {...props}
+      id={id}
+      {...{ [SELECT_ID]: id }}
+      {...menu.captureProps}
+      className={cn(className, ROW_MENU_CLASS)}
+    >
+      {children}
+      {menu.at && (
+        <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
+      )}
+    </GridListItem>
   );
 }

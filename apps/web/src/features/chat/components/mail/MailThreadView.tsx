@@ -1,3 +1,4 @@
+import { ROW_MENU_TOUCH_CLASS, useRowMenus, type RowMenuOptions } from '@/hooks/use-row-menu';
 import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -331,6 +332,10 @@ function useReplyKeys(keys: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>) 
   }, [keys]);
 }
 
+/** Words marked: the browser's own menu, to copy them. */
+const hasMarkedWords: RowMenuOptions['unless'] = (_target, _row, by) =>
+  by === 'click' && window.getSelection()?.isCollapsed === false;
+
 function MailCards({
   thread,
   onTakeBack,
@@ -363,9 +368,7 @@ function MailCards({
   keys: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>;
 }) {
   const ui = useChat();
-  const [menu, setMenu] = useState<{ message: MailMessage; at: { x: number; y: number } } | null>(
-    null,
-  );
+  const menu = useRowMenus<MailMessage>({ unless: hasMarkedWords });
   useReplyKeys(keys);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -525,14 +528,8 @@ function MailCards({
               <li
                 key={message.id}
                 data-mail={message.id}
-                onContextMenu={(event) => {
-                  if (event.shiftKey || isPendingMail(message)) return;
-                  // Words picked in it: the browser's own menu, to copy them.
-                  const picked = window.getSelection();
-                  if (picked && !picked.isCollapsed) return;
-                  event.preventDefault();
-                  setMenu({ message, at: { x: event.clientX, y: event.clientY } });
-                }}
+                // A right click anywhere in it; held only its head – in the mail a finger marks words.
+                {...(!isPendingMail(message) && menu.propsFor(message).clickProps)}
                 className={cn(
                   'flex flex-col',
                   // Closed ones a list's rows; an open one ends in a row with a line in it (the
@@ -552,7 +549,10 @@ function MailCards({
                 >
                   {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
                   {/* Closed: two lines – who and when, under it its words (the user, 2026-12-21). */}
-                  <div className="relative flex flex-col">
+                  <div
+                    {...(!isPendingMail(message) && menu.propsFor(message).captureProps)}
+                    className={cn('relative flex flex-col', ROW_MENU_TOUCH_CLASS)}
+                  >
                     {/* The whole head opens and closes it; the sender's pill above stays a link. */}
                     {several && (
                       <CollapsibleTrigger
@@ -724,12 +724,12 @@ function MailCards({
             );
           })}
         </ol>
-        {menu && (
+        {menu.of && menu.at && (
           <ActionContextMenu
-            label={`Aktionen für die Mail von ${nameOf(menu.message)}`}
-            actions={actionsFor(menu.message)}
+            label={`Aktionen für die Mail von ${nameOf(menu.of)}`}
+            actions={actionsFor(menu.of)}
             at={menu.at}
-            onClose={() => setMenu(null)}
+            onClose={menu.close}
           />
         )}
       </div>

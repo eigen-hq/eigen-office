@@ -1,15 +1,7 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type PointerEvent,
-  type Ref,
-} from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { ROW_MENU_CLASS, useRowMenus } from '@/hooks/use-row-menu';
 import { DEFAULT_COVER } from '@/features/chat';
 import {
   GridList,
@@ -179,27 +171,9 @@ function openRows(
  * the area it was opened on.
  */
 export function useAreaMenu() {
-  const menu = useRowMenu();
-  const [area, setArea] = useState<CloudArea | null>(null);
-  const propsFor = (on: CloudArea) =>
-    on.access === 'manage'
-      ? {
-          ...menu.props,
-          onContextMenu: (event: MouseEvent<HTMLElement>) => {
-            if (!event.shiftKey) setArea(on);
-            menu.props.onContextMenu(event);
-          },
-          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) setArea(on);
-            menu.props.onKeyDown(event);
-          },
-          onPointerDown: (event: PointerEvent<HTMLElement>) => {
-            if (event.pointerType !== 'mouse') setArea(on);
-            menu.props.onPointerDown(event);
-          },
-        }
-      : {};
-  return { area, at: menu.at, close: menu.close, propsFor };
+  const menu = useRowMenus<CloudArea>();
+  const propsFor = (on: CloudArea) => (on.access === 'manage' ? menu.propsFor(on).props : {});
+  return { area: menu.of, at: menu.at, close: menu.close, propsFor };
 }
 
 /**

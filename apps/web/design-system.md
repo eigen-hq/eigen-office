@@ -98,6 +98,11 @@ and „Bewegung reduzieren“ are settled there:
   it (Post, the user, 2026-12-24; a chat's messages, 2026-12-25): `SwipeRow` (`components/ui/swipe-row.tsx`) around what is in the row, on
   `useRowSwipe`. A little way: it stands open, its actions to press; past half: the first of that side.
   Icon and word come out of a blur only once their action is wide enough for them (`useSwipeWord`).
+- **Rechtsklick = Halten** (the user, 2026-12-26) – a menu by a right click opens held on touch everywhere, by
+  `useRowMenu` alone (ESLint refuses an own `onContextMenu`): `props` on a link, `captureProps` around a
+  React Aria part, `groundProps` on empty ground, `clickProps` where a finger marks words (with
+  `captureProps` on a part of it); `instead` for several picked, `unless` where the browser's own menu stays.
+  Of menus lying in each other the innermost opens.
 - **Halten** – what brings a menu when held (rows, the phone's bar) goes down under the finger until the menu
   opens, then springs back and keeps its ground while the menu is there; let go or scrolled, both go at once:
   `holdDown`, in every `useRowMenu` – nothing to do at a place, but where the ground belongs on a part inside

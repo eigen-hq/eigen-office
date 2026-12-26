@@ -30,6 +30,7 @@ import {
   XCircleIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { HeadButton } from '@/components/head-button';
 import {
   DropdownMenu,
@@ -1049,7 +1050,10 @@ function BoardColumn({
       if (item.kind === 'text' && item.types.has(TODO_DRAG))
         onMove(await item.getText(TODO_DRAG), column);
   };
+  const phone = useMediaQuery(NARROW_QUERY);
   const { dragAndDropHooks } = useDragAndDrop({
+    // Not on a phone: held, a card opens its menu, as a file's row – the status is in it.
+    isDisabled: phone,
     getItems: (keys) =>
       todos
         .filter((todo) => keys.has(todo.id) && todo.canEdit)
@@ -1125,12 +1129,10 @@ function BoardCard({ todo }: { todo: Todo }) {
       id={todo.id}
       textValue={todo.title}
       dragLabel={`„${todo.title}“ ziehen`}
-      onContextMenu={(event) => {
-        if (todo.canEdit) menuProps.onContextMenu(event);
-      }}
+      {...(todo.canEdit && menuProps)}
       // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
       // room and rows (header, title, footer); the row round it only what is dragged and focused.
-      className="h-26 shrink-0"
+      className={cn('h-26 shrink-0', ROW_MENU_CLASS)}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <Item

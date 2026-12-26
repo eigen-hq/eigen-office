@@ -184,7 +184,6 @@ function TileNameInput({
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.stopPropagation()}
       maxLength={maxLength}
       aria-label={label}
     />

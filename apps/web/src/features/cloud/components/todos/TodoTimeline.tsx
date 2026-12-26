@@ -26,7 +26,7 @@ import {
   useUpdateMilestone,
   useUpdateTodo,
 } from '@/lib/api';
-import { ROW_MENU_CLASS, type MenuPlace } from '@/hooks/use-row-menu';
+import { ROW_MENU_CLASS, useRowMenus } from '@/hooks/use-row-menu';
 import {
   PLAIN_ROW_INSET,
   pageRowClass,
@@ -250,9 +250,8 @@ export function TodoTimeline({
   const hold = useRef<number | null>(null);
   const byTouch = useRef(false);
   const groupBoxes = useRef(new Map<string, HTMLDivElement>());
-  // A right click on a line: its menu at the pointer, as on a tile or row. The to-do stays when
-  // the menu closes, so the question „löschen?“ it may ask has it still.
-  const [menu, setMenu] = useState<{ todo: Todo; at: MenuPlace | null } | null>(null);
+  // A line's menu, as on a tile or row: a right click, or held.
+  const menu = useRowMenus<Todo>();
 
   // Opened at today, a few days before it on the left.
   const todayX = between(from, today) * DAY;
@@ -491,7 +490,7 @@ export function TodoTimeline({
         // Under its line, as every held row's.
         const line = box.current?.querySelector(`[data-line="${CSS.escape(todo.id)}"]`);
         const { top: y, height } = line?.getBoundingClientRect() ?? { top: lift.y, height: 0 };
-        setMenu({ todo, at: { x: lift.left, y, width: lift.width, height } });
+        menu.open(todo, { x: lift.left, y, width: lift.width, height });
         return;
       }
       endLift();
@@ -621,20 +620,23 @@ export function TodoTimeline({
       className={cn('pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-foreground', edge)}
     />
   );
-  /** Both panes' part of a line: lit together, faint while lifted, its menu on a right click. */
+  /** Both panes' part of a line: lit together, faint while lifted. */
   const lineProps = (todo: Todo) => ({
     onPointerEnter: () => setHovered(todo.id),
     onPointerLeave: () => setHovered((now) => (now === todo.id ? null : now)),
-    onContextMenu: todo.canEdit
-      ? (event: MouseEvent) => {
-          if (event.shiftKey) return;
-          event.preventDefault();
-          // A long press on its name: lifted, its menu once let go unmoved.
-          if (byTouch.current || hold.current !== null) return;
-          setMenu({ todo, at: { x: event.clientX, y: event.clientY } });
-        }
-      : undefined,
   });
+  /** On its name a long press lifts the line, its menu once let go unmoved (`press`). */
+  const nameMenu = (todo: Todo) => {
+    const { onContextMenu } = menu.propsFor(todo).props;
+    return {
+      // Android's own long press comes amid that one.
+      // eslint-disable-next-line no-restricted-syntax -- held it is `press`'s
+      onContextMenu: (event: MouseEvent<HTMLElement>) => {
+        if (byTouch.current || hold.current !== null) return event.preventDefault();
+        onContextMenu(event);
+      },
+    };
+  };
   const lineClass = (todo: Todo) =>
     cn(
       hovered === todo.id && !drag && !lift && 'bg-muted',
@@ -815,6 +817,7 @@ export function TodoTimeline({
                               press={press(todo)}
                               className={lineClass(todo)}
                               {...lineProps(todo)}
+                              {...(todo.canEdit && nameMenu(todo))}
                             >
                               {slot === todo.id && slotLine('-top-[3px]')}
                             </NameLine>
@@ -1061,6 +1064,7 @@ export function TodoTimeline({
                                   lineClass(todo),
                                 )}
                                 {...lineProps(todo)}
+                                {...(todo.canEdit && menu.propsFor(todo).groundProps)}
                                 // Not planned yet: drawn on its line.
                                 onPointerDown={
                                   !span && todo.canEdit
@@ -1189,12 +1193,12 @@ export function TodoTimeline({
           </div>
         </div>
       </div>
-      {menu && (
+      {menu.of && (
         <TodoActions
-          key={menu.todo.id}
-          todo={todos.find((each) => each.id === menu.todo.id) ?? menu.todo}
+          key={menu.of.id}
+          todo={todos.find((each) => each.id === menu.of?.id) ?? menu.of}
           contextAt={menu.at}
-          onContextClose={() => setMenu({ todo: menu.todo, at: null })}
+          onContextClose={menu.close}
         />
       )}
     </section>

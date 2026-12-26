@@ -94,8 +94,6 @@ export function NodeNameInput({
       onDoubleClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
-      // The browser's own menu (paste …) instead of the item's actions.
-      onContextMenu={(event) => event.stopPropagation()}
       maxLength={200}
       placeholder={fresh ? node.name : undefined}
       aria-label={node.kind === 'folder' ? 'Name des Ordners' : 'Name der Datei'}

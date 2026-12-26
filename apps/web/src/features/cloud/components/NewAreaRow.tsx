@@ -149,7 +149,6 @@ export function AreaNameInput({
         }
       }}
       onPointerDown={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.stopPropagation()}
       maxLength={60}
       placeholder={parentId ? 'Neuer Unterbereich …' : 'Neuer Bereich …'}
       aria-label={area ? `Name von ${what}` : `Name ${what}`}

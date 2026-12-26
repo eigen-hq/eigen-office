@@ -4,14 +4,7 @@ import {
   type Calendar,
   type CloudAreaColor,
 } from '@slider/shared';
-import {
-  useId,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   useAddAccountCalendars,
   useCalendars,
@@ -27,6 +20,7 @@ import {
   rowMarkClass,
   rowHeightClass,
 } from '@/lib/page-row';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { cn } from '@/lib/utils';
 import { AreaColorPicker } from '@/components/area-color-picker';
 import { useCalendarAccounts } from './CalendarAccounts';
@@ -363,7 +357,7 @@ function Check({
   onChange,
   lead,
   trailing,
-  onContextMenu,
+  menuProps,
 }: {
   label: string;
   color: string;
@@ -371,16 +365,16 @@ function Check({
   onChange: () => void;
   lead?: ReactNode;
   trailing?: ReactNode;
-  /** A right click: the row's „…“ at the pointer. */
-  onContextMenu?: (event: MouseEvent) => void;
+  /** The row's „…“ at the pointer, or held (`useRowMenu`). */
+  menuProps?: ReturnType<typeof useRowMenu>['captureProps'];
 }) {
   const id = useId();
   return (
     <li
-      className={cn(pageRowClass, 'flex min-w-0 gap-2')}
+      className={cn(pageRowClass, 'flex min-w-0 gap-2', menuProps && ROW_MENU_CLASS)}
       style={{ '--check': color } as CSSProperties}
       title={checked ? `${label} ausblenden` : `${label} einblenden`}
-      onContextMenu={onContextMenu}
+      {...menuProps}
     >
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
       <span className={rowMarkClass}>
@@ -423,7 +417,7 @@ function Row({
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [coloring, setColoring] = useState(false);
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const menu = useRowMenu();
   /** Deleted – or, someone else's at a mailbox's provider, only taken off one's list there. */
   const [deleting, setDeleting] = useState<'delete' | 'remove' | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
@@ -480,15 +474,7 @@ function Row({
           color={colorOf(calendar.color)}
           checked={!hidden.has(calendar.id)}
           onChange={() => onToggle(calendar.id)}
-          onContextMenu={
-            actions.length > 0
-              ? (event) => {
-                  if (event.shiftKey) return;
-                  event.preventDefault();
-                  setMenuAt({ x: event.clientX, y: event.clientY });
-                }
-              : undefined
-          }
+          menuProps={actions.length > 0 ? menu.captureProps : undefined}
           trailing={
             (canAdd || actions.length > 0) && (
               <span className="flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
@@ -528,11 +514,11 @@ function Row({
           }}
         />
       )}
-      {menuAt && (
+      {menu.at && (
         <ActionContextMenu
           label={`Aktionen für ${calendar.name}`}
-          at={menuAt}
-          onClose={() => setMenuAt(null)}
+          at={menu.at}
+          onClose={menu.close}
           actions={actions}
         />
       )}

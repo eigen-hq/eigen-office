@@ -90,6 +90,10 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   ([`apps/web/design-system.md`](apps/web/design-system.md)).
 - No spinners for one's own edits: instant/optimistic, refusals toast, panels close on pick.
   Spinners only for downloads and the AI.
+- Whatever has a menu by a right click has the same one held on touch (the user, 2026-12-26), new things
+  from the start: spread what `useRowMenu` returns (`useRowMenus`: one menu for many rows,
+  `@/hooks/use-row-menu`) – right click, Shift+F10 and holding in one, also on several picked. Never an
+  own `onContextMenu` or shadcn's `ContextMenuTrigger`: `bun run lint` refuses them.
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.
 - No emoji in the product's own UI or texts (labels, previews, system/briefing messages, mails we
   write): a Phosphor icon instead. Only free language may have them – a person's or an agent's message.

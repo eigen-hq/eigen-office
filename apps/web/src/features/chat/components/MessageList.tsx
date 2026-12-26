@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -30,7 +29,13 @@ import { AgentAvatar, CallEntry } from '@/features/cloud';
 import { cn } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { edgeOf, placeNow, useRowMenu, type MenuPlace } from '@/hooks/use-row-menu';
+import {
+  edgeOf,
+  placeNow,
+  useRowMenu,
+  type MenuPlace,
+  type RowMenuOptions,
+} from '@/hooks/use-row-menu';
 import { showToast } from '@/lib/toast';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
@@ -258,11 +263,12 @@ const BESIDE = {
 const BESIDE_EMOJI = { own: '@xl:pointer-fine:ml-44', other: '@xl:pointer-fine:mr-44' };
 
 /** What keeps the browser's own menu on a right click: marked words, a link, a picture, a field. */
-const keepsOwnMenu = (event: MouseEvent<HTMLElement>) => {
+const keepsOwnMenu: RowMenuOptions['unless'] = (target, row, by) => {
+  if (by === 'hold') return false;
   const marked = window.getSelection();
   return (
-    (marked && !marked.isCollapsed && marked.containsNode(event.currentTarget, true)) ||
-    !!(event.target as Element).closest('a, img, video, audio, input, [contenteditable="true"]')
+    (marked && !marked.isCollapsed && marked.containsNode(row, true)) ||
+    !!target.closest('a, img, video, audio, input, [contenteditable="true"]')
   );
 };
 
@@ -307,7 +313,7 @@ function MessageBox({
   actions: readonly MenuAction[];
   reaction?: ReactionState;
 }) {
-  const menu = useRowMenu();
+  const menu = useRowMenu({ unless: keepsOwnMenu });
   const touch = useMediaQuery('(pointer: coarse)');
   // „Alle Emoji“: the picker where the menu was.
   const [picking, setPicking] = useState<MenuPlace | null>(null);
@@ -334,12 +340,7 @@ function MessageBox({
   const article = (
     <article
       {...props}
-      {...(has && {
-        ...menu.props,
-        onContextMenu: (event: MouseEvent<HTMLElement>) => {
-          if (!keepsOwnMenu(event)) menu.props.onContextMenu(event);
-        },
-      })}
+      {...(has && menu.props)}
       // A finger held on it opens the menu instead of marking words.
       className={cn(
         has &&

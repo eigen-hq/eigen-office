@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -294,7 +293,7 @@ function MailItem({
   className: string;
   children: ReactNode;
 }) {
-  const menu = useRowMenu();
+  const menu = useRowMenu({ instead: several && onSelectionMenu });
   // „Später“ swiped: its times, under it.
   const [times, setTimes] = useState<{
     label: string;
@@ -329,13 +328,6 @@ function MailItem({
       }}
       // On the way down: held, React Aria would pick the row itself – and a pick opens the mail.
       {...menu.captureProps}
-      onContextMenu={(event: MouseEvent<HTMLElement>) => {
-        if (several && onSelectionMenu && !event.shiftKey) {
-          event.preventDefault();
-          return onSelectionMenu({ x: event.clientX, y: event.clientY });
-        }
-        menu.captureProps.onContextMenu(event);
-      }}
       onMouseEnter={onFetch}
       onFocus={onFetch}
       onPress={onPress}

@@ -197,8 +197,6 @@ export function AgentTitleInput({
           finish();
         }
       }}
-      // The browser's own menu (paste …) instead of the agent's.
-      onContextMenu={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"

@@ -12,10 +12,10 @@ import {
   type CSSProperties,
   type Dispatch,
   type DragEvent,
-  type MouseEvent,
   type ReactNode,
   type SetStateAction,
 } from 'react';
+import { useRowMenu } from '@/hooks/use-row-menu';
 import { FadeSwitch, TabSlide, useFade, WITH_KEYBOARD, type TabPlace } from '@/components/motion';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
@@ -554,7 +554,7 @@ export function CloudPage({
     shownBefore.current = shownId;
     if (was && !shownId) onDetailsGone(was);
   }, [shownId]);
-  const [pageMenuAt, setPageMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const pageMenu = useRowMenu({ unless: isOnControl });
   const [dragOver, setDragOver] = useState(false);
 
   // What is new or pasted goes where this page is.
@@ -860,12 +860,7 @@ export function CloudPage({
             data-empty-frame=""
             style={selectionStyle(user.color)}
             onMouseDown={selection.onMouseDown}
-            onContextMenu={(event: MouseEvent) => {
-              if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
-                return;
-              event.preventDefault();
-              setPageMenuAt({ x: event.clientX, y: event.clientY });
-            }}
+            {...(pageActions.length > 0 && pageMenu.groundProps)}
             {...drop}
           >
             <title>{tabTitle(docTitle, ui.workspace.name, APP_NAME)}</title>
@@ -993,12 +988,12 @@ export function CloudPage({
               </div>
             )}
             {picked.menu}
-            {pageMenuAt && (
+            {pageMenu.at && (
               <ActionContextMenu
                 label="Aktionen für diesen Ort"
                 actions={pageActions}
-                at={pageMenuAt}
-                onClose={() => setPageMenuAt(null)}
+                at={pageMenu.at}
+                onClose={pageMenu.close}
               />
             )}
             {/* Over the page while files are dragged in from the desktop. */}

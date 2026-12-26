@@ -125,7 +125,6 @@ export function ConnectionNameInput({
           finish();
         }
       }}
-      onContextMenu={(event) => event.stopPropagation()}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label="Name des Kontos"

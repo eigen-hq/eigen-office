@@ -1,6 +1,6 @@
 import { cloudPaths } from '@slider/shared';
-import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { useRowMenu } from '@/hooks/use-row-menu';
 import { apiDownload } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { usePageHost } from './PageHost';
@@ -20,7 +20,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const host = usePageHost();
   const navigate = useNavigate();
   const { editable, picked, pick } = useBlockPick();
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const menu = useRowMenu();
   const href = host.linkTo('file', id, name);
   const title = titleOf(name);
 
@@ -39,11 +39,6 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
         ),
     },
   ];
-  const onContextMenu = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setMenuAt({ x: event.clientX, y: event.clientY });
-  };
 
   const captionInside = (
     <>
@@ -89,18 +84,18 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
       )}
       onClick={editable ? pick : undefined}
       onDoubleClick={editable ? () => void navigate(href) : undefined}
-      onContextMenu={onContextMenu}
+      {...menu.props}
     >
       <span className="page-diagram-embed-foot">
         {caption}
         {more}
       </span>
-      {menuAt && (
+      {menu.at && (
         <ActionContextMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
-          at={menuAt}
-          onClose={() => setMenuAt(null)}
+          at={menu.at}
+          onClose={menu.close}
         />
       )}
     </div>

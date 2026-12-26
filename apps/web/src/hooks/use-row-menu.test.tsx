@@ -85,6 +85,50 @@ it('opens the menu of a row held still, never while or as a finger scrolls the l
   expect(row.textContent).toBe('Zeile');
   wait(200);
   expect(row.textContent).toBe('Menü');
+  fireEvent.touchEnd(row);
+});
+
+/** A page's ground, on it a row, a field and one of several picked. */
+function Page({ shared }: { shared: (at: MenuPlace) => void }) {
+  const ground = useRowMenu();
+  const row = useRowMenu();
+  const picked = useRowMenu({ instead: shared });
+  return (
+    <main {...ground.groundProps} data-open={ground.at ? 'ja' : 'nein'}>
+      <button {...row.captureProps}>{row.at ? 'Menü' : 'Eine Zeile'}</button>
+      <button {...picked.props}>{picked.at ? 'Menü' : 'Eine von mehreren'}</button>
+      <input />
+    </main>
+  );
+}
+
+it('opens held what a right click opens: the innermost menu, the one of several picked, none in a field', () => {
+  const shared = vi.fn();
+  const ways = {
+    clicked: (part: HTMLElement) => void fireEvent.contextMenu(part),
+    held: (part: HTMLElement) => {
+      fireEvent.pointerDown(part, finger);
+      act(() => void vi.advanceTimersByTime(1000));
+      fireEvent.pointerUp(part, finger);
+      fireEvent.touchEnd(part);
+    },
+  };
+  for (const open of Object.values(ways)) {
+    const { getByRole, getByText, unmount } = render(<Page shared={shared} />);
+    const ground = getByRole('main');
+    open(getByRole('textbox'));
+    expect(ground.dataset.open).toBe('nein');
+    open(getByText('Eine von mehreren'));
+    expect(shared).toHaveBeenCalledOnce();
+    expect(getByText('Eine von mehreren')).toBeTruthy();
+    open(getByText('Eine Zeile'));
+    expect(getByText('Menü')).toBeTruthy();
+    expect(ground.dataset.open).toBe('nein');
+    open(ground);
+    expect(ground.dataset.open).toBe('ja');
+    shared.mockClear();
+    unmount();
+  }
 });
 
 it('holds one choice longer than the movements set, whatever long press comes before', () => {

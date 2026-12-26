@@ -4,7 +4,6 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -320,24 +319,12 @@ export function usePickedItem({
   actions: () => readonly MenuAction[];
   selection: CloudItems;
 }) {
-  const rowMenu = useRowMenu();
   const selected = selection.selected.has(id);
   // One picked (a click, ↑/↓) is the one in hand: shown, not marked as a selection of several.
   const alone = selected && selection.selected.size === 1;
-  const props = {
-    id,
-    [SELECT_ID]: id,
-    ...rowMenu.captureProps,
-    onContextMenu: (event: MouseEvent<HTMLElement>) => {
-      if (event.defaultPrevented) return;
-      // On one of several picked: what they can do together.
-      if (selected && selection.selected.size > 1) {
-        event.preventDefault();
-        return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
-      }
-      rowMenu.captureProps.onContextMenu(event);
-    },
-  };
+  // On one of several picked: what they can do together.
+  const rowMenu = useRowMenu({ instead: selected && !alone && selection.onSelectionMenu });
+  const props = { id, [SELECT_ID]: id, ...rowMenu.captureProps };
   const menu = rowMenu.at && (
     <ActionContextMenu
       label={`Aktionen für „${name}“`}

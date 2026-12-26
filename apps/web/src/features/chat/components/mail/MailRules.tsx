@@ -1,5 +1,6 @@
 import type { MailRule } from '@slider/shared';
-import { useState } from 'react';
+import { ROW_MENU_CLASS, useRowMenus } from '@/hooks/use-row-menu';
+import { cn } from '@/lib/utils';
 import { useDeleteMailRule, useMailRules } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { useChat } from '../../hooks/useChat';
@@ -24,7 +25,7 @@ export function MailRules() {
   const ui = useChat();
   const rules = useMailRules(ui.workspace.id).data;
   const remove = useDeleteMailRule(ui.workspace.id);
-  const [menu, setMenu] = useState<{ rule: MailRule; at: { x: number; y: number } } | null>(null);
+  const menu = useRowMenus<MailRule>();
   if (!rules?.length) return null;
   const actionsFor = (rule: MailRule): MenuAction[] => [
     {
@@ -45,12 +46,8 @@ export function MailRules() {
             key={rule.id}
             role="listitem"
             size="sm"
-            onContextMenu={(event) => {
-              if (event.shiftKey) return;
-              event.preventDefault();
-              setMenu({ rule, at: { x: event.clientX, y: event.clientY } });
-            }}
-            className="flex-nowrap"
+            {...menu.propsFor(rule).captureProps}
+            className={cn(ROW_MENU_CLASS, 'flex-nowrap')}
           >
             <ItemMedia variant="icon">
               {rule.kind === 'block' ? <UserMinusIcon /> : <ShieldIcon />}
@@ -77,12 +74,12 @@ export function MailRules() {
           </Item>
         ))}
       </ItemGroup>
-      {menu && (
+      {menu.of && menu.at && (
         <ActionContextMenu
-          label={`Aktionen für ${menu.rule.value}`}
+          label={`Aktionen für ${menu.of.value}`}
           at={menu.at}
-          onClose={() => setMenu(null)}
-          actions={actionsFor(menu.rule)}
+          onClose={menu.close}
+          actions={actionsFor(menu.of)}
         />
       )}
     </div>

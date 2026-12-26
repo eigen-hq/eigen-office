@@ -28,6 +28,10 @@ import {
 /** On a row with such a menu: no text picked, no iOS link preview on a long press. */
 export const ROW_MENU_CLASS = 'select-none [-webkit-touch-callout:none]';
 
+/** The same on touch alone, where the mouse marks its words (a mail's head). */
+export const ROW_MENU_TOUCH_CLASS =
+  'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]';
+
 /** Where a menu opens: at a point (the pointer), or under a box (what a finger holds). */
 export interface MenuPlace {
   x: number;
@@ -200,7 +204,33 @@ interface Press {
   end: () => void;
 }
 
+/** Which part a press or right click belongs to, menus lying in each other: the innermost one. */
+const taken = new WeakMap<Event, { row: HTMLElement; end: () => void }>();
+
+/** Taken by `row` – from one around it that heard of it first (`captureProps`) –, or not its own. */
+function take({ nativeEvent, currentTarget: row }: SyntheticEvent<HTMLElement>, end: () => void) {
+  const other = taken.get(nativeEvent);
+  if (other && other.row !== row) {
+    if (row.contains(other.row)) return false;
+    other.end();
+  }
+  taken.set(nativeEvent, { row, end });
+  return true;
+}
+
+export interface RowMenuOptions {
+  /** Held, it comes out of the page; not where something else opens than a menu. */
+  lift?: boolean;
+  /** Opened there instead: on one of several picked, what they can do together. */
+  instead?: ((at: MenuPlace) => void) | false;
+  /** Not here, by a right click or held: what is under the pointer keeps the browser's own. */
+  unless?: (target: Element, row: HTMLElement, by: 'click' | 'hold') => boolean;
+}
+
 /**
+ * The one way to a menu on something in the page: never an `onContextMenu` of its own (ESLint says
+ * so) – a right click alone leaves touch without it.
+ *
  * A row's menu, at the pointer (`ContextMenu`): a right click (Shift + right
  * click keeps the browser's own – open in a new tab), Shift+F10 or the menu key (under the row),
  * a long press on touch (`holdMs`) – which does not also open the row. The finger is felt meanwhile
@@ -208,9 +238,11 @@ interface Press {
  * gliding on. No library has all of that (looked up 2026-12-24): React Aria's `useLongPress` and
  * `useContextMenu` and `use-long-press` only count the time, Material Web's ripple only shows a
  * press. Held, its menu opens under it and it comes out of the page (`lift`; not where something
- * else opens than a menu: `lift: false`). Spread `props` on the row's link.
+ * else opens than a menu: `lift: false`). In a text field the browser's own menu stays; of menus
+ * lying in each other the innermost opens. Spread `props` on the row's link – what else there is to
+ * spread stands at each below; one menu for many rows: `useRowMenus`.
  */
-export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
+export function useRowMenu({ lift = true, instead, unless }: RowMenuOptions = {}) {
   const [at, setAt] = useState<MenuPlace | null>(null);
   const press = useRef<Press | null>(null);
   const endPress = useCallback(() => {
@@ -222,25 +254,29 @@ export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
     endPress();
   }, [endPress]);
   useEffect(() => endPress, [endPress]);
+  const show = (place: MenuPlace) => (instead ? instead(place) : setAt(place));
   /** Opens it under `box`, as the keys do. */
   const openUnder = (box: Element) => {
     const { left, bottom } = box.getBoundingClientRect();
-    setAt({ x: left + 12, y: bottom });
+    show({ x: left + 12, y: bottom });
   };
   const startPress = (
     event: ReactPointerEvent<HTMLElement>,
-    { endTheirs = false, mouse = false } = {},
+    { endTheirs = false, mouse = false, ground = false } = {},
   ) => {
     // Held in a field (a name typed anew): its words are picked, no menu.
     if (fromElsewhere(event) || isTextTarget(event.target)) return;
+    // Held in something in it with a menu of its own: that one.
+    if (!take(event, endPress)) return;
     endPress();
     // A second finger is no press.
     if (!event.isPrimary) return;
     if (event.pointerType === 'mouse' && !(mouse && event.button === 0)) return;
+    if (unless?.(event.target as Element, event.currentTarget, 'hold')) return;
     if (stopsGliding(event)) return dropPress(event.target);
     const { target, currentTarget: row, clientX: x, clientY: y } = event;
     const hold = holdMs();
-    const look = holdDown(row, hold);
+    const look = ground ? null : holdDown(row, hold);
     // What ends it is heard at the window: a row in a list that scrolls does not hear all of it.
     const pending = new AbortController();
     const touching = new AbortController();
@@ -262,15 +298,20 @@ export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
         if (endTheirs) endTheirPress();
         dropClick();
         tick();
-        if (lift && event.pointerType !== 'mouse') return setAt(look.lift());
-        look.spring();
+        // Another's menu: this row has nothing to wait for.
+        if (instead) {
+          endPress();
+          return instead({ x, y });
+        }
+        if (look && lift && event.pointerType !== 'mouse') return setAt(look.lift());
+        look?.spring();
         setAt({ x, y });
       },
       end: () => {
         window.clearTimeout(timer);
         window.clearTimeout(theirs);
         pending.abort();
-        look.letGo();
+        look?.letGo();
       },
     };
     const timer = window.setTimeout(current.open, hold);
@@ -323,12 +364,15 @@ export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
   const props = {
     'aria-keyshortcuts': 'Shift+F10',
     onContextMenu: (event: MouseEvent<HTMLElement>) => {
-      if (event.shiftKey || fromElsewhere(event)) return;
+      // In a field its own menu (paste …); one in it has taken it (`defaultPrevented`).
+      if (event.shiftKey || event.defaultPrevented || fromElsewhere(event)) return;
+      if (isTextTarget(event.target)) return;
+      if (unless?.(event.target as Element, event.currentTarget, 'click')) return;
       event.preventDefault();
       // Android's own long press, at a time of its own: the menu comes at ours, and only once.
       if (press.current?.touch) return;
       if (press.current) return press.current.open();
-      setAt({ x: event.clientX, y: event.clientY });
+      show({ x: event.clientX, y: event.clientY });
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (fromElsewhere(event)) return;
@@ -359,5 +403,84 @@ export function useRowMenu({ lift = true }: { lift?: boolean } = {}) {
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
       startPress(event, { endTheirs: true, mouse: true }),
   };
-  return { at, close, props, captureProps, holdProps };
+  /**
+   * An empty ground, not a thing (a page's, the side bar's), or a line far wider than the window: the
+   * menu opens at the finger, nothing goes down or comes out of the page.
+   */
+  const groundProps = {
+    onContextMenu: props.onContextMenu,
+    onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) =>
+      startPress(event, { endTheirs: true, ground: true }),
+  };
+  /**
+   * The right click alone, where a finger held marks words (a mail's): only around a part that has
+   * the same menu held (`captureProps`, a mail's head).
+   */
+  const clickProps = {
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
+      if ((event.nativeEvent as PointerEvent).pointerType !== 'touch') props.onContextMenu(event);
+    },
+  };
+  return { at, close, props, captureProps, holdProps, groundProps, clickProps };
+}
+
+/**
+ * One menu for many rows (`useRowMenu`), with the one it was opened on: `of` stays once it is closed,
+ * so what the menu opened (a picker, a question) has it still. `propsFor(row)` has what
+ * `useRowMenu` returns to spread, for that row; `open` for a gesture of one's own that ends in it.
+ */
+export function useRowMenus<T>(options?: RowMenuOptions) {
+  const menu = useRowMenu(options);
+  const [of, setOf] = useState<T | null>(null);
+  const [own, setOwn] = useState<MenuPlace | null>(null);
+  const { props, captureProps, groundProps, clickProps } = menu;
+  const propsFor = (row: T) => {
+    const click =
+      (then: (event: MouseEvent<HTMLElement>) => void) => (event: MouseEvent<HTMLElement>) => {
+        if (!event.shiftKey && !event.defaultPrevented) setOf(row);
+        then(event);
+      };
+    const key = (event: KeyboardEvent<HTMLElement>) => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) setOf(row);
+      props.onKeyDown(event);
+    };
+    const press =
+      (then: (event: ReactPointerEvent<HTMLElement>) => void) =>
+      (event: ReactPointerEvent<HTMLElement>) => {
+        if (event.pointerType !== 'mouse') setOf(row);
+        then(event);
+      };
+    return {
+      props: {
+        ...props,
+        onContextMenu: click(props.onContextMenu),
+        onKeyDown: key,
+        onPointerDown: press(props.onPointerDown),
+      },
+      captureProps: {
+        ...captureProps,
+        onContextMenu: click(captureProps.onContextMenu),
+        onKeyDown: key,
+        onPointerDownCapture: press(captureProps.onPointerDownCapture),
+      },
+      groundProps: {
+        onContextMenu: click(groundProps.onContextMenu),
+        onPointerDownCapture: press(groundProps.onPointerDownCapture),
+      },
+      clickProps: { onContextMenu: click(clickProps.onContextMenu) },
+    };
+  };
+  return {
+    of,
+    at: menu.at ?? own,
+    open: (row: T, at: MenuPlace) => {
+      setOf(row);
+      setOwn(at);
+    },
+    close: () => {
+      setOwn(null);
+      menu.close();
+    },
+    propsFor,
+  };
 }

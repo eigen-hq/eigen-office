@@ -291,7 +291,7 @@ function PinItem({ pin }: { pin: CloudPin }) {
       id={pin.id}
       href={routes.cloudFolder(ui.workspace.id, pin.id)}
       textValue={pin.name}
-      className={barItemClass(folded)}
+      className={barItemClass(folded, () => ROW_MENU_CLASS)}
       row={({ isCurrent }) => <PinRow pin={pin} isCurrent={isCurrent} />}
     />
   );
@@ -300,7 +300,7 @@ function PinItem({ pin }: { pin: CloudPin }) {
 function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
   const ui = useCloud();
   const unpin = usePinCloudNode(ui.workspace.id);
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const menu = useRowMenu();
   const target = { parentId: pin.id, name: pin.name };
   const filesInto = useFilesInto();
   const drop = useRowDrop({
@@ -311,15 +311,7 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
   const folded = use(Folded);
   return (
     <>
-      <BarRow
-        isCurrent={isCurrent}
-        drop={drop}
-        title={pin.name}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          setMenuAt({ x: event.clientX, y: event.clientY });
-        }}
-      >
+      <BarRow isCurrent={isCurrent} drop={drop} title={pin.name} {...menu.captureProps}>
         <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
           <FolderIcon
             className={sideBarIcon}
@@ -328,7 +320,7 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
         </TreeLink>
       </BarRow>
-      {menuAt && (
+      {menu.at && (
         <ActionContextMenu
           label={`Aktionen für den Ordner ${pin.name}`}
           actions={[
@@ -342,8 +334,8 @@ function PinRow({ pin, isCurrent }: { pin: CloudPin; isCurrent: boolean }) {
                 ),
             },
           ]}
-          at={menuAt}
-          onClose={() => setMenuAt(null)}
+          at={menu.at}
+          onClose={menu.close}
         />
       )}
     </>
@@ -445,8 +437,8 @@ export function CloudSidebar({
     pathname,
   );
   const chatRoute = currentOf(chats.map(chatPath), pathname);
-  // „Schnellwechsel“ and „Anpassen“ (`SideBarMenu`, `SideBarPlaces`): a right click anywhere on the bar (the user, 2026-12-22) that no
-  // row of it took for its own menu; not while it is on.
+  // „Schnellwechsel“ and „Anpassen“ (`SideBarMenu`, `SideBarPlaces`): a right click or a finger held
+  // anywhere on the bar (the user, 2026-12-22) that no row of it took for its own menu; not while it is on.
   const placesMenu = useRowMenu();
   const [customizing, setCustomizing] = useState<SideBarEditing>(null);
   const customize = (at: SideBarEditing) => {
@@ -462,11 +454,8 @@ export function CloudSidebar({
     <Folded value={look}>
       <nav
         aria-label="Workspace"
-        onContextMenu={(event) => {
-          if (event.defaultPrevented || (customizing && !folded)) return;
-          placesMenu.props.onContextMenu(event);
-        }}
-        className={cn(sideBarNav(folded, look), className)}
+        {...(!(customizing && !folded) && placesMenu.groundProps)}
+        className={cn(sideBarNav(folded, look), ROW_MENU_CLASS, className)}
         style={{ ...glide.style, ...ground.style }}
       >
         {/* The app, then a free row: the places stay level with the page's rows. In it which

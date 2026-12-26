@@ -16,6 +16,7 @@ import {
   useSyncMailAccount,
 } from '@/lib/api';
 import { mailRows, revealMailRow } from '../../lib/mail-rows';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { BarHandle } from '@/shell/BarHandle';
@@ -90,7 +91,7 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const menu = useRowMenu();
   const accounts = view.accounts ?? [];
   const current = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
   const several = accounts.length > 1;
@@ -165,21 +166,17 @@ export function MailboxTitle({ view }: { view: MailViewState }) {
     <>
       <span
         title={open.address}
-        className="truncate"
+        className={cn(ROW_MENU_CLASS, 'truncate')}
         onDoubleClick={() => setRenaming(open.id)}
-        onContextMenu={(event) => {
-          if (event.shiftKey) return;
-          event.preventDefault();
-          setMenu({ x: event.clientX, y: event.clientY });
-        }}
+        {...menu.props}
       >
         {labelOf(open)}
       </span>
-      {menu && (
+      {menu.at && (
         <ActionContextMenu
           label={`Aktionen für ${labelOf(open)}`}
-          at={menu}
-          onClose={() => setMenu(null)}
+          at={menu.at}
+          onClose={menu.close}
           actions={[
             {
               label: 'Umbenennen',

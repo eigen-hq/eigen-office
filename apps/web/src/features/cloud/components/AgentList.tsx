@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type CloudAgentSummary } from '@slider/shared';
 import { dateTimeOf } from '@/features/chat';
@@ -47,23 +47,18 @@ interface AgentItemProps {
  * their shared one.
  */
 function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefined) {
-  // A right click opens its menu at the pointer, as on a presentation – where it has one.
-  const { menuProps, ...contextMenu } = useContextMenuAt();
   const [renaming, setRenaming] = useState(false);
   const selected = selection?.selected.has(agent.id) ?? false;
   const alone = selected && selection?.selected.size === 1;
+  const several = selected && !alone;
+  const { menuProps, ...contextMenu } = useContextMenuAt({
+    instead: several && selection?.onSelectionMenu,
+  });
   const props = {
     id: agent.id,
     textValue: agent.title,
     [SELECT_ID]: agent.id,
-    ...(hasAgentActions(agent) && menuProps),
-    onContextMenu: (event: MouseEvent<HTMLElement>) => {
-      if (selection && selected && selection.selected.size > 1) {
-        event.preventDefault();
-        return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
-      }
-      if (hasAgentActions(agent)) menuProps.onContextMenu(event);
-    },
+    ...((several || hasAgentActions(agent)) && menuProps),
   };
   return { props, contextMenu, renaming, setRenaming, selected, alone };
 }

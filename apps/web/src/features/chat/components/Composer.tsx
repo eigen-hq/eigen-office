@@ -866,7 +866,9 @@ export function Composer({
               ? {}
               : canSend
                 ? laterMenu.props
-                : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
+                : // Nothing to send later yet: no menu, the browser's neither.
+                  // eslint-disable-next-line no-restricted-syntax -- opens nothing
+                  { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
           >
             {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
             empty field sends nothing (`deliver`). */}

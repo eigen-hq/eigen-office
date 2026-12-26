@@ -109,6 +109,27 @@ export default tseslint.config(
       ],
     },
   },
+  // A menu by a right click opens held on touch too: only `useRowMenu` has both (CLAUDE.md).
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/hooks/use-row-menu.ts', 'apps/web/src/components/ui/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "JSXAttribute[name.name='onContextMenu']",
+          "ObjectExpression > Property[key.name='onContextMenu']",
+          "CallExpression[callee.property.name='addEventListener'][arguments.0.value='contextmenu']",
+          "ImportSpecifier[imported.name='ContextMenuTrigger']",
+          "ImportSpecifier[imported.name='useLongPress']",
+        ].map((selector) => ({
+          selector,
+          message:
+            'A right click alone leaves touch without the menu: spread what `useRowMenu` / `useRowMenus` (`@/hooks/use-row-menu`) returns – right click, Shift+F10 and holding a finger in one.',
+        })),
+      ],
+    },
+  },
   {
     files: ['apps/api/**/*.ts', 'packages/**/*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },

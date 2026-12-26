@@ -68,8 +68,6 @@ export function MailboxNameInput({
           finish();
         }
       }}
-      // The browser's own menu (paste …) instead of the mailbox's.
-      onContextMenu={(event) => event.stopPropagation()}
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={mailboxDefaultLabel(account)}
       aria-label="Name des Postfachs"
