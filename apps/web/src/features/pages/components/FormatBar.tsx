@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Toggle } from '@/components/ui/toggle';
 import { ColorSwatches } from '@/components/color-swatches';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
+import { NARROW_QUERY } from '@/lib/narrow-query';
 import { Popover } from 'react-aria-components';
 import {
   CheckIcon,
@@ -95,6 +97,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
   }, [editor]);
 
   const anchor = useRef<HTMLSpanElement>(null);
+  const touch = useMediaQuery('(pointer: coarse)');
   if (!at) return null;
   return (
     <>
@@ -104,7 +107,15 @@ export function FormatBar({ editor }: { editor: Editor }) {
       )}
       {/* React Aria's popover places the tool bar over the words – the bar is the only box (no
           popover box around it); the focus stays in the text. */}
-      <Popover triggerRef={anchor} isOpen isNonModal placement="top">
+      <Popover
+        triggerRef={anchor}
+        isOpen
+        isNonModal
+        // By touch the system's own menu („Kopieren“) stands over the words: under them, clear of
+        // the handles.
+        placement={touch ? 'bottom' : 'top'}
+        offset={touch ? 20 : 8}
+      >
         <div ref={bar}>
           <PageFormatToolbar
             editor={editor}
@@ -156,6 +167,7 @@ function PageFormatToolbar({
     setLinkingState(next);
     onLinking(next !== null);
   };
+  const phone = useMediaQuery(NARROW_QUERY);
   // The colours in the bar's place, until one is picked.
   const [coloring, setColoring] = useState(false);
   const chain = () => editor.chain().focus();
@@ -270,8 +282,8 @@ function PageFormatToolbar({
       : chain()
           .setHeading({ level: next === 'h1' ? 1 : 2 })
           .run();
-  return (
-    <Toolbar aria-label="Text formatieren">
+  const marks = (
+    <>
       {button(TextBIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
       {button(TextItalicIcon, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
       {button(TextUnderlineIcon, 'Unterstrichen (⌘U)', state.underline, () =>
@@ -281,7 +293,10 @@ function PageFormatToolbar({
         chain().toggleStrike().run(),
       )}
       {button(CodeIcon, 'Code (`)', state.code, () => chain().toggleCode().run())}
-      <ToolbarSeparator />
+    </>
+  );
+  const blocks = (
+    <>
       {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
@@ -295,13 +310,37 @@ function PageFormatToolbar({
           ['h1', 'Überschrift (# )', TextHOneIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
-      <ToolbarSeparator />
+    </>
+  );
+  const more = (
+    <>
       {button(PaletteIcon, 'Farbe', state.textColor !== 'text' || state.highlight !== 'text', () =>
         setColoring(true),
       )}
       {button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}
+    </>
+  );
+  // A phone has no room for all of them in one row: the words' over the lines'.
+  if (phone)
+    return (
+      <Toolbar aria-label="Text formatieren" className="flex-col items-stretch">
+        <div className="flex items-center justify-between gap-1">
+          {marks}
+          <ToolbarSeparator />
+          {more}
+        </div>
+        <div className="flex items-center justify-between gap-1">{blocks}</div>
+      </Toolbar>
+    );
+  return (
+    <Toolbar aria-label="Text formatieren">
+      {marks}
+      <ToolbarSeparator />
+      {blocks}
+      <ToolbarSeparator />
+      {more}
     </Toolbar>
   );
 }
