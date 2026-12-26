@@ -984,4 +984,60 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(tools).toHaveCount(0);
   await page.keyboard.press('t');
   await expect(page.locator('.page-body')).toHaveAttribute('contenteditable', 'false');
+
+  // On a phone (the user, 2026-12-26): the text as large as the app's own, columns one under the
+  // other; undoing in the dock; a finger moves the block its caret is in by the grip at the right;
+  // the bar over picked words is seen whole.
+  const phoneFile = await upload(
+    'Handy.md',
+    'Eins\n\nZwei\n\nDrei\n\n<!-- columns -->\n\nLinks\n\n<!-- column -->\n\nRechts\n\n<!-- /columns -->\n',
+  );
+  const pocket = await browser.newContext({
+    storageState: await page.context().storageState(),
+    locale: 'de-DE',
+    viewport: { width: 393, height: 800 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await pocket.newPage();
+  await phone.goto(`/w/${workspace!.id}/dateien/seite/${phoneFile}`);
+  const text = phone.locator('.page-body');
+  await expect(text).toContainText('Rechts');
+  const boxOf = async (words: string) => (await text.getByText(words).boundingBox())!;
+  expect((await boxOf('Eins')).height).toBeGreaterThan(24);
+  expect((await boxOf('Rechts')).y).toBeGreaterThan((await boxOf('Links')).y + 20);
+  await phone.getByRole('tab', { name: 'Schreiben', exact: true }).tap();
+  await text.getByText('Drei').tap();
+  const threeAt = await boxOf('Drei');
+  const grip = phone.getByRole('button', { name: 'Block verschieben' });
+  await expect
+    .poll(async () => Math.abs(((await grip.boundingBox())?.y ?? 0) - threeAt.y))
+    .toBeLessThan(12);
+  const gripAt = (await grip.boundingBox())!;
+  const finger = await pocket.newCDPSession(phone);
+  const x = gripAt.x + gripAt.width / 2;
+  const from = gripAt.y + gripAt.height / 2;
+  const to = (await boxOf('Eins')).y + 2;
+  await finger.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y: from }],
+  });
+  for (let part = 1; part <= 5; part++)
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: from + ((to - from) * part) / 5 }],
+    });
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(text.locator('> *').first()).toHaveText('Drei');
+  await phone
+    .getByRole('group', { name: 'Aktionen' })
+    .getByRole('button', { name: 'Rückgängig' })
+    .tap();
+  await expect(text.locator('> *').first()).toHaveText('Eins');
+  await text.getByText('Zwei').dblclick();
+  const words = phone.getByRole('toolbar', { name: 'Text formatieren' });
+  await expect(words.getByRole('button', { name: 'Fett' })).toBeInViewport({ ratio: 1 });
+  await expect(words.getByRole('button', { name: 'Überschrift' })).toBeInViewport({ ratio: 1 });
+  await shot(phone, 'page-phone');
+  await pocket.close();
 });

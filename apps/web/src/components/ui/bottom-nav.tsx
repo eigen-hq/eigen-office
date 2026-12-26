@@ -329,7 +329,7 @@ function BottomNavAction({
     <>
       {/* As wide as a place's: what a dock's buttons are wide where there is room. */}
       <span className="flex h-6 w-14 max-w-full items-center justify-center">{icon}</span>
-      <span className="h-4 max-w-full truncate group-has-[>:only-child]/bottom-nav-actions:sr-only">
+      <span className="h-4 max-w-full truncate px-1 group-has-[>:only-child]/bottom-nav-actions:sr-only">
         {children}
       </span>
     </>

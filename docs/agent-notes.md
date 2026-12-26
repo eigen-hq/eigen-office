@@ -1870,7 +1870,9 @@ list is asked anew each time „Zuletzt“ opens.
   a stroke's points inside), Radierer
   „Ganze Striche“/„Genau“ (splits). Its palette (`InkPalette`, toolbar „Werkzeuge (Tab
   wechselt)“) stands for who may change the page, in the row under the title, on its left edge,
-  as a quiet line without frames, only the tool in hand filled and with its word, Rückgängig/Wiederholen first (the user, 2026-12-24; `PageRow`'s slot, a portal
+  as a quiet line without frames, only the tool in hand filled and with its word, Rückgängig/Wiederholen first (the user, 2026-12-24; on a phone they stand in
+  the dock beside the folded bar, `useBarActions` – the user, 2026-12-26 –, while the keyboard is up in the row again: over the
+  keyboard the dock hid the line being typed; pressed there they give the focus back, or iOS closes the keyboard; `PageRow`'s slot, a portal
   from `PageEditor` – it needs the editor; pens keep colour and size). No „Bearbeiten“: the tool in hand is the mode – the editor
   is editable while any tool but „Ansehen“ is in hand (`PageEditor` follows `penState().tool` with
   `editor.setEditable`, flushes as it turns read only; `onWriting` tells `PageScreen`, whose title
@@ -1900,6 +1902,8 @@ list is asked anew each time „Zuletzt“ opens.
   Inked blocks (ink over text before them) move with their ink but only between top-level blocks,
   never into columns. At most 4 columns, all as wide. `writePage` keeps a moved block's lines
   (ids, comments) – `lineSteps` gives `moveBlock`, not delete + insert.
+  A finger does not hover (the user, 2026-12-26): with `(pointer: coarse)` the grip stands by the block the caret is in. On a
+  phone at the right edge, and blocks go only above and below each other (`dropAt`); a long press stays iOS' own (it picks words).
 - **Words in a colour** (`PAGE_SCHEMA_VERSION` 3; the user, 2026-12-25): with „Schreiben“ in hand the
   palette shows the pen's colours – for what is selected, else what is typed next (`wordColorOf`,
   `lib/word-colors.ts`).
@@ -1985,7 +1989,7 @@ list is asked anew each time „Zuletzt“ opens.
   the title's left edge in every window, a wider room free at the right (the user, 2026-12-24;
   before, in the middle of the window). The title's words stand 10px in (`CloudPage`), so
   `PageScreen` puts the text 10px in too – not beside a list (Notizen). Two fingers zoom the sheet alone from fit to
-  2.5× (16-px text on a phone), panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
+  2.5×, panned sideways in `.page-pan[data-zoomed]`; a double tap fits it
   again (not in the text of a page one may change: two taps pick a word there); no pinch while a pen is down or on
   the tools. A room-of-its-own surface has the same `touch-action: pan-x pan-y`. Pinch checked with
   CDP touch only. Its left margin (48 × scale) lies out in Cloud's scroll box's `pl-10`: above
@@ -1994,6 +1998,13 @@ list is asked anew each time „Zuletzt“ opens.
   the text off the title's edge (tried, dropped). The side bar folds for a page only on a touch
   tablet held across (`FoldForPage`, as a page opens and when turned across); unfolded by hand
   it stays open for the session (`foldedByPage`).
+  On a phone (`NARROW_QUERY`) the fixed sheet showed its text at 7 px (the user, 2026-12-26: larger): there it is as wide as
+  the window (`data-flows`), the lines break anew, the text scaled by the root's size (18 px), columns one under the other
+  (`page.css`). Ink over the text lies on the fixed sheet's lines, so a page with `.page-ink-over`, and any page once a pen
+  touches it (`penAt`, before `PenCatcher` measures), stays the fixed 960 px sheet. A finger never draws (`toolFor`). Whoever
+  needs the sheet's width reads `offsetWidth`, not `PAGE_WIDTH`.
+- The bar over picked words (`FormatBar`) has two rows on a phone, all 12 tools seen; by touch it goes under the words – iOS' own
+  menu („Kopieren“) stands over them. Seen in the iPhone simulator with the keyboard up.
 - Handwriting read on the device only (`components/InkReader.tsx`, `lib/ink-read.ts`) – never
   sent to a server or an AI for it (the user's call): an installed app's own recognition first –
   it puts `window.sliderInk = { recognize(lines, languages) → Promise<string[]> }` on the page

@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useFocusVisible } from 'react-aria/useFocusVisible';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -24,6 +25,9 @@ import {
 } from '../lib/pen';
 import { PAGE_COLORS, setWordColor, wordColorOf } from '../lib/word-colors';
 import { usePageHost } from './PageHost';
+import { useScreenKeyboard } from '@/hooks/use-screen-keyboard';
+import { useBarActions } from '@/lib/path-end';
+import { BottomNavAction } from '@/components/ui/bottom-nav';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { ColorSwatches } from '@/components/color-swatches';
@@ -50,7 +54,8 @@ import {
 /*
  * The tools of a page, always there for who may change it – the row under its title, from the
  * title's edge on, a quiet line without frames (the user, 2026-12-24): Rückgängig and Wiederholen
- * first (while the page is typable), then „Ansehen“ (V, in hand as a page opens: it only reads),
+ * first (while the page is typable; on a phone in its dock while the keyboard is down – the user,
+ * 2026-12-26), then „Ansehen“ (V, in hand as a page opens: it only reads),
  * „Schreiben“ (T, the mouse types and selects), Stift, Marker, Radierer, Lasso – icons, the one in
  * hand underlined as every page's tabs (the user, 2026-12-25) and with its word; at the right end
  * the tool's colour (writing: the words') and size, the eraser's way, and for what the lasso holds a
@@ -115,6 +120,30 @@ export function InkPalette({
     }),
   });
 
+  // A phone's dock: undoing stands there, under the thumb, and the row has the room. It is gone while
+  // the keyboard is up (over it, it hid the line being typed): then they are in the row.
+  const bar = useBarActions();
+  const typing = useScreenKeyboard();
+  const dock = typing ? null : bar;
+  const step = (way: 'undo' | 'redo') => {
+    editor.commands[way]();
+    // iOS closes the keyboard on the press: one goes on typing.
+    if (typing) editor.commands.focus();
+  };
+  const steps = [
+    {
+      label: 'Rückgängig',
+      icon: <ArrowUUpLeftIcon />,
+      can: canUndo,
+      run: () => step('undo'),
+    },
+    {
+      label: 'Wiederholen',
+      icon: <ArrowUUpRightIcon />,
+      can: canRedo,
+      run: () => step('redo'),
+    },
+  ];
   const { tool } = pen;
   const inkTool = inkToolOf(tool);
   const { size } = pen[inkTool];
@@ -257,27 +286,36 @@ export function InkPalette({
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <Button
-        aria-label="Rückgängig"
-        size="icon"
-        isDisabled={!canUndo || !editable}
-        onPress={() => editor.commands.undo()}
-        variant="ghost"
-        title="Rückgängig"
-      >
-        <ArrowUUpLeftIcon />
-      </Button>
-      <Button
-        aria-label="Wiederholen"
-        size="icon"
-        isDisabled={!canRedo || !editable}
-        onPress={() => editor.commands.redo()}
-        variant="ghost"
-        title="Wiederholen"
-      >
-        <ArrowUUpRightIcon />
-      </Button>
-      <ToolbarSeparator />
+      {!dock && (
+        <>
+          {steps.map(({ label, icon, can, run }) => (
+            <Button
+              key={label}
+              aria-label={label}
+              size="icon"
+              isDisabled={!can || !editable}
+              onPress={run}
+              variant="ghost"
+              title={label}
+            >
+              {icon}
+            </Button>
+          ))}
+          <ToolbarSeparator />
+        </>
+      )}
+      {dock &&
+        editable &&
+        createPortal(
+          <>
+            {steps.map(({ label, icon, can, run }) => (
+              <BottomNavAction key={label} icon={icon} isDisabled={!can} onPress={run}>
+                {label}
+              </BottomNavAction>
+            ))}
+          </>,
+          dock,
+        )}
       <SegmentedControl
         label="Werkzeug"
         pickedWord
