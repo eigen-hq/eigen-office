@@ -1,5 +1,12 @@
 import { TodayIcon } from '@/components/today-icon';
-import { use, useState, type ComponentProps, type DragEvent, type HTMLAttributes } from 'react';
+import {
+  use,
+  useState,
+  type ComponentProps,
+  type DragEvent,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { useLocation, type NavigateOptions } from 'react-router';
 import { SharedElementTransition } from 'react-aria-components';
 import { type CloudNode, type CloudPin, type MailThreadSummary } from '@slider/shared';
@@ -24,6 +31,7 @@ import {
 } from '@/shell/SideBar';
 import { mailGroupName, PinnedMark, Unread, useChatOrNull } from '@/features/chat';
 import { IconDot } from '@/components/icon-dot';
+import { BottomNavItem } from '@/components/ui/bottom-nav';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import {
   Tree,
@@ -226,6 +234,40 @@ function NavRow({
 type BarPlace = Omit<SideBarPlace, 'row'> &
   Pick<ComponentProps<typeof NavRow>, 'unread' | 'areas' | 'onNodes' | 'onFiles'>;
 
+/** The same place as a phone's bar shows it, in the sheet over that (`dockEnd`): icon over word. */
+function NavTile({
+  to,
+  href = to,
+  routerOptions,
+  icon: Icon,
+  count,
+  isCurrent,
+  children,
+}: Pick<
+  ComponentProps<typeof NavRow>,
+  'to' | 'href' | 'routerOptions' | 'icon' | 'count' | 'children'
+> & { isCurrent: boolean }) {
+  return (
+    <BottomNavItem
+      href={href}
+      routerOptions={routerOptions}
+      icon={<Icon />}
+      aria-label={count ? `${children}, ${count}` : undefined}
+      mark={
+        count !== undefined && (
+          <IconDot
+            shown={count > 0}
+            className={cn('-top-0.5 left-9', isCurrent ? 'ring-primary' : 'ring-popover')}
+          />
+        )
+      }
+      isCurrent={isCurrent}
+    >
+      {children}
+    </BottomNavItem>
+  );
+}
+
 function NavRowBody({
   icon: Icon,
   count,
@@ -400,6 +442,7 @@ export function CloudSidebar({
   onFold,
   head = false,
   without,
+  dockEnd,
 }: {
   className?: string;
   /** Icons alone (where the bar stands beside the page). */
@@ -413,6 +456,8 @@ export function CloudSidebar({
   head?: boolean;
   /** Places that stand elsewhere, by their ids: a phone's bar at the lower edge (`PlacesBar`). */
   without?: readonly string[];
+  /** In the sheet over that bar: the places as it shows them, in several rows, this one last. */
+  dockEnd?: ReactNode;
 }) {
   const ui = useCloud();
   const chatUi = useChatOrNull();
@@ -591,6 +636,7 @@ export function CloudSidebar({
                 menu={placesMenu}
                 editing={customizing}
                 onEditing={customize}
+                dockEnd={dockEnd}
                 places={places
                   .filter((place) => !without?.includes(place.id))
                   .map(({ unread, areas, onNodes, onFiles, ...place }) => ({
@@ -604,6 +650,16 @@ export function CloudSidebar({
                       >
                         {place.label}
                       </NavRow>
+                    ),
+                    tile: dockEnd && (
+                      <NavTile
+                        {...way(place.route)}
+                        icon={place.icon}
+                        count={place.count}
+                        isCurrent={place.route === placeShown}
+                      >
+                        {place.label}
+                      </NavTile>
                     ),
                   }))}
               />

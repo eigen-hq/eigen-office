@@ -1210,7 +1210,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   and the cards follow when the page scrolls – squeezed, its first line lay in `roll-away`.
 - A phone (`NARROW_QUERY`) has no header, a bar at the lower edge instead (`PlacesBar`, the user,
   2026-12-23): Mail, Team, Aufgaben, Agenten, Bereiche. The bar held (`useRowMenu`, `holdMs`,
-  wherever on it) brings the sheet with all other places (`CloudSidebar without`); a press on the open one
+  wherever on it) brings the sheet with all other places (`CloudSidebar without`) – as the bar itself, icon over word,
+  in several rows (`BottomNavRows`, `dockEnd`; the user, 2026-12-26: not a list); pins and mails under them stay rows; a press on the open one
   leads to its start. As the finger lifts, iOS clicks what has opened under it by then (it opened a place
   of the sheet): `useRowMenu` drops every click till the next touch – `preventDefault` on `touchend` was not enough;
   „Profil“ is in that sheet alone (no picture at the top left any more; the user, 2026-12-26): the account's sheet, from it the settings and the workspace's. While the bar is there

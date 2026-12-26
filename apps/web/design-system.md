@@ -195,7 +195,7 @@ components/     app pieces built from ui/ (SegmentedControl, ValueChoice, Confir
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box,
-                bottom-nav: a phone's bar, drawer-handle: a sheet's,
+                bottom-nav: a phone's bar (`BottomNavRows`: its places in several rows), drawer-handle: a sheet's,
                 shutter-button: a camera's …)
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)

@@ -264,6 +264,25 @@ function BottomNavItem({ icon, children, mark, isCurrent, ...props }: BottomNavI
   );
 }
 
+/**
+ * The bar in several rows, for what has no room in it (the user, 2026-12-26: not a list): its places
+ * under each other's, five in a row as the bar holds, each as high and wide as there. Around it stands
+ * a `SharedElementTransition`, for the open place's mark.
+ */
+function BottomNavRows({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      role="group"
+      data-slot="bottom-nav-rows"
+      className={cn(
+        'grid auto-rows-[calc(var(--bottom-nav-height)-0.5rem)] grid-cols-5 gap-y-2 px-1',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 /** What one does on the page, in the bar beside the folded one: as a place, icon over word. */
 function BottomNavAction({
   icon,
@@ -313,4 +332,4 @@ function BottomNavAction({
   );
 }
 
-export { BottomNav, BottomNavAction, BottomNavItem };
+export { BottomNav, BottomNavAction, BottomNavItem, BottomNavRows };
