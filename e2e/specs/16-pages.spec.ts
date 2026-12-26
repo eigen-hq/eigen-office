@@ -1,8 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, shot, test } from '../support';
 
-// Leaving a page sends its last save as the page goes (a fetch the browser may cut).
-test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
+// Leaving a page sends its last save as the page goes (a fetch the browser may cut); an area's pages
+// are refused once on purpose (502).
+test.use({
+  allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED|status of 502 .*\/cloud\/nodes\?.*app=pages/],
+});
 
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
 const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
@@ -340,8 +343,16 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     .click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/chat$/);
   await expect(page.getByRole('tab', { name: 'Team', selected: true })).toBeVisible();
+  // Its pages could not be read (the server just starting anew): said, with another try – no
+  // spinner without end.
+  const pagesList = (url: URL) =>
+    url.pathname.endsWith('/cloud/nodes') && url.searchParams.get('app') === 'pages';
+  await page.route(pagesList, (route) => route.fulfill({ status: 502, body: '' }));
   await page.getByRole('tab', { name: 'Seite', exact: true }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/seite$/);
+  await expect(page.getByText('Das konnte nicht geladen werden')).toBeVisible();
+  await page.unroute(pagesList);
+  await page.getByRole('button', { name: 'Erneut versuchen' }).click();
   await expect(page.getByRole('tab', { name: 'Seite', selected: true })).toBeVisible();
   await expect(page.locator('.page-frame .page-body')).toHaveText('');
   // Nothing to read yet: „Schreiben“ in hand; its one empty line not picked.
