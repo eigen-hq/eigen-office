@@ -1,9 +1,22 @@
 import type { Author, WriterOpened } from '@slider/shared';
-import { writePage } from '@slider/shared/page';
+import {
+  backgroundOfY,
+  fileOfY,
+  setBackgroundY,
+  watchBackgroundY,
+  type PageBackground,
+} from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Transaction } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/lib/api';
@@ -164,7 +177,12 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   } = props;
   const navigate = useNavigate();
   const frame = useRef<HTMLDivElement>(null);
-  const { pan, fit, sheet } = usePageScale(frame);
+  const { pan, fit, sheet, ground } = usePageScale(frame);
+  const { doc } = collab;
+  const background = useSyncExternalStore(
+    useCallback((changed) => watchBackgroundY(doc, changed), [doc]),
+    () => backgroundOfY(doc),
+  );
   const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
   useEffect(() => setSheetElement(sheet.current), [sheet]);
   const tool = usePen().tool;
@@ -268,17 +286,20 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   useEffect(() => {
     if (opened) return;
     const markdown = () =>
-      writePage([], editor.state.doc)
+      fileOfY(doc, [])
         .map((line) => line.text)
         .join('\n');
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {
       if (transaction.docChanged && typedHere(transaction)) typed(markdown);
     };
     editor.on('transaction', onTransaction);
+    // Its background picked: kept too, so the page is there with it when opened again.
+    const offBackground = watchBackgroundY(doc, () => typed(markdown));
     return () => {
       editor.off('transaction', onTransaction);
+      offBackground();
     };
-  }, [editor, opened]);
+  }, [editor, opened, doc]);
 
   // A link in the text opens – in „Ansehen“ by a click, while typing by ⌘-click: one into the app
   // where one is (as every link in the app), one out of it in a new tab. The links of blocks and
@@ -350,6 +371,7 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
   return (
     <div ref={frame} className="page-frame" data-editing={editing || undefined}>
       <div ref={pan} className="page-pan">
+        <div ref={ground} aria-hidden className="page-ground" data-ground={background} />
         <div ref={fit} className="page-fit">
           <div ref={sheet} className="page-sheet">
             <PageEditingContext.Provider value={editing}>
@@ -369,6 +391,8 @@ function PageView(props: PageEditorProps & { collab: PageCollab; me: Author | nu
         editor={editor}
         editing={editing}
         canEdit={canEdit}
+        doc={doc}
+        background={background}
         tools={toolSet ? tools : null}
       />
     </div>
@@ -380,11 +404,15 @@ function PageTools({
   editor,
   editing,
   canEdit,
+  doc,
+  background,
   tools,
 }: {
   editor: Editor;
   editing: boolean;
   canEdit: boolean;
+  doc: PageCollab['doc'];
+  background: PageBackground;
   tools?: HTMLElement | null;
 }) {
   return (
@@ -394,7 +422,16 @@ function PageTools({
       {editing && <FormatBar editor={editor} />}
       {editing && <WebLinkBar editor={editor} />}
       {/* The drawing tools in the row under the title: the editor's own, put there by a portal. */}
-      {canEdit && tools && createPortal(<InkPalette editor={editor} />, tools)}
+      {canEdit &&
+        tools &&
+        createPortal(
+          <InkPalette
+            editor={editor}
+            background={background}
+            onBackground={(next) => setBackgroundY(doc, next)}
+          />,
+          tools,
+        )}
     </>
   );
 }

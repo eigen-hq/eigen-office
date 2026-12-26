@@ -144,11 +144,11 @@ default look pleased), views, filters, folders and sections `SegmentedControl` (
 the page's link bar (`WebLinkBar`) and the recorder's picture source. The page's tools (`InkPalette`) too: underlined as every page's tabs, not filled – filled
 they looked unlike all other pages (the user, 2026-12-25) –, in a quiet line without a pill (`Toolbar bare`) that is a `.page-head` for its
 buttons; only the picked one shows its word (`pickedWord`), sizes only their dots (`iconOnly`). The tools at the left, what belongs to the one in hand
-(colour, size, the eraser's ways, the lasso's buttons) at the right end (the user, 2026-12-25).
+(colour, size, the eraser's ways, the lasso's buttons) at the right end (the user, 2026-12-25), last of all the page's „Hintergrund“ (`ActionMenu`, its sizes a level deeper; the user, 2026-12-26).
 
 **Areas in a dropdown have their Unterbereiche a level deeper** (the user, 2026-12-25): `ChoiceGroup`
 (`components/choice-group.tsx`) with `useAreaChoices` – shadcn's sub menu with only those under it: a click on the area
-picks it, the pointer over it or → opens them, a finger on its chevron (`PickSubTrigger`); an area not offered there is only
+picks it, the pointer over it or → opens them; a finger or pen picks on the row's left half, opens on its right (`PickSubTrigger`); an area not offered there is only
 the way in (`pickable: false`). Never a flat list. Calendars stay side by side (`CalendarPicker`).
 
 **The three settings panels have a look of their own** (the user, 2026-12-22: „vergiss alle Regeln außer den Zeilen“):

@@ -1,5 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
+import { backgroundOf, withBackground } from './background';
 import { withoutInlineTags } from './fences';
 import { serializeBlock } from './markdown';
 import { textWithPlainLinks, webAddressesOf } from './plain-links';
@@ -625,6 +626,22 @@ describe('page file and nodes', () => {
     expect(writePage(lines(['#', '', 'Text']), readPage(lines(['#', '', 'Text'])))).toEqual(
       lines(['#', '', 'Text']),
     );
+    // Its background is a line of the front matter: made for it, gone with it, other lines as they
+    // stood; a name the page does not know is nothing and stays.
+    const plain = lines(['# A', '', 'Text']);
+    expect(withBackground(plain, 'none')).toEqual(plain);
+    const dotted = withBackground(plain, 'dots');
+    expect(texts(dotted)).toEqual(['---', 'background: dots', '---', '', '# A', '', 'Text']);
+    expect(dotted.slice(4)).toEqual(plain);
+    expect(readPage(dotted).toJSON()).toEqual(readPage(plain).toJSON());
+    expect(texts(withBackground(dotted, 'grid-large'))[1]).toBe('background: grid-large');
+    expect(withBackground(dotted, 'none')).toEqual(plain);
+    const iconed = withBackground(covered, 'grid-small');
+    expect(backgroundOf(iconed)).toBe('grid-small');
+    expect(iconed).toHaveLength(covered.length + 1);
+    expect(withBackground(iconed, 'none')).toEqual(covered);
+    const unknown = lines(['---', 'background: karo', '---', 'Text']);
+    expect(withBackground(unknown, backgroundOf(unknown))).toEqual(unknown);
     // A page written anew whole keeps its front matter.
     expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe(
       '---\ncover: {"fileId":"f2"}\n---\n\n# B',

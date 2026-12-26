@@ -76,6 +76,20 @@ export function useDotsStart(ref: RefObject<HTMLElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
+let noDots = 0;
+
+/** No dots behind the page while this is there: a page's sheet has a ground of its own (`page-ground`). */
+export function useNoDots() {
+  useLayoutEffect(() => {
+    noDots += 1;
+    redrawAll();
+    return () => {
+      noDots -= 1;
+      redrawAll();
+    };
+  }, []);
+}
+
 /**
  * Dots behind the page beside the side bar (the user, 2026-12-19). Towards every edge – the bar,
  * the window, the page's end, its head – they grow smaller and fainter, none at the edge itself.
@@ -141,6 +155,7 @@ export function PageDots({
       }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
+      if (!field && noDots > 0) return;
       context.fillStyle = getComputedStyle(canvas).color;
       // The page's top is the room over it in the layer's parent (`pt-(--page-top)`, `CloudLayout`).
       const top =

@@ -6,7 +6,10 @@ import {
 } from '@tiptap/y-tiptap';
 import * as Y from 'yjs';
 import { z } from 'zod';
+import { backgroundOf, pageBackground, withBackground, type PageBackground } from './background';
 import { PAGE_SCHEMA_VERSION, pageSchema } from './schema';
+import type { Line } from './units';
+import { mergeFile, readPage, writePage } from './write';
 
 /*
  * A page open is one Yjs document shared by everyone on it (the browser's editor binds to it,
@@ -41,6 +44,48 @@ export function setPageY(doc: Y.Doc, page: PMNode, origin: unknown): void {
   doc.transact(() => {
     updateYFragment(doc, pageFragment(doc), page, { mapping: new Map(), isOMark: new Map() });
   }, origin);
+}
+
+/** What is the page's beside its nodes: its background. */
+const pageSettings = (doc: Y.Doc) => doc.getMap<string>('page');
+
+export const backgroundOfY = (doc: Y.Doc): PageBackground =>
+  pageBackground(pageSettings(doc).get('background'));
+
+/** Changes nothing where the page has it already. */
+export function setBackgroundY(doc: Y.Doc, background: PageBackground, origin?: unknown): void {
+  if (backgroundOfY(doc) === background) return;
+  doc.transact(() => pageSettings(doc).set('background', background), origin);
+}
+
+/** Told as the page's background changes, by anyone; returns how to stop. */
+export function watchBackgroundY(doc: Y.Doc, changed: () => void): () => void {
+  const settings = pageSettings(doc);
+  settings.observe(changed);
+  return () => settings.unobserve(changed);
+}
+
+/** The Yjs document of a page read from its file for the first time. */
+export function seedFileY(lines: readonly Line[], origin: unknown): Y.Doc {
+  const doc = seedY(readPage(lines), origin);
+  setBackgroundY(doc, backgroundOf(lines), origin);
+  return doc;
+}
+
+/** The page's file as its Yjs document has it, measured against the file it was read from. */
+export const fileOfY = (doc: Y.Doc, base: readonly Line[]): Line[] =>
+  withBackground(writePage(base, pageOfY(doc)), backgroundOfY(doc));
+
+/** The file changed elsewhere since `base` read into the page: what is typed or picked in it stays. */
+export function mergeFileY(
+  doc: Y.Doc,
+  base: readonly Line[],
+  next: readonly Line[],
+  origin: unknown,
+): void {
+  setPageY(doc, mergeFile(base, next, pageOfY(doc)), origin);
+  const background = backgroundOf(next);
+  if (background !== backgroundOf(base)) setBackgroundY(doc, background, origin);
 }
 
 /** Bytes as text for JSON (an update, a state vector). */

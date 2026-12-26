@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { writerOpenedSchema, type CloudUploadResult } from '@slider/shared';
 import {
+  backgroundOfY,
   pageOfY,
   pageSchema,
+  setBackgroundY,
   setPageY,
   toBase64,
   fromBase64,
+  type PageBackground,
   type PageSyncAnswer,
 } from '@slider/shared/page';
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
@@ -169,8 +172,47 @@ describe('pages', () => {
     expect(back.reset).toBe(false);
     Y.applyUpdate(browser, fromBase64(back.update));
     expect(pageOfY(browser).childCount).toBe(4);
-    expect(await content()).toBe(
-      'Neuer Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nSchluss\n',
-    );
+    const written = 'Neuer Titel\n\nErster Absatz, getippt.\n\n- eins\n- zwei\n\nSchluss\n';
+    expect(await content()).toBe(written);
+
+    // Its background: a line in the file's front matter, whole again without one; named in the
+    // file elsewhere, the open page takes it.
+    const ground = (background: PageBackground) => {
+      const sv = Y.encodeStateVector(browser);
+      setBackgroundY(browser, background);
+      return ctx.request(`/api/documents/${page.id}/page/update`, {
+        method: 'POST',
+        json: {
+          lineage: first.lineage,
+          update: toBase64(Y.encodeStateAsUpdate(browser, sv)),
+          client: browser.clientID,
+        },
+      });
+    };
+    expect((await ground('grid-medium')).status).toBe(204);
+    await expect
+      .poll(content, { timeout: 5_000 })
+      .toBe(`---\nbackground: grid-medium\n---\n\n${written}`);
+    const named = writerOpenedSchema
+      .parse(await (await ctx.request(`/api/documents/${page.id}`)).json())
+      .content.blocks.map((block) => block.id)[1]!;
+    await editDocument(ctx.deps, ctx.deps.documentLive!, ctx.ownerId, page.id, {
+      operations: [
+        {
+          type: 'setParagraph',
+          id: named,
+          paragraph: { kind: 'text', runs: [{ text: 'background: dots' }] },
+        },
+      ],
+      clientEditId: crypto.randomUUID(),
+    });
+    const drawn = await sync({
+      lineage: first.lineage,
+      sv: toBase64(Y.encodeStateVector(browser)),
+    });
+    Y.applyUpdate(browser, fromBase64(drawn.update));
+    expect(backgroundOfY(browser)).toBe('dots');
+    expect((await ground('none')).status).toBe(204);
+    await expect.poll(content, { timeout: 5_000 }).toBe(written);
   });
 });

@@ -8,6 +8,9 @@ const MAX_FIT = 1;
 /** The sheet's room over its first line (`page.css`); `PageScreen` pulls the page up by as much. */
 const SHEET_HEAD = 20;
 
+/** The head's edge stands this far (px) left of the text's (`PageScreen`'s `pl-2.5`). */
+const HEAD_EDGE = 10;
+
 /** Two fingers bring the page up to this many times its fitted size (a phone: 16 px text). */
 const MAX_ZOOM = 2.5;
 /** Two taps this close in time (ms) and place (px) are a double tap. */
@@ -59,12 +62,14 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const room = frame.current;
     const area = pan.current;
     const box = fit.current;
     const page = sheet.current;
-    if (!room || !area || !box || !page) return;
+    const under = ground.current;
+    if (!room || !area || !box || !page || !under) return;
     const scroller = scrollBoxOf(room);
     // Room kept for a scroll bar that comes and goes: else the page, scaled to the room left, would
     // shrink till it is gone and grow till it is back.
@@ -93,12 +98,27 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
       box.style.width = `${PAGE_WIDTH * scale}px`;
+      // The sheet's ground (`page.css`) scales with it, so ink stays on its squares.
+      under.style.setProperty('--page-scale', String(scale));
+      under.style.width = `${Math.max(across + PAGE_MARGIN * fitted, PAGE_WIDTH * scale)}px`;
+      edge();
       return scale;
+    };
+    /** The ground from the head's edge on: the sheet's margin reaches out under the column beside. */
+    const edge = () => {
+      const out = Math.max(0, PAGE_MARGIN * fitted - HEAD_EDGE);
+      under.style.clipPath = `inset(0 0 0 ${area.scrollLeft + out}px)`;
     };
 
     const measure = () => {
       const scale = place();
-      box.style.height = `${tallOf(page) * scale}px`;
+      const tall = tallOf(page) * scale;
+      box.style.height = `${tall}px`;
+      // The ground at least down to the window's foot, never so far that it makes the page scroll.
+      const view = scroller ?? document.documentElement;
+      const from = area.getBoundingClientRect().top + view.scrollTop;
+      const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+      under.style.height = `${Math.max(tall, Math.floor(view.clientHeight - (from - top)))}px`;
       if (zoom > 1) area.dataset.zoomed = '';
       else delete area.dataset.zoomed;
     };
@@ -213,6 +233,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     area.addEventListener('touchmove', onMove, { passive: false });
     area.addEventListener('touchend', onEnd, { passive: false });
     area.addEventListener('touchcancel', onEnd);
+    area.addEventListener('scroll', edge, { passive: true });
     area.addEventListener('gesturestart', keep);
     area.addEventListener('gesturechange', keep);
     return () => {
@@ -227,9 +248,10 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       area.removeEventListener('touchmove', onMove);
       area.removeEventListener('touchend', onEnd);
       area.removeEventListener('touchcancel', onEnd);
+      area.removeEventListener('scroll', edge);
       area.removeEventListener('gesturestart', keep);
       area.removeEventListener('gesturechange', keep);
     };
   }, [frame]);
-  return { pan, fit, sheet };
+  return { pan, fit, sheet, ground };
 }

@@ -29,6 +29,39 @@
   overflow-y: hidden;
   overscroll-behavior-x: contain;
 }
+/* What the sheet shows under its words and ink, as picked (`InkPalette`): behind it, out to the
+   window's edge and foot, scaled with it (`usePageScale`) – its lines stay one pixel. */
+.page-ground {
+  --step: calc(var(--page-step) * var(--page-scale, 1));
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background-size: var(--step) var(--step);
+}
+.page-ground[data-ground='dots'] {
+  --page-step: 16px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--muted-foreground) 35%, transparent) calc(1px * var(--page-scale, 1)),
+    transparent calc(1px * var(--page-scale, 1) + 0.5px)
+  );
+}
+.page-ground[data-ground^='grid'] {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+}
+.page-ground[data-ground='grid-small'] {
+  --page-step: 16px;
+}
+.page-ground[data-ground='grid-medium'] {
+  --page-step: 24px;
+}
+.page-ground[data-ground='grid-large'] {
+  --page-step: 48px;
+}
+
 .page-sheet {
   position: relative;
   width: 960px;

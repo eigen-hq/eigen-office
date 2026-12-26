@@ -1961,6 +1961,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   one column changes only its lines. Code walking blocks uses `blockDepth`/`isBlockHolder`
   (`lib/blocks.ts`) – doc and column both hold blocks; `look.ts`/`ink-edit.ts` stay top level (file
   units, ink).
+- A page's background (the user, 2026-12-26): nothing (default), dots, or a grid in three sizes, picked in the tools'
+  row at its right end („Hintergrund“, every tool). The page's own, for everyone on it: `background:` with `dots`, `grid-small`,
+  `grid-medium` or `grid-large` in its front matter, none for nothing (`packages/shared/src/page/background.ts`); open, a Y.Map
+  beside the nodes (`backgroundOfY`) – no part of `pageSchema`, so no new `PAGE_SCHEMA_VERSION`, and not in ⌘Z. The server
+  writes and reads both by `fileOfY`/`mergeFileY`. Drawn on the sheet (`.page-ground`, `usePageScale`), scaled with it so
+  ink stays on its squares; the app's own dots (`PageDots`) are off behind a page or a note (`useNoDots`).
 - Ink over the text (` ```ink 0 `, `components/InkOver.tsx`) – what the pen/mouse draws
   anywhere else: the fence stands right before the block under the stroke's start, its y 0 is
   that block's top (measured from the DOM, `originOf`), it may reach above/below/into the

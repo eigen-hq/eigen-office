@@ -1,17 +1,16 @@
 import {
   emptyPage,
+  fileOfY,
   fromBase64,
   isEmptyPage,
   lineSteps,
-  mergeFile,
+  mergeFileY,
   pageOfY,
   PAGE_SCHEMA_VERSION,
-  readPage,
   sameLines,
-  seedY,
+  seedFileY,
   setPageY,
   toBase64,
-  writePage,
   type Line,
   type PageSyncAnswer,
   type PageSyncRequest,
@@ -297,7 +296,7 @@ export class PageLive {
     const kept = await this.kept(file.workspaceId, documentId);
     if (!kept) {
       // The first time: the page made from its file, a lineage of its own. Nothing is written.
-      const doc = seedY(readPage(file.lines), FROM_FILE);
+      const doc = seedFileY(file.lines, FROM_FILE);
       return this.start(documentId, file.workspaceId, doc, crypto.randomUUID(), file, null);
     }
     const doc = new Y.Doc();
@@ -433,7 +432,7 @@ export class PageLive {
     const clientEditId = crypto.randomUUID();
     session.own.add(clientEditId);
     try {
-      const out = writePage(session.base, pageOfY(session.doc));
+      const out = fileOfY(session.doc, session.base);
       if (sameLines(out, session.base)) return;
       const typist = session.typist;
       if (!typist) return;
@@ -514,15 +513,14 @@ export class PageLive {
 
   /** Synchronously, so nothing typed comes between reading the page and setting it. */
   private merge(session: Session, file: { versionId: string; lines: Line[] }): void {
-    const page = mergeFile(session.base, file.lines, pageOfY(session.doc));
-    setPageY(session.doc, page, FROM_FILE);
+    mergeFileY(session.doc, session.base, file.lines, FROM_FILE);
     session.base = file.lines;
     session.versionId = file.versionId;
   }
 
   /** Typed here and not in the file yet (kept from before, or merged on top): written. */
   private afterRead(session: Session): void {
-    const out = writePage(session.base, pageOfY(session.doc));
+    const out = fileOfY(session.doc, session.base);
     if (!sameLines(out, session.base) && session.typist) this.markDirty(session);
   }
 

@@ -1,9 +1,11 @@
+import type { PageBackground } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { useFocusVisible } from 'react-aria/useFocusVisible';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { GroupFold } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
@@ -30,13 +32,16 @@ import {
   ArrowUUpRightIcon,
   CopyIcon,
   CrosshairSimpleIcon,
+  DotsNineIcon,
   EraserIcon,
   EyeIcon,
+  GridNineIcon,
   HighlighterCircleIcon,
   KeyboardIcon,
   LassoIcon,
   PencilSimpleLineIcon,
   ScribbleIcon,
+  SquareIcon,
   TextAaIcon,
   TrashIcon,
   type Icon as PhosphorIcon,
@@ -69,9 +74,31 @@ const ERASER_MODES = [
   { value: 'stroke', label: 'Ganze Striche', icon: ScribbleIcon },
   { value: 'point', label: 'Genau', icon: CrosshairSimpleIcon },
 ] as const satisfies readonly { value: EraserMode; label: string; icon: PhosphorIcon }[];
+const GRIDS = [
+  { value: 'grid-small', label: 'Klein' },
+  { value: 'grid-medium', label: 'Mittel' },
+  { value: 'grid-large', label: 'Groß' },
+] as const satisfies readonly { value: PageBackground; label: string }[];
+/** What the background's button shows: the one picked. */
+const GROUND_ICONS: Record<PageBackground, PhosphorIcon> = {
+  none: SquareIcon,
+  dots: DotsNineIcon,
+  'grid-small': GridNineIcon,
+  'grid-medium': GridNineIcon,
+  'grid-large': GridNineIcon,
+};
 const SIZE_NAMES = ['Fein', 'Mittel', 'Breit'] as const;
 
-export function InkPalette({ editor }: { editor: Editor }) {
+export function InkPalette({
+  editor,
+  background,
+  onBackground,
+}: {
+  editor: Editor;
+  /** What the page's sheet shows under its words: the page's own, the same for everyone. */
+  background: PageBackground;
+  onBackground: (next: PageBackground) => void;
+}) {
   const pen = usePen();
   const host = usePageHost();
   const readable = useInkRecognizer();
@@ -193,6 +220,35 @@ export function InkPalette({ editor }: { editor: Editor }) {
     setPen({ held: NOTHING_HELD });
   };
 
+  const onGrid = background.startsWith('grid');
+  const grounds: MenuAction[] = [
+    {
+      label: 'Ohne',
+      icon: <SquareIcon />,
+      picked: background === 'none',
+      onSelect: () => onBackground('none'),
+    },
+    {
+      label: 'Punkte',
+      icon: <DotsNineIcon />,
+      picked: background === 'dots',
+      onSelect: () => onBackground('dots'),
+    },
+    {
+      label: 'Raster',
+      icon: <GridNineIcon />,
+      picked: onGrid,
+      // Clicked itself: a grid of the middle size, one there already stays.
+      pickable: true,
+      onSelect: () => onBackground(onGrid ? background : 'grid-medium'),
+      submenu: GRIDS.map(({ value, label }) => ({
+        label,
+        icon: <GridNineIcon />,
+        picked: background === value,
+        onSelect: () => onBackground(value),
+      })),
+    },
+  ];
   const sizes = SIZES[inkTool];
   // The words' while writing; the lasso's once it holds something to colour (the user, 2026-12-25).
   const colorShown =
@@ -329,6 +385,9 @@ export function InkPalette({ editor }: { editor: Editor }) {
             </>
           )}
         </GroupFold>
+        {/* Right of the sizes, with every tool in hand (the user, 2026-12-26). */}
+        <ToolbarSeparator />
+        <ActionMenu label="Hintergrund" actions={grounds} triggerIcon={GROUND_ICONS[background]} />
       </div>
     </Toolbar>
   );
