@@ -14,7 +14,7 @@ import {
 import type { MenuAction } from '@/components/action-menu';
 import { rowMarkClass, twoRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
-import { UsersIcon, UsersThreeIcon, type IconWeight } from '@phosphor-icons/react';
+import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 
 /** A chat outside the areas: a person, a group, a mail a colleague is on – agents have their own. */
@@ -109,21 +109,13 @@ export function useChatPath() {
 }
 
 /** Its sign in the side bar: the person's face, else a group's icon. */
-export function ChatSign({
-  chat,
-  className,
-  weight,
-}: {
-  chat: Chat;
-  className?: string;
-  weight?: IconWeight;
-}): ReactNode {
+export function ChatSign({ chat, className }: { chat: Chat; className?: string }): ReactNode {
   const ui = useCloud();
   // A mail a colleague is on: as a group.
-  if (isMailChat(chat)) return <UsersIcon weight={weight} className={className} />;
+  if (isMailChat(chat)) return <UsersIcon className={className} />;
   if (chat.person)
     return <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />;
-  return <UsersThreeIcon weight={weight} className={cn(className)} />;
+  return <UsersThreeIcon className={cn(className)} />;
 }
 
 /**

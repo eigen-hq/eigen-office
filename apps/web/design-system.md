@@ -176,7 +176,7 @@ toggle react as the tabs beside them: no ground, their ink from 60% to full on h
 A head with a picture (`cover`) has its path and all its buttons, those beside the tabs too, in the full ink
 (`--head-ink`, `COVER_INK`) – nothing else behind them: no blur, ground or shadow (the user, 2026-12-25).
 
-**Icons are Phosphor, weight regular** – the side bar's own and the phone's bar filled (`weight="fill"`) (`components.json` `iconLibrary` `phosphor`), imported straight from
+**Icons are Phosphor, weight regular** (`components.json` `iconLibrary` `phosphor`), imported straight from
 `@phosphor-icons/react` with the `…Icon` names (`import { XIcon } from '@phosphor-icons/react'`; the bare names are deprecated).
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
 `data-icon="inline-start"`); outside one only where placement needs it, with shadcn's sizes

@@ -77,34 +77,22 @@ export function PlacesBar({
   const places = [
     ...(chatUi
       ? [
-          {
-            to: routes.cloudMail(workspace.id),
-            label: 'Mail',
-            icon: <MailboxIcon weight="fill" />,
-          },
+          { to: routes.cloudMail(workspace.id), label: 'Mail', icon: <MailboxIcon /> },
           {
             to: routes.cloudTeam(workspace.id),
             label: 'Team',
-            icon: <ChatsCircleIcon weight="fill" />,
+            icon: <ChatsCircleIcon />,
             count: team.unread,
           },
         ]
       : []),
-    {
-      to: routes.cloudTodos(workspace.id),
-      label: 'Aufgaben',
-      icon: <ListChecksIcon weight="fill" />,
-    },
+    { to: routes.cloudTodos(workspace.id), label: 'Aufgaben', icon: <ListChecksIcon /> },
     {
       to: routes.cloudAgents(workspace.id),
       label: 'Agenten',
-      icon: <PersonSimpleTaiChiIcon weight="fill" />,
+      icon: <PersonSimpleTaiChiIcon />,
     },
-    {
-      to: routes.cloudAreas(workspace.id),
-      label: 'Bereiche',
-      icon: <UsersFourIcon weight="fill" />,
-    },
+    { to: routes.cloudAreas(workspace.id), label: 'Bereiche', icon: <UsersFourIcon /> },
   ];
   return (
     <>
@@ -169,7 +157,7 @@ export function PlacesBar({
             onPress={account.button.onPress}
             className={cn(sideBarRow({ isActive: false }), 'shrink-0')}
           >
-            <UserIcon weight="fill" className={sideBarIcon} />
+            <UserIcon className={sideBarIcon} />
             Profil
           </SidebarMenuButton>
         </div>
